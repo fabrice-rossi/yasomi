@@ -29,7 +29,7 @@ update(model, neighbourhood = "linear", max_radius = 3)
 }
 \seealso{
 Other SOM fitting:
-\code{\link[=as.kernelmatrix]{as.kernelmatrix()}},
+\code{\link[=as_kernel_matrix]{as_kernel_matrix()}},
 \code{\link[=fit.som_model]{fit.som_model()}},
 \code{\link[=som_batch]{som_batch()}},
 \code{\link[=som_grid]{som_grid()}},

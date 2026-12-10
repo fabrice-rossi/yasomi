@@ -21,14 +21,14 @@ the annealing schedule, the neighbourhood kernels and the assignment
 rules. \code{\link[=update]{update()}} changes a specification, \code{\link[=som_tune]{som_tune()}} selects its
 parameters.
 \item \code{\link[=fit]{fit()}} fits a map to vector data, to dissimilarities or to a kernel
-matrix (see \code{\link[=as.kernelmatrix]{as.kernelmatrix()}}).
+matrix (see \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}).
 \item \code{\link[=quantisation_error]{quantisation_error()}} and \code{\link[=kaski_lagus_error]{kaski_lagus_error()}} measure the quality of a
 fitted map; \code{\link[=predict]{predict()}} (e.g. \code{\link[=predict.som_numeric]{predict.som_numeric()}}) maps new observations
-to its units and \code{\link[=mapToUnit]{mapToUnit()}} maps additional variables.
-\item \code{\link[=plot.som_fit]{plot.som_fit()}}, \code{\link[=umatrix]{umatrix()}}, \code{\link[=componentPlane]{componentPlane()}}, \code{\link[=hitMap]{hitMap()}},
+to its units and \code{\link[=split_by_unit]{split_by_unit()}} maps additional variables.
+\item \code{\link[=plot.som_fit]{plot.som_fit()}}, \code{\link[=u_matrix]{u_matrix()}}, \code{\link[=component_plane]{component_plane()}}, \code{\link[=hit_map]{hit_map()}},
 \code{\link[=plot.som_grid]{plot.som_grid()}} and \code{\link[=distance.grid]{distance.grid()}} display a fitted map, based on
 \code{\link[=prototype_distances]{prototype_distances()}} for the distances between the prototypes of
-neighbouring units; \code{\link[=colorCode]{colorCode()}} colours data with a one-dimensional
+neighbouring units; \code{\link[=colour_code]{colour_code()}} colours data with a one-dimensional
 map.
 \item \code{\link[=kmeans_model]{kmeans_model()}} specifies a batch k-means, which \code{\link[=fit]{fit()}} applies to
 vector data or to a kernel matrix.

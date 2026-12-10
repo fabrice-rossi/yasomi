@@ -62,7 +62,7 @@ prototypes are virtual linear combinations of the observations, the
 dissimilarities between the observations and the prototypes being
 computed from the dissimilarities between the observations by the
 relational formula;
-\item a kernel matrix (a \code{"kernelmatrix"} object, see \code{\link[=as.kernelmatrix]{as.kernelmatrix()}}),
+\item a kernel matrix (a \code{"kernel_matrix"} object, see \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}),
 holding all the evaluations of a positive semi-definite kernel on pairs
 of observations: the \emph{kernel} self-organising map (Boulet et al., 2008),
 which (implicitly) fits a map in the feature space of the kernel, whose
@@ -90,7 +90,7 @@ summary(map)
 
 # the relational SOM on the Euclidean distances
 rmap <- fit(update(model, init = som_init_random("partition")), dist(X))
-umatrix(rmap)
+u_matrix(rmap)
 }
 \references{
 Kohonen, T. (2001) \emph{Self-Organizing Maps}, 3rd edition,
@@ -104,12 +104,12 @@ and related Laplacian methods for social network analysis,
 \emph{Neurocomputing}, 71(7--9), 1257--1273.
 }
 \seealso{
-\code{\link[=som_model]{som_model()}} for the specification of the map, \code{\link[=umatrix]{umatrix()}} and
+\code{\link[=som_model]{som_model()}} for the specification of the map, \code{\link[=u_matrix]{u_matrix()}} and
 \code{\link[=plot.som_fit]{plot.som_fit()}} to display a fitted map, \code{\link[=quantisation_error]{quantisation_error()}} for its
 quality.
 
 Other SOM fitting:
-\code{\link[=as.kernelmatrix]{as.kernelmatrix()}},
+\code{\link[=as_kernel_matrix]{as_kernel_matrix()}},
 \code{\link[=som_batch]{som_batch()}},
 \code{\link[=som_grid]{som_grid()}},
 \code{\link[=som_init_pca]{som_init_pca()}},

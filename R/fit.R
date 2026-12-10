@@ -16,7 +16,7 @@ generics::fit
 #'   dissimilarities between the observations and the prototypes being
 #'   computed from the dissimilarities between the observations by the
 #'   relational formula;
-#' - a kernel matrix (a `"kernelmatrix"` object, see [as.kernelmatrix()]),
+#' - a kernel matrix (a `"kernel_matrix"` object, see [as_kernel_matrix()]),
 #'   holding all the evaluations of a positive semi-definite kernel on pairs
 #'   of observations: the *kernel* self-organising map (Boulet et al., 2008),
 #'   which (implicitly) fits a map in the feature space of the kernel, whose
@@ -74,7 +74,7 @@ generics::fit
 #'   Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch kernel SOM
 #'   and related Laplacian methods for social network analysis,
 #'   *Neurocomputing*, 71(7--9), 1257--1273.
-#' @seealso [som_model()] for the specification of the map, [umatrix()] and
+#' @seealso [som_model()] for the specification of the map, [u_matrix()] and
 #'   [plot.som_fit()] to display a fitted map, [quantisation_error()] for its
 #'   quality.
 #' @family SOM fitting
@@ -87,7 +87,7 @@ generics::fit
 #'
 #' # the relational SOM on the Euclidean distances
 #' rmap <- fit(update(model, init = som_init_random("partition")), dist(X))
-#' umatrix(rmap)
+#' u_matrix(rmap)
 #' @export
 fit.som_model <- function(object, data, ..., weights = NULL, keep_data = TRUE,
                           verbose = FALSE) {
@@ -154,7 +154,7 @@ new_som_fit <- function(model, prototypes, unit, trace, data = NULL,
 #' @noRd
 prepare_data <- function(data, arg = rlang::caller_arg(data),
                          call = rlang::caller_env()) {
-  if (inherits(data, "dist") || inherits(data, "kernelmatrix")) {
+  if (inherits(data, "dist") || inherits(data, "kernel_matrix")) {
     return(data)
   }
   if (is.data.frame(data)) {
@@ -212,7 +212,7 @@ data_size <- function(data) {
 data_type <- function(data) {
   if (inherits(data, "dist")) {
     "relational"
-  } else if (inherits(data, "kernelmatrix")) {
+  } else if (inherits(data, "kernel_matrix")) {
     "kernel"
   } else {
     "numerical"

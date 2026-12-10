@@ -52,7 +52,7 @@ Springer Series in Information Sciences 30, Springer.
 }
 \seealso{
 Other SOM fitting:
-\code{\link[=as.kernelmatrix]{as.kernelmatrix()}},
+\code{\link[=as_kernel_matrix]{as_kernel_matrix()}},
 \code{\link[=fit.som_model]{fit.som_model()}},
 \code{\link[=som_grid]{som_grid()}},
 \code{\link[=som_init_pca]{som_init_pca()}},

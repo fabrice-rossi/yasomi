@@ -20,22 +20,22 @@ som <- somT$best
 
 plot(som)
 
-code <- colorCode(data,50)
+code <- colour_code(data,50)
 pairs(data,bg=rainbow(50)[code],pch=21)
 
 plot(som)
 
-plot(som,mapToUnit(som, iris[[5]]), mode = "data", type = "barplot")
+plot(som,split_by_unit(som, iris[[5]]), mode = "data", type = "barplot")
 
 spar <- par(mfrow=c(2,2))
 for(i in 1:ncol(data)) {
-  componentPlane(som,i)
+  component_plane(som,i)
 }
 par(spar)
 
-hitMap(som,col="blue")
+hit_map(som,col="blue")
 
-umatrix(som)
+u_matrix(som)
 
 pdist <- prototype_distances(som)
 

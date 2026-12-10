@@ -271,7 +271,7 @@
     Condition
       Error in `fit()`:
       ! The k-means cannot cluster dissimilarity data
-      i Turn the dissimilarities into a kernel with `as.kernelmatrix()` for the kernel k-means.
+      i Turn the dissimilarities into a kernel with `as_kernel_matrix()` for the kernel k-means.
     Code
       fit(model, data$train, 3)
     Condition

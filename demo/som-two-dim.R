@@ -29,14 +29,14 @@ plot(som$trace$error, type = "l")
 plot(data,pch="+",col="red")
 lines(grid2lines(som),type="b",pch=20)
 
-code <- colorCode(data,50)
+code <- colour_code(data,50)
 plot(data,col=rainbow(50)[code],pch=20)
 
-componentPlane(som,1)
-componentPlane(som,2)
+component_plane(som,1)
+component_plane(som,2)
 
-hitMap(som,col="blue")
+hit_map(som,col="blue")
 
-umatrix(som)
+u_matrix(som)
 
 par(opar)

@@ -89,6 +89,16 @@ removed without deprecated aliases.
   components `model`, `prototypes`, `cluster` (an integer vector, was
   `classif`), `trace` (replaces `errors`), `data`, `weights` and `cache`
   (`Kp` and `pnorms`, which were separate components).
+* The other functions and their arguments are renamed in snake_case:
+  `as_kernel_matrix()` (was `as.kernelmatrix()`, and the class
+  `"kernel_matrix"` was `"kernelmatrix"`), `u_matrix()` (was `umatrix()`),
+  `component_plane()` (was `componentPlane()`), `hit_map()` (was `hitMap()`,
+  with `with_grid`), `colour_code()` (was `colorCode()`, with `n_colours`)
+  and `split_by_unit()` (was `mapToUnit()`). The arguments of `plot()` on
+  fitted maps become `with_grid`, `barplot_align` and `global_scale`, and
+  its arguments for the prior structure are prefixed by `grid_` (was
+  `grid.`); those of `plot()` on prior structures become `colour_values`,
+  `size_values`, `colour_map`, `with_key` and `colour_palette`.
 
 ## Bug fixes
 

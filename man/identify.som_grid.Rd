@@ -32,15 +32,15 @@ identify(sg, n = 3)
 }
 \seealso{
 Other graphical tools:
-\code{\link[=colorCode]{colorCode()}},
-\code{\link[=componentPlane]{componentPlane()}},
+\code{\link[=colour_code]{colour_code()}},
+\code{\link[=component_plane]{component_plane()}},
 \code{\link[=distance.grid]{distance.grid()}},
 \code{\link[=grid2lines]{grid2lines()}},
-\code{\link[=hitMap]{hitMap()}},
+\code{\link[=hit_map]{hit_map()}},
 \code{\link[=plot.som_fit]{plot.som_fit()}},
 \code{\link[=plot.som_grid]{plot.som_grid()}},
 \code{\link[=plot.som_prototype_dist]{plot.som_prototype_dist()}},
 \code{\link[=plot.som_tune]{plot.som_tune()}},
-\code{\link[=umatrix]{umatrix()}}
+\code{\link[=u_matrix]{u_matrix()}}
 }
 \concept{graphical tools}

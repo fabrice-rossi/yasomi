@@ -8,15 +8,15 @@ for (grid in names(reference_grids())) {
     vdiffr::expect_doppelganger(paste("grid", grid), function() plot(sg))
     vdiffr::expect_doppelganger(
       paste("grid", grid, "colours"),
-      function() plot(sg, colorValues = values, main = "Values")
+      function() plot(sg, colour_values = values, main = "Values")
     )
     vdiffr::expect_doppelganger(
       paste("grid", grid, "colours with key"),
-      function() plot(sg, colorValues = values, withkey = TRUE)
+      function() plot(sg, colour_values = values, with_key = TRUE)
     )
     vdiffr::expect_doppelganger(
       paste("grid", grid, "sizes"),
-      function() plot(sg, sizeValues = values / sg$size, col = "blue")
+      function() plot(sg, size_values = values / sg$size, col = "blue")
     )
   })
 
@@ -41,11 +41,11 @@ for (grid in names(reference_grids())) {
     })
     vdiffr::expect_doppelganger(
       paste("map", grid, "prototypes with grid"),
-      function() plot(fit, with.grid = TRUE, global.scale = TRUE)
+      function() plot(fit, with_grid = TRUE, global_scale = TRUE)
     )
     vdiffr::expect_doppelganger(
       paste("map", grid, "barplot centred"),
-      function() plot(fit, type = "barplot", barplot.align = "center")
+      function() plot(fit, type = "barplot", barplot_align = "center")
     )
   })
 
@@ -53,15 +53,15 @@ for (grid in names(reference_grids())) {
     fit <- fit_reference_map("numeric", grid = grid)
     vdiffr::expect_doppelganger(
       paste("component plane", grid),
-      function() componentPlane(fit, dim = 2)
+      function() component_plane(fit, dim = 2)
     )
     vdiffr::expect_doppelganger(
       paste("hit map", grid),
-      function() hitMap(fit)
+      function() hit_map(fit)
     )
     vdiffr::expect_doppelganger(
       paste("u-matrix", grid),
-      function() umatrix(fit)
+      function() u_matrix(fit)
     )
     pd <- prototype_distances(fit)
     vdiffr::expect_doppelganger(
@@ -103,8 +103,8 @@ test_that("plot.som_tune() draws the quantisation errors (#32)", {
   vdiffr::expect_doppelganger("tuning quantisation", function() plot(tune))
 })
 
-test_that("componentPlane() requires a numerical map", {
-  expect_error(componentPlane(fit_reference_map("kernel")),
+test_that("component_plane() requires a numerical map", {
+  expect_error(component_plane(fit_reference_map("kernel")),
     class = "yasomi_error_unsupported"
   )
 })

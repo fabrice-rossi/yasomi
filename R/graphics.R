@@ -75,7 +75,7 @@ grid2lines <- function(som,prototypes) {
 
 #' Component plane of a self-organising map
 #'
-#' `componentPlane()` draws a component plane of a self-organising map
+#' `component_plane()` draws a component plane of a self-organising map
 #' fitted to vector data (Vesanto, 2002): the prior structure is drawn as a
 #' grid of hexagons or squares, coloured according to the value of one
 #' coordinate (one variable) of the prototypes of the units.
@@ -96,11 +96,11 @@ grid2lines <- function(som,prototypes) {
 #' # display the component planes
 #' spar <- par(mfrow = c(2, 2))
 #' for (i in 1:ncol(X)) {
-#'   componentPlane(som, i, main = colnames(X)[i])
+#'   component_plane(som, i, main = colnames(X)[i])
 #' }
 #' par(spar)
 #' @export
-componentPlane <- function(som,dim=1,...) {
+component_plane <- function(som,dim=1,...) {
     if(!inherits(som,"som_numeric")) {
         abort_not_numerical(som)
     }
@@ -112,14 +112,14 @@ componentPlane <- function(som,dim=1,...) {
         }
         args$main <- main
     }
-    do.call("plot",c(list(x=som$model$grid,colorValues=som$prototypes[,dim],border=NA),args))
+    do.call("plot",c(list(x=som$model$grid,colour_values=som$prototypes[,dim],border=NA),args))
 }
 
 
 
 #' Hit map of a self-organising map
 #'
-#' `hitMap()` draws the hit map of a fitted self-organising map (Vesanto,
+#' `hit_map()` draws the hit map of a fitted self-organising map (Vesanto,
 #' 2002): the prior structure is drawn as a grid of hexagons or squares whose
 #' areas are proportional to the numbers of observations assigned to the
 #' units.
@@ -128,7 +128,7 @@ componentPlane <- function(som,dim=1,...) {
 #' @param border the colour of the borders of the cells. The default, `NA`,
 #'   omits the borders; `NULL` uses `par("fg")` (see [graphics::polygon()]
 #'   and [graphics::rect()]).
-#' @param with.grid whether each unit is drawn as two cells, an enclosing
+#' @param with_grid whether each unit is drawn as two cells, an enclosing
 #'   cell of standard size (see [plot.som_grid()]) and an inner cell whose
 #'   area gives the number of observations; when `FALSE`, only the inner
 #'   cells are drawn.
@@ -142,17 +142,17 @@ componentPlane <- function(som,dim=1,...) {
 #' @examples
 #' X <- scale(iris[1:4])
 #' som <- fit(som_model(som_grid(xdim = 7, ydim = 7, topology = "hex")), X)
-#' hitMap(som)
+#' hit_map(som)
 #'
 #' # with another colour and borders of the default colour
-#' hitMap(som, col = "blue", border = NULL)
+#' hit_map(som, col = "blue", border = NULL)
 #' @export
-hitMap <- function(som,border=NA,with.grid=TRUE,...) {
+hit_map <- function(som,border=NA,with_grid=TRUE,...) {
     args <- list(...)
     if(is.null(args$col)) {
         args$col <- "red"
     }
-    if(with.grid) {
+    if(with_grid) {
         add <- !is.null(args$add) && args$add
         plot(som$model$grid,add=add)
         args$add <- TRUE
@@ -167,7 +167,7 @@ hitMap <- function(som,border=NA,with.grid=TRUE,...) {
 
 #' U-matrix of a self-organising map
 #'
-#' `umatrix()` draws the u-matrix of a fitted self-organising map (Ultsch
+#' `u_matrix()` draws the u-matrix of a fitted self-organising map (Ultsch
 #' and Siemon, 1990), in one of its simplest forms: each cell of the prior
 #' structure is coloured according to the mean distance between the
 #' prototype of its unit and the prototypes of its direct neighbours (with
@@ -186,12 +186,12 @@ hitMap <- function(som,border=NA,with.grid=TRUE,...) {
 #' @examples
 #' X <- scale(iris[1:4])
 #' som <- fit(som_model(som_grid(xdim = 10, ydim = 10, topology = "hex")), X)
-#' umatrix(som)
+#' u_matrix(som)
 #'
 #' # the distances between neighbouring units in full
-#' umatrix(som, mode = "full")
+#' u_matrix(som, mode = "full")
 #' @export
-umatrix <- function(som,...) {
+u_matrix <- function(som,...) {
     args <- list(...)
     if(is.null(args$border)) {
         args$border <- NA
@@ -218,7 +218,7 @@ umatrix <- function(som,...) {
 #' - `"data"`: any number of glyphs per unit. When `y` is missing, the
 #'   glyphs represent the observations assigned to the unit, which again
 #'   requires a map fitted to vector data. Otherwise, `y` is a list with one
-#'   element per unit (e.g. the result of [mapToUnit()]), either all
+#'   element per unit (e.g. the result of [split_by_unit()]), either all
 #'   matrices or data frames with the same columns, each row giving a glyph,
 #'   or all factors with the same levels.
 #'
@@ -227,14 +227,14 @@ umatrix <- function(som,...) {
 #' - `"parallel"` (default): parallel coordinates, i.e. each vector is drawn
 #'   as a line joining its coordinates;
 #' - `"stars"`: star plots (see [graphics::stars()]);
-#' - `"barplot"`: bar plots. When `barplot.align` is `"bottom"` (default),
+#' - `"barplot"`: bar plots. When `barplot_align` is `"bottom"` (default),
 #'   the coordinates are scaled to \eqn{[0, 1]}; when it is `"center"`, they
 #'   are scaled to \eqn{[-1, 1]}; the baseline of the bars is 0 in both
 #'   cases. With `mode = "data"`, bar plots are restricted to factors.
 #'
 #' Additional arguments are passed to the low-level drawing functions;
-#' arguments prefixed by `grid.` are passed to [plot.som_grid()] to draw the
-#' prior structure when `with.grid` is `TRUE` (e.g. `grid.border = "red"`).
+#' arguments prefixed by `grid_` are passed to [plot.som_grid()] to draw the
+#' prior structure when `with_grid` is `TRUE` (e.g. `grid_border = "red"`).
 #'
 #' @param x a fitted map, an object of class `"som_fit"`.
 #' @param y optional data associated with the units (see Details).
@@ -242,10 +242,10 @@ umatrix <- function(som,...) {
 #'   glyphs per unit (see Details).
 #' @param type the type of glyph, `"parallel"`, `"stars"` or `"barplot"` (see
 #'   Details).
-#' @param with.grid whether the prior structure is drawn below the glyphs.
-#' @param barplot.align the alignment of the bar plots, `"bottom"` or
+#' @param with_grid whether the prior structure is drawn below the glyphs.
+#' @param barplot_align the alignment of the bar plots, `"bottom"` or
 #'   `"center"` (see Details).
-#' @param global.scale whether the coordinates are scaled globally (`TRUE`)
+#' @param global_scale whether the coordinates are scaled globally (`TRUE`)
 #'   or variable by variable (`FALSE`, default).
 #' @param ... additional arguments passed to the low-level drawing functions
 #'   (see Details).
@@ -263,18 +263,18 @@ umatrix <- function(som,...) {
 #' plot(som)
 #'
 #' # the prototypes as star plots, with a red grid
-#' plot(som, type = "stars", with.grid = TRUE, grid.border = "red")
+#' plot(som, type = "stars", with_grid = TRUE, grid_border = "red")
 #'
 #' # all the data as parallel coordinates
-#' plot(som, mode = "data", with.grid = TRUE)
+#' plot(som, mode = "data", with_grid = TRUE)
 #'
 #' # an additional factor as bar plots
-#' plot(som, mapToUnit(som, iris$Species), mode = "data", type = "barplot")
+#' plot(som, split_by_unit(som, iris$Species), mode = "data", type = "barplot")
 #' @export
-plot.som_fit <- function(x,y,mode=c("prototype","data"),type=c("parallel","stars","barplot"),with.grid=FALSE,barplot.align=c("bottom","center"),global.scale=FALSE,...) {
+plot.som_fit <- function(x,y,mode=c("prototype","data"),type=c("parallel","stars","barplot"),with_grid=FALSE,barplot_align=c("bottom","center"),global_scale=FALSE,...) {
     mode <- match.arg(mode)
     type <- match.arg(type)
-    barplot.align <- match.arg(barplot.align)
+    barplot_align <- match.arg(barplot_align)
     ## prepare optional arguments
     args <- list(...)
     grid.params <- split_on_prefix("grid",args)
@@ -330,7 +330,7 @@ plot.som_fit <- function(x,y,mode=c("prototype","data"),type=c("parallel","stars
             the.levels <- data.e$levels
         }
     }
-    if(with.grid) {
+    if(with_grid) {
         if(is.null(grid.params$with.prefix$border)) {
             grid.params$with.prefix$border="gray"
         }
@@ -338,9 +338,9 @@ plot.som_fit <- function(x,y,mode=c("prototype","data"),type=c("parallel","stars
     } else {
         if(length(grid.params$with.prefix)>0) {
             cli::cli_warn(
-                c("The {.code grid.*} arguments are ignored when
-                   {.arg with.grid} is {.val {FALSE}}",
-                  "i" = "Ignored: {.arg {paste0(\"grid.\", names(grid.params$with.prefix))}}."))
+                c("The {.code grid_*} arguments are ignored when
+                   {.arg with_grid} is {.val {FALSE}}",
+                  "i" = "Ignored: {.arg {paste0(\"grid_\", names(grid.params$with.prefix))}}."))
         }
         plot(x$model$grid,type="n")
     }
@@ -348,10 +348,10 @@ plot.som_fit <- function(x,y,mode=c("prototype","data"),type=c("parallel","stars
         if(is.null(grid.params$others$lwd)) {
             grid.params$others$lwd=1
         }
-        y.scaled <- flex.scale(y,c(0,0.5),global.scale)
+        y.scaled <- flex.scale(y,c(0,0.5),global_scale)
         do.call("stars",c(list(x=y.scaled,locations=x$model$grid$pts[classif,],radius=F,add=T,scale=F),grid.params$others))
     } else if(type=="parallel") { 
-        y.scaled <- flex.scale(y,c(-the.height,the.height),global.scale)
+        y.scaled <- flex.scale(y,c(-the.height,the.height),global_scale)
         base.x <- seq(from=-the.width,to=the.width,length.out=ncol(y))
         x.dec <- rep(c(base.x,NA),times=nrow(y))
         y.dec <-
@@ -368,14 +368,14 @@ plot.som_fit <- function(x,y,mode=c("prototype","data"),type=c("parallel","stars
                          {.code type = \"stars\"}."),
                 class = "yasomi_error_unsupported")
         }
-        y.scaled <- flex.scale(y,c(-the.height,the.height),global.scale)
+        y.scaled <- flex.scale(y,c(-the.height,the.height),global_scale)
         bar.width <- 0.9*2*the.width/ncol(y)
         bar.space <- 0.1*2*the.width/(ncol(y)-1)
         base.x <-
             seq(from=-the.width,by=(bar.width+bar.space),length.out=ncol(y))
         x.left <- rep(base.x,times=nrow(y))+rep(x$model$grid$pts[,1],each=ncol(y))
         y.bottom <- rep(x$model$grid$pts[,2],each=ncol(y))
-        if(barplot.align=="bottom") {
+        if(barplot_align=="bottom") {
             y.bottom <- y.bottom - the.height
             y.scaled <- y.scaled + the.height
         }

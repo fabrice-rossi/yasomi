@@ -1,6 +1,6 @@
-#' @rdname as.kernelmatrix
+#' @rdname as_kernel_matrix
 #' @export
-as.kernelmatrix.matrix <- function(data,...) {
+as_kernel_matrix.matrix <- function(data,...) {
 ### FIXME: check for positivity
     if(!is.matrix(data) || !is.numeric(data)) {
         cli::cli_abort(c("{.arg data} must be a numeric matrix",
@@ -9,23 +9,23 @@ as.kernelmatrix.matrix <- function(data,...) {
     if(!isSymmetric(unclass(data))) {
         cli::cli_abort("{.arg data} must be a symmetric matrix")
     }
-    class(data) <- c("kernelmatrix",class(data))
+    class(data) <- c("kernel_matrix",class(data))
     data
 }
 
-#' @rdname as.kernelmatrix
+#' @rdname as_kernel_matrix
 #' @export
-as.kernelmatrix.dist <- function(data,...) {
+as_kernel_matrix.dist <- function(data,...) {
 ### FIXME: check for positivity
     result <- -0.5*double.centering(as.matrix(data^2,diag=0))
-    class(result) <- c("kernelmatrix",class(result))
+    class(result) <- c("kernel_matrix",class(result))
     result
 }
 
-#' @rdname as.kernelmatrix
-#' @method as.dist kernelmatrix
+#' @rdname as_kernel_matrix
+#' @method as.dist kernel_matrix
 #' @export
-as.dist.kernelmatrix <- function(x,FUN=NULL) {
+as.dist.kernel_matrix <- function(x,FUN=NULL) {
     predist <- sweep(-2*x,1,diag(x),"+")
     predist <- sweep(predist,2,diag(x),"+")
     class(predist) <- c("matrix")
@@ -381,7 +381,7 @@ kernelsom.lowlevel.R <- function(somgrid,K,prototypes,
 #' @rdname fit_som
 #' @noRd
 #' @export
-fit_som.kernelmatrix <- function(data,model,weights,keep_data,verbose,call) {
+fit_som.kernel_matrix <- function(data,model,weights,keep_data,verbose,call) {
     if(model$assignment!="single") {
         abort_assignment(model$assignment,"kernel data",call=call)
     }
@@ -401,10 +401,10 @@ fit_som.kernelmatrix <- function(data,model,weights,keep_data,verbose,call) {
                 cache=result$cache,class="som_kernel")
 }
 
-#' @rdname init_pca.kernelmatrix
+#' @rdname init_pca.kernel_matrix
 #' @noRd
 #' @export
-init_random.kernelmatrix <- function(data,grid,method,weights) {
+init_random.kernel_matrix <- function(data,grid,method,weights) {
     convex.prototypes.random(data,grid$size,method,weights)
 }
 
@@ -424,7 +424,7 @@ init_random.kernelmatrix <- function(data,grid,method,weights) {
 #'   prototypes over the observations.
 #' @noRd
 #' @export
-init_pca.kernelmatrix <- function(data, grid, weights) {
+init_pca.kernel_matrix <- function(data, grid, weights) {
     ## we do something very close to MDS and kernel PCA
     ## first double centering
     D.c <- double.centering(data)

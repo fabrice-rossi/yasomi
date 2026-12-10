@@ -9,9 +9,9 @@
   y,
   mode = c("prototype", "data"),
   type = c("parallel", "stars", "barplot"),
-  with.grid = FALSE,
-  barplot.align = c("bottom", "center"),
-  global.scale = FALSE,
+  with_grid = FALSE,
+  barplot_align = c("bottom", "center"),
+  global_scale = FALSE,
   ...
 )
 }
@@ -26,12 +26,12 @@ glyphs per unit (see Details).}
 \item{type}{the type of glyph, \code{"parallel"}, \code{"stars"} or \code{"barplot"} (see
 Details).}
 
-\item{with.grid}{whether the prior structure is drawn below the glyphs.}
+\item{with_grid}{whether the prior structure is drawn below the glyphs.}
 
-\item{barplot.align}{the alignment of the bar plots, \code{"bottom"} or
+\item{barplot_align}{the alignment of the bar plots, \code{"bottom"} or
 \code{"center"} (see Details).}
 
-\item{global.scale}{whether the coordinates are scaled globally (\code{TRUE})
+\item{global_scale}{whether the coordinates are scaled globally (\code{TRUE})
 or variable by variable (\code{FALSE}, default).}
 
 \item{...}{additional arguments passed to the low-level drawing functions
@@ -55,7 +55,7 @@ data frame of numbers with one row per unit, each row giving a glyph.
 \item \code{"data"}: any number of glyphs per unit. When \code{y} is missing, the
 glyphs represent the observations assigned to the unit, which again
 requires a map fitted to vector data. Otherwise, \code{y} is a list with one
-element per unit (e.g. the result of \code{\link[=mapToUnit]{mapToUnit()}}), either all
+element per unit (e.g. the result of \code{\link[=split_by_unit]{split_by_unit()}}), either all
 matrices or data frames with the same columns, each row giving a glyph,
 or all factors with the same levels.
 }
@@ -65,15 +65,15 @@ and on \code{type}:
 \item \code{"parallel"} (default): parallel coordinates, i.e. each vector is drawn
 as a line joining its coordinates;
 \item \code{"stars"}: star plots (see \code{\link[graphics:stars]{graphics::stars()}});
-\item \code{"barplot"}: bar plots. When \code{barplot.align} is \code{"bottom"} (default),
+\item \code{"barplot"}: bar plots. When \code{barplot_align} is \code{"bottom"} (default),
 the coordinates are scaled to \eqn{[0, 1]}; when it is \code{"center"}, they
 are scaled to \eqn{[-1, 1]}; the baseline of the bars is 0 in both
 cases. With \code{mode = "data"}, bar plots are restricted to factors.
 }
 
 Additional arguments are passed to the low-level drawing functions;
-arguments prefixed by \code{grid.} are passed to \code{\link[=plot.som_grid]{plot.som_grid()}} to draw the
-prior structure when \code{with.grid} is \code{TRUE} (e.g. \code{grid.border = "red"}).
+arguments prefixed by \code{grid_} are passed to \code{\link[=plot.som_grid]{plot.som_grid()}} to draw the
+prior structure when \code{with_grid} is \code{TRUE} (e.g. \code{grid_border = "red"}).
 }
 \examples{
 X <- scale(iris[1:4])
@@ -83,13 +83,13 @@ som <- fit(som_model(som_grid(xdim = 7, ydim = 7, topology = "hex")), X)
 plot(som)
 
 # the prototypes as star plots, with a red grid
-plot(som, type = "stars", with.grid = TRUE, grid.border = "red")
+plot(som, type = "stars", with_grid = TRUE, grid_border = "red")
 
 # all the data as parallel coordinates
-plot(som, mode = "data", with.grid = TRUE)
+plot(som, mode = "data", with_grid = TRUE)
 
 # an additional factor as bar plots
-plot(som, mapToUnit(som, iris$Species), mode = "data", type = "barplot")
+plot(som, split_by_unit(som, iris$Species), mode = "data", type = "barplot")
 }
 \references{
 Vesanto, J. (2002) \emph{Data Exploration Process Based on the
@@ -99,15 +99,15 @@ Computing Series No. 115.
 }
 \seealso{
 Other graphical tools:
-\code{\link[=colorCode]{colorCode()}},
-\code{\link[=componentPlane]{componentPlane()}},
+\code{\link[=colour_code]{colour_code()}},
+\code{\link[=component_plane]{component_plane()}},
 \code{\link[=distance.grid]{distance.grid()}},
 \code{\link[=grid2lines]{grid2lines()}},
-\code{\link[=hitMap]{hitMap()}},
+\code{\link[=hit_map]{hit_map()}},
 \code{\link[=identify.som_grid]{identify.som_grid()}},
 \code{\link[=plot.som_grid]{plot.som_grid()}},
 \code{\link[=plot.som_prototype_dist]{plot.som_prototype_dist()}},
 \code{\link[=plot.som_tune]{plot.som_tune()}},
-\code{\link[=umatrix]{umatrix()}}
+\code{\link[=u_matrix]{u_matrix()}}
 }
 \concept{graphical tools}

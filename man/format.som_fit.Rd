@@ -53,9 +53,9 @@ summary(som)
 }
 \seealso{
 Other fitted map tools:
-\code{\link[=mapToUnit]{mapToUnit()}},
 \code{\link[=predict.som_numeric]{predict.som_numeric()}},
 \code{\link[=prototype_distances]{prototype_distances()}},
+\code{\link[=split_by_unit]{split_by_unit()}},
 \code{\link{tidiers}}
 }
 \concept{fitted map tools}

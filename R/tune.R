@@ -71,7 +71,7 @@
 #' )
 #' tuned
 #' tuned$results
-#' umatrix(tuned$best)
+#' u_matrix(tuned$best)
 #'
 #' # compare neighbourhood kernels and initialisations, with weights
 #' tuned <- som_tune(model, X,

@@ -30,7 +30,7 @@ the partition is stable.
 \code{\link[=fit]{fit()}} implements the batch k-means for two data representations:
 \itemize{
 \item a matrix or a data frame of observations, for the standard k-means;
-\item a kernel matrix (a \code{"kernelmatrix"} object, see \code{\link[=as.kernelmatrix]{as.kernelmatrix()}}), for
+\item a kernel matrix (a \code{"kernel_matrix"} object, see \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}), for
 the kernel k-means, which (implicitly) clusters the data in the feature
 space induced by the kernel. The prototypes are then represented by
 their coefficients over the observations.
@@ -58,7 +58,7 @@ plot(U, col = km$cluster, cex = 0.5)
 points(km$prototypes, col = 1:3, pch = 20, cex = 2)
 
 # the kernel k-means, with the linear kernel
-kkm <- fit(model, as.kernelmatrix(tcrossprod(U)))
+kkm <- fit(model, as_kernel_matrix(tcrossprod(U)))
 plot(U, col = kkm$cluster, cex = 0.5)
 # the prototypes in the original space
 points(kkm$prototypes \%*\% U, col = 1:3, pch = 20, cex = 2)

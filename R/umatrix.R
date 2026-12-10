@@ -2,7 +2,7 @@
 #'
 #' `prototype_distances()` computes the distances between all the prototypes
 #' of a fitted self-organising map, in the data space. They are the basis of
-#' the u-matrix ([umatrix()], [distance.grid()]) and of Kaski and Lagus'
+#' the u-matrix ([u_matrix()], [distance.grid()]) and of Kaski and Lagus'
 #' error measure ([kaski_lagus_error()]), and can be used to display the
 #' prototypes with a nonlinear projection method such as Sammon's mapping
 #' ([MASS::sammon()]) or to cluster them ([stats::hclust()]).
@@ -35,7 +35,7 @@
 #'   Computer Science, Springer, pp. 809--814.
 #' @seealso [distance.grid()] to turn the distances between neighbouring
 #'   units into a regularly sampled surface, [plot.som_prototype_dist()] and
-#'   [umatrix()] to display them.
+#'   [u_matrix()] to display them.
 #' @family fitted map tools
 #' @examples
 #' X <- scale(iris[1:4])
@@ -277,7 +277,7 @@ choose.depth <- function(size) {
 #'   hierarchical RBF interpolation for creating smooth digital elevation
 #'   models, in: *Proceedings of the Twelfth ACM International Symposium on
 #'   Advances in Geographical Information Systems 2004*, pp. 232--240.
-#' @seealso [plot.som_prototype_dist()] and [umatrix()] for simpler displays of the
+#' @seealso [plot.som_prototype_dist()] and [u_matrix()] for simpler displays of the
 #'   same distances.
 #' @family graphical tools
 #' @examples
@@ -468,7 +468,7 @@ distance.grid <- function(x,mode=c("mean","full"),nxo,nyo,outer=FALSE) {
 #' @references Ultsch, A. and Siemon, H. P. (1990) Kohonen's self organizing
 #'   feature maps for exploratory data analysis, in: *Proceedings of the
 #'   International Neural Network Conference (INNC'90)*.
-#' @seealso [umatrix()] for direct access to this display.
+#' @seealso [u_matrix()] for direct access to this display.
 #' @family graphical tools
 #' @examples
 #' X <- scale(iris[1:4])
@@ -535,7 +535,7 @@ plot.som_prototype_dist <- function(x,mode=c("mean","full"),...) {
         }
     }
     args$mode <- NULL
-    do.call("plot",c(list(x=plotsg,colorValues=values),args))
+    do.call("plot",c(list(x=plotsg,colour_values=values),args))
 }
 
 #' @rdname prototype_distances

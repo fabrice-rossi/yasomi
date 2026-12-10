@@ -100,7 +100,7 @@ reference_typed_data <- function(type, data = reference_data()) {
   switch(type,
     numeric = data$train,
     relational = stats::dist(data$train),
-    kernel = as.kernelmatrix(tcrossprod(data$train))
+    kernel = as_kernel_matrix(tcrossprod(data$train))
   )
 }
 

@@ -78,19 +78,19 @@ models, in: \emph{Proceedings of the Twelfth ACM International Symposium on
 Advances in Geographical Information Systems 2004}, pp. 232--240.
 }
 \seealso{
-\code{\link[=plot.som_prototype_dist]{plot.som_prototype_dist()}} and \code{\link[=umatrix]{umatrix()}} for simpler displays of the
+\code{\link[=plot.som_prototype_dist]{plot.som_prototype_dist()}} and \code{\link[=u_matrix]{u_matrix()}} for simpler displays of the
 same distances.
 
 Other graphical tools:
-\code{\link[=colorCode]{colorCode()}},
-\code{\link[=componentPlane]{componentPlane()}},
+\code{\link[=colour_code]{colour_code()}},
+\code{\link[=component_plane]{component_plane()}},
 \code{\link[=grid2lines]{grid2lines()}},
-\code{\link[=hitMap]{hitMap()}},
+\code{\link[=hit_map]{hit_map()}},
 \code{\link[=identify.som_grid]{identify.som_grid()}},
 \code{\link[=plot.som_fit]{plot.som_fit()}},
 \code{\link[=plot.som_grid]{plot.som_grid()}},
 \code{\link[=plot.som_prototype_dist]{plot.som_prototype_dist()}},
 \code{\link[=plot.som_tune]{plot.som_tune()}},
-\code{\link[=umatrix]{umatrix()}}
+\code{\link[=u_matrix]{u_matrix()}}
 }
 \concept{graphical tools}

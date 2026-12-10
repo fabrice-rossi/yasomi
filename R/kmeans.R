@@ -9,7 +9,7 @@
 #' [fit()] implements the batch k-means for two data representations:
 #'
 #' - a matrix or a data frame of observations, for the standard k-means;
-#' - a kernel matrix (a `"kernelmatrix"` object, see [as.kernelmatrix()]), for
+#' - a kernel matrix (a `"kernel_matrix"` object, see [as_kernel_matrix()]), for
 #'   the kernel k-means, which (implicitly) clusters the data in the feature
 #'   space induced by the kernel. The prototypes are then represented by
 #'   their coefficients over the observations.
@@ -47,7 +47,7 @@
 #' points(km$prototypes, col = 1:3, pch = 20, cex = 2)
 #'
 #' # the kernel k-means, with the linear kernel
-#' kkm <- fit(model, as.kernelmatrix(tcrossprod(U)))
+#' kkm <- fit(model, as_kernel_matrix(tcrossprod(U)))
 #' plot(U, col = kkm$cluster, cex = 0.5)
 #' # the prototypes in the original space
 #' points(kkm$prototypes %*% U, col = 1:3, pch = 20, cex = 2)
@@ -135,7 +135,7 @@ fit.kmeans_model <- function(object, data, ..., weights = NULL,
     cli::cli_abort(
       c("The k-means cannot cluster dissimilarity data",
         "i" = "Turn the dissimilarities into a kernel with
-          {.fn as.kernelmatrix} for the kernel k-means."
+          {.fn as_kernel_matrix} for the kernel k-means."
       ),
       class = "yasomi_error_unsupported"
     )
@@ -143,7 +143,7 @@ fit.kmeans_model <- function(object, data, ..., weights = NULL,
   if (!is.null(weights)) {
     check_weights(weights, data_size(data))
   }
-  kernel <- inherits(data, "kernelmatrix")
+  kernel <- inherits(data, "kernel_matrix")
   prototypes <- kmeans_init(object, data, weights)
   loop <- if (kernel) kmeans_kernel_lowlevel else kmeans_numeric_lowlevel
   result <- loop(data, prototypes, weights, object$max_iter)
@@ -171,7 +171,7 @@ fit.kmeans_model <- function(object, data, ..., weights = NULL,
 #' @noRd
 kmeans_init <- function(model, data, weights, call = rlang::caller_env()) {
   init <- model$init
-  kernel <- inherits(data, "kernelmatrix")
+  kernel <- inherits(data, "kernel_matrix")
   if (inherits(init, "som_init_random")) {
     method <- switch(init$method,
       observations = "prototypes",

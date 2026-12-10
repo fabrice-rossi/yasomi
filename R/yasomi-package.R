@@ -10,14 +10,14 @@
 #'   rules. [update()] changes a specification, [som_tune()] selects its
 #'   parameters.
 #' - [fit()] fits a map to vector data, to dissimilarities or to a kernel
-#'   matrix (see [as.kernelmatrix()]).
+#'   matrix (see [as_kernel_matrix()]).
 #' - [quantisation_error()] and [kaski_lagus_error()] measure the quality of a
 #'   fitted map; [predict()] (e.g. [predict.som_numeric()]) maps new observations
-#'   to its units and [mapToUnit()] maps additional variables.
-#' - [plot.som_fit()], [umatrix()], [componentPlane()], [hitMap()],
+#'   to its units and [split_by_unit()] maps additional variables.
+#' - [plot.som_fit()], [u_matrix()], [component_plane()], [hit_map()],
 #'   [plot.som_grid()] and [distance.grid()] display a fitted map, based on
 #'   [prototype_distances()] for the distances between the prototypes of
-#'   neighbouring units; [colorCode()] colours data with a one-dimensional
+#'   neighbouring units; [colour_code()] colours data with a one-dimensional
 #'   map.
 #' - [kmeans_model()] specifies a batch k-means, which [fit()] applies to
 #'   vector data or to a kernel matrix.

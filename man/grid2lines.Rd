@@ -38,15 +38,15 @@ lines(grid2lines(som), type = "b", pch = 20)
 }
 \seealso{
 Other graphical tools:
-\code{\link[=colorCode]{colorCode()}},
-\code{\link[=componentPlane]{componentPlane()}},
+\code{\link[=colour_code]{colour_code()}},
+\code{\link[=component_plane]{component_plane()}},
 \code{\link[=distance.grid]{distance.grid()}},
-\code{\link[=hitMap]{hitMap()}},
+\code{\link[=hit_map]{hit_map()}},
 \code{\link[=identify.som_grid]{identify.som_grid()}},
 \code{\link[=plot.som_fit]{plot.som_fit()}},
 \code{\link[=plot.som_grid]{plot.som_grid()}},
 \code{\link[=plot.som_prototype_dist]{plot.som_prototype_dist()}},
 \code{\link[=plot.som_tune]{plot.som_tune()}},
-\code{\link[=umatrix]{umatrix()}}
+\code{\link[=u_matrix]{u_matrix()}}
 }
 \concept{graphical tools}

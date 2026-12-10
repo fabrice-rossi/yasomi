@@ -93,7 +93,7 @@ augment.som_fit <- function(x, data = NULL, ...) {
     data <- x$data
   }
   if (!(is.data.frame(data) || is.matrix(data)) ||
-    inherits(data, "kernelmatrix")) {
+    inherits(data, "kernel_matrix")) {
     cli::cli_abort(
       c("{.arg data} must be a data frame or a matrix of observations",
         "x" = "{.arg data} is {.obj_type_friendly {data}}."

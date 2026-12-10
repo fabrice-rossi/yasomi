@@ -90,7 +90,7 @@ Star glyphs are not always easy to read, especially when dealing with high dimen
 <<fig=TRUE,echo=TRUE,width=7,height=8>>=
 spar <- par(mfrow=c(2,2))
 for(i in 1:ncol(data)) {
-  componentPlane(som,i,asp=1)
+  component_plane(som,i,asp=1)
 }
 par(spar)
 @
@@ -102,7 +102,7 @@ While the SOM algorithm induces a clustering over the data, some prototypes migh
 \begin{figure}[htbp]
   \centering
 <<fig=TRUE,echo=TRUE>>=
-hitMap(som,col="blue",with.grid=FALSE,asp=1)
+hit_map(som,col="blue",with_grid=FALSE,asp=1)
 @
   \caption{Size of the clusters associated to each prototype (hit map)}
   \label{figure:hitmap}
@@ -124,7 +124,7 @@ not impair the understanding of the data.
 \begin{figure}[htbp]
   \centering
 <<fig=TRUE,echo=TRUE>>=
-plot(som,mode="data",type="parallel",with.grid=TRUE,asp=1)
+plot(som,mode="data",type="parallel",with_grid=TRUE,asp=1)
 @
   \caption{Parallel coordinates for the observations assigned to each cluster}
   \label{figure:parallel:data}
@@ -162,7 +162,7 @@ clusters identified via the hierarchical clustering, as shown on Figure
   \centering
 <<fig=TRUE,echo=TRUE>>=
 library(colorspace)
-hitMap(som,with.grid=FALSE,asp=1,col=rainbow_hcl(5,start=30,end=300)[hc.som.5])
+hit_map(som,with_grid=FALSE,asp=1,col=rainbow_hcl(5,start=30,end=300)[hc.som.5])
 @
   \caption{Size of the clusters associated to each prototype colored via
     hierarchical clustering of the prototypes}
@@ -173,7 +173,7 @@ Other cluster based information can be displayed, for instance the distribution 
 \begin{figure}[htbp]
   \centering
 <<fig=TRUE,echo=TRUE>>=
-plot(som,mapToUnit(som,iris[[5]]),mode="data",type="barplot",asp=1)
+plot(som,split_by_unit(som,iris[[5]]),mode="data",type="barplot",asp=1)
 @
   \caption{Distribution of an additional variable (here the Species variable of the Iris dataset)}
   \label{figure:class}
@@ -215,7 +215,7 @@ One limitation of the grid based display of the SOM is that the distances betwee
 <<fig=TRUE,echo=TRUE,width=7,height=5.5>>=
 pdist <- prototype_distances(som)
 pgrid <- distance.grid(pdist)
-filled.contour(pgrid,color.palette=terrain.colors,asp=1)
+filled.contour(pgrid,colour_palette=terrain.colors,asp=1)
 @
   \caption{A type of U-matrix}
   \label{figure:smoothumatrix}
@@ -224,7 +224,7 @@ This representation confirms the existence of two classes in the data and also t
 \begin{figure}[htbp]
   \centering
 <<fig=TRUE,echo=TRUE>>=
-plot(pdist,color.palette=terrain.colors,asp=1)
+plot(pdist,colour_palette=terrain.colors,asp=1)
 @
   \caption{A discrete type of U-matrix}
   \label{figure:discreteumatrix}

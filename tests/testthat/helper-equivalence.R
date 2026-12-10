@@ -4,7 +4,7 @@
 #' current seed, as in the original consistency tests of yasomi.
 #'
 #' @returns A list with the data matrix `X`, its Gram matrix `K` (a
-#'   `kernelmatrix`), its Euclidean distances `D` (a `dist`), a rectangular
+#'   `kernel_matrix`), its Euclidean distances `D` (a `dist`), a rectangular
 #'   grid `grid`, annealing parameters `max_radius` and `steps`, and integer
 #'   weights `weights`.
 #' @noRd
@@ -18,7 +18,7 @@ equivalence_data <- function() {
   max_radius <- stats::runif(1, min = 1 / 3, max = 4 / 3) * grid$diam
   list(
     X = X,
-    K = as.kernelmatrix(tcrossprod(X)),
+    K = as_kernel_matrix(tcrossprod(X)),
     D = stats::dist(X),
     grid = grid,
     max_radius = max_radius,

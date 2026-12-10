@@ -61,7 +61,7 @@
 #' head(predict(rmap, cross, second_unit = TRUE))
 #'
 #' # linear kernel
-#' kmap <- fit(model, as.kernelmatrix(tcrossprod(X[train, ])))
+#' kmap <- fit(model, as_kernel_matrix(tcrossprod(X[train, ])))
 #' head(predict(kmap, tcrossprod(X[train, ], X[-train, ]),
 #'   new_data_norms = rowSums(X[-train, ]^2)
 #' ))
@@ -211,7 +211,7 @@ prepare_new_vectors <- function(object, new_data,
     new_data <- new_data[, variables, drop = FALSE]
   }
   vectors <- (is.data.frame(new_data) || is.numeric(new_data)) &&
-    !inherits(new_data, "dist") && !inherits(new_data, "kernelmatrix")
+    !inherits(new_data, "dist") && !inherits(new_data, "kernel_matrix")
   if (!vectors) {
     cli::cli_abort(
       c("{.arg {arg}} must be a numeric matrix or data frame",

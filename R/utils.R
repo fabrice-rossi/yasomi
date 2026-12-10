@@ -1,13 +1,13 @@
 #' Split arguments on a name prefix
 #'
-#' @param prefix the prefix, without its trailing dot.
+#' @param prefix the prefix, without its trailing underscore.
 #' @param args a named list of arguments.
 #' @returns A list with components `with.prefix`, the arguments whose names
-#'   start with `prefix.`, renamed without the prefix (`NULL` if there are
+#'   start with `prefix_`, renamed without the prefix (`NULL` if there are
 #'   none), and `others`, the other arguments.
 #' @noRd
 split_on_prefix <- function(prefix,args) {
-    locate.pattern <- paste(prefix,"\\.",sep="")
+    locate.pattern <- paste0("^",prefix,"_")
     with.prefix <- grep(locate.pattern,names(args))
     if(length(with.prefix)>0) {
         new.names <-

@@ -28,7 +28,7 @@ test_that("augment() checks its data", {
   expect_error(augment(fit, data$train, 2))
   nfit <- fit(som_model(reference_grids()$hex), data$train, keep_data = FALSE)
   kfit <- fit(som_model(reference_grids()$hex),
-    as.kernelmatrix(tcrossprod(data$train)),
+    as_kernel_matrix(tcrossprod(data$train)),
     keep_data = FALSE
   )
   expect_snapshot(error = TRUE, {

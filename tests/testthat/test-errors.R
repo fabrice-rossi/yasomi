@@ -155,7 +155,7 @@ test_that("negative squared dissimilarities give a warning", {
     class = "yasomi_warning_negative"
   )
   expect_silent(relational.keeppositive(c(-1, 0, 2), with.warning = FALSE))
-  K <- as.kernelmatrix(d)
+  K <- as_kernel_matrix(d)
   expect_snapshot(init <- initial_prototypes(som_init_pca(), K, som_grid(2, 2)))
   expect_warning(
     initial_prototypes(som_init_pca(), K, som_grid(2, 2)),

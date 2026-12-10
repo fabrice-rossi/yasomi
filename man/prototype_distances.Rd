@@ -27,7 +27,7 @@ its \code{"grid"} attribute. \code{as.matrix()} returns a square matrix.
 \description{
 \code{prototype_distances()} computes the distances between all the prototypes
 of a fitted self-organising map, in the data space. They are the basis of
-the u-matrix (\code{\link[=umatrix]{umatrix()}}, \code{\link[=distance.grid]{distance.grid()}}) and of Kaski and Lagus'
+the u-matrix (\code{\link[=u_matrix]{u_matrix()}}, \code{\link[=distance.grid]{distance.grid()}}) and of Kaski and Lagus'
 error measure (\code{\link[=kaski_lagus_error]{kaski_lagus_error()}}), and can be used to display the
 prototypes with a nonlinear projection method such as Sammon's mapping
 (\code{\link[MASS:sammon]{MASS::sammon()}}) or to cluster them (\code{\link[stats:hclust]{stats::hclust()}}).
@@ -78,12 +78,12 @@ Computer Science, Springer, pp. 809--814.
 \seealso{
 \code{\link[=distance.grid]{distance.grid()}} to turn the distances between neighbouring
 units into a regularly sampled surface, \code{\link[=plot.som_prototype_dist]{plot.som_prototype_dist()}} and
-\code{\link[=umatrix]{umatrix()}} to display them.
+\code{\link[=u_matrix]{u_matrix()}} to display them.
 
 Other fitted map tools:
 \code{\link[=format.som_fit]{format.som_fit()}},
-\code{\link[=mapToUnit]{mapToUnit()}},
 \code{\link[=predict.som_numeric]{predict.som_numeric()}},
+\code{\link[=split_by_unit]{split_by_unit()}},
 \code{\link{tidiers}}
 }
 \concept{fitted map tools}

@@ -82,7 +82,7 @@ cross <- as.matrix(dist(X))[train, -train]
 head(predict(rmap, cross, second_unit = TRUE))
 
 # linear kernel
-kmap <- fit(model, as.kernelmatrix(tcrossprod(X[train, ])))
+kmap <- fit(model, as_kernel_matrix(tcrossprod(X[train, ])))
 head(predict(kmap, tcrossprod(X[train, ], X[-train, ]),
   new_data_norms = rowSums(X[-train, ]^2)
 ))
@@ -93,8 +93,8 @@ head(predict(kmap, tcrossprod(X[train, ], X[-train, ]),
 
 Other fitted map tools:
 \code{\link[=format.som_fit]{format.som_fit()}},
-\code{\link[=mapToUnit]{mapToUnit()}},
 \code{\link[=prototype_distances]{prototype_distances()}},
+\code{\link[=split_by_unit]{split_by_unit()}},
 \code{\link{tidiers}}
 }
 \concept{fitted map tools}
