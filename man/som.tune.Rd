@@ -69,7 +69,7 @@ measures decrease with the size of the grid. Each fit uses the
 radius to 0.
 }
 \note{
-This function is modelled after \code{\link[e1071:tune]{e1071::tune()}}.
+This function is modelled after \code{tune()} of the e1071 package.
 }
 \examples{
 X <- scale(iris[1:4])

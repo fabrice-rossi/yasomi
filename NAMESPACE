@@ -74,7 +74,6 @@ export(sominit.pca)
 export(sominit.random)
 export(umatrix)
 importFrom(Rcpp,sourceCpp)
-importFrom(e1071,allShortestPaths)
 importFrom(grDevices,
   heat.colors,
   rainbow

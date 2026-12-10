@@ -21,7 +21,6 @@ Depends:
     R (>= 4.1.0),
     proxy
 Imports:
-    e1071,
     graphics,
     grDevices,
     Rcpp,

@@ -1,6 +1,6 @@
 %% -*- ispell-dictionary: "british" -*-
 % \VignetteIndexEntry{Prior structures and neighbourhoods in YASOMI}
-% \VignetteDepends{e1071, proxy, colorspace}
+% \VignetteDepends{proxy, colorspace}
 % \VignetteKeyword{Self Organising Map}
 % \VignetteKeyword{Self Organizing Map}
 % \VignetteKeyword{Neighbourhoods}

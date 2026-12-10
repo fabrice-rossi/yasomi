@@ -44,6 +44,19 @@ cpp_partial_sums <- function(cluster, nclust, diss, weights) {
     .Call(`_yasomi_cpp_partial_sums`, cluster, nclust, diss, weights)
 }
 
+#' Lengths of the shortest paths in a weighted graph
+#'
+#' Floyd-Warshall algorithm.
+#'
+#' @param x the square matrix of the lengths of the edges of the graph, `NA`
+#'   when there is no edge between two nodes.
+#' @returns The square matrix of the lengths of the shortest paths between
+#'   the nodes, `NA` when there is no path between two nodes.
+#' @noRd
+cpp_shortest_paths <- function(x) {
+    .Call(`_yasomi_cpp_shortest_paths`, x)
+}
+
 #' Batch SOM training loops for vector data (compiled version)
 #'
 #' @param prototypes the matrix of initial prototypes (not modified).

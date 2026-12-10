@@ -63,6 +63,17 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// cpp_shortest_paths
+NumericMatrix cpp_shortest_paths(NumericMatrix x);
+RcppExport SEXP _yasomi_cpp_shortest_paths(SEXP xSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type x(xSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_shortest_paths(x));
+    return rcpp_result_gen;
+END_RCPP
+}
 // cpp_batch_som
 List cpp_batch_som(NumericMatrix prototypes, NumericMatrix data, NumericVector weights, int assignment, NumericMatrix grid_dist, NumericVector radii, int max_iter, int kernel, bool normalised, double cut, bool continuous);
 RcppExport SEXP _yasomi_cpp_batch_som(SEXP prototypesSEXP, SEXP dataSEXP, SEXP weightsSEXP, SEXP assignmentSEXP, SEXP grid_distSEXP, SEXP radiiSEXP, SEXP max_iterSEXP, SEXP kernelSEXP, SEXP normalisedSEXP, SEXP cutSEXP, SEXP continuousSEXP) {
@@ -90,6 +101,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_yasomi_cpp_bmu_heskes", (DL_FUNC) &_yasomi_cpp_bmu_heskes, 4},
     {"_yasomi_cpp_second_bmu", (DL_FUNC) &_yasomi_cpp_second_bmu, 2},
     {"_yasomi_cpp_partial_sums", (DL_FUNC) &_yasomi_cpp_partial_sums, 4},
+    {"_yasomi_cpp_shortest_paths", (DL_FUNC) &_yasomi_cpp_shortest_paths, 1},
     {"_yasomi_cpp_batch_som", (DL_FUNC) &_yasomi_cpp_batch_som, 11},
     {NULL, NULL, 0}
 };

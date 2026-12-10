@@ -44,7 +44,8 @@
 #' @param criterion the error criterion (see Details).
 #' @returns A list with the arguments, except that `radii` holds the `nradii`
 #'   initial radii to explore rather than their range.
-#' @note This function is modelled after [e1071::tune.control()].
+#' @note This function is modelled after `tune.control()` of the e1071
+#'   package.
 #' @family SOM fitting
 #' @examples
 #' sg <- somgrid(xdim = 6, ydim = 6, topo = "hex")
@@ -115,7 +116,7 @@ som.tunecontrol <- function(somgrid,init="pca",ninit=1,
 #'   - `best.index`: the index of the configuration of the best map.
 #'
 #'   The `print()` method returns the best map, `x$best.som`, invisibly.
-#' @note This function is modelled after [e1071::tune()].
+#' @note This function is modelled after `tune()` of the e1071 package.
 #' @seealso [plot.somtune()] to display the results.
 #' @family SOM fitting
 #' @examples

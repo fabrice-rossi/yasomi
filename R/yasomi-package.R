@@ -30,7 +30,6 @@
 "_PACKAGE"
 
 ## usethis namespace: start
-#' @importFrom e1071 allShortestPaths
 #' @importFrom grDevices heat.colors rainbow
 #' @importFrom graphics axis barplot layout locator par plot.new plot.window
 #'   polygon rect strheight
