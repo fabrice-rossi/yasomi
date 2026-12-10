@@ -89,24 +89,25 @@ batchkmeans.default <- function(data,ncenters,
                                 init=c("prototypes","random","cluster"),
                                 prototypes,weights,max.iter=75,
                                 verbose=FALSE,keepdata=TRUE,...) {
+    check_count(ncenters)
+    check_count(max.iter)
+    check_flag(verbose)
+    check_flag(keepdata)
+    if(!missing(weights)) {
+        check_weights(weights,nrow(data))
+    }
     if(missing(prototypes)) {
         prototypes <- prototypes.random(data,ncenters,init,weights)
     } else {
-        if(ncol(prototypes)!=ncol(data)) {
-            stop("'prototypes' and 'data' have different dimensions")
-        }
-        if(nrow(prototypes)!=ncenters) {
-            stop("'prototypes' and 'ncenters' are not compatible")
-        }
+        check_dimension(prototypes,ncol(data),"one column per variable of {.arg data}",
+                        rows=FALSE)
+        check_dimension(prototypes,ncenters,"{.arg ncenters} rows")
     }
-    if(!missing(weights)) {
-        if(length(weights)!=nrow(data)) {
-            stop("'weights' and 'data' have different dimensions")
-        }
-    } else {
+    if(missing(weights)) {
         weights <- rep(1,nrow(data))
     }
     classif <- rep(NA,nrow(data))
+    tr <- trace_recorder()
     errors <- rep(NA,max.iter)
     for(i in 1:max.iter) {
         bmus <- bmu(prototypes,data,weights)
@@ -114,9 +115,7 @@ batchkmeans.default <- function(data,ncenters,
         noChange <- identical(classif,nclassif)
         classif <- nclassif
         errors[i] <- bmus$error
-        if(verbose) {
-            print(paste(i,errors[i]))
-        }
+        tr$add(1,NA,i,errors[i],noChange)
         if(noChange) {
             break;
         }
@@ -130,9 +129,13 @@ batchkmeans.default <- function(data,ncenters,
         bmus <- bmu(prototypes,data,weights)
         classif <- bmus$clusters
         errors <- c(errors,bmus$errors)
-        print(paste("warning: can't reach a stable configuration after",max.iter,"iterations"))
+        warn_kmeans_not_stable(max.iter)
+        tr$add(1,NA,NA,bmus$error,FALSE)
     } else {
         errors <- errors[!is.na(errors)]
+    }
+    if(verbose) {
+        report_kmeans(tr$get(),noChange)
     }
     res <- list(prototypes=prototypes,classif=classif,errors=errors)
     if(keepdata) {
@@ -149,7 +152,10 @@ batchkmeans.default <- function(data,ncenters,
 error.quantisation.batchkmeans <- function(som,newdata,...) {
     ## basic case without newdata
     if(!missing(newdata)) {
-        stop("cannot compute the quantisation for new data")
+        cli::cli_abort(
+            "The quantisation error of a k-means clustering cannot be computed
+             on new data",
+            class = "yasomi_error_unsupported")
     }
     som$errors[length(som$errors)]
 }
@@ -286,32 +292,31 @@ batchkmeans.kernelmatrix <- function(data,ncenters,
                                      init=c("prototypes","random","cluster"),
                                      prototypes,weights,max.iter=75,
                                      verbose=FALSE,keepdata=TRUE,...) {
+    check_count(ncenters)
+    check_count(max.iter)
+    check_flag(verbose)
+    check_flag(keepdata)
+    if(!missing(weights)) {
+        check_weights(weights,nrow(data))
+    }
     if(missing(prototypes)) {
         prototypes <- convex.prototypes.random(data,ncenters,init,weights)
     } else {
-        if(ncol(prototypes)!=ncol(data)) {
-            stop("'prototypes' and 'data' have different dimensions")
-        }
-        if(nrow(prototypes)!=ncenters) {
-            stop("'prototypes' and 'ncenters' are not compatible")
-        }
+        check_dimension(prototypes,ncol(data),"one column per observation of {.arg data}",
+                        rows=FALSE)
+        check_dimension(prototypes,ncenters,"{.arg ncenters} rows")
     }
-    if(!missing(weights)) {
-        if(length(weights)!=nrow(data)) {
-            stop("'weights' and 'data' have different dimensions")
-        }
-    } else {
+    if(missing(weights)) {
         weights <- NULL
     }
     classif <- rep(NA,nrow(data))
+    tr <- trace_recorder()
     errors <- rep(NA,max.iter)
     ## initialisation round
     bmus <- kernelsombmu(prototypes,data,weights)
     classif <- bmus$clusters
     errors[1] <- bmus$error
-    if(verbose) {
-        print(paste(1,bmus$error))
-    }
+    tr$add(1,NA,1,bmus$error,FALSE)
     for(i in 2:max.iter) {
         if(is.null(weights)) {
             bmus <- fastKernelKmeansbmu(classif,ncenters,data)
@@ -322,9 +327,7 @@ batchkmeans.kernelmatrix <- function(data,ncenters,
         noChange <- identical(classif,nclassif)
         classif <- nclassif
         errors[i] <- bmus$error
-        if(verbose) {
-            print(paste(i,errors[i]))
-        }
+        tr$add(1,NA,i,errors[i],noChange)
         if(noChange) {
             break;
         }
@@ -357,9 +360,13 @@ batchkmeans.kernelmatrix <- function(data,ncenters,
         }
         classif <- bmus$clusters
         errors <- c(errors,bmus$errors)
-        print(paste("warning: can't reach a stable configuration after",max.iter,"iterations"))
+        warn_kmeans_not_stable(max.iter)
+        tr$add(1,NA,NA,bmus$error,FALSE)
     } else {
         errors <- errors[!is.na(errors)]
+    }
+    if(verbose) {
+        report_kmeans(tr$get(),noChange)
     }
     res <- list(prototypes=prototypes,classif=classif,errors=errors,Kp=Kp,pnorms=pnorms)
     if(keepdata) {
@@ -370,3 +377,52 @@ batchkmeans.kernelmatrix <- function(data,ncenters,
     res
 }
 
+
+#' Warn that a batch k-means did not reach a stable partition
+#'
+#' @param max.iter the maximal number of iterations.
+#' @param call the environment of the call, for the warning message.
+#' @returns `NULL`, invisibly.
+#' @noRd
+warn_kmeans_not_stable <- function(max.iter,call=rlang::caller_env()) {
+    cli::cli_warn(c("The clustering did not reach a stable partition",
+                    "i" = "The partition still changed after {max.iter}
+                           iteration{?s}: increase {.arg max.iter}."),
+                  class="yasomi_warning_not_stable",call=call)
+    invisible(NULL)
+}
+
+#' Describe a batch k-means clustering
+#'
+#' Print method for the results of [batchkmeans()]: the number of clusters
+#' and of observations, the number of iterations and the final quantisation
+#' error.
+#'
+#' @param x the result of [batchkmeans()], an object of class
+#'   `"batchkmeans"`.
+#' @param ... not used.
+#' @returns `print()` returns `x` invisibly and `format()` a character vector.
+#' @family k-means
+#' @examples
+#' km <- batchkmeans(scale(iris[1:4]), 3)
+#' km
+#' @export
+format.batchkmeans <- function(x,...) {
+    kind <- if(inherits(x,"kernelbatchkmeans")) "Kernel batch" else "Batch"
+    cli::cli_format_method({
+        cli::cli_h2("{kind} k-means clustering")
+        cli::cli_ul()
+        cli::cli_li("{.val {nrow(x$prototypes)}} clusters of {.val
+                     {length(x$classif)}} observations.")
+        cli::cli_li("Quantisation error: {.val {signif(x$errors[length(x$errors)],
+                     6)}}, after {.val {length(x$errors)}} iteration{?s}.")
+        cli::cli_end()
+    })
+}
+
+#' @rdname format.batchkmeans
+#' @export
+print.batchkmeans <- function(x,...) {
+    cat(format(x,...),sep="\n")
+    invisible(x)
+}

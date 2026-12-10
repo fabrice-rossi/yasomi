@@ -59,7 +59,11 @@ som.tunecontrol <- function(somgrid,init="pca",ninit=1,
                             annealing="power",
                             kernel="gaussian",criterion=error.quantisation) {
     if(init=="pca" && ninit>1) {
-        warning("PCA based initialization is deterministic")
+        cli::cli_warn(
+            c("The PCA initialisation is deterministic: {.arg ninit} is
+               ignored",
+              "i" = "Use {.code init = \"random\"} for several random
+                     initialisations."))
     }
     list(init=match.arg(init,c("pca","random"),several.ok = TRUE),
          ninit=ninit,
@@ -96,7 +100,8 @@ som.tunecontrol <- function(somgrid,init="pca",ninit=1,
 #' @param control the candidate parameters and the error criterion, as
 #'   returned by [som.tunecontrol()].
 #' @param weights optional weights of the data points.
-#' @param verbose whether to report the progress of the tuning.
+#' @param verbose whether to show a progress bar during the tuning and to
+#'   report the best configuration at its end.
 #' @param internalVerbose whether each call to [batchsom()] reports its
 #'   progress.
 #' @param x an object of class `"somtune"`.
@@ -115,7 +120,7 @@ som.tunecontrol <- function(somgrid,init="pca",ninit=1,
 #'     of each configuration;
 #'   - `best.index`: the index of the configuration of the best map.
 #'
-#'   The `print()` method returns the best map, `x$best.som`, invisibly.
+#'   `print()` returns `x` invisibly and `format()` a character vector.
 #' @note This function is modelled after `tune()` of the e1071 package.
 #' @seealso [plot.somtune()] to display the results.
 #' @family SOM fitting
@@ -183,6 +188,16 @@ som.tune <- function(data,somgrid,control=som.tunecontrol(somgrid),weights,
         pcainit <- sominit.pca(data,somgrid)
     }
     ## initialization method
+    ## the PCA initialisation is deterministic and fitted only once
+    nbfits <- (sum(control$init=="pca")+
+               sum(control$init=="random")*control$ninit)*
+        length(control$assignment)*length(control$radii)*
+        length(control$annealing)*length(control$kernel)
+    progress_env <- environment()
+    if(verbose) {
+        cli::cli_progress_bar("Fitting the maps",total=nbfits,
+                              .envir=progress_env)
+    }
     for(init in control$init) {
         ## assignment
         for(assignment in control$assignment) {
@@ -205,9 +220,6 @@ som.tune <- function(data,somgrid,control=som.tunecontrol(somgrid),weights,
                         }
                         ## radii
                         for(radius in control$radii) {
-                            if(verbose) {
-                                print(paste("Configuration ",confIndex,"/",nbconf,sep=""))
-                            }
                             ## will always save the data
                             if(missing(weights)) {
                                 som <- batchsom(data,somgrid,
@@ -242,19 +254,26 @@ som.tune <- function(data,somgrid,control=som.tunecontrol(somgrid),weights,
                                 bestSOM <- som
                                 bestPerfSoFar <- performances[confIndex]
                                 bestIndex <- confIndex
-                                if(verbose) {
-                                    print(paste("Best configuration so far",confIndex,"with error",bestPerfSoFar))
-                                }
                             }
                             if(!isquant) {
                                 quantisation[confIndex] <- error.quantisation(som)
                             }
                             confIndex <- confIndex + 1
+                            if(verbose) {
+                                cli::cli_progress_update(.envir=progress_env)
+                            }
                         }
                     }
                 }
             }
         }
+    }
+    if(verbose) {
+        cli::cli_progress_done(.envir=progress_env)
+        cli::cli_inform(c("v" = "Best of {nbfits} configuration{?s}:
+                                 configuration {bestIndex}, with error
+                                 {format(bestPerfSoFar, digits = 6)}."),
+                        class="yasomi_message_training")
     }
     if(is.null(quantisation)) {
         quantisation <- performances
@@ -380,19 +399,45 @@ plot.somtune <- function(x,relative=TRUE,sqrt.quant=!x$isquant,best.color="red",
         plot.window(xlim=xlim,ylim=ylim,yaxs=yaxs)
         barplot(height=values,names.arg=config.names,axis.lty=1,add=TRUE,xlab=xlab,ylab=ylab,legend.text=legend.text,beside=beside,offset=offset,border=border)
     } else {
-        stop("cannot plot an object of class 'somtune' with more than one dimension")
+        cli::cli_abort(
+            c("Cannot plot a tuning in which several parameters vary",
+              "x" = "{.arg x} varies {.field {x$dimensions}}."),
+            class = "yasomi_error_unsupported")
     }
 }
 
 #' @rdname som.tune
 #' @export
+format.somtune <- function(x,...) {
+    best <- x$best.index
+    cli::cli_format_method({
+        cli::cli_h2("Tuning of a self-organising map")
+        cli::cli_ul()
+        if(length(x$dimensions)>0) {
+            cli::cli_li("{.val {length(x$quantisation)}} configurations,
+                         varying: {tolower(x$dimensions)}.")
+        } else {
+            cli::cli_li("{.val {length(x$quantisation)}} configuration{?s}.")
+        }
+        if(x$isquant) {
+            cli::cli_li("Best configuration: {.val {best}}, with quantisation
+                         error {.val {signif(x$quantisation[best], 6)}}.")
+        } else {
+            cli::cli_li("Best configuration: {.val {best}}, with error
+                         {.val {signif(x$errors[best], 6)}} and quantisation
+                         error {.val {signif(x$quantisation[best], 6)}}.")
+        }
+        cli::cli_end()
+        cli::cli_text("Best map:")
+        cli::cli_ul()
+        som_cli_items(x$best.som$somgrid,x$best.som$control)
+        cli::cli_end()
+    })
+}
+
+#' @rdname som.tune
+#' @export
 print.somtune <- function(x,...) {
-    cat("\nSelf-Organising Map Tuning Result\n\n")
-    cat(length(x$quantisation),"configurations tested\n")
-    cat("\nBest SOM:\n")
-    if(!x$isquant) {
-        cat("      Error measure:",x$errors[x$best.index],"\n")
-    }
-    cat(" Quantisation Error:",x$quantisation[x$best.index],"\n")
-    print.som(x$best.som)
+    cat(format(x,...),sep="\n")
+    invisible(x)
 }

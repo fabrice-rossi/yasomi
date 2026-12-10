@@ -1,0 +1,203 @@
+# batchsom() reports its training: numeric continuous
+
+    Code
+      fit <- batchsom(typed, grid, mode = mode, verbose = TRUE)
+    Message
+      i Continuous annealing over 20 radii, gaussian kernel, single assignment rule.
+      * Radius 2.309: error 0.68545
+      * Radius 2.107: error 1.12614
+      * Radius 1.918: error 0.773625
+      * Radius 1.74: error 0.686647
+      * Radius 1.572: error 0.642512
+      * Radius 1.415: error 0.601505
+      * Radius 1.268: error 0.563003
+      * Radius 1.129: error 0.529426
+      * Radius 0.9994: error 0.494802
+      * Radius 0.8774: error 0.469508
+      * Radius 0.7628: error 0.447196
+      * Radius 0.6552: error 0.426145
+      * Radius 0.5541: error 0.397609
+      * Radius 0.4593: error 0.377124
+      * Radius 0.3702: error 0.35926
+      * Radius 0.2865: error 0.344706
+      * Radius 0.208: error 0.333615
+      * Radius 0.1343: error 0.325852
+      * Radius 0.06501: error 0.320787
+      * Radius 0: error 0.315594
+      v Final quantisation error: 0.303082.
+
+# batchsom() reports its training: numeric stepwise
+
+    Code
+      fit <- batchsom(typed, grid, mode = mode, verbose = TRUE)
+    Message
+      i Stepwise annealing over 7 radii, gaussian kernel, single assignment rule.
+      * Radius 2.309: error 0.83208 after 6 epochs (stable)
+      * Radius 1.711: error 0.639121 after 2 epochs (stable)
+      * Radius 1.221: error 0.51382 after 3 epochs (stable)
+      * Radius 0.8192: error 0.4263 after 3 epochs (stable)
+      * Radius 0.4902: error 0.364555 after 2 epochs (stable)
+      * Radius 0.2207: error 0.326926 after 1 epoch (stable)
+      * Radius 0: error 0.303082 after 2 epochs (stable)
+      v Final quantisation error: 0.303082.
+
+# batchsom() reports its training: relational continuous
+
+    Code
+      fit <- batchsom(typed, grid, mode = mode, verbose = TRUE)
+    Message
+      i Continuous annealing over 20 radii, gaussian kernel, single assignment rule.
+      * Radius 2.309: error 0.675802
+      * Radius 2.107: error 1.12614
+      * Radius 1.918: error 0.773625
+      * Radius 1.74: error 0.686647
+      * Radius 1.572: error 0.642512
+      * Radius 1.415: error 0.601505
+      * Radius 1.268: error 0.563003
+      * Radius 1.129: error 0.529426
+      * Radius 0.9994: error 0.494802
+      * Radius 0.8774: error 0.469508
+      * Radius 0.7628: error 0.447196
+      * Radius 0.6552: error 0.426145
+      * Radius 0.5541: error 0.397609
+      * Radius 0.4593: error 0.377124
+      * Radius 0.3702: error 0.35926
+      * Radius 0.2865: error 0.344706
+      * Radius 0.208: error 0.333615
+      * Radius 0.1343: error 0.325852
+      * Radius 0.06501: error 0.320787
+      * Radius 0: error 0.315594
+      v Final quantisation error: 0.303082.
+
+# batchsom() reports its training: relational stepwise
+
+    Code
+      fit <- batchsom(typed, grid, mode = mode, verbose = TRUE)
+    Message
+      i Stepwise annealing over 7 radii, gaussian kernel, single assignment rule.
+      * Radius 2.309: error 0.83208 after 6 epochs (stable)
+      * Radius 1.711: error 0.639121 after 2 epochs (stable)
+      * Radius 1.221: error 0.51382 after 3 epochs (stable)
+      * Radius 0.8192: error 0.4263 after 3 epochs (stable)
+      * Radius 0.4902: error 0.364555 after 2 epochs (stable)
+      * Radius 0.2207: error 0.326926 after 1 epoch (stable)
+      * Radius 0: error 0.303082 after 2 epochs (stable)
+      v Final quantisation error: 0.303082.
+
+# batchsom() reports its training: kernel continuous
+
+    Code
+      fit <- batchsom(typed, grid, mode = mode, verbose = TRUE)
+    Message
+      i Continuous annealing over 20 radii, gaussian kernel, single assignment rule.
+      * Radius 2.309: error 0.675802
+      * Radius 2.107: error 1.12614
+      * Radius 1.918: error 0.773625
+      * Radius 1.74: error 0.686647
+      * Radius 1.572: error 0.642512
+      * Radius 1.415: error 0.601505
+      * Radius 1.268: error 0.563003
+      * Radius 1.129: error 0.529426
+      * Radius 0.9994: error 0.494802
+      * Radius 0.8774: error 0.469508
+      * Radius 0.7628: error 0.447196
+      * Radius 0.6552: error 0.426145
+      * Radius 0.5541: error 0.397609
+      * Radius 0.4593: error 0.377124
+      * Radius 0.3702: error 0.35926
+      * Radius 0.2865: error 0.344706
+      * Radius 0.208: error 0.333615
+      * Radius 0.1343: error 0.325852
+      * Radius 0.06501: error 0.320787
+      * Radius 0: error 0.315594
+      v Final quantisation error: 0.303082.
+
+# batchsom() reports its training: kernel stepwise
+
+    Code
+      fit <- batchsom(typed, grid, mode = mode, verbose = TRUE)
+    Message
+      i Stepwise annealing over 7 radii, gaussian kernel, single assignment rule.
+      * Radius 2.309: error 0.83208 after 6 epochs (stable)
+      * Radius 1.711: error 0.639121 after 2 epochs (stable)
+      * Radius 1.221: error 0.51382 after 3 epochs (stable)
+      * Radius 0.8192: error 0.4263 after 3 epochs (stable)
+      * Radius 0.4902: error 0.364555 after 2 epochs (stable)
+      * Radius 0.2207: error 0.326926 after 1 epoch (stable)
+      * Radius 0: error 0.303082 after 2 epochs (stable)
+      v Final quantisation error: 0.303082.
+
+# batchsom() reports its training with Heskes' rule
+
+    Code
+      fit <- batchsom(data$train, grid, assignment = "heskes", verbose = TRUE)
+    Message
+      i Continuous annealing over 20 radii, gaussian (normalised) kernel, heskes assignment rule.
+      * Radius 2.309: error 3.14461
+      * Radius 2.107: error 0.967038
+      * Radius 1.918: error 0.961546
+      * Radius 1.74: error 0.930276
+      * Radius 1.572: error 0.85805
+      * Radius 1.415: error 0.803225
+      * Radius 1.268: error 0.76847
+      * Radius 1.129: error 0.742659
+      * Radius 0.9994: error 0.690864
+      * Radius 0.8774: error 0.589903
+      * Radius 0.7628: error 0.532885
+      * Radius 0.6552: error 0.515087
+      * Radius 0.5541: error 0.506649
+      * Radius 0.4593: error 0.483359
+      * Radius 0.3702: error 0.456889
+      * Radius 0.2865: error 0.45014
+      * Radius 0.208: error 0.43821
+      * Radius 0.1343: error 0.416735
+      * Radius 0.06501: error 0.382601
+      * Radius 0: error 0.326559
+      v Final quantisation error: 0.28197.
+
+# batchkmeans() reports its iterations
+
+    Code
+      km <- batchkmeans(data$train, 3, prototypes = data$train[1:3, ], verbose = TRUE)
+    Message
+      i Batch k-means, 6 iterations (stable).
+      * Iteration 1: error 8.25776
+      * Iteration 2: error 1.83094
+      * Iteration 3: error 0.932234
+      * Iteration 4: error 0.926391
+      * Iteration 5: error 0.924256
+      * Iteration 6: error 0.921769
+      v Final quantisation error: 0.921769.
+
+---
+
+    Code
+      km <- batchkmeans(reference_typed_data("kernel", data), 3, prototypes = selection_matrix(
+        1:3, nrow(data$train)), verbose = TRUE)
+    Message
+      i Batch k-means, 6 iterations (stable).
+      * Iteration 1: error 8.25776
+      * Iteration 2: error 1.83094
+      * Iteration 3: error 0.932234
+      * Iteration 4: error 0.926391
+      * Iteration 5: error 0.924256
+      * Iteration 6: error 0.921769
+      v Final quantisation error: 0.921769.
+
+# batchkmeans() warns when the partition is not stable
+
+    Code
+      km <- batchkmeans(data$train, 3, prototypes = data$train[1:3, ], max.iter = 1)
+    Condition
+      Warning in `batchkmeans()`:
+      The clustering did not reach a stable partition
+      i The partition still changed after 1 iteration: increase `max.iter`.
+
+# som.tune() reports the best configuration
+
+    Code
+      tune <- som.tune(data$train, grid, control = som.tunecontrol(grid, nradii = 2,
+        innernradii = 5), verbose = TRUE)
+    Message
+      v Best of 2 configurations: configuration 1, with error 0.202467.
+

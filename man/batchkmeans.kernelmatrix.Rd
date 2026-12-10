@@ -36,7 +36,11 @@ replication counts.}
 
 \item{max.iter}{the maximum number of iterations (75 by default).}
 
-\item{verbose}{whether to report the progress of the clustering.}
+\item{verbose}{whether to report the quantisation error of each iteration
+at the end of the clustering, in messages of class
+\code{"yasomi_message_training"}. Whether \code{verbose} is set or not, a warning of
+class \code{"yasomi_warning_not_stable"} is given when the partition is not
+stable after \code{max.iter} iterations.}
 
 \item{keepdata}{whether the data (and their weights) are stored in the
 result.}
@@ -74,6 +78,7 @@ which provides both a clustering and a visualisation.
 
 Other k-means:
 \code{\link[=batchkmeans]{batchkmeans()}},
-\code{\link[=batchkmeans.default]{batchkmeans.default()}}
+\code{\link[=batchkmeans.default]{batchkmeans.default()}},
+\code{\link[=format.batchkmeans]{format.batchkmeans()}}
 }
 \concept{k-means}

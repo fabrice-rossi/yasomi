@@ -21,9 +21,11 @@ Depends:
     R (>= 4.1.0),
     proxy
 Imports:
+    cli,
     graphics,
     grDevices,
     Rcpp,
+    rlang,
     stats
 Suggests:
     colorspace,

@@ -63,11 +63,11 @@ lines(grid2lines(som, proto.sam$points))
 }
 \seealso{
 Other fitted map tools:
+\code{\link[=format.som]{format.som()}},
 \code{\link[=mapToUnit]{mapToUnit()}},
 \code{\link[=predict.kernelsom]{predict.kernelsom()}},
 \code{\link[=predict.relationalsom]{predict.relationalsom()}},
 \code{\link[=predict.somnum]{predict.somnum()}},
-\code{\link[=prototype.distances]{prototype.distances()}},
-\code{\link[=summary.kernelsom]{summary.kernelsom()}}
+\code{\link[=prototype.distances]{prototype.distances()}}
 }
 \concept{fitted map tools}

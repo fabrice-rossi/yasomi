@@ -66,10 +66,10 @@ results$error
 \seealso{
 Other fitted map tools:
 \code{\link[=as.matrix.kernelsom]{as.matrix.kernelsom()}},
+\code{\link[=format.som]{format.som()}},
 \code{\link[=mapToUnit]{mapToUnit()}},
 \code{\link[=predict.relationalsom]{predict.relationalsom()}},
 \code{\link[=predict.somnum]{predict.somnum()}},
-\code{\link[=prototype.distances]{prototype.distances()}},
-\code{\link[=summary.kernelsom]{summary.kernelsom()}}
+\code{\link[=prototype.distances]{prototype.distances()}}
 }
 \concept{fitted map tools}

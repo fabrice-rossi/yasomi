@@ -4,15 +4,11 @@
       print(fit)
     Output
       
-      Self-Organising Map
+      -- Self-organising map --
       
-      Parameters:
-             grid: hexagonal grid of size 4x3 with diameter 3.464102
-           kernel:  not normalised
-       assignment: single 
-            radii: 7 values from 2.309401 down to 0 
-        annealing: stepwise 
-      
+      * Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
+      * Training: stepwise annealing with 7 radii from 2.309 down to 0.
+      * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
 
 ---
 
@@ -20,16 +16,14 @@
       summary(fit)
     Output
       
-      Self-Organising Map
+      -- Self-organising map --
       
-      Quantisation error: 0.3063383
-      
-      Parameters:
-             grid: hexagonal grid of size 4x3 with diameter 3.464102
-           kernel:gaussian not normalised
-       assignment: single 
-            radii: 2.309401 1.710969 1.22075 0.8191759 0.490218 0.2207448 0 
-        annealing: stepwise 
+      * Quantisation error: 0.306338.
+      * 50 observations, 2 empty units.
+      * Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
+      * Training: stepwise annealing with radii 2.309, 1.711, 1.221, 0.8192, 0.4902,
+      0.2207, and 0.
+      * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
 
 # print() and summary() describe a fitted map: relational
 
@@ -37,15 +31,11 @@
       print(fit)
     Output
       
-      Relational Self-Organising Map
+      -- Relational self-organising map (dissimilarity data) --
       
-      Parameters:
-             grid: hexagonal grid of size 4x3 with diameter 3.464102
-           kernel:  not normalised
-       assignment: single 
-            radii: 7 values from 2.309401 down to 0 
-        annealing: stepwise 
-      
+      * Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
+      * Training: stepwise annealing with 7 radii from 2.309 down to 0.
+      * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
 
 ---
 
@@ -53,16 +43,14 @@
       summary(fit)
     Output
       
-      Relational Self-Organising Map
+      -- Relational self-organising map (dissimilarity data) --
       
-      Quantisation error: 0.3063383
-      
-      Parameters:
-             grid: hexagonal grid of size 4x3 with diameter 3.464102
-           kernel:gaussian not normalised
-       assignment: single 
-            radii: 2.309401 1.710969 1.22075 0.8191759 0.490218 0.2207448 0 
-        annealing: stepwise 
+      * Quantisation error: 0.306338.
+      * 50 observations, 2 empty units.
+      * Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
+      * Training: stepwise annealing with radii 2.309, 1.711, 1.221, 0.8192, 0.4902,
+      0.2207, and 0.
+      * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
 
 # print() and summary() describe a fitted map: kernel
 
@@ -70,15 +58,11 @@
       print(fit)
     Output
       
-      Kernel Self-Organising Map
+      -- Kernel self-organising map --
       
-      Parameters:
-             grid: hexagonal grid of size 4x3 with diameter 3.464102
-           kernel:  not normalised
-       assignment: single 
-            radii: 7 values from 2.309401 down to 0 
-        annealing: stepwise 
-      
+      * Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
+      * Training: stepwise annealing with 7 radii from 2.309 down to 0.
+      * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
 
 ---
 
@@ -86,14 +70,34 @@
       summary(fit)
     Output
       
-      Kernel Self-Organising Map
+      -- Kernel self-organising map --
       
-      Quantisation error: 0.3063383
+      * Quantisation error: 0.306338.
+      * 50 observations, 2 empty units.
+      * Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
+      * Training: stepwise annealing with radii 2.309, 1.711, 1.221, 0.8192, 0.4902,
+      0.2207, and 0.
+      * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+
+# print() describes a k-means fit
+
+    Code
+      print(km)
+    Output
       
-      Parameters:
-             grid: hexagonal grid of size 4x3 with diameter 3.464102
-           kernel:gaussian not normalised
-       assignment: single 
-            radii: 2.309401 1.710969 1.22075 0.8191759 0.490218 0.2207448 0 
-        annealing: stepwise 
+      -- Batch k-means clustering --
+      
+      * 3 clusters of 50 observations.
+      * Quantisation error: 0.922691, after 2 iterations.
+
+---
+
+    Code
+      print(kkm)
+    Output
+      
+      -- Kernel batch k-means clustering --
+      
+      * 3 clusters of 50 observations.
+      * Quantisation error: 0.922691, after 2 iterations.
 

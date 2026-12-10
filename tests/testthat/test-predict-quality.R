@@ -51,10 +51,10 @@ test_that("predict() and the quality measures check their arguments", {
   data <- reference_data()
   expect_error(
     predict(kfit, tcrossprod(data$train, data$test), 1:3),
-    "incompatible"
+    class = "yasomi_error_dimension"
   )
   nfit <- fit_reference_map("numeric")
-  expect_error(predict(nfit, data$test[, 1:2]), "different dimensions")
+  expect_error(predict(nfit, data$test[, 1:2]), class = "yasomi_error_dimension")
   expect_error(error.quantisation(unclass(nfit)))
 })
 

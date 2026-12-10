@@ -107,14 +107,13 @@ sominit.random.default <- function(data,somgrid,
 #'   squared distances between the observations and their closest
 #'   prototypes.
 #' @noRd
-bmu <- function(prototypes,data,weights) {
-    if(ncol(prototypes)!=ncol(data)) {
-        stop("'prototypes' and 'data' have different dimensions")
-    }
+bmu <- function(prototypes,data,weights,call=rlang::caller_env()) {
+    check_dimension(data,ncol(prototypes),"one column per variable of the map",
+                    rows=FALSE,call=call)
     if(missing(weights)) {
         weights <- rep(1,nrow(data))
-    } else if(length(weights)!=nrow(data)) {
-        stop("'weights' and 'data' have different dimensions")
+    } else {
+        check_weights(weights,nrow(data),call=call)
     }
     cpp_bmu(as.matrix(prototypes),as.matrix(data),as.double(weights))
 }
@@ -127,10 +126,9 @@ bmu <- function(prototypes,data,weights) {
 #' @returns A two-column matrix with the indices of the closest and second
 #'   closest prototypes of each observation (indices starting at 1).
 #' @noRd
-secondBmu <- function(prototypes,data) {
-    if(ncol(prototypes)!=ncol(data)) {
-        stop("'prototypes' and 'data' have different dimensions")
-    }
+secondBmu <- function(prototypes,data,call=rlang::caller_env()) {
+    check_dimension(data,ncol(prototypes),"one column per variable of the map",
+                    rows=FALSE,call=call)
     cpp_second_bmu(as.matrix(prototypes),as.matrix(data))
 }
 
@@ -148,19 +146,14 @@ secondBmu <- function(prototypes,data) {
 #'   the prototypes of their best matching units.
 #' @noRd
 bmu.heskes <- function(prototypes,data,nv,weights) {
-    if(ncol(prototypes)!=ncol(data)) {
-        stop("'prototypes' and 'data' have different dimensions")
-    }
-    if(ncol(nv)!=nrow(nv)) {
-        stop("'nv' is not a square matrix")
-    }
-    if(ncol(nv)!=nrow(prototypes)) {
-        stop("'nv' and 'prototypes' have different dimensions")
-    }
+    check_dimension(data,ncol(prototypes),"one column per variable of the map",
+                    rows=FALSE)
+    check_dimension(nv,nrow(prototypes),"one row per prototype")
+    check_dimension(nv,nrow(prototypes),"one column per prototype",rows=FALSE)
     if(missing(weights)) {
         weights <- rep(1,nrow(data))
-    } else if(length(weights)!=nrow(data)) {
-        stop("'weights' and 'data' have different dimensions")
+    } else {
+        check_weights(weights,nrow(data))
     }
     ## the compiled code reads the influences on a unit in a column
     cpp_bmu_heskes(as.matrix(prototypes),t(nv),as.matrix(data),
@@ -221,21 +214,17 @@ batchsom.default <- function(data,somgrid,init=c("pca","random"),prototypes,
                              assignment = c("single", "heskes"),
                              cut = 1e-07,
                              verbose=FALSE,keepdata=TRUE,...) {
-    if(!inherits(somgrid,"som_grid")) {
-        stop("'somgrid' is not of som_grid class")
-    }
+    check_som_grid(somgrid)
+    check_flag(verbose)
+    check_flag(keepdata)
     the.call <- match.call()
-    if(verbose) {
-        print(the.call)
-    }
     the.call[[1]] <- batchsom_control
+    the.call$error_call <- environment()
     control <- eval(the.call,envir = parent.frame())
     control$assignment.int <- switch(control$assignment,"single"=0,"heskes"=1)
     control$kernel.int <- switch(control$kernel,"gaussian"=0,"linear"=1,"zeroone"=2)
     if(!missing(weights)) {
-        if(length(weights)!=nrow(data)) {
-            stop("'weights' and 'data' have different dimensions")
-        }
+        check_weights(weights,nrow(data))
     } else {
         ## keep weights to NULL for now to avoid princomp initialization
         weights <- NULL
@@ -249,12 +238,8 @@ batchsom.default <- function(data,somgrid,init=c("pca","random"),prototypes,
                              "pca"=do.call("sominit.pca",params)$prototypes,
                              "random"=do.call("sominit.random",params))
     } else {
-        if(ncol(prototypes)!=ncol(data)) {
-            stop("'prototypes' and 'data' have different dimensions")
-        }
-        if(nrow(prototypes)!=somgrid$size) {
-            stop("'prototypes' and 'somgrid' are not compatible")
-        }
+        check_prototypes(prototypes,somgrid,ncol(data),
+                         "one column per variable of {.arg data}")
     }
     if(is.null(weights)) {
         weights <- rep(1,nrow(data))
@@ -315,44 +300,90 @@ batchsom_lowlevel <- function(somgrid,data,prototypes,weights,control,verbose) {
     res
 }
 
+#' Record the trace of a training loop
+#'
+#' Creates a recorder for the trace of the R training loops, in the format of
+#' the trace returned by `cpp_batch_som()`.
+#'
+#' @returns A list of two functions: `add(step, radius, iteration, error,
+#'   stable, oscillating = FALSE)` records one assignment of the observations
+#'   (`iteration` is `NA` for the final assignment) and `get()` returns the
+#'   trace, a data frame with one row per assignment.
+#' @noRd
+trace_recorder <- function() {
+    rows <- list()
+    list(add = function(step, radius, iteration, error, stable,
+                        oscillating = FALSE) {
+             rows[[length(rows) + 1L]] <<- data.frame(
+                 step = step, radius = radius, iteration = iteration,
+                 error = error, stable = stable, oscillating = oscillating)
+             invisible(NULL)
+         },
+         get = function() do.call(rbind, rows))
+}
+
 #' Report the progress of the training of a SOM
 #'
-#' Prints the trace of the training returned by `cpp_batch_som()`, after the
-#' training. To be replaced by cli messages (#7).
+#' Reports the trace of a training (see `cpp_batch_som()` and
+#' `trace_recorder()`) with cli messages, after the training: one line per
+#' radius, then the final quantisation error.
 #'
 #' @param trace the training trace, a data frame with columns `step`,
-#'   `radius`, `iteration`, `error` and `stable` (see `cpp_batch_som()`).
+#'   `radius`, `iteration`, `error`, `stable` and optionally `oscillating`.
 #' @param control the training parameters given by `batchsom_control()`.
 #' @returns `NULL`, invisibly.
 #' @noRd
 report_training <- function(trace,control) {
-    cat(if(control$mode=="continuous") "Continuous annealing" else
-            "Stepwise annealing",
-        "with", if(control$normalised) "normalised" else "unnormalised",
-        control$kernel, "kernel and", control$assignment,
-        "assignment rule\n")
-    final <- is.na(trace$iteration)
-    for(i in which(!final)) {
-        if(control$mode=="continuous") {
-            cat(sprintf("Radius %g (step %i): error %g\n",trace$radius[i],
-                        trace$step[i],trace$error[i]))
+    if(is.null(trace$oscillating)) {
+        trace$oscillating <- FALSE
+    }
+    epochs <- trace[!is.na(trace$iteration),]
+    lines <- vapply(split(epochs,epochs$step),function(step) {
+        last <- nrow(step)
+        epochs <- sprintf("%d epoch%s",last,if(last>1) "s" else "")
+        status <- if(control$mode=="continuous") {
+            ""
+        } else if(step$stable[last]) {
+            paste0(" after ",epochs," (stable)")
+        } else if(step$oscillating[last]) {
+            paste0(" after ",epochs," (oscillating)")
         } else {
-            cat(sprintf("Radius %g (step %i), iteration %i: error %g%s\n",
-                        trace$radius[i],trace$step[i],trace$iteration[i],
-                        trace$error[i],
-                        if(trace$stable[i]) ", stable" else ""))
+            paste0(" after ",epochs," (not stable)")
         }
-    }
-    if(control$mode=="stepwise") {
-        steps <- trace[!final,]
-        last <- !duplicated(steps$step,fromLast=TRUE) & !steps$stable
-        for(r in steps$radius[last]) {
-            cat(sprintf("No stable configuration reached with radius %g\n",r))
-        }
-    }
-    if(any(final)) {
-        cat(sprintf("Final assignment: error %g\n",trace$error[final]))
-    }
+        paste0("Radius ",format(step$radius[1],digits=4),": error ",
+               format(step$error[last],digits=6),status)
+    },character(1))
+    mode <- if(control$mode=="continuous") "Continuous" else "Stepwise"
+    kernel <- paste0(control$kernel,
+                     if(control$normalised) " (normalised)" else "")
+    final_error <- trace$error[nrow(trace)]
+    cli::cli_inform(c(
+        "i" = "{mode} annealing over {length(control$radii)} radi{?us/i},
+               {kernel} kernel, {control$assignment} assignment rule.",
+        rlang::set_names(lines,rep("*",length(lines))),
+        "v" = "Final quantisation error: {format(final_error, digits = 6)}."),
+        class = "yasomi_message_training")
+    invisible(NULL)
+}
+
+#' Report the progress of a batch k-means
+#'
+#' @param trace the trace of the clustering, recorded by `trace_recorder()`
+#'   with one step and one row per iteration.
+#' @param converged whether the clustering reached a stable partition.
+#' @returns `NULL`, invisibly.
+#' @noRd
+report_kmeans <- function(trace,converged) {
+    epochs <- trace[!is.na(trace$iteration),]
+    lines <- paste0("Iteration ",epochs$iteration,": error ",
+                    vapply(epochs$error,format,character(1),digits=6))
+    cli::cli_inform(c(
+        "i" = "Batch k-means, {nrow(epochs)} iteration{?s}{if (converged)
+               \" (stable)\" else \" (not stable)\"}.",
+        rlang::set_names(lines,rep("*",length(lines))),
+        "v" = "Final quantisation error:
+               {format(trace$error[nrow(trace)], digits = 6)}."),
+        class = "yasomi_message_training")
     invisible(NULL)
 }
 
@@ -416,12 +447,16 @@ colorCode <- function(data,nbcolor) {
 mapToUnit <- function(som,values) {
     if(is.null(nrow(values))) {
         if(length(values)!=length(som$classif)) {
-            stop("'values' is not of the same size as the data used to fit the 'som'")
+            cli::cli_abort(
+                c("{.arg values} must have one element per observation used
+                   to fit {.arg som}",
+                  "x" = "{.arg values} has length {.val {length(values)}},
+                         expected {.val {length(som$classif)}}."),
+                class = "yasomi_error_dimension")
         }
     } else {
-        if(nrow(values)!=length(som$classif)) {
-            stop("'values' is not of the same size as the data used to fit the 'som'")
-        }
+        check_dimension(values,length(som$classif),
+                        "one row per observation used to fit {.arg som}")
     }
     result <- vector("list",nrow(som$prototypes))
     if(is.null(dim(values))) {
@@ -447,10 +482,16 @@ mapToUnit <- function(som,values) {
 #' @noRd
 mapFactorToUnit <- function(som,values) {
     if(!is.factor(values)) {
-        stop("'values' is not a factor")
+        cli::cli_abort(c("{.arg values} must be a factor",
+                         "x" = "{.arg values} is {.obj_type_friendly {values}}."))
     }
     if(length(values)!=length(som$classif)) {
-        stop("'values' is not of the same size as data use to fit the 'som'")
+        cli::cli_abort(
+            c("{.arg values} must have one element per observation used to
+               fit {.arg som}",
+              "x" = "{.arg values} has length {.val {length(values)}},
+                     expected {.val {length(som$classif)}}."),
+            class = "yasomi_error_dimension")
     }
     lv <- levels(values)
     result <- matrix(0,nrow=nrow(som$prototypes),ncol=length(lv),
@@ -494,9 +535,8 @@ mapFactorToUnit <- function(som,values) {
 predict.somnum <- function(object,newdata,...) {
     som <- object
     newdata <- as.matrix(newdata)
-    if(ncol(newdata)!=ncol(som$prototypes)) {
-        stop("'newdata' and 'object$prototypes' have different dimensions")
-    }
+    check_dimension(newdata,ncol(som$prototypes),
+                    "one column per variable of the map",rows=FALSE)
     pre <- bmu(som$prototypes,newdata)
     list(classif=pre$clusters,error=pre$error)
 }
@@ -505,14 +545,25 @@ predict.somnum <- function(object,newdata,...) {
 
 #' Describe a fitted self-organising map
 #'
-#' Print and summary methods for fitted self-organising maps: they describe
-#' the prior structure of the map and the parameters of the training;
-#' `summary()` also gives the final quantisation error and the radii.
+#' Print and summary methods for fitted self-organising maps. `print()`
+#' describes the map: the type of data, the prior structure and the
+#' parameters of the training. `summary()` adds the final quantisation error,
+#' the number of observations and of empty units, and all the radii of the
+#' annealing schedule.
 #'
-#' @param x,object a fitted map, an object of class `"som"`.
+#' @param x,object a fitted map, an object of class `"som"`, or for
+#'   `format.summary_som()` and `print.summary_som()` its summary, an object
+#'   of class `"summary_som"`.
 #' @param ... not used.
-#' @returns `print()` returns `x` invisibly, `summary()` returns `NULL`
-#'   invisibly.
+#' @returns `print()` returns `x` invisibly and `format()` a character vector.
+#'   `summary()` returns an object of class `"summary_som"`, a list with
+#'   components:
+#'   * `type`: the type of data, `"numerical"`, `"relational"` or `"kernel"`;
+#'   * `somgrid`: the prior structure;
+#'   * `control`: the training parameters (see [batchsom()]);
+#'   * `error`: the final quantisation error;
+#'   * `n`: the number of observations;
+#'   * `empty`: the number of units with no observation.
 #' @family fitted map tools
 #' @examples
 #' X <- scale(iris[1:4])
@@ -521,62 +572,108 @@ predict.somnum <- function(object,newdata,...) {
 #' som
 #' summary(som)
 #' @export
-print.som <- function(x,...)
-{
-    cat("Parameters:\n")
-    cat("       grid: ",x$somgrid$topo," grid of size ",x$somgrid$xdim,"x",
-        x$somgrid$ydim," with diameter ",x$somgrid$diam,"\n",sep="")
-    cat("     kernel: ",x$kernel,
-        if(!x$control$normalised) {" not normalised"} else {" normalised"},"\n",sep="")
-    cat(" assignment:",x$control$assignment,"\n")
-    if(length(x$control$radii)<6) {
-        cat("      radii:",x$control$radii,"\n")
-    } else {
-        cat("      radii:",length(x$control$radii),"values from",max(x$control$radii),
-            "down to",min(x$control$radii),"\n")
-    }
-    cat("  annealing:",x$control$mode,"\n")
-    cat("\n")
+format.som <- function(x,...) {
+    cli::cli_format_method({
+        cli::cli_h2(som_title(som_type(x)))
+        cli::cli_ul()
+        som_cli_items(x$somgrid,x$control)
+        cli::cli_end()
+    })
+}
+
+#' @rdname format.som
+#' @export
+print.som <- function(x,...) {
+    cat(format(x,...),sep="\n")
     invisible(x)
 }
 
-#' @rdname print.som
+#' @rdname format.som
 #' @export
-print.somnum <- function(x,...)
-{
-    cat("\nSelf-Organising Map\n\n")
-    NextMethod()
+summary.som <- function(object,...) {
+    structure(list(type=som_type(object),somgrid=object$somgrid,
+                   control=object$control,
+                   error=object$errors[length(object$errors)],
+                   n=length(object$classif),
+                   empty=object$somgrid$size-
+                       length(unique(object$classif))),
+              class="summary_som")
 }
 
-
-#' @rdname print.som
+#' @rdname format.som
 #' @export
-summary.som <- function(object,...)
-{
-    cat("Quantisation error: ",object$errors[length(object$errors)],"\n\n",
-        sep="")
-    cat("Parameters:\n")
-    cat("       grid: ",object$somgrid$topo," grid of size ",
-        object$somgrid$xdim,"x",object$somgrid$ydim," with diameter ",
-        object$somgrid$diam,"\n",sep="")
-    cat("     kernel:",object$control$kernel,
-        if(!object$control$normalised) {" not normalised"} else {" normalised"},
-        "\n",sep="")
-    cat(" assignment:",object$control$assignment,"\n")
-    cat("      radii:",object$control$radii,"\n")
-    cat("  annealing:",object$control$mode,"\n")
-    invisible()
+format.summary_som <- function(x,...) {
+    cli::cli_format_method({
+        cli::cli_h2(som_title(x$type))
+        cli::cli_ul()
+        cli::cli_li("Quantisation error: {.val {signif(x$error, 6)}}.")
+        cli::cli_li("{.val {x$n}} observation{?s}, {.val {x$empty}} empty
+                     unit{?s}.")
+        som_cli_items(x$somgrid,x$control,all_radii=TRUE)
+        cli::cli_end()
+    })
 }
 
-#' @rdname print.som
+#' @rdname format.som
 #' @export
-summary.somnum <- function(object,...)
-{
-    cat("\nSelf-Organising Map\n\n")
-    NextMethod()
+print.summary_som <- function(x,...) {
+    cat(format(x,...),sep="\n")
+    invisible(x)
 }
 
+#' Type of data of a fitted map
+#'
+#' @param som a fitted map.
+#' @returns `"numerical"`, `"relational"` or `"kernel"`.
+#' @noRd
+som_type <- function(som) {
+    if(inherits(som,"relationalsom")) {
+        "relational"
+    } else if(inherits(som,"kernelsom")) {
+        "kernel"
+    } else {
+        "numerical"
+    }
+}
 
+#' Title of the description of a fitted map
+#'
+#' @param type the type of data, as given by `som_type()`.
+#' @returns A character string.
+#' @noRd
+som_title <- function(type) {
+    switch(type,
+           numerical="Self-organising map",
+           relational="Relational self-organising map (dissimilarity data)",
+           kernel="Kernel self-organising map")
+}
+
+#' Describe the grid and the training parameters of a map with cli
+#'
+#' Emits cli list items, in a `cli::cli_format_method()` context.
+#'
+#' @param somgrid the prior structure of the map.
+#' @param control the training parameters given by `batchsom_control()`.
+#' @param all_radii whether to list all the radii, or only the first and the
+#'   last ones when there are more than five.
+#' @returns The value of the last cli call, used for its side effect.
+#' @noRd
+som_cli_items <- function(somgrid,control,all_radii=FALSE) {
+    cli::cli_li("Grid: {grid_description(somgrid)}.")
+    radii <- signif(control$radii,4)
+    n_radii <- length(radii)
+    if(all_radii || n_radii<6) {
+        cli::cli_li("Training: {control$mode} annealing with
+                     {if (n_radii == 1) \"radius\" else \"radii\"}
+                     {.val {radii}}.")
+    } else {
+        cli::cli_li("Training: {control$mode} annealing with {n_radii} radii
+                     from {.val {radii[1]}} down to {.val {radii[n_radii]}}.")
+    }
+    cli::cli_li("Neighbourhood: {control$kernel} kernel, {if
+                 (control$normalised) \"normalised\" else \"not normalised\"},
+                 {control$assignment} assignment rule.")
+}
 
 #' Distances between all the prototypes of a self-organising map
 #'

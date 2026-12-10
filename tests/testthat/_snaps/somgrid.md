@@ -3,30 +3,14 @@
     Code
       print(sg)
     Output
-      
-      Prior structure for a Self-Organising Map
-      
-      Parameters:
-          topology: hexagonal 
-             units: 20 
-       x dimension: 5 
-       y dimension: 4 
-          diameter: 5.196152 
-      
+      Prior structure for a self-organising map: hexagonal grid of 5 x 4 units,
+      diameter 5.196.
 
 ---
 
     Code
       summary(sg)
     Output
-      
-      Prior structure for a Self-Organising Map
-      
-      Parameters:
-          topology: hexagonal 
-             units: 20 
-       x dimension: 5 
-       y dimension: 4 
-          diameter: 5.196152 
-      
+      Prior structure for a self-organising map: hexagonal grid of 5 x 4 units,
+      diameter 5.196.
 

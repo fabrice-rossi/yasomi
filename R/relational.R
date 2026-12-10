@@ -13,7 +13,11 @@
 relational.keeppositive <- function(val,with.warning=TRUE) {
     valmin <- min(val)
     if(with.warning && valmin < -sqrt(.Machine$double.eps)) {
-        warning(paste("Non negligible negative minimal values (",valmin,") discared",sep=""))
+        cli::cli_warn(
+            c("Negative squared dissimilarities replaced by zero",
+              "i" = "The smallest value is {.val {valmin}}: the
+                     dissimilarities may not be Euclidean."),
+            class = "yasomi_warning_negative")
     }
     val[val<0] <- 0
     val
@@ -325,11 +329,14 @@ relationalbmu.R <- function(prototypes,diss,weights) {
 #' @export
 predict.relationalsom <- function(object,newdata,with.secondwinner=FALSE,...) {
     if(!inherits(newdata,"crossdist")) {
-        stop("'newdata' is not a crossdist object")
+        cli::cli_abort(
+            c("{.arg newdata} must be a {.cls crossdist} object",
+              "x" = "{.arg newdata} is {.obj_type_friendly {newdata}}.",
+              "i" = "Compute it with {.code proxy::dist(training_data,
+                     new_data)}."))
     }
-    if(nrow(newdata)!=ncol(object$prototypes)) {
-        stop("'newdata' and 'object$prototypes' have different dimensions")
-    }
+    check_dimension(newdata,ncol(object$prototypes),
+                    "one row per observation used to fit {.arg object}")
     rdist <- sweep(object$prototypes%*%(newdata^2),1,object$nf,"-")
     if(with.secondwinner) {
 ### FIXME: very suboptimal
@@ -403,6 +410,7 @@ fastRelationalsom.lowlevelcontinuous.R <- function(somgrid,diss,prototypes,
                                                    weights,
                                                    control,verbose,extended,
                                                    data.norms) {
+    tr <- trace_recorder()
     oldClassif <- rep(NA,nrow(diss))
     errors <- rep(NA,length(control$radii))
     ## a round of initialisation is needed
@@ -413,9 +421,7 @@ fastRelationalsom.lowlevelcontinuous.R <- function(somgrid,diss,prototypes,
     }
     classif <- bmus$clusters
     errors[1] <- bmus$error
-    if(verbose) {
-        print(paste(1,bmus$error))
-    }
+    tr$add(1,control$radii[1],1,bmus$error,FALSE)
     nv <- neighborhood(somgrid,control$radii[1],control$kernel.fun,normalised=control$normalised)
     for(i in 2:length(control$radii)) {
         ## assignment
@@ -426,15 +432,13 @@ fastRelationalsom.lowlevelcontinuous.R <- function(somgrid,diss,prototypes,
                 bmus <- weightedFastRelationalBMU.R(classif,somgrid$size,diss,nv,weights)
             }
         } else {
-            stop(paste(control$assignment,"is not implemented for relational SOM"))
+            abort_assignment(control$assignment,"dissimilarity data")
         }
         nclassif <- bmus$clusters
         noChange <- identical(classif,nclassif)
         classif <- nclassif
         errors[i] <- bmus$error
-        if(verbose) {
-            print(paste(i,errors[i]))
-        }
+        tr$add(i,control$radii[i],1,errors[i],noChange)
         nv <- neighborhood(somgrid,control$radii[i],
                            control$kernel.fun,
                            normalised=control$normalised)
@@ -446,9 +450,6 @@ fastRelationalsom.lowlevelcontinuous.R <- function(somgrid,diss,prototypes,
         nvcl <- sweep(nv[,classif],2,weights,"*")
     }
     normed <- rowSums(nvcl)
-    if(verbose) {
-        print("computing final prototypes, Dalpha and nf")
-    }
     prototypes <- sweep(nvcl,1,normed,"/")
     Dalpha <- tcrossprod(diss,prototypes)
     ## this is slow
@@ -462,6 +463,10 @@ fastRelationalsom.lowlevelcontinuous.R <- function(somgrid,diss,prototypes,
         }
         classif <- bmus$clusters
         errors <- c(errors,bmus$error)
+        tr$add(length(control$radii),control$radii[length(control$radii)],NA,bmus$error,FALSE)
+    }
+    if(verbose) {
+        report_training(tr$get(),control)
     }
     res <- list(somgrid=somgrid,prototypes=prototypes,classif=classif,
                 errors=errors,Dalpha=Dalpha,nf=nf)
@@ -492,6 +497,7 @@ fastRelationalsom.lowlevelcontinuous.R <- function(somgrid,diss,prototypes,
 fastRelationalsom.lowlevel.R <- function(somgrid,diss,prototypes,weights,
                                          control,verbose,extended,
                                          data.norms) {
+    tr <- trace_recorder()
     oldClassif <- rep(NA,nrow(diss))
     errors <- vector("list",length(control$radii))
     nv <- neighborhood(somgrid,control$radii[1],control$kernel.fun,normalised=control$normalised)
@@ -503,9 +509,7 @@ fastRelationalsom.lowlevel.R <- function(somgrid,diss,prototypes,weights,
     }
     classif <- bmus$clusters
     errors[[1]] <- bmus$error
-    if(verbose) {
-        print(paste(1,1,bmus$error))
-    }
+    tr$add(1,control$radii[1],1,bmus$error,FALSE)
     for(i in 1:length(control$radii)) {
         if(i==1) {
             iterations <- 2:control$max.iter
@@ -521,7 +525,7 @@ fastRelationalsom.lowlevel.R <- function(somgrid,diss,prototypes,weights,
                     bmus <- weightedFastRelationalBMU.R(classif,somgrid$size,diss,nv,weights)
                 }
             } else {
-                stop(paste(control$assignment,"is not implemented for relational SOM"))
+                abort_assignment(control$assignment,"dissimilarity data")
             }
             nclassif <- bmus$clusters
             noChange <- identical(classif,nclassif)
@@ -529,21 +533,10 @@ fastRelationalsom.lowlevel.R <- function(somgrid,diss,prototypes,weights,
             oldClassif <- classif
             classif <- nclassif
             error <- bmus$error
-            if(verbose) {
-                print(paste(i,j,error))
-            }
+            tr$add(i,control$radii[i],j,error,noChange,hasLoop)
             errors[[i]] <- c(errors[[i]],error)
             ## there is no representation phase!
             if(noChange | hasLoop | j == control$max.iter) {
-                if(verbose) {
-                    if(noChange) {
-                        print(paste("radius:",control$radii[i],"iteration",j,
-                                    "is stable, decreasing radius"))
-                    } else if(hasLoop) {
-                        print(paste("radius:",control$radii[i],"iteration",j,
-                                    "oscillation detected, decreasing radius"))
-                    }
-                }
                 if(i<length(control$radii)) {
                     ## preparing the loop with the next radius
                     nv <- neighborhood(somgrid,control$radii[i+1],
@@ -552,9 +545,6 @@ fastRelationalsom.lowlevel.R <- function(somgrid,diss,prototypes,weights,
                 }
                 break;
             }
-        }
-        if(!noChange && verbose) {
-            print(paste("warning: can't reach a stable configuration with radius",i))
         }
     }
     if(!noChange) {
@@ -566,6 +556,7 @@ fastRelationalsom.lowlevel.R <- function(somgrid,diss,prototypes,weights,
         }
         classif <- bmus$clusters
         errors[[length(control$radii)]] <- c(errors[[length(control$radii)]],bmus$error)
+        tr$add(length(control$radii),control$radii[length(control$radii)],NA,bmus$error,FALSE)
     }
     ## for latter use
 ### FIXME: shouldn't that be moved before the last assignment?
@@ -575,13 +566,13 @@ fastRelationalsom.lowlevel.R <- function(somgrid,diss,prototypes,weights,
         nvcl <- sweep(nv[,classif],2,weights,"*")
     }
     normed <- rowSums(nvcl)
-    if(verbose) {
-        print("computing final prototypes, Dalpha and nf")
-    }
     prototypes <- sweep(nvcl,1,normed,"/")
     Dalpha <- tcrossprod(diss,prototypes)
     ## this is slow
     nf <- 0.5*diag(prototypes%*%Dalpha)
+    if(verbose) {
+        report_training(tr$get(),control)
+    }
     res <- list(somgrid=somgrid,prototypes=prototypes,classif=classif,
                 errors=unlist(errors),Dalpha=Dalpha,nf=nf)
     class(res) <- c("relationalsom","som")
@@ -644,30 +635,25 @@ batchsom.dist <- function(data,somgrid,init=c("pca","random"),prototypes,
                           cut = 1e-07,
                           verbose=FALSE,keepdata=TRUE,...) {
     ## process parameters and perform a few sanity checks
-    if(!inherits(somgrid,"som_grid")) {
-        stop("'somgrid' is not of som_grid class")
-    }
+    check_som_grid(somgrid)
+    check_flag(verbose)
+    check_flag(keepdata)
     the.call <- match.call()
-    if(verbose) {
-        print(the.call)
-    }
-#    the.call[[1]] <- as.name("batchsom_control")
     the.call[[1]] <- batchsom_control
+    the.call$error_call <- environment()
     control <- eval(the.call,envir = parent.frame())
+    if(control$assignment!="single") {
+        abort_assignment(control$assignment,"dissimilarity data")
+    }
     control$kernel.fun <- switch(control$kernel,"gaussian"=kernel.gaussian,"linear"=kernel.linear,"zeroone"=kernel.zeroone)
     if(!missing(weights)) {
-        if(length(weights)!=nrow(data)) {
-            stop("'weights' and 'data' have different dimensions")
-        }
+        check_weights(weights,nrow(data))
     } else {
         weights <- NULL
     }
     ## diss is initialized in this code
     data.norms <- NULL
     if(missing(prototypes)) {
-        if(verbose) {
-            print("Initializing prototypes")
-        }
         ## initialisation based on the value of init
         init <- match.arg(init)
         args <- list(...)
@@ -685,15 +671,12 @@ batchsom.dist <- function(data,somgrid,init=c("pca","random"),prototypes,
         }
     } else {
         diss <- as.matrix(data^2,diag=0)
-        if(ncol(prototypes)!=ncol(diss)) {
-            stop("'prototypes' and 'diss' have different dimensions")
-        }
-        if(nrow(prototypes)!=somgrid$size) {
-            stop("'prototypes' and 'somgrid' are not compatible")
-        }
+        check_prototypes(prototypes,somgrid,ncol(diss),
+                         "one column per observation of {.arg data}")
         if(!isTRUE(all.equal(rowSums(prototypes),rep(1,nrow(prototypes))))) {
             if(verbose) {
-                print("'prototypes' rows do not sum to one, using extended relational formula")
+                cli::cli_inform("The rows of {.arg prototypes} do not sum to one:
+                                 using the extended relational formula.")
             }
             extended <- TRUE
             data.norms <- normsFromDist(diss)
@@ -717,23 +700,6 @@ batchsom.dist <- function(data,somgrid,init=c("pca","random"),prototypes,
     }
     pre
 }
-
-#' @rdname print.som
-#' @export
-summary.relationalsom <- function(object,...)
-{
-    cat("\nRelational Self-Organising Map\n\n")
-    NextMethod()
-}
-
-#' @rdname print.som
-#' @export
-print.relationalsom <- function(x,...)
-{
-    cat("\nRelational Self-Organising Map\n\n")
-    NextMethod()
-}
-
 
 #' @rdname as.dist.somnum
 #' @export

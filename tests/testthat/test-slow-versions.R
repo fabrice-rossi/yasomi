@@ -83,7 +83,7 @@ test_that("batchsom_R() does not support the continuous mode", {
   data <- reference_data()
   expect_error(
     batchsom_R(data$train, reference_grids()$hex, mode = "continuous"),
-    "unsupported"
+    class = "yasomi_error_unsupported"
   )
 })
 

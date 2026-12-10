@@ -2,11 +2,12 @@
 #' @export
 as.kernelmatrix.matrix <- function(data,...) {
 ### FIXME: check for positivity
-    if(!is.matrix(data)) {
-        stop("'data' is not a matrix")
+    if(!is.matrix(data) || !is.numeric(data)) {
+        cli::cli_abort(c("{.arg data} must be a numeric matrix",
+                         "x" = "{.arg data} is {.obj_type_friendly {data}}."))
     }
-    if(!isSymmetric(data)) {
-        stop("'data' is not symmetric")
+    if(!isSymmetric(unclass(data))) {
+        cli::cli_abort("{.arg data} must be a symmetric matrix")
     }
     class(data) <- c("kernelmatrix",class(data))
     data
@@ -83,11 +84,14 @@ as.dist.kernelmatrix <- function(x,FUN=NULL) {
 #' results$error
 #' @export
 predict.kernelsom <- function(object,newdata,newdatanorms,with.secondwinner=FALSE,...) {
-    if(nrow(newdata)!=ncol(object$prototypes)) {
-        stop("'newdata' and 'object$prototypes' have different dimensions")
-    }
+    check_dimension(newdata,ncol(object$prototypes),
+                    "one row per observation used to fit {.arg object}")
     if(length(newdatanorms)!=ncol(newdata)) {
-        stop("'newdata' and 'newdatanorms' have incompatible sizes")
+        cli::cli_abort(
+            c("{.arg newdatanorms} must have one value per new observation (column of {.arg newdata})",
+              "x" = "{.arg newdatanorms} has length {.val {length(newdatanorms)}},
+                     expected {.val {ncol(newdata)}}."),
+            class = "yasomi_error_dimension")
     }
     nKp <- object$prototypes%*%newdata
     distances <- t(sweep(sweep(-2*nKp,1,object$pnorms,"+"),2,newdatanorms,"+"))
@@ -212,6 +216,7 @@ weightedFastKernelsombmu <- function(cluster,nclust,K,nv,weights) {
 #' @noRd
 fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
                                      verbose) {
+    tr <- trace_recorder()
     oldClassif <- rep(NA,nrow(K))
     errors <- vector("list",length(control$radii))
     ## a round of initialisation is needed
@@ -219,9 +224,7 @@ fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
     bmus <- kernelsombmu(prototypes,K,weights)
     classif <- bmus$clusters
     errors[[1]] <- bmus$error
-    if(verbose) {
-        print(paste(1,1,bmus$error))
-    }
+    tr$add(1,control$radii[1],1,bmus$error,FALSE)
     for(i in 1:length(control$radii)) {
         if(i==1) {
             iterations <- 2:control$max.iter
@@ -237,7 +240,7 @@ fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
                     bmus <-  weightedFastKernelsombmu(classif,somgrid$size,K,nv,weights)
                 }
             } else {
-                stop(paste(control$assignment,"is not implemented for kernel SOM"))
+                abort_assignment(control$assignment,"kernel data")
             }
             nclassif <- bmus$clusters
             noChange <- identical(classif,nclassif)
@@ -245,21 +248,10 @@ fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
             oldClassif <- classif
             classif <- nclassif
             error <- bmus$error
-            if(verbose) {
-                print(paste(i,j,error))
-            }
+            tr$add(i,control$radii[i],j,error,noChange,hasLoop)
             errors[[i]] <- c(errors[[i]],error)
             ## there is no representation phase!
             if(noChange | hasLoop | j==control$max.iter) {
-                if(verbose) {
-                    if(noChange) {
-                        print(paste("radius:",control$radii[i],"iteration",j,
-                                    "is stable, decreasing radius"))
-                    } else {
-                        print(paste("radius:",control$radii[i],"iteration",j,
-                                    "oscillation detected, decreasing radius"))
-                    }
-                }
                 if(i==length(control$radii)) {
                     ## the fitting is done
                     break;
@@ -275,9 +267,6 @@ fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
                 break;
             }
         }
-        if(!noChange && verbose) {
-            print(paste("warning: can't reach a stable configuration with radius",i))
-        }
     }
     if(!noChange) {
         ## final assignment
@@ -288,6 +277,7 @@ fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
         }
         classif <- bmus$clusters
         errors[[length(control$radii)]] <- c(errors[[length(control$radii)]],bmus$error)
+        tr$add(length(control$radii),control$radii[length(control$radii)],NA,bmus$error,FALSE)
     }
     ## for latter use
 ### FIXME: shouldn't that be moved before the last assignment?
@@ -303,6 +293,9 @@ fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
     for(i in 1:length(pnorms)) {
         pnorms[i] <- c(prototypes[i,]%*%Kp[,i])
     }
+    if(verbose) {
+        report_training(tr$get(),control)
+    }
     res <- list(somgrid=somgrid,prototypes=prototypes,classif=classif,
                 errors=unlist(errors),Kp=Kp,pnorms=pnorms)
     class(res) <- c("kernelsom","som")
@@ -313,15 +306,14 @@ fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
 #' @noRd
 fastKernelsom.lowlevelcontinuous.R <-
     function(somgrid,K,prototypes,weights,control,verbose) {
+    tr <- trace_recorder()
     oldClassif <- rep(NA,nrow(K))
     errors <- rep(NA,length(control$radii))
     ## a round of initialisation is needed
     bmus <- kernelsombmu(prototypes,K,weights)
     classif <- bmus$clusters
     errors[1] <- bmus$error
-    if(verbose) {
-        print(paste(1,bmus$error))
-    }
+    tr$add(1,control$radii[1],1,bmus$error,FALSE)
     ## no representation phase is needed
     nv <- neighborhood(somgrid,control$radii[1],control$kernel.fun,normalised=control$normalised)
     for(i in 2:length(control$radii)) {
@@ -333,15 +325,13 @@ fastKernelsom.lowlevelcontinuous.R <-
                 bmus <-  weightedFastKernelsombmu(classif,somgrid$size,K,nv,weights)
             }
         } else {
-            stop(paste(control$assignment,"is not implemented for kernel SOM"))
+            abort_assignment(control$assignment,"kernel data")
         }
         nclassif <- bmus$clusters
         noChange <- identical(classif,nclassif)
         classif <- nclassif
         errors[i] <- bmus$error
-        if(verbose) {
-            print(paste(i,errors[i]))
-        }
+        tr$add(i,control$radii[i],1,errors[i],noChange)
         nv <- neighborhood(somgrid,control$radii[i],
                            control$kernel.fun,
                            normalised=control$normalised)
@@ -368,6 +358,10 @@ fastKernelsom.lowlevelcontinuous.R <-
         }
         classif <- bmus$clusters
         errors <- c(errors,bmus$error)
+        tr$add(length(control$radii),control$radii[length(control$radii)],NA,bmus$error,FALSE)
+    }
+    if(verbose) {
+        report_training(tr$get(),control)
     }
     res <- list(somgrid=somgrid,prototypes=prototypes,classif=classif,
                 errors=errors,Kp=Kp,pnorms=pnorms)
@@ -427,6 +421,7 @@ kernelsombmu <- function(prototypes,K,weights) {
 kernelsom.lowlevel.R <- function(somgrid,K,prototypes,
                                  assignment,radii,weights,maxiter,
                                  kernel,normalised,cut,verbose) {
+    tr <- trace_recorder()
     oldClassif <- rep(NA,nrow(K))
     classif <- rep(NA,nrow(K))
     errors <- vector("list",length(radii))
@@ -440,7 +435,7 @@ kernelsom.lowlevel.R <- function(somgrid,K,prototypes,
             if(assignment == "single") {
                 bmus <- kernelsombmu(prototypes,K,weights)
             } else {
-                stop(paste(assignment,"is not implemented for kernel SOM"))
+                abort_assignment(assignment,"kernel data")
             }
             nclassif <- bmus$clusters
             noChange <- identical(classif,nclassif)
@@ -448,21 +443,10 @@ kernelsom.lowlevel.R <- function(somgrid,K,prototypes,
             oldClassif <- classif
             classif <- nclassif
             error <- bmus$error
-            if(verbose) {
-                print(paste(i,j,error))
-            }
+            tr$add(i,radii[i],j,error,noChange,hasLoop)
             errors[[i]] <- c(errors[[i]],error)
             ## there is no representation phase!
             if(noChange | hasLoop | j==maxiter) {
-                if(verbose) {
-                    if(noChange) {
-                        print(paste("radius:",radii[i],"iteration",j,
-                                    "is stable, decreasing radius"))
-                    } else {
-                        print(paste("radius:",radii[i],"iteration",j,
-                                    "oscillation detected, decreasing radius"))
-                    }
-                }
                 if(i==length(radii)) {
                     ## the fitting is done
                     break;
@@ -481,15 +465,16 @@ kernelsom.lowlevel.R <- function(somgrid,K,prototypes,
                 break;
             }
         }
-        if(!noChange && verbose) {
-            print(paste("warning: can't reach a stable configuration with radius",i))
-        }
     }
     if(!noChange) {
         ## final assignment
         bmus <- kernelsombmu(prototypes,K,weights)
         classif <- bmus$clusters
         errors[[length(radii)]] <- c(errors[[length(radii)]],bmus$error)
+        tr$add(length(radii),radii[length(radii)],NA,bmus$error,FALSE)
+    }
+    if(verbose) {
+        report_training(tr$get(),list(mode="stepwise",radii=radii,kernel="given",normalised=normalised,assignment=assignment))
     }
     ## for latter use
     if(is.null(weights)) {
@@ -560,20 +545,19 @@ batchsom.kernelmatrix <- function(data,somgrid,init=c("pca","random"),
                                   cut = 1e-07,
                                   verbose=FALSE,keepdata=TRUE,...) {
     ## process parameters and perform a few sanity checks
-    if(!inherits(somgrid,"som_grid")) {
-        stop("'somgrid' is not of som_grid class")
-    }
+    check_som_grid(somgrid)
+    check_flag(verbose)
+    check_flag(keepdata)
     the.call <- match.call()
-    if(verbose) {
-        print(the.call)
-    }
     the.call[[1]] <- batchsom_control
+    the.call$error_call <- environment()
     control <- eval(the.call,envir = parent.frame())
+    if(control$assignment!="single") {
+        abort_assignment(control$assignment,"kernel data")
+    }
     control$kernel.fun <- switch(control$kernel,"gaussian"=kernel.gaussian,"linear"=kernel.linear,"zeroone"=kernel.zeroone)
     if(!missing(weights)) {
-        if(length(weights)!=nrow(data)) {
-            stop("'weights' and 'data' have different dimensions")
-        }
+        check_weights(weights,nrow(data))
     } else {
         weights <- NULL
     }
@@ -589,12 +573,8 @@ batchsom.kernelmatrix <- function(data,somgrid,init=c("pca","random"),
             prototypes <- initresults$prototypes
         }
     } else {
-        if(ncol(prototypes)!=ncol(data)) {
-            stop("'prototypes' and 'data' have different dimensions")
-        }
-        if(nrow(prototypes)!=somgrid$size) {
-            stop("'prototypes' and 'somgrid' are not compatible")
-        }
+        check_prototypes(prototypes,somgrid,ncol(data),
+                         "one column per observation of {.arg data}")
     }
     ## distances?
     if(is.null(somgrid$dist)) {
@@ -674,12 +654,18 @@ sominit.pca.kernelmatrix <- function(data, somgrid, ...) {
     D.eigen <- eigen(D.c,symmetric=T)
     min.eigenvalue <- min(D.eigen$values)
     if(min.eigenvalue < -sqrt(.Machine$double.eps)) {
-        warning(paste("Non negligible negative eigenvalue ",min.eigenvalue))
+        cli::cli_warn(
+            c("The centred kernel matrix is not positive semi-definite",
+              "i" = "Its smallest eigenvalue is {.val {min.eigenvalue}}."),
+            class = "yasomi_warning_negative")
     }
     ## normalize (positive eigen values only)
     positive <- D.eigen$values>0
     if(sum(positive)<2) {
-        stop("The centered kernel matrix must have at least two positive eigenvalues")
+        cli::cli_abort(
+            c("The centred kernel matrix must have at least two positive
+               eigenvalues",
+              "x" = "It has {.val {sum(positive)}}."))
     }
     D.eigen$vectors[,positive] <- sweep(D.eigen$vectors[,positive],2,sqrt(D.eigen$values[positive]),"/")
     ## and center
@@ -716,23 +702,6 @@ sominit.pca.kernelmatrix <- function(data, somgrid, ...) {
     prototypes <- tcrossprod(base,D.eigen$vectors[,c(x.ev,y.ev)])+1/nrow(data)
     list(prototypes=prototypes,D.c=D.c,D.eigen=D.eigen,sdev=sdev)
 }
-
-#' @rdname print.som
-#' @export
-summary.kernelsom <- function(object,...)
-{
-    cat("\nKernel Self-Organising Map\n\n")
-    NextMethod()
-}
-
-#' @rdname print.som
-#' @export
-print.kernelsom <- function(x,...)
-{
-    cat("\nKernel Self-Organising Map\n\n")
-    NextMethod()
-}
-
 
 #' @rdname as.dist.somnum
 #' @export

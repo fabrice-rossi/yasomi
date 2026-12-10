@@ -101,11 +101,16 @@ boxes <- function(pts,depth,delta) {
 gaussianRbfInterp <- function(pts,z,sigma=0.5) {
     ptdist <- as.matrix(dist(pts,method="Euclidean"),diag=0)
     A <- rbf.gaussian(ptdist,sigma)
-    coeffs <- try(solve(A,as.vector(z)))
-    if(inherits(coeffs,"try-error")) {
-        print(A)
-        stop(coeffs)
-    }
+    coeffs <- tryCatch(
+        solve(A,as.vector(z)),
+        error = function(e) {
+            cli::cli_abort(
+                c("The interpolation of the distances between prototypes
+                   failed",
+                  "i" = "The Gaussian radial basis function system of
+                         {.val {nrow(A)}} points is singular."),
+                parent = e)
+        })
     structure(list(coeffs=coeffs,points=pts,sigma=sigma),
               class="gaussianRbfInterp")
 }

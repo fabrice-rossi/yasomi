@@ -3,12 +3,15 @@
 \name{somgrid}
 \alias{somgrid}
 \alias{summary.som_grid}
+\alias{format.som_grid}
 \alias{print.som_grid}
 \title{Prior structure of a self-organising map}
 \usage{
 somgrid(xdim, ydim, topo = c("rectangular", "hexagonal"), with.dist = TRUE)
 
 \method{summary}{som_grid}(object, ...)
+
+\method{format}{som_grid}(x, ...)
 
 \method{print}{som_grid}(x, ...)
 }
@@ -41,7 +44,8 @@ units;
 between the units.
 }
 
-The print and summary methods return \code{x} and \code{object} invisibly.
+\code{print()} returns \code{x} invisibly, \code{format()} a character vector and
+\code{summary()} the grid itself, which \code{print()} then describes.
 }
 \description{
 \code{somgrid()} creates the prior structure (the grid) of a self-organising
