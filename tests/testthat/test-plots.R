@@ -44,6 +44,10 @@ for (grid in names(reference_grids())) {
       function() plot(fit, with_grid = TRUE, global_scale = TRUE)
     )
     vdiffr::expect_doppelganger(
+      paste("map", grid, "prototypes with red grid"),
+      function() plot(fit, with_grid = TRUE, grid_border = "red")
+    )
+    vdiffr::expect_doppelganger(
       paste("map", grid, "barplot centred"),
       function() plot(fit, type = "barplot", barplot_align = "center")
     )

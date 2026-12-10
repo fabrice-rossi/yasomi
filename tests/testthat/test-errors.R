@@ -141,6 +141,18 @@ test_that("the quality measures report missing data and norms", {
   expect_error(kaski_lagus_error(nfit), class = "yasomi_error_missing_data")
 })
 
+test_that("plot() warns about the grid_ arguments it ignores", {
+  fit <- fit_reference_map("numeric")
+  withr::local_pdf(NULL)
+  # expect_snapshot() cannot replay plots: snapshot the message alone
+  cnd <- rlang::catch_cnd(
+    plot(fit, grid_border = "red", grid_lwd = 2),
+    classes = "warning"
+  )
+  expect_snapshot(writeLines(conditionMessage(cnd)))
+  expect_warning(plot(fit, grid_border = "red"), "ignored")
+})
+
 test_that("negative squared dissimilarities give a warning", {
   # non Euclidean dissimilarities
   d <- as.dist(matrix(c(

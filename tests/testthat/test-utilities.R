@@ -85,3 +85,18 @@ test_that("cross_distances() computes the distances between two sets", {
     ignore_attr = TRUE
   )
 })
+
+test_that("split_on_prefix() splits the arguments on their prefix", {
+  args <- list(grid_border = "red", lwd = 2, gridlines = 1, my_grid_col = 3)
+  expect_identical(
+    split_on_prefix("grid", args),
+    list(
+      with.prefix = list(border = "red"),
+      others = list(lwd = 2, gridlines = 1, my_grid_col = 3)
+    )
+  )
+  expect_identical(
+    split_on_prefix("grid", list(lwd = 2)),
+    list(with.prefix = NULL, others = list(lwd = 2))
+  )
+})

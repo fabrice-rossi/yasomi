@@ -375,6 +375,14 @@
       x The map was fitted with `keep_data = FALSE`.
       i Give the data to display in `y`, or fit the map with `keep_data = TRUE`.
 
+# plot() warns about the grid_ arguments it ignores
+
+    Code
+      writeLines(conditionMessage(cnd))
+    Output
+      The `grid_*` arguments are ignored when `with_grid` is FALSE
+      i Ignored: `grid_border` and `grid_lwd`.
+
 # negative squared dissimilarities give a warning
 
     Code
