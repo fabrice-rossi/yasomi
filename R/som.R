@@ -96,8 +96,8 @@ sominit.random.default <- function(data,somgrid,
 
 #' Best matching units of vector data
 #'
-#' Calls the C routine `bmu` (`src/bmu.c`); `bmu.R()` is the R reference
-#' version.
+#' Calls the compiled `cpp_bmu()` (`src/bmu.cpp`); `bmu.R()` is the R
+#' reference version.
 #'
 #' @param prototypes a matrix of prototypes, one per row.
 #' @param data a matrix of observations, with the same columns.
@@ -116,22 +116,12 @@ bmu <- function(prototypes,data,weights) {
     } else if(length(weights)!=nrow(data)) {
         stop("'weights' and 'data' have different dimensions")
     }
-    result <- .C("bmu",
-                 as.double(prototypes),
-                 as.integer(nrow(prototypes)),
-                 as.double(data),
-                 as.integer(nrow(data)),
-                 as.integer(ncol(prototypes)),
-                 as.double(weights),
-                 clusters=integer(nrow(data)),
-                 error=as.double(0),
-                 PACKAGE="yasomi")
-    list(clusters=result$clusters+1,error=result$error)
+    cpp_bmu(as.matrix(prototypes),as.matrix(data),as.double(weights))
 }
 
 #' Best and second best matching units of vector data
 #'
-#' Calls the C routine `second_bmu` (`src/bmu.c`).
+#' Calls the compiled `cpp_second_bmu()` (`src/bmu.cpp`).
 #'
 #' @inheritParams bmu
 #' @returns A two-column matrix with the indices of the closest and second
@@ -141,20 +131,13 @@ secondBmu <- function(prototypes,data) {
     if(ncol(prototypes)!=ncol(data)) {
         stop("'prototypes' and 'data' have different dimensions")
     }
-    matrix(.C("second_bmu",
-              as.double(prototypes),
-              as.integer(nrow(prototypes)),
-              as.double(data),
-              as.integer(nrow(data)),
-              as.integer(ncol(prototypes)),
-              clusters=integer(2*nrow(data)),
-              PACKAGE="yasomi")$clusters,ncol=2)
+    cpp_second_bmu(as.matrix(prototypes),as.matrix(data))
 }
 
 #' Best matching units of vector data with Heskes' rule
 #'
-#' Calls the C routine `bmu_heskes` (`src/bmu.c`); `bmu.heskes.R()` is the R
-#' reference version.
+#' Calls the compiled `cpp_bmu_heskes()` (`src/bmu.cpp`); `bmu.heskes.R()` is
+#' the R reference version.
 #'
 #' @inheritParams bmu
 #' @param nv the square matrix of the neighbourhood influences between the
@@ -179,19 +162,9 @@ bmu.heskes <- function(prototypes,data,nv,weights) {
     } else if(length(weights)!=nrow(data)) {
         stop("'weights' and 'data' have different dimensions")
     }
-    ## nv must be in row major mode if normalised
-    result <- .C("bmu_heskes",
-                 as.double(prototypes),
-                 as.double(t(nv)),
-                 as.integer(nrow(prototypes)),
-                 as.double(data),
-                 as.integer(nrow(data)),
-                 as.integer(ncol(prototypes)),
-                 as.double(weights),
-                 clusters=integer(nrow(data)),
-                 error=as.double(0),
-                 PACKAGE="yasomi")
-    list(clusters=result$clusters+1,error=result$error)
+    ## the compiled code reads the influences on a unit in a column
+    cpp_bmu_heskes(as.matrix(prototypes),t(nv),as.matrix(data),
+                   as.double(weights))
 }
 
 
@@ -290,11 +263,8 @@ batchsom.default <- function(data,somgrid,init=c("pca","random"),prototypes,
     if(is.null(somgrid$dist)) {
         somgrid$dist <- as.matrix(dist(somgrid$pts,method="Euclidean"),diag=0)
     }
-    pre <- switch(control$mode,
-                  "stepwise"=batchsom_lowlevel(somgrid,data,prototypes,weights,
-                  control,verbose),
-                  "continuous"=batchsom_lowlevel_continuous(somgrid,data,
-                  prototypes,weights,control,verbose))
+    pre <- batchsom_lowlevel(somgrid,data,prototypes,weights,control,
+                             verbose)
     pre$control <- control
     if(keepdata) {
         pre$data  <- data
@@ -303,12 +273,11 @@ batchsom.default <- function(data,somgrid,init=c("pca","random"),prototypes,
     pre
 }
 
-#' Batch SOM training loops for vector data
+#' Batch SOM training loop for vector data
 #'
-#' `batchsom_lowlevel()` runs the `"stepwise"` annealing mode (C routine
-#' `batch_som_optim`), `batchsom_lowlevel_continuous()` the `"continuous"`
-#' mode (C routine `batch_som_optim_continuous`), both in `src/som.c`;
-#' `batchsom_lowlevel_R()` is the R reference version of the former.
+#' Calls the compiled `cpp_batch_som()` (`src/som.cpp`), in the annealing
+#' mode given by `control$mode`; `batchsom_lowlevel_R()` is the R reference
+#' version of the `"stepwise"` mode.
 #'
 #' @param somgrid the prior structure, with its `dist` component.
 #' @param data a matrix of observations.
@@ -316,76 +285,76 @@ batchsom.default <- function(data,somgrid,init=c("pca","random"),prototypes,
 #' @param weights the weights of the observations.
 #' @param control the training parameters given by `batchsom_control()`,
 #'   with the integer codes of the kernel (`kernel.int`) and of the
-#'   assignment rule (`assignment.int`) used by the C code.
-#' @param verbose whether the C code reports its progress.
+#'   assignment rule (`assignment.int`) used by the compiled code.
+#' @param verbose whether to report the progress of the training (see
+#'   `report_training()`).
 #' @returns A fitted map of class `"somnum"` and `"som"` with components
 #'   `somgrid`, `prototypes`, `classif` and `errors` (the other components
 #'   are added by `batchsom.default()`).
 #' @noRd
 batchsom_lowlevel <- function(somgrid,data,prototypes,weights,control,verbose) {
-    result <- .C("batch_som_optim",
-                 proto=as.double(prototypes),
-                 as.integer(somgrid$size),
-                 as.double(data),
-                 as.integer(nrow(data)),
-                 as.integer(ncol(data)),
-                 as.double(weights),
-                 as.integer(control$assignment.int),
-                 as.double(somgrid$dist),
-                 as.double(control$radii),
-                 as.integer(length(control$radii)),
-                 as.integer(control$max.iter),
-                 as.integer(control$kernel.int),
-                 as.integer(control$normalised),
-                 as.double(control$cut),
-                 as.integer(verbose),
-                 clusters=integer(nrow(data)),
-                 errors=as.double(rep(-1,1+length(control$radii)*control$max.iter)),
-                 PACKAGE="yasomi")
-    prototypes <- matrix(result$proto,ncol=ncol(prototypes),
-                         dimnames=list(NULL,dimnames(data)[[2]]))
+    data <- as.matrix(data)
+    result <- cpp_batch_som(as.matrix(prototypes),data,as.double(weights),
+                            as.integer(control$assignment.int),
+                            somgrid$dist,as.double(control$radii),
+                            as.integer(control$max.iter),
+                            as.integer(control$kernel.int),
+                            as.logical(control$normalised),
+                            as.double(control$cut),
+                            control$mode=="continuous")
+    if(verbose) {
+        report_training(result$trace,control)
+    }
+    prototypes <- result$prototypes
+    dimnames(prototypes) <- list(NULL,dimnames(data)[[2]])
     res <- list(somgrid=somgrid,
                 prototypes=prototypes,
-                classif=result$cluster+1,
-                errors=result$errors[result$errors>=0])
+                classif=result$classif,
+                errors=result$errors)
     class(res) <- c("somnum","som")
     res
 }
 
-#' @rdname batchsom_lowlevel
+#' Report the progress of the training of a SOM
+#'
+#' Prints the trace of the training returned by `cpp_batch_som()`, after the
+#' training. To be replaced by cli messages (#7).
+#'
+#' @param trace the training trace, a data frame with columns `step`,
+#'   `radius`, `iteration`, `error` and `stable` (see `cpp_batch_som()`).
+#' @param control the training parameters given by `batchsom_control()`.
+#' @returns `NULL`, invisibly.
 #' @noRd
-batchsom_lowlevel_continuous <- function(somgrid,data,prototypes,weights,
-                                        control,verbose) {
-    result <- .C("batch_som_optim_continuous",
-                 proto=as.double(prototypes),
-                 as.integer(somgrid$size),
-                 as.double(data),
-                 as.integer(nrow(data)),
-                 as.integer(ncol(data)),
-                 as.double(weights),
-                 as.integer(control$assignment.int),
-                 as.double(somgrid$dist),
-                 as.double(control$radii),
-                 as.integer(length(control$radii)),
-                 as.integer(control$kernel.int),
-                 as.integer(control$normalised),
-                 as.double(control$cut),
-                 as.integer(verbose),
-                 clusters=integer(nrow(data)),
-                 errors=as.double(rep(-1,1+length(control$radii))),
-                 PACKAGE="yasomi")
-    prototypes <- matrix(result$proto,ncol=ncol(prototypes),
-                         dimnames=list(NULL,dimnames(data)[[2]]))
-    res <- list(somgrid=somgrid,
-                prototypes=prototypes,
-                classif=result$cluster+1,
-                errors=result$errors[result$errors>=0])
-    class(res) <- c("somnum","som")
-    res
+report_training <- function(trace,control) {
+    cat(if(control$mode=="continuous") "Continuous annealing" else
+            "Stepwise annealing",
+        "with", if(control$normalised) "normalised" else "unnormalised",
+        control$kernel, "kernel and", control$assignment,
+        "assignment rule\n")
+    final <- is.na(trace$iteration)
+    for(i in which(!final)) {
+        if(control$mode=="continuous") {
+            cat(sprintf("Radius %g (step %i): error %g\n",trace$radius[i],
+                        trace$step[i],trace$error[i]))
+        } else {
+            cat(sprintf("Radius %g (step %i), iteration %i: error %g%s\n",
+                        trace$radius[i],trace$step[i],trace$iteration[i],
+                        trace$error[i],
+                        if(trace$stable[i]) ", stable" else ""))
+        }
+    }
+    if(control$mode=="stepwise") {
+        steps <- trace[!final,]
+        last <- !duplicated(steps$step,fromLast=TRUE) & !steps$stable
+        for(r in steps$radius[last]) {
+            cat(sprintf("No stable configuration reached with radius %g\n",r))
+        }
+    }
+    if(any(final)) {
+        cat(sprintf("Final assignment: error %g\n",trace$error[final]))
+    }
+    invisible(NULL)
 }
-
-
-
 
 #' Colour coding of data with a self-organising map
 #'

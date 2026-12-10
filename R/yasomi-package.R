@@ -36,6 +36,7 @@
 #'   polygon rect strheight
 #' @importFrom proxy as.dist dist
 #' @importFrom stats cov.wt prcomp predict princomp runif
-#' @useDynLib yasomi
+#' @importFrom Rcpp sourceCpp
+#' @useDynLib yasomi, .registration = TRUE
 ## usethis namespace: end
 NULL

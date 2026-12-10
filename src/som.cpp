@@ -1,0 +1,211 @@
+#include <Rcpp.h>
+#include <algorithm>
+#include <vector>
+#include "yasomi.h"
+
+using namespace Rcpp;
+
+// Indices from 0 to indices from 1, as doubles: the .C() interface returned
+// integers to which the R code added 1, and the fitted maps keep that type.
+inline Rcpp::NumericVector one_based(const int *begin, const int *end) {
+  Rcpp::NumericVector result(begin, end);
+  return result + 1.0;
+}
+
+namespace {
+
+// Work buffers and fixed inputs of the batch SOM training loops.
+struct BatchSom {
+  double *proto;
+  int nproto;
+  const double *data;
+  int ndata, dim;
+  const double *weights;
+  bool heskes;
+  const double *grid;
+  int kernel;
+  bool normalised;
+  double cut;
+  std::vector<int> classif;            // best matching units, from 0
+  std::vector<double> nv;              // neighbourhood influences
+  std::vector<double> distances;       // for Heskes' rule
+  std::vector<double> pre_proto;       // class sums, row major
+  std::vector<double> cluster_weight;  // class weights
+  std::vector<double> tmp_proto;
+  // the training trace, one element per assignment
+  std::vector<int> step, iteration;
+  std::vector<double> radius, error;
+  std::vector<int> stable;
+
+  BatchSom(NumericMatrix &prototypes, const NumericMatrix &x,
+           const NumericVector &w, int assignment, const NumericMatrix &g,
+           int kernel_, bool normalised_, double cut_)
+      : proto(prototypes.begin()), nproto(prototypes.nrow()),
+        data(x.begin()), ndata(x.nrow()), dim(x.ncol()), weights(w.begin()),
+        heskes(assignment == 1), grid(g.begin()), kernel(kernel_),
+        normalised(normalised_), cut(cut_),
+        // as in the original .C() interface, every observation starts
+        // assigned to the first unit
+        classif(ndata, 0), nv(nproto * nproto), distances(nproto),
+        pre_proto(nproto * dim), cluster_weight(nproto), tmp_proto(dim) {}
+
+  void set_radius(double r) {
+    neighborhood(grid, nv.data(), nproto, r, kernel, normalised);
+  }
+
+  // assigns the observations with the current rule and records the error
+  bool assign(int s, double r, int iter) {
+    double total_error;
+    bool changed;
+    if (heskes) {
+      changed = bmu_heskes_assign(proto, nv.data(), nproto, data, ndata, dim,
+                                  weights, classif.data(), &total_error,
+                                  distances.data());
+    } else {
+      changed = bmu_assign(proto, nproto, data, ndata, dim, weights,
+                           classif.data(), &total_error);
+    }
+    record(s, r, iter, total_error, changed);
+    return changed;
+  }
+
+  // final assignment with the single rule
+  void final_assign(int s, double r) {
+    double total_error;
+    bool changed = bmu_assign(proto, nproto, data, ndata, dim, weights,
+                              classif.data(), &total_error);
+    record(s, r, NA_INTEGER, total_error, changed);
+  }
+
+  void record(int s, double r, int iter, double e, bool changed) {
+    step.push_back(s + 1);
+    radius.push_back(r);
+    iteration.push_back(iter == NA_INTEGER ? NA_INTEGER : iter + 1);
+    error.push_back(e);
+    stable.push_back(!changed);
+  }
+
+  // replaces each prototype by the mean of the centres of mass of the
+  // classes, weighted by the influences and the class weights
+  void update_prototypes() {
+    std::fill(pre_proto.begin(), pre_proto.end(), 0.0);
+    std::fill(cluster_weight.begin(), cluster_weight.end(), 0.0);
+    for (int indiv = 0; indiv < ndata; indiv++) {
+      const int j = classif[indiv];
+      const double indiv_weight = weights[indiv];
+      cluster_weight[j] += indiv_weight;
+      const int proto_base = j * dim;
+      for (int k = 0; k < dim; k++) {
+        pre_proto[proto_base + k] += indiv_weight * data[indiv + k * ndata];
+      }
+    }
+    for (int j = 0; j < nproto; j++) {
+      const int base = j * nproto;
+      double norm = 0;
+      for (int l = 0; l < nproto; l++) {
+        if (cluster_weight[l] > 0) {
+          norm += nv[base + l] * cluster_weight[l];
+        }
+      }
+      // update only if it is meaningful to do so
+      if (norm > cut) {
+        std::fill(tmp_proto.begin(), tmp_proto.end(), 0.0);
+        for (int l = 0; l < nproto; l++) {
+          if (cluster_weight[l] > 0) {
+            const double neigh = nv[base + l];
+            const int proto_base = l * dim;
+            for (int k = 0; k < dim; k++) {
+              tmp_proto[k] += neigh * pre_proto[proto_base + k];
+            }
+          }
+        }
+        for (int k = 0; k < dim; k++) {
+          proto[j + k * nproto] = tmp_proto[k] / norm;
+        }
+      }
+    }
+  }
+
+  List result(const NumericMatrix &prototypes) const {
+    DataFrame trace = DataFrame::create(
+        _["step"] = IntegerVector(step.begin(), step.end()),
+        _["radius"] = NumericVector(radius.begin(), radius.end()),
+        _["iteration"] = IntegerVector(iteration.begin(), iteration.end()),
+        _["error"] = NumericVector(error.begin(), error.end()),
+        _["stable"] = LogicalVector(stable.begin(), stable.end()));
+    return List::create(_["prototypes"] = prototypes, _["classif"] = one_based(classif.data(), classif.data() + classif.size()),
+                        _["errors"] = NumericVector(error.begin(), error.end()),
+                        _["trace"] = trace);
+  }
+};
+
+} // namespace
+
+//' Batch SOM training loops for vector data (compiled version)
+//'
+//' @param prototypes the matrix of initial prototypes (not modified).
+//' @param data a matrix of observations.
+//' @param weights the weights of the observations.
+//' @param assignment the assignment rule, 0 for the single rule, 1 for
+//'   Heskes' rule.
+//' @param grid_dist the matrix of the distances between the units.
+//' @param radii the radii of the annealing schedule.
+//' @param max_iter the maximum number of epochs for one radius (stepwise
+//'   mode).
+//' @param kernel the neighbourhood kernel (0 Gaussian, 1 linear, 2 zero-one).
+//' @param normalised whether the influences are normalised.
+//' @param cut the minimal total influence for a prototype to be updated.
+//' @param continuous whether to use the continuous annealing mode (one epoch
+//'   per radius) rather than the stepwise one (epochs with the same radius
+//'   until the assignment is stable, for at most `max_iter` epochs).
+//' @returns A list with components `prototypes`, `classif` (from 1),
+//'   `errors`, the quantisation error after each assignment, and `trace`, a
+//'   data frame with one row per assignment: `step` (index of the radius),
+//'   `radius`, `iteration` (within the step, `NA` for the final assignment),
+//'   `error` and `stable` (whether the assignment left every best matching
+//'   unit unchanged).
+//' @noRd
+// [[Rcpp::export]]
+List cpp_batch_som(NumericMatrix prototypes, NumericMatrix data,
+                   NumericVector weights, int assignment,
+                   NumericMatrix grid_dist, NumericVector radii, int max_iter,
+                   int kernel, bool normalised, double cut, bool continuous) {
+  const int nradii = radii.size();
+  if (nradii == 0) {
+    stop("the annealing schedule has no radius");
+  }
+  NumericMatrix proto = clone(prototypes);
+  BatchSom som(proto, data, weights, assignment, grid_dist, kernel,
+               normalised, cut);
+  bool changed = true;
+  if (continuous) {
+    for (int r = 0; r < nradii; r++) {
+      som.set_radius(radii[r]);
+      changed = som.assign(r, radii[r], 0);
+      som.update_prototypes();
+    }
+  } else {
+    som.set_radius(radii[0]);
+    for (int r = 0; r < nradii; r++) {
+      for (int iter = 0; iter < max_iter; iter++) {
+        changed = som.assign(r, radii[r], iter);
+        // when the partition is stable or the last epoch is reached, the
+        // update uses the next radius
+        if (!changed || iter == max_iter - 1) {
+          if (r == nradii - 1) {
+            break;
+          }
+          som.set_radius(radii[r + 1]);
+        }
+        som.update_prototypes();
+        if (!changed) {
+          break;
+        }
+      }
+    }
+  }
+  if (changed) {
+    som.final_assign(nradii - 1, radii[nradii - 1]);
+  }
+  return som.result(proto);
+}

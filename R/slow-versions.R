@@ -1,6 +1,6 @@
 #' Neighbourhood influences between the units of a prior structure
 #'
-#' R reference version of the C routine `neighborhood` (`src/neighborhood.c`).
+#' R reference version of `neighborhood()` in `src/neighborhood.cpp`.
 #'
 #' @param somgrid the prior structure, with its `dist` component.
 #' @param R the radius.
@@ -21,7 +21,7 @@ neighborhood <- function(somgrid,R,kernel,normalised=TRUE) {
 
 #' Neighbourhood kernels
 #'
-#' R reference versions of the neighbourhood kernels of `src/neighborhood.c`
+#' R reference versions of the neighbourhood kernels of `src/neighborhood.cpp`
 #' (see the section "Neighbourhood kernels" of `batchsom()`).
 #'
 #' @param R the radius.
@@ -156,7 +156,7 @@ batchsom_R <- function(data,somgrid,init=c("pca","random"),prototypes,
 
 #' Batch SOM training loop for vector data (R version)
 #'
-#' R reference version of `batchsom_lowlevel()`. As the C code, it moves to
+#' R reference version of `batchsom_lowlevel()`. As the compiled code, it moves to
 #' the next radius when the assignments no longer change or after
 #' `control$max.iter` epochs.
 #'
@@ -188,7 +188,7 @@ batchsom_lowlevel_R <- function(somgrid,data,prototypes,weights,control,
             }
             errors[[i]] <- c(errors[[i]],error)
             ## prepare next iteration when the partition is stable or when
-            ## the last iteration is reached (as in the C code)
+            ## the last iteration is reached (as in the compiled code)
             if(noChange || j == control$max.iter) {
                 if(verbose && noChange) {
                     print(paste("radius:",control$radii[i],"iteration",j,"is stable, decreasing radius"))

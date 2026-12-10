@@ -10,6 +10,10 @@
 
 * yasomi is now licensed under GPL (>= 3) (was GPL-2) (#5).
 * e1071 is now imported rather than attached; R (>= 4.1.0) is required (#5).
+* The compiled code is now written in C++ with Rcpp, with registered native
+  routines; the training algorithms and their results are unchanged (#6).
+* With `verbose = TRUE`, `batchsom()` on vector data reports its progress
+  after the training rather than during it, in a new format (#6).
 * The vignettes have moved to `vignettes/`, as required since R 3.1.0 (#4).
 * The tests now use testthat. They compare every algorithm with reference
   outputs recorded from the original C implementation, check that the

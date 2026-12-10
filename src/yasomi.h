@@ -1,0 +1,35 @@
+#ifndef YASOMI_H
+#define YASOMI_H
+
+// Shared declarations of the compiled code of yasomi. Matrices are stored
+// in column major order, as in R.
+
+// Neighbourhood kernels, coded as in batchsom_control() (kernel.int).
+enum kernel_type { gaussian = 0, linear = 1, zeroone = 2 };
+
+// log(0.01): the Gaussian kernel equals 0.01 at distance radius + 1.
+const double GAUSSIAN_COEFF = -4.605170185988090914009;
+
+// Influences between the nb_unit units of a prior structure whose distance
+// matrix is distances, stored in nv. When normalised, each block of nb_unit
+// consecutive values (a column) is divided by its sum.
+void neighborhood(const double *distances, double *nv, int nb_unit,
+                  double radius, int kernel, bool normalised);
+
+// Best matching units of the ndata observations (rows of data) among the
+// nproto prototypes (rows of proto), with indices starting at 0, stored in
+// winner. Returns true when an element of winner has changed; error
+// receives the weighted mean of the squared distances to the winners.
+bool bmu_assign(const double *proto, int nproto, const double *data,
+                int ndata, int dim, const double *weights, int *winner,
+                double *error);
+
+// Same as bmu_assign() with Heskes' rule: the winner of an observation
+// minimises sum_n neigh[j * nproto + n] * squared distance to prototype n.
+// distances is a work buffer of nproto values.
+bool bmu_heskes_assign(const double *proto, const double *neigh, int nproto,
+                       const double *data, int ndata, int dim,
+                       const double *weights, int *winner, double *error,
+                       double *distances);
+
+#endif // YASOMI_H

@@ -1,0 +1,46 @@
+#include <Rcpp.h>
+
+using namespace Rcpp;
+
+//' Partial sums of a dissimilarity matrix over clusters (compiled version)
+//'
+//' @param cluster the cluster of each observation, between 1 and `nclust`.
+//' @param nclust the number of clusters.
+//' @param diss a square matrix of (squared) dissimilarities.
+//' @param weights the weights of the observations, or an empty vector for
+//'   unweighted sums.
+//' @returns As `partialSums.R()`.
+//' @noRd
+// [[Rcpp::export]]
+List cpp_partial_sums(IntegerVector cluster, int nclust, NumericMatrix diss,
+                      NumericVector weights) {
+  const int ndata = cluster.size();
+  const bool weighted = weights.size() > 0;
+  NumericMatrix sums(nclust, ndata);
+  NumericMatrix bisums(nclust, nclust);
+  double *ps = sums.begin(), *bips = bisums.begin();
+  const double *d = diss.begin();
+  // sums over the clusters of each column of diss
+  for (int indiv = 0; indiv < ndata; indiv++) {
+    const int base = indiv * ndata, pos = indiv * nclust;
+    for (int k = 0; k < ndata; k++) {
+      if (weighted) {
+        ps[pos + cluster[k] - 1] += d[base + k] * weights[k];
+      } else {
+        ps[pos + cluster[k] - 1] += d[base + k];
+      }
+    }
+  }
+  // sums of these sums over the clusters
+  for (int indiv = 0; indiv < ndata; indiv++) {
+    const int base = indiv * nclust, pos = (cluster[indiv] - 1) * nclust;
+    for (int k = 0; k < nclust; k++) {
+      if (weighted) {
+        bips[pos + k] += ps[base + k] * weights[indiv];
+      } else {
+        bips[pos + k] += ps[base + k];
+      }
+    }
+  }
+  return List::create(_["ps"] = sums, _["bips"] = bisums);
+}

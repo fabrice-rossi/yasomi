@@ -227,40 +227,22 @@ weightedFastRelationalBMU.R <- function(cluster,nclust,diss,nv,weights) {
 
 #' Partial sums of a dissimilarity matrix over clusters
 #'
-#' Calls the C routines `partial_sums` and `weighted_partial_sums`
-#' (`src/relational.c`); `partialSums.R()` and `weightedPartialSums.R()` are
+#' Calls the compiled `cpp_partial_sums()` (`src/relational.cpp`); `partialSums.R()` and `weightedPartialSums.R()` are
 #' the R reference versions, which describe the results.
 #'
 #' @inheritParams partialSums.R
 #' @returns As `partialSums.R()`.
 #' @noRd
 partialSums <- function(cluster,nclust,diss) {
-    datasize <- as.integer(length(cluster))
-    result <- .C("partial_sums",
-                 as.integer(cluster-1),
-                 datasize,
-                 as.integer(nclust),
-                 as.double(diss),
-                 sums=double(nclust*datasize),
-                 bisums=double(nclust^2))
-    list(ps=matrix(result$sums,nrow=nclust,ncol=datasize),
-         bips=matrix(result$bisums,nrow=nclust,ncol=nclust))
+    cpp_partial_sums(as.integer(cluster),as.integer(nclust),as.matrix(diss),
+                     double(0))
 }
 
 #' @rdname partialSums
 #' @noRd
 weightedPartialSums <- function(cluster,nclust,diss,weights) {
-    datasize <- as.integer(length(cluster))
-    result <- .C("weighted_partial_sums",
-                 as.integer(cluster-1),
-                 datasize,
-                 as.integer(nclust),
-                 as.double(diss),
-                 as.double(weights),
-                 sums=double(nclust*datasize),
-                 bisums=double(nclust^2))
-    list(ps=matrix(result$sums,nrow=nclust,ncol=datasize),
-         bips=matrix(result$bisums,nrow=nclust,ncol=nclust))
+    cpp_partial_sums(as.integer(cluster),as.integer(nclust),as.matrix(diss),
+                     as.double(weights))
 }
 
 #' Best matching units of dissimilarity data
