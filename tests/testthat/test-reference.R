@@ -67,7 +67,7 @@ test_that("the initialisations reproduce the reference", {
   }
 })
 
-test_that("batchkmeans() reproduces the reference", {
+test_that("the k-means reproduces the reference", {
   actual <- reference_kmeans()
   expect_named(actual, names(reference$kmeans))
   for (key in names(reference$kmeans)) {

@@ -33,7 +33,7 @@ a matrix with this additional class; \code{as.dist()} an object of class
 \code{as.kernelmatrix()} turns a Gram matrix (the evaluations of a kernel
 function on all the pairs of observations) or a dissimilarity matrix into
 a \code{"kernelmatrix"} object, for the kernel SOM (\code{\link[=fit]{fit()}})
-and the kernel k-means (\code{\link[=batchkmeans.kernelmatrix]{batchkmeans.kernelmatrix()}}).
+and the kernel k-means (\code{\link[=kmeans_model]{kmeans_model()}}).
 }
 \details{
 The matrix method only adds the \code{"kernelmatrix"} class to the matrix,

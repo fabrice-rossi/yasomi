@@ -1,7 +1,278 @@
+#' Specify a batch k-means clustering
+#'
+#' `kmeans_model()` specifies a batch k-means clustering, which [fit()] then
+#' applies to data. The batch k-means (Lloyd's algorithm) alternates the
+#' assignment of the observations to their closest prototype and the
+#' replacement of each prototype by the centre of mass of its cluster, until
+#' the partition is stable.
+#'
+#' [fit()] implements the batch k-means for two data representations:
+#'
+#' - a matrix or a data frame of observations, for the standard k-means;
+#' - a kernel matrix (a `"kernelmatrix"` object, see [as.kernelmatrix()]), for
+#'   the kernel k-means, which (implicitly) clusters the data in the feature
+#'   space induced by the kernel. The prototypes are then represented by
+#'   their coefficients over the observations.
+#'
+#' The initial prototypes are chosen at random by default
+#' ([som_init_random()], random observations), or given as a matrix (one
+#' row per cluster) or with [som_init_given()]. The `"partition"` and
+#' `"uniform"` random methods of [som_init_random()] are also available; the
+#' PCA initialisation, which needs a prior structure, is not.
+#'
+#' @param k the number of clusters.
+#' @param init the initialisation of the prototypes: an object created by
+#'   [som_init_random()] or [som_init_given()], or a matrix of initial
+#'   prototypes (see Details).
+#' @param max_iter the maximum number of iterations.
+#' @returns An object of class `"kmeans_model"`, a list with components `k`,
+#'   `init` and `max_iter`.
+#' @seealso [som_model()] for self-organising maps, which provide both a
+#'   clustering and a visualisation; [stats::kmeans()] for the
+#'   implementations of the stats package.
+#' @family k-means
+#' @examples
+#' # inspired by the examples of kmeans() in the stats package
+#' X <- cbind(rnorm(200, mean = 2, sd = 0.35), rnorm(200, mean = -1, sd = 0.35))
+#' Y <- cbind(runif(200, min = -1.5, max = -0.75), runif(200, min = 0, max = 0.5))
+#' Z <- cbind(rnorm(200, sd = 0.15), rnorm(200, sd = 0.5))
+#' M <- matrix(c(sin(pi / 4), cos(pi / 4), -cos(pi / 4), sin(pi / 4)), ncol = 2)
+#' U <- scale(rbind(X, Y, Z %*% M + c(rep(0.25, 200), rep(-0.5, 200))))
+#'
+#' model <- kmeans_model(3)
+#' model
+#' km <- fit(model, U)
+#' km
+#' plot(U, col = km$cluster, cex = 0.5)
+#' points(km$prototypes, col = 1:3, pch = 20, cex = 2)
+#'
+#' # the kernel k-means, with the linear kernel
+#' kkm <- fit(model, as.kernelmatrix(tcrossprod(U)))
+#' plot(U, col = kkm$cluster, cex = 0.5)
+#' # the prototypes in the original space
+#' points(kkm$prototypes %*% U, col = 1:3, pch = 20, cex = 2)
+#' @export
+kmeans_model <- function(k, init = som_init_random(), max_iter = 75) {
+  check_count(k)
+  check_count(max_iter)
+  init <- as_som_init(init)
+  if (inherits(init, "som_init_pca")) {
+    cli::cli_abort(
+      c("The k-means cannot use the PCA initialisation",
+        "i" = "It needs a prior structure: use {.fn som_init_random} or
+          give the initial prototypes."
+      ),
+      class = "yasomi_error_unsupported"
+    )
+  }
+  if (inherits(init, "som_init_given")) {
+    check_dimension(init$prototypes, k, "one row per cluster",
+      arg = "init"
+    )
+  }
+  structure(list(k = k, init = init, max_iter = max_iter),
+    class = "kmeans_model"
+  )
+}
+
+#' Fit a batch k-means clustering to data
+#'
+#' The [fit()] method for the specifications created by [kmeans_model()]:
+#' clusters `data` with the batch k-means or, for a kernel matrix, with the
+#' kernel k-means.
+#'
+#' A warning of class `"yasomi_warning_not_stable"` is given when the
+#' partition is not stable after `max_iter` iterations: the final partition
+#' is then the assignment of the observations to the last prototypes.
+#'
+#' @param object a k-means specification, created by [kmeans_model()].
+#' @param data the data to cluster: a numeric matrix or data frame of
+#'   observations, or a kernel matrix (see [kmeans_model()]).
+#' @param ... not used.
+#' @param weights optional weights of the observations, which act as
+#'   replication counts.
+#' @param keep_data whether the data (and their weights) are kept in the
+#'   result.
+#' @param verbose whether to report the quantisation error of each iteration
+#'   at the end of the clustering, in a message of class
+#'   `"yasomi_message_training"`.
+#' @returns An object of class `"kmeans_fit"` and `"kmeans_numeric"` or
+#'   `"kmeans_kernel"`: a list with components
+#'
+#'   - `model`: the specification;
+#'   - `prototypes`: the prototypes, one per row (coefficients over the
+#'     observations for the kernel k-means);
+#'   - `cluster`: the cluster of each observation, an integer vector;
+#'   - `trace`: the training trace, a data frame with one row per
+#'     assignment of the observations, whose `error` column holds the
+#'     quantisation error (see [quantisation_error()]);
+#'   - `data`, `weights`: the data and the weights (`NULL` without weights),
+#'     when `keep_data` is `TRUE`;
+#'   - `cache`: for the kernel k-means, intermediate results (`Kp`, the
+#'     kernel products between the observations and the prototypes, and
+#'     `pnorms`, the squared norms of the prototypes).
+#' @family k-means
+#' @examples
+#' km <- fit(kmeans_model(3), scale(iris[1:4]))
+#' km
+#' table(km$cluster, iris$Species)
+#' @export
+fit.kmeans_model <- function(object, data, ..., weights = NULL,
+                             keep_data = TRUE, verbose = FALSE) {
+  rlang::check_dots_empty()
+  if (!inherits(object, "kmeans_model")) {
+    cli::cli_abort(
+      c("{.arg object} must be a k-means specification created by
+        {.fn kmeans_model}",
+        "x" = "{.arg object} is {.obj_type_friendly {object}}."
+      )
+    )
+  }
+  check_flag(keep_data)
+  check_flag(verbose)
+  data <- prepare_data(data)
+  if (inherits(data, "dist")) {
+    cli::cli_abort(
+      c("The k-means cannot cluster dissimilarity data",
+        "i" = "Turn the dissimilarities into a kernel with
+          {.fn as.kernelmatrix} for the kernel k-means."
+      ),
+      class = "yasomi_error_unsupported"
+    )
+  }
+  if (!is.null(weights)) {
+    check_weights(weights, data_size(data))
+  }
+  kernel <- inherits(data, "kernelmatrix")
+  prototypes <- kmeans_init(object, data, weights)
+  loop <- if (kernel) kmeans_kernel_lowlevel else kmeans_numeric_lowlevel
+  result <- loop(data, prototypes, weights, object$max_iter)
+  if (verbose) {
+    report_kmeans(result$trace, result$stable)
+  }
+  structure(
+    list(
+      model = object, prototypes = result$prototypes,
+      cluster = as.integer(result$cluster), trace = result$trace,
+      data = if (keep_data) data, weights = if (keep_data) weights,
+      cache = result$cache
+    ),
+    class = c(if (kernel) "kmeans_kernel" else "kmeans_numeric", "kmeans_fit")
+  )
+}
+
+#' Initial prototypes of a k-means
+#'
+#' @param model a k-means specification.
+#' @param data the data, a numeric matrix or a kernel matrix.
+#' @param weights the weights of the observations, or `NULL`.
+#' @param call the environment of the call, for the error messages.
+#' @returns The matrix of the initial prototypes.
+#' @noRd
+kmeans_init <- function(model, data, weights, call = rlang::caller_env()) {
+  init <- model$init
+  kernel <- inherits(data, "kernelmatrix")
+  if (inherits(init, "som_init_random")) {
+    method <- switch(init$method,
+      observations = "prototypes",
+      partition = "cluster",
+      uniform = "random"
+    )
+    if (kernel) {
+      convex.prototypes.random(data, model$k, method, weights)
+    } else {
+      prototypes.random(data, model$k, method, weights)
+    }
+  } else {
+    type <- data_type(data)
+    if (!is.null(init$type) && init$type != type) {
+      cli::cli_abort(
+        c("The initial prototypes must come from a map fitted to the same
+          type of data",
+          "x" = "They come from a map fitted to {type_description(init$type)},
+          but {.arg data} holds {type_description(type)}."
+        ),
+        class = "yasomi_error_unsupported",
+        call = call
+      )
+    }
+    if (kernel) {
+      check_dimension(init$prototypes, data_size(data),
+        "one column per observation of {.arg data}",
+        rows = FALSE, arg = "init", call = call
+      )
+    } else {
+      check_dimension(init$prototypes, ncol(data),
+        "one column per variable of {.arg data}",
+        rows = FALSE, arg = "init", call = call
+      )
+    }
+    init$prototypes
+  }
+}
+
+#' Describe a batch k-means specification or clustering
+#'
+#' Print methods for the specifications created by [kmeans_model()] and the
+#' clusterings returned by [fit()][fit.kmeans_model()]: the number of
+#' clusters and, for a clustering, of observations, the number of iterations
+#' and the final quantisation error.
+#'
+#' @param x a k-means specification (class `"kmeans_model"`) or clustering
+#'   (class `"kmeans_fit"`).
+#' @param ... not used.
+#' @returns `print()` returns `x` invisibly and `format()` a character vector.
+#' @family k-means
+#' @examples
+#' model <- kmeans_model(3)
+#' model
+#' fit(model, scale(iris[1:4]))
+#' @export
+format.kmeans_model <- function(x, ...) {
+  cli::cli_format_method({
+    cli::cli_h2("Batch k-means specification")
+    cli::cli_ul()
+    cli::cli_li("{.val {x$k}} clusters, at most {.val {x$max_iter}}
+      iteration{?s}.")
+    cli::cli_li("Initialisation: {init_description(x$init)}.")
+    cli::cli_end()
+  })
+}
+
+#' @rdname format.kmeans_model
+#' @export
+print.kmeans_model <- function(x, ...) {
+  cat(format(x, ...), sep = "\n")
+  invisible(x)
+}
+
+#' @rdname format.kmeans_model
+#' @export
+format.kmeans_fit <- function(x, ...) {
+  kind <- if (inherits(x, "kmeans_kernel")) "Kernel batch" else "Batch"
+  n_iter <- nrow(x$trace)
+  cli::cli_format_method({
+    cli::cli_h2("{kind} k-means clustering")
+    cli::cli_ul()
+    cli::cli_li("{.val {nrow(x$prototypes)}} clusters of {.val
+      {length(x$cluster)}} observations.")
+    cli::cli_li("Quantisation error: {.val {signif(quantisation_error(x),
+      6)}}, after {.val {n_iter}} iteration{?s}.")
+    cli::cli_end()
+  })
+}
+
+#' @rdname format.kmeans_model
+#' @export
+print.kmeans_fit <- function(x, ...) {
+  cat(format(x, ...), sep = "\n")
+  invisible(x)
+}
+
 #' Random initial prototypes for vector data
 #'
 #' Implements the random initialisations (see `som_init_random()`) for vector data, also used by
-#' `batchkmeans.default()`.
+#' the k-means.
 #'
 #' @param data a matrix or data frame of observations.
 #' @param nb the number of prototypes.
@@ -53,103 +324,58 @@ prototypes.random <- function(data,nb,method=c("prototypes","random","cluster"),
 
 
 
-#' Batch k-means clustering of vector data
+#' Batch k-means loops
 #'
-#' The default method of [batchkmeans()] clusters vector data (a matrix or a
-#' data frame of observations) with the standard batch k-means algorithm
-#' (Lloyd's algorithm).
+#' `kmeans_numeric_lowlevel()` runs the batch k-means (Lloyd's algorithm) on
+#' vector data, `kmeans_kernel_lowlevel()` the kernel k-means.
 #'
-#' @inheritParams batchkmeans
-#' @param data a matrix or data frame of observations.
-#' @param prototypes a matrix of initial prototypes, with as many columns as
-#'   `data` and `ncenters` rows. If missing, they are computed by the method
-#'   given by `init`.
-#' @param max.iter the maximum number of iterations (75 by default).
-#' @param ... not used.
-#' @returns An object of class `"batchkmeansnum"` and `"batchkmeans"`: a list
-#'   with the components described in [batchkmeans()], where `prototypes` is
-#'   a matrix holding the coordinates of the prototypes. When `keepdata` is
-#'   `TRUE`, `weights` holds the weights of the data points, 1 for each
-#'   observation when `weights` is missing.
-#' @seealso [stats::kmeans()] for the implementations of the stats package.
-#' @family k-means
-#' @examples
-#' # inspired by the examples of kmeans() in the stats package
-#' X <- cbind(rnorm(200, mean = 2, sd = 0.35), rnorm(200, mean = -1, sd = 0.35))
-#' Y <- cbind(runif(200, min = -1.5, max = -0.75), runif(200, min = 0, max = 0.5))
-#' Z <- cbind(rnorm(200, sd = 0.15), rnorm(200, sd = 0.5))
-#' M <- matrix(c(sin(pi / 4), cos(pi / 4), -cos(pi / 4), sin(pi / 4)), ncol = 2)
-#' U <- scale(rbind(X, Y, Z %*% M + c(rep(0.25, 200), rep(-0.5, 200))))
-#'
-#' km <- batchkmeans(U, 3)
-#' plot(U, col = km$classif, cex = 0.5)
-#' points(km$prototypes, col = 1:3, pch = 20, cex = 2)
-#' @export
-batchkmeans.default <- function(data,ncenters,
-                                init=c("prototypes","random","cluster"),
-                                prototypes,weights,max.iter=75,
-                                verbose=FALSE,keepdata=TRUE,...) {
-    check_count(ncenters)
-    check_count(max.iter)
-    check_flag(verbose)
-    check_flag(keepdata)
-    if(!missing(weights)) {
-        check_weights(weights,nrow(data))
-    }
-    if(missing(prototypes)) {
-        prototypes <- prototypes.random(data,ncenters,init,weights)
-    } else {
-        check_dimension(prototypes,ncol(data),"one column per variable of {.arg data}",
-                        rows=FALSE)
-        check_dimension(prototypes,ncenters,"{.arg ncenters} rows")
-    }
-    if(missing(weights)) {
+#' @param data a numeric matrix of observations, or a kernel matrix.
+#' @param prototypes the initial prototypes, one per row (coefficients over
+#'   the observations for the kernel k-means).
+#' @param weights the weights of the observations, or `NULL`.
+#' @param max_iter the maximum number of iterations.
+#' @param call the environment of the call, for the warning.
+#' @returns A list with components `prototypes`, `cluster` (the cluster of
+#'   each observation), `trace` (the training trace, one row per
+#'   assignment), `stable` (whether the partition is stable) and `cache`
+#'   (`NULL`, or `Kp` and `pnorms` for the kernel k-means).
+#' @noRd
+kmeans_numeric_lowlevel <- function(data,prototypes,weights,max_iter,
+                                    call=rlang::caller_env()) {
+    ncenters <- nrow(prototypes)
+    if(is.null(weights)) {
         weights <- rep(1,nrow(data))
     }
     classif <- rep(NA,nrow(data))
     tr <- trace_recorder()
-    errors <- rep(NA,max.iter)
-    for(i in 1:max.iter) {
+    for(i in 1:max_iter) {
         bmus <- bmu(prototypes,data,weights)
         nclassif <- bmus$clusters
         noChange <- identical(classif,nclassif)
         classif <- nclassif
-        errors[i] <- bmus$error
-        tr$add(1,NA,i,errors[i],noChange)
+        tr$add(1,NA,i,bmus$error,noChange)
         if(noChange) {
             break;
         }
         ## prototypes update (this is slow)
-        for(i in 1:ncenters) {
-            theclass <- classif==i
-            prototypes[i,] <- apply(sweep(data[theclass,],1,weights[theclass],"*"),2,sum)/sum(weights[theclass])
+        for(j in 1:ncenters) {
+            theclass <- classif==j
+            prototypes[j,] <- apply(sweep(data[theclass,],1,weights[theclass],"*"),2,sum)/sum(weights[theclass])
         }
     }
     if(!noChange) {
         bmus <- bmu(prototypes,data,weights)
         classif <- bmus$clusters
-        errors <- c(errors,bmus$errors)
-        warn_kmeans_not_stable(max.iter)
+        warn_kmeans_not_stable(max_iter,call=call)
         tr$add(1,NA,NA,bmus$error,FALSE)
-    } else {
-        errors <- errors[!is.na(errors)]
     }
-    if(verbose) {
-        report_kmeans(tr$get(),noChange)
-    }
-    res <- list(prototypes=prototypes,classif=classif,errors=errors)
-    if(keepdata) {
-        res$data  <- data
-        res$weights <- weights
-    }
-    class(res) <- c("batchkmeansnum","batchkmeans")
-    res
-
+    list(prototypes=prototypes,cluster=classif,trace=tr$get(),
+         stable=noChange,cache=NULL)
 }
 
 #' @rdname quantisation_error
 #' @export
-quantisation_error.batchkmeans <- function(object,new_data=NULL,...) {
+quantisation_error.kmeans_fit <- function(object,new_data=NULL,...) {
     if(!is.null(new_data)) {
         cli::cli_abort(
             "{.fn quantisation_error} cannot use new data with a k-means
@@ -157,13 +383,13 @@ quantisation_error.batchkmeans <- function(object,new_data=NULL,...) {
             class = "yasomi_error_unsupported")
     }
     rlang::check_dots_empty()
-    object$errors[length(object$errors)]
+    object$trace$error[nrow(object$trace)]
 }
 
 #' Random initial prototypes as convex combinations of the observations
 #'
 #' Implements the random initialisations (see `som_init_random()`) for dissimilarity and kernel
-#' data, also used by `batchkmeans.kernelmatrix()`.
+#' data, also used by the kernel k-means.
 #'
 #' @param data a dissimilarity or kernel matrix.
 #' @inheritParams prototypes.random
@@ -251,73 +477,19 @@ weightedFastKernelKmeansbmu <- function(cluster,nclust,K,weights) {
 
 
 
-#' Batch kernel k-means clustering
-#'
-#' The `"kernelmatrix"` method of [batchkmeans()] implements the kernel
-#' k-means: the observations are (implicitly) mapped to the feature space
-#' induced by the kernel, in which a batch k-means is applied.
-#'
-#' @inheritParams batchkmeans
-#' @param data a kernel matrix, an object of class `"kernelmatrix"` (see
-#'   [as.kernelmatrix()]).
-#' @param prototypes a matrix of initial prototypes, with `ncenters` rows and
-#'   one column per observation: each row holds the coefficients of the
-#'   prototype as a linear combination of the images of the observations in
-#'   the feature space. If missing, they are computed by the method given by
-#'   `init`.
-#' @param max.iter the maximum number of iterations (75 by default).
-#' @param ... not used.
-#' @returns An object of class `"kernelbatchkmeans"` and `"batchkmeans"`: a
-#'   list with the components described in [batchkmeans()], where
-#'   `prototypes` is a matrix holding the coefficients of the prototypes over
-#'   the observations (each row sums to one).
-#' @seealso [fit()] for the kernel self-organising map,
-#'   which provides both a clustering and a visualisation.
-#' @family k-means
-#' @examples
-#' # inspired by the examples of kmeans() in the stats package
-#' X <- cbind(rnorm(200, mean = 2, sd = 0.35), rnorm(200, mean = -1, sd = 0.35))
-#' Y <- cbind(runif(200, min = -1.5, max = -0.75), runif(200, min = 0, max = 0.5))
-#' Z <- cbind(rnorm(200, sd = 0.15), rnorm(200, sd = 0.5))
-#' M <- matrix(c(sin(pi / 4), cos(pi / 4), -cos(pi / 4), sin(pi / 4)), ncol = 2)
-#' U <- scale(rbind(X, Y, Z %*% M + c(rep(0.25, 200), rep(-0.5, 200))))
-#'
-#' km <- batchkmeans(as.kernelmatrix(tcrossprod(U)), 3)
-#' plot(U, col = km$classif, cex = 0.5)
-#'
-#' # the prototypes in the original space
-#' points(km$prototypes %*% U, col = 1:3, pch = 20, cex = 2)
-#' @export
-batchkmeans.kernelmatrix <- function(data,ncenters,
-                                     init=c("prototypes","random","cluster"),
-                                     prototypes,weights,max.iter=75,
-                                     verbose=FALSE,keepdata=TRUE,...) {
-    check_count(ncenters)
-    check_count(max.iter)
-    check_flag(verbose)
-    check_flag(keepdata)
-    if(!missing(weights)) {
-        check_weights(weights,nrow(data))
-    }
-    if(missing(prototypes)) {
-        prototypes <- convex.prototypes.random(data,ncenters,init,weights)
-    } else {
-        check_dimension(prototypes,ncol(data),"one column per observation of {.arg data}",
-                        rows=FALSE)
-        check_dimension(prototypes,ncenters,"{.arg ncenters} rows")
-    }
-    if(missing(weights)) {
-        weights <- NULL
-    }
+#' @rdname kmeans_numeric_lowlevel
+#' @noRd
+kmeans_kernel_lowlevel <- function(data,prototypes,weights,max_iter,
+                                   call=rlang::caller_env()) {
+    ncenters <- nrow(prototypes)
     classif <- rep(NA,nrow(data))
     tr <- trace_recorder()
-    errors <- rep(NA,max.iter)
     ## initialisation round
     bmus <- kernelsombmu(prototypes,data,weights)
     classif <- bmus$clusters
-    errors[1] <- bmus$error
     tr$add(1,NA,1,bmus$error,FALSE)
-    for(i in 2:max.iter) {
+    noChange <- FALSE
+    for(i in seq_len(max_iter - 1L) + 1L) {
         if(is.null(weights)) {
             bmus <- fastKernelKmeansbmu(classif,ncenters,data)
         } else {
@@ -326,8 +498,7 @@ batchkmeans.kernelmatrix <- function(data,ncenters,
         nclassif <- bmus$clusters
         noChange <- identical(classif,nclassif)
         classif <- nclassif
-        errors[i] <- bmus$error
-        tr$add(1,NA,i,errors[i],noChange)
+        tr$add(1,NA,i,bmus$error,noChange)
         if(noChange) {
             break;
         }
@@ -359,70 +530,25 @@ batchkmeans.kernelmatrix <- function(data,ncenters,
             bmus <- weightedFastKernelKmeansbmu(classif,ncenters,data,weights)
         }
         classif <- bmus$clusters
-        errors <- c(errors,bmus$errors)
-        warn_kmeans_not_stable(max.iter)
+        warn_kmeans_not_stable(max_iter,call=call)
         tr$add(1,NA,NA,bmus$error,FALSE)
-    } else {
-        errors <- errors[!is.na(errors)]
     }
-    if(verbose) {
-        report_kmeans(tr$get(),noChange)
-    }
-    res <- list(prototypes=prototypes,classif=classif,errors=errors,Kp=Kp,pnorms=pnorms)
-    if(keepdata) {
-        res$data  <- data
-        res$weights <- weights
-    }
-    class(res) <- c("kernelbatchkmeans","batchkmeans")
-    res
+    list(prototypes=prototypes,cluster=classif,trace=tr$get(),
+         stable=noChange,cache=list(Kp=Kp,pnorms=pnorms))
 }
-
 
 #' Warn that a batch k-means did not reach a stable partition
 #'
-#' @param max.iter the maximal number of iterations.
+#' @param max_iter the maximal number of iterations.
 #' @param call the environment of the call, for the warning message.
 #' @returns `NULL`, invisibly.
 #' @noRd
-warn_kmeans_not_stable <- function(max.iter,call=rlang::caller_env()) {
+warn_kmeans_not_stable <- function(max_iter,call=rlang::caller_env()) {
     cli::cli_warn(c("The clustering did not reach a stable partition",
-                    "i" = "The partition still changed after {max.iter}
-                           iteration{?s}: increase {.arg max.iter}."),
+                    "i" = "The partition still changed after {max_iter}
+                           iteration{?s}: increase {.arg max_iter} in
+                           {.fn kmeans_model}."),
                   class="yasomi_warning_not_stable",call=call)
     invisible(NULL)
 }
 
-#' Describe a batch k-means clustering
-#'
-#' Print method for the results of [batchkmeans()]: the number of clusters
-#' and of observations, the number of iterations and the final quantisation
-#' error.
-#'
-#' @param x the result of [batchkmeans()], an object of class
-#'   `"batchkmeans"`.
-#' @param ... not used.
-#' @returns `print()` returns `x` invisibly and `format()` a character vector.
-#' @family k-means
-#' @examples
-#' km <- batchkmeans(scale(iris[1:4]), 3)
-#' km
-#' @export
-format.batchkmeans <- function(x,...) {
-    kind <- if(inherits(x,"kernelbatchkmeans")) "Kernel batch" else "Batch"
-    cli::cli_format_method({
-        cli::cli_h2("{kind} k-means clustering")
-        cli::cli_ul()
-        cli::cli_li("{.val {nrow(x$prototypes)}} clusters of {.val
-                     {length(x$classif)}} observations.")
-        cli::cli_li("Quantisation error: {.val {signif(x$errors[length(x$errors)],
-                     6)}}, after {.val {length(x$errors)}} iteration{?s}.")
-        cli::cli_end()
-    })
-}
-
-#' @rdname format.batchkmeans
-#' @export
-print.batchkmeans <- function(x,...) {
-    cat(format(x,...),sep="\n")
-    invisible(x)
-}

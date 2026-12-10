@@ -19,8 +19,8 @@
 #'   [prototype_distances()] for the distances between the prototypes of
 #'   neighbouring units; [colorCode()] colours data with a one-dimensional
 #'   map.
-#' - [batchkmeans()] clusters vector data or a kernel matrix with the batch
-#'   k-means algorithm.
+#' - [kmeans_model()] specifies a batch k-means, which [fit()] applies to
+#'   vector data or to a kernel matrix.
 #'
 #' @section Vignettes:
 #'

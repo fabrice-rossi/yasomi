@@ -360,39 +360,45 @@ reference_kmeans <- function() {
   rows <- round(seq(1, nrow(data$train), length.out = ncenters))
   coefs <- matrix(0, nrow = ncenters, ncol = nrow(data$train))
   coefs[cbind(seq_len(ncenters), rows)] <- 1
+  # yasomi 0.3 gave the clusters in `classif` (doubles for vector data) and
+  # the error of each iteration in `errors`
   outputs <- function(km) {
     list(
-      prototypes = km$prototypes, classif = km$classif,
-      errors = km$errors, quantisation = quantisation_error(km)
+      prototypes = km$prototypes,
+      classif = if (inherits(km, "kmeans_numeric")) {
+        as.double(km$cluster)
+      } else {
+        km$cluster
+      },
+      errors = km$trace$error, quantisation = quantisation_error(km)
     )
   }
+  kernel <- reference_typed_data("kernel", data)
   res <- list()
   for (weighted in c(FALSE, TRUE)) {
     suffix <- ifelse(weighted, "weighted", "unweighted")
-    args <- if (weighted) list(weights = data$weights) else list()
+    weights <- if (weighted) data$weights
     res[[paste("numeric", suffix, sep = "-")]] <- reference_try(outputs(
-      do.call(
-        batchkmeans,
-        c(list(data$train, ncenters, prototypes = data$train[rows, ]), args)
+      fit(kmeans_model(ncenters, init = data$train[rows, ]), data$train,
+        weights = weights
       )
     ))
     res[[paste("kernel", suffix, sep = "-")]] <- reference_try(outputs(
-      do.call(
-        batchkmeans,
-        c(list(reference_typed_data("kernel", data), ncenters,
-          prototypes = coefs
-        ), args)
-      )
+      fit(kmeans_model(ncenters, init = coefs), kernel, weights = weights)
     ))
   }
-  for (init in c("prototypes", "random", "cluster")) {
+  methods <- c(
+    prototypes = "observations", random = "uniform", cluster = "partition"
+  )
+  for (init in names(methods)) {
+    model <- kmeans_model(ncenters, init = som_init_random(methods[[init]]))
     set.seed(42)
     res[[paste("numeric", init, sep = "-")]] <- reference_try(outputs(
-      batchkmeans(data$train, ncenters, init = init)
+      fit(model, data$train)
     ))
     set.seed(42)
     res[[paste("kernel", init, sep = "-")]] <- reference_try(outputs(
-      batchkmeans(reference_typed_data("kernel", data), ncenters, init = init)
+      fit(model, kernel)
     ))
   }
   res

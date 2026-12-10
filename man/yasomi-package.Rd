@@ -30,8 +30,8 @@ to its units and \code{\link[=mapToUnit]{mapToUnit()}} maps additional variables
 \code{\link[=prototype_distances]{prototype_distances()}} for the distances between the prototypes of
 neighbouring units; \code{\link[=colorCode]{colorCode()}} colours data with a one-dimensional
 map.
-\item \code{\link[=batchkmeans]{batchkmeans()}} clusters vector data or a kernel matrix with the batch
-k-means algorithm.
+\item \code{\link[=kmeans_model]{kmeans_model()}} specifies a batch k-means, which \code{\link[=fit]{fit()}} applies to
+vector data or to a kernel matrix.
 }
 }
 

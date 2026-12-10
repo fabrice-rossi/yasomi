@@ -82,7 +82,29 @@
       0.8192, 0.4902, 0.2207, and 0.
       * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
 
-# print() describes a k-means fit
+# print() describes a k-means specification and fit
+
+    Code
+      print(model)
+    Output
+      
+      -- Batch k-means specification --
+      
+      * 3 clusters, at most 75 iterations.
+      * Initialisation: given prototypes.
+
+---
+
+    Code
+      print(kmeans_model(4, max_iter = 10))
+    Output
+      
+      -- Batch k-means specification --
+      
+      * 4 clusters, at most 10 iterations.
+      * Initialisation: random (observations).
+
+---
 
     Code
       print(km)

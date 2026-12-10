@@ -51,17 +51,17 @@ for (weighted in c(FALSE, TRUE)) {
     d <- equivalence_data()
     ncenters <- 4
     rows <- sample(nrow(d$X), ncenters)
-    args <- if (weighted) list(weights = d$weights) else list()
-    km <- do.call(batchkmeans, c(
-      list(d$X, ncenters, prototypes = d$X[rows, ]), args
-    ))
-    kkm <- do.call(batchkmeans, c(
-      list(d$K, ncenters, prototypes = selection_matrix(rows, nrow(d$X))),
-      args
-    ))
+    weights <- if (weighted) d$weights
+    km <- fit(kmeans_model(ncenters, init = d$X[rows, ]), d$X,
+      weights = weights
+    )
+    kkm <- fit(
+      kmeans_model(ncenters, init = selection_matrix(rows, nrow(d$X))), d$K,
+      weights = weights
+    )
     expect_equal(quantisation_error(kkm), quantisation_error(km))
-    expect_equal(kkm$errors, km$errors)
-    expect_equal(kkm$classif, km$classif)
+    expect_equal(kkm$trace$error, km$trace$error)
+    expect_identical(kkm$cluster, km$cluster)
     expect_equal(kkm$prototypes %*% d$X, km$prototypes, ignore_attr = TRUE)
   })
 }
@@ -76,9 +76,9 @@ test_that("relational and kernel SOMs keep the prototypes of empty units", {
   expect_false(anyNA(as.matrix(prototype_distances(fit))))
 })
 
-test_that("batchkmeans() accepts clusters with a single point", {
-  skip("batchkmeans() fails on clusters with one point (#27)")
+test_that("the k-means accepts clusters with a single point", {
+  skip("the k-means fails on clusters with one point (#27)")
   X <- rbind(matrix(0, nrow = 5, ncol = 2), c(10, 10))
-  km <- batchkmeans(X, 2, prototypes = X[c(1, 6), ])
+  km <- fit(kmeans_model(2, init = X[c(1, 6), ]), X)
   expect_equal(km$prototypes, rbind(c(0, 0), c(10, 10)))
 })

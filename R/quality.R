@@ -17,7 +17,8 @@
 #' type of map.
 #'
 #' @param object a fitted map, an object of class `"som_fit"` (see [fit()]),
-#'   or a k-means clustering, an object of class `"batchkmeans"`.
+#'   or a k-means clustering, an object of class `"kmeans_fit"` (see
+#'   [fit.kmeans_model()]).
 #' @param new_data optional new observations, represented as for
 #'   [predict()][predict.som_numeric()].
 #' @param ... additional arguments passed to

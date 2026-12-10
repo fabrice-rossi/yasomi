@@ -79,6 +79,16 @@ removed without deprecated aliases.
   (was `best.som`) and one row per fitted map in the data frame `results`
   (was separate vectors). The arguments of its `plot()` method are renamed
   `sqrt_quant`, `best_colour` and `legend_text`.
+* `kmeans_model(k, init, max_iter)` and `fit()` replace `batchkmeans()`:
+  `fit(kmeans_model(3), data)` clusters vector data, or a kernel matrix with
+  the kernel k-means. `k` was `ncenters`, `max_iter` was `max.iter`, and
+  the initial prototypes are given by `init` as for `som_model()` (a random
+  method of `som_init_random()` or a matrix). The result has classes
+  `"kmeans_numeric"` or `"kmeans_kernel"` and `"kmeans_fit"` (were
+  `"batchkmeansnum"`, `"kernelbatchkmeans"` and `"batchkmeans"`), with
+  components `model`, `prototypes`, `cluster` (an integer vector, was
+  `classif`), `trace` (replaces `errors`), `data`, `weights` and `cache`
+  (`Kp` and `pnorms`, which were separate components).
 
 ## Bug fixes
 
@@ -97,6 +107,10 @@ removed without deprecated aliases.
 * `plot()` on tuning results works with the quantisation criterion (it
   failed), keeps the bars within the axes, and draws the axis labels given
   by `xlab` and `ylab` (they were ignored) (#32).
+* The k-means records the error of its final partition when it is not
+  stable after `max_iter` iterations (`batchkmeans()` dropped it from
+  `errors`), and the kernel k-means with `max_iter = 1` no longer runs two
+  extra iterations (#38).
 
 ## Breaking changes
 
@@ -125,7 +139,7 @@ removed without deprecated aliases.
   `yasomi_error_missing_data` (the training data are needed but were not
   kept). Warnings have classes `yasomi_warning_negative`,
   `yasomi_warning_not_coordinates` and `yasomi_warning_not_stable` (#7).
-* The arguments of `som_model()`, `fit()` and `batchkmeans()` are checked
+* The arguments of `som_model()`, `kmeans_model()` and `fit()` are checked
   before the training: the prior structure, the flags, the number of radii
   and of iterations, the radii, the weights (finite, non-negative, one per
   observation, with a positive sum) and the dimensions of the initial
@@ -135,15 +149,15 @@ removed without deprecated aliases.
   in the same format, in messages of class `yasomi_message_training`: the
   error reached with each radius and, in the stepwise annealing mode, the
   number of epochs and whether the partition was stable (or oscillating, for
-  the relational and kernel SOMs). `batchkmeans()` reports the error of each
+  the relational and kernel SOMs). The k-means reports the error of each
   iteration, and `som_tune()` shows a progress bar and reports the best
   configuration (#6, #7).
-* `batchkmeans()` gives a warning when the partition is not stable after
-  `max.iter` iterations. It printed a notice, even without `verbose` (#7).
+* The k-means gives a warning when the partition is not stable after
+  `max_iter` iterations. It printed a notice, even without `verbose` (#7).
 * `print()` and `summary()` on fitted maps, prior structures and tuning
   results are rewritten with cli. `print()` on a fitted map now shows its
   neighbourhood kernel, which was missing (#7).
-* New `print()` method for the results of `batchkmeans()` (#7).
+* New `print()` methods for the k-means specifications and results (#7).
 
 ## Package infrastructure
 

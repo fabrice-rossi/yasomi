@@ -76,39 +76,49 @@ test_that("fit() reports the extended relational formula", {
   )
 })
 
-test_that("batchkmeans() reports its iterations", {
+test_that("the k-means reports its iterations", {
   data <- reference_data()
-  expect_snapshot(km <- batchkmeans(data$train, 3,
-    prototypes = data$train[1:3, ],
-    verbose = TRUE
-  ))
-  expect_snapshot(km <- batchkmeans(reference_typed_data("kernel", data), 3,
-    prototypes = selection_matrix(1:3, nrow(data$train)), verbose = TRUE
-  ))
-  expect_silent(batchkmeans(data$train, 3, prototypes = data$train[1:3, ]))
+  model <- kmeans_model(3, init = data$train[1:3, ])
+  expect_snapshot(km <- fit(model, data$train, verbose = TRUE))
+  kmodel <- kmeans_model(3, init = selection_matrix(1:3, nrow(data$train)))
+  expect_snapshot(
+    km <- fit(kmodel, reference_typed_data("kernel", data), verbose = TRUE)
+  )
+  expect_silent(fit(model, data$train))
 })
 
-test_that("batchkmeans() warns when the partition is not stable", {
+test_that("the k-means warns when the partition is not stable", {
   data <- reference_data()
-  expect_snapshot(km <- batchkmeans(data$train, 3,
-    prototypes = data$train[1:3, ], max.iter = 1
-  ))
+  model <- kmeans_model(3, init = data$train[1:3, ], max_iter = 1)
+  expect_snapshot(km <- fit(model, data$train))
+  kmodel <- kmeans_model(3,
+    init = selection_matrix(1:3, nrow(data$train)), max_iter = 2
+  )
   expect_warning(
-    batchkmeans(reference_typed_data("kernel", data), 3,
-      prototypes = selection_matrix(1:3, nrow(data$train)), max.iter = 2
-    ),
+    fit(kmodel, reference_typed_data("kernel", data)),
     class = "yasomi_warning_not_stable"
   )
 })
 
-test_that("batchkmeans() records the error of its final partition", {
-  skip("batchkmeans() drops the final error when it does not converge (#38)")
+test_that("the k-means records the error of its final partition (#38)", {
   data <- reference_data()
-  km <- suppressWarnings(batchkmeans(data$train, 3,
-    prototypes = data$train[1:3, ], max.iter = 1
-  ))
-  expect_length(km$errors, 2)
-  expect_equal(km$errors[2], quantisation_error(km))
+  model <- kmeans_model(3, init = data$train[1:3, ], max_iter = 1)
+  km <- suppressWarnings(fit(model, data$train))
+  expect_identical(nrow(km$trace), 2L)
+  expect_equal(km$trace$error[2], quantisation_error(km))
+  # the final partition is the assignment to the last prototypes
+  expect_identical(
+    km$cluster,
+    as.integer(bmu(km$prototypes, data$train)$clusters)
+  )
+  for (max_iter in 1:2) {
+    kmodel <- kmeans_model(3,
+      init = selection_matrix(1:3, nrow(data$train)), max_iter = max_iter
+    )
+    kkm <- suppressWarnings(fit(kmodel, reference_typed_data("kernel", data)))
+    expect_identical(nrow(kkm$trace), max_iter + 1L)
+    expect_equal(kkm$trace$error[max_iter + 1], quantisation_error(kkm))
+  }
 })
 
 test_that("som_tune() reports the best configuration", {

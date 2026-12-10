@@ -184,10 +184,10 @@
       * Radius 0: error 0.349731
       v Final quantisation error: 0.345539.
 
-# batchkmeans() reports its iterations
+# the k-means reports its iterations
 
     Code
-      km <- batchkmeans(data$train, 3, prototypes = data$train[1:3, ], verbose = TRUE)
+      km <- fit(model, data$train, verbose = TRUE)
     Message
       i Batch k-means, 6 iterations (stable).
       * Iteration 1: error 8.25776
@@ -201,8 +201,7 @@
 ---
 
     Code
-      km <- batchkmeans(reference_typed_data("kernel", data), 3, prototypes = selection_matrix(
-        1:3, nrow(data$train)), verbose = TRUE)
+      km <- fit(kmodel, reference_typed_data("kernel", data), verbose = TRUE)
     Message
       i Batch k-means, 6 iterations (stable).
       * Iteration 1: error 8.25776
@@ -213,14 +212,14 @@
       * Iteration 6: error 0.921769
       v Final quantisation error: 0.921769.
 
-# batchkmeans() warns when the partition is not stable
+# the k-means warns when the partition is not stable
 
     Code
-      km <- batchkmeans(data$train, 3, prototypes = data$train[1:3, ], max.iter = 1)
+      km <- fit(model, data$train)
     Condition
-      Warning in `batchkmeans()`:
+      Warning in `fit()`:
       The clustering did not reach a stable partition
-      i The partition still changed after 1 iteration: increase `max.iter`.
+      i The partition still changed after 1 iteration: increase `max_iter` in `kmeans_model()`.
 
 # som_tune() reports the best configuration
 

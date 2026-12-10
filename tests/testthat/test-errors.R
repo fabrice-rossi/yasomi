@@ -83,15 +83,30 @@ test_that("fit() checks the given prototypes of relational and kernel SOMs", {
   )
 })
 
-test_that("batchkmeans() checks its arguments", {
+test_that("kmeans_model() and its fit() check their arguments", {
   data <- reference_data()
+  model <- kmeans_model(3)
   expect_snapshot(error = TRUE, {
-    batchkmeans(data$train, 0)
-    batchkmeans(data$train, 3, max.iter = -1)
-    batchkmeans(data$train, 3, prototypes = data$train[1:2, ])
-    batchkmeans(data$train, 3, weights = 1)
-    batchkmeans(data$train, 3, verbose = NULL)
+    kmeans_model(0)
+    kmeans_model(3, max_iter = -1)
+    kmeans_model(3, init = data$train[1:2, ])
+    kmeans_model(3, init = som_init_pca())
+    kmeans_model(3, init = "random")
+    fit(kmeans_model(3, init = data$train[1:3, 1:2]), data$train)
+    fit(kmeans_model(3, init = data$train[1:3, ]),
+      reference_typed_data("kernel", data))
+    fit(model, data$train, weights = 1)
+    fit(model, data$train, verbose = NULL)
+    fit(model, stats::dist(data$train))
+    fit(model, data$train, 3)
+    fit.kmeans_model(som_model(reference_grids()$hex), data$train)
   })
+  expect_error(kmeans_model(3, init = som_init_pca()),
+    class = "yasomi_error_unsupported"
+  )
+  expect_error(fit(model, stats::dist(data$train)),
+    class = "yasomi_error_unsupported"
+  )
 })
 
 test_that("predict() and prototype_distances() check their arguments", {
@@ -115,7 +130,7 @@ test_that("the quality measures report missing data and norms", {
   data <- reference_data()
   nfit <- fit(som_model(reference_grids()$hex), data$train, keep_data = FALSE)
   kfit <- fit_reference_map("kernel")
-  km <- batchkmeans(data$train, 3, prototypes = data$train[1:3, ])
+  km <- fit(kmeans_model(3, init = data$train[1:3, ]), data$train)
   expect_snapshot(error = TRUE, {
     kaski_lagus_error(nfit)
     quantisation_error(kfit, tcrossprod(data$train, data$test))

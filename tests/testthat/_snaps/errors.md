@@ -208,38 +208,84 @@
       ! The initial prototypes must come from a map fitted to the same type of data
       x They come from a map fitted to vector data, but `data` holds a kernel matrix.
 
-# batchkmeans() checks its arguments
+# kmeans_model() and its fit() check their arguments
 
     Code
-      batchkmeans(data$train, 0)
+      kmeans_model(0)
     Condition
-      Error in `batchkmeans()`:
-      ! `ncenters` must be a positive integer
-      x `ncenters` is 0.
+      Error in `kmeans_model()`:
+      ! `k` must be a positive integer
+      x `k` is 0.
     Code
-      batchkmeans(data$train, 3, max.iter = -1)
+      kmeans_model(3, max_iter = -1)
     Condition
-      Error in `batchkmeans()`:
-      ! `max.iter` must be a positive integer
-      x `max.iter` is -1.
+      Error in `kmeans_model()`:
+      ! `max_iter` must be a positive integer
+      x `max_iter` is -1.
     Code
-      batchkmeans(data$train, 3, prototypes = data$train[1:2, ])
+      kmeans_model(3, init = data$train[1:2, ])
     Condition
-      Error in `batchkmeans()`:
-      ! `prototypes` must have `ncenters` rows
-      x `prototypes` has 2 rows, expected 3.
+      Error in `kmeans_model()`:
+      ! `init` must have one row per cluster
+      x `init` has 2 rows, expected 3.
     Code
-      batchkmeans(data$train, 3, weights = 1)
+      kmeans_model(3, init = som_init_pca())
     Condition
-      Error in `batchkmeans()`:
+      Error in `kmeans_model()`:
+      ! The k-means cannot use the PCA initialisation
+      i It needs a prior structure: use `som_init_random()` or give the initial prototypes.
+    Code
+      kmeans_model(3, init = "random")
+    Condition
+      Error in `kmeans_model()`:
+      ! `init` must be an initialisation of the prototypes
+      x `init` is a string.
+      i Use `som_init_pca()`, `som_init_random()` or `som_init_given()`, or give a matrix of prototypes.
+    Code
+      fit(kmeans_model(3, init = data$train[1:3, 1:2]), data$train)
+    Condition
+      Error in `fit()`:
+      ! `init` must have one column per variable of `data`
+      x `init` has 2 columns, expected 4.
+    Code
+      fit(kmeans_model(3, init = data$train[1:3, ]), reference_typed_data("kernel",
+        data))
+    Condition
+      Error in `fit()`:
+      ! `init` must have one column per observation of `data`
+      x `init` has 4 columns, expected 50.
+    Code
+      fit(model, data$train, weights = 1)
+    Condition
+      Error in `fit()`:
       ! `weights` must have one value per observation of `data`
       x `weights` has length 1, but there are 50 observations.
     Code
-      batchkmeans(data$train, 3, verbose = NULL)
+      fit(model, data$train, verbose = NULL)
     Condition
-      Error in `batchkmeans()`:
+      Error in `fit()`:
       ! `verbose` must be `TRUE` or `FALSE`
       x `verbose` is NULL.
+    Code
+      fit(model, stats::dist(data$train))
+    Condition
+      Error in `fit()`:
+      ! The k-means cannot cluster dissimilarity data
+      i Turn the dissimilarities into a kernel with `as.kernelmatrix()` for the kernel k-means.
+    Code
+      fit(model, data$train, 3)
+    Condition
+      Error in `fit()`:
+      ! `...` must be empty.
+      x Problematic argument:
+      * ..1 = 3
+      i Did you forget to name an argument?
+    Code
+      fit.kmeans_model(som_model(reference_grids()$hex), data$train)
+    Condition
+      Error in `fit.kmeans_model()`:
+      ! `object` must be a k-means specification created by `kmeans_model()`
+      x `object` is a <som_model> object.
 
 # predict() and prototype_distances() check their arguments
 

@@ -71,6 +71,6 @@ Computer Science, Springer, pp. 809--814.
 \code{\link[=som_tune]{som_tune()}} to use it as a tuning criterion.
 
 Other quality measures:
-\code{\link[=quantisation_error.batchkmeans]{quantisation_error.batchkmeans()}}
+\code{\link[=quantisation_error.kmeans_fit]{quantisation_error.kmeans_fit()}}
 }
 \concept{quality measures}

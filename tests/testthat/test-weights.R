@@ -19,19 +19,18 @@ for (mode in c("continuous", "stepwise")) {
   })
 }
 
-test_that("weights in batchkmeans() act as replications", {
+test_that("weights in the k-means act as replications", {
   withr::local_seed(11)
   d <- equivalence_data()
   ncenters <- 4
   rows <- sample(nrow(d$X), ncenters)
-  km <- batchkmeans(d$X, ncenters, prototypes = d$X[rows, ], weights = d$weights)
-  km_rep <- batchkmeans(replicate_rows(d$X, d$weights), ncenters,
-    prototypes = d$X[rows, ]
-  )
+  model <- kmeans_model(ncenters, init = d$X[rows, ])
+  km <- fit(model, d$X, weights = d$weights)
+  km_rep <- fit(model, replicate_rows(d$X, d$weights))
   expect_equal(km$prototypes, km_rep$prototypes)
-  expect_equal(km$errors, km_rep$errors)
+  expect_equal(km$trace$error, km_rep$trace$error)
   expect_equal(quantisation_error(km), quantisation_error(km_rep))
-  expect_equal(km$classif[rep(seq_along(d$weights), d$weights)], km_rep$classif)
+  expect_identical(km$cluster[rep(seq_along(d$weights), d$weights)], km_rep$cluster)
 })
 
 # Known gaps of the weights support (#13): these tests describe the expected
