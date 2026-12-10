@@ -1,0 +1,60 @@
+url: https://fabrice-rossi.github.io/yasomi/
+template:
+  bootstrap: 5
+  math-rendering: mathjax
+reference:
+- title: "Specifying a self-organising map"
+  desc: >
+    Functions for describing a map before fitting it: its prior structure,
+    its neighbourhood kernel and radii, its training algorithm and the
+    initialisation of its prototypes.
+  contents:
+  - som_grid
+  - som_model
+  - update.som_model
+  - som_batch
+  - som_init_pca
+- title: "Fitting and using a map"
+  desc: >
+    Functions for fitting a map to vector data, dissimilarities or a kernel
+    matrix, assigning new data to its units and describing it.
+  contents:
+  - fit.som_model
+  - as_kernel_matrix
+  - predict.som_numeric
+  - tidiers
+  - format.som_fit
+  - split_by_unit
+- title: "Quality of a map"
+  desc: "Functions for measuring the quality of a map and the distances between its prototypes."
+  contents:
+  - quantisation_error
+  - kaski_lagus_error
+  - prototype_distances
+- title: "Tuning a map"
+  desc: "Functions for choosing the parameters of a map by a grid search."
+  contents:
+  - som_tune
+  - plot.som_tune
+- title: "Graphical representations"
+  desc: "Functions that display the prior structure, the prototypes and the data of a map."
+  contents:
+  - plot.som_grid
+  - identify.som_grid
+  - plot.som_fit
+  - component_plane
+  - hit_map
+  - u_matrix
+  - plot.som_prototype_dist
+  - distance.grid
+  - grid2lines
+  - colour_code
+- title: "Batch k-means"
+  desc: "Functions for the batch k-means and the kernel k-means."
+  contents:
+  - kmeans_model
+  - fit.kmeans_model
+  - format.kmeans_model
+- title: "Re-exported functions"
+  contents:
+  - reexports
