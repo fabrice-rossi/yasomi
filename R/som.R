@@ -130,8 +130,8 @@ batchsom.default <- function(data,somgrid,init=c("pca","random"),prototypes,
                              assignment = c("single", "heskes"),
                              cut = 1e-07,
                              verbose=FALSE,keepdata=TRUE,...) {
-    if(!inherits(somgrid,"somgrid")) {
-        stop("'somgrid' is not of somgrid class")
+    if(!inherits(somgrid,"som_grid")) {
+        stop("'somgrid' is not of som_grid class")
     }
     the.call <- match.call()
     if(verbose) {

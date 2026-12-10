@@ -13,7 +13,7 @@
   \item{x}{an object of class \code{"sompdist"} obtained via \code{\link{prototype.distances}}}
   \item{mode}{specifies how distances are aggregated for display (see
   below for details)}
-  \item{\dots}{additional parameters transmitted to the low level plot function \code{\link{plot.somgrid}}}
+  \item{\dots}{additional parameters transmitted to the low level plot function \code{\link{plot.som_grid}}}
 }
 \details{
 This function provides a simple U-matrix like visualisation method for
@@ -44,7 +44,7 @@ This function provides a simple U-matrix like visualisation method for
   similar solution to the same problem).}
   }
 The additional parameters given to the function can be used to control
-  the underlying \code{\link{plot.somgrid}} function, e.g. to change the
+  the underlying \code{\link{plot.som_grid}} function, e.g. to change the
   default colour palette (\code{\link{heat.colors}}). 
 }
 \references{

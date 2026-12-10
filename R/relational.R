@@ -413,8 +413,8 @@ batchsom.dist <- function(data,somgrid,init=c("pca","random"),prototypes,
                           cut = 1e-07,
                           verbose=FALSE,keepdata=TRUE,...) {
     ## process parameters and perform a few sanity checks
-    if(!inherits(somgrid,"somgrid")) {
-        stop("'somgrid' is not of somgrid class")
+    if(!inherits(somgrid,"som_grid")) {
+        stop("'somgrid' is not of som_grid class")
     }
     the.call <- match.call()
     if(verbose) {

@@ -16,7 +16,7 @@ som.tune(data, somgrid, control = som.tunecontrol(somgrid),
   \item{data}{the data to which the SOM will be fitted. This can be,
     e.g., a matrix or data frame of observations (which should be scaled), or a
     distance matrix}
-  \item{somgrid}{an object of class 'somgrid'}
+  \item{somgrid}{an object of class \code{"som_grid"}}
   \item{control}{a control object which specifies the parameter to
     optimize}
   \item{weights}{optional weights for the data points}

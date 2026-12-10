@@ -1,5 +1,11 @@
 # yasomi (development version)
 
+## Breaking changes
+
+* The class of the prior structures created by `somgrid()` is now `"som_grid"`
+  (was `"somgrid"`), to avoid a clash with the `somgrid` class of the class
+  package (#4).
+
 ## Package infrastructure
 
 * `R CMD check` problems fixed: undeclared imports from stats, graphics and
