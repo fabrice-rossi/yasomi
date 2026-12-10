@@ -80,33 +80,3 @@ void weighted_partial_sums(int *clusters,int *ndata,int *ncluster,double *diss,
 	}
     }
 }
-
-
-
-/* 
-   Normalisation coefficients calculation for partial sums (t(h)BIPSh)
-   bips(ncluster,ncluster): bi sums
-   h(ncluster,ncluster): coefficients
-   nf(ncluster): result vector
- */
-void th_bips_h(double *bips,double *h,int *ncluster,double *nf) 
-{
-    int nbCluster=*ncluster;
-    int j,c,d; /* cluster indexes */
-    double sum,interm;
-    int posC;
-
-    /* result loop */
-    for(j = 0; j<nbCluster; j++) {
-	sum = 0;
-	for(c = 0; c<nbCluster; c++) {
-	    interm = 0;
-	    posC = c*nbCluster;
-	    for(d = 0; d<nbCluster; d++) {
-		interm += bips[posC+d]*h[j+d*nbCluster];
-	    }
-	    sum += interm*h[j+c*nbCluster];
-	}
-	nf[j] = sum;
-    }
-}

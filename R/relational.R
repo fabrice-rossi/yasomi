@@ -199,8 +199,6 @@ fastRelationalBMU.R <- function(cluster,nclust,diss,nv) {
     for(i in 1:nclust) {
         nf[i] <- 0.5*c(nvnormed[i,]%*%interm[,i])
     }
-    ## the alternate C version is barely faster
-    ## nf <- 0.5*nfPS(ps$bips,nvnormed,nclust)
     distances <- sweep(Dalpha,1,nf,"-")
     bmu <- apply(distances,2,which.min)
     error <- mean(relational.keeppositive(distances[cbind(bmu,1:length(bmu))]))
@@ -221,8 +219,6 @@ weightedFastRelationalBMU.R <- function(cluster,nclust,diss,nv,weights) {
     for(i in 1:nclust) {
         nf[i] <- 0.5*c(nvnormed[i,]%*%interm[,i])
     }
-    ## the alternate C version is barely faster
-    ## nf <- 0.5*nfPS(ps$bips,nvnormed,nclust)
     distances <- sweep(Dalpha,1,nf,"-")
     bmu <- apply(distances,2,which.min)
     error <- sum(weights*relational.keeppositive(distances[cbind(bmu,1:length(bmu))]))/sum(weights)
@@ -265,21 +261,6 @@ weightedPartialSums <- function(cluster,nclust,diss,weights) {
                  bisums=double(nclust^2))
     list(ps=matrix(result$sums,nrow=nclust,ncol=datasize),
          bips=matrix(result$bisums,nrow=nclust,ncol=nclust))
-}
-
-#' Half squared norms of relational prototypes from partial sums
-#'
-#' Calls the C routine `th_bips_h` (`src/relational.c`). Currently unused:
-#' the R computation in `fastRelationalBMU.R()` is about as fast.
-#'
-#' @param bips the bi-partial sums (see `partialSums.R()`).
-#' @param nvnormed the normalised neighbourhood influences.
-#' @param nclust the number of units.
-#' @returns The squared norms of the prototypes (to be halved).
-#' @noRd
-nfPS <- function(bips,nvnormed,nclust) {
-    .C("th_bips_h",as.double(bips),as.double(nvnormed),as.integer(nclust),
-       nf=double(nclust))$nf
 }
 
 #' Best matching units of dissimilarity data
