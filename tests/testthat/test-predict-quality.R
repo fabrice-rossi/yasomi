@@ -72,6 +72,34 @@ test_that("prototype distances agree between the variants", {
   )
 })
 
+test_that("the extended prototype distances are shortest path lengths", {
+  # a path 1 - 2 - 3 with a shortcut 1 - 3 longer than the path, and an
+  # isolated node 4
+  edges <- matrix(NA_real_, 4, 4)
+  diag(edges) <- 0
+  edges[1, 2] <- edges[2, 1] <- 1
+  edges[2, 3] <- edges[3, 2] <- 2
+  edges[1, 3] <- edges[3, 1] <- 5
+  paths <- cpp_shortest_paths(edges)
+  expected <- matrix(c(0, 1, 3, NA, 1, 0, 2, NA, 3, 2, 0, NA, NA, NA, NA, 0), 4)
+  expect_identical(paths, expected)
+  expect_error(cpp_shortest_paths(matrix(0, 2, 3)), "not a square matrix")
+
+  fit <- fit_reference_map("numeric")
+  direct <- as.matrix(prototype.distances(fit), extended = FALSE)
+  extended <- as.matrix(prototype.distances(fit))
+  expect_false(anyNA(extended))
+  expect_equal(extended, t(extended))
+  # direct neighbours are at most at their direct distance
+  expect_true(all(extended <= direct, na.rm = TRUE))
+  # triangle inequality
+  n <- nrow(extended)
+  for (k in seq_len(n)) {
+    expect_true(all(extended <= outer(extended[, k], extended[k, ], "+") +
+      1e-12))
+  }
+})
+
 test_that("as.matrix() gives the distances between kernel prototypes", {
   skip("as.matrix() on a kernel SOM gives NaN on the diagonal (#29)")
   fits <- lapply(c(numeric = "numeric", kernel = "kernel"), fit_reference_map)

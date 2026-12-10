@@ -79,7 +79,8 @@ lowest value. The criterion must not need new data, e.g.
 \code{\link[=error.quantisation]{error.quantisation()}} (default) or \code{\link[=error.kaskilagus]{error.kaskilagus()}}.
 }
 \note{
-This function is modelled after \code{\link[e1071:tune.control]{e1071::tune.control()}}.
+This function is modelled after \code{tune.control()} of the e1071
+package.
 }
 \examples{
 sg <- somgrid(xdim = 6, ydim = 6, topo = "hex")

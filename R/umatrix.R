@@ -571,8 +571,7 @@ as.matrix.sompdist <- function(x, extended = TRUE,...) {
         }
     }
     if(extended) {
-        paths <- allShortestPaths(result)
-        result <- paths$length
+        result <- cpp_shortest_paths(result)
     }
     result
 }

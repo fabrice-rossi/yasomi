@@ -1,5 +1,5 @@
 % \VignetteIndexEntry{An introduction to YASOMI}
-% \VignetteDepends{e1071, proxy, colorspace}
+% \VignetteDepends{proxy, colorspace}
 % \VignetteKeyword{Self Organising Map}
 % \VignetteKeyword{Self Organizing Map}
 % \VignetteKeyword{Clustering}

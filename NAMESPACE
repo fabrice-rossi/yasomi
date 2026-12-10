@@ -73,7 +73,7 @@ export(somgrid)
 export(sominit.pca)
 export(sominit.random)
 export(umatrix)
-importFrom(e1071,allShortestPaths)
+importFrom(Rcpp,sourceCpp)
 importFrom(grDevices,
   heat.colors,
   rainbow
@@ -101,4 +101,4 @@ importFrom(stats,
   princomp,
   runif
 )
-useDynLib(yasomi)
+useDynLib(yasomi, .registration = TRUE)
