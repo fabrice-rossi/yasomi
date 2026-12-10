@@ -48,6 +48,7 @@ neighbourhood kernels, with their mathematical definitions.
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://fabrice-rossi.github.io/yasomi/}
   \item \url{https://github.com/fabrice-rossi/yasomi}
   \item Report bugs at \url{https://github.com/fabrice-rossi/yasomi/issues}
 }
