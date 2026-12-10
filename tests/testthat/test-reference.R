@@ -1,0 +1,69 @@
+# The original implementation (yasomi 0.3.0.9000, C code) recorded its
+# outputs in fixtures/reference.rds: every later version must reproduce them,
+# including the recorded failures (see fixtures/make-reference.R).
+#
+# The outputs of the tie-sensitive cases (fixtures/tie-sensitive.txt, see
+# fixtures/find-tie-sensitive.R) depend on how the platform rounds: they are
+# compared exactly only off CI and CRAN, on the machine that recorded the
+# reference; elsewhere, only their shape (but not the number of iterations)
+# and the radii (which do not depend on the data) are checked. A failure of the exact comparison after a change
+# of the code may come from a tie broken differently.
+
+reference <- readRDS(test_path("fixtures", "reference.rds"))
+tie_sensitive <- readLines(test_path("fixtures", "tie-sensitive.txt"))
+
+for (i in seq_len(nrow(reference$cases))) {
+  case <- reference$cases[i, ]
+  expected <- reference$results[[case$id]]
+  sensitive <- case$id %in% tie_sensitive
+  test_that(paste("batchsom() reproduces the reference:", case$id), {
+    fit <- reference_try(reference_fit(case))
+    if (inherits(expected, "reference_error")) {
+      expect_reference(fit, expected, case$id)
+    } else if (inherits(fit, "reference_error")) {
+      fail(sprintf("%s: the current code fails (%s)", case$id, fit$message))
+    } else {
+      actual <- reference_outputs(fit, case)
+      expect_named(actual, names(expected))
+      for (output in names(expected)) {
+        label <- paste(case$id, output, sep = ": ")
+        if (sensitive && output != "radii") {
+          expect_reference_shape(actual[[output]], expected[[output]], label,
+            same_length = output != "errors"
+          )
+        } else {
+          expect_reference(actual[[output]], expected[[output]], label)
+        }
+      }
+    }
+  })
+  if (sensitive) {
+    test_that(paste("batchsom() reproduces the tied reference:", case$id), {
+      skip_on_cran()
+      skip_on_ci()
+      actual <- reference_outputs(reference_fit(case), case)
+      for (output in names(expected)) {
+        expect_reference(
+          actual[[output]], expected[[output]],
+          paste(case$id, output, sep = ": ")
+        )
+      }
+    })
+  }
+}
+
+test_that("the initialisations reproduce the reference", {
+  actual <- reference_inits()
+  expect_named(actual, names(reference$init))
+  for (key in names(reference$init)) {
+    expect_reference(actual[[key]], reference$init[[key]], key)
+  }
+})
+
+test_that("batchkmeans() reproduces the reference", {
+  actual <- reference_kmeans()
+  expect_named(actual, names(reference$kmeans))
+  for (key in names(reference$kmeans)) {
+    expect_reference(actual[[key]], reference$kmeans[[key]], key)
+  }
+})

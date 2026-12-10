@@ -1,0 +1,327 @@
+## Reference cases: the data, the settings and the calls used to record the
+## outputs of the original implementation in fixtures/reference.rds (see
+## fixtures/make-reference.R). When the API changes, update the calls here,
+## never the recorded outputs.
+
+#' Data of the reference cases
+#'
+#' A training set and a test set extracted from the iris data, scaled with
+#' the centre and scale of the training set, and integer weights.
+#'
+#' @returns A list with `train`, `test` (matrices without attributes) and
+#'   `weights`.
+#' @noRd
+reference_data <- function() {
+  iris_num <- as.matrix(datasets::iris[, 1:4])
+  train <- iris_num[seq(1, 150, by = 3), ]
+  test <- iris_num[seq(2, 150, by = 6), ]
+  center <- colMeans(train)
+  scale <- apply(train, 2, stats::sd)
+  train <- unname(sweep(sweep(train, 2, center), 2, scale, "/"))
+  test <- unname(sweep(sweep(test, 2, center), 2, scale, "/"))
+  list(train = train, test = test, weights = rep(1:3, length.out = nrow(train)))
+}
+
+#' Prior structures of the reference cases
+#'
+#' @returns A named list of grids.
+#' @noRd
+reference_grids <- function() {
+  list(
+    hex = somgrid(4, 3, topo = "hexagonal"),
+    rect = somgrid(3, 3, topo = "rectangular")
+  )
+}
+
+#' Settings of the reference cases
+#'
+#' Full factorial design of data type, annealing mode, neighbourhood kernel,
+#' assignment rule and weights, on each grid (the hexagonal one with a power
+#' decrease of the radius, the rectangular one with a linear decrease), plus
+#' cases where the normalisation of the kernel is not the default one, and
+#' cases initialised by `batchsom()` itself (PCA, or random with a fixed seed)
+#' rather than from given prototypes.
+#'
+#' @returns A data frame with one case per row and a unique `id`.
+#' @noRd
+reference_cases <- function() {
+  design <- expand.grid(
+    type = c("numeric", "relational", "kernel"),
+    mode = c("continuous", "stepwise"),
+    kernel = c("gaussian", "linear", "zeroone"),
+    assignment = c("single", "heskes"),
+    weighted = c(FALSE, TRUE),
+    grid = c("hex", "rect"),
+    stringsAsFactors = FALSE
+  )
+  design$normalised <- design$assignment == "heskes"
+  extra <- expand.grid(
+    type = c("numeric", "relational", "kernel"),
+    mode = c("continuous", "stepwise"),
+    kernel = "gaussian",
+    assignment = c("single", "heskes"),
+    weighted = FALSE,
+    grid = "hex",
+    stringsAsFactors = FALSE
+  )
+  extra$normalised <- extra$assignment != "heskes"
+  cases <- rbind(design, extra)
+  cases$init <- "given"
+  inits <- expand.grid(
+    type = c("numeric", "relational", "kernel"),
+    mode = c("continuous", "stepwise"),
+    kernel = "gaussian",
+    assignment = "single",
+    weighted = c(FALSE, TRUE),
+    grid = "hex",
+    normalised = FALSE,
+    init = c("pca", "random"),
+    stringsAsFactors = FALSE
+  )
+  cases <- rbind(cases, inits)
+  cases$decrease <- ifelse(cases$grid == "hex", "power", "linear")
+  cases$id <- with(cases, paste(type, mode, kernel, assignment,
+    ifelse(weighted, "weighted", "unweighted"), grid,
+    ifelse(normalised, "normalised", "raw"), init,
+    sep = "-"
+  ))
+  stopifnot(!anyDuplicated(cases$id))
+  cases
+}
+
+#' Data of a reference case in the representation of its type
+#'
+#' @param type `"numeric"`, `"relational"` or `"kernel"`.
+#' @param data the result of `reference_data()`.
+#' @returns The training data as a matrix, a `dist` object or a kernel
+#'   matrix.
+#' @noRd
+reference_typed_data <- function(type, data = reference_data()) {
+  switch(type,
+    numeric = data$train,
+    relational = stats::dist(data$train),
+    kernel = as.kernelmatrix(tcrossprod(data$train))
+  )
+}
+
+#' Initial prototypes of a reference case
+#'
+#' Evenly spaced training points, as vectors (numeric data) or as
+#' coefficient matrices (relational and kernel data).
+#'
+#' @param type `"numeric"`, `"relational"` or `"kernel"`.
+#' @param grid a grid.
+#' @param data the result of `reference_data()`.
+#' @returns A matrix with one prototype per row.
+#' @noRd
+reference_prototypes <- function(type, grid, data = reference_data()) {
+  n <- nrow(data$train)
+  rows <- round(seq(1, n, length.out = grid$size))
+  if (type == "numeric") {
+    data$train[rows, ]
+  } else {
+    coefs <- matrix(0, nrow = grid$size, ncol = n)
+    coefs[cbind(seq_len(grid$size), rows)] <- 1
+    coefs
+  }
+}
+
+#' Fit the map of a reference case
+#'
+#' @param case a row of `reference_cases()`.
+#' @returns The fitted map.
+#' @noRd
+reference_fit <- function(case) {
+  data <- reference_data()
+  grid <- reference_grids()[[case$grid]]
+  args <- list(
+    data = reference_typed_data(case$type, data),
+    somgrid = grid,
+    mode = case$mode,
+    kernel = case$kernel,
+    assignment = case$assignment,
+    normalised = case$normalised,
+    decrease = case$decrease
+  )
+  if (case$weighted) {
+    args$weights <- data$weights
+  }
+  if (case$init == "given") {
+    args$prototypes <- reference_prototypes(case$type, grid, data)
+  } else {
+    args$init <- case$init
+    set.seed(42)
+  }
+  do.call(batchsom, args)
+}
+
+#' New data of a reference case in the representation of its type
+#'
+#' @param type `"numeric"`, `"relational"` or `"kernel"`.
+#' @param data the result of `reference_data()`.
+#' @returns A list with the arguments `newdata` (and `newdatanorms` for
+#'   kernel data) of `predict()` and of the quality measures.
+#' @noRd
+reference_newdata <- function(type, data = reference_data()) {
+  switch(type,
+    numeric = list(newdata = data$test),
+    relational = list(newdata = proxy::dist(data$train, data$test)),
+    kernel = list(
+      newdata = tcrossprod(data$train, data$test),
+      newdatanorms = rowSums(data$test^2)
+    )
+  )
+}
+
+#' Outputs of a fitted map recorded for a reference case
+#'
+#' @param fit a fitted map.
+#' @param case a row of `reference_cases()`.
+#' @returns A named list of outputs.
+#' @noRd
+reference_outputs <- function(fit, case) {
+  newdata <- reference_newdata(case$type)
+  list(
+    prototypes = fit$prototypes,
+    classif = fit$classif,
+    errors = fit$errors,
+    radii = fit$control$radii,
+    quantisation = reference_try(error.quantisation(fit)),
+    kaski_lagus = reference_try(error.kaskilagus(fit)),
+    prediction = reference_try(do.call(predict, c(list(fit), newdata))),
+    quantisation_new = reference_try(
+      do.call(error.quantisation, c(list(fit), newdata))
+    ),
+    kaski_lagus_new = reference_try(
+      do.call(error.kaskilagus, c(list(fit), newdata))
+    ),
+    prototype_distances = reference_try(unclass(prototype.distances(fit)))
+  )
+}
+
+#' Evaluate an output of a reference case, recording errors
+#'
+#' @param expr the expression computing the output.
+#' @returns The value of `expr`, or a `reference_error` object holding the
+#'   error message when the evaluation fails.
+#' @noRd
+reference_try <- function(expr) {
+  tryCatch(expr, error = function(e) {
+    structure(list(message = conditionMessage(e)), class = "reference_error")
+  })
+}
+
+#' Outputs of the initialisation methods recorded for the reference
+#'
+#' PCA initialisations (deterministic) and random initialisations (with a
+#' fixed seed) for each data type and grid, with and without weights.
+#'
+#' @returns A named list of initial prototypes.
+#' @noRd
+reference_inits <- function() {
+  data <- reference_data()
+  grids <- reference_grids()
+  res <- list()
+  for (type in c("numeric", "relational", "kernel")) {
+    typed <- reference_typed_data(type, data)
+    for (grid in names(grids)) {
+      for (weighted in c(FALSE, TRUE)) {
+        weights <- if (weighted) data$weights else NULL
+        key <- paste(type, grid, ifelse(weighted, "weighted", "unweighted"),
+          sep = "-"
+        )
+        res[[paste("pca", key, sep = "-")]] <- reference_try(
+          sominit.pca(typed, grids[[grid]], weights = weights)$prototypes
+        )
+        for (method in c("prototypes", "random", "cluster")) {
+          set.seed(42)
+          res[[paste("random", method, key, sep = "-")]] <- reference_try(
+            sominit.random(typed, grids[[grid]],
+              method = method,
+              weights = weights
+            )
+          )
+        }
+      }
+    }
+  }
+  res
+}
+
+#' Outputs of the batch k-means recorded for the reference
+#'
+#' Numeric and kernel k-means from fixed initial centres, with and without
+#' weights, and from random initialisations with a fixed seed.
+#'
+#' @returns A named list of fitted k-means outputs.
+#' @noRd
+reference_kmeans <- function() {
+  data <- reference_data()
+  ncenters <- 5
+  rows <- round(seq(1, nrow(data$train), length.out = ncenters))
+  coefs <- matrix(0, nrow = ncenters, ncol = nrow(data$train))
+  coefs[cbind(seq_len(ncenters), rows)] <- 1
+  outputs <- function(km) {
+    list(
+      prototypes = km$prototypes, classif = km$classif,
+      errors = km$errors, quantisation = error.quantisation(km)
+    )
+  }
+  res <- list()
+  for (weighted in c(FALSE, TRUE)) {
+    suffix <- ifelse(weighted, "weighted", "unweighted")
+    args <- if (weighted) list(weights = data$weights) else list()
+    res[[paste("numeric", suffix, sep = "-")]] <- reference_try(outputs(
+      do.call(
+        batchkmeans,
+        c(list(data$train, ncenters, prototypes = data$train[rows, ]), args)
+      )
+    ))
+    res[[paste("kernel", suffix, sep = "-")]] <- reference_try(outputs(
+      do.call(
+        batchkmeans,
+        c(list(reference_typed_data("kernel", data), ncenters,
+          prototypes = coefs
+        ), args)
+      )
+    ))
+  }
+  for (init in c("prototypes", "random", "cluster")) {
+    set.seed(42)
+    res[[paste("numeric", init, sep = "-")]] <- reference_try(outputs(
+      batchkmeans(data$train, ncenters, init = init)
+    ))
+    set.seed(42)
+    res[[paste("kernel", init, sep = "-")]] <- reference_try(outputs(
+      batchkmeans(reference_typed_data("kernel", data), ncenters, init = init)
+    ))
+  }
+  res
+}
+
+#' Select a reference case
+#'
+#' @param type,mode,kernel,assignment,weighted,grid,init the settings of the
+#'   case; the normalisation is the default one of the assignment rule.
+#' @returns A row of `reference_cases()`.
+#' @noRd
+reference_case <- function(type, mode = "stepwise", kernel = "gaussian",
+                           assignment = "single", weighted = FALSE,
+                           grid = "hex", init = "given") {
+  cases <- reference_cases()
+  case <- cases[cases$type == type & cases$mode == mode &
+    cases$kernel == kernel & cases$assignment == assignment &
+    cases$weighted == weighted & cases$grid == grid & cases$init == init &
+    cases$normalised == (assignment == "heskes"), ]
+  stopifnot(nrow(case) == 1)
+  case
+}
+
+#' Fit the map of a reference case selected by its settings
+#'
+#' @inheritParams reference_case
+#' @returns The fitted map.
+#' @noRd
+fit_reference_map <- function(type, ...) {
+  reference_fit(reference_case(type, ...))
+}

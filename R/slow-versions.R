@@ -127,9 +127,10 @@ batchsom_lowlevel_R <- function(somgrid,data,prototypes,weights,control,
                 print(paste(i,j,error))
             }
             errors[[i]] <- c(errors[[i]],error)
-            ## prepare next iteration
-            if(noChange) {
-                if(verbose) {
+            ## prepare next iteration when the partition is stable or when
+            ## the last iteration is reached (as in the C code)
+            if(noChange || j == control$max.iter) {
+                if(verbose && noChange) {
                     print(paste("radius:",control$radii[i],"iteration",j,"is stable, decreasing radius"))
                 }
                 ## update the weights
@@ -145,7 +146,7 @@ batchsom_lowlevel_R <- function(somgrid,data,prototypes,weights,control,
                 nvcl <- sweep(nv[,classif],2,weights,"*")
             }
             normed <- rowSums(nvcl)
-            mask <- (1:length(normed))[normed>cut]
+            mask <- (1:length(normed))[normed>control$cut]
             prototypes[mask,] <- sweep(nvcl%*%data,1,normed,"/")[mask,]
             if(noChange) {
                 break;
