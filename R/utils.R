@@ -1,4 +1,4 @@
-split.on.prefix <- function(prefix,args) {
+split_on_prefix <- function(prefix,args) {
     locate.pattern <- paste(prefix,"\\.",sep="")
     with.prefix <- grep(locate.pattern,names(args))
     if(length(with.prefix)>0) {

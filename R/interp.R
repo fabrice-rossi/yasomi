@@ -54,6 +54,7 @@ gaussianRbfInterp <- function(pts,z,sigma=0.5) {
 }
 
 
+#' @export
 predict.gaussianRbfInterp <- function(object,newdata,...) {
     distances <- as.matrix(dist(newdata,object$points,method="Euclidean"))
     class(distances) <- "matrix"
@@ -80,6 +81,7 @@ terrainInterp <- function(pts,z,depth,delta,sigma=0.5) {
     structure(list(models=models,boxes=myboxes),class="terrainInterp")
 }
 
+#' @export
 predict.terrainInterp <- function(object,newdata,...) {
     result <- rep(0,nrow(newdata))
     weights <- rep(0,nrow(newdata))
