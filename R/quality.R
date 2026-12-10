@@ -178,6 +178,25 @@ error.kaskilagus.somnum <- function(som,newdata,...) {
     }
 }
 
+#' Terms of Kaski and Lagus' error measure
+#'
+#' Computes, for each observation, the two terms of Kaski and Lagus' error
+#' measure (see `error.kaskilagus()`), for vector data, dissimilarity data
+#' and kernel data.
+#'
+#' @param som a fitted map of class `"somnum"`, `"relationalsom"` or
+#'   `"kernelsom"`.
+#' @param data a matrix of observations (vector data).
+#' @param newdata optional new data, represented as for `predict()`; the
+#'   training data are used when it is missing (relational and kernel maps).
+#' @param newdatanorms the squared norms of the new observations in the
+#'   feature space (kernel maps).
+#' @returns A list with components `quant`, the distance between each
+#'   observation and the prototype of its best matching unit, and `path`, the
+#'   length of the shortest path between its best and second best matching
+#'   units in the graph of the neighbouring prototypes (see
+#'   `prototype.distances()`).
+#' @noRd
 KaskiLagus.somnum <- function(som,data) {
     data <- as.matrix(data)
     winners <- secondBmu(som$prototypes,data)
@@ -224,6 +243,8 @@ error.kaskilagus.relationalsom <- function(som,newdata,...) {
     }
 }
 
+#' @rdname KaskiLagus.somnum
+#' @noRd
 KaskiLagus.relationalsom <- function(som,newdata) {
     if(missing(newdata)) {
         ## on the original data, we use Dalpha and nf
@@ -277,6 +298,8 @@ error.kaskilagus.kernelsom <- function(som,newdata,newdatanorms,...) {
     }
 }
 
+#' @rdname KaskiLagus.somnum
+#' @noRd
 KaskiLagus.kernelsom <- function(som,newdata,newdatanorms) {
     if(missing(newdata)) {
         ## on the original data, we use saved information

@@ -1,3 +1,15 @@
+#' Random initial prototypes for vector data
+#'
+#' Implements the methods of `sominit.random()` for vector data, also used by
+#' `batchkmeans.default()`.
+#'
+#' @param data a matrix or data frame of observations.
+#' @param nb the number of prototypes.
+#' @param method the initialisation method, `"prototypes"`, `"random"` or
+#'   `"cluster"` (see `sominit.random()`).
+#' @param weights optional weights of the observations.
+#' @returns A matrix of `nb` prototypes, one per row.
+#' @noRd
 prototypes.random <- function(data,nb,method=c("prototypes","random","cluster"),
                               weights) {
     method <- match.arg(method)
@@ -142,6 +154,16 @@ error.quantisation.batchkmeans <- function(som,newdata,...) {
     som$errors[length(som$errors)]
 }
 
+#' Random initial prototypes as convex combinations of the observations
+#'
+#' Implements the methods of `sominit.random()` for dissimilarity and kernel
+#' data, also used by `batchkmeans.kernelmatrix()`.
+#'
+#' @param data a dissimilarity or kernel matrix.
+#' @inheritParams prototypes.random
+#' @returns A matrix of `nb` rows, the coefficients of the prototypes over
+#'   the observations (each row sums to one).
+#' @noRd
 convex.prototypes.random <- function(data,nb,
                                      method=c("prototypes","random","cluster"),
                                      weights) {
@@ -183,6 +205,18 @@ convex.prototypes.random <- function(data,nb,
     protos
 }
 
+#' Best matching units of the next kernel k-means prototypes
+#'
+#' The k-means version of `fastKernelsombmu()`: the prototypes are the
+#' centres of mass of the clusters in the feature space.
+#' `weightedFastKernelKmeansbmu()` weights the observations.
+#'
+#' @param cluster the current cluster of each observation.
+#' @param nclust the number of clusters.
+#' @param K the kernel matrix.
+#' @param weights the weights of the observations.
+#' @returns As `fastKernelsombmu()`.
+#' @noRd
 fastKernelKmeansbmu <- function(cluster,nclust,K) {
 ###FIXME: could be faster (e.g., only diag(ps$bips) is needed)
     ps <- partialSums(cluster,nclust,K)
@@ -195,6 +229,8 @@ fastKernelKmeansbmu <- function(cluster,nclust,K) {
     list(clusters=bmu,error=error,Kp=t(Kp),pnorms=pnorms)
 }
 
+#' @rdname fastKernelKmeansbmu
+#' @noRd
 weightedFastKernelKmeansbmu <- function(cluster,nclust,K,weights) {
 ###FIXME: could be faster (e.g., only diag(ps$bips) is needed)
     ps <- weightedPartialSums(cluster,nclust,K,weights)

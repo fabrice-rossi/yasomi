@@ -80,6 +80,19 @@ error.kaskilagus <- function(som,newdata,...) {
 }
 
 ## in umatrix.R
+#' Distance between the prototypes of two units
+#'
+#' The generic function used by `prototype.distances()`, with one method per
+#' kind of map.
+#'
+#' @param som a fitted map.
+#' @param i,j the column and row of the first unit in the grid.
+#' @param k,l the column and row of the second unit in the grid.
+#' @param check whether to stop on a non negligible negative squared
+#'   distance (relational and kernel maps); such values are replaced by zero
+#'   otherwise.
+#' @returns The distance between the prototypes of the two units.
+#' @noRd
 protoDist <- function(som,i,j,k,l,check) {
     UseMethod("protoDist")
 }
@@ -391,6 +404,15 @@ as.kernelmatrix <- function(data,...) {
 
 ## in annealing.R
 
+#' Training parameters of a self-organising map
+#'
+#' The generic function of `batchsom_control.default()`, called by the
+#' methods of `batchsom()`.
+#'
+#' @inheritParams batchsom
+#' @param ... additional arguments passed to the methods.
+#' @returns A list of training parameters (see `batchsom_control.default()`).
+#' @noRd
 batchsom_control <- function(data,somgrid,
                              mode = c("continuous","stepwise"),
                              min.radius, max.radius, steps,

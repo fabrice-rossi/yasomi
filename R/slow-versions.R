@@ -1,3 +1,15 @@
+#' Neighbourhood influences between the units of a prior structure
+#'
+#' R reference version of the C routine `neighborhood` (`src/neighborhood.c`).
+#'
+#' @param somgrid the prior structure, with its `dist` component.
+#' @param R the radius.
+#' @param kernel the neighbourhood kernel, one of `kernel.gaussian()`,
+#'   `kernel.linear()` and `kernel.zeroone()`.
+#' @param normalised whether each row is divided by its sum.
+#' @returns The square matrix of the influences between the units (see the
+#'   section "Neighbourhood kernels" of `batchsom()`).
+#' @noRd
 neighborhood <- function(somgrid,R,kernel,normalised=TRUE) {
     raw <- kernel(R,somgrid$dist)
     if(normalised) {
@@ -7,10 +19,21 @@ neighborhood <- function(somgrid,R,kernel,normalised=TRUE) {
     }
 }
 
+#' Neighbourhood kernels
+#'
+#' R reference versions of the neighbourhood kernels of `src/neighborhood.c`
+#' (see the section "Neighbourhood kernels" of `batchsom()`).
+#'
+#' @param R the radius.
+#' @param x distances in the prior structure.
+#' @returns The influences, with the shape of `x`.
+#' @noRd
 kernel.gaussian <- function(R,x) {
     exp(-4.605170185988090914009*(x/(R+1))^2)
 }
 
+#' @rdname kernel.gaussian
+#' @noRd
 kernel.linear <- function(R,x) {
     pre <- ifelse(x<R+1,1-x/(R+1),0)
     if(is.matrix(x)) {
@@ -20,10 +43,19 @@ kernel.linear <- function(R,x) {
     }
 }
 
+#' @rdname kernel.gaussian
+#' @noRd
 kernel.zeroone <- function(R,x) {
     ifelse(x<=R,1,0)
 }
 
+#' Best matching units of vector data (R version)
+#'
+#' R reference version of `bmu()`.
+#'
+#' @inheritParams bmu
+#' @returns As `bmu()`.
+#' @noRd
 bmu.R <- function(prototypes,data,weights) {
     distances <- dist(prototypes,data)
     clusters <- apply(distances,2,which.min)
@@ -35,6 +67,13 @@ bmu.R <- function(prototypes,data,weights) {
     list(clusters=clusters,error=error)
 }
 
+#' Best matching units with Heskes' rule (R version)
+#'
+#' R reference version of `bmu.heskes()`.
+#'
+#' @inheritParams bmu.heskes
+#' @returns As `bmu.heskes()`.
+#' @noRd
 bmu.heskes.R <- function(prototypes,data,nv,weights) {
     distances <- dist(prototypes,data)
     dnv <- nv%*%(distances^2)
@@ -47,6 +86,15 @@ bmu.heskes.R <- function(prototypes,data,nv,weights) {
     list(clusters=clusters,error=error)
 }
 
+#' Batch SOM for vector data (R version)
+#'
+#' R reference version of `batchsom.default()`, in the `"stepwise"`
+#' annealing mode only.
+#'
+#' @inheritParams batchsom.default
+#' @returns As `batchsom.default()`, except that `weights` is `NULL` when
+#'   missing.
+#' @noRd
 batchsom_R <- function(data,somgrid,init=c("pca","random"),prototypes,
                        weights,
                        mode = c("continuous","stepwise"),
@@ -106,6 +154,18 @@ batchsom_R <- function(data,somgrid,init=c("pca","random"),prototypes,
     pre
 }
 
+#' Batch SOM training loop for vector data (R version)
+#'
+#' R reference version of `batchsom_lowlevel()`. As the C code, it moves to
+#' the next radius when the assignments no longer change or after
+#' `control$max.iter` epochs.
+#'
+#' @inheritParams batchsom_lowlevel
+#' @param control the training parameters given by `batchsom_control()`,
+#'   with the kernel function (`kernel.fun`, see `kernel.gaussian()`).
+#' @param verbose whether to report the progress of the training.
+#' @returns As `batchsom_lowlevel()`.
+#' @noRd
 batchsom_lowlevel_R <- function(somgrid,data,prototypes,weights,control,
                                 verbose) {
     data <- as.matrix(data)

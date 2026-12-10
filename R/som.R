@@ -94,6 +94,19 @@ sominit.random.default <- function(data,somgrid,
     prototypes.random(data,somgrid$size,method,weights)
 }
 
+#' Best matching units of vector data
+#'
+#' Calls the C routine `bmu` (`src/bmu.c`); `bmu.R()` is the R reference
+#' version.
+#'
+#' @param prototypes a matrix of prototypes, one per row.
+#' @param data a matrix of observations, with the same columns.
+#' @param weights optional weights of the observations (1 by default).
+#' @returns A list with components `clusters`, the index of the closest
+#'   prototype of each observation, and `error`, the weighted mean of the
+#'   squared distances between the observations and their closest
+#'   prototypes.
+#' @noRd
 bmu <- function(prototypes,data,weights) {
     if(ncol(prototypes)!=ncol(data)) {
         stop("'prototypes' and 'data' have different dimensions")
@@ -116,6 +129,14 @@ bmu <- function(prototypes,data,weights) {
     list(clusters=result$clusters+1,error=result$error)
 }
 
+#' Best and second best matching units of vector data
+#'
+#' Calls the C routine `second_bmu` (`src/bmu.c`).
+#'
+#' @inheritParams bmu
+#' @returns A two column matrix with the indices of the closest and second
+#'   closest prototypes of each observation (indices starting at 1).
+#' @noRd
 secondBmu <- function(prototypes,data) {
     if(ncol(prototypes)!=ncol(data)) {
         stop("'prototypes' and 'data' have different dimensions")
@@ -130,6 +151,19 @@ secondBmu <- function(prototypes,data) {
               PACKAGE="yasomi")$clusters,ncol=2)
 }
 
+#' Best matching units of vector data with Heskes' rule
+#'
+#' Calls the C routine `bmu_heskes` (`src/bmu.c`); `bmu.heskes.R()` is the R
+#' reference version.
+#'
+#' @inheritParams bmu
+#' @param nv the square matrix of the neighbourhood influences between the
+#'   units (see `neighborhood()`).
+#' @returns A list with components `clusters`, the best matching unit of each
+#'   observation according to Heskes' rule (see `batchsom()`), and `error`,
+#'   the weighted mean of the squared distances between the observations and
+#'   the prototypes of their best matching units.
+#' @noRd
 bmu.heskes <- function(prototypes,data,nv,weights) {
     if(ncol(prototypes)!=ncol(data)) {
         stop("'prototypes' and 'data' have different dimensions")
@@ -269,6 +303,25 @@ batchsom.default <- function(data,somgrid,init=c("pca","random"),prototypes,
     pre
 }
 
+#' Batch SOM training loops for vector data
+#'
+#' `batchsom_lowlevel()` runs the `"stepwise"` annealing mode (C routine
+#' `batch_som_optim`), `batchsom_lowlevel_continuous()` the `"continuous"`
+#' mode (C routine `batch_som_optim_continuous`), both in `src/som.c`;
+#' `batchsom_lowlevel_R()` is the R reference version of the former.
+#'
+#' @param somgrid the prior structure, with its `dist` component.
+#' @param data a matrix of observations.
+#' @param prototypes the matrix of initial prototypes.
+#' @param weights the weights of the observations.
+#' @param control the training parameters given by `batchsom_control()`,
+#'   with the integer codes of the kernel (`kernel.int`) and of the
+#'   assignment rule (`assignment.int`) used by the C code.
+#' @param verbose whether the C code reports its progress.
+#' @returns A fitted map of class `"somnum"` and `"som"` with components
+#'   `somgrid`, `prototypes`, `classif` and `errors` (the other components
+#'   are added by `batchsom.default()`).
+#' @noRd
 batchsom_lowlevel <- function(somgrid,data,prototypes,weights,control,verbose) {
     result <- .C("batch_som_optim",
                  proto=as.double(prototypes),
@@ -299,6 +352,8 @@ batchsom_lowlevel <- function(somgrid,data,prototypes,weights,control,verbose) {
     res
 }
 
+#' @rdname batchsom_lowlevel
+#' @noRd
 batchsom_lowlevel_continuous <- function(somgrid,data,prototypes,weights,
                                         control,verbose) {
     result <- .C("batch_som_optim_continuous",
@@ -412,6 +467,15 @@ mapToUnit <- function(som,values) {
     result
 }
 
+#' Counts of the levels of a factor in the units of a map
+#'
+#' Currently unused (but tested).
+#'
+#' @param som a fitted map.
+#' @param values a factor with one value per observation used to fit `som`.
+#' @returns A matrix with one row per unit and one column per level, giving
+#'   the number of observations of each level assigned to each unit.
+#' @noRd
 mapFactorToUnit <- function(som,values) {
     if(!is.factor(values)) {
         stop("'values' is not a factor")

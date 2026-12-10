@@ -107,6 +107,17 @@ predict.kernelsom <- function(object,newdata,newdatanorms,with.secondwinner=FALS
     }
 }
 
+#' Best and second best matching units of kernel data
+#'
+#' @param prototypes the matrix of the coefficients of the prototypes, one
+#'   prototype per row.
+#' @param K the kernel matrix.
+#' @returns A list with components `clusters`, the best matching unit of each
+#'   observation, `error`, the squared distance in the feature space between
+#'   each observation and the prototype of its best matching unit, `pnorms`,
+#'   the squared norms of the prototypes, and `winners`, a two column matrix
+#'   with the best and second best matching units of each observation.
+#' @noRd
 kernelsomsecondbmu <- function(prototypes,K) {
     Kp <- tcrossprod(K,prototypes)
     pnorms <- double(nrow(prototypes))
@@ -122,6 +133,26 @@ kernelsomsecondbmu <- function(prototypes,K) {
     list(clusters=bmu,error=error,pnorms=pnorms,winners=winners)
 }
 
+#' Best matching units of the next kernel prototypes
+#'
+#' The kernel version of `fastRelationalBMU.R()`: computes the best matching
+#' units of the observations for the prototypes defined by the batch update
+#' of a kernel SOM from a cluster assignment, from partial sums of the kernel
+#' matrix over the clusters. `weightedFastKernelsombmu()` weights the
+#' observations.
+#'
+#' @param cluster the current cluster of each observation.
+#' @param nclust the number of units.
+#' @param K the kernel matrix.
+#' @param nv the square matrix of the neighbourhood influences (see
+#'   `neighborhood()`).
+#' @param weights the weights of the observations.
+#' @returns A list with components `clusters`, the new best matching units,
+#'   `error`, the (weighted) mean of the squared distances in the feature
+#'   space between the observations and the prototypes of their best matching
+#'   units, `Kp`, the inner products between the observations (rows) and the
+#'   prototypes (columns), and `pnorms`, the squared norms of the prototypes.
+#' @noRd
 fastKernelsombmu <- function(cluster,nclust,K,nv) {
     ps <- partialSums(cluster,nclust,K)
     csize <- table(factor(cluster,levels=1:nclust))
@@ -139,6 +170,8 @@ fastKernelsombmu <- function(cluster,nclust,K,nv) {
     list(clusters=bmu,error=error,Kp=t(innerProducts),pnorms=pnorms)
 }
 
+#' @rdname fastKernelsombmu
+#' @noRd
 weightedFastKernelsombmu <- function(cluster,nclust,K,nv,weights) {
     ps <- weightedPartialSums(cluster,nclust,K,weights)
     csize <- tapply(weights,factor(cluster,levels=1:nclust),sum)
@@ -158,6 +191,25 @@ weightedFastKernelsombmu <- function(cluster,nclust,K,nv,weights) {
 }
 
 
+#' Kernel SOM training loops
+#'
+#' `fastKernelsom.lowlevel.R()` runs the `"stepwise"` annealing mode and
+#' `fastKernelsom.lowlevelcontinuous.R()` the `"continuous"` mode, with the
+#' partial sums of `fastKernelsombmu()`.
+#'
+#' @param somgrid the prior structure, with its `dist` component.
+#' @param K the kernel matrix.
+#' @param prototypes the matrix of the coefficients of the initial
+#'   prototypes.
+#' @param weights optional weights of the observations.
+#' @param control the training parameters given by `batchsom_control()`,
+#'   with the kernel function (`kernel.fun`, see `kernel.gaussian()`).
+#' @param verbose whether to report the progress of the training.
+#' @returns A fitted map of class `"kernelsom"` and `"som"` with components
+#'   `somgrid`, `prototypes`, `classif`, `errors`, `Kp`, the inner products
+#'   between the observations and the prototypes, and `pnorms`, the squared
+#'   norms of the prototypes.
+#' @noRd
 fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
                                      verbose) {
     oldClassif <- rep(NA,nrow(K))
@@ -257,6 +309,8 @@ fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
     res
 }
 
+#' @rdname fastKernelsom.lowlevel.R
+#' @noRd
 fastKernelsom.lowlevelcontinuous.R <-
     function(somgrid,K,prototypes,weights,control,verbose) {
     oldClassif <- rep(NA,nrow(K))
@@ -321,6 +375,18 @@ fastKernelsom.lowlevelcontinuous.R <-
     res
 }
 
+#' Best matching units of kernel data
+#'
+#' @param prototypes the matrix of the coefficients of the prototypes, one
+#'   prototype per row.
+#' @param K the kernel matrix.
+#' @param weights optional weights of the observations.
+#' @returns A list with components `clusters`, the best matching unit of each
+#'   observation, `error`, the (weighted) mean of the squared distances in
+#'   the feature space between the observations and the prototypes of their
+#'   best matching units, `Kp`, `K %*% t(prototypes)`, and `pnorms`, the
+#'   squared norms of the prototypes.
+#' @noRd
 kernelsombmu <- function(prototypes,K,weights) {
 ###FIXME: rename and share with kmeans
     Kp <- tcrossprod(K,prototypes)
@@ -338,6 +404,26 @@ kernelsombmu <- function(prototypes,K,weights) {
     list(clusters=bmu,error=error,Kp=Kp,pnorms=pnorms)
 }
 
+#' Kernel SOM training loop (R version)
+#'
+#' Direct R version of `fastKernelsom.lowlevel.R()`, which computes the
+#' distances between the observations and the prototypes from the
+#' prototypes rather than from partial sums. Currently unused and untested.
+#'
+#' @param somgrid the prior structure, with its `dist` component.
+#' @param K the kernel matrix.
+#' @param prototypes the matrix of the coefficients of the initial
+#'   prototypes.
+#' @param assignment the assignment rule (`"single"` only).
+#' @param radii the radii of the annealing schedule.
+#' @param weights optional weights of the observations.
+#' @param maxiter the maximal number of epochs for one radius.
+#' @param kernel the neighbourhood kernel function (see `kernel.gaussian()`).
+#' @param normalised whether the influences are normalised.
+#' @param cut the minimal influence taken into account.
+#' @param verbose whether to report the progress of the training.
+#' @returns As `fastKernelsom.lowlevel.R()`.
+#' @noRd
 kernelsom.lowlevel.R <- function(somgrid,K,prototypes,
                                  assignment,radii,weights,maxiter,
                                  kernel,normalised,cut,verbose) {

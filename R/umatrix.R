@@ -1,3 +1,5 @@
+#' @rdname protoDist
+#' @noRd
 #' @export
 protoDist.somnum <- function(som,i,j,k,l,check=FALSE) {
     from <- som$prototypes[i+(j-1)*som$somgrid$xdim,]
@@ -5,6 +7,8 @@ protoDist.somnum <- function(som,i,j,k,l,check=FALSE) {
     sqrt(sum((from-to)^2))
 }
 
+#' @rdname protoDist
+#' @noRd
 #' @export
 protoDist.relationalsom <- function(som,i,j,k,l,check=FALSE) {
     from <- i+(j-1)*som$somgrid$xdim
@@ -20,6 +24,8 @@ protoDist.relationalsom <- function(som,i,j,k,l,check=FALSE) {
     sqrt(pre)
 }
 
+#' @rdname protoDist
+#' @noRd
 #' @export
 protoDist.kernelsom <- function(som,i,j,k,l,check=FALSE) {
     from <- i+(j-1)*som$somgrid$xdim
@@ -202,6 +208,13 @@ prototype.distances <- function(som,check=FALSE) {
     res
 }
 
+#' Subdivision depth of the interpolation of a surface
+#'
+#' @param size the number of points to interpolate.
+#' @returns The depth used by `terrainInterp()`, 1 up to 40 points, then
+#'   about \eqn{\log_4(size / 10)}{log4(size / 10)}, so that the boxes hold
+#'   about ten points each.
+#' @noRd
 choose.depth <- function(size) {
     if(size>40) {
         ceiling(log(size/10,base=4))
