@@ -1,5 +1,3 @@
-# relational SOM
-
 #' Replace negative values by zero
 #'
 #' The relational formula can give negative squared dissimilarities when the
@@ -30,13 +28,6 @@ relational.keeppositive <- function(val,with.warning=TRUE) {
 #' @noRd
 relational.sqrt <- function(val,with.warning=TRUE) {
     sqrt(relational.keeppositive(val,with.warning))
-}
-
-#' @rdname init_pca.dist
-#' @noRd
-#' @export
-init_random.dist <- function(data,grid,method,weights) {
-    convex.prototypes.random(data,grid$size,method,weights)
 }
 
 #' Double centring of a matrix
@@ -78,68 +69,6 @@ normsFromDist <- function(D) {
 }
 
 
-
-#' Classical MDS initialisation of dissimilarity data
-#'
-#' Computes the eigendecomposition of the doubly centred matrix of the
-#' squared dissimilarities (weighted by the weights of the observations),
-#' generates a regular grid in the plane spanned by the first two
-#' eigenvectors, and returns the nodes of the grid as linear combinations of
-#' the observations. When the dissimilarities are Euclidean distances
-#' between vectors, this is equivalent to `init_pca.default()`.
-#'
-#' @inheritParams init_pca
-#' @returns A list with components `prototypes`, the coefficients of the
-#'   prototypes over the observations (they do not sum to one), `D`, the
-#'   matrix of the squared dissimilarities, and `data_norms`, the diagonal of
-#'   the doubly centred matrix, for the extended relational formula.
-#' @noRd
-#' @export
-init_pca.dist <- function(data, grid, weights) {
-    D <- as.matrix(data^2,diag=0)
-    ## we do something very close to MDS and kernel PCA
-    ## first double centering
-    if(is.null(weights)) {
-        D.c <- -0.5*double.centering(D)
-    } else {
-        D.c <- -0.5*weighted.double.centering(D,weights)
-    }
-    ## then eigenanalysis
-    D.eigen <- eigen(D.c,symmetric=T)
-    ## normalize (positive eigen values only)
-    positive <- D.eigen$values>0
-    D.eigen$vectors[,positive] <- sweep(D.eigen$vectors[,positive],2,sqrt(D.eigen$values[positive]),"/")
-    ## compute standard deviations
-    sdev <- sqrt(D.eigen$values[positive]/nrow(D))
-
-    ## the more detailled axis is assigned to the axis with the largest
-    ## standard deviation
-    if (grid$xdim>=grid$ydim) {
-        x.ev <- 1
-        y.ev <- 2
-    } else {
-        x.ev <- 2
-        y.ev <- 1
-    }
-    if(grid$topology=="hexagonal") {
-        xspan <- grid$xdim - 1
-        if(grid$ydim>1) {
-            xspan <- xspan+0.5
-        }
-        x <- seq(from=-2*sdev[x.ev],by=4*sdev[x.ev]/xspan,length.out=grid$xdim)
-    } else {
-        x <- seq(from=-2*sdev[x.ev],to=2*sdev[x.ev],length.out=grid$xdim)
-    }
-    y <- seq(from=2*sdev[y.ev],to=-2*sdev[y.ev],length.out=grid$ydim)
-    base <- as.matrix(expand.grid(x = x, y = y))
-    ## correction for hexagonal grids
-    if(grid$topology=="hexagonal") {
-        base[,1] <- base[,1]+rep(c(0,2*sdev[x.ev]/xspan),each=grid$xdim,length.out=nrow(base))
-    }
-    ## map back the grid to the dissimilarity space
-    prototypes <- tcrossprod(base,D.eigen$vectors[,c(x.ev,y.ev)])
-    list(prototypes=prototypes,D=D,data_norms=diag(D.c))
-}
 
 #' Best matching units of the next relational prototypes
 #'
@@ -511,4 +440,3 @@ fit_som.dist <- function(data,model,weights,keep_data,verbose,call) {
                 data=if(keep_data) data,weights=if(keep_data) weights,
                 cache=result$cache,class="som_relational")
 }
-

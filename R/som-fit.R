@@ -1,0 +1,215 @@
+#' Describe a fitted self-organising map
+#'
+#' Print and summary methods for fitted self-organising maps. `print()`
+#' describes the map: the type of data, the prior structure and the
+#' parameters of the training. `summary()` adds the final quantisation error,
+#' the number of observations and of empty units, and all the radii of the
+#' annealing schedule.
+#'
+#' @param x,object a fitted map, an object of class `"som_fit"`, or for
+#'   `format.summary_som_fit()` and `print.summary_som_fit()` its summary, an
+#'   object of class `"summary_som_fit"`.
+#' @param ... not used.
+#' @returns `print()` returns `x` invisibly and `format()` a character vector.
+#'   `summary()` returns an object of class `"summary_som_fit"`, a list with
+#'   components:
+#'   * `type`: the type of data, `"numerical"`, `"relational"` or `"kernel"`;
+#'   * `model`: the specification of the map (see [som_model()]);
+#'   * `error`: the final quantisation error;
+#'   * `n`: the number of observations;
+#'   * `empty`: the number of units with no observation.
+#' @family fitted map tools
+#' @examples
+#' X <- scale(iris[1:4])
+#' sg <- som_grid(xdim = 5, ydim = 5, topology = "hex")
+#' som <- fit(som_model(sg), X)
+#' som
+#' summary(som)
+#' @export
+format.som_fit <- function(x,...) {
+    cli::cli_format_method({
+        cli::cli_h2(som_title(som_type(x)))
+        cli::cli_ul()
+        som_cli_items(x$model)
+        cli::cli_end()
+    })
+}
+
+#' @rdname format.som_fit
+#' @export
+print.som_fit <- function(x,...) {
+    cat(format(x,...),sep="\n")
+    invisible(x)
+}
+
+#' @rdname format.som_fit
+#' @export
+summary.som_fit <- function(object,...) {
+    structure(list(type=som_type(object),model=object$model,
+                   error=object$trace$error[nrow(object$trace)],
+                   n=length(object$unit),
+                   empty=object$model$grid$size-
+                       length(unique(object$unit))),
+              class="summary_som_fit")
+}
+
+#' @rdname format.som_fit
+#' @export
+format.summary_som_fit <- function(x,...) {
+    cli::cli_format_method({
+        cli::cli_h2(som_title(x$type))
+        cli::cli_ul()
+        cli::cli_li("Quantisation error: {.val {signif(x$error, 6)}}.")
+        cli::cli_li("{.val {x$n}} observation{?s}, {.val {x$empty}} empty
+                     unit{?s}.")
+        som_cli_items(x$model,all_radii=TRUE)
+        cli::cli_end()
+    })
+}
+
+#' @rdname format.som_fit
+#' @export
+print.summary_som_fit <- function(x,...) {
+    cat(format(x,...),sep="\n")
+    invisible(x)
+}
+
+#' Type of data of a fitted map
+#'
+#' @param som a fitted map.
+#' @returns `"numerical"`, `"relational"` or `"kernel"`.
+#' @noRd
+som_type <- function(som) {
+    if(inherits(som,"som_relational")) {
+        "relational"
+    } else if(inherits(som,"som_kernel")) {
+        "kernel"
+    } else {
+        "numerical"
+    }
+}
+
+#' Title of the description of a fitted map
+#'
+#' @param type the type of data, as given by `som_type()`.
+#' @returns A character string.
+#' @noRd
+som_title <- function(type) {
+    switch(type,
+           numerical="Self-organising map",
+           relational="Relational self-organising map (dissimilarity data)",
+           kernel="Kernel self-organising map")
+}
+
+#' Describe the grid and the training parameters of a map with cli
+#'
+#' Emits cli list items, in a `cli::cli_format_method()` context.
+#'
+#' @param model the specification of the map (see `som_model()`).
+#' @param all_radii whether to list all the radii, or only the first and the
+#'   last ones when there are more than five.
+#' @returns The value of the last cli call, used for its side effect.
+#' @noRd
+som_cli_items <- function(model,all_radii=FALSE) {
+    cli::cli_li("Grid: {grid_description(model$grid)}.")
+    radii <- signif(model$radii,4)
+    n_radii <- length(radii)
+    annealing <- model$algorithm$annealing
+    if(all_radii || n_radii<6) {
+        cli::cli_li("Training: batch algorithm, {annealing} annealing with
+                     {if (n_radii == 1) \"radius\" else \"radii\"}
+                     {.val {radii}}.")
+    } else {
+        cli::cli_li("Training: batch algorithm, {annealing} annealing with
+                     {n_radii} radii from {.val {radii[1]}} down to
+                     {.val {radii[n_radii]}}.")
+    }
+    cli::cli_li("Neighbourhood: {model$neighbourhood} kernel, {if
+                 (model$normalised) \"normalised\" else \"not normalised\"},
+                 {model$assignment} assignment rule.")
+}
+
+#' Map additional variables to the units of a self-organising map
+#'
+#' `split_by_unit()` maps additional variables, typically variables that were
+#' not used to fit the map (e.g. factors), to the units of a fitted
+#' self-organising map.
+#'
+#' The mapping relies only on the assignment of the training observations to
+#' the units: if observation `k` was assigned to unit `l`, then `values[k, ]`
+#' goes to the `l`-th element of the result. To assign new observations to
+#' the units of a fitted map, use [predict()] (e.g. [predict.som_numeric()]).
+#'
+#' @param som a fitted map, an object of class `"som_fit"`.
+#' @param values a vector, a factor, a matrix or a data frame with one
+#'   element or row per observation used to fit the map.
+#' @returns A list with one element per unit of the map, holding the subset
+#'   of `values` mapped to this unit.
+#' @family fitted map tools
+#' @examples
+#' X <- scale(iris[1:4])
+#' sg <- som_grid(xdim = 7, ydim = 7, topology = "hex")
+#' som <- fit(som_model(sg), X)
+#'
+#' # the species in each unit
+#' species <- split_by_unit(som, iris$Species)
+#' species[1:3]
+#' @export
+split_by_unit <- function(som,values) {
+    if(is.null(nrow(values))) {
+        if(length(values)!=length(som$unit)) {
+            cli::cli_abort(
+                c("{.arg values} must have one element per observation used
+                   to fit {.arg som}",
+                  "x" = "{.arg values} has length {.val {length(values)}},
+                         expected {.val {length(som$unit)}}."),
+                class = "yasomi_error_dimension")
+        }
+    } else {
+        check_dimension(values,length(som$unit),
+                        "one row per observation used to fit {.arg som}")
+    }
+    result <- vector("list",nrow(som$prototypes))
+    if(is.null(dim(values))) {
+        for(i in 1:length(result)) {
+            result[[i]] <- values[som$unit==i]
+        }
+    } else {
+        for(i in 1:length(result)) {
+            result[[i]] <- values[som$unit==i,]
+        }
+    }
+    result
+}
+
+#' Counts of the levels of a factor in the units of a map
+#'
+#' Currently unused (but tested).
+#'
+#' @param som a fitted map.
+#' @param values a factor with one value per observation used to fit `som`.
+#' @returns A matrix with one row per unit and one column per level, giving
+#'   the number of observations of each level assigned to each unit.
+#' @noRd
+mapFactorToUnit <- function(som,values) {
+    if(!is.factor(values)) {
+        cli::cli_abort(c("{.arg values} must be a factor",
+                         "x" = "{.arg values} is {.obj_type_friendly {values}}."))
+    }
+    if(length(values)!=length(som$unit)) {
+        cli::cli_abort(
+            c("{.arg values} must have one element per observation used to
+               fit {.arg som}",
+              "x" = "{.arg values} has length {.val {length(values)}},
+                     expected {.val {length(som$unit)}}."),
+            class = "yasomi_error_dimension")
+    }
+    lv <- levels(values)
+    result <- matrix(0,nrow=nrow(som$prototypes),ncol=length(lv),
+                     dimnames=list(c(),lv))
+    coded <- unclass(values)
+    for(i in 1:length(som$unit)) {
+        result[som$unit[i],coded[i]] <- result[som$unit[i],coded[i]] + 1
+    }
+    result
+}

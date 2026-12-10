@@ -331,139 +331,6 @@ som_batch <- function(annealing = c("continuous", "stepwise"),
   )
 }
 
-#' Initialisations of the prototypes of a self-organising map
-#'
-#' These functions give the method that initialises the prototypes of a
-#' self-organising map, for the `init` argument of [som_model()]. The
-#' prototypes are computed by [fit()], or by `initial_prototypes()` outside
-#' a fit.
-#'
-#' `som_init_pca()` positions the prototypes regularly, according to the
-#' prior structure, in the plane spanned by the first two principal axes of
-#' the data. For vector data, they are given by a principal component
-#' analysis ([stats::prcomp()] without weights, [stats::princomp()] on the
-#' weighted covariance matrix with weights); for dissimilarities, by a
-#' classical multidimensional scaling (the doubly centred squared
-#' dissimilarities are weighted by the weights of the observations); for a
-#' kernel, by a kernel principal component analysis (which ignores the
-#' weights). These methods are equivalent when the dissimilarities are the
-#' Euclidean distances between the vectors and the kernel is their inner
-#' product, without weights.
-#'
-#' `som_init_random()` draws the prototypes at random, with one of three
-#' methods:
-#'
-#' - `"observations"` (default): a random subset of the observations
-#'   (drawn with replacement when the grid is larger than the data set).
-#'   When there are weights, the probability of choosing an observation is
-#'   proportional to its weight.
-#' - `"partition"`: a random partition of the observations into balanced
-#'   clusters, whose centres of mass are the prototypes. The weights balance
-#'   the clusters: the clusters have approximately equal total weights.
-#' - `"uniform"`: for vector data, points drawn uniformly in the hypercube
-#'   spanned by the observations (the weights do not change this hypercube).
-#'   For dissimilarities and kernels, random convex combinations of the
-#'   observations, in which the weights give the prior importance of the
-#'   observations: if the first observation has weight 2 and the second
-#'   weight 1, the coefficient of the first observation is on average twice
-#'   that of the second.
-#'
-#' `som_init_given()` uses given prototypes: a matrix with one row per unit
-#' of the prior structure, or the prototypes of a fitted map (for instance to
-#' resume a training). For vector data, the prototypes are vectors with one
-#' value per variable; for dissimilarities and kernels, they are given by
-#' their coefficients over the observations, one column per observation
-#' (see [fit()]).
-#'
-#' @param method the random initialisation method, `"observations"`
-#'   (default), `"partition"` or `"uniform"` (see Details).
-#' @param prototypes a matrix of prototypes, one per row, or a fitted map,
-#'   whose prototypes are used.
-#' @returns `som_init_pca()`, `som_init_random()` and `som_init_given()`
-#'   return an initialisation, an object of class `"som_init"`.
-#' @family SOM fitting
-#' @examples
-#' X <- cbind(rnorm(500), rnorm(500))
-#' grid <- som_grid(7, 7)
-#' proto <- initial_prototypes(som_init_pca(), X, grid)
-#' plot(X,
-#'   pch = "+", col = "red", xlim = range(X[, 1], proto[, 1]),
-#'   ylim = range(X[, 2], proto[, 2])
-#' )
-#' points(proto, pch = 20)
-#'
-#' # centres of mass of a random partition
-#' proto <- initial_prototypes(som_init_random("partition"), X, grid)
-#'
-#' # a model initialised randomly
-#' model <- som_model(grid, init = som_init_random())
-#' @export
-som_init_pca <- function() {
-  structure(list(), class = c("som_init_pca", "som_init"))
-}
-
-#' @rdname som_init_pca
-#' @export
-som_init_random <- function(method = c("observations", "partition", "uniform")) {
-  method <- rlang::arg_match(method)
-  structure(list(method = method),
-    class = c("som_init_random", "som_init")
-  )
-}
-
-#' @rdname som_init_pca
-#' @export
-som_init_given <- function(prototypes) {
-  type <- NULL
-  if (inherits(prototypes, "som_fit")) {
-    type <- som_type(prototypes)
-    prototypes <- prototypes$prototypes
-  } else if (!(is.matrix(prototypes) && is.numeric(prototypes))) {
-    cli::cli_abort(
-      c("{.arg prototypes} must be a numeric matrix or a fitted map",
-        "x" = "{.arg prototypes} is {.obj_type_friendly {prototypes}}."
-      )
-    )
-  }
-  if (anyNA(prototypes)) {
-    cli::cli_abort(
-      c("{.arg prototypes} must not contain missing values",
-        "x" = "{.arg prototypes} contains {.val {sum(is.na(prototypes))}}
-          missing value{?s}."
-      ),
-      class = "yasomi_error_missing_data"
-    )
-  }
-  structure(list(prototypes = prototypes, type = type),
-    class = c("som_init_given", "som_init")
-  )
-}
-
-#' Turn a value into an initialisation
-#'
-#' @param init an initialisation, a matrix of prototypes or a fitted map.
-#' @param arg the name of the argument, for the error message.
-#' @param call the environment of the call, for the error message.
-#' @returns An object of class `"som_init"`.
-#' @noRd
-as_som_init <- function(init, arg = rlang::caller_arg(init),
-                        call = rlang::caller_env()) {
-  if (inherits(init, "som_init")) {
-    init
-  } else if (inherits(init, "som_fit") || is.matrix(init)) {
-    som_init_given(init)
-  } else {
-    cli::cli_abort(
-      c("{.arg {arg}} must be an initialisation of the prototypes",
-        "x" = "{.arg {arg}} is {.obj_type_friendly {init}}.",
-        "i" = "Use {.fn som_init_pca}, {.fn som_init_random} or
-          {.fn som_init_given}, or give a matrix of prototypes."
-      ),
-      call = call
-    )
-  }
-}
-
 #' Check a training algorithm
 #'
 #' @param algorithm the value to check.
@@ -482,74 +349,6 @@ check_algorithm <- function(algorithm, arg = rlang::caller_arg(algorithm),
     )
   }
   invisible(NULL)
-}
-
-#' @rdname som_init_pca
-#' @param init an initialisation, given by `som_init_pca()`,
-#'   `som_init_random()` or `som_init_given()`.
-#' @param data the data: a numeric matrix or data frame, a `"dist"` object or
-#'   a kernel matrix (see [fit()]).
-#' @param grid the prior structure of the map (see [som_grid()]).
-#' @param weights optional weights of the observations.
-#' @returns `initial_prototypes()` returns the initial prototypes, a matrix
-#'   with one row per unit of `grid`: vectors for vector data, coefficients
-#'   over the observations for dissimilarities and kernels.
-#' @export
-initial_prototypes <- function(init, data, grid, weights = NULL) {
-  init <- as_som_init(init)
-  check_som_grid(grid)
-  data <- prepare_data(data)
-  if (!is.null(weights)) {
-    check_weights(weights, data_size(data))
-  }
-  compute_init(init, data, grid, weights)$prototypes
-}
-
-#' Compute the initial prototypes of a map
-#'
-#' @param init an initialisation, an object of class `"som_init"`.
-#' @param data the data, prepared by `prepare_data()`.
-#' @param grid the prior structure.
-#' @param weights the weights of the observations, or `NULL`.
-#' @param call the environment of the call, for the error messages.
-#' @returns A list with a component `prototypes`; the PCA initialisation of
-#'   dissimilarities adds the squared dissimilarities `D` and the norms of
-#'   the centred observations `data_norms` used by the extended relational
-#'   formula.
-#' @noRd
-compute_init <- function(init, data, grid, weights,
-                         call = rlang::caller_env()) {
-  if (inherits(init, "som_init_pca")) {
-    init_pca(data, grid, weights)
-  } else if (inherits(init, "som_init_random")) {
-    method <- switch(init$method,
-      observations = "prototypes",
-      partition = "cluster",
-      uniform = "random"
-    )
-    list(prototypes = init_random(data, grid, method, weights))
-  } else {
-    type <- data_type(data)
-    if (!is.null(init$type) && init$type != type) {
-      cli::cli_abort(
-        c("The initial prototypes must come from a map fitted to the same
-          type of data",
-          "x" = "They come from a map fitted to {type_description(init$type)},
-          but {.arg data} holds {type_description(type)}."
-        ),
-        class = "yasomi_error_unsupported",
-        call = call
-      )
-    }
-    columns <- if (type == "numerical") {
-      "one column per variable of {.arg data}"
-    } else {
-      "one column per observation of {.arg data}"
-    }
-    n_columns <- if (type == "numerical") ncol(data) else data_size(data)
-    check_prototypes(init$prototypes, grid, n_columns, columns, call = call)
-    list(prototypes = init$prototypes)
-  }
 }
 
 #' Describe a type of data
@@ -582,21 +381,6 @@ print.som_model <- function(x, ...) {
   invisible(x)
 }
 
-#' Describe an initialisation
-#'
-#' @param init an object of class `"som_init"`.
-#' @returns A character string.
-#' @noRd
-init_description <- function(init) {
-  if (inherits(init, "som_init_pca")) {
-    "principal component analysis"
-  } else if (inherits(init, "som_init_random")) {
-    paste0("random (", init$method, ")")
-  } else {
-    "given prototypes"
-  }
-}
-
 #' @export
 format.som_batch <- function(x, ...) {
   cli::cli_format_method({
@@ -624,20 +408,6 @@ algorithm_description <- function(algorithm) {
       as.integer(algorithm$max_iter), if (algorithm$max_iter > 1) "s" else ""
     )
   }
-}
-
-#' @export
-format.som_init <- function(x, ...) {
-  cli::cli_format_method({
-    cli::cli_text("Initialisation of the prototypes:
-                   {init_description(x)}.")
-  })
-}
-
-#' @export
-print.som_init <- function(x, ...) {
-  cat(format(x, ...), sep = "\n")
-  invisible(x)
 }
 
 #' Training parameters of the low-level training loops
@@ -678,4 +448,24 @@ model_control <- function(model) {
       heskes = 1
     )
   )
+}
+
+#' Radii of the power annealing schedule
+#'
+#' @param min,max the final and initial radii.
+#' @param steps the number of radii.
+#' @returns The radii, decreasing geometrically from `max - 1` to `min` (see
+#'   the section "Annealing and radii" of `som_model()`).
+#' @noRd
+radius.exp <- function(min,max,steps) {
+    max*((min+1)/max)^(seq(0,1,length.out=steps))-1
+}
+
+#' Radii of the linear annealing schedule
+#'
+#' @inheritParams radius.exp
+#' @returns The radii, evenly spaced from `max` to `min`.
+#' @noRd
+radius.lin <- function(min,max,steps) {
+    seq(max,min,length.out=steps)
 }

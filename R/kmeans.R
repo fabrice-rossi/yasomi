@@ -269,61 +269,6 @@ print.kmeans_fit <- function(x, ...) {
   invisible(x)
 }
 
-#' Random initial prototypes for vector data
-#'
-#' Implements the random initialisations (see `som_init_random()`) for vector data, also used by
-#' the k-means.
-#'
-#' @param data a matrix or data frame of observations.
-#' @param nb the number of prototypes.
-#' @param method the initialisation method, `"prototypes"`, `"random"` or
-#'   `"cluster"` (see `compute_init()`).
-#' @param weights optional weights of the observations.
-#' @returns A matrix of `nb` prototypes, one per row.
-#' @noRd
-prototypes.random <- function(data,nb,method=c("prototypes","random","cluster"),
-                              weights) {
-    method <- match.arg(method)
-    data <- as.matrix(data)
-    nb.data <- nrow(data)
-    if(method=="prototypes" || (method=="cluster" && nb>=nb.data)) {
-        if(missing(weights) || is.null(weights)) {
-            data[sample(nb.data,size=nb,replace=nb>nb.data),]
-        } else {
-            data[sample(nb.data,size=nb,replace=nb>nb.data,prob=weights),]
-        }
-    } else if(method=="random") {
-        ## weights do not need to be taken into account here
-        result <- matrix(0,ncol=ncol(data),nrow=nb)
-        for(i in 1:ncol(data)) {
-            therange <- range(data[,i])
-            result[,i] <- runif(nb,min=therange[1],max=therange[2])
-        }
-        result
-    } else {
-        ## nb <nb.data
-        result <- matrix(0,ncol=ncol(data),nrow=nb)
-        if(missing(weights) || is.null(weights)) {
-            clusters <- cut(sample(nb.data),nb,labels=FALSE,include.lowest=TRUE)
-            for(i in 1:nb) {
-                result[i,] <- colMeans(as.matrix(data[clusters==i,],ncol=ncol(data)))
-            }
-        } else {
-            totalWeight <- sum(weights)
-            subsets <- sample(nb.data)
-            breaks <- seq(from=0,to=totalWeight,length.out=nb+1)
-            sums <- cumsum(weights[subsets])
-            for(i in 1:nb) {
-                the.subset <- subsets[sums>breaks[i] & sums<=breaks[i+1]]
-                result[i,] <- apply(sweep(matrix(data[the.subset,],ncol=ncol(data)),1,weights[the.subset],"*"),2,sum)/sum(weights[the.subset])
-            }
-        }
-        result
-    }
-}
-
-
-
 #' Batch k-means loops
 #'
 #' `kmeans_numeric_lowlevel()` runs the batch k-means (Lloyd's algorithm) on
@@ -384,57 +329,6 @@ quantisation_error.kmeans_fit <- function(object,new_data=NULL,...) {
     }
     rlang::check_dots_empty()
     object$trace$error[nrow(object$trace)]
-}
-
-#' Random initial prototypes as convex combinations of the observations
-#'
-#' Implements the random initialisations (see `som_init_random()`) for dissimilarity and kernel
-#' data, also used by the kernel k-means.
-#'
-#' @param data a dissimilarity or kernel matrix.
-#' @inheritParams prototypes.random
-#' @returns A matrix of `nb` rows, the coefficients of the prototypes over
-#'   the observations (each row sums to one).
-#' @noRd
-convex.prototypes.random <- function(data,nb,
-                                     method=c("prototypes","random","cluster"),
-                                     weights) {
-    method <- match.arg(method)
-    nb.data <- data_size(data)
-    if(method=="prototypes" || (method=="cluster" && nb>=nb.data)) {
-        protos <- matrix(0,ncol=nb.data,nrow=nb)
-        if(missing(weights) || is.null(weights)) {
-            protos[cbind(1:nb,sample(nb.data,size=nb,replace=nb>nb.data))] <- 1
-        } else {
-            protos[cbind(1:nb,sample(nb.data,size=nb,replace=nb>nb.data,prob=weights))] <- 1
-        }
-    } else if(method=="random") {
-        if(missing(weights) || is.null(weights)) {
-            protos <- matrix(runif(nb.data*nb),ncol=nb.data,nrow=nb)
-        } else {
-            protos <- matrix(runif(nb.data*nb,max=rep(weights,each=nb)),ncol=nb.data,nrow=nb)
-        }
-        protos <- sweep(protos,1,rowSums(protos),"/")
-    } else {
-        ## nb <nb.data
-        protos <- matrix(0,ncol=nb.data,nrow=nb)
-        if(missing(weights) || is.null(weights)) {
-            clusters <- cut(sample(nb.data),nb,labels=FALSE,include.lowest=TRUE)
-            protos[cbind(clusters,1:nb.data)] <- 1
-            protos <- sweep(protos,1,rowSums(protos),"/")
-        } else {
-            totalWeight <- sum(weights)
-            subsets <- sample(nb.data)
-            breaks <- seq(from=0,to=totalWeight,length.out=nb+1)
-            sums <- cumsum(weights[subsets])
-            for(i in 1:nb) {
-                the.subset <- subsets[sums>breaks[i] & sums<=breaks[i+1]]
-                protos[i,the.subset] <- weights[the.subset]
-            }
-            protos <- sweep(protos,1,rowSums(protos),"/")
-        }
-    }
-    protos
 }
 
 #' Best matching units of the next kernel k-means prototypes
@@ -552,3 +446,23 @@ warn_kmeans_not_stable <- function(max_iter,call=rlang::caller_env()) {
     invisible(NULL)
 }
 
+#' Report the progress of a batch k-means
+#'
+#' @param trace the trace of the clustering, recorded by `trace_recorder()`
+#'   with one step and one row per iteration.
+#' @param converged whether the clustering reached a stable partition.
+#' @returns `NULL`, invisibly.
+#' @noRd
+report_kmeans <- function(trace,converged) {
+    epochs <- trace[!is.na(trace$iteration),]
+    lines <- paste0("Iteration ",epochs$iteration,": error ",
+                    vapply(epochs$error,format,character(1),digits=6))
+    cli::cli_inform(c(
+        "i" = "Batch k-means, {nrow(epochs)} iteration{?s}{if (converged)
+               \" (stable)\" else \" (not stable)\"}.",
+        rlang::set_names(lines,rep("*",length(lines))),
+        "v" = "Final quantisation error:
+               {format(trace$error[nrow(trace)], digits = 6)}."),
+        class = "yasomi_message_training")
+    invisible(NULL)
+}
