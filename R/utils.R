@@ -1,4 +1,12 @@
-split.on.prefix <- function(prefix,args) {
+#' Split arguments on a name prefix
+#'
+#' @param prefix the prefix, without its trailing dot.
+#' @param args a named list of arguments.
+#' @returns A list with components `with.prefix`, the arguments whose names
+#'   start with `prefix.`, renamed without the prefix (`NULL` if there are
+#'   none), and `others`, the other arguments.
+#' @noRd
+split_on_prefix <- function(prefix,args) {
     locate.pattern <- paste(prefix,"\\.",sep="")
     with.prefix <- grep(locate.pattern,names(args))
     if(length(with.prefix)>0) {
@@ -12,6 +20,15 @@ split.on.prefix <- function(prefix,args) {
     }
 }
 
+#' Scale the columns of a matrix to a target interval
+#'
+#' @param X a numerical matrix.
+#' @param targets the bounds of the target interval.
+#' @param global whether all the columns share the same scaling (`TRUE`) or
+#'   each column is scaled separately (`FALSE`).
+#' @returns The scaled matrix, whose minimum and maximum (globally or per
+#'   column) are mapped to `targets`; `NA` values are ignored.
+#' @noRd
 flex.scale <- function(X,targets,global=FALSE) {
     if(global) {
         X.range <- range(X,na.rm=TRUE)
@@ -21,6 +38,15 @@ flex.scale <- function(X,targets,global=FALSE) {
     }
 }
 
+#' Scale a list of matrices to a target interval
+#'
+#' The list version of `flex.scale()`, with scaling factors computed over all
+#' the (non empty) matrices of the list. Currently unused.
+#'
+#' @param l a list of numerical matrices with the same columns.
+#' @inheritParams flex.scale
+#' @returns The list of scaled matrices.
+#' @noRd
 flex.scale.list <- function(l,targets,global=FALSE) {
     if(global) {
         l.range <- c(min(unlist(sapply(l,function(x) if(nrow(x)>0) min(x,na.rm=TRUE)))),
@@ -36,6 +62,18 @@ flex.scale.list <- function(l,targets,global=FALSE) {
     }
 }
 
+#' Stack the elements of a list of data
+#'
+#' Used by `plot.som()` in the `"data"` mode.
+#'
+#' @param l a list whose elements are all matrices or data frames with the
+#'   same columns, or all factors with the same levels.
+#' @returns For matrices and data frames, a list with components `m`, the
+#'   rows of all the elements stacked in a matrix, and `classif`, the index of
+#'   the element of each row. For factors, a list with components `m`, a
+#'   matrix with one row per element giving the counts of the levels,
+#'   `classif`, the indices of the elements, and `levels`, the levels.
+#' @noRd
 to.matrix <- function(l) {
     if(is.matrix(l[[1]]) || is.data.frame(l[[1]])) {
         nbrows <- sum(sapply(l,function(x) nrow(x)))
@@ -61,6 +99,17 @@ to.matrix <- function(l) {
     }
 }
 
+#' Give default values to missing arguments
+#'
+#' Currently unused.
+#'
+#' @param args a named list of arguments.
+#' @param replace whether the values given in `...` replace the existing
+#'   ones.
+#' @param ... named default values, unevaluated.
+#' @returns `args`, with the (unevaluated) values of `...` added for the
+#'   arguments that are missing, or for all of them if `replace` is `TRUE`.
+#' @noRd
 default.args <- function(args,replace=FALSE,...) {
     call <- match.call(expand.dots=FALSE)
     for(arg in names(call$...)) {

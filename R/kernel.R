@@ -1,3 +1,5 @@
+#' @rdname as.kernelmatrix
+#' @export
 as.kernelmatrix.matrix <- function(data,...) {
 ### FIXME: check for positivity
     if(!is.matrix(data)) {
@@ -10,6 +12,8 @@ as.kernelmatrix.matrix <- function(data,...) {
     data
 }
 
+#' @rdname as.kernelmatrix
+#' @export
 as.kernelmatrix.dist <- function(data,...) {
 ### FIXME: check for positivity
     result <- -0.5*double.centering(as.matrix(data^2,diag=0))
@@ -17,6 +21,9 @@ as.kernelmatrix.dist <- function(data,...) {
     result
 }
 
+#' @rdname as.kernelmatrix
+#' @method as.dist kernelmatrix
+#' @export
 as.dist.kernelmatrix <- function(x,FUN=NULL) {
     predist <- sweep(-2*x,1,diag(x),"+")
     predist <- sweep(predist,2,diag(x),"+")
@@ -24,6 +31,57 @@ as.dist.kernelmatrix <- function(x,FUN=NULL) {
     as.dist(sqrt(predist))
 }
 
+
+
+#' Map new data to a fitted kernel self-organising map
+#'
+#' Computes the best matching unit of new observations in a self-organising
+#' map fitted to a kernel matrix.
+#'
+#' `newdata` holds the values of the kernel between the data used to fit the
+#' map and the new observations: `newdata[i, j]` is \eqn{K(x_i, y_j)}, where
+#' \eqn{x_i} is the i-th training observation and \eqn{y_j} the j-th new
+#' observation. The squared norms of the new observations in the feature
+#' space, \eqn{K(y_j, y_j)}, are also needed, in `newdatanorms`, to compute
+#' the quantisation error.
+#'
+#' @param object a fitted map, an object of class `"kernelsom"`.
+#' @param newdata the kernel values between the training data (in rows) and
+#'   the new observations (in columns), a matrix (see Details).
+#' @param newdatanorms the squared norms of the new observations in the
+#'   feature space (see Details).
+#' @param with.secondwinner whether the second best matching unit of each
+#'   observation is also computed.
+#' @param ... not used.
+#' @returns A list with components
+#'
+#'   - `classif`: the index of the best matching unit of each observation;
+#'   - `error`: the quantisation error of the map on the new observations
+#'     (see [error.quantisation.kernelsom()]);
+#'   - `distances`: the matrix of the squared distances in the feature space
+#'     between the prototypes and the new observations (some values can be
+#'     negative when the kernel is not positive semi-definite);
+#'   - `winners`: when `with.secondwinner` is `TRUE`, a two-column matrix
+#'     with the indices of the best and second best matching units of each
+#'     observation.
+#' @family fitted map tools
+#' @examples
+#' X <- scale(iris[1:4])
+#'
+#' # fit the SOM on part of the data, with the linear kernel
+#' train <- sample(nrow(X), 100)
+#' K <- as.kernelmatrix(tcrossprod(X[train, ]))
+#' sg <- somgrid(xdim = 5, ydim = 5, topo = "hex")
+#' som <- batchsom(K, sg)
+#'
+#' # map the remaining data
+#' results <- predict(
+#'   som, tcrossprod(X[train, ], X[-train, ]),
+#'   rowSums(X[-train, ]^2)
+#' )
+#' error.quantisation(som)
+#' results$error
+#' @export
 predict.kernelsom <- function(object,newdata,newdatanorms,with.secondwinner=FALSE,...) {
     if(nrow(newdata)!=ncol(object$prototypes)) {
         stop("'newdata' and 'object$prototypes' have different dimensions")
@@ -49,6 +107,17 @@ predict.kernelsom <- function(object,newdata,newdatanorms,with.secondwinner=FALS
     }
 }
 
+#' Best and second best matching units of kernel data
+#'
+#' @param prototypes the matrix of the coefficients of the prototypes, one
+#'   prototype per row.
+#' @param K the kernel matrix.
+#' @returns A list with components `clusters`, the best matching unit of each
+#'   observation, `error`, the squared distance in the feature space between
+#'   each observation and the prototype of its best matching unit, `pnorms`,
+#'   the squared norms of the prototypes, and `winners`, a two-column matrix
+#'   with the best and second best matching units of each observation.
+#' @noRd
 kernelsomsecondbmu <- function(prototypes,K) {
     Kp <- tcrossprod(K,prototypes)
     pnorms <- double(nrow(prototypes))
@@ -64,6 +133,26 @@ kernelsomsecondbmu <- function(prototypes,K) {
     list(clusters=bmu,error=error,pnorms=pnorms,winners=winners)
 }
 
+#' Best matching units of the next kernel prototypes
+#'
+#' The kernel version of `fastRelationalBMU.R()`: computes the best matching
+#' units of the observations for the prototypes defined by the batch update
+#' of a kernel SOM from a cluster assignment, from partial sums of the kernel
+#' matrix over the clusters. `weightedFastKernelsombmu()` weights the
+#' observations.
+#'
+#' @param cluster the current cluster of each observation.
+#' @param nclust the number of units.
+#' @param K the kernel matrix.
+#' @param nv the square matrix of the neighbourhood influences (see
+#'   `neighborhood()`).
+#' @param weights the weights of the observations.
+#' @returns A list with components `clusters`, the new best matching units,
+#'   `error`, the (weighted) mean of the squared distances in the feature
+#'   space between the observations and the prototypes of their best matching
+#'   units, `Kp`, the inner products between the observations (rows) and the
+#'   prototypes (columns), and `pnorms`, the squared norms of the prototypes.
+#' @noRd
 fastKernelsombmu <- function(cluster,nclust,K,nv) {
     ps <- partialSums(cluster,nclust,K)
     csize <- table(factor(cluster,levels=1:nclust))
@@ -81,6 +170,8 @@ fastKernelsombmu <- function(cluster,nclust,K,nv) {
     list(clusters=bmu,error=error,Kp=t(innerProducts),pnorms=pnorms)
 }
 
+#' @rdname fastKernelsombmu
+#' @noRd
 weightedFastKernelsombmu <- function(cluster,nclust,K,nv,weights) {
     ps <- weightedPartialSums(cluster,nclust,K,weights)
     csize <- tapply(weights,factor(cluster,levels=1:nclust),sum)
@@ -100,6 +191,25 @@ weightedFastKernelsombmu <- function(cluster,nclust,K,nv,weights) {
 }
 
 
+#' Kernel SOM training loops
+#'
+#' `fastKernelsom.lowlevel.R()` runs the `"stepwise"` annealing mode and
+#' `fastKernelsom.lowlevelcontinuous.R()` the `"continuous"` mode, with the
+#' partial sums of `fastKernelsombmu()`.
+#'
+#' @param somgrid the prior structure, with its `dist` component.
+#' @param K the kernel matrix.
+#' @param prototypes the matrix of the coefficients of the initial
+#'   prototypes.
+#' @param weights optional weights of the observations.
+#' @param control the training parameters given by `batchsom_control()`,
+#'   with the kernel function (`kernel.fun`, see `kernel.gaussian()`).
+#' @param verbose whether to report the progress of the training.
+#' @returns A fitted map of class `"kernelsom"` and `"som"` with components
+#'   `somgrid`, `prototypes`, `classif`, `errors`, `Kp`, the inner products
+#'   between the observations and the prototypes, and `pnorms`, the squared
+#'   norms of the prototypes.
+#' @noRd
 fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
                                      verbose) {
     oldClassif <- rep(NA,nrow(K))
@@ -199,6 +309,8 @@ fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
     res
 }
 
+#' @rdname fastKernelsom.lowlevel.R
+#' @noRd
 fastKernelsom.lowlevelcontinuous.R <-
     function(somgrid,K,prototypes,weights,control,verbose) {
     oldClassif <- rep(NA,nrow(K))
@@ -263,6 +375,18 @@ fastKernelsom.lowlevelcontinuous.R <-
     res
 }
 
+#' Best matching units of kernel data
+#'
+#' @param prototypes the matrix of the coefficients of the prototypes, one
+#'   prototype per row.
+#' @param K the kernel matrix.
+#' @param weights optional weights of the observations.
+#' @returns A list with components `clusters`, the best matching unit of each
+#'   observation, `error`, the (weighted) mean of the squared distances in
+#'   the feature space between the observations and the prototypes of their
+#'   best matching units, `Kp`, `K %*% t(prototypes)`, and `pnorms`, the
+#'   squared norms of the prototypes.
+#' @noRd
 kernelsombmu <- function(prototypes,K,weights) {
 ###FIXME: rename and share with kmeans
     Kp <- tcrossprod(K,prototypes)
@@ -280,6 +404,26 @@ kernelsombmu <- function(prototypes,K,weights) {
     list(clusters=bmu,error=error,Kp=Kp,pnorms=pnorms)
 }
 
+#' Kernel SOM training loop (R version)
+#'
+#' Direct R version of `fastKernelsom.lowlevel.R()`, which computes the
+#' distances between the observations and the prototypes from the
+#' prototypes rather than from partial sums. Currently unused and untested.
+#'
+#' @param somgrid the prior structure, with its `dist` component.
+#' @param K the kernel matrix.
+#' @param prototypes the matrix of the coefficients of the initial
+#'   prototypes.
+#' @param assignment the assignment rule (`"single"` only).
+#' @param radii the radii of the annealing schedule.
+#' @param weights optional weights of the observations.
+#' @param maxiter the maximum number of epochs for one radius.
+#' @param kernel the neighbourhood kernel function (see `kernel.gaussian()`).
+#' @param normalised whether the influences are normalised.
+#' @param cut the minimal influence taken into account.
+#' @param verbose whether to report the progress of the training.
+#' @returns As `fastKernelsom.lowlevel.R()`.
+#' @noRd
 kernelsom.lowlevel.R <- function(somgrid,K,prototypes,
                                  assignment,radii,weights,maxiter,
                                  kernel,normalised,cut,verbose) {
@@ -359,6 +503,51 @@ kernelsom.lowlevel.R <- function(somgrid,K,prototypes,
     res
 }
 
+
+
+#' Fit a self-organising map to a kernel matrix
+#'
+#' The `"kernelmatrix"` method of [batchsom()] fits a batch kernel
+#' self-organising map (Boulet et al., 2008): the observations are
+#' (implicitly) mapped to the feature space induced by the kernel, in which
+#' the map is fitted. The prototypes are linear combinations of the images of
+#' the observations, represented by their coefficients.
+#'
+#' When `prototypes` is missing, they are computed by
+#' [sominit.pca.kernelmatrix()] when `init` is `"pca"` (default) and by
+#' [sominit.random()] when `init` is `"random"`; the additional arguments
+#' `...` are passed to these functions. See [batchsom()] for the annealing
+#' schedule and the neighbourhood kernels. Heskes' assignment rule is not
+#' implemented for kernel data.
+#'
+#' @inheritParams batchsom
+#' @param data a kernel matrix, an object of class `"kernelmatrix"` (see
+#'   [as.kernelmatrix()]).
+#' @param prototypes a matrix of initial prototypes, with one row per unit of
+#'   the prior structure and one column per observation: each row holds the
+#'   coefficients of the prototype as a linear combination of the images of
+#'   the observations in the feature space. If missing, they are computed by
+#'   the method given by `init`.
+#' @param ... additional arguments passed to the initialisation method.
+#' @returns A fitted map, an object of class `"kernelsom"` and `"som"`: a
+#'   list with the components described in [batchsom()], where `prototypes`
+#'   is a matrix holding the coefficients of the prototypes over the
+#'   observations (each row sums to one). When `keepdata` is `TRUE`,
+#'   `weights` holds the weights of the data points if `weights` is given.
+#' @references Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch
+#'   kernel SOM and related Laplacian methods for social network analysis,
+#'   *Neurocomputing*, 71(7--9), 1257--1273.
+#' @family SOM fitting
+#' @examples
+#' K <- as.kernelmatrix(tcrossprod(scale(iris[1:4])))
+#' sg <- somgrid(xdim = 7, ydim = 7, topo = "hex")
+#'
+#' # fit the SOM (random initialisation by clustering)
+#' som <- batchsom(K, sg, init = "random", method = "cluster")
+#'
+#' # and display the u-matrix
+#' umatrix(som)
+#' @export
 batchsom.kernelmatrix <- function(data,somgrid,init=c("pca","random"),
                                   prototypes,
                                   weights,
@@ -424,6 +613,8 @@ batchsom.kernelmatrix <- function(data,somgrid,init=c("pca","random"),
     pre
 }
 
+#' @rdname sominit.random
+#' @export
 sominit.random.kernelmatrix <- function(data,somgrid,
                                         method=c("prototypes","random","cluster"),weights,...) {
     method <- match.arg(method)
@@ -433,6 +624,47 @@ sominit.random.kernelmatrix <- function(data,somgrid,
     convex.prototypes.random(data,somgrid$size,method,weights)
 }
 
+
+
+#' Initialise the prototypes of a kernel SOM with a kernel PCA
+#'
+#' Initialises the prototypes of a kernel self-organising map with a kernel
+#' principal component analysis: the prototypes are regularly positioned,
+#' according to the prior structure, in the plane spanned in the feature
+#' space by the first two principal components of the images of the data.
+#' When the kernel matrix holds the inner products of vectors, this is
+#' equivalent to [sominit.pca.default()].
+#'
+#' The method computes the eigendecomposition of the doubly centred kernel
+#' matrix, generates a regular grid in the plane spanned by the first two
+#' eigenvectors, and returns the nodes of the grid as linear combinations of
+#' the images of the data points.
+#'
+#' @inheritParams sominit.pca
+#' @param data a kernel matrix, an object of class `"kernelmatrix"`.
+#' @param ... not used.
+#' @returns A list with components
+#'
+#'   - `prototypes`: a matrix of initial prototypes, one row per unit, whose
+#'     rows are the coefficients of the prototypes over the data points;
+#'   - `D.c`: the doubly centred kernel matrix;
+#'   - `D.eigen`: the eigendecomposition of `D.c`;
+#'   - `sdev`: the standard deviations along the two principal axes in the
+#'     feature space.
+#' @family initialisation methods
+#' @examples
+#' X <- scale(as.matrix(unique(iris[1:2])))
+#' sg <- somgrid(xdim = 7, ydim = 7, topo = "rect")
+#' proto <- sominit.pca(as.kernelmatrix(tcrossprod(X)), sg)$prototypes
+#'
+#' # the prototypes in the data space
+#' proto.mapped <- proto %*% X
+#' plot(X,
+#'   pch = "+", col = "red", xlim = range(X[, 1], proto.mapped[, 1]),
+#'   ylim = range(X[, 2], proto.mapped[, 2])
+#' )
+#' points(proto.mapped, pch = 20)
+#' @export
 sominit.pca.kernelmatrix <- function(data, somgrid, ...) {
 ### FIXME: data weights support
     ## we do something very close to MDS and kernel PCA
@@ -485,12 +717,16 @@ sominit.pca.kernelmatrix <- function(data, somgrid, ...) {
     list(prototypes=prototypes,D.c=D.c,D.eigen=D.eigen,sdev=sdev)
 }
 
+#' @rdname print.som
+#' @export
 summary.kernelsom <- function(object,...)
 {
     cat("\nKernel Self-Organising Map\n\n")
     NextMethod()
 }
 
+#' @rdname print.som
+#' @export
 print.kernelsom <- function(x,...)
 {
     cat("\nKernel Self-Organising Map\n\n")
@@ -498,6 +734,8 @@ print.kernelsom <- function(x,...)
 }
 
 
+#' @rdname as.dist.somnum
+#' @export
 as.matrix.kernelsom <- function(x,...) {
 ### FIXME: check for negative values?
     predist <- -2*x$prototypes%*%x$Kp
@@ -506,6 +744,11 @@ as.matrix.kernelsom <- function(x,...) {
     sqrt(thedist)
 }
 
+
+
+#' @rdname as.dist.somnum
+#' @method as.dist kernelsom
+#' @export
 as.dist.kernelsom <- function(x,FUN=NULL) {
     as.dist(as.matrix(x))
 }

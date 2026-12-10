@@ -1,3 +1,29 @@
+#' Lines of the prior structure of a self-organising map
+#'
+#' `grid2lines()` builds a matrix of coordinates that draws the edges between
+#' the prototypes of direct neighbours in the prior structure, e.g. with
+#' [graphics::lines()]: it repeats the rows of `prototypes` along the lines
+#' of the grid, with rows of `NA` between unconnected prototypes.
+#'
+#' Any coordinates of the units can be used instead of the prototypes, e.g.
+#' their positions in a nonlinear projection of the prototypes (see the
+#' examples of [as.dist.somnum()]). For relational and kernel maps, whose
+#' prototypes are not coordinates, `prototypes` must be given.
+#'
+#' @param som a fitted map, an object of class `"som"`.
+#' @param prototypes a matrix of coordinates of the units, one row per unit
+#'   (the prototypes of `som` by default).
+#' @returns A matrix with the same number of columns as `prototypes`.
+#' @family graphical tools
+#' @examples
+#' X <- cbind(rnorm(500), rnorm(500))
+#' sg <- somgrid(xdim = 7, ydim = 7, topo = "rect")
+#' som <- batchsom(X, sg)
+#'
+#' # display the data, the prototypes and the prior structure
+#' plot(X, pch = "+", col = "red")
+#' lines(grid2lines(som), type = "b", pch = 20)
+#' @export
 grid2lines <- function(som,prototypes) {
     if(missing(prototypes)) {
         if(!inherits(som,"somnum")) {
@@ -42,6 +68,35 @@ grid2lines <- function(som,prototypes) {
     result
 }
 
+
+
+#' Component plane of a self-organising map
+#'
+#' `componentPlane()` draws a component plane of a self-organising map
+#' fitted to vector data (Vesanto, 2002): the prior structure is drawn as a
+#' grid of hexagons or squares, coloured according to the value of one
+#' coordinate (one variable) of the prototypes of the units.
+#'
+#' @param som a fitted map, an object of class `"somnum"`.
+#' @param dim the index of the coordinate to display.
+#' @param ... additional arguments passed to [plot.som_grid()].
+#' @returns `NULL`; the function is called for the plot it draws.
+#' @references Vesanto, J. (2002) *Data Exploration Process Based on the
+#'   Self-Organizing Map*, PhD thesis, Helsinki University of Technology,
+#'   Espoo (Finland), Acta Polytechnica Scandinavica, Mathematics and
+#'   Computing Series No. 115.
+#' @family graphical tools
+#' @examples
+#' X <- scale(iris[1:4])
+#' som <- batchsom(X, somgrid(xdim = 10, ydim = 10, topo = "hex"))
+#'
+#' # display the component planes
+#' spar <- par(mfrow = c(2, 2))
+#' for (i in 1:ncol(X)) {
+#'   componentPlane(som, i, main = colnames(X)[i])
+#' }
+#' par(spar)
+#' @export
 componentPlane <- function(som,dim=1,...) {
     if(!inherits(som,"somnum")) {
         stop("'som' is not a standard numerical SOM")
@@ -57,6 +112,38 @@ componentPlane <- function(som,dim=1,...) {
     do.call("plot",c(list(x=som$somgrid,colorValues=som$prototypes[,dim],border=NA),args))
 }
 
+
+
+#' Hit map of a self-organising map
+#'
+#' `hitMap()` draws the hit map of a fitted self-organising map (Vesanto,
+#' 2002): the prior structure is drawn as a grid of hexagons or squares whose
+#' areas are proportional to the numbers of observations assigned to the
+#' units.
+#'
+#' @param som a fitted map, an object of class `"som"`.
+#' @param border the colour of the borders of the cells. The default, `NA`,
+#'   omits the borders; `NULL` uses `par("fg")` (see [graphics::polygon()]
+#'   and [graphics::rect()]).
+#' @param with.grid whether each unit is drawn as two cells, an enclosing
+#'   cell of standard size (see [plot.som_grid()]) and an inner cell whose
+#'   area gives the number of observations; when `FALSE`, only the inner
+#'   cells are drawn.
+#' @param ... additional arguments passed to [plot.som_grid()].
+#' @returns `NULL`; the function is called for the plot it draws.
+#' @references Vesanto, J. (2002) *Data Exploration Process Based on the
+#'   Self-Organizing Map*, PhD thesis, Helsinki University of Technology,
+#'   Espoo (Finland), Acta Polytechnica Scandinavica, Mathematics and
+#'   Computing Series No. 115.
+#' @family graphical tools
+#' @examples
+#' X <- scale(iris[1:4])
+#' som <- batchsom(X, somgrid(xdim = 7, ydim = 7, topo = "hex"))
+#' hitMap(som)
+#'
+#' # with another colour and borders of the default colour
+#' hitMap(som, col = "blue", border = NULL)
+#' @export
 hitMap <- function(som,border=NA,with.grid=TRUE,...) {
     args <- list(...)
     if(is.null(args$col)) {
@@ -73,6 +160,35 @@ hitMap <- function(som,border=NA,with.grid=TRUE,...) {
     do.call("plot",c(list(x=som$somgrid,size=sizes),args))
 }
 
+
+
+#' U-matrix of a self-organising map
+#'
+#' `umatrix()` draws the u-matrix of a fitted self-organising map (Ultsch
+#' and Siemon, 1990), in one of its simplest forms: each cell of the prior
+#' structure is coloured according to the mean distance between the
+#' prototype of its unit and the prototypes of its direct neighbours (with
+#' [grDevices::heat.colors()] by default). It calls [prototype.distances()]
+#' and [plot.sompdist()], whose documentation gives the details.
+#'
+#' @param som a fitted map, an object of class `"som"`.
+#' @param ... additional arguments passed to [plot.sompdist()].
+#' @returns The distances between the prototypes of the neighbouring units,
+#'   the object of class `"sompdist"` returned by [prototype.distances()],
+#'   invisibly.
+#' @references Ultsch, A. and Siemon, H. P. (1990) Kohonen's self organizing
+#'   feature maps for exploratory data analysis, in: *Proceedings of the
+#'   International Neural Network Conference (INNC'90)*.
+#' @seealso [distance.grid()] for smoother representations.
+#' @family graphical tools
+#' @examples
+#' X <- scale(iris[1:4])
+#' som <- batchsom(X, somgrid(xdim = 10, ydim = 10, topo = "hex"))
+#' umatrix(som)
+#'
+#' # the distances between neighbouring units in full
+#' umatrix(som, mode = "full")
+#' @export
 umatrix <- function(som,...) {
     args <- list(...)
     if(is.null(args$border)) {
@@ -83,13 +199,83 @@ umatrix <- function(som,...) {
     invisible(pdist)
 }
 
+
+
+#' Plot the prototypes or the data of a self-organising map
+#'
+#' Draws a glyph for the prototype of each unit of a fitted self-organising
+#' map, or glyphs for the observations assigned to each unit, positioned
+#' according to the prior structure.
+#'
+#' The glyphs depend on `mode`:
+#'
+#' - `"prototype"` (default): one glyph per unit. When `y` is missing, the
+#'   glyph represents the prototype of the unit, which requires a map fitted
+#'   to vector data ([batchsom.default()]). Otherwise, `y` is a matrix or a
+#'   data frame of numbers with one row per unit, each row giving a glyph.
+#' - `"data"`: any number of glyphs per unit. When `y` is missing, the
+#'   glyphs represent the observations assigned to the unit, which again
+#'   requires a map fitted to vector data. Otherwise, `y` is a list with one
+#'   element per unit (e.g. the result of [mapToUnit()]), either all
+#'   matrices or data frames with the same columns, each row giving a glyph,
+#'   or all factors with the same levels.
+#'
+#' and on `type`:
+#'
+#' - `"parallel"` (default): parallel coordinates, i.e. each vector is drawn
+#'   as a line joining its coordinates;
+#' - `"stars"`: star plots (see [graphics::stars()]);
+#' - `"barplot"`: bar plots. When `barplot.align` is `"bottom"` (default),
+#'   the coordinates are scaled to \eqn{[0, 1]}; when it is `"center"`, they
+#'   are scaled to \eqn{[-1, 1]}; the baseline of the bars is 0 in both
+#'   cases. With `mode = "data"`, bar plots are restricted to factors.
+#'
+#' Additional arguments are passed to the low-level drawing functions;
+#' arguments prefixed by `grid.` are passed to [plot.som_grid()] to draw the
+#' prior structure when `with.grid` is `TRUE` (e.g. `grid.border = "red"`).
+#'
+#' @param x a fitted map, an object of class `"som"`.
+#' @param y optional data associated with the units (see Details).
+#' @param mode `"prototype"` for one glyph per unit or `"data"` for several
+#'   glyphs per unit (see Details).
+#' @param type the type of glyph, `"parallel"`, `"stars"` or `"barplot"` (see
+#'   Details).
+#' @param with.grid whether the prior structure is drawn below the glyphs.
+#' @param barplot.align the alignment of the bar plots, `"bottom"` or
+#'   `"center"` (see Details).
+#' @param global.scale whether the coordinates are scaled globally (`TRUE`)
+#'   or variable by variable (`FALSE`, default).
+#' @param ... additional arguments passed to the low-level drawing functions
+#'   (see Details).
+#' @returns `NULL`; the function is called for the plot it draws.
+#' @references Vesanto, J. (2002) *Data Exploration Process Based on the
+#'   Self-Organizing Map*, PhD thesis, Helsinki University of Technology,
+#'   Espoo (Finland), Acta Polytechnica Scandinavica, Mathematics and
+#'   Computing Series No. 115.
+#' @family graphical tools
+#' @examples
+#' X <- scale(iris[1:4])
+#' som <- batchsom(X, somgrid(xdim = 7, ydim = 7, topo = "hex"))
+#'
+#' # the prototypes as parallel coordinates
+#' plot(som)
+#'
+#' # the prototypes as star plots, with a red grid
+#' plot(som, type = "stars", with.grid = TRUE, grid.border = "red")
+#'
+#' # all the data as parallel coordinates
+#' plot(som, mode = "data", with.grid = TRUE)
+#'
+#' # an additional factor as bar plots
+#' plot(som, mapToUnit(som, iris$Species), mode = "data", type = "barplot")
+#' @export
 plot.som <- function(x,y,mode=c("prototype","data"),type=c("parallel","stars","barplot"),with.grid=FALSE,barplot.align=c("bottom","center"),global.scale=FALSE,...) {
     mode <- match.arg(mode)
     type <- match.arg(type)
     barplot.align <- match.arg(barplot.align)
     ## prepare optional arguments
     args <- list(...)
-    grid.params <- split.on.prefix("grid",args)
+    grid.params <- split_on_prefix("grid",args)
     omar <- par()$mar
     on.exit(par(mar=omar))
     plane.mar <- c(0.5,0.5,4,0.5)

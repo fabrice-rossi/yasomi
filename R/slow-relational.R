@@ -1,3 +1,17 @@
+#' Partial sums of a dissimilarity matrix over clusters (R version)
+#'
+#' R reference version of `partialSums()`; `weightedPartialSums.R()` weights
+#' each observation.
+#'
+#' @param cluster the cluster of each observation, between 1 and `nclust`.
+#' @param nclust the number of clusters.
+#' @param diss a square matrix of (squared) dissimilarities.
+#' @param weights the weights of the observations.
+#' @returns A list with components `ps`, the matrix whose entry `(k, j)` is
+#'   the (weighted) sum of `diss[i, j]` over the observations `i` of cluster
+#'   `k`, and `bips`, the matrix whose entry `(k, l)` is the (weighted) sum of
+#'   `ps[k, j]` over the observations `j` of cluster `l`.
+#' @noRd
 partialSums.R <- function(cluster,nclust,diss) {
     fcluster <- factor(cluster,levels=1:nclust)
     pre <- apply(diss,2,tapply,fcluster,sum)
@@ -9,6 +23,8 @@ partialSums.R <- function(cluster,nclust,diss) {
     list(ps=pre,bips=bipre)
 }
 
+#' @rdname partialSums.R
+#' @noRd
 weightedPartialSums.R <- function(cluster,nclust,diss,weights) {
     fcluster <- factor(cluster,levels=1:nclust)
     pre <- apply(diss,2,function(x) {tapply(x*weights,fcluster,sum)})
@@ -21,6 +37,34 @@ weightedPartialSums.R <- function(cluster,nclust,diss,weights) {
 }
 
 
+#' Relational SOM training loop (R version)
+#'
+#' R reference version of `fastRelationalsom.lowlevel.R()`, which computes
+#' the dissimilarities between the observations and the prototypes directly
+#' rather than from partial sums. The `"single"` assignment rule only.
+#'
+#' @param somgrid the prior structure, with its `dist` component.
+#' @param diss the square matrix of the squared dissimilarities.
+#' @param prototypes the matrix of the coefficients of the initial
+#'   prototypes.
+#' @param assignment the assignment rule.
+#' @param radii the radii of the annealing schedule.
+#' @param weights optional weights of the observations.
+#' @param maxiter the maximum number of epochs for one radius.
+#' @param kernel the neighbourhood kernel function (see `kernel.gaussian()`).
+#' @param normalised whether the influences are normalised.
+#' @param cut the minimal influence taken into account.
+#' @param verbose whether to report the progress of the training.
+#' @param extended whether the first assignment uses
+#'   `extended.relationalbmu.R()` (needed when the initial prototypes are not
+#'   convex combinations of the observations).
+#' @param data.norms the norms used by `extended.relationalbmu.R()`.
+#' @returns A fitted map of class `"relationalsom"` and `"som"` with
+#'   components `somgrid`, `prototypes`, `classif`, `errors`, `Dalpha`, the
+#'   matrix `diss %*% t(prototypes)`, and `nf`, half the squared norms of the
+#'   prototypes, `diag(prototypes %*% Dalpha) / 2`, both reused by the
+#'   relational formula.
+#' @noRd
 relationalsom.lowlevel.R <- function(somgrid,diss,prototypes,
                                      assignment,radii,weights,maxiter,kernel,
                                      normalised,cut,verbose,extended,

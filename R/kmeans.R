@@ -1,3 +1,15 @@
+#' Random initial prototypes for vector data
+#'
+#' Implements the methods of `sominit.random()` for vector data, also used by
+#' `batchkmeans.default()`.
+#'
+#' @param data a matrix or data frame of observations.
+#' @param nb the number of prototypes.
+#' @param method the initialisation method, `"prototypes"`, `"random"` or
+#'   `"cluster"` (see `sominit.random()`).
+#' @param weights optional weights of the observations.
+#' @returns A matrix of `nb` prototypes, one per row.
+#' @noRd
 prototypes.random <- function(data,nb,method=c("prototypes","random","cluster"),
                               weights) {
     method <- match.arg(method)
@@ -39,6 +51,40 @@ prototypes.random <- function(data,nb,method=c("prototypes","random","cluster"),
     }
 }
 
+
+
+#' Batch k-means clustering of vector data
+#'
+#' The default method of [batchkmeans()] clusters vector data (a matrix or a
+#' data frame of observations) with the standard batch k-means algorithm
+#' (Lloyd's algorithm).
+#'
+#' @inheritParams batchkmeans
+#' @param data a matrix or data frame of observations.
+#' @param prototypes a matrix of initial prototypes, with as many columns as
+#'   `data` and `ncenters` rows. If missing, they are computed by the method
+#'   given by `init`.
+#' @param max.iter the maximum number of iterations (75 by default).
+#' @param ... not used.
+#' @returns An object of class `"batchkmeansnum"` and `"batchkmeans"`: a list
+#'   with the components described in [batchkmeans()], where `prototypes` is
+#'   a matrix holding the coordinates of the prototypes. When `keepdata` is
+#'   `TRUE`, `weights` holds the weights of the data points, 1 for each
+#'   observation when `weights` is missing.
+#' @seealso [stats::kmeans()] for the implementations of the stats package.
+#' @family k-means
+#' @examples
+#' # inspired by the examples of kmeans() in the stats package
+#' X <- cbind(rnorm(200, mean = 2, sd = 0.35), rnorm(200, mean = -1, sd = 0.35))
+#' Y <- cbind(runif(200, min = -1.5, max = -0.75), runif(200, min = 0, max = 0.5))
+#' Z <- cbind(rnorm(200, sd = 0.15), rnorm(200, sd = 0.5))
+#' M <- matrix(c(sin(pi / 4), cos(pi / 4), -cos(pi / 4), sin(pi / 4)), ncol = 2)
+#' U <- scale(rbind(X, Y, Z %*% M + c(rep(0.25, 200), rep(-0.5, 200))))
+#'
+#' km <- batchkmeans(U, 3)
+#' plot(U, col = km$classif, cex = 0.5)
+#' points(km$prototypes, col = 1:3, pch = 20, cex = 2)
+#' @export
 batchkmeans.default <- function(data,ncenters,
                                 init=c("prototypes","random","cluster"),
                                 prototypes,weights,max.iter=75,
@@ -98,6 +144,8 @@ batchkmeans.default <- function(data,ncenters,
 
 }
 
+#' @rdname error.quantisation
+#' @export
 error.quantisation.batchkmeans <- function(som,newdata,...) {
     ## basic case without newdata
     if(!missing(newdata)) {
@@ -106,6 +154,16 @@ error.quantisation.batchkmeans <- function(som,newdata,...) {
     som$errors[length(som$errors)]
 }
 
+#' Random initial prototypes as convex combinations of the observations
+#'
+#' Implements the methods of `sominit.random()` for dissimilarity and kernel
+#' data, also used by `batchkmeans.kernelmatrix()`.
+#'
+#' @param data a dissimilarity or kernel matrix.
+#' @inheritParams prototypes.random
+#' @returns A matrix of `nb` rows, the coefficients of the prototypes over
+#'   the observations (each row sums to one).
+#' @noRd
 convex.prototypes.random <- function(data,nb,
                                      method=c("prototypes","random","cluster"),
                                      weights) {
@@ -147,6 +205,18 @@ convex.prototypes.random <- function(data,nb,
     protos
 }
 
+#' Best matching units of the next kernel k-means prototypes
+#'
+#' The k-means version of `fastKernelsombmu()`: the prototypes are the
+#' centres of mass of the clusters in the feature space.
+#' `weightedFastKernelKmeansbmu()` weights the observations.
+#'
+#' @param cluster the current cluster of each observation.
+#' @param nclust the number of clusters.
+#' @param K the kernel matrix.
+#' @param weights the weights of the observations.
+#' @returns As `fastKernelsombmu()`.
+#' @noRd
 fastKernelKmeansbmu <- function(cluster,nclust,K) {
 ###FIXME: could be faster (e.g., only diag(ps$bips) is needed)
     ps <- partialSums(cluster,nclust,K)
@@ -159,6 +229,8 @@ fastKernelKmeansbmu <- function(cluster,nclust,K) {
     list(clusters=bmu,error=error,Kp=t(Kp),pnorms=pnorms)
 }
 
+#' @rdname fastKernelKmeansbmu
+#' @noRd
 weightedFastKernelKmeansbmu <- function(cluster,nclust,K,weights) {
 ###FIXME: could be faster (e.g., only diag(ps$bips) is needed)
     ps <- weightedPartialSums(cluster,nclust,K,weights)
@@ -171,6 +243,45 @@ weightedFastKernelKmeansbmu <- function(cluster,nclust,K,weights) {
     list(clusters=bmu,error=error,Kp=t(Kp),pnorms=pnorms)
 }
 
+
+
+#' Batch kernel k-means clustering
+#'
+#' The `"kernelmatrix"` method of [batchkmeans()] implements the kernel
+#' k-means: the observations are (implicitly) mapped to the feature space
+#' induced by the kernel, in which a batch k-means is applied.
+#'
+#' @inheritParams batchkmeans
+#' @param data a kernel matrix, an object of class `"kernelmatrix"` (see
+#'   [as.kernelmatrix()]).
+#' @param prototypes a matrix of initial prototypes, with `ncenters` rows and
+#'   one column per observation: each row holds the coefficients of the
+#'   prototype as a linear combination of the images of the observations in
+#'   the feature space. If missing, they are computed by the method given by
+#'   `init`.
+#' @param max.iter the maximum number of iterations (75 by default).
+#' @param ... not used.
+#' @returns An object of class `"kernelbatchkmeans"` and `"batchkmeans"`: a
+#'   list with the components described in [batchkmeans()], where
+#'   `prototypes` is a matrix holding the coefficients of the prototypes over
+#'   the observations (each row sums to one).
+#' @seealso [batchsom.kernelmatrix()] for the kernel self-organising map,
+#'   which provides both a clustering and a visualisation.
+#' @family k-means
+#' @examples
+#' # inspired by the examples of kmeans() in the stats package
+#' X <- cbind(rnorm(200, mean = 2, sd = 0.35), rnorm(200, mean = -1, sd = 0.35))
+#' Y <- cbind(runif(200, min = -1.5, max = -0.75), runif(200, min = 0, max = 0.5))
+#' Z <- cbind(rnorm(200, sd = 0.15), rnorm(200, sd = 0.5))
+#' M <- matrix(c(sin(pi / 4), cos(pi / 4), -cos(pi / 4), sin(pi / 4)), ncol = 2)
+#' U <- scale(rbind(X, Y, Z %*% M + c(rep(0.25, 200), rep(-0.5, 200))))
+#'
+#' km <- batchkmeans(as.kernelmatrix(tcrossprod(U)), 3)
+#' plot(U, col = km$classif, cex = 0.5)
+#'
+#' # the prototypes in the original space
+#' points(km$prototypes %*% U, col = 1:3, pch = 20, cex = 2)
+#' @export
 batchkmeans.kernelmatrix <- function(data,ncenters,
                                      init=c("prototypes","random","cluster"),
                                      prototypes,weights,max.iter=75,
