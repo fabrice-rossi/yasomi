@@ -14,7 +14,7 @@ componentPlane(som, dim = 1, \dots)
   \item{som}{an object of class \code{"somnum"}}
   \item{dim}{the coordinate to display}
   \item{\dots}{additional parameters transmitted to the low level plot
-    function \code{\link{plot.somgrid}}} 
+    function \code{\link{plot.som_grid}}} 
 }
 %\details{
 %  ~~ If necessary, more details than the description above ~~
@@ -25,7 +25,7 @@ componentPlane(som, dim = 1, \dots)
   115.
 }
 \author{Fabrice Rossi}
-\seealso{\code{\link{plot.somgrid}}}
+\seealso{\code{\link{plot.som_grid}}}
 \examples{
 data(iris)
 # scaling

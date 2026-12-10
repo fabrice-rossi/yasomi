@@ -130,14 +130,14 @@ batchsom.default <- function(data,somgrid,init=c("pca","random"),prototypes,
                              assignment = c("single", "heskes"),
                              cut = 1e-07,
                              verbose=FALSE,keepdata=TRUE,...) {
-    if(class(somgrid)!="somgrid") {
-        stop("'somgrid' is not of somgrid class")
+    if(!inherits(somgrid,"som_grid")) {
+        stop("'somgrid' is not of som_grid class")
     }
     the.call <- match.call()
     if(verbose) {
         print(the.call)
     }
-    the.call[[1]] <- batchsom.control
+    the.call[[1]] <- batchsom_control
     control <- eval(the.call,envir = parent.frame())
     control$assignment.int <- switch(control$assignment,"single"=0,"heskes"=1)
     control$kernel.int <- switch(control$kernel,"gaussian"=0,"linear"=1,"zeroone"=2)
@@ -173,9 +173,9 @@ batchsom.default <- function(data,somgrid,init=c("pca","random"),prototypes,
         somgrid$dist <- as.matrix(dist(somgrid$pts,method="Euclidean"),diag=0)
     }
     pre <- switch(control$mode,
-                  "stepwise"=batchsom.lowlevel(somgrid,data,prototypes,weights,
+                  "stepwise"=batchsom_lowlevel(somgrid,data,prototypes,weights,
                   control,verbose),
-                  "continuous"=batchsom.lowlevelcontinuous(somgrid,data,
+                  "continuous"=batchsom_lowlevel_continuous(somgrid,data,
                   prototypes,weights,control,verbose))
     pre$control <- control
     if(keepdata) {
@@ -185,7 +185,7 @@ batchsom.default <- function(data,somgrid,init=c("pca","random"),prototypes,
     pre
 }
 
-batchsom.lowlevel <- function(somgrid,data,prototypes,weights,control,verbose) {
+batchsom_lowlevel <- function(somgrid,data,prototypes,weights,control,verbose) {
     result <- .C("batch_som_optim",
                  proto=as.double(prototypes),
                  as.integer(somgrid$size),
@@ -215,7 +215,7 @@ batchsom.lowlevel <- function(somgrid,data,prototypes,weights,control,verbose) {
     res
 }
 
-batchsom.lowlevelcontinuous <- function(somgrid,data,prototypes,weights,
+batchsom_lowlevel_continuous <- function(somgrid,data,prototypes,weights,
                                         control,verbose) {
     result <- .C("batch_som_optim_continuous",
                  proto=as.double(prototypes),

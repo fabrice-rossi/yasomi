@@ -12,7 +12,7 @@ som.tunecontrol(somgrid, init = "pca", ninit = 1, assignment = "single",
                 kernel = "gaussian", criterion = error.quantisation)
 }
 \arguments{
-  \item{somgrid}{an object of class \code{"somgrid"}}
+  \item{somgrid}{an object of class \code{"som_grid"}}
   \item{init}{prototypes initialization method. Valid values are \code{"pca"}
     and \code{"random"}. The former 
     corresponds to principal component based initialization (see

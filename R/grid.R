@@ -25,15 +25,15 @@ somgrid <- function(xdim,ydim,topo=c("rectangular", "hexagonal"),with.dist=TRUE)
     if(with.dist) {
         res$dist <- as.matrix(dist(pts,method="Euclidean"),diag=0)
     }
-    class(res) <- "somgrid"
+    class(res) <- "som_grid"
     res
 }
 
-summary.somgrid <- function(object,...) {
+summary.som_grid <- function(object,...) {
     print(object)
 }
 
-print.somgrid <- function(x,...) {
+print.som_grid <- function(x,...) {
     cat("\nPrior structure for a Self-Organising Map\n\n")
     cat("Parameters:\n")
     cat("    topology:",x$topo,"\n")
@@ -45,7 +45,7 @@ print.somgrid <- function(x,...) {
     invisible(x)
 }
 
-plot.somgrid <- function(x,col=NA,size=NA,add=FALSE,border=NULL,
+plot.som_grid <- function(x,col=NA,size=NA,add=FALSE,border=NULL,
                          colorValues=NA,sizeValues=NA,colormap=50,
                          withkey=FALSE,color.palette=heat.colors,...) {
     ## some additional error handling is needed
@@ -173,7 +173,7 @@ plot.somgrid <- function(x,col=NA,size=NA,add=FALSE,border=NULL,
     }
 }
 
-identify.somgrid <- function(x, n=x$size,...) {
+identify.som_grid <- function(x, n=x$size,...) {
     sel <- rep(FALSE,x$size)
     res <- integer(0)
     while(sum(sel) < args$n) {

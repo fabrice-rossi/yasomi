@@ -85,7 +85,7 @@ with.grid=FALSE, barplot.align=c("bottom","center"), global.scale=FALSE, \dots)
 Additional parameters can be transmitted to the underlying low level
   drawing functions. Parameters prefixed by \code{grid.} are used for
   the grid plotting when \code{with.grid=TRUE} (see
-  \code{\link{plot.somgrid}}).  
+  \code{\link{plot.som_grid}}).  
 }
 %\value{
 %}

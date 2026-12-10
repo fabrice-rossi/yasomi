@@ -17,7 +17,7 @@ some data via an implicit mapping to a kernel induced feature space.
 \arguments{
   \item{data}{the data to which the SOM will be fitted represented by a
     kernel matrix (an object of class \code{"kernelmatrix"}, see \code{\link{as.kernelmatrix}}).}
-  \item{somgrid}{an object of class \code{"somgrid"} that specifies the prior
+  \item{somgrid}{an object of class \code{"som_grid"} that specifies the prior
     structure of the Self-Organising Map: see \code{\link{somgrid}} }
   \item{prototypes}{a matrix of initial values for the
     prototypes. It contains linear coefficients that describe the

@@ -1,5 +1,5 @@
 \name{plot.somgrid}
-\alias{plot.somgrid}
+\alias{plot.som_grid}
 \title{Plot a Self-Organising Map prior structure}
 \description{
 Plot the prior structure used by a Self-Organizing Map.  The rendering
@@ -9,12 +9,12 @@ fixed (according to the prior structure) but glyph size and color can be
 used to encode different type of results. 
 }
 \usage{
-\method{plot}{somgrid}(x, col = NA, size = NA, add = FALSE, border = NULL,
+\method{plot}{som_grid}(x, col = NA, size = NA, add = FALSE, border = NULL,
    colorValues = NA, sizeValues = NA, colormap = 50, withkey = FALSE,
    color.palette = heat.colors, \dots)
 }
 \arguments{
-  \item{x}{an object of class \code{somgrid}}
+  \item{x}{an object of class \code{"som_grid"}}
   \item{col}{colors of the cells}
   \item{size}{sizes of the cells (must be between 0 and 1, inclusive)}
   \item{add}{logical. If \code{TRUE}, add to a current plot}

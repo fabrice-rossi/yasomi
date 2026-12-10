@@ -19,7 +19,7 @@ dissimilarity data.
     dissimilarity matrix (an object of class \code{"dist"} from the
     \code{proxy} package) with all pairwise dissimilarities between the
     observations.}
-  \item{somgrid}{an object of class \code{"somgrid"} that specifies the prior
+  \item{somgrid}{an object of class \code{"som_grid"} that specifies the prior
     structure of the Self-Organising Map: see \code{\link{somgrid}} }
   \item{prototypes}{a matrix of initial values for the
     prototypes. It contains linear coefficients that describe the

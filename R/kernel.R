@@ -371,14 +371,14 @@ batchsom.kernelmatrix <- function(data,somgrid,init=c("pca","random"),
                                   cut = 1e-07,
                                   verbose=FALSE,keepdata=TRUE,...) {
     ## process parameters and perform a few sanity checks
-    if(class(somgrid)!="somgrid") {
-        stop("'somgrid' is not of somgrid class")
+    if(!inherits(somgrid,"som_grid")) {
+        stop("'somgrid' is not of som_grid class")
     }
     the.call <- match.call()
     if(verbose) {
         print(the.call)
     }
-    the.call[[1]] <- batchsom.control
+    the.call[[1]] <- batchsom_control
     control <- eval(the.call,envir = parent.frame())
     control$kernel.fun <- switch(control$kernel,"gaussian"=kernel.gaussian,"linear"=kernel.linear,"zeroone"=kernel.zeroone)
     if(!missing(weights)) {

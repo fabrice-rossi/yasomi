@@ -129,21 +129,19 @@ weightedFastRelationalBMU.R <- function(cluster,nclust,diss,nv,weights) {
 
 partialSums <- function(cluster,nclust,diss) {
     datasize <- as.integer(length(cluster))
-    ## partial_sums modifies only the bisums parameter: DUP=FALSE is safe here
     result <- .C("partial_sums",
                  as.integer(cluster-1),
                  datasize,
                  as.integer(nclust),
                  as.double(diss),
                  sums=double(nclust*datasize),
-                 bisums=double(nclust^2),DUP=FALSE)
+                 bisums=double(nclust^2))
     list(ps=matrix(result$sums,nrow=nclust,ncol=datasize),
          bips=matrix(result$bisums,nrow=nclust,ncol=nclust))
 }
 
 weightedPartialSums <- function(cluster,nclust,diss,weights) {
     datasize <- as.integer(length(cluster))
-    ## partial_sums modifies only the bisums parameter: DUP=FALSE is safe here
     result <- .C("weighted_partial_sums",
                  as.integer(cluster-1),
                  datasize,
@@ -151,15 +149,14 @@ weightedPartialSums <- function(cluster,nclust,diss,weights) {
                  as.double(diss),
                  as.double(weights),
                  sums=double(nclust*datasize),
-                 bisums=double(nclust^2),DUP=FALSE)
+                 bisums=double(nclust^2))
     list(ps=matrix(result$sums,nrow=nclust,ncol=datasize),
          bips=matrix(result$bisums,nrow=nclust,ncol=nclust))
 }
 
 nfPS <- function(bips,nvnormed,nclust) {
-    ## th_bips_h modifies only the nf parameter: DUP=FALSE is safe here
     .C("th_bips_h",as.double(bips),as.double(nvnormed),as.integer(nclust),
-       nf=double(nclust),DUP=FALSE)$nf
+       nf=double(nclust))$nf
 }
 
 relationalbmu.R <- function(prototypes,diss,weights) {
@@ -416,15 +413,15 @@ batchsom.dist <- function(data,somgrid,init=c("pca","random"),prototypes,
                           cut = 1e-07,
                           verbose=FALSE,keepdata=TRUE,...) {
     ## process parameters and perform a few sanity checks
-    if(class(somgrid)!="somgrid") {
-        stop("'somgrid' is not of somgrid class")
+    if(!inherits(somgrid,"som_grid")) {
+        stop("'somgrid' is not of som_grid class")
     }
     the.call <- match.call()
     if(verbose) {
         print(the.call)
     }
-#    the.call[[1]] <- as.name("batchsom.control")
-    the.call[[1]] <- batchsom.control
+#    the.call[[1]] <- as.name("batchsom_control")
+    the.call[[1]] <- batchsom_control
     control <- eval(the.call,envir = parent.frame())
     control$kernel.fun <- switch(control$kernel,"gaussian"=kernel.gaussian,"linear"=kernel.linear,"zeroone"=kernel.zeroone)
     if(!missing(weights)) {

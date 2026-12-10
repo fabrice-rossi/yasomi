@@ -77,7 +77,7 @@ prototype.distances(som, check = FALSE)
   maximum number of neighbours because of its position in the grid,
   the corresponding entries are encoded with \code{NA}.
 }
-  \item{somgrid}{an object of class \code{"somgrid"}, the prior
+  \item{somgrid}{an object of class \code{"som_grid"}, the prior
     structure used for fitting the \code{som} object}
   \code{as.matrix} returns a square matrix and \code{as.dist} an object
   of class \code{"dist"}.

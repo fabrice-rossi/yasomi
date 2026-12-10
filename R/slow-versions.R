@@ -47,7 +47,7 @@ bmu.heskes.R <- function(prototypes,data,nv,weights) {
     list(clusters=clusters,error=error)
 }
 
-batchsom.R <- function(data,somgrid,init=c("pca","random"),prototypes,
+batchsom_R <- function(data,somgrid,init=c("pca","random"),prototypes,
                        weights,
                        mode = c("continuous","stepwise"),
                        min.radius, max.radius, steps,
@@ -58,17 +58,17 @@ batchsom.R <- function(data,somgrid,init=c("pca","random"),prototypes,
                        cut = 1e-07,
                        verbose=FALSE,keepdata=TRUE,...) {
     ## process parameters and perform a few sanity checks
-    if(class(somgrid)!="somgrid") {
-        stop("'somgrid' is not of somgrid class")
+    if(!inherits(somgrid,"som_grid")) {
+        stop("'somgrid' is not of som_grid class")
     }
     the.call <- match.call()
     if(verbose) {
         print(the.call)
     }
-    the.call[[1]] <- batchsom.control
+    the.call[[1]] <- batchsom_control
     control <- eval(the.call,envir = parent.frame())
     if(control$mode=="continuous") {
-        stop("continuous annealing mode is unsupported in batchsom.R")
+        stop("continuous annealing mode is unsupported in batchsom_R")
     }
     control$kernel.fun <- switch(control$kernel,"gaussian"=kernel.gaussian,"linear"=kernel.linear,"zeroone"=kernel.zeroone)
 
@@ -96,7 +96,7 @@ batchsom.R <- function(data,somgrid,init=c("pca","random"),prototypes,
     if(is.null(somgrid$dist)) {
         somgrid$dist <- as.matrix(dist(somgrid$pts,method="Euclidean"),diag=0)
     }
-    pre <- batchsom.lowlevel.R(somgrid,data,prototypes,
+    pre <- batchsom_lowlevel_R(somgrid,data,prototypes,
                                weights,control,verbose)
     pre$control <- control
     if(keepdata) {
@@ -106,7 +106,7 @@ batchsom.R <- function(data,somgrid,init=c("pca","random"),prototypes,
     pre
 }
 
-batchsom.lowlevel.R <- function(somgrid,data,prototypes,weights,control,
+batchsom_lowlevel_R <- function(somgrid,data,prototypes,weights,control,
                                 verbose) {
     data <- as.matrix(data)
     classif <- rep(NA,nrow(data))

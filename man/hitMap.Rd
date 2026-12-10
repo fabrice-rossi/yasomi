@@ -16,10 +16,10 @@ hitMap(som,border=NA,with.grid=TRUE, \dots)
     also \code{\link{polygon}} and \code{\link{rect}}}
   \item{with.grid}{logical. If \code{TRUE}, the hit map includes
     two cells for each unit: an enclosing cell of standard size (see
-    \code{\link{plot.somgrid}}) and an internal cell whose surface
+    \code{\link{plot.som_grid}}) and an internal cell whose surface
     size encodes the cluster size. If \code{FALSE}, the internal cell
     only is drawn} 
-  \item{\dots}{additional parameters transmitted to the low level plot function \code{\link{plot.somgrid}}}
+  \item{\dots}{additional parameters transmitted to the low level plot function \code{\link{plot.som_grid}}}
 }
 %\details{
 %  ~~ If necessary, more details than the description above ~~
@@ -34,7 +34,7 @@ hitMap(som,border=NA,with.grid=TRUE, \dots)
 \author{Fabrice Rossi}
 %\note{
 %}
-\seealso{\code{\link{plot.somgrid}}}
+\seealso{\code{\link{plot.som_grid}}}
 \examples{
 data(iris)
 # scaling

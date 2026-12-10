@@ -15,7 +15,7 @@ batchsom(data, somgrid, init=c("pca","random"), prototypes, weights,
 \arguments{
   \item{data}{the data to which the SOM will be fitted. Acceptable data
     type depend on the available methods, see details}
-  \item{somgrid}{an object of class \code{"somgrid"} that specifies the prior
+  \item{somgrid}{an object of class \code{"som_grid"} that specifies the prior
     structure of the Self-Organising Map: see \code{\link{somgrid}} }
   \item{init}{the initialisation method (defaults to \code{"pca"}, see details)}
   \item{prototypes}{Initial values for the
