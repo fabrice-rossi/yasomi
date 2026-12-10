@@ -20,7 +20,7 @@ Contrarily to the \code{\link{prototype.distances}} function, those
 methods compute all the pairwise distances between the prototypes of the
 SOM in the kernel space. This is useful in order to display those
 prototypes via a nonlinear projection method such the Sammon mapping
-(\code{\link{sammon}}).
+(\code{\link[MASS]{sammon}}).
 
 The distances are computed in the kernel space. If the kernel used to
 fit the SOM is not positive, negative values may be obtained. When such

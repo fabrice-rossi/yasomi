@@ -6,7 +6,7 @@ radius.lin <- function(min,max,steps) {
     seq(max,min,length.out=steps)
 }
 
-batchsom.control.default <- function(data,somgrid,
+batchsom_control.default <- function(data,somgrid,
                                      mode = c("continuous","stepwise"),
                                      min.radius, max.radius, steps,
                                      decrease = c("power", "linear"), max.iter,

@@ -1,5 +1,11 @@
 # yasomi (development version)
 
+## Package infrastructure
+
+* `R CMD check` problems fixed: undeclared imports from stats, graphics and
+  grDevices, obsolete `DUP = FALSE` in `.C()` calls, internal functions
+  mistaken for S3 methods, unit tests failing without RUnit (#4).
+
 # yasomi 0.3
 
 * The main novelty provided by this version is the support of kernel self

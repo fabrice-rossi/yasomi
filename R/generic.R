@@ -42,7 +42,7 @@ as.kernelmatrix <- function(data,...) {
 
 ## in annealing.R
 
-batchsom.control <- function(data,somgrid,
+batchsom_control <- function(data,somgrid,
                              mode = c("continuous","stepwise"),
                              min.radius, max.radius, steps,
                              decrease = c("power", "linear"), max.iter,
@@ -50,7 +50,7 @@ batchsom.control <- function(data,somgrid,
                              normalised,
                              assignment = c("single", "heskes"),
                              cut = 1e-07,...) {
-    UseMethod("batchsom.control")
+    UseMethod("batchsom_control")
 }
 
 ## in kmeans.R

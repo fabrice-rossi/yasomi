@@ -20,7 +20,7 @@ Contrarily to the \code{\link{prototype.distances}} function, those
 methods compute all the pairwise distances between the prototypes of the
 SOM in the original space. This is useful in order to display those
 prototypes via a nonlinear projection method such the Sammon mapping
-(\code{\link{sammon}}).
+(\code{\link[MASS]{sammon}}).
 
 The distances are obtained via the relational formula which can lead to
   negative values. When such values are obtained, they are replaced by
