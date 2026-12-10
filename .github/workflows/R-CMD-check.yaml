@@ -43,7 +43,6 @@ jobs:
         run: >
           tlmgr install amsmath cm-super ec epstopdf-pkg fancyvrb grfext iftex
           infwarerr kvdefinekeys kvoptions kvsetkeys ltxcmds pdftexcmds
-        shell: bash
 
       - uses: r-lib/actions/setup-r@v2
         with:
