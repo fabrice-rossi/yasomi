@@ -1,23 +1,26 @@
 #' @section Main functions:
 #'
-#' - [somgrid()] creates the prior structure of a map, a rectangular or
+#' - [som_grid()] creates the prior structure of a map, a rectangular or
 #'   hexagonal grid.
-#' - [batchsom()] fits a map to vector data ([batchsom.default()]), to
-#'   dissimilarities ([batchsom.dist()]) or to a kernel matrix
-#'   ([batchsom.kernelmatrix()], see [as.kernelmatrix()]), from prototypes
-#'   initialised by [sominit.pca()] or [sominit.random()]; its documentation
-#'   describes the annealing schedule, the neighbourhood kernels and the
-#'   assignment rules. [som.tune()] selects its parameters.
-#' - [error.quantisation()] and [error.kaskilagus()] measure the quality of a
-#'   fitted map; [predict()] (e.g. [predict.somnum()]) maps new observations
-#'   to its units and [mapToUnit()] maps additional variables.
-#' - [plot.som()], [umatrix()], [componentPlane()], [hitMap()],
+#' - [som_model()] specifies a map: its grid, its neighbourhood, its
+#'   annealing schedule, its training algorithm ([som_batch()]) and the
+#'   initialisation of its prototypes ([som_init_pca()],
+#'   [som_init_random()], [som_init_given()]); its documentation describes
+#'   the annealing schedule, the neighbourhood kernels and the assignment
+#'   rules. [update()] changes a specification, [som_tune()] selects its
+#'   parameters.
+#' - [fit()] fits a map to vector data, to dissimilarities or to a kernel
+#'   matrix (see [as_kernel_matrix()]).
+#' - [quantisation_error()] and [kaski_lagus_error()] measure the quality of a
+#'   fitted map; [predict()] (e.g. [predict.som_numeric()]) maps new observations
+#'   to its units and [split_by_unit()] maps additional variables.
+#' - [plot.som_fit()], [u_matrix()], [component_plane()], [hit_map()],
 #'   [plot.som_grid()] and [distance.grid()] display a fitted map, based on
-#'   [prototype.distances()] for the distances between the prototypes of
-#'   neighbouring units; [colorCode()] colours data with a one-dimensional
+#'   [prototype_distances()] for the distances between the prototypes of
+#'   neighbouring units; [colour_code()] colours data with a one-dimensional
 #'   map.
-#' - [batchkmeans()] clusters vector data or a kernel matrix with the batch
-#'   k-means algorithm.
+#' - [kmeans_model()] specifies a batch k-means, which [fit()] applies to
+#'   vector data or to a kernel matrix.
 #'
 #' @section Vignettes:
 #'
@@ -33,8 +36,7 @@
 #' @importFrom grDevices heat.colors rainbow
 #' @importFrom graphics axis barplot layout locator par plot.new plot.window
 #'   polygon rect strheight
-#' @importFrom proxy as.dist dist
-#' @importFrom stats cov.wt prcomp predict princomp runif
+#' @importFrom stats as.dist cov.wt dist prcomp predict princomp runif
 #' @importFrom Rcpp sourceCpp
 #' @useDynLib yasomi, .registration = TRUE
 ## usethis namespace: end

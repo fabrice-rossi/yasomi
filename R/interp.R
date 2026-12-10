@@ -99,7 +99,7 @@ boxes <- function(pts,depth,delta) {
 #'   `sigma`, for `predict.gaussianRbfInterp()`.
 #' @noRd
 gaussianRbfInterp <- function(pts,z,sigma=0.5) {
-    ptdist <- as.matrix(dist(pts,method="Euclidean"),diag=0)
+    ptdist <- as.matrix(dist(pts),diag=0)
     A <- rbf.gaussian(ptdist,sigma)
     coeffs <- tryCatch(
         solve(A,as.vector(z)),
@@ -125,8 +125,7 @@ gaussianRbfInterp <- function(pts,z,sigma=0.5) {
 #' @noRd
 #' @export
 predict.gaussianRbfInterp <- function(object,newdata,...) {
-    distances <- as.matrix(dist(newdata,object$points,method="Euclidean"))
-    class(distances) <- "matrix"
+    distances <- cross_distances(newdata,object$points)
     A <- rbf.gaussian(distances,object$sigma)
     A %*% object$coeffs
 }

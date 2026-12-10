@@ -4,7 +4,7 @@
 #' current seed, as in the original consistency tests of yasomi.
 #'
 #' @returns A list with the data matrix `X`, its Gram matrix `K` (a
-#'   `kernelmatrix`), its Euclidean distances `D` (a `dist`), a rectangular
+#'   `kernel_matrix`), its Euclidean distances `D` (a `dist`), a rectangular
 #'   grid `grid`, annealing parameters `max_radius` and `steps`, and integer
 #'   weights `weights`.
 #' @noRd
@@ -12,13 +12,13 @@ equivalence_data <- function() {
   dim <- ceiling(4 + stats::runif(1, min = 1, max = 6))
   size <- dim * 20
   X <- matrix(stats::runif(size * dim), nrow = size, ncol = dim)
-  grid <- somgrid(dim, ceiling(dim + stats::runif(1, min = -2, max = 4)),
-    topo = "rectangular"
+  grid <- som_grid(dim, ceiling(dim + stats::runif(1, min = -2, max = 4)),
+    topology = "rectangular"
   )
   max_radius <- stats::runif(1, min = 1 / 3, max = 4 / 3) * grid$diam
   list(
     X = X,
-    K = as.kernelmatrix(tcrossprod(X)),
+    K = as_kernel_matrix(tcrossprod(X)),
     D = stats::dist(X),
     grid = grid,
     max_radius = max_radius,
@@ -41,15 +41,15 @@ equivalence_data <- function() {
 #' @param X the data matrix.
 #' @noRd
 expect_equivalent_maps <- function(fit, ref, X) {
-  prototypes <- if (inherits(fit, "somnum")) {
+  prototypes <- if (inherits(fit, "som_numeric")) {
     fit$prototypes
   } else {
     fit$prototypes %*% X
   }
-  expect_equal(error.quantisation(fit), error.quantisation(ref))
-  expect_equal(error.kaskilagus(fit), error.kaskilagus(ref))
-  expect_equal(fit$errors, ref$errors)
-  expect_equal(fit$classif, ref$classif)
+  expect_equal(quantisation_error(fit), quantisation_error(ref))
+  expect_equal(kaski_lagus_error(fit), kaski_lagus_error(ref))
+  expect_equal(fit$trace$error, ref$trace$error)
+  expect_equal(fit$unit, ref$unit)
   expect_equal(prototypes, ref$prototypes, ignore_attr = TRUE)
 }
 
@@ -64,4 +64,19 @@ selection_matrix <- function(rows, n) {
   coefs <- matrix(0, nrow = length(rows), ncol = n)
   coefs[cbind(seq_along(rows), rows)] <- 1
   coefs
+}
+
+#' Model of the equivalence tests
+#'
+#' @param d the result of `equivalence_data()`.
+#' @param annealing the annealing mode.
+#' @param init the initial prototypes.
+#' @param cut the cut of the batch algorithm.
+#' @returns A SOM specification with the annealing parameters of `d`.
+#' @noRd
+equivalence_model <- function(d, annealing, init, cut = 1e-7) {
+  som_model(d$grid,
+    max_radius = d$max_radius, steps = d$steps,
+    algorithm = som_batch(annealing, cut = cut), init = init
+  )
 }

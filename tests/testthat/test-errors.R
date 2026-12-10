@@ -1,79 +1,156 @@
-test_that("batchsom() checks its arguments", {
-  data <- reference_data()
+test_that("som_model() and som_batch() check their arguments", {
   grid <- reference_grids()$hex
   expect_snapshot(error = TRUE, {
-    batchsom(data$train, list(size = 12))
-    batchsom(data$train, grid, weights = 1:3)
-    batchsom(data$train, grid, weights = -data$weights)
-    batchsom(data$train, grid, weights = 0 * data$weights)
-    batchsom(data$train, grid, weights = letters)
-    batchsom(data$train, grid, max.radius = 0)
-    batchsom(data$train, grid, prototypes = data$train[1:12, 1:2])
-    batchsom(data$train, grid, prototypes = data$train[1:5, ])
-    batchsom(data$train, grid, min.radius = 3, max.radius = 2)
-    batchsom(data$train, grid, min.radius = -1)
-    batchsom(data$train, grid, steps = 2.5)
-    batchsom(data$train, grid, max.iter = 0)
-    batchsom(data$train, grid, normalised = NA)
-    batchsom(data$train, grid, cut = -1)
-    batchsom(data$train, grid, verbose = "yes")
-    batchsom(data$train, grid, keepdata = 1)
+    som_model(list(size = 12))
+    som_model(grid, max_radius = 0)
+    som_model(grid, min_radius = 3, max_radius = 2)
+    som_model(grid, min_radius = -1)
+    som_model(grid, steps = 2.5)
+    som_model(grid, normalised = NA)
+    som_model(grid, neighbourhood = "zeroone")
+    som_model(grid, algorithm = "batch")
+    som_model(grid, init = "pca")
+    som_model(grid, init = matrix(0, 5, 4))
+    som_batch(max_iter = 0)
+    som_batch(cut = -1)
+    som_init_random("cluster")
+    som_init_given(list())
+    som_init_given(matrix(NA_real_, 12, 4))
   })
+})
+
+test_that("update() changes only arguments of som_model()", {
+  model <- som_model(reference_grids()$hex)
+  expect_snapshot(error = TRUE, {
+    update(model, kernel = "linear")
+    update(model, "linear")
+  })
+})
+
+test_that("fit() checks its arguments", {
+  data <- reference_data()
+  model <- som_model(reference_grids()$hex)
+  expect_snapshot(error = TRUE, {
+    fit(model, data$train, weights = 1:3)
+    fit(model, data$train, weights = -data$weights)
+    fit(model, data$train, weights = 0 * data$weights)
+    fit(model, data$train, weights = letters)
+    fit(model, data$train, verbose = "yes")
+    fit(model, data$train, keep_data = 1)
+    fit(model, data$train, 2)
+    fit(update(model, init = data$train[1:12, 1:2]), data$train)
+    fit(model, letters)
+    fit(model, datasets::iris)
+    fit(model, rbind(data$train, NA))
+  })
+  expect_error(fit(model, datasets::iris), class = "yasomi_error_unsupported")
 })
 
 test_that("the relational and kernel SOMs reject Heskes' rule", {
   data <- reference_data()
-  grid <- reference_grids()$hex
+  model <- som_model(reference_grids()$hex, assignment = "heskes")
   expect_snapshot(error = TRUE, {
-    batchsom(reference_typed_data("relational", data), grid,
-      assignment = "heskes"
-    )
-    batchsom(reference_typed_data("kernel", data), grid, assignment = "heskes")
+    fit(model, reference_typed_data("relational", data))
+    fit(model, reference_typed_data("kernel", data))
   })
   expect_error(
-    batchsom(reference_typed_data("kernel", data), grid, assignment = "heskes"),
+    fit(model, reference_typed_data("kernel", data)),
     class = "yasomi_error_unsupported"
   )
 })
 
-test_that("batchsom() checks the prototypes of relational and kernel SOMs", {
+test_that("fit() checks the given prototypes of relational and kernel SOMs", {
   data <- reference_data()
   grid <- reference_grids()$hex
   n <- nrow(data$train)
+  numeric_map <- fit(som_model(grid), data$train)
   expect_snapshot(error = TRUE, {
-    batchsom(reference_typed_data("relational", data), grid,
-      prototypes = selection_matrix(1:12, n - 1)
+    fit(
+      som_model(grid, init = selection_matrix(1:12, n - 1)),
+      reference_typed_data("relational", data)
     )
-    batchsom(reference_typed_data("kernel", data), grid,
-      prototypes = selection_matrix(1:11, n)
+    fit(
+      som_model(grid, init = numeric_map),
+      reference_typed_data("kernel", data)
     )
   })
+  expect_error(
+    fit(
+      som_model(grid, init = numeric_map),
+      reference_typed_data("kernel", data)
+    ),
+    class = "yasomi_error_unsupported"
+  )
 })
 
-test_that("batchkmeans() checks its arguments", {
+test_that("kmeans_model() and its fit() check their arguments", {
   data <- reference_data()
+  model <- kmeans_model(3)
   expect_snapshot(error = TRUE, {
-    batchkmeans(data$train, 0)
-    batchkmeans(data$train, 3, max.iter = -1)
-    batchkmeans(data$train, 3, prototypes = data$train[1:2, ])
-    batchkmeans(data$train, 3, weights = 1)
-    batchkmeans(data$train, 3, verbose = NULL)
+    kmeans_model(0)
+    kmeans_model(3, max_iter = -1)
+    kmeans_model(3, init = data$train[1:2, ])
+    kmeans_model(3, init = som_init_pca())
+    kmeans_model(3, init = "random")
+    fit(kmeans_model(3, init = data$train[1:3, 1:2]), data$train)
+    fit(kmeans_model(3, init = data$train[1:3, ]),
+      reference_typed_data("kernel", data))
+    fit(model, data$train, weights = 1)
+    fit(model, data$train, verbose = NULL)
+    fit(model, stats::dist(data$train))
+    fit(model, data$train, 3)
+    fit.kmeans_model(som_model(reference_grids()$hex), data$train)
+  })
+  expect_error(kmeans_model(3, init = som_init_pca()),
+    class = "yasomi_error_unsupported"
+  )
+  expect_error(fit(model, stats::dist(data$train)),
+    class = "yasomi_error_unsupported"
+  )
+})
+
+test_that("predict() and prototype_distances() check their arguments", {
+  data <- reference_data()
+  nfit <- fit_reference_map("numeric")
+  rfit <- fit_reference_map("relational")
+  kfit <- fit_reference_map("kernel")
+  expect_snapshot(error = TRUE, {
+    predict(nfit, data$test[, 1:2])
+    predict(nfit, stats::dist(data$test))
+    predict(rfit, stats::dist(data$train))
+    predict(rfit, as.matrix(stats::dist(data$test)))
+    predict(kfit, tcrossprod(data$train, data$test))
+    predict(kfit, tcrossprod(data$train, data$test), 1:3)
+    prototype_distances(unclass(nfit))
+    distance.grid(nfit)
   })
 })
 
 test_that("the quality measures report missing data and norms", {
   data <- reference_data()
-  nfit <- batchsom(data$train, reference_grids()$hex, keepdata = FALSE)
+  nfit <- fit(som_model(reference_grids()$hex), data$train, keep_data = FALSE)
   kfit <- fit_reference_map("kernel")
-  km <- batchkmeans(data$train, 3, prototypes = data$train[1:3, ])
+  km <- fit(kmeans_model(3, init = data$train[1:3, ]), data$train)
   expect_snapshot(error = TRUE, {
-    error.kaskilagus(nfit)
-    error.quantisation(kfit, tcrossprod(data$train, data$test))
-    error.quantisation(nfit, data$test[, 1:2])
-    error.quantisation(km, data$test)
+    kaski_lagus_error(nfit)
+    quantisation_error(kfit, tcrossprod(data$train, data$test))
+    quantisation_error(nfit, data$test[, 1:2])
+    quantisation_error(km, data$test)
     plot(nfit, mode = "data")
   })
-  expect_error(error.kaskilagus(nfit), class = "yasomi_error_missing_data")
+  expect_error(kaski_lagus_error(nfit), class = "yasomi_error_missing_data")
+})
+
+test_that("plot() warns about the grid_ arguments it ignores", {
+  fit <- fit_reference_map("numeric")
+  withr::local_pdf(NULL)
+  # expect_snapshot() cannot replay plots: snapshot the message alone
+  cnd <- rlang::catch_cnd(
+    plot(fit, grid_border = "red", grid_lwd = 2),
+    classes = "warning"
+  )
+  expect_snapshot(writeLines(conditionMessage(cnd)))
+  expect_warning(plot(fit, grid_border = "red"), "ignored")
 })
 
 test_that("negative squared dissimilarities give a warning", {
@@ -90,8 +167,10 @@ test_that("negative squared dissimilarities give a warning", {
     class = "yasomi_warning_negative"
   )
   expect_silent(relational.keeppositive(c(-1, 0, 2), with.warning = FALSE))
-  K <- as.kernelmatrix(d)
-  expect_snapshot(init <- sominit.pca(K, somgrid(2, 2)))
-  expect_warning(sominit.pca(K, somgrid(2, 2)), class = "yasomi_warning_negative")
-  expect_snapshot(error = TRUE, abort_negative_distance(-0.5, 1, 2))
+  K <- as_kernel_matrix(d)
+  expect_snapshot(init <- initial_prototypes(som_init_pca(), K, som_grid(2, 2)))
+  expect_warning(
+    initial_prototypes(som_init_pca(), K, som_grid(2, 2)),
+    class = "yasomi_warning_negative"
+  )
 })

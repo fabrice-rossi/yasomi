@@ -1,0 +1,115 @@
+#' Best matching units of vector data
+#'
+#' Calls the compiled `cpp_bmu()` (`src/bmu.cpp`); `bmu.R()` is the R
+#' reference version.
+#'
+#' @param prototypes a matrix of prototypes, one per row.
+#' @param data a matrix of observations, with the same columns.
+#' @param weights optional weights of the observations (1 by default).
+#' @returns A list with components `clusters`, the index of the closest
+#'   prototype of each observation, and `error`, the weighted mean of the
+#'   squared distances between the observations and their closest
+#'   prototypes.
+#' @noRd
+bmu <- function(prototypes,data,weights,call=rlang::caller_env()) {
+    check_dimension(data,ncol(prototypes),"one column per variable of the map",
+                    rows=FALSE,call=call)
+    if(missing(weights)) {
+        weights <- rep(1,nrow(data))
+    } else {
+        check_weights(weights,nrow(data),call=call)
+    }
+    cpp_bmu(as.matrix(prototypes),as.matrix(data),as.double(weights))
+}
+
+#' Best and second best matching units of vector data
+#'
+#' Calls the compiled `cpp_second_bmu()` (`src/bmu.cpp`).
+#'
+#' @inheritParams bmu
+#' @returns A two-column matrix with the indices of the closest and second
+#'   closest prototypes of each observation (indices starting at 1).
+#' @noRd
+secondBmu <- function(prototypes,data,call=rlang::caller_env()) {
+    check_dimension(data,ncol(prototypes),"one column per variable of the map",
+                    rows=FALSE,call=call)
+    cpp_second_bmu(as.matrix(prototypes),as.matrix(data))
+}
+
+#' Best matching units of vector data with Heskes' rule
+#'
+#' Calls the compiled `cpp_bmu_heskes()` (`src/bmu.cpp`); `bmu.heskes.R()` is
+#' the R reference version.
+#'
+#' @inheritParams bmu
+#' @param nv the square matrix of the neighbourhood influences between the
+#'   units (see `neighborhood()`).
+#' @returns A list with components `clusters`, the best matching unit of each
+#'   observation according to Heskes' rule (see `som_model()`), and `error`,
+#'   the weighted mean of the squared distances between the observations and
+#'   the prototypes of their best matching units.
+#' @noRd
+bmu.heskes <- function(prototypes,data,nv,weights) {
+    check_dimension(data,ncol(prototypes),"one column per variable of the map",
+                    rows=FALSE)
+    check_dimension(nv,nrow(prototypes),"one row per prototype")
+    check_dimension(nv,nrow(prototypes),"one column per prototype",rows=FALSE)
+    if(missing(weights)) {
+        weights <- rep(1,nrow(data))
+    } else {
+        check_weights(weights,nrow(data))
+    }
+    ## the compiled code reads the influences on a unit in a column
+    cpp_bmu_heskes(as.matrix(prototypes),t(nv),as.matrix(data),
+                   as.double(weights))
+}
+
+
+
+#' @rdname fit_som
+#' @noRd
+#' @export
+fit_som.default <- function(data,model,weights,keep_data,verbose,call) {
+    control <- model_control(model)
+    prototypes <- compute_init(model$init,data,model$grid,weights,
+                               call=call)$prototypes
+    result <- batchsom_lowlevel(model$grid,data,prototypes,
+                                if(is.null(weights)) rep(1,nrow(data)) else weights,
+                                control)
+    if(verbose) {
+        report_training(result$trace,model)
+    }
+    new_som_fit(model,result$prototypes,result$unit,result$trace,
+                data=if(keep_data) data,weights=if(keep_data) weights,
+                class="som_numeric")
+}
+
+
+#' Batch SOM training loop for vector data
+#'
+#' Calls the compiled `cpp_batch_som()` (`src/som.cpp`), in the annealing
+#' mode given by `control$mode`; `batchsom_lowlevel_R()` is the R reference
+#' version of the `"stepwise"` mode.
+#'
+#' @param somgrid the prior structure, with its `dist` component.
+#' @param data a matrix of observations.
+#' @param prototypes the matrix of initial prototypes.
+#' @param weights the weights of the observations.
+#' @param control the training parameters given by `model_control()`.
+#' @returns A list with components `prototypes`, `unit` (the best matching
+#'   units) and `trace` (the training trace, see `fit.som_model()`).
+#' @noRd
+batchsom_lowlevel <- function(somgrid,data,prototypes,weights,control) {
+    data <- as.matrix(data)
+    result <- cpp_batch_som(as.matrix(prototypes),data,as.double(weights),
+                            as.integer(control$assignment.int),
+                            somgrid$dist,as.double(control$radii),
+                            as.integer(control$max.iter),
+                            as.integer(control$kernel.int),
+                            as.logical(control$normalised),
+                            as.double(control$cut),
+                            control$mode=="continuous")
+    prototypes <- result$prototypes
+    dimnames(prototypes) <- list(NULL,dimnames(data)[[2]])
+    list(prototypes=prototypes,unit=result$classif,trace=result$trace)
+}

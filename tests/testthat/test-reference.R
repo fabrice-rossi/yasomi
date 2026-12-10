@@ -2,6 +2,10 @@
 # outputs in fixtures/reference.rds: every later version must reproduce them,
 # including the recorded failures (see fixtures/make-reference.R).
 #
+# The bugs fixed since then are applied to the expected outputs of the
+# affected cases by reference_corrections() (in helper-reference.R), which
+# lists them.
+#
 # The outputs of the tie-sensitive cases (fixtures/tie-sensitive.txt, see
 # fixtures/find-tie-sensitive.R) depend on how the platform rounds: they are
 # compared exactly only off CI and CRAN, on the machine that recorded the
@@ -16,13 +20,14 @@ for (i in seq_len(nrow(reference$cases))) {
   case <- reference$cases[i, ]
   expected <- reference$results[[case$id]]
   sensitive <- case$id %in% tie_sensitive
-  test_that(paste("batchsom() reproduces the reference:", case$id), {
+  test_that(paste("fit() reproduces the reference:", case$id), {
     fit <- reference_try(reference_fit(case))
     if (inherits(expected, "reference_error")) {
       expect_reference(fit, expected, case$id)
     } else if (inherits(fit, "reference_error")) {
       fail(sprintf("%s: the current code fails (%s)", case$id, fit$message))
     } else {
+      expected <- reference_corrections(expected, fit, case)
       actual <- reference_outputs(fit, case)
       expect_named(actual, names(expected))
       for (output in names(expected)) {
@@ -38,10 +43,12 @@ for (i in seq_len(nrow(reference$cases))) {
     }
   })
   if (sensitive) {
-    test_that(paste("batchsom() reproduces the tied reference:", case$id), {
+    test_that(paste("fit() reproduces the tied reference:", case$id), {
       skip_on_cran()
       skip_on_ci()
-      actual <- reference_outputs(reference_fit(case), case)
+      fit <- reference_fit(case)
+      expected <- reference_corrections(expected, fit, case)
+      actual <- reference_outputs(fit, case)
       for (output in names(expected)) {
         expect_reference(
           actual[[output]], expected[[output]],
@@ -60,7 +67,7 @@ test_that("the initialisations reproduce the reference", {
   }
 })
 
-test_that("batchkmeans() reproduces the reference", {
+test_that("the k-means reproduces the reference", {
   actual <- reference_kmeans()
   expect_named(actual, names(reference$kmeans))
   for (key in names(reference$kmeans)) {

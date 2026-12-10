@@ -1,5 +1,5 @@
 % \VignetteIndexEntry{An introduction to YASOMI}
-% \VignetteDepends{proxy, colorspace}
+% \VignetteDepends{colorspace}
 % \VignetteKeyword{Self Organising Map}
 % \VignetteKeyword{Self Organizing Map}
 % \VignetteKeyword{Clustering}
@@ -29,7 +29,7 @@ prototypes to the data. The grid topology (prior arrangement of the
 prototypes) is under user control. In this example a rather standard hexagonal
 based grid is chosen.
 <<>>=
-sg <- somgrid(xdim=10,ydim=10,topo="hexagonal")
+sg <- som_grid(xdim=10,ydim=10,topology="hexagonal")
 @
 \begin{figure}[htbp]
   \centering
@@ -43,10 +43,10 @@ This grid can be plotted (see Figure \ref{figure:grid}), even if this representa
 
 The SOM tuning process can be controlled via some parameters. In this example, one of the parameter (an initial radius which specifies the influence of the prototypes on each other) is automatically chosen by minimising a distortion measure.
 <<>>=
-somtuning <- som.tune(data,sg,
-                      som.tunecontrol(sg,radii=c(2,sg$diam),nradii=20,
-                                      criterion=error.kaskilagus))
-som <- somtuning$best.som
+somtuning <- som_tune(som_model(sg, steps = 30), data,
+                      max_radius = seq(2, sg$diam, length.out = 20),
+                      criterion = kaski_lagus_error)
+som <- somtuning$best
 @
 The quality of the SOM as measured by the chosen criterion (Kaski and Lagus' distorsion measure) depends on the initial value of the influence radius, as shown on Figure \ref{figure:quality} (lower values correspond to higher quality).
 \begin{figure}[htbp]
@@ -63,7 +63,7 @@ will be higher than the one of a SOM with less topology preservation). The evolu
 \begin{figure}[htbp]
   \centering
 <<fig=TRUE,echo=FALSE>>=
-plot(som$errors,type="l",xlab="Iteration",ylab="Quantisation error")
+plot(som$trace$error,type="l",xlab="Iteration",ylab="Quantisation error")
 @
   \caption{Evolution of the quantisation error during the fitting process}
   \label{figure:error}
@@ -90,7 +90,7 @@ Star glyphs are not always easy to read, especially when dealing with high dimen
 <<fig=TRUE,echo=TRUE,width=7,height=8>>=
 spar <- par(mfrow=c(2,2))
 for(i in 1:ncol(data)) {
-  componentPlane(som,i,asp=1)
+  component_plane(som,i,asp=1)
 }
 par(spar)
 @
@@ -102,7 +102,7 @@ While the SOM algorithm induces a clustering over the data, some prototypes migh
 \begin{figure}[htbp]
   \centering
 <<fig=TRUE,echo=TRUE>>=
-hitMap(som,col="blue",with.grid=FALSE,asp=1)
+hit_map(som,col="blue",with_grid=FALSE,asp=1)
 @
   \caption{Size of the clusters associated to each prototype (hit map)}
   \label{figure:hitmap}
@@ -124,7 +124,7 @@ not impair the understanding of the data.
 \begin{figure}[htbp]
   \centering
 <<fig=TRUE,echo=TRUE>>=
-plot(som,mode="data",type="parallel",with.grid=TRUE,asp=1)
+plot(som,mode="data",type="parallel",with_grid=TRUE,asp=1)
 @
   \caption{Parallel coordinates for the observations assigned to each cluster}
   \label{figure:parallel:data}
@@ -135,7 +135,7 @@ Another common practice for SOM based cluster analysis is to apply a
 hierarchical clustering to the prototypes of a fitted SOM. Yasomi provides the
 distances between the prototypes to ease this approach:
 <<>>=
-hc.som <- hclust(as.dist(som),method="ward")
+hc.som <- hclust(prototype_distances(som),method="ward")
 @ 
 As shown on Figure \ref{fig:Dendro}, there are obviously two clusters of
 prototypes with some support for up to five clusters, which are identified on
@@ -162,7 +162,7 @@ clusters identified via the hierarchical clustering, as shown on Figure
   \centering
 <<fig=TRUE,echo=TRUE>>=
 library(colorspace)
-hitMap(som,with.grid=FALSE,asp=1,col=rainbow_hcl(5,start=30,end=300)[hc.som.5])
+hit_map(som,with_grid=FALSE,asp=1,col=rainbow_hcl(5,start=30,end=300)[hc.som.5])
 @
   \caption{Size of the clusters associated to each prototype colored via
     hierarchical clustering of the prototypes}
@@ -173,7 +173,7 @@ Other cluster based information can be displayed, for instance the distribution 
 \begin{figure}[htbp]
   \centering
 <<fig=TRUE,echo=TRUE>>=
-plot(som,mapToUnit(som,iris[[5]]),mode="data",type="barplot",asp=1)
+plot(som,split_by_unit(som,iris[[5]]),mode="data",type="barplot",asp=1)
 @
   \caption{Distribution of an additional variable (here the Species variable of the Iris dataset)}
   \label{figure:class}
@@ -213,9 +213,9 @@ One limitation of the grid based display of the SOM is that the distances betwee
 \begin{figure}[htbp]
   \centering
 <<fig=TRUE,echo=TRUE,width=7,height=5.5>>=
-pdist <- prototype.distances(som)
+pdist <- prototype_distances(som)
 pgrid <- distance.grid(pdist)
-filled.contour(pgrid,color.palette=terrain.colors,asp=1)
+filled.contour(pgrid,colour_palette=terrain.colors,asp=1)
 @
   \caption{A type of U-matrix}
   \label{figure:smoothumatrix}
@@ -224,7 +224,7 @@ This representation confirms the existence of two classes in the data and also t
 \begin{figure}[htbp]
   \centering
 <<fig=TRUE,echo=TRUE>>=
-plot(pdist,color.palette=terrain.colors,asp=1)
+plot(pdist,colour_palette=terrain.colors,asp=1)
 @
   \caption{A discrete type of U-matrix}
   \label{figure:discreteumatrix}

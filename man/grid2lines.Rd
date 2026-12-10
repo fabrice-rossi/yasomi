@@ -7,7 +7,7 @@
 grid2lines(som, prototypes)
 }
 \arguments{
-\item{som}{a fitted map, an object of class \code{"som"}.}
+\item{som}{a fitted map, an object of class \code{"som_fit"}.}
 
 \item{prototypes}{a matrix of coordinates of the units, one row per unit
 (the prototypes of \code{som} by default).}
@@ -24,13 +24,13 @@ of the grid, with rows of \code{NA} between unconnected prototypes.
 \details{
 Any coordinates of the units can be used instead of the prototypes, e.g.
 their positions in a nonlinear projection of the prototypes (see the
-examples of \code{\link[=as.dist.somnum]{as.dist.somnum()}}). For relational and kernel maps, whose
+examples of \code{\link[=prototype_distances]{prototype_distances()}}). For relational and kernel maps, whose
 prototypes are not coordinates, \code{prototypes} must be given.
 }
 \examples{
 X <- cbind(rnorm(500), rnorm(500))
-sg <- somgrid(xdim = 7, ydim = 7, topo = "rect")
-som <- batchsom(X, sg)
+sg <- som_grid(xdim = 7, ydim = 7, topology = "rect")
+som <- fit(som_model(sg), X)
 
 # display the data, the prototypes and the prior structure
 plot(X, pch = "+", col = "red")
@@ -38,15 +38,15 @@ lines(grid2lines(som), type = "b", pch = 20)
 }
 \seealso{
 Other graphical tools:
-\code{\link[=colorCode]{colorCode()}},
-\code{\link[=componentPlane]{componentPlane()}},
+\code{\link[=colour_code]{colour_code()}},
+\code{\link[=component_plane]{component_plane()}},
 \code{\link[=distance.grid]{distance.grid()}},
-\code{\link[=hitMap]{hitMap()}},
+\code{\link[=hit_map]{hit_map()}},
 \code{\link[=identify.som_grid]{identify.som_grid()}},
-\code{\link[=plot.som]{plot.som()}},
+\code{\link[=plot.som_fit]{plot.som_fit()}},
 \code{\link[=plot.som_grid]{plot.som_grid()}},
-\code{\link[=plot.sompdist]{plot.sompdist()}},
-\code{\link[=plot.somtune]{plot.somtune()}},
-\code{\link[=umatrix]{umatrix()}}
+\code{\link[=plot.som_prototype_dist]{plot.som_prototype_dist()}},
+\code{\link[=plot.som_tune]{plot.som_tune()}},
+\code{\link[=u_matrix]{u_matrix()}}
 }
 \concept{graphical tools}

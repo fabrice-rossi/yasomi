@@ -28,8 +28,8 @@ reference_data <- function() {
 #' @noRd
 reference_grids <- function() {
   list(
-    hex = somgrid(4, 3, topo = "hexagonal"),
-    rect = somgrid(3, 3, topo = "rectangular")
+    hex = som_grid(4, 3, topology = "hexagonal"),
+    rect = som_grid(3, 3, topology = "rectangular")
   )
 }
 
@@ -39,7 +39,7 @@ reference_grids <- function() {
 #' assignment rule and weights, on each grid (the hexagonal one with a power
 #' decrease of the radius, the rectangular one with a linear decrease), plus
 #' cases where the normalisation of the kernel is not the default one, and
-#' cases initialised by `batchsom()` itself (PCA, or random with a fixed seed)
+#' cases initialised by `fit()` itself (PCA, or random with a fixed seed)
 #' rather than from given prototypes.
 #'
 #' @returns A data frame with one case per row and a unique `id`.
@@ -100,7 +100,7 @@ reference_typed_data <- function(type, data = reference_data()) {
   switch(type,
     numeric = data$train,
     relational = stats::dist(data$train),
-    kernel = as.kernelmatrix(tcrossprod(data$train))
+    kernel = as_kernel_matrix(tcrossprod(data$train))
   )
 }
 
@@ -128,47 +128,60 @@ reference_prototypes <- function(type, grid, data = reference_data()) {
 
 #' Fit the map of a reference case
 #'
+#' The cases are described with the vocabulary of yasomi 0.3, in which they
+#' were recorded (annealing `mode`, `kernel` with `"zeroone"`, `init` with
+#' `"random"` for random observations).
+#'
 #' @param case a row of `reference_cases()`.
 #' @returns The fitted map.
 #' @noRd
 reference_fit <- function(case) {
   data <- reference_data()
   grid <- reference_grids()[[case$grid]]
-  args <- list(
-    data = reference_typed_data(case$type, data),
-    somgrid = grid,
-    mode = case$mode,
-    kernel = case$kernel,
+  init <- switch(case$init,
+    given = som_init_given(reference_prototypes(case$type, grid, data)),
+    pca = som_init_pca(),
+    random = som_init_random("observations")
+  )
+  model <- som_model(grid,
+    neighbourhood = reference_neighbourhood(case$kernel),
     assignment = case$assignment,
     normalised = case$normalised,
-    decrease = case$decrease
+    decrease = case$decrease,
+    algorithm = som_batch(case$mode),
+    init = init
   )
-  if (case$weighted) {
-    args$weights <- data$weights
-  }
-  if (case$init == "given") {
-    args$prototypes <- reference_prototypes(case$type, grid, data)
-  } else {
-    args$init <- case$init
+  if (case$init == "random") {
     set.seed(42)
   }
-  do.call(batchsom, args)
+  fit(model, reference_typed_data(case$type, data),
+    weights = if (case$weighted) data$weights
+  )
+}
+
+#' Neighbourhood of a reference case
+#'
+#' @param kernel the neighbourhood kernel, with the names of yasomi 0.3.
+#' @returns The name of the neighbourhood in `som_model()`.
+#' @noRd
+reference_neighbourhood <- function(kernel) {
+  if (kernel == "zeroone") "zero_one" else kernel
 }
 
 #' New data of a reference case in the representation of its type
 #'
 #' @param type `"numeric"`, `"relational"` or `"kernel"`.
 #' @param data the result of `reference_data()`.
-#' @returns A list with the arguments `newdata` (and `newdatanorms` for
+#' @returns A list with the arguments `new_data` (and `new_data_norms` for
 #'   kernel data) of `predict()` and of the quality measures.
 #' @noRd
 reference_newdata <- function(type, data = reference_data()) {
   switch(type,
-    numeric = list(newdata = data$test),
-    relational = list(newdata = proxy::dist(data$train, data$test)),
+    numeric = list(new_data = data$test),
+    relational = list(new_data = cross_distances(data$train, data$test)),
     kernel = list(
-      newdata = tcrossprod(data$train, data$test),
-      newdatanorms = rowSums(data$test^2)
+      new_data = tcrossprod(data$train, data$test),
+      new_data_norms = rowSums(data$test^2)
     )
   )
 }
@@ -183,20 +196,101 @@ reference_outputs <- function(fit, case) {
   newdata <- reference_newdata(case$type)
   list(
     prototypes = fit$prototypes,
-    classif = fit$classif,
-    errors = fit$errors,
-    radii = fit$control$radii,
-    quantisation = reference_try(error.quantisation(fit)),
-    kaski_lagus = reference_try(error.kaskilagus(fit)),
-    prediction = reference_try(do.call(predict, c(list(fit), newdata))),
+    # yasomi 0.3 gave doubles for the numerical maps (compiled code) and
+    # integers for the others (R loops)
+    classif = if (case$type == "numeric") as.double(fit$unit) else fit$unit,
+    errors = fit$trace$error,
+    radii = fit$model$radii,
+    quantisation = reference_try(quantisation_error(fit)),
+    kaski_lagus = reference_try(kaski_lagus_error(fit)),
+    prediction = reference_try(legacy_prediction(fit, newdata, case$type)),
     quantisation_new = reference_try(
-      do.call(error.quantisation, c(list(fit), newdata))
+      do.call(quantisation_error, c(list(fit), newdata))
     ),
     kaski_lagus_new = reference_try(
-      do.call(error.kaskilagus, c(list(fit), newdata))
+      do.call(kaski_lagus_error, c(list(fit), newdata))
     ),
-    prototype_distances = reference_try(unclass(prototype.distances(fit)))
+    prototype_distances = reference_try(
+      legacy_prototype_distances(prototype_distances(fit))
+    )
   )
+}
+
+#' Convert a prediction to the format of the reference
+#'
+#' yasomi 0.3 returned from `predict()` a list with the best matching unit
+#' of each new observation (`classif`), the quantisation error of the new
+#' data (`error`) and, for relational and kernel maps, the squared distances
+#' between the prototypes and the new observations (`distances`, one row per
+#' unit for relational maps, one row per observation for kernel maps).
+#'
+#' @param fit a fitted map.
+#' @param newdata the result of `reference_newdata()`.
+#' @param type the type of the data.
+#' @returns The prediction in the format of yasomi 0.3.
+#' @noRd
+legacy_prediction <- function(fit, newdata, type) {
+  pred <- do.call(predict, c(list(fit), newdata))
+  result <- list(
+    classif = if (type == "numeric") as.double(pred$.unit) else pred$.unit,
+    error = mean(pred$.distance^2)
+  )
+  if (type == "relational") {
+    result$distances <- t(relational_cross_distances(fit, newdata$new_data))
+  } else if (type == "kernel") {
+    result$distances <- kernel_cross_distances(
+      fit, newdata$new_data, newdata$new_data_norms
+    )
+  }
+  result
+}
+
+#' Convert prototype distances to the format of the reference
+#'
+#' yasomi 0.3 recorded the distances between the prototypes of neighbouring
+#' units only, in a list with the matrix of these distances (`pdist`) and
+#' the prior structure, whose topology was in a `topo` component.
+#'
+#' @param pd the result of `prototype_distances()`.
+#' @returns `pd` in the format of yasomi 0.3.
+#' @noRd
+legacy_prototype_distances <- function(pd) {
+  grid <- attr(pd, "grid")
+  names(grid)[names(grid) == "topology"] <- "topo"
+  list(pdist = neighbour_distances(pd), somgrid = grid)
+}
+
+#' Correct the reference outputs of the bugs fixed since yasomi 0.3
+#'
+#' The outputs recorded by yasomi 0.3 are never changed: a deliberate change
+#' of behaviour is applied here to the expected outputs of the affected
+#' cases, from the other recorded outputs where possible.
+#'
+#' - #28: Kaski and Lagus' error measure on new data used, for relational and
+#'   kernel maps, the quantisation error of all the new data instead of the
+#'   distance of each new observation to its prototype. The corrected value
+#'   is computed from the recorded distances between the prototypes and the
+#'   new observations, and from the shortest path lengths between the units
+#'   of the current map (whose prototype distances are checked separately).
+#'
+#' @param expected the recorded outputs of a reference case.
+#' @param fit the map fitted by the current code.
+#' @param case a row of `reference_cases()`.
+#' @returns `expected`, corrected.
+#' @noRd
+reference_corrections <- function(expected, fit, case) {
+  if (case$type != "numeric" &&
+    !inherits(expected$kaski_lagus_new, "reference_error")) {
+    distances <- expected$prediction$distances
+    if (case$type == "relational") {
+      distances <- t(distances)
+    }
+    winners <- t(apply(distances, 1, order)[1:2, , drop = FALSE])
+    quant <- sqrt(pmax(distances[cbind(seq_len(nrow(winners)), winners[, 1])], 0))
+    path <- as.matrix(prototype_distances(fit), path = TRUE)
+    expected$kaski_lagus_new <- mean(quant + path[winners])
+  }
+  expected
 }
 
 #' Evaluate an output of a reference case, recording errors
@@ -231,14 +325,19 @@ reference_inits <- function() {
           sep = "-"
         )
         res[[paste("pca", key, sep = "-")]] <- reference_try(
-          sominit.pca(typed, grids[[grid]], weights = weights)$prototypes
+          initial_prototypes(som_init_pca(), typed, grids[[grid]], weights)
         )
-        for (method in c("prototypes", "random", "cluster")) {
+        # the random methods of yasomi 0.3 and their new names
+        methods <- c(
+          prototypes = "observations", random = "uniform",
+          cluster = "partition"
+        )
+        for (method in names(methods)) {
           set.seed(42)
           res[[paste("random", method, key, sep = "-")]] <- reference_try(
-            sominit.random(typed, grids[[grid]],
-              method = method,
-              weights = weights
+            initial_prototypes(
+              som_init_random(methods[[method]]), typed, grids[[grid]],
+              weights
             )
           )
         }
@@ -261,39 +360,45 @@ reference_kmeans <- function() {
   rows <- round(seq(1, nrow(data$train), length.out = ncenters))
   coefs <- matrix(0, nrow = ncenters, ncol = nrow(data$train))
   coefs[cbind(seq_len(ncenters), rows)] <- 1
+  # yasomi 0.3 gave the clusters in `classif` (doubles for vector data) and
+  # the error of each iteration in `errors`
   outputs <- function(km) {
     list(
-      prototypes = km$prototypes, classif = km$classif,
-      errors = km$errors, quantisation = error.quantisation(km)
+      prototypes = km$prototypes,
+      classif = if (inherits(km, "kmeans_numeric")) {
+        as.double(km$cluster)
+      } else {
+        km$cluster
+      },
+      errors = km$trace$error, quantisation = quantisation_error(km)
     )
   }
+  kernel <- reference_typed_data("kernel", data)
   res <- list()
   for (weighted in c(FALSE, TRUE)) {
     suffix <- ifelse(weighted, "weighted", "unweighted")
-    args <- if (weighted) list(weights = data$weights) else list()
+    weights <- if (weighted) data$weights
     res[[paste("numeric", suffix, sep = "-")]] <- reference_try(outputs(
-      do.call(
-        batchkmeans,
-        c(list(data$train, ncenters, prototypes = data$train[rows, ]), args)
+      fit(kmeans_model(ncenters, init = data$train[rows, ]), data$train,
+        weights = weights
       )
     ))
     res[[paste("kernel", suffix, sep = "-")]] <- reference_try(outputs(
-      do.call(
-        batchkmeans,
-        c(list(reference_typed_data("kernel", data), ncenters,
-          prototypes = coefs
-        ), args)
-      )
+      fit(kmeans_model(ncenters, init = coefs), kernel, weights = weights)
     ))
   }
-  for (init in c("prototypes", "random", "cluster")) {
+  methods <- c(
+    prototypes = "observations", random = "uniform", cluster = "partition"
+  )
+  for (init in names(methods)) {
+    model <- kmeans_model(ncenters, init = som_init_random(methods[[init]]))
     set.seed(42)
     res[[paste("numeric", init, sep = "-")]] <- reference_try(outputs(
-      batchkmeans(data$train, ncenters, init = init)
+      fit(model, data$train)
     ))
     set.seed(42)
     res[[paste("kernel", init, sep = "-")]] <- reference_try(outputs(
-      batchkmeans(reference_typed_data("kernel", data), ncenters, init = init)
+      fit(model, kernel)
     ))
   }
   res

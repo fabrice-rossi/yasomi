@@ -1,0 +1,153 @@
+#' @importFrom generics augment
+#' @export
+generics::augment
+
+#' @importFrom generics tidy
+#' @export
+generics::tidy
+
+#' @importFrom generics glance
+#' @export
+generics::glance
+
+#' Tidy summaries of a fitted self-organising map
+#'
+#' These methods of the generics of the broom package describe a fitted
+#' self-organising map with data frames:
+#'
+#' - `augment()` adds to the training observations their unit and their
+#'   distance to its prototype;
+#' - `tidy()` gives one row per unit, with its position in the prior
+#'   structure, its number of observations and, for a map fitted to vector
+#'   data, its prototype;
+#' - `glance()` gives one row of quality measures.
+#'
+#' `augment()` uses the observations kept in a map fitted to vector data when
+#' `data` is `NULL`. For relational and kernel maps, `data` gives the
+#' observations in any tabular form, typically the data frame from which the
+#' dissimilarities or the kernel were computed. To assign new observations
+#' to the units, use [predict()][predict.som_numeric()].
+#'
+#' The distances are computed as in [predict()][predict.som_numeric()]: for
+#' relational and kernel maps, negative squared distances are replaced by
+#' zero, with a warning.
+#'
+#' @param x a fitted map, an object of class `"som_fit"` (see [fit()]).
+#' @param data the training observations, a data frame or a matrix with one
+#'   row per observation (see Details).
+#' @param ... not used.
+#' @returns A data frame:
+#'
+#'   - `augment()`: `data` with the columns `.unit`, the unit of each
+#'     observation, and `.distance`, the distance between the observation and
+#'     the prototype of its unit;
+#'   - `tidy()`: one row per unit, with columns `unit` (its index), `grid_x`
+#'     and `grid_y` (its position in the prior structure), `size` (its
+#'     number of observations) and, for a map fitted to vector data, one
+#'     column per variable with the prototype of the unit (made unique if
+#'     they clash with the other names);
+#'   - `glance()`: one row with columns `units` (the number of units),
+#'     `observations` (the number of training observations), `empty_units`
+#'     (the number of units without observations), `quantisation_error` and
+#'     `kaski_lagus_error` (see [quantisation_error()] and
+#'     [kaski_lagus_error()]; `NA` when the training observations needed to
+#'     compute the latter were not kept).
+#' @family fitted map tools
+#' @examples
+#' map <- fit(som_model(som_grid(5, 5, topology = "hexagonal")), iris[1:4])
+#' head(augment(map))
+#' head(tidy(map))
+#' glance(map)
+#'
+#' # a relational map: the observations are given to augment()
+#' rmap <- fit(som_model(som_grid(5, 5)), dist(iris[1:4]))
+#' with(augment(rmap, iris), table(.unit, Species))
+#' @name tidiers
+NULL
+
+#' @rdname tidiers
+#' @export
+augment.som_fit <- function(x, data = NULL, ...) {
+  rlang::check_dots_empty()
+  if (is.null(data)) {
+    if (!inherits(x, "som_numeric")) {
+      source <- if (inherits(x, "som_kernel")) {
+        "kernel was"
+      } else {
+        "dissimilarities were"
+      }
+      cli::cli_abort(
+        c("{.arg data} is required for a {som_type(x)} map",
+          "i" = "Give the training observations, for instance the data frame
+            from which the {source} computed."
+        ),
+        class = "yasomi_error_missing_data"
+      )
+    }
+    if (is.null(x$data)) {
+      abort_missing_data("{.fn augment} without {.arg data}",
+        hint = "Give the training observations in {.arg data}, or fit the
+          map with {.code keep_data = TRUE}."
+      )
+    }
+    data <- x$data
+  }
+  if (!(is.data.frame(data) || is.matrix(data)) ||
+    inherits(data, "kernel_matrix")) {
+    cli::cli_abort(
+      c("{.arg data} must be a data frame or a matrix of observations",
+        "x" = "{.arg data} is {.obj_type_friendly {data}}."
+      ),
+      class = "yasomi_error_unsupported"
+    )
+  }
+  check_dimension(data, length(x$unit),
+    "one row per observation used to fit the map"
+  )
+  data <- as.data.frame(data)
+  data$.unit <- x$unit
+  data$.distance <- training_distances(x)
+  data
+}
+
+#' @rdname tidiers
+#' @export
+tidy.som_fit <- function(x, ...) {
+  rlang::check_dots_empty()
+  grid <- x$model$grid
+  result <- data.frame(
+    unit = seq_len(grid$size),
+    grid_x = unname(grid$pts[, 1]),
+    grid_y = unname(grid$pts[, 2]),
+    size = tabulate(x$unit, grid$size)
+  )
+  if (inherits(x, "som_numeric")) {
+    prototypes <- as.data.frame(x$prototypes)
+    if (is.null(colnames(x$prototypes))) {
+      names(prototypes) <- paste0("V", seq_len(ncol(prototypes)))
+    }
+    result <- cbind(result, prototypes)
+    names(result) <- make.unique(names(result))
+    rownames(result) <- NULL
+  }
+  result
+}
+
+#' @rdname tidiers
+#' @export
+glance.som_fit <- function(x, ...) {
+  rlang::check_dots_empty()
+  size <- x$model$grid$size
+  kaski_lagus <- if (inherits(x, "som_relational") || !is.null(x$data)) {
+    kaski_lagus_error(x)
+  } else {
+    NA_real_
+  }
+  data.frame(
+    units = size,
+    observations = length(x$unit),
+    empty_units = size - length(unique(x$unit)),
+    quantisation_error = quantisation_error(x),
+    kaski_lagus_error = kaski_lagus
+  )
+}

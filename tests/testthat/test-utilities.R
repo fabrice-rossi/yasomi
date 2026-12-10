@@ -1,14 +1,14 @@
-test_that("mapToUnit() splits values by unit", {
+test_that("split_by_unit() splits values by unit", {
   fit <- fit_reference_map("numeric")
   data <- reference_data()
-  by_unit <- mapToUnit(fit, data$train[, 1])
+  by_unit <- split_by_unit(fit, data$train[, 1])
   expect_length(by_unit, nrow(fit$prototypes))
   for (i in seq_along(by_unit)) {
-    expect_equal(by_unit[[i]], data$train[fit$classif == i, 1])
+    expect_equal(by_unit[[i]], data$train[fit$unit == i, 1])
   }
-  rows_by_unit <- mapToUnit(fit, data$train)
-  expect_equal(rows_by_unit[[1]], data$train[fit$classif == 1, ])
-  expect_error(mapToUnit(fit, 1:3), class = "yasomi_error_dimension")
+  rows_by_unit <- split_by_unit(fit, data$train)
+  expect_equal(rows_by_unit[[1]], data$train[fit$unit == 1, ])
+  expect_error(split_by_unit(fit, 1:3), class = "yasomi_error_dimension")
 })
 
 test_that("mapFactorToUnit() counts the levels by unit", {
@@ -17,15 +17,15 @@ test_that("mapFactorToUnit() counts the levels by unit", {
   counts <- mapFactorToUnit(fit, species)
   expect_equal(dim(counts), c(nrow(fit$prototypes), 3))
   expect_equal(colnames(counts), levels(species))
-  expect_equal(rowSums(counts), as.numeric(table(factor(fit$classif,
+  expect_equal(rowSums(counts), as.numeric(table(factor(fit$unit,
     levels = seq_len(nrow(fit$prototypes))
   ))))
   expect_error(mapFactorToUnit(fit, as.character(species)), "must be a factor")
 })
 
-test_that("colorCode() assigns data to a one dimensional map", {
+test_that("colour_code() assigns data to a one dimensional map", {
   data <- reference_data()
-  codes <- colorCode(data$train, 4)
+  codes <- colour_code(data$train, 4)
   expect_length(codes, nrow(data$train))
   expect_true(all(codes %in% 1:4))
 })
@@ -49,28 +49,54 @@ test_that("grid2lines() lays the prototypes along the grid lines", {
   )
 })
 
-test_that("as.kernelmatrix() converts Gram matrices and distances", {
+test_that("as_kernel_matrix() converts Gram matrices and distances", {
   data <- reference_data()
-  K <- as.kernelmatrix(tcrossprod(data$train))
-  expect_s3_class(K, "kernelmatrix")
-  expect_error(as.kernelmatrix(data$train), "symmetric")
+  K <- as_kernel_matrix(tcrossprod(data$train))
+  expect_s3_class(K, "kernel_matrix")
+  expect_error(as_kernel_matrix(data$train), "symmetric")
   # the distances induced by the kernel are the Euclidean distances
-  expect_equal(as.matrix(as.dist.kernelmatrix(K)),
+  expect_equal(as.matrix(as.dist.kernel_matrix(K)),
     as.matrix(stats::dist(data$train)),
     ignore_attr = TRUE
   )
   # double centring of the squared distances gives the centred Gram matrix
-  Kd <- as.kernelmatrix(stats::dist(data$train))
-  expect_s3_class(Kd, "kernelmatrix")
+  Kd <- as_kernel_matrix(stats::dist(data$train))
+  expect_s3_class(Kd, "kernel_matrix")
   centred <- scale(data$train, scale = FALSE)
   expect_equal(unclass(Kd), tcrossprod(centred), ignore_attr = TRUE)
 })
 
-test_that("as.dist() dispatches on kernel matrices", {
-  skip("as.dist() methods are never dispatched (#31)")
+test_that("as.dist() dispatches on kernel matrices (#31)", {
   data <- reference_data()
-  K <- as.kernelmatrix(tcrossprod(data$train))
+  K <- as_kernel_matrix(tcrossprod(data$train))
   expect_equal(as.matrix(as.dist(K)), as.matrix(stats::dist(data$train)),
     ignore_attr = TRUE
+  )
+  expect_true(attr(as.dist(K, diag = TRUE), "Diag"))
+})
+
+test_that("cross_distances() computes the distances between two sets", {
+  data <- reference_data()
+  full <- as.matrix(stats::dist(rbind(data$train, data$test)))
+  n <- nrow(data$train)
+  expect_equal(
+    cross_distances(data$train, data$test),
+    full[seq_len(n), n + seq_len(nrow(data$test))],
+    ignore_attr = TRUE
+  )
+})
+
+test_that("split_on_prefix() splits the arguments on their prefix", {
+  args <- list(grid_border = "red", lwd = 2, gridlines = 1, my_grid_col = 3)
+  expect_identical(
+    split_on_prefix("grid", args),
+    list(
+      with.prefix = list(border = "red"),
+      others = list(lwd = 2, gridlines = 1, my_grid_col = 3)
+    )
+  )
+  expect_identical(
+    split_on_prefix("grid", list(lwd = 2)),
+    list(with.prefix = NULL, others = list(lwd = 2))
   )
 })

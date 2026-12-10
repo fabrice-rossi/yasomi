@@ -25,22 +25,22 @@ stops (see \code{\link[graphics:identify]{graphics::identify()}}).
 }
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
-sg <- somgrid(xdim = 5, ydim = 5, topo = "hex")
+sg <- som_grid(xdim = 5, ydim = 5, topology = "hex")
 plot(sg)
 identify(sg, n = 3)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
 Other graphical tools:
-\code{\link[=colorCode]{colorCode()}},
-\code{\link[=componentPlane]{componentPlane()}},
+\code{\link[=colour_code]{colour_code()}},
+\code{\link[=component_plane]{component_plane()}},
 \code{\link[=distance.grid]{distance.grid()}},
 \code{\link[=grid2lines]{grid2lines()}},
-\code{\link[=hitMap]{hitMap()}},
-\code{\link[=plot.som]{plot.som()}},
+\code{\link[=hit_map]{hit_map()}},
+\code{\link[=plot.som_fit]{plot.som_fit()}},
 \code{\link[=plot.som_grid]{plot.som_grid()}},
-\code{\link[=plot.sompdist]{plot.sompdist()}},
-\code{\link[=plot.somtune]{plot.somtune()}},
-\code{\link[=umatrix]{umatrix()}}
+\code{\link[=plot.som_prototype_dist]{plot.som_prototype_dist()}},
+\code{\link[=plot.som_tune]{plot.som_tune()}},
+\code{\link[=u_matrix]{u_matrix()}}
 }
 \concept{graphical tools}

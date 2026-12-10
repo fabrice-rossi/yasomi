@@ -8,7 +8,7 @@
 #'   `kernel.linear()` and `kernel.zeroone()`.
 #' @param normalised whether each row is divided by its sum.
 #' @returns The square matrix of the influences between the units (see the
-#'   section "Neighbourhood kernels" of `batchsom()`).
+#'   section "Neighbourhood kernels" of `som_model()`).
 #' @noRd
 neighborhood <- function(somgrid,R,kernel,normalised=TRUE) {
     raw <- kernel(R,somgrid$dist)
@@ -22,7 +22,7 @@ neighborhood <- function(somgrid,R,kernel,normalised=TRUE) {
 #' Neighbourhood kernels
 #'
 #' R reference versions of the neighbourhood kernels of `src/neighborhood.cpp`
-#' (see the section "Neighbourhood kernels" of `batchsom()`).
+#' (see the section "Neighbourhood kernels" of `som_model()`).
 #'
 #' @param R the radius.
 #' @param x distances in the prior structure.
@@ -57,7 +57,7 @@ kernel.zeroone <- function(R,x) {
 #' @returns As `bmu()`.
 #' @noRd
 bmu.R <- function(prototypes,data,weights) {
-    distances <- dist(prototypes,data)
+    distances <- cross_distances(prototypes,data)
     clusters <- apply(distances,2,which.min)
     if(missing(weights)|| is.null(weights)) {
         error <- mean(distances[cbind(clusters,1:length(clusters))]^2)
@@ -75,7 +75,7 @@ bmu.R <- function(prototypes,data,weights) {
 #' @returns As `bmu.heskes()`.
 #' @noRd
 bmu.heskes.R <- function(prototypes,data,nv,weights) {
-    distances <- dist(prototypes,data)
+    distances <- cross_distances(prototypes,data)
     dnv <- nv%*%(distances^2)
     clusters <- apply(dnv,2,which.min)
     if(missing(weights) || is.null(weights)) {
@@ -88,67 +88,35 @@ bmu.heskes.R <- function(prototypes,data,nv,weights) {
 
 #' Batch SOM for vector data (R version)
 #'
-#' R reference version of `batchsom.default()`, in the `"stepwise"`
+#' R reference version of `fit()` for vector data, in the `"stepwise"`
 #' annealing mode only.
 #'
-#' @inheritParams batchsom.default
-#' @returns As `batchsom.default()`, except that `weights` is `NULL` when
-#'   missing.
+#' @inheritParams fit.som_model
+#' @returns As `fit()`.
 #' @noRd
-batchsom_R <- function(data,somgrid,init=c("pca","random"),prototypes,
-                       weights,
-                       mode = c("continuous","stepwise"),
-                       min.radius, max.radius, steps,
-                       decrease = c("power", "linear"), max.iter,
-                       kernel = c("gaussian", "linear", "zeroone"),
-                       normalised,
-                       assignment = c("single", "heskes"),
-                       cut = 1e-07,
-                       verbose=FALSE,keepdata=TRUE,...) {
-    ## process parameters and perform a few sanity checks
-    check_som_grid(somgrid)
+fit_som_R <- function(object,data,weights=NULL,keep_data=TRUE,
+                      verbose=FALSE) {
+    validate_som_model(object)
+    check_flag(keep_data)
     check_flag(verbose)
-    check_flag(keepdata)
-    the.call <- match.call()
-    the.call[[1]] <- batchsom_control
-    the.call$error_call <- environment()
-    control <- eval(the.call,envir = parent.frame())
-    if(control$mode=="continuous") {
+    if(object$algorithm$annealing=="continuous") {
         cli::cli_abort("The {.val continuous} annealing mode is not implemented
-                        in {.fn batchsom_R}",
+                        in {.fn fit_som_R}",
                        class = "yasomi_error_unsupported")
     }
-    control$kernel.fun <- switch(control$kernel,"gaussian"=kernel.gaussian,"linear"=kernel.linear,"zeroone"=kernel.zeroone)
-
-    if(!missing(weights)) {
+    data <- prepare_data(data)
+    if(!is.null(weights)) {
         check_weights(weights,nrow(data))
-    } else {
-        weights=NULL
     }
-    if(missing(prototypes)) {
-        ## initialisation based on the value of init
-        init <- match.arg(init)
-        args <- list(...)
-        params <- c(list(data=data,somgrid=somgrid),args)
-        prototypes <- switch(init,
-                             "pca"=do.call("sominit.pca",params)$prototypes,
-                             "random"=do.call("sominit.random",params))
-    } else {
-        check_dimension(prototypes,ncol(data),
-                        "one column per variable of {.arg data}",rows=FALSE)
+    prototypes <- compute_init(object$init,data,object$grid,weights)$prototypes
+    result <- batchsom_lowlevel_R(object$grid,data,prototypes,weights,
+                                  model_control(object))
+    if(verbose) {
+        report_training(result$trace,object)
     }
-    ## distances?
-    if(is.null(somgrid$dist)) {
-        somgrid$dist <- as.matrix(dist(somgrid$pts,method="Euclidean"),diag=0)
-    }
-    pre <- batchsom_lowlevel_R(somgrid,data,prototypes,
-                               weights,control,verbose)
-    pre$control <- control
-    if(keepdata) {
-        pre$data  <- data
-        pre$weights <- weights
-   }
-    pre
+    new_som_fit(object,result$prototypes,result$unit,result$trace,
+                data=if(keep_data) data,weights=if(keep_data) weights,
+                class="som_numeric")
 }
 
 #' Batch SOM training loop for vector data (R version)
@@ -158,17 +126,13 @@ batchsom_R <- function(data,somgrid,init=c("pca","random"),prototypes,
 #' `control$max.iter` epochs.
 #'
 #' @inheritParams batchsom_lowlevel
-#' @param control the training parameters given by `batchsom_control()`,
-#'   with the kernel function (`kernel.fun`, see `kernel.gaussian()`).
-#' @param verbose whether to report the progress of the training.
+#' @param control the training parameters given by `model_control()`.
 #' @returns As `batchsom_lowlevel()`.
 #' @noRd
-batchsom_lowlevel_R <- function(somgrid,data,prototypes,weights,control,
-                                verbose) {
+batchsom_lowlevel_R <- function(somgrid,data,prototypes,weights,control) {
     data <- as.matrix(data)
     classif <- rep(NA,nrow(data))
     tr <- trace_recorder()
-    errors <- vector("list",length(control$radii))
     nv <- neighborhood(somgrid,control$radii[1],control$kernel.fun,normalised=control$normalised)
     for(i in 1:length(control$radii)) {
         for(j in 1:control$max.iter) {
@@ -182,7 +146,6 @@ batchsom_lowlevel_R <- function(somgrid,data,prototypes,weights,control,
             classif <- nclassif
             error <- bmus$error
             tr$add(i,control$radii[i],j,error,noChange)
-            errors[[i]] <- c(errors[[i]],error)
             ## prepare next iteration when the partition is stable or when
             ## the last iteration is reached (as in the compiled code)
             if(noChange || j == control$max.iter) {
@@ -210,15 +173,8 @@ batchsom_lowlevel_R <- function(somgrid,data,prototypes,weights,control,
         ## final assignment (always in standard mode)
         bmus <- bmu.R(prototypes,data,weights)
         classif <- bmus$clusters
-        errors[[length(control$radii)]] <- c(errors[[length(control$radii)]],bmus$error)
         tr$add(length(control$radii),control$radii[length(control$radii)],NA,bmus$error,FALSE)
     }
-    if(verbose) {
-        report_training(tr$get(),control)
-    }
-    res <- list(somgrid=somgrid,prototypes=prototypes,classif=classif,
-                errors=unlist(errors))
-    class(res) <- c("somnum","som")
-    res
+    list(prototypes=prototypes,unit=classif,trace=tr$get())
 }
 

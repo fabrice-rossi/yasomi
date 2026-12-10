@@ -10,31 +10,33 @@ data <- rbind(X,Y,Z%*%M+c(rep(0.25,200),rep(-0.5,200)))
 data <- scale(data)
 
 # building the grid
-sg <- somgrid(xdim=15,ydim=15,topo="rect")
+sg <- som_grid(xdim = 15, ydim = 15, topology = "rectangular")
 
 # training the SOM
 
-somT <- som.tune(data,sg,som.tunecontrol(sg,radii=c(2,sg$diam),nradii=20,criterion=error.kaskilagus),verbose=T)
+somT <- som_tune(som_model(sg, steps = 30), data,
+                 max_radius = seq(2, sg$diam, length.out = 20),
+                 criterion = kaski_lagus_error, verbose = TRUE)
 
 # and displaying the results
 
 plot(somT)
 
-som <- somT$best.som
+som <- somT$best
 
-plot(som$error,type="l")
+plot(som$trace$error, type = "l")
 
 plot(data,pch="+",col="red")
 lines(grid2lines(som),type="b",pch=20)
 
-code <- colorCode(data,50)
+code <- colour_code(data,50)
 plot(data,col=rainbow(50)[code],pch=20)
 
-componentPlane(som,1)
-componentPlane(som,2)
+component_plane(som,1)
+component_plane(som,2)
 
-hitMap(som,col="blue")
+hit_map(som,col="blue")
 
-umatrix(som)
+u_matrix(som)
 
 par(opar)

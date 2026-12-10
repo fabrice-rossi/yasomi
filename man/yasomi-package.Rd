@@ -11,24 +11,27 @@ Implements Kohonen's Self-Organising Map (SOM) with a batch training algorithm, 
 \section{Main functions}{
 
 \itemize{
-\item \code{\link[=somgrid]{somgrid()}} creates the prior structure of a map, a rectangular or
+\item \code{\link[=som_grid]{som_grid()}} creates the prior structure of a map, a rectangular or
 hexagonal grid.
-\item \code{\link[=batchsom]{batchsom()}} fits a map to vector data (\code{\link[=batchsom.default]{batchsom.default()}}), to
-dissimilarities (\code{\link[=batchsom.dist]{batchsom.dist()}}) or to a kernel matrix
-(\code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}}, see \code{\link[=as.kernelmatrix]{as.kernelmatrix()}}), from prototypes
-initialised by \code{\link[=sominit.pca]{sominit.pca()}} or \code{\link[=sominit.random]{sominit.random()}}; its documentation
-describes the annealing schedule, the neighbourhood kernels and the
-assignment rules. \code{\link[=som.tune]{som.tune()}} selects its parameters.
-\item \code{\link[=error.quantisation]{error.quantisation()}} and \code{\link[=error.kaskilagus]{error.kaskilagus()}} measure the quality of a
-fitted map; \code{\link[=predict]{predict()}} (e.g. \code{\link[=predict.somnum]{predict.somnum()}}) maps new observations
-to its units and \code{\link[=mapToUnit]{mapToUnit()}} maps additional variables.
-\item \code{\link[=plot.som]{plot.som()}}, \code{\link[=umatrix]{umatrix()}}, \code{\link[=componentPlane]{componentPlane()}}, \code{\link[=hitMap]{hitMap()}},
+\item \code{\link[=som_model]{som_model()}} specifies a map: its grid, its neighbourhood, its
+annealing schedule, its training algorithm (\code{\link[=som_batch]{som_batch()}}) and the
+initialisation of its prototypes (\code{\link[=som_init_pca]{som_init_pca()}},
+\code{\link[=som_init_random]{som_init_random()}}, \code{\link[=som_init_given]{som_init_given()}}); its documentation describes
+the annealing schedule, the neighbourhood kernels and the assignment
+rules. \code{\link[=update]{update()}} changes a specification, \code{\link[=som_tune]{som_tune()}} selects its
+parameters.
+\item \code{\link[=fit]{fit()}} fits a map to vector data, to dissimilarities or to a kernel
+matrix (see \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}).
+\item \code{\link[=quantisation_error]{quantisation_error()}} and \code{\link[=kaski_lagus_error]{kaski_lagus_error()}} measure the quality of a
+fitted map; \code{\link[=predict]{predict()}} (e.g. \code{\link[=predict.som_numeric]{predict.som_numeric()}}) maps new observations
+to its units and \code{\link[=split_by_unit]{split_by_unit()}} maps additional variables.
+\item \code{\link[=plot.som_fit]{plot.som_fit()}}, \code{\link[=u_matrix]{u_matrix()}}, \code{\link[=component_plane]{component_plane()}}, \code{\link[=hit_map]{hit_map()}},
 \code{\link[=plot.som_grid]{plot.som_grid()}} and \code{\link[=distance.grid]{distance.grid()}} display a fitted map, based on
-\code{\link[=prototype.distances]{prototype.distances()}} for the distances between the prototypes of
-neighbouring units; \code{\link[=colorCode]{colorCode()}} colours data with a one-dimensional
+\code{\link[=prototype_distances]{prototype_distances()}} for the distances between the prototypes of
+neighbouring units; \code{\link[=colour_code]{colour_code()}} colours data with a one-dimensional
 map.
-\item \code{\link[=batchkmeans]{batchkmeans()}} clusters vector data or a kernel matrix with the batch
-k-means algorithm.
+\item \code{\link[=kmeans_model]{kmeans_model()}} specifies a batch k-means, which \code{\link[=fit]{fit()}} applies to
+vector data or to a kernel matrix.
 }
 }
 

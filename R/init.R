@@ -1,0 +1,565 @@
+#' Initialisations of the prototypes of a self-organising map
+#'
+#' These functions give the method that initialises the prototypes of a
+#' self-organising map, for the `init` argument of [som_model()]. The
+#' prototypes are computed by [fit()], or by `initial_prototypes()` outside
+#' a fit.
+#'
+#' `som_init_pca()` positions the prototypes regularly, according to the
+#' prior structure, in the plane spanned by the first two principal axes of
+#' the data. For vector data, they are given by a principal component
+#' analysis ([stats::prcomp()] without weights, [stats::princomp()] on the
+#' weighted covariance matrix with weights); for dissimilarities, by a
+#' classical multidimensional scaling (the doubly centred squared
+#' dissimilarities are weighted by the weights of the observations); for a
+#' kernel, by a kernel principal component analysis (which ignores the
+#' weights). These methods are equivalent when the dissimilarities are the
+#' Euclidean distances between the vectors and the kernel is their inner
+#' product, without weights.
+#'
+#' `som_init_random()` draws the prototypes at random, with one of three
+#' methods:
+#'
+#' - `"observations"` (default): a random subset of the observations
+#'   (drawn with replacement when the grid is larger than the data set).
+#'   When there are weights, the probability of choosing an observation is
+#'   proportional to its weight.
+#' - `"partition"`: a random partition of the observations into balanced
+#'   clusters, whose centres of mass are the prototypes. The weights balance
+#'   the clusters: the clusters have approximately equal total weights.
+#' - `"uniform"`: for vector data, points drawn uniformly in the hypercube
+#'   spanned by the observations (the weights do not change this hypercube).
+#'   For dissimilarities and kernels, random convex combinations of the
+#'   observations, in which the weights give the prior importance of the
+#'   observations: if the first observation has weight 2 and the second
+#'   weight 1, the coefficient of the first observation is on average twice
+#'   that of the second.
+#'
+#' `som_init_given()` uses given prototypes: a matrix with one row per unit
+#' of the prior structure, or the prototypes of a fitted map (for instance to
+#' resume a training). For vector data, the prototypes are vectors with one
+#' value per variable; for dissimilarities and kernels, they are given by
+#' their coefficients over the observations, one column per observation
+#' (see [fit()]).
+#'
+#' @param method the random initialisation method, `"observations"`
+#'   (default), `"partition"` or `"uniform"` (see Details).
+#' @param prototypes a matrix of prototypes, one per row, or a fitted map,
+#'   whose prototypes are used.
+#' @returns `som_init_pca()`, `som_init_random()` and `som_init_given()`
+#'   return an initialisation, an object of class `"som_init"`.
+#' @family SOM fitting
+#' @examples
+#' X <- cbind(rnorm(500), rnorm(500))
+#' grid <- som_grid(7, 7)
+#' proto <- initial_prototypes(som_init_pca(), X, grid)
+#' plot(X,
+#'   pch = "+", col = "red", xlim = range(X[, 1], proto[, 1]),
+#'   ylim = range(X[, 2], proto[, 2])
+#' )
+#' points(proto, pch = 20)
+#'
+#' # centres of mass of a random partition
+#' proto <- initial_prototypes(som_init_random("partition"), X, grid)
+#'
+#' # a model initialised randomly
+#' model <- som_model(grid, init = som_init_random())
+#' @export
+som_init_pca <- function() {
+  structure(list(), class = c("som_init_pca", "som_init"))
+}
+
+#' @rdname som_init_pca
+#' @export
+som_init_random <- function(method = c("observations", "partition", "uniform")) {
+  method <- rlang::arg_match(method)
+  structure(list(method = method),
+    class = c("som_init_random", "som_init")
+  )
+}
+
+#' @rdname som_init_pca
+#' @export
+som_init_given <- function(prototypes) {
+  type <- NULL
+  if (inherits(prototypes, "som_fit")) {
+    type <- som_type(prototypes)
+    prototypes <- prototypes$prototypes
+  } else if (!(is.matrix(prototypes) && is.numeric(prototypes))) {
+    cli::cli_abort(
+      c("{.arg prototypes} must be a numeric matrix or a fitted map",
+        "x" = "{.arg prototypes} is {.obj_type_friendly {prototypes}}."
+      )
+    )
+  }
+  if (anyNA(prototypes)) {
+    cli::cli_abort(
+      c("{.arg prototypes} must not contain missing values",
+        "x" = "{.arg prototypes} contains {.val {sum(is.na(prototypes))}}
+          missing value{?s}."
+      ),
+      class = "yasomi_error_missing_data"
+    )
+  }
+  structure(list(prototypes = prototypes, type = type),
+    class = c("som_init_given", "som_init")
+  )
+}
+
+#' Turn a value into an initialisation
+#'
+#' @param init an initialisation, a matrix of prototypes or a fitted map.
+#' @param arg the name of the argument, for the error message.
+#' @param call the environment of the call, for the error message.
+#' @returns An object of class `"som_init"`.
+#' @noRd
+as_som_init <- function(init, arg = rlang::caller_arg(init),
+                        call = rlang::caller_env()) {
+  if (inherits(init, "som_init")) {
+    init
+  } else if (inherits(init, "som_fit") || is.matrix(init)) {
+    som_init_given(init)
+  } else {
+    cli::cli_abort(
+      c("{.arg {arg}} must be an initialisation of the prototypes",
+        "x" = "{.arg {arg}} is {.obj_type_friendly {init}}.",
+        "i" = "Use {.fn som_init_pca}, {.fn som_init_random} or
+          {.fn som_init_given}, or give a matrix of prototypes."
+      ),
+      call = call
+    )
+  }
+}
+
+#' @rdname som_init_pca
+#' @param init an initialisation, given by `som_init_pca()`,
+#'   `som_init_random()` or `som_init_given()`.
+#' @param data the data: a numeric matrix or data frame, a `"dist"` object or
+#'   a kernel matrix (see [fit()]).
+#' @param grid the prior structure of the map (see [som_grid()]).
+#' @param weights optional weights of the observations.
+#' @returns `initial_prototypes()` returns the initial prototypes, a matrix
+#'   with one row per unit of `grid`: vectors for vector data, coefficients
+#'   over the observations for dissimilarities and kernels.
+#' @export
+initial_prototypes <- function(init, data, grid, weights = NULL) {
+  init <- as_som_init(init)
+  check_som_grid(grid)
+  data <- prepare_data(data)
+  if (!is.null(weights)) {
+    check_weights(weights, data_size(data))
+  }
+  compute_init(init, data, grid, weights)$prototypes
+}
+
+#' Compute the initial prototypes of a map
+#'
+#' @param init an initialisation, an object of class `"som_init"`.
+#' @param data the data, prepared by `prepare_data()`.
+#' @param grid the prior structure.
+#' @param weights the weights of the observations, or `NULL`.
+#' @param call the environment of the call, for the error messages.
+#' @returns A list with a component `prototypes`; the PCA initialisation of
+#'   dissimilarities adds the squared dissimilarities `D` and the norms of
+#'   the centred observations `data_norms` used by the extended relational
+#'   formula.
+#' @noRd
+compute_init <- function(init, data, grid, weights,
+                         call = rlang::caller_env()) {
+  if (inherits(init, "som_init_pca")) {
+    init_pca(data, grid, weights)
+  } else if (inherits(init, "som_init_random")) {
+    method <- switch(init$method,
+      observations = "prototypes",
+      partition = "cluster",
+      uniform = "random"
+    )
+    list(prototypes = init_random(data, grid, method, weights))
+  } else {
+    type <- data_type(data)
+    if (!is.null(init$type) && init$type != type) {
+      cli::cli_abort(
+        c("The initial prototypes must come from a map fitted to the same
+          type of data",
+          "x" = "They come from a map fitted to {type_description(init$type)},
+          but {.arg data} holds {type_description(type)}."
+        ),
+        class = "yasomi_error_unsupported",
+        call = call
+      )
+    }
+    columns <- if (type == "numerical") {
+      "one column per variable of {.arg data}"
+    } else {
+      "one column per observation of {.arg data}"
+    }
+    n_columns <- if (type == "numerical") ncol(data) else data_size(data)
+    check_prototypes(init$prototypes, grid, n_columns, columns, call = call)
+    list(prototypes = init$prototypes)
+  }
+}
+
+#' Describe an initialisation
+#'
+#' @param init an object of class `"som_init"`.
+#' @returns A character string.
+#' @noRd
+init_description <- function(init) {
+  if (inherits(init, "som_init_pca")) {
+    "principal component analysis"
+  } else if (inherits(init, "som_init_random")) {
+    paste0("random (", init$method, ")")
+  } else {
+    "given prototypes"
+  }
+}
+
+#' @export
+format.som_init <- function(x, ...) {
+  cli::cli_format_method({
+    cli::cli_text("Initialisation of the prototypes:
+                   {init_description(x)}.")
+  })
+}
+
+#' @export
+print.som_init <- function(x, ...) {
+  cat(format(x, ...), sep = "\n")
+  invisible(x)
+}
+
+#' Initial prototypes for a type of data
+#'
+#' `init_pca()` positions the prototypes in the plane of the first two
+#' principal axes, `init_random()` draws them at random (see
+#' `som_init_pca()`).
+#'
+#' @param data the data, prepared by `prepare_data()`.
+#' @param grid the prior structure.
+#' @param weights the weights of the observations, or `NULL`.
+#' @param method the random method, in the names of yasomi 0.3:
+#'   `"prototypes"`, `"random"` or `"cluster"`.
+#' @returns `init_pca()` returns a list with a component `prototypes` (and,
+#'   for dissimilarities, components `D` and `data_norms`, see
+#'   `compute_init()`); `init_random()` returns the matrix of the
+#'   prototypes.
+#' @noRd
+init_pca <- function(data, grid, weights) {
+  UseMethod("init_pca")
+}
+
+#' @rdname init_pca
+#' @noRd
+init_random <- function(data, grid, method, weights) {
+  UseMethod("init_random")
+}
+
+#' PCA initialisation of vector data
+#'
+#' Without weights, the principal components are computed by
+#' [stats::prcomp()]; with weights, [stats::princomp()] computes them from
+#' the weighted covariance matrix given by [stats::cov.wt()].
+#'
+#' @inheritParams init_pca
+#' @returns A list with components `prototypes` and `data_pca`, the result
+#'   of [stats::prcomp()] or [stats::princomp()].
+#' @noRd
+#' @export
+init_pca.default <- function(data,grid,weights) {
+    ## we don't scale the data
+    if(is.null(weights)) {
+        data.pca <- prcomp(data)
+    } else {
+        data.pca <- princomp(covmat=cov.wt(data,weights))
+    }
+    ## the more detailled axis is assigned to the first eigenvector
+    if (grid$xdim>=grid$ydim) {
+        x.ev <- 1
+        y.ev <- 2
+    } else {
+        x.ev <- 2
+        y.ev <- 1
+    }
+    if(grid$topology=="hexagonal") {
+        xspan <- grid$xdim - 1
+        if(grid$ydim>1) {
+            xspan <- xspan+0.5
+        }
+        x <- seq(from=-2*data.pca$sdev[x.ev],by=4*data.pca$sdev[x.ev]/xspan,length.out=grid$xdim)
+    } else {
+        x <- seq(from=-2*data.pca$sdev[x.ev],to=2*data.pca$sdev[x.ev],length.out=grid$xdim)
+    }
+    y <- seq(from=2*data.pca$sdev[y.ev],to=-2*data.pca$sdev[y.ev],length.out=grid$ydim)
+    base <- as.matrix(expand.grid(x = x, y = y))
+    ## correction for hexagonal grids
+    if(grid$topology=="hexagonal") {
+        base[,1] <- base[,1]+rep(c(0,2*data.pca$sdev[x.ev]/xspan),each=grid$xdim,length.out=nrow(base))
+    }
+    ## map back the grid to the original space
+    if(inherits(data.pca,"prcomp")) {
+        mapped <- tcrossprod(base,data.pca$rotation[,c(x.ev,y.ev)])
+    } else {
+        mapped <- tcrossprod(base,data.pca$loadings[,c(x.ev,y.ev)])
+    }
+    ## decentering
+    prototypes <- sweep(mapped,2,data.pca$center,"+")
+    list(prototypes=prototypes,data_pca=data.pca)
+}
+
+#' @rdname init_pca.default
+#' @noRd
+#' @export
+init_random.default <- function(data,grid,method,weights) {
+    prototypes.random(data,grid$size,method,weights)
+}
+
+#' Classical MDS initialisation of dissimilarity data
+#'
+#' Computes the eigendecomposition of the doubly centred matrix of the
+#' squared dissimilarities (weighted by the weights of the observations),
+#' generates a regular grid in the plane spanned by the first two
+#' eigenvectors, and returns the nodes of the grid as linear combinations of
+#' the observations. When the dissimilarities are Euclidean distances
+#' between vectors, this is equivalent to `init_pca.default()`.
+#'
+#' @inheritParams init_pca
+#' @returns A list with components `prototypes`, the coefficients of the
+#'   prototypes over the observations (they do not sum to one), `D`, the
+#'   matrix of the squared dissimilarities, and `data_norms`, the diagonal of
+#'   the doubly centred matrix, for the extended relational formula.
+#' @noRd
+#' @export
+init_pca.dist <- function(data, grid, weights) {
+    D <- as.matrix(data^2,diag=0)
+    ## we do something very close to MDS and kernel PCA
+    ## first double centering
+    if(is.null(weights)) {
+        D.c <- -0.5*double.centering(D)
+    } else {
+        D.c <- -0.5*weighted.double.centering(D,weights)
+    }
+    ## then eigenanalysis
+    D.eigen <- eigen(D.c,symmetric=T)
+    ## normalize (positive eigen values only)
+    positive <- D.eigen$values>0
+    D.eigen$vectors[,positive] <- sweep(D.eigen$vectors[,positive],2,sqrt(D.eigen$values[positive]),"/")
+    ## compute standard deviations
+    sdev <- sqrt(D.eigen$values[positive]/nrow(D))
+
+    ## the more detailled axis is assigned to the axis with the largest
+    ## standard deviation
+    if (grid$xdim>=grid$ydim) {
+        x.ev <- 1
+        y.ev <- 2
+    } else {
+        x.ev <- 2
+        y.ev <- 1
+    }
+    if(grid$topology=="hexagonal") {
+        xspan <- grid$xdim - 1
+        if(grid$ydim>1) {
+            xspan <- xspan+0.5
+        }
+        x <- seq(from=-2*sdev[x.ev],by=4*sdev[x.ev]/xspan,length.out=grid$xdim)
+    } else {
+        x <- seq(from=-2*sdev[x.ev],to=2*sdev[x.ev],length.out=grid$xdim)
+    }
+    y <- seq(from=2*sdev[y.ev],to=-2*sdev[y.ev],length.out=grid$ydim)
+    base <- as.matrix(expand.grid(x = x, y = y))
+    ## correction for hexagonal grids
+    if(grid$topology=="hexagonal") {
+        base[,1] <- base[,1]+rep(c(0,2*sdev[x.ev]/xspan),each=grid$xdim,length.out=nrow(base))
+    }
+    ## map back the grid to the dissimilarity space
+    prototypes <- tcrossprod(base,D.eigen$vectors[,c(x.ev,y.ev)])
+    list(prototypes=prototypes,D=D,data_norms=diag(D.c))
+}
+
+#' @rdname init_pca.dist
+#' @noRd
+#' @export
+init_random.dist <- function(data,grid,method,weights) {
+    convex.prototypes.random(data,grid$size,method,weights)
+}
+
+#' Kernel PCA initialisation of kernel data
+#'
+#' Computes the eigendecomposition of the doubly centred kernel matrix,
+#' generates a regular grid in the plane spanned by the first two
+#' eigenvectors, and returns the nodes of the grid as linear combinations of
+#' the images of the observations. When the kernel matrix holds the inner
+#' products of vectors, this is equivalent to `init_pca.default()`. The
+#' weights are not used.
+#'
+#' @inheritParams init_pca
+#' @returns A list with a component `prototypes`, the coefficients of the
+#'   prototypes over the observations.
+#' @noRd
+#' @export
+init_pca.kernel_matrix <- function(data, grid, weights) {
+    ## we do something very close to MDS and kernel PCA
+    ## first double centering
+    D.c <- double.centering(data)
+    ## then eigenanalysis
+    D.eigen <- eigen(D.c,symmetric=T)
+    min.eigenvalue <- min(D.eigen$values)
+    if(min.eigenvalue < -sqrt(.Machine$double.eps)) {
+        cli::cli_warn(
+            c("The centred kernel matrix is not positive semi-definite",
+              "i" = "Its smallest eigenvalue is {.val {min.eigenvalue}}."),
+            class = "yasomi_warning_negative")
+    }
+    ## normalize (positive eigen values only)
+    positive <- D.eigen$values>0
+    if(sum(positive)<2) {
+        cli::cli_abort(
+            c("The centred kernel matrix must have at least two positive
+               eigenvalues",
+              "x" = "It has {.val {sum(positive)}}."))
+    }
+    D.eigen$vectors[,positive] <- sweep(D.eigen$vectors[,positive],2,sqrt(D.eigen$values[positive]),"/")
+    ## and center
+    D.eigen$vectors <- scale(D.eigen$vectors,scale=FALSE)
+    ## compute standard deviations
+    sdev <- sqrt(D.eigen$values[positive]/nrow(data))
+
+    ## the more detailled axis is assigned to the axis with the largest
+    ## standard deviation
+    if (grid$xdim>=grid$ydim) {
+        x.ev <- 1
+        y.ev <- 2
+    } else {
+        x.ev <- 2
+        y.ev <- 1
+    }
+    if(grid$topology=="hexagonal") {
+        xspan <- grid$xdim - 1
+        if(grid$ydim>1) {
+            xspan <- xspan+0.5
+        }
+        x <- seq(from=-2*sdev[x.ev],by=4*sdev[x.ev]/xspan,length.out=grid$xdim)
+    } else {
+        x <- seq(from=-2*sdev[x.ev],to=2*sdev[x.ev],length.out=grid$xdim)
+    }
+    y <- seq(from=2*sdev[y.ev],to=-2*sdev[y.ev],length.out=grid$ydim)
+    base <- as.matrix(expand.grid(x = x, y = y))
+    ## correction for hexagonal grids
+    if(grid$topology=="hexagonal") {
+        base[,1] <- base[,1]+rep(c(0,2*sdev[x.ev]/xspan),each=grid$xdim,length.out=nrow(base))
+    }
+    ## map back the grid to the dissimilarity space
+    ## and centers at the same time
+    prototypes <- tcrossprod(base,D.eigen$vectors[,c(x.ev,y.ev)])+1/nrow(data)
+    list(prototypes=prototypes)
+}
+
+#' @rdname init_pca.kernel_matrix
+#' @noRd
+#' @export
+init_random.kernel_matrix <- function(data,grid,method,weights) {
+    convex.prototypes.random(data,grid$size,method,weights)
+}
+
+#' Random initial prototypes for vector data
+#'
+#' Implements the random initialisations (see `som_init_random()`) for vector data, also used by
+#' the k-means.
+#'
+#' @param data a matrix or data frame of observations.
+#' @param nb the number of prototypes.
+#' @param method the initialisation method, `"prototypes"`, `"random"` or
+#'   `"cluster"` (see `compute_init()`).
+#' @param weights optional weights of the observations.
+#' @returns A matrix of `nb` prototypes, one per row.
+#' @noRd
+prototypes.random <- function(data,nb,method=c("prototypes","random","cluster"),
+                              weights) {
+    method <- match.arg(method)
+    data <- as.matrix(data)
+    nb.data <- nrow(data)
+    if(method=="prototypes" || (method=="cluster" && nb>=nb.data)) {
+        if(missing(weights) || is.null(weights)) {
+            data[sample(nb.data,size=nb,replace=nb>nb.data),]
+        } else {
+            data[sample(nb.data,size=nb,replace=nb>nb.data,prob=weights),]
+        }
+    } else if(method=="random") {
+        ## weights do not need to be taken into account here
+        result <- matrix(0,ncol=ncol(data),nrow=nb)
+        for(i in 1:ncol(data)) {
+            therange <- range(data[,i])
+            result[,i] <- runif(nb,min=therange[1],max=therange[2])
+        }
+        result
+    } else {
+        ## nb <nb.data
+        result <- matrix(0,ncol=ncol(data),nrow=nb)
+        if(missing(weights) || is.null(weights)) {
+            clusters <- cut(sample(nb.data),nb,labels=FALSE,include.lowest=TRUE)
+            for(i in 1:nb) {
+                result[i,] <- colMeans(as.matrix(data[clusters==i,],ncol=ncol(data)))
+            }
+        } else {
+            totalWeight <- sum(weights)
+            subsets <- sample(nb.data)
+            breaks <- seq(from=0,to=totalWeight,length.out=nb+1)
+            sums <- cumsum(weights[subsets])
+            for(i in 1:nb) {
+                the.subset <- subsets[sums>breaks[i] & sums<=breaks[i+1]]
+                result[i,] <- apply(sweep(matrix(data[the.subset,],ncol=ncol(data)),1,weights[the.subset],"*"),2,sum)/sum(weights[the.subset])
+            }
+        }
+        result
+    }
+}
+
+#' Random initial prototypes as convex combinations of the observations
+#'
+#' Implements the random initialisations (see `som_init_random()`) for dissimilarity and kernel
+#' data, also used by the kernel k-means.
+#'
+#' @param data a dissimilarity or kernel matrix.
+#' @inheritParams prototypes.random
+#' @returns A matrix of `nb` rows, the coefficients of the prototypes over
+#'   the observations (each row sums to one).
+#' @noRd
+convex.prototypes.random <- function(data,nb,
+                                     method=c("prototypes","random","cluster"),
+                                     weights) {
+    method <- match.arg(method)
+    nb.data <- data_size(data)
+    if(method=="prototypes" || (method=="cluster" && nb>=nb.data)) {
+        protos <- matrix(0,ncol=nb.data,nrow=nb)
+        if(missing(weights) || is.null(weights)) {
+            protos[cbind(1:nb,sample(nb.data,size=nb,replace=nb>nb.data))] <- 1
+        } else {
+            protos[cbind(1:nb,sample(nb.data,size=nb,replace=nb>nb.data,prob=weights))] <- 1
+        }
+    } else if(method=="random") {
+        if(missing(weights) || is.null(weights)) {
+            protos <- matrix(runif(nb.data*nb),ncol=nb.data,nrow=nb)
+        } else {
+            protos <- matrix(runif(nb.data*nb,max=rep(weights,each=nb)),ncol=nb.data,nrow=nb)
+        }
+        protos <- sweep(protos,1,rowSums(protos),"/")
+    } else {
+        ## nb <nb.data
+        protos <- matrix(0,ncol=nb.data,nrow=nb)
+        if(missing(weights) || is.null(weights)) {
+            clusters <- cut(sample(nb.data),nb,labels=FALSE,include.lowest=TRUE)
+            protos[cbind(clusters,1:nb.data)] <- 1
+            protos <- sweep(protos,1,rowSums(protos),"/")
+        } else {
+            totalWeight <- sum(weights)
+            subsets <- sample(nb.data)
+            breaks <- seq(from=0,to=totalWeight,length.out=nb+1)
+            sums <- cumsum(weights[subsets])
+            for(i in 1:nb) {
+                the.subset <- subsets[sums>breaks[i] & sums<=breaks[i+1]]
+                protos[i,the.subset] <- weights[the.subset]
+            }
+            protos <- sweep(protos,1,rowSums(protos),"/")
+        }
+    }
+    protos
+}

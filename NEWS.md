@@ -1,50 +1,175 @@
 # yasomi (development version)
 
+## A new API: specify the map, then fit it
+
+The API is redesigned in snake_case and around two steps, as in tidymodels:
+a model specification describes the map independently of the data, and
+`fit()` fits it to data (#8). yasomi had no users, so the old names are
+removed without deprecated aliases.
+
+* `som_model()` specifies a map: its prior structure, its neighbourhood
+  kernel (`neighbourhood`, was `kernel`, with `"zero_one"` for `"zeroone"`),
+  its assignment rule, the schedule of its radii (`max_radius`, `min_radius`,
+  `steps`, `decrease`), its training algorithm and the initialisation of its
+  prototypes. Its defaults are resolved at once, so that printing a
+  specification shows the radii of the training; `update()` changes its
+  arguments and resolves the defaults again (`NULL` restores the default of
+  an argument).
+* `som_batch()` gives the batch algorithm and its own parameters:
+  `annealing` (was `mode`), `max_iter` (was `max.iter`) and `cut`.
+* `som_init_pca()`, `som_init_random()` and `som_init_given()` give the
+  initialisation of the prototypes; `initial_prototypes()` computes it
+  outside a fit. They replace `sominit.pca()`, `sominit.random()` and the
+  `init`, `prototypes` and `...` arguments of `batchsom()`. The random
+  methods are renamed `"observations"` (was `"prototypes"`), `"partition"`
+  (was `"cluster"`) and `"uniform"` (was `"random"`). The `with.princomp`
+  argument of the PCA initialisation is removed. A fitted map can be given
+  as initialisation, for instance to resume a training.
+* `fit()` (the generic of the generics package, re-exported) replaces
+  `batchsom()` and `batchsom_control()`: `fit(som_model(grid, ...), data)`.
+  The type of `data` selects the variant, as before; data frames must have
+  numeric variables only, and data with missing values are refused before
+  the training. `keepdata` becomes `keep_data`.
+* The fitted maps have classes `"som_numeric"`, `"som_relational"` or
+  `"som_kernel"`, and `"som_fit"` (were `"somnum"`, `"relationalsom"`,
+  `"kernelsom"` and `"som"`). Their components are `model` (the
+  specification, which replaces `somgrid` and `control`), `prototypes`,
+  `unit` (an integer vector, was `classif`), `trace` (the training trace, a
+  data frame with one row per assignment, which replaces `errors`), `data`,
+  `weights` (now `NULL` without weights for all the variants) and `cache`
+  (the intermediate results of the relational and kernel maps, which were
+  separate components). `summary()` returns an object of class
+  `"summary_som_fit"`.
+* `predict()` returns a data frame with one row per new observation: its
+  best matching unit `.unit`, its distance to the prototype of this unit
+  `.distance` (not squared) and, with `second_unit = TRUE` (was
+  `with.secondwinner`), its second best matching unit `.second_unit`. It
+  replaces the list with components `classif`, `error`, `distances` and
+  `winners`. The new data are given in `new_data` (was `newdata`) and, for
+  kernel maps, their squared norms in `new_data_norms` (was
+  `newdatanorms`); relational maps take any matrix of dissimilarities
+  between the training and the new observations (not only a `"crossdist"`
+  object), and maps fitted to vector data select the variables of the new
+  data by name.
+* `augment()`, `tidy()` and `glance()` (the generics of the generics
+  package, re-exported) describe a fitted map with data frames: the
+  training observations with their units and distances, one row per unit
+  with its position, its size and its prototype, and one row of quality
+  measures.
+* `quantisation_error()` and `kaski_lagus_error()` replace
+  `error.quantisation()` and `error.kaskilagus()`, with the new data given
+  as for `predict()`.
+* `prototype_distances()` replaces `prototype.distances()` and the
+  `as.dist()` and `as.matrix()` methods for fitted maps: it returns the
+  distances between all the prototypes, a `"dist"` object of class
+  `"som_prototype_dist"` that also holds the prior structure (was the
+  distances between neighbouring units, an object of class `"sompdist"`).
+  `as.matrix(x, path = TRUE)` gives the lengths of the shortest paths along
+  the prior structure (was `as.matrix()` with its `extended` argument), and
+  `plot()` and `distance.grid()` take the new object. The `check` argument
+  is removed: negative squared distances are replaced by zero with a
+  warning.
+* `som_tune(model, data, ...)` replaces `som.tune()` and
+  `som.tunecontrol()`: `...` gives the candidate values of any argument of
+  `som_model()` (e.g. `max_radius = c(2, 3, 4)`, `neighbourhood =
+  c("gaussian", "linear")` or `init = list(som_init_pca(),
+  som_init_random())`), every combination is fitted (`n_init` times with a
+  random initialisation) and the best map according to `criterion` is
+  kept. The result, of class `"som_tune"`, holds the best map in `best`
+  (was `best.som`) and one row per fitted map in the data frame `results`
+  (was separate vectors). The arguments of its `plot()` method are renamed
+  `sqrt_quant`, `best_colour` and `legend_text`.
+* `kmeans_model(k, init, max_iter)` and `fit()` replace `batchkmeans()`:
+  `fit(kmeans_model(3), data)` clusters vector data, or a kernel matrix with
+  the kernel k-means. `k` was `ncenters`, `max_iter` was `max.iter`, and
+  the initial prototypes are given by `init` as for `som_model()` (a random
+  method of `som_init_random()` or a matrix). The result has classes
+  `"kmeans_numeric"` or `"kmeans_kernel"` and `"kmeans_fit"` (were
+  `"batchkmeansnum"`, `"kernelbatchkmeans"` and `"batchkmeans"`), with
+  components `model`, `prototypes`, `cluster` (an integer vector, was
+  `classif`), `trace` (replaces `errors`), `data`, `weights` and `cache`
+  (`Kp` and `pnorms`, which were separate components).
+* The other functions and their arguments are renamed in snake_case:
+  `as_kernel_matrix()` (was `as.kernelmatrix()`, and the class
+  `"kernel_matrix"` was `"kernelmatrix"`), `u_matrix()` (was `umatrix()`),
+  `component_plane()` (was `componentPlane()`), `hit_map()` (was `hitMap()`,
+  with `with_grid`), `colour_code()` (was `colorCode()`, with `n_colours`)
+  and `split_by_unit()` (was `mapToUnit()`). The arguments of `plot()` on
+  fitted maps become `with_grid`, `barplot_align` and `global_scale`, and
+  its arguments for the prior structure are prefixed by `grid_` (was
+  `grid.`); those of `plot()` on prior structures become `colour_values`,
+  `size_values`, `colour_map`, `with_key` and `colour_palette`.
+
+## Bug fixes
+
+* `kaski_lagus_error()` (was `error.kaskilagus()`) on new data is correct
+  for relational and kernel maps: it used the quantisation error of all the
+  new data instead of the distance of each new observation to its prototype
+  (#28).
+* The distances between the prototypes of a kernel map are zero on the
+  diagonal (`as.matrix()` gave `NaN`) (#29).
+* The distances between the prototypes of a fitted map are given by
+  `prototype_distances()`: the `as.dist()` methods for fitted maps were
+  never dispatched (#31).
+* `as.dist()` on a kernel matrix gives the distances induced by the kernel:
+  the method was never dispatched (#31).
+* `som_tune()` uses the assignment rule (`som.tune()` ignored it) (#30) and
+  tunes several initialisation methods together (`som.tune()` failed)
+  (#39).
+* `plot()` on tuning results works with the quantisation criterion (it
+  failed), keeps the bars within the axes, and draws the axis labels given
+  by `xlab` and `ylab` (they were ignored) (#32).
+* The k-means records the error of its final partition when it is not
+  stable after `max_iter` iterations (`batchkmeans()` dropped it from
+  `errors`), and the kernel k-means with `max_iter = 1` no longer runs two
+  extra iterations (#38).
+
 ## Breaking changes
 
 * The class of the prior structures created by `somgrid()` is now `"som_grid"`
   (was `"somgrid"`), to avoid a clash with the `somgrid` class of the class
   package (#4).
-* `summary()` on a fitted map returns an object of class `"summary_som"`,
-  printed by its own method, instead of printing the description and
-  returning `NULL`; `summary()` on a prior structure returns the structure.
-  `print()` on the result of `som.tune()` returns it invisibly (it returned
-  the best map). The specific methods `print.somnum()`, `summary.somnum()`,
-  `print.kernelsom()`, `summary.kernelsom()`, `print.relationalsom()` and
-  `summary.relationalsom()` are replaced by `print.som()` and
-  `summary.som()` (#7).
+* `somgrid()` is renamed `som_grid()` (#8). Its `topo` argument and component
+  become `topology`, its dimensions are checked, and `with.dist` is removed:
+  the distances between the units are always computed.
+* `summary()` on a fitted map returns an object of class
+  `"summary_som_fit"`, printed by its own method, instead of printing the
+  description and returning `NULL`; `summary()` on a prior structure returns
+  the structure. The specific methods
+  `print.somnum()`, `summary.somnum()`, `print.kernelsom()`,
+  `summary.kernelsom()`, `print.relationalsom()` and
+  `summary.relationalsom()` are replaced by `print.som_fit()` and
+  `summary.som_fit()` (#7).
 
 ## Messages and printing
 
 * Errors, warnings and messages use cli. Errors name the function the user
-  called (e.g. `batchsom()` for a wrong `max.radius`, although it is checked
-  by `batchsom_control()`, which gains an `error_call` argument), and have
-  classes for programmatic handling: `yasomi_error_dimension` (data,
-  prototypes, weights or new data of the wrong size),
-  `yasomi_error_unsupported` (an option not available for this type of data
-  or of map), `yasomi_error_missing_data` (the training data are needed but
-  were not kept) and `yasomi_error_negative` (negative squared distances).
-  Warnings have classes `yasomi_warning_negative`,
+  called, and have classes for programmatic handling:
+  `yasomi_error_dimension` (data, prototypes, weights or new data of the
+  wrong size), `yasomi_error_unsupported` (an option or a representation of
+  the data not available for this type of map) and
+  `yasomi_error_missing_data` (the training data are needed but were not
+  kept). Warnings have classes `yasomi_warning_negative`,
   `yasomi_warning_not_coordinates` and `yasomi_warning_not_stable` (#7).
-* The arguments of `batchsom()`, `batchsom_control()` and `batchkmeans()`
-  are checked before the training: the prior structure, the flags, the
-  number of radii and of iterations, the radii, the weights (finite,
-  non-negative, one per observation, with a positive sum) and the dimensions
-  of the initial prototypes. The relational and kernel SOMs reject Heskes'
+* The arguments of `som_model()`, `kmeans_model()` and `fit()` are checked
+  before the training: the prior structure, the flags, the number of radii
+  and of iterations, the radii, the weights (finite, non-negative, one per
+  observation, with a positive sum) and the dimensions of the initial
+  prototypes. The relational and kernel SOMs reject Heskes'
   assignment rule before the training rather than during it (#7).
 * With `verbose = TRUE`, all the SOM variants report their training after it
   in the same format, in messages of class `yasomi_message_training`: the
   error reached with each radius and, in the stepwise annealing mode, the
   number of epochs and whether the partition was stable (or oscillating, for
-  the relational and kernel SOMs). `batchkmeans()` reports the error of each
-  iteration, and `som.tune()` shows a progress bar and reports the best
+  the relational and kernel SOMs). The k-means reports the error of each
+  iteration, and `som_tune()` shows a progress bar and reports the best
   configuration (#6, #7).
-* `batchkmeans()` gives a warning when the partition is not stable after
-  `max.iter` iterations. It printed a notice, even without `verbose` (#7).
+* The k-means gives a warning when the partition is not stable after
+  `max_iter` iterations. It printed a notice, even without `verbose` (#7).
 * `print()` and `summary()` on fitted maps, prior structures and tuning
   results are rewritten with cli. `print()` on a fitted map now shows its
   neighbourhood kernel, which was missing (#7).
-* New `print()` method for the results of `batchkmeans()` (#7).
+* New `print()` methods for the k-means specifications and results (#7).
 
 ## Package infrastructure
 
@@ -53,8 +178,10 @@
 * The compiled code is now written in C++ with Rcpp, with registered native
   routines; the training algorithms and their results are unchanged (#6).
 * e1071 is no longer needed: the shortest paths between units used by
-  `error.kaskilagus()` and `as.matrix()` on prototype distances are computed
-  by yasomi (#6).
+  `kaski_lagus_error()` and `as.matrix()` on prototype distances are
+  computed by yasomi (#6).
+* proxy is no longer needed: yasomi uses `dist()` and `as.dist()` from stats
+  (#8).
 * The vignettes have moved to `vignettes/`, as required since R 3.1.0 (#4).
 * The tests now use testthat. They compare every algorithm with reference
   outputs recorded from the original C implementation, check that the
@@ -69,15 +196,13 @@
 * The documentation is generated by roxygen2 and has been rewritten in
   Markdown, with a package help page (`?yasomi`), families of related
   functions and the return value of every function (#1).
-* `?batchsom` documents the annealing schedule (the formulas of the radii and
+* `?som_model` documents the annealing schedule (the formulas of the radii and
   their default values), the neighbourhood kernels, Heskes' assignment rule
   and the data weights, with references for the batch, relational and kernel
   SOMs (#1).
 * Corrections: the quantisation error is the mean of the *squared* distances
   between the observations and their prototypes; the default `min.radius` is
-  0, not 1; `predict()` on relational and kernel maps returns the squared
-  dissimilarities in `distances` (not `rdist`); the PCA initialisations of
-  relational and kernel maps also return `sdev` (#1).
+  0, not 1 (#1).
 
 # yasomi 0.3
 
