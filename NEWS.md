@@ -119,6 +119,11 @@ removed without deprecated aliases.
 * `plot()` on tuning results works with the quantisation criterion (it
   failed), keeps the bars within the axes, and draws the axis labels given
   by `xlab` and `ylab` (they were ignored) (#32).
+* `plot()` on prior structures, and the displays built on it (`plot()` on
+  fitted maps and on prototype distances, `component_plane()`, `hit_map()`
+  and `u_matrix()`), use an aspect ratio of 1 by default, so that hexagons
+  are regular and squares square; they were stretched to the shape of the
+  device. The `asp` argument changes it (#45).
 * The k-means records the error of its final partition when it is not
   stable after `max_iter` iterations (`batchkmeans()` dropped it from
   `errors`), and the kernel k-means with `max_iter = 1` no longer runs two

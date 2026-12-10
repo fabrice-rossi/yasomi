@@ -51,3 +51,25 @@ test_that("print() and summary() describe the grid", {
   expect_snapshot(summary(sg))
   expect_output(expect_invisible(print(sg)))
 })
+
+test_that("plot() keeps the aspect ratio of the cells (#45)", {
+  # user units per inch along each axis
+  units_per_inch <- function() {
+    usr <- graphics::par("usr")
+    pin <- graphics::par("pin")
+    c((usr[2] - usr[1]) / pin[1], (usr[4] - usr[3]) / pin[2])
+  }
+  withr::local_pdf(NULL, width = 7, height = 3)
+  # plot() restores the margins on exit: start with those it uses without a
+  # title, so that the plot region stays the one used for drawing
+  withr::local_par(mar = rep(0.5, 4))
+  for (topology in c("hexagonal", "rectangular")) {
+    sg <- som_grid(6, 6, topology = topology)
+    plot(sg)
+    ratio <- units_per_inch()
+    expect_equal(ratio[1], ratio[2])
+    plot(sg, asp = 2)
+    ratio <- units_per_inch()
+    expect_equal(ratio[2] / ratio[1], 1 / 2)
+  }
+})

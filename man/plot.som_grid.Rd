@@ -46,9 +46,9 @@ over \code{size}.}
 \item{colour_palette}{the palette function that generates the colours
 (\code{\link[grDevices:heat.colors]{grDevices::heat.colors()}} by default).}
 
-\item{...}{additional arguments passed to the low-level drawing function,
-\code{\link[graphics:polygon]{graphics::polygon()}} for hexagonal grids and \code{\link[graphics:rect]{graphics::rect()}} for
-rectangular ones.}
+\item{...}{additional arguments passed to \code{\link[=plot]{plot()}} when a new plot is
+created, e.g. \code{main}, or \code{asp} to change the aspect ratio of the cells
+(1 by default, so that hexagons are regular and squares square).}
 }
 \value{
 \code{NULL}; the function is called for the plot it draws.
