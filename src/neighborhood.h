@@ -1,5 +1,5 @@
 #ifndef YASOMI_NEIGHBORHOOD_H
-#define YASOMI_NEIGHBORHOOD__H
+#define YASOMI_NEIGHBORHOOD_H
 
 typedef enum {
     gaussian = 0,
