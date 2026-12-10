@@ -1,0 +1,142 @@
+# Assign new observations to the units of a self-organising map
+
+[`predict()`](https://rdrr.io/r/stats/predict.html) assigns new
+observations to the units of a fitted self-organising map: each
+observation goes to the unit of its closest prototype, its best matching
+unit.
+
+## Usage
+
+``` r
+# S3 method for class 'som_numeric'
+predict(object, new_data, ..., second_unit = FALSE)
+
+# S3 method for class 'som_relational'
+predict(object, new_data, ..., second_unit = FALSE)
+
+# S3 method for class 'som_kernel'
+predict(object, new_data, new_data_norms, ..., second_unit = FALSE)
+```
+
+## Arguments
+
+- object:
+
+  a fitted map, an object of class `"som_fit"` (see
+  [`fit()`](https://generics.r-lib.org/reference/fit.html)).
+
+- new_data:
+
+  the new observations, whose representation depends on the type of the
+  map (see Details).
+
+- ...:
+
+  not used.
+
+- second_unit:
+
+  whether to give also the second best matching unit of each
+  observation, the unit of its second closest prototype.
+
+- new_data_norms:
+
+  the squared norms of the new observations in the feature space of the
+  kernel (kernel maps only, see Details).
+
+## Value
+
+A data frame with one row per new observation and columns
+
+- `.unit`: the index of the best matching unit of the observation;
+
+- `.distance`: the distance between the observation and the prototype of
+  this unit;
+
+- `.second_unit`: the index of the second best matching unit, when
+  `second_unit` is `TRUE`.
+
+## Details
+
+The representation of the new observations depends on the type of the
+map:
+
+- a map fitted to vector data takes a matrix or a data frame of new
+  observations, with the same variables (selected by name when the data
+  used to fit the map had column names);
+
+- a relational map (fitted to dissimilarities) takes the dissimilarities
+  between the observations used to fit the map (in rows) and the new
+  observations (in columns), a matrix, for instance a block of
+  `as.matrix(dist(rbind(training_data, new_observations)))`; the
+  dissimilarities between the new observations and the prototypes are
+  given by the relational formula;
+
+- a kernel map takes the values of the kernel between the observations
+  used to fit the map and the new observations, `new_data[i, j]` being
+  \\K(x_i, y_j)\\, where \\x_i\\ is the i-th training observation and
+  \\y_j\\ the j-th new observation, and the squared norms of the new
+  observations in the feature space of the kernel, \\K(y_j, y_j)\\, in
+  `new_data_norms`.
+
+For relational and kernel maps, the squared distances between the
+observations and the prototypes can be negative, when the
+dissimilarities are not Euclidean or the kernel is not positive
+semi-definite: they are replaced by zero, with a warning.
+
+## See also
+
+[augment()](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
+to add the units to a data frame,
+[`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md)
+for the mean of the squared distances.
+
+Other fitted map tools:
+[`format.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/format.som_fit.md),
+[`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md),
+[`split_by_unit()`](https://fabrice-rossi.github.io/yasomi/reference/split_by_unit.md),
+[`tidiers`](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
+
+## Examples
+
+``` r
+X <- scale(iris[1:4])
+train <- sample(nrow(X), 100)
+model <- som_model(som_grid(5, 5, topology = "hexagonal"))
+
+# vector data
+map <- fit(model, X[train, ])
+head(predict(map, X[-train, ]))
+#>   .unit .distance
+#> 1     2 0.2906380
+#> 2    16 0.1800407
+#> 3     2 0.2819174
+#> 4     1 0.6518617
+#> 5     2 0.2776632
+#> 6     2 0.3727371
+
+# dissimilarities: between the training and the new observations
+rmap <- fit(model, dist(X[train, ]))
+cross <- as.matrix(dist(X))[train, -train]
+head(predict(rmap, cross, second_unit = TRUE))
+#>   .unit .distance .second_unit
+#> 1    22 0.2906380           21
+#> 2     6 0.1800407           12
+#> 3    22 0.2819174           16
+#> 4    21 0.6518617           22
+#> 5    22 0.2776632           16
+#> 6    22 0.3727371           16
+
+# linear kernel
+kmap <- fit(model, as_kernel_matrix(tcrossprod(X[train, ])))
+head(predict(kmap, tcrossprod(X[train, ], X[-train, ]),
+  new_data_norms = rowSums(X[-train, ]^2)
+))
+#>   .unit .distance
+#> 1    22 0.2906380
+#> 2     6 0.1800407
+#> 3    22 0.2819174
+#> 4    21 0.6518617
+#> 5    22 0.2776632
+#> 6    22 0.3727371
+```

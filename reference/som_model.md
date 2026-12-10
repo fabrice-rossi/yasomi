@@ -1,0 +1,210 @@
+# Specify a self-organising map
+
+`som_model()` describes a self-organising map (SOM) independently of the
+data: its prior structure, its neighbourhood, the schedule of its radii,
+its training algorithm and the initialisation of its prototypes.
+[`fit()`](https://generics.r-lib.org/reference/fit.html) fits the map to
+data; [`update()`](https://rdrr.io/r/stats/update.html) changes some of
+its arguments.
+
+## Usage
+
+``` r
+som_model(
+  grid,
+  neighbourhood = c("gaussian", "linear", "zero_one"),
+  normalised = NULL,
+  assignment = c("single", "heskes"),
+  max_radius = NULL,
+  min_radius = 0,
+  steps = NULL,
+  decrease = c("power", "linear"),
+  algorithm = som_batch(),
+  init = som_init_pca()
+)
+```
+
+## Arguments
+
+- grid:
+
+  the prior structure of the map, an object of class `"som_grid"` (see
+  [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)).
+
+- neighbourhood:
+
+  the neighbourhood kernel that transforms distances in the prior
+  structure into influences, `"gaussian"` (default), `"linear"` or
+  `"zero_one"` (see the section "Neighbourhood kernels").
+
+- normalised:
+
+  whether the influences are normalised (see the section "Neighbourhood
+  kernels"); by default, `TRUE` with Heskes' assignment rule and `FALSE`
+  otherwise. It has no effect with the `"single"` assignment rule.
+
+- assignment:
+
+  the rule that computes the best matching unit of an observation during
+  training, `"single"` (default) or `"heskes"` (see the section
+  "Assignment rules").
+
+- max_radius:
+
+  the initial neighbourhood radius (two thirds of the diameter of the
+  prior structure plus one by default).
+
+- min_radius:
+
+  the final neighbourhood radius (0 by default).
+
+- steps:
+
+  the number of radii used during the annealing (by default, it depends
+  on the algorithm, see the section "Annealing and radii").
+
+- decrease:
+
+  the formula that generates the `steps` radii from `max_radius` to
+  `min_radius`, `"power"` (default) or `"linear"`.
+
+- algorithm:
+
+  the training algorithm, as given by
+  [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md).
+
+- init:
+
+  the initialisation of the prototypes, as given by
+  [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
+  (default),
+  [`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
+  or
+  [`som_init_given()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md);
+  a matrix of prototypes or a fitted map are also accepted, as with
+  [`som_init_given()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md).
+
+## Value
+
+An object of class `"som_model"`, a list with components `grid`,
+`neighbourhood`, `normalised`, `assignment`, `max_radius`, `min_radius`,
+`steps`, `decrease`, `algorithm` and `init`, with their defaults
+resolved, `radii`, the radii of the annealing, and `args`, the arguments
+as given (used by [`update()`](https://rdrr.io/r/stats/update.html)).
+
+## Details
+
+The batch algorithm (Kohonen, 2001), the only one available for now,
+alternates the assignment of every observation to its best matching unit
+and the replacement of every prototype by a weighted mean of the
+observations, in which the weight of an observation depends on the
+distance in the prior structure between the unit of the prototype and
+the unit of the observation (see
+[`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)).
+[`fit()`](https://generics.r-lib.org/reference/fit.html) gives the
+variants for dissimilarities and kernels.
+
+The defaults that depend on the other arguments (the radii, the number
+of radii, the normalisation) are resolved when the specification is
+created, and again by [`update()`](https://rdrr.io/r/stats/update.html),
+so that printing a specification shows the radii that will be used.
+
+## Annealing and radii
+
+The neighbourhood radius decreases from `max_radius` to `min_radius`
+through \\S\\ = `steps` values \\r_1, \ldots, r_S\\, stored in the
+`radii` component of the specification. With \\R\_{max}\\ =
+`max_radius`, \\R\_{min}\\ = `min_radius` and `decrease = "power"`
+(default), \$\$r_k = R\_{max}\left(\frac{R\_{min} +
+1}{R\_{max}}\right)^{(k - 1)/(S - 1)} - 1,\$\$ which decreases
+geometrically from \\R\_{max} - 1\\ to \\R\_{min}\\; with
+`decrease = "linear"`, the radii are evenly spaced from \\R\_{max}\\ to
+\\R\_{min}\\.
+
+The default `max_radius` is two thirds of the diameter of the prior
+structure plus one (see
+[`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)),
+the default `min_radius` is 0. The default number of radii depends on
+the algorithm: `max(20, ceiling(5 * max_radius))` with the
+`"continuous"` annealing of
+[`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)
+and `max(2, ceiling(2 * max_radius))` with its `"stepwise"` annealing.
+
+## Neighbourhood kernels
+
+The influence of a unit on another unit at distance \\d\\ in the prior
+structure, for a radius \\r\\, is given by the neighbourhood kernel:
+
+- `"gaussian"` (default): \\\exp(\ln(0.01) d^2 / (r + 1)^2)\\, which
+  equals 0.01 at \\d = r + 1\\;
+
+- `"linear"`: \\1 - d / (r + 1)\\ when \\d \< r + 1\\, 0 otherwise;
+
+- `"zero_one"`: 1 when \\d \le r\\, 0 otherwise.
+
+When `normalised` is `TRUE`, the influences of the units on a given unit
+are divided by their sum. The vignette on grids
+(`vignette("grids", package = "yasomi")`) illustrates the three kernels.
+
+## Assignment rules
+
+With the `"single"` assignment rule (default), the best matching unit of
+an observation is the unit of its closest prototype. With Heskes' rule
+(`"heskes"`, Heskes, 1999), it is the unit \\u\\ that minimises the sum
+over the units \\v\\ of the influence of \\u\\ on \\v\\ times the
+squared distance between the observation and the prototype of \\v\\: the
+prototype of the best matching unit and the prototypes of its neighbours
+must all be close to the observation. Heskes' rule is implemented for
+vector data only; `normalised` defaults to `TRUE` with this rule and to
+`FALSE` otherwise.
+
+## References
+
+Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition, Springer Series
+in Information Sciences 30, Springer.
+
+Heskes, T. (1999) Energy functions for self-organizing maps, in: E. Oja
+and S. Kaski (eds.), *Kohonen Maps*, Elsevier, pp. 303–315.
+
+## See also
+
+[`fit()`](https://generics.r-lib.org/reference/fit.html) to fit the map
+to data,
+[`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
+to choose its parameters.
+
+Other SOM fitting:
+[`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md),
+[`fit.som_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md),
+[`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md),
+[`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md),
+[`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
+[`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md),
+[`update.som_model()`](https://fabrice-rossi.github.io/yasomi/reference/update.som_model.md)
+
+## Examples
+
+``` r
+grid <- som_grid(6, 5, topology = "hexagonal")
+model <- som_model(grid, max_radius = 3)
+model
+#> 
+#> ── Self-organising map specification ──
+#> 
+#> • Grid: hexagonal grid of 6 x 5 units, diameter 6.083.
+#> • Training: batch algorithm, continuous annealing with 20 radii from 2 down to
+#> 0.
+#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Initialisation: principal component analysis.
+map <- fit(model, scale(iris[1:4]))
+
+# the same model with the stepwise annealing
+update(model, algorithm = som_batch(annealing = "stepwise"))
+#> 
+#> ── Self-organising map specification ──
+#> 
+#> • Grid: hexagonal grid of 6 x 5 units, diameter 6.083.
+#> • Training: batch algorithm, stepwise annealing with 6 radii from 2 down to 0.
+#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Initialisation: principal component analysis.
+```

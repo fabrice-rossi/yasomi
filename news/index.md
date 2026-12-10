@@ -1,0 +1,381 @@
+# Changelog
+
+## yasomi (development version)
+
+### A new API: specify the map, then fit it
+
+The API is redesigned in snake_case and around two steps, as in
+tidymodels: a model specification describes the map independently of the
+data, and [`fit()`](https://generics.r-lib.org/reference/fit.html) fits
+it to data ([\#8](https://github.com/fabrice-rossi/yasomi/issues/8)).
+yasomi had no users, so the old names are removed without deprecated
+aliases.
+
+- [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
+  specifies a map: its prior structure, its neighbourhood kernel
+  (`neighbourhood`, was `kernel`, with `"zero_one"` for `"zeroone"`),
+  its assignment rule, the schedule of its radii (`max_radius`,
+  `min_radius`, `steps`, `decrease`), its training algorithm and the
+  initialisation of its prototypes. Its defaults are resolved at once,
+  so that printing a specification shows the radii of the training;
+  [`update()`](https://rdrr.io/r/stats/update.html) changes its
+  arguments and resolves the defaults again (`NULL` restores the default
+  of an argument).
+- [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)
+  gives the batch algorithm and its own parameters: `annealing` (was
+  `mode`), `max_iter` (was `max.iter`) and `cut`.
+- [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
+  [`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
+  and
+  [`som_init_given()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
+  give the initialisation of the prototypes;
+  [`initial_prototypes()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
+  computes it outside a fit. They replace `sominit.pca()`,
+  `sominit.random()` and the `init`, `prototypes` and `...` arguments of
+  `batchsom()`. The random methods are renamed `"observations"` (was
+  `"prototypes"`), `"partition"` (was `"cluster"`) and `"uniform"` (was
+  `"random"`). The `with.princomp` argument of the PCA initialisation is
+  removed. A fitted map can be given as initialisation, for instance to
+  resume a training.
+- [`fit()`](https://generics.r-lib.org/reference/fit.html) (the generic
+  of the generics package, re-exported) replaces `batchsom()` and
+  `batchsom_control()`: `fit(som_model(grid, ...), data)`. The type of
+  `data` selects the variant, as before; data frames must have numeric
+  variables only, and data with missing values are refused before the
+  training. `keepdata` becomes `keep_data`.
+- The fitted maps have classes `"som_numeric"`, `"som_relational"` or
+  `"som_kernel"`, and `"som_fit"` (were `"somnum"`, `"relationalsom"`,
+  `"kernelsom"` and `"som"`). Their components are `model` (the
+  specification, which replaces `somgrid` and `control`), `prototypes`,
+  `unit` (an integer vector, was `classif`), `trace` (the training
+  trace, a data frame with one row per assignment, which replaces
+  `errors`), `data`, `weights` (now `NULL` without weights for all the
+  variants) and `cache` (the intermediate results of the relational and
+  kernel maps, which were separate components).
+  [`summary()`](https://rdrr.io/r/base/summary.html) returns an object
+  of class `"summary_som_fit"`.
+- [`predict()`](https://rdrr.io/r/stats/predict.html) returns a data
+  frame with one row per new observation: its best matching unit
+  `.unit`, its distance to the prototype of this unit `.distance` (not
+  squared) and, with `second_unit = TRUE` (was `with.secondwinner`), its
+  second best matching unit `.second_unit`. It replaces the list with
+  components `classif`, `error`, `distances` and `winners`. The new data
+  are given in `new_data` (was `newdata`) and, for kernel maps, their
+  squared norms in `new_data_norms` (was `newdatanorms`); relational
+  maps take any matrix of dissimilarities between the training and the
+  new observations (not only a `"crossdist"` object), and maps fitted to
+  vector data select the variables of the new data by name.
+- [`augment()`](https://generics.r-lib.org/reference/augment.html),
+  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
+  [`glance()`](https://generics.r-lib.org/reference/glance.html) (the
+  generics of the generics package, re-exported) describe a fitted map
+  with data frames: the training observations with their units and
+  distances, one row per unit with its position, its size and its
+  prototype, and one row of quality measures.
+- [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md)
+  and
+  [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)
+  replace `error.quantisation()` and `error.kaskilagus()`, with the new
+  data given as for [`predict()`](https://rdrr.io/r/stats/predict.html).
+- [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md)
+  replaces `prototype.distances()` and the
+  [`as.dist()`](https://rdrr.io/r/stats/dist.html) and
+  [`as.matrix()`](https://rdrr.io/r/base/matrix.html) methods for fitted
+  maps: it returns the distances between all the prototypes, a `"dist"`
+  object of class `"som_prototype_dist"` that also holds the prior
+  structure (was the distances between neighbouring units, an object of
+  class `"sompdist"`). `as.matrix(x, path = TRUE)` gives the lengths of
+  the shortest paths along the prior structure (was
+  [`as.matrix()`](https://rdrr.io/r/base/matrix.html) with its
+  `extended` argument), and
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
+  [`distance.grid()`](https://fabrice-rossi.github.io/yasomi/reference/distance.grid.md)
+  take the new object. The `check` argument is removed: negative squared
+  distances are replaced by zero with a warning.
+- `som_tune(model, data, ...)` replaces `som.tune()` and
+  `som.tunecontrol()`: `...` gives the candidate values of any argument
+  of
+  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
+  (e.g. `max_radius = c(2, 3, 4)`,
+  `neighbourhood = c("gaussian", "linear")` or
+  `init = list(som_init_pca(), som_init_random())`), every combination
+  is fitted (`n_init` times with a random initialisation) and the best
+  map according to `criterion` is kept. The result, of class
+  `"som_tune"`, holds the best map in `best` (was `best.som`) and one
+  row per fitted map in the data frame `results` (was separate vectors).
+  The arguments of its
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) method are
+  renamed `sqrt_quant`, `best_colour` and `legend_text`.
+- `kmeans_model(k, init, max_iter)` and
+  [`fit()`](https://generics.r-lib.org/reference/fit.html) replace
+  `batchkmeans()`: `fit(kmeans_model(3), data)` clusters vector data, or
+  a kernel matrix with the kernel k-means. `k` was `ncenters`,
+  `max_iter` was `max.iter`, and the initial prototypes are given by
+  `init` as for
+  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
+  (a random method of
+  [`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
+  or a matrix). The result has classes `"kmeans_numeric"` or
+  `"kmeans_kernel"` and `"kmeans_fit"` (were `"batchkmeansnum"`,
+  `"kernelbatchkmeans"` and `"batchkmeans"`), with components `model`,
+  `prototypes`, `cluster` (an integer vector, was `classif`), `trace`
+  (replaces `errors`), `data`, `weights` and `cache` (`Kp` and `pnorms`,
+  which were separate components).
+- The other functions and their arguments are renamed in snake_case:
+  [`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md)
+  (was `as.kernelmatrix()`, and the class `"kernel_matrix"` was
+  `"kernelmatrix"`),
+  [`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)
+  (was `umatrix()`),
+  [`component_plane()`](https://fabrice-rossi.github.io/yasomi/reference/component_plane.md)
+  (was `componentPlane()`),
+  [`hit_map()`](https://fabrice-rossi.github.io/yasomi/reference/hit_map.md)
+  (was `hitMap()`, with `with_grid`),
+  [`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md)
+  (was `colorCode()`, with `n_colours`) and
+  [`split_by_unit()`](https://fabrice-rossi.github.io/yasomi/reference/split_by_unit.md)
+  (was `mapToUnit()`). The arguments of
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) on fitted
+  maps become `with_grid`, `barplot_align` and `global_scale`, and its
+  arguments for the prior structure are prefixed by `grid_` (was
+  `grid.`); those of
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) on prior
+  structures become `colour_values`, `size_values`, `colour_map`,
+  `with_key` and `colour_palette`.
+
+### Bug fixes
+
+- [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)
+  (was `error.kaskilagus()`) on new data is correct for relational and
+  kernel maps: it used the quantisation error of all the new data
+  instead of the distance of each new observation to its prototype
+  ([\#28](https://github.com/fabrice-rossi/yasomi/issues/28)).
+- The distances between the prototypes of a kernel map are zero on the
+  diagonal ([`as.matrix()`](https://rdrr.io/r/base/matrix.html) gave
+  `NaN`) ([\#29](https://github.com/fabrice-rossi/yasomi/issues/29)).
+- The distances between the prototypes of a fitted map are given by
+  [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md):
+  the [`as.dist()`](https://rdrr.io/r/stats/dist.html) methods for
+  fitted maps were never dispatched
+  ([\#31](https://github.com/fabrice-rossi/yasomi/issues/31)).
+- [`as.dist()`](https://rdrr.io/r/stats/dist.html) on a kernel matrix
+  gives the distances induced by the kernel: the method was never
+  dispatched
+  ([\#31](https://github.com/fabrice-rossi/yasomi/issues/31)).
+- [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
+  uses the assignment rule (`som.tune()` ignored it)
+  ([\#30](https://github.com/fabrice-rossi/yasomi/issues/30)) and tunes
+  several initialisation methods together (`som.tune()` failed)
+  ([\#39](https://github.com/fabrice-rossi/yasomi/issues/39)).
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) on tuning
+  results works with the quantisation criterion (it failed), keeps the
+  bars within the axes, and draws the axis labels given by `xlab` and
+  `ylab` (they were ignored)
+  ([\#32](https://github.com/fabrice-rossi/yasomi/issues/32)).
+- The k-means records the error of its final partition when it is not
+  stable after `max_iter` iterations (`batchkmeans()` dropped it from
+  `errors`), and the kernel k-means with `max_iter = 1` no longer runs
+  two extra iterations
+  ([\#38](https://github.com/fabrice-rossi/yasomi/issues/38)).
+
+### Breaking changes
+
+- The class of the prior structures created by `somgrid()` is now
+  `"som_grid"` (was `"somgrid"`), to avoid a clash with the `somgrid`
+  class of the class package
+  ([\#4](https://github.com/fabrice-rossi/yasomi/issues/4)).
+- `somgrid()` is renamed
+  [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)
+  ([\#8](https://github.com/fabrice-rossi/yasomi/issues/8)). Its `topo`
+  argument and component become `topology`, its dimensions are checked,
+  and `with.dist` is removed: the distances between the units are always
+  computed.
+- [`summary()`](https://rdrr.io/r/base/summary.html) on a fitted map
+  returns an object of class `"summary_som_fit"`, printed by its own
+  method, instead of printing the description and returning `NULL`;
+  [`summary()`](https://rdrr.io/r/base/summary.html) on a prior
+  structure returns the structure. The specific methods
+  `print.somnum()`, `summary.somnum()`, `print.kernelsom()`,
+  `summary.kernelsom()`, `print.relationalsom()` and
+  `summary.relationalsom()` are replaced by
+  [`print.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/format.som_fit.md)
+  and
+  [`summary.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/format.som_fit.md)
+  ([\#7](https://github.com/fabrice-rossi/yasomi/issues/7)).
+
+### Messages and printing
+
+- Errors, warnings and messages use cli. Errors name the function the
+  user called, and have classes for programmatic handling:
+  `yasomi_error_dimension` (data, prototypes, weights or new data of the
+  wrong size), `yasomi_error_unsupported` (an option or a representation
+  of the data not available for this type of map) and
+  `yasomi_error_missing_data` (the training data are needed but were not
+  kept). Warnings have classes `yasomi_warning_negative`,
+  `yasomi_warning_not_coordinates` and `yasomi_warning_not_stable`
+  ([\#7](https://github.com/fabrice-rossi/yasomi/issues/7)).
+- The arguments of
+  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
+  [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md)
+  and [`fit()`](https://generics.r-lib.org/reference/fit.html) are
+  checked before the training: the prior structure, the flags, the
+  number of radii and of iterations, the radii, the weights (finite,
+  non-negative, one per observation, with a positive sum) and the
+  dimensions of the initial prototypes. The relational and kernel SOMs
+  reject Heskes’ assignment rule before the training rather than during
+  it ([\#7](https://github.com/fabrice-rossi/yasomi/issues/7)).
+- With `verbose = TRUE`, all the SOM variants report their training
+  after it in the same format, in messages of class
+  `yasomi_message_training`: the error reached with each radius and, in
+  the stepwise annealing mode, the number of epochs and whether the
+  partition was stable (or oscillating, for the relational and kernel
+  SOMs). The k-means reports the error of each iteration, and
+  [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
+  shows a progress bar and reports the best configuration
+  ([\#6](https://github.com/fabrice-rossi/yasomi/issues/6),
+  [\#7](https://github.com/fabrice-rossi/yasomi/issues/7)).
+- The k-means gives a warning when the partition is not stable after
+  `max_iter` iterations. It printed a notice, even without `verbose`
+  ([\#7](https://github.com/fabrice-rossi/yasomi/issues/7)).
+- [`print()`](https://rdrr.io/r/base/print.html) and
+  [`summary()`](https://rdrr.io/r/base/summary.html) on fitted maps,
+  prior structures and tuning results are rewritten with cli.
+  [`print()`](https://rdrr.io/r/base/print.html) on a fitted map now
+  shows its neighbourhood kernel, which was missing
+  ([\#7](https://github.com/fabrice-rossi/yasomi/issues/7)).
+- New [`print()`](https://rdrr.io/r/base/print.html) methods for the
+  k-means specifications and results
+  ([\#7](https://github.com/fabrice-rossi/yasomi/issues/7)).
+
+### Package infrastructure
+
+- yasomi is now licensed under GPL (\>= 3) (was GPL-2)
+  ([\#5](https://github.com/fabrice-rossi/yasomi/issues/5)).
+- R (\>= 4.1.0) is required
+  ([\#5](https://github.com/fabrice-rossi/yasomi/issues/5)).
+- The compiled code is now written in C++ with Rcpp, with registered
+  native routines; the training algorithms and their results are
+  unchanged ([\#6](https://github.com/fabrice-rossi/yasomi/issues/6)).
+- e1071 is no longer needed: the shortest paths between units used by
+  [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)
+  and [`as.matrix()`](https://rdrr.io/r/base/matrix.html) on prototype
+  distances are computed by yasomi
+  ([\#6](https://github.com/fabrice-rossi/yasomi/issues/6)).
+- proxy is no longer needed: yasomi uses
+  [`dist()`](https://rdrr.io/r/stats/dist.html) and
+  [`as.dist()`](https://rdrr.io/r/stats/dist.html) from stats
+  ([\#8](https://github.com/fabrice-rossi/yasomi/issues/8)).
+- The vignettes have moved to `vignettes/`, as required since R 3.1.0
+  ([\#4](https://github.com/fabrice-rossi/yasomi/issues/4)).
+- The tests now use testthat. They compare every algorithm with
+  reference outputs recorded from the original C implementation, check
+  that the numerical, relational and kernel variants agree, and snapshot
+  the plots ([\#2](https://github.com/fabrice-rossi/yasomi/issues/2)).
+- `R CMD check` problems fixed: undeclared imports from stats, graphics
+  and grDevices, obsolete `DUP = FALSE` in
+  [`.C()`](https://rdrr.io/r/base/Foreign.html) calls, internal
+  functions mistaken for S3 methods, unit tests failing without RUnit
+  ([\#4](https://github.com/fabrice-rossi/yasomi/issues/4)).
+
+### Documentation
+
+- The documentation is generated by roxygen2 and has been rewritten in
+  Markdown, with a package help page
+  ([`?yasomi`](https://fabrice-rossi.github.io/yasomi/reference/yasomi-package.md)),
+  families of related functions and the return value of every function
+  ([\#1](https://github.com/fabrice-rossi/yasomi/issues/1)).
+- [`?som_model`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
+  documents the annealing schedule (the formulas of the radii and their
+  default values), the neighbourhood kernels, Heskes’ assignment rule
+  and the data weights, with references for the batch, relational and
+  kernel SOMs ([\#1](https://github.com/fabrice-rossi/yasomi/issues/1)).
+- Corrections: the quantisation error is the mean of the *squared*
+  distances between the observations and their prototypes; the default
+  `min.radius` is 0, not 1
+  ([\#1](https://github.com/fabrice-rossi/yasomi/issues/1)).
+
+## yasomi 0.3
+
+- The main novelty provided by this version is the support of kernel
+  self organising map.
+
+- In addition, yasomi now provides variants of the K-means clustering
+  algorithm.
+
+- The visual representation of a fitted SOM has been improved by the
+  inclusion of a parallel coordinate like display, a barplot display and
+  a data mode which enables representation of multiple superposed glyphs
+  per grid cell.
+
+- A classical continuous annealing mode has been added for all variants
+  of the SOM. It is now the default annealing mode.
+
+- The interface to batchsom has been modified once again to cope with
+  the possibility of choosing between two annealing modes and to improve
+  the ease of use.
+
+- Graphical default parameters are now explicitly given in function
+  interfaces rather than silently provided when needed.
+
+- High level consistency tests are now included in the tests directory.
+
+- Major bug fix: in the relational SOM, when an inner loop did not reach
+  a stable state, the neighborhood values were not updated. This induced
+  a different annealing scheme as the one requested.
+
+- Minor bug fixes: missing parameter in some circumstances in the
+  batchsom functions.
+
+## yasomi 0.2
+
+- The main novelty provided by this version is the support of
+  dissimilarity data with the relational self organising map. Most of
+  the functions have been made generic in order to support this new data
+  type, both for fitting a SOM but also for visualising the results.
+
+- The initialisation framework has been completely reworked, in
+  particular to accommodate for the relational SOM. As a consequence the
+  main function batchsom as a modified interface.
+
+- Limited support for observation weighting has been added. In this
+  version, the initialisation functions do not take the weights into
+  account.
+
+- Documentation has been improved, in particular with the addition of an
+  introductory vignette.
+
+- Many small minor bugs as well as two major ones have been fixed.
+
+  The first major bug fixed was in the u-matrix like visualisation code.
+  Discrete u-matrices (obtained via the umatrix and plot.sompdist
+  functions) must be redrawn as the one obtained by yasomi 0.1 were
+  bogus.
+
+  The second major bug fixed prevented the algorithm to make a full use
+  of the last epochs of the fitting process. It is therefore preferable
+  to rerun all simulations based on yasomi 0.1.
+
+  In addition the quantisation error was not clearly defined. In some
+  functions, it was the mean squared Euclidean distance between data
+  points and the associated bmu, in others it was the mean Euclidean
+  distance. It is now the mean squared Euclidean distance everywhere,
+  with a similar definition for the relational SOM.
+
+## yasomi 0.1
+
+- This initial revision provides self organising maps for standard
+  numerical data (missing values are not supported) fitted via a batch
+  algorithm. Efforts have been made to optimise the code both in R and
+  via C implementation of slow parts.
+
+- Fully automated parameter tuning can be performed via the som.tune
+  function. In addition to the standard quantisation error, this
+  function can select the best parameters by minimising Kaski and Lagus’
+  distortion measure.
+
+- Several graphical representations of the results are provided. A
+  generic plotting function leverages the grid prior structure for glyph
+  based rendering. Standard representations such as U-matrices,
+  component places and hit maps are build on top of it. Another solution
+  based on a smoothing strategy is also available (see the distance.grid
+  function for details).

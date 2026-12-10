@@ -1,0 +1,132 @@
+# Yasomi
+
+Yasomi is Yet Another Self-Organising Map Implementation. It provides an
+implementation of Kohonen’s SOM, with extension to kernel variants and
+comprehensive visualisation capabilities.
+
+# Package index
+
+## Specifying a self-organising map
+
+Functions for describing a map before fitting it: its prior structure,
+its neighbourhood kernel and radii, its training algorithm and the
+initialisation of its prototypes.
+
+- [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)
+  [`summary(`*`<som_grid>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)
+  [`format(`*`<som_grid>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)
+  [`print(`*`<som_grid>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)
+  : Prior structure of a self-organising map
+- [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
+  : Specify a self-organising map
+- [`update(`*`<som_model>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/update.som_model.md)
+  : Change the arguments of a SOM specification
+- [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)
+  : Batch training algorithm of a self-organising map
+- [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
+  [`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
+  [`som_init_given()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
+  [`initial_prototypes()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
+  : Initialisations of the prototypes of a self-organising map
+
+## Fitting and using a map
+
+Functions for fitting a map to vector data, dissimilarities or a kernel
+matrix, assigning new data to its units and describing it.
+
+- [`fit(`*`<som_model>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md)
+  : Fit a self-organising map to data
+- [`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md)
+  [`as.dist(`*`<kernel_matrix>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md)
+  : Turn a matrix or a dissimilarity matrix into a kernel matrix
+- [`predict(`*`<som_numeric>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)
+  [`predict(`*`<som_relational>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)
+  [`predict(`*`<som_kernel>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)
+  : Assign new observations to the units of a self-organising map
+- [`augment(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
+  [`tidy(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
+  [`glance(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
+  : Tidy summaries of a fitted self-organising map
+- [`format(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.som_fit.md)
+  [`print(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.som_fit.md)
+  [`summary(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.som_fit.md)
+  [`format(`*`<summary_som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.som_fit.md)
+  [`print(`*`<summary_som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.som_fit.md)
+  : Describe a fitted self-organising map
+- [`split_by_unit()`](https://fabrice-rossi.github.io/yasomi/reference/split_by_unit.md)
+  : Map additional variables to the units of a self-organising map
+
+## Quality of a map
+
+Functions for measuring the quality of a map and the distances between
+its prototypes.
+
+- [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md)
+  : Quantisation error of a self-organising map
+- [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)
+  : Kaski and Lagus' error measure of a self-organising map
+- [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md)
+  [`as.matrix(`*`<som_prototype_dist>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md)
+  : Distances between the prototypes of a self-organising map
+
+## Tuning a map
+
+Functions for choosing the parameters of a map by a grid search.
+
+- [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
+  [`format(`*`<som_tune>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
+  [`print(`*`<som_tune>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
+  : Tune the parameters of a self-organising map
+- [`plot(`*`<som_tune>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_tune.md)
+  : Plot the results of the tuning of a self-organising map
+
+## Graphical representations
+
+Functions that display the prior structure, the prototypes and the data
+of a map.
+
+- [`plot(`*`<som_grid>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_grid.md)
+  : Plot the prior structure of a self-organising map
+- [`identify(`*`<som_grid>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/identify.som_grid.md)
+  : Identify cells in a plot of the prior structure
+- [`plot(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_fit.md)
+  : Plot the prototypes or the data of a self-organising map
+- [`component_plane()`](https://fabrice-rossi.github.io/yasomi/reference/component_plane.md)
+  : Component plane of a self-organising map
+- [`hit_map()`](https://fabrice-rossi.github.io/yasomi/reference/hit_map.md)
+  : Hit map of a self-organising map
+- [`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)
+  : U-matrix of a self-organising map
+- [`plot(`*`<som_prototype_dist>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_prototype_dist.md)
+  : Plot the distances between the prototypes of a self-organising map
+- [`distance.grid()`](https://fabrice-rossi.github.io/yasomi/reference/distance.grid.md)
+  : Surface of the distances between the prototypes of a self-organising
+  map
+- [`grid2lines()`](https://fabrice-rossi.github.io/yasomi/reference/grid2lines.md)
+  : Lines of the prior structure of a self-organising map
+- [`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md)
+  : Colour coding of data with a self-organising map
+
+## Batch k-means
+
+Functions for the batch k-means and the kernel k-means.
+
+- [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md)
+  : Specify a batch k-means clustering
+- [`fit(`*`<kmeans_model>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/fit.kmeans_model.md)
+  : Fit a batch k-means clustering to data
+- [`format(`*`<kmeans_model>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.kmeans_model.md)
+  [`print(`*`<kmeans_model>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.kmeans_model.md)
+  [`format(`*`<kmeans_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.kmeans_model.md)
+  [`print(`*`<kmeans_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.kmeans_model.md)
+  : Describe a batch k-means specification or clustering
+
+## Re-exported functions
+
+- [`reexports`](https://fabrice-rossi.github.io/yasomi/reference/reexports.md)
+  [`fit`](https://fabrice-rossi.github.io/yasomi/reference/reexports.md)
+  [`augment`](https://fabrice-rossi.github.io/yasomi/reference/reexports.md)
+  [`tidy`](https://fabrice-rossi.github.io/yasomi/reference/reexports.md)
+  [`glance`](https://fabrice-rossi.github.io/yasomi/reference/reexports.md)
+  : Objects exported from other packages
+

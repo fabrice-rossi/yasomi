@@ -1,0 +1,147 @@
+# Tidy summaries of a fitted self-organising map
+
+These methods of the generics of the broom package describe a fitted
+self-organising map with data frames:
+
+## Usage
+
+``` r
+# S3 method for class 'som_fit'
+augment(x, data = NULL, ...)
+
+# S3 method for class 'som_fit'
+tidy(x, ...)
+
+# S3 method for class 'som_fit'
+glance(x, ...)
+```
+
+## Arguments
+
+- x:
+
+  a fitted map, an object of class `"som_fit"` (see
+  [`fit()`](https://generics.r-lib.org/reference/fit.html)).
+
+- data:
+
+  the training observations, a data frame or a matrix with one row per
+  observation (see Details).
+
+- ...:
+
+  not used.
+
+## Value
+
+A data frame:
+
+- [`augment()`](https://generics.r-lib.org/reference/augment.html):
+  `data` with the columns `.unit`, the unit of each observation, and
+  `.distance`, the distance between the observation and the prototype of
+  its unit;
+
+- [`tidy()`](https://generics.r-lib.org/reference/tidy.html): one row
+  per unit, with columns `unit` (its index), `grid_x` and `grid_y` (its
+  position in the prior structure), `size` (its number of observations)
+  and, for a map fitted to vector data, one column per variable with the
+  prototype of the unit (made unique if they clash with the other
+  names);
+
+- [`glance()`](https://generics.r-lib.org/reference/glance.html): one
+  row with columns `units` (the number of units), `observations` (the
+  number of training observations), `empty_units` (the number of units
+  without observations), `quantisation_error` and `kaski_lagus_error`
+  (see
+  [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md)
+  and
+  [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md);
+  `NA` when the training observations needed to compute the latter were
+  not kept).
+
+## Details
+
+- [`augment()`](https://generics.r-lib.org/reference/augment.html) adds
+  to the training observations their unit and their distance to its
+  prototype;
+
+- [`tidy()`](https://generics.r-lib.org/reference/tidy.html) gives one
+  row per unit, with its position in the prior structure, its number of
+  observations and, for a map fitted to vector data, its prototype;
+
+- [`glance()`](https://generics.r-lib.org/reference/glance.html) gives
+  one row of quality measures.
+
+[`augment()`](https://generics.r-lib.org/reference/augment.html) uses
+the observations kept in a map fitted to vector data when `data` is
+`NULL`. For relational and kernel maps, `data` gives the observations in
+any tabular form, typically the data frame from which the
+dissimilarities or the kernel were computed. To assign new observations
+to the units, use
+[predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md).
+
+The distances are computed as in
+[predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md):
+for relational and kernel maps, negative squared distances are replaced
+by zero, with a warning.
+
+## See also
+
+Other fitted map tools:
+[`format.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/format.som_fit.md),
+[`predict.som_numeric()`](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md),
+[`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md),
+[`split_by_unit()`](https://fabrice-rossi.github.io/yasomi/reference/split_by_unit.md)
+
+## Examples
+
+``` r
+map <- fit(som_model(som_grid(5, 5, topology = "hexagonal")), iris[1:4])
+head(augment(map))
+#>   Sepal.Length Sepal.Width Petal.Length Petal.Width .unit .distance
+#> 1          5.1         3.5          1.4         0.2    16 0.1114210
+#> 2          4.9         3.0          1.4         0.2    21 0.2340863
+#> 3          4.7         3.2          1.3         0.2    21 0.1839593
+#> 4          4.6         3.1          1.5         0.2    21 0.1223289
+#> 5          5.0         3.6          1.4         0.2    16 0.1479319
+#> 6          5.4         3.9          1.7         0.4    22 0.2627432
+head(tidy(map))
+#>   unit grid_x   grid_y size Sepal.Length Sepal.Width Petal.Length Petal.Width
+#> 1    1    1.0 4.464102    4     5.012471    2.304404     3.287041    1.028117
+#> 2    2    2.0 4.464102    6     5.548632    2.441546     3.934139    1.200805
+#> 3    3    3.0 4.464102    5     5.440002    2.774667     4.473715    1.437524
+#> 4    4    4.0 4.464102    6     6.013571    2.939903     4.917124    1.764135
+#> 5    5    5.0 4.464102    5     5.756675    2.706383     5.047776    2.034623
+#> 6    6    1.5 3.598076    3     5.586152    2.645542     3.581225    1.091382
+glance(map)
+#>   units observations empty_units quantisation_error kaski_lagus_error
+#> 1    25          150           3          0.1071364         0.9234896
+
+# a relational map: the observations are given to augment()
+rmap <- fit(som_model(som_grid(5, 5)), dist(iris[1:4]))
+with(augment(rmap, iris), table(.unit, Species))
+#>      Species
+#> .unit setosa versicolor virginica
+#>    1      13          0         0
+#>    2      12          0         0
+#>    4       0          0         5
+#>    5       0          0         7
+#>    6       9          0         0
+#>    7       8          0         0
+#>    9       0          0         4
+#>    10      0          0         8
+#>    11      8          0         0
+#>    13      0          8         0
+#>    14      0          5         0
+#>    15      0          0         8
+#>    16      0          4         0
+#>    17      0          5         0
+#>    18      0          7         0
+#>    19      0          2         5
+#>    20      0          0         4
+#>    21      0          8         0
+#>    22      0          6         1
+#>    23      0          4         0
+#>    24      0          1         3
+#>    25      0          0         5
+```
