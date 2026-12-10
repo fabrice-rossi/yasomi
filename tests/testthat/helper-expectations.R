@@ -30,17 +30,23 @@ expect_reference <- function(actual, expected, label) {
 #'
 #' For the tie-sensitive reference cases, whose values depend on the
 #' platform: when both the reference and the current code produce the
-#' output, it must have the same type, dimensions and length.
+#' output, it must have the same type, dimensions and (if `same_length`)
+#' length.
 #'
 #' @inheritParams expect_reference
+#' @param same_length whether the lengths must agree: the number of
+#'   iterations, hence the length of the errors, depends on the trajectory.
 #' @noRd
-expect_reference_shape <- function(actual, expected, label) {
+expect_reference_shape <- function(actual, expected, label,
+                                   same_length = TRUE) {
   if (inherits(actual, "reference_error") ||
     inherits(expected, "reference_error")) {
     succeed()
   } else {
     expect_identical(typeof(actual), typeof(expected), label = label)
     expect_identical(dim(actual), dim(expected), label = label)
-    expect_identical(lengths(actual), lengths(expected), label = label)
+    if (same_length) {
+      expect_identical(lengths(actual), lengths(expected), label = label)
+    }
   }
 }

@@ -5,8 +5,8 @@
 # The outputs of the tie-sensitive cases (fixtures/tie-sensitive.txt, see
 # fixtures/find-tie-sensitive.R) depend on how the platform rounds: they are
 # compared exactly only off CI and CRAN, on the machine that recorded the
-# reference; elsewhere, only their shape and the radii (which do not depend
-# on the data) are checked. A failure of the exact comparison after a change
+# reference; elsewhere, only their shape (but not the number of iterations)
+# and the radii (which do not depend on the data) are checked. A failure of the exact comparison after a change
 # of the code may come from a tie broken differently.
 
 reference <- readRDS(test_path("fixtures", "reference.rds"))
@@ -28,7 +28,9 @@ for (i in seq_len(nrow(reference$cases))) {
       for (output in names(expected)) {
         label <- paste(case$id, output, sep = ": ")
         if (sensitive && output != "radii") {
-          expect_reference_shape(actual[[output]], expected[[output]], label)
+          expect_reference_shape(actual[[output]], expected[[output]], label,
+            same_length = output != "errors"
+          )
         } else {
           expect_reference(actual[[output]], expected[[output]], label)
         }
