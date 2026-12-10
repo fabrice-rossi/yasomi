@@ -300,44 +300,90 @@ batchsom_lowlevel <- function(somgrid,data,prototypes,weights,control,verbose) {
     res
 }
 
+#' Record the trace of a training loop
+#'
+#' Creates a recorder for the trace of the R training loops, in the format of
+#' the trace returned by `cpp_batch_som()`.
+#'
+#' @returns A list of two functions: `add(step, radius, iteration, error,
+#'   stable, oscillating = FALSE)` records one assignment of the observations
+#'   (`iteration` is `NA` for the final assignment) and `get()` returns the
+#'   trace, a data frame with one row per assignment.
+#' @noRd
+trace_recorder <- function() {
+    rows <- list()
+    list(add = function(step, radius, iteration, error, stable,
+                        oscillating = FALSE) {
+             rows[[length(rows) + 1L]] <<- data.frame(
+                 step = step, radius = radius, iteration = iteration,
+                 error = error, stable = stable, oscillating = oscillating)
+             invisible(NULL)
+         },
+         get = function() do.call(rbind, rows))
+}
+
 #' Report the progress of the training of a SOM
 #'
-#' Prints the trace of the training returned by `cpp_batch_som()`, after the
-#' training. To be replaced by cli messages (#7).
+#' Reports the trace of a training (see `cpp_batch_som()` and
+#' `trace_recorder()`) with cli messages, after the training: one line per
+#' radius, then the final quantisation error.
 #'
 #' @param trace the training trace, a data frame with columns `step`,
-#'   `radius`, `iteration`, `error` and `stable` (see `cpp_batch_som()`).
+#'   `radius`, `iteration`, `error`, `stable` and optionally `oscillating`.
 #' @param control the training parameters given by `batchsom_control()`.
 #' @returns `NULL`, invisibly.
 #' @noRd
 report_training <- function(trace,control) {
-    cat(if(control$mode=="continuous") "Continuous annealing" else
-            "Stepwise annealing",
-        "with", if(control$normalised) "normalised" else "unnormalised",
-        control$kernel, "kernel and", control$assignment,
-        "assignment rule\n")
-    final <- is.na(trace$iteration)
-    for(i in which(!final)) {
-        if(control$mode=="continuous") {
-            cat(sprintf("Radius %g (step %i): error %g\n",trace$radius[i],
-                        trace$step[i],trace$error[i]))
+    if(is.null(trace$oscillating)) {
+        trace$oscillating <- FALSE
+    }
+    epochs <- trace[!is.na(trace$iteration),]
+    lines <- vapply(split(epochs,epochs$step),function(step) {
+        last <- nrow(step)
+        epochs <- sprintf("%d epoch%s",last,if(last>1) "s" else "")
+        status <- if(control$mode=="continuous") {
+            ""
+        } else if(step$stable[last]) {
+            paste0(" after ",epochs," (stable)")
+        } else if(step$oscillating[last]) {
+            paste0(" after ",epochs," (oscillating)")
         } else {
-            cat(sprintf("Radius %g (step %i), iteration %i: error %g%s\n",
-                        trace$radius[i],trace$step[i],trace$iteration[i],
-                        trace$error[i],
-                        if(trace$stable[i]) ", stable" else ""))
+            paste0(" after ",epochs," (not stable)")
         }
-    }
-    if(control$mode=="stepwise") {
-        steps <- trace[!final,]
-        last <- !duplicated(steps$step,fromLast=TRUE) & !steps$stable
-        for(r in steps$radius[last]) {
-            cat(sprintf("No stable configuration reached with radius %g\n",r))
-        }
-    }
-    if(any(final)) {
-        cat(sprintf("Final assignment: error %g\n",trace$error[final]))
-    }
+        paste0("Radius ",format(step$radius[1],digits=4),": error ",
+               format(step$error[last],digits=6),status)
+    },character(1))
+    mode <- if(control$mode=="continuous") "Continuous" else "Stepwise"
+    kernel <- paste0(control$kernel,
+                     if(control$normalised) " (normalised)" else "")
+    final_error <- trace$error[nrow(trace)]
+    cli::cli_inform(c(
+        "i" = "{mode} annealing over {length(control$radii)} radi{?us/i},
+               {kernel} kernel, {control$assignment} assignment rule.",
+        rlang::set_names(lines,rep("*",length(lines))),
+        "v" = "Final quantisation error: {format(final_error, digits = 6)}."),
+        class = "yasomi_message_training")
+    invisible(NULL)
+}
+
+#' Report the progress of a batch k-means
+#'
+#' @param trace the trace of the clustering, recorded by `trace_recorder()`
+#'   with one step and one row per iteration.
+#' @param converged whether the clustering reached a stable partition.
+#' @returns `NULL`, invisibly.
+#' @noRd
+report_kmeans <- function(trace,converged) {
+    epochs <- trace[!is.na(trace$iteration),]
+    lines <- paste0("Iteration ",epochs$iteration,": error ",
+                    vapply(epochs$error,format,character(1),digits=6))
+    cli::cli_inform(c(
+        "i" = "Batch k-means, {nrow(epochs)} iteration{?s}{if (converged)
+               \" (stable)\" else \" (not stable)\"}.",
+        rlang::set_names(lines,rep("*",length(lines))),
+        "v" = "Final quantisation error:
+               {format(trace$error[nrow(trace)], digits = 6)}."),
+        class = "yasomi_message_training")
     invisible(NULL)
 }
 

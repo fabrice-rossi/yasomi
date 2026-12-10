@@ -73,7 +73,10 @@ section "Assignment rules and weights").}
 
 \item{cut}{the minimal influence taken into account.}
 
-\item{verbose}{whether to report the progress of the training.}
+\item{verbose}{whether to report the training at its end, in messages of
+class \code{"yasomi_message_training"}: the quantisation error reached with
+each radius and, in the \code{"stepwise"} mode, the number of epochs and
+whether the partition was stable.}
 
 \item{keepdata}{whether the data (and their weights) are stored in the
 fitted map, which some functions need (e.g. \code{\link[=error.kaskilagus]{error.kaskilagus()}} without

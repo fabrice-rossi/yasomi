@@ -107,6 +107,7 @@ batchkmeans.default <- function(data,ncenters,
         weights <- rep(1,nrow(data))
     }
     classif <- rep(NA,nrow(data))
+    tr <- trace_recorder()
     errors <- rep(NA,max.iter)
     for(i in 1:max.iter) {
         bmus <- bmu(prototypes,data,weights)
@@ -114,9 +115,7 @@ batchkmeans.default <- function(data,ncenters,
         noChange <- identical(classif,nclassif)
         classif <- nclassif
         errors[i] <- bmus$error
-        if(verbose) {
-            print(paste(i,errors[i]))
-        }
+        tr$add(1,NA,i,errors[i],noChange)
         if(noChange) {
             break;
         }
@@ -130,9 +129,13 @@ batchkmeans.default <- function(data,ncenters,
         bmus <- bmu(prototypes,data,weights)
         classif <- bmus$clusters
         errors <- c(errors,bmus$errors)
-        print(paste("warning: can't reach a stable configuration after",max.iter,"iterations"))
+        warn_kmeans_not_stable(max.iter)
+        tr$add(1,NA,NA,bmus$error,FALSE)
     } else {
         errors <- errors[!is.na(errors)]
+    }
+    if(verbose) {
+        report_kmeans(tr$get(),noChange)
     }
     res <- list(prototypes=prototypes,classif=classif,errors=errors)
     if(keepdata) {
@@ -307,14 +310,13 @@ batchkmeans.kernelmatrix <- function(data,ncenters,
         weights <- NULL
     }
     classif <- rep(NA,nrow(data))
+    tr <- trace_recorder()
     errors <- rep(NA,max.iter)
     ## initialisation round
     bmus <- kernelsombmu(prototypes,data,weights)
     classif <- bmus$clusters
     errors[1] <- bmus$error
-    if(verbose) {
-        print(paste(1,bmus$error))
-    }
+    tr$add(1,NA,1,bmus$error,FALSE)
     for(i in 2:max.iter) {
         if(is.null(weights)) {
             bmus <- fastKernelKmeansbmu(classif,ncenters,data)
@@ -325,9 +327,7 @@ batchkmeans.kernelmatrix <- function(data,ncenters,
         noChange <- identical(classif,nclassif)
         classif <- nclassif
         errors[i] <- bmus$error
-        if(verbose) {
-            print(paste(i,errors[i]))
-        }
+        tr$add(1,NA,i,errors[i],noChange)
         if(noChange) {
             break;
         }
@@ -360,9 +360,13 @@ batchkmeans.kernelmatrix <- function(data,ncenters,
         }
         classif <- bmus$clusters
         errors <- c(errors,bmus$errors)
-        print(paste("warning: can't reach a stable configuration after",max.iter,"iterations"))
+        warn_kmeans_not_stable(max.iter)
+        tr$add(1,NA,NA,bmus$error,FALSE)
     } else {
         errors <- errors[!is.na(errors)]
+    }
+    if(verbose) {
+        report_kmeans(tr$get(),noChange)
     }
     res <- list(prototypes=prototypes,classif=classif,errors=errors,Kp=Kp,pnorms=pnorms)
     if(keepdata) {
@@ -373,3 +377,17 @@ batchkmeans.kernelmatrix <- function(data,ncenters,
     res
 }
 
+
+#' Warn that a batch k-means did not reach a stable partition
+#'
+#' @param max.iter the maximal number of iterations.
+#' @param call the environment of the call, for the warning message.
+#' @returns `NULL`, invisibly.
+#' @noRd
+warn_kmeans_not_stable <- function(max.iter,call=rlang::caller_env()) {
+    cli::cli_warn(c("The clustering did not reach a stable partition",
+                    "i" = "The partition still changed after {max.iter}
+                           iteration{?s}: increase {.arg max.iter}."),
+                  class="yasomi_warning_not_stable",call=call)
+    invisible(NULL)
+}

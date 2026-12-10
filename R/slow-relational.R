@@ -70,6 +70,7 @@ relationalsom.lowlevel.R <- function(somgrid,diss,prototypes,
                                      normalised,cut,verbose,extended,
                                      data.norms) {
     classif <- rep(NA,nrow(diss))
+    tr <- trace_recorder()
     oldClassif <- rep(NA,nrow(diss))
     errors <- vector("list",length(radii))
     if(missing(weights) || is.null(weights)) {
@@ -100,21 +101,10 @@ relationalsom.lowlevel.R <- function(somgrid,diss,prototypes,
             oldClassif <- classif
             classif <- nclassif
             error <- bmus$error
-            if(verbose) {
-                print(paste(i,j,error))
-            }
+            tr$add(i,radii[i],j,error,noChange,hasLoop)
             errors[[i]] <- c(errors[[i]],error)
             ## prepare next iteration
             if(noChange || hasLoop) {
-                if(verbose) {
-                    if(noChange) {
-                        print(paste("radius:",radii[i],"iteration",j,
-                                    "is stable, decreasing radius"))
-                    } else {
-                        print(paste("radius:",radii[i],"iteration",j,
-                                    "oscillation detected, decreasing radius"))
-                    }
-                }
                 if(i==length(radii)) {
                     ## the fitting is done
                     break;
@@ -133,15 +123,16 @@ relationalsom.lowlevel.R <- function(somgrid,diss,prototypes,
                 break;
             }
         }
-        if(!noChange && verbose) {
-            print(paste("warning: can't reach a stable configuration with radius",i))
-        }
     }
     if(!noChange) {
         ## final assignment
         bmus <- relationalbmu.R(prototypes,diss,weights)
         classif <- bmus$clusters
         errors[[length(radii)]] <- c(errors[[length(radii)]],bmus$error)
+        tr$add(length(radii),radii[length(radii)],NA,bmus$error,FALSE)
+    }
+    if(verbose) {
+        report_training(tr$get(),list(mode="stepwise",radii=radii,kernel="given",normalised=normalised,assignment=assignment))
     }
     Dalpha <- tcrossprod(diss,prototypes)
     nf <- 0.5*diag(prototypes%*%Dalpha)

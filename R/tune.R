@@ -100,7 +100,8 @@ som.tunecontrol <- function(somgrid,init="pca",ninit=1,
 #' @param control the candidate parameters and the error criterion, as
 #'   returned by [som.tunecontrol()].
 #' @param weights optional weights of the data points.
-#' @param verbose whether to report the progress of the tuning.
+#' @param verbose whether to show a progress bar during the tuning and to
+#'   report the best configuration at its end.
 #' @param internalVerbose whether each call to [batchsom()] reports its
 #'   progress.
 #' @param x an object of class `"somtune"`.
@@ -187,6 +188,16 @@ som.tune <- function(data,somgrid,control=som.tunecontrol(somgrid),weights,
         pcainit <- sominit.pca(data,somgrid)
     }
     ## initialization method
+    ## the PCA initialisation is deterministic and fitted only once
+    nbfits <- (sum(control$init=="pca")+
+               sum(control$init=="random")*control$ninit)*
+        length(control$assignment)*length(control$radii)*
+        length(control$annealing)*length(control$kernel)
+    progress_env <- environment()
+    if(verbose) {
+        cli::cli_progress_bar("Fitting the maps",total=nbfits,
+                              .envir=progress_env)
+    }
     for(init in control$init) {
         ## assignment
         for(assignment in control$assignment) {
@@ -209,9 +220,6 @@ som.tune <- function(data,somgrid,control=som.tunecontrol(somgrid),weights,
                         }
                         ## radii
                         for(radius in control$radii) {
-                            if(verbose) {
-                                print(paste("Configuration ",confIndex,"/",nbconf,sep=""))
-                            }
                             ## will always save the data
                             if(missing(weights)) {
                                 som <- batchsom(data,somgrid,
@@ -246,19 +254,26 @@ som.tune <- function(data,somgrid,control=som.tunecontrol(somgrid),weights,
                                 bestSOM <- som
                                 bestPerfSoFar <- performances[confIndex]
                                 bestIndex <- confIndex
-                                if(verbose) {
-                                    print(paste("Best configuration so far",confIndex,"with error",bestPerfSoFar))
-                                }
                             }
                             if(!isquant) {
                                 quantisation[confIndex] <- error.quantisation(som)
                             }
                             confIndex <- confIndex + 1
+                            if(verbose) {
+                                cli::cli_progress_update(.envir=progress_env)
+                            }
                         }
                     }
                 }
             }
         }
+    }
+    if(verbose) {
+        cli::cli_progress_done(.envir=progress_env)
+        cli::cli_inform(c("v" = "Best of {nbfits} configuration{?s}:
+                                 configuration {bestIndex}, with error
+                                 {format(bestPerfSoFar, digits = 6)}."),
+                        class="yasomi_message_training")
     }
     if(is.null(quantisation)) {
         quantisation <- performances

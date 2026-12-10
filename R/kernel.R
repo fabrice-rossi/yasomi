@@ -216,6 +216,7 @@ weightedFastKernelsombmu <- function(cluster,nclust,K,nv,weights) {
 #' @noRd
 fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
                                      verbose) {
+    tr <- trace_recorder()
     oldClassif <- rep(NA,nrow(K))
     errors <- vector("list",length(control$radii))
     ## a round of initialisation is needed
@@ -223,9 +224,7 @@ fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
     bmus <- kernelsombmu(prototypes,K,weights)
     classif <- bmus$clusters
     errors[[1]] <- bmus$error
-    if(verbose) {
-        print(paste(1,1,bmus$error))
-    }
+    tr$add(1,control$radii[1],1,bmus$error,FALSE)
     for(i in 1:length(control$radii)) {
         if(i==1) {
             iterations <- 2:control$max.iter
@@ -249,21 +248,10 @@ fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
             oldClassif <- classif
             classif <- nclassif
             error <- bmus$error
-            if(verbose) {
-                print(paste(i,j,error))
-            }
+            tr$add(i,control$radii[i],j,error,noChange,hasLoop)
             errors[[i]] <- c(errors[[i]],error)
             ## there is no representation phase!
             if(noChange | hasLoop | j==control$max.iter) {
-                if(verbose) {
-                    if(noChange) {
-                        print(paste("radius:",control$radii[i],"iteration",j,
-                                    "is stable, decreasing radius"))
-                    } else {
-                        print(paste("radius:",control$radii[i],"iteration",j,
-                                    "oscillation detected, decreasing radius"))
-                    }
-                }
                 if(i==length(control$radii)) {
                     ## the fitting is done
                     break;
@@ -279,9 +267,6 @@ fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
                 break;
             }
         }
-        if(!noChange && verbose) {
-            print(paste("warning: can't reach a stable configuration with radius",i))
-        }
     }
     if(!noChange) {
         ## final assignment
@@ -292,6 +277,7 @@ fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
         }
         classif <- bmus$clusters
         errors[[length(control$radii)]] <- c(errors[[length(control$radii)]],bmus$error)
+        tr$add(length(control$radii),control$radii[length(control$radii)],NA,bmus$error,FALSE)
     }
     ## for latter use
 ### FIXME: shouldn't that be moved before the last assignment?
@@ -307,6 +293,9 @@ fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
     for(i in 1:length(pnorms)) {
         pnorms[i] <- c(prototypes[i,]%*%Kp[,i])
     }
+    if(verbose) {
+        report_training(tr$get(),control)
+    }
     res <- list(somgrid=somgrid,prototypes=prototypes,classif=classif,
                 errors=unlist(errors),Kp=Kp,pnorms=pnorms)
     class(res) <- c("kernelsom","som")
@@ -317,15 +306,14 @@ fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
 #' @noRd
 fastKernelsom.lowlevelcontinuous.R <-
     function(somgrid,K,prototypes,weights,control,verbose) {
+    tr <- trace_recorder()
     oldClassif <- rep(NA,nrow(K))
     errors <- rep(NA,length(control$radii))
     ## a round of initialisation is needed
     bmus <- kernelsombmu(prototypes,K,weights)
     classif <- bmus$clusters
     errors[1] <- bmus$error
-    if(verbose) {
-        print(paste(1,bmus$error))
-    }
+    tr$add(1,control$radii[1],1,bmus$error,FALSE)
     ## no representation phase is needed
     nv <- neighborhood(somgrid,control$radii[1],control$kernel.fun,normalised=control$normalised)
     for(i in 2:length(control$radii)) {
@@ -343,9 +331,7 @@ fastKernelsom.lowlevelcontinuous.R <-
         noChange <- identical(classif,nclassif)
         classif <- nclassif
         errors[i] <- bmus$error
-        if(verbose) {
-            print(paste(i,errors[i]))
-        }
+        tr$add(i,control$radii[i],1,errors[i],noChange)
         nv <- neighborhood(somgrid,control$radii[i],
                            control$kernel.fun,
                            normalised=control$normalised)
@@ -372,6 +358,10 @@ fastKernelsom.lowlevelcontinuous.R <-
         }
         classif <- bmus$clusters
         errors <- c(errors,bmus$error)
+        tr$add(length(control$radii),control$radii[length(control$radii)],NA,bmus$error,FALSE)
+    }
+    if(verbose) {
+        report_training(tr$get(),control)
     }
     res <- list(somgrid=somgrid,prototypes=prototypes,classif=classif,
                 errors=errors,Kp=Kp,pnorms=pnorms)
@@ -431,6 +421,7 @@ kernelsombmu <- function(prototypes,K,weights) {
 kernelsom.lowlevel.R <- function(somgrid,K,prototypes,
                                  assignment,radii,weights,maxiter,
                                  kernel,normalised,cut,verbose) {
+    tr <- trace_recorder()
     oldClassif <- rep(NA,nrow(K))
     classif <- rep(NA,nrow(K))
     errors <- vector("list",length(radii))
@@ -452,21 +443,10 @@ kernelsom.lowlevel.R <- function(somgrid,K,prototypes,
             oldClassif <- classif
             classif <- nclassif
             error <- bmus$error
-            if(verbose) {
-                print(paste(i,j,error))
-            }
+            tr$add(i,radii[i],j,error,noChange,hasLoop)
             errors[[i]] <- c(errors[[i]],error)
             ## there is no representation phase!
             if(noChange | hasLoop | j==maxiter) {
-                if(verbose) {
-                    if(noChange) {
-                        print(paste("radius:",radii[i],"iteration",j,
-                                    "is stable, decreasing radius"))
-                    } else {
-                        print(paste("radius:",radii[i],"iteration",j,
-                                    "oscillation detected, decreasing radius"))
-                    }
-                }
                 if(i==length(radii)) {
                     ## the fitting is done
                     break;
@@ -485,15 +465,16 @@ kernelsom.lowlevel.R <- function(somgrid,K,prototypes,
                 break;
             }
         }
-        if(!noChange && verbose) {
-            print(paste("warning: can't reach a stable configuration with radius",i))
-        }
     }
     if(!noChange) {
         ## final assignment
         bmus <- kernelsombmu(prototypes,K,weights)
         classif <- bmus$clusters
         errors[[length(radii)]] <- c(errors[[length(radii)]],bmus$error)
+        tr$add(length(radii),radii[length(radii)],NA,bmus$error,FALSE)
+    }
+    if(verbose) {
+        report_training(tr$get(),list(mode="stepwise",radii=radii,kernel="given",normalised=normalised,assignment=assignment))
     }
     ## for latter use
     if(is.null(weights)) {

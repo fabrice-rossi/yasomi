@@ -29,7 +29,8 @@ returned by \code{\link[=som.tunecontrol]{som.tunecontrol()}}.}
 
 \item{weights}{optional weights of the data points.}
 
-\item{verbose}{whether to report the progress of the tuning.}
+\item{verbose}{whether to show a progress bar during the tuning and to
+report the best configuration at its end.}
 
 \item{internalVerbose}{whether each call to \code{\link[=batchsom]{batchsom()}} reports its
 progress.}

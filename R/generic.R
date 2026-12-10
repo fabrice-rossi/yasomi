@@ -306,7 +306,10 @@ sominit.random <- function(data,somgrid,method=c("prototypes","random","cluster"
 #'   observation during training, `"single"` (default) or `"heskes"` (see the
 #'   section "Assignment rules and weights").
 #' @param cut the minimal influence taken into account.
-#' @param verbose whether to report the progress of the training.
+#' @param verbose whether to report the training at its end, in messages of
+#'   class `"yasomi_message_training"`: the quantisation error reached with
+#'   each radius and, in the `"stepwise"` mode, the number of epochs and
+#'   whether the partition was stable.
 #' @param keepdata whether the data (and their weights) are stored in the
 #'   fitted map, which some functions need (e.g. [error.kaskilagus()] without
 #'   new data, [plot.som()] with `mode = "data"`).
@@ -471,7 +474,11 @@ batchsom_control <- function(data,somgrid,
 #' @param weights optional weights of the data points, which act as
 #'   replication counts.
 #' @param max.iter the maximum number of iterations.
-#' @param verbose whether to report the progress of the clustering.
+#' @param verbose whether to report the quantisation error of each iteration
+#'   at the end of the clustering, in messages of class
+#'   `"yasomi_message_training"`. Whether `verbose` is set or not, a warning of
+#'   class `"yasomi_warning_not_stable"` is given when the partition is not
+#'   stable after `max.iter` iterations.
 #' @param keepdata whether the data (and their weights) are stored in the
 #'   result.
 #' @param ... additional arguments passed to the methods.

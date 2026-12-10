@@ -34,7 +34,11 @@ replication counts.}
 
 \item{max.iter}{the maximum number of iterations.}
 
-\item{verbose}{whether to report the progress of the clustering.}
+\item{verbose}{whether to report the quantisation error of each iteration
+at the end of the clustering, in messages of class
+\code{"yasomi_message_training"}. Whether \code{verbose} is set or not, a warning of
+class \code{"yasomi_warning_not_stable"} is given when the partition is not
+stable after \code{max.iter} iterations.}
 
 \item{keepdata}{whether the data (and their weights) are stored in the
 result.}

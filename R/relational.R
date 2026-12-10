@@ -410,6 +410,7 @@ fastRelationalsom.lowlevelcontinuous.R <- function(somgrid,diss,prototypes,
                                                    weights,
                                                    control,verbose,extended,
                                                    data.norms) {
+    tr <- trace_recorder()
     oldClassif <- rep(NA,nrow(diss))
     errors <- rep(NA,length(control$radii))
     ## a round of initialisation is needed
@@ -420,9 +421,7 @@ fastRelationalsom.lowlevelcontinuous.R <- function(somgrid,diss,prototypes,
     }
     classif <- bmus$clusters
     errors[1] <- bmus$error
-    if(verbose) {
-        print(paste(1,bmus$error))
-    }
+    tr$add(1,control$radii[1],1,bmus$error,FALSE)
     nv <- neighborhood(somgrid,control$radii[1],control$kernel.fun,normalised=control$normalised)
     for(i in 2:length(control$radii)) {
         ## assignment
@@ -439,9 +438,7 @@ fastRelationalsom.lowlevelcontinuous.R <- function(somgrid,diss,prototypes,
         noChange <- identical(classif,nclassif)
         classif <- nclassif
         errors[i] <- bmus$error
-        if(verbose) {
-            print(paste(i,errors[i]))
-        }
+        tr$add(i,control$radii[i],1,errors[i],noChange)
         nv <- neighborhood(somgrid,control$radii[i],
                            control$kernel.fun,
                            normalised=control$normalised)
@@ -453,9 +450,6 @@ fastRelationalsom.lowlevelcontinuous.R <- function(somgrid,diss,prototypes,
         nvcl <- sweep(nv[,classif],2,weights,"*")
     }
     normed <- rowSums(nvcl)
-    if(verbose) {
-        print("computing final prototypes, Dalpha and nf")
-    }
     prototypes <- sweep(nvcl,1,normed,"/")
     Dalpha <- tcrossprod(diss,prototypes)
     ## this is slow
@@ -469,6 +463,10 @@ fastRelationalsom.lowlevelcontinuous.R <- function(somgrid,diss,prototypes,
         }
         classif <- bmus$clusters
         errors <- c(errors,bmus$error)
+        tr$add(length(control$radii),control$radii[length(control$radii)],NA,bmus$error,FALSE)
+    }
+    if(verbose) {
+        report_training(tr$get(),control)
     }
     res <- list(somgrid=somgrid,prototypes=prototypes,classif=classif,
                 errors=errors,Dalpha=Dalpha,nf=nf)
@@ -499,6 +497,7 @@ fastRelationalsom.lowlevelcontinuous.R <- function(somgrid,diss,prototypes,
 fastRelationalsom.lowlevel.R <- function(somgrid,diss,prototypes,weights,
                                          control,verbose,extended,
                                          data.norms) {
+    tr <- trace_recorder()
     oldClassif <- rep(NA,nrow(diss))
     errors <- vector("list",length(control$radii))
     nv <- neighborhood(somgrid,control$radii[1],control$kernel.fun,normalised=control$normalised)
@@ -510,9 +509,7 @@ fastRelationalsom.lowlevel.R <- function(somgrid,diss,prototypes,weights,
     }
     classif <- bmus$clusters
     errors[[1]] <- bmus$error
-    if(verbose) {
-        print(paste(1,1,bmus$error))
-    }
+    tr$add(1,control$radii[1],1,bmus$error,FALSE)
     for(i in 1:length(control$radii)) {
         if(i==1) {
             iterations <- 2:control$max.iter
@@ -536,21 +533,10 @@ fastRelationalsom.lowlevel.R <- function(somgrid,diss,prototypes,weights,
             oldClassif <- classif
             classif <- nclassif
             error <- bmus$error
-            if(verbose) {
-                print(paste(i,j,error))
-            }
+            tr$add(i,control$radii[i],j,error,noChange,hasLoop)
             errors[[i]] <- c(errors[[i]],error)
             ## there is no representation phase!
             if(noChange | hasLoop | j == control$max.iter) {
-                if(verbose) {
-                    if(noChange) {
-                        print(paste("radius:",control$radii[i],"iteration",j,
-                                    "is stable, decreasing radius"))
-                    } else if(hasLoop) {
-                        print(paste("radius:",control$radii[i],"iteration",j,
-                                    "oscillation detected, decreasing radius"))
-                    }
-                }
                 if(i<length(control$radii)) {
                     ## preparing the loop with the next radius
                     nv <- neighborhood(somgrid,control$radii[i+1],
@@ -559,9 +545,6 @@ fastRelationalsom.lowlevel.R <- function(somgrid,diss,prototypes,weights,
                 }
                 break;
             }
-        }
-        if(!noChange && verbose) {
-            print(paste("warning: can't reach a stable configuration with radius",i))
         }
     }
     if(!noChange) {
@@ -573,6 +556,7 @@ fastRelationalsom.lowlevel.R <- function(somgrid,diss,prototypes,weights,
         }
         classif <- bmus$clusters
         errors[[length(control$radii)]] <- c(errors[[length(control$radii)]],bmus$error)
+        tr$add(length(control$radii),control$radii[length(control$radii)],NA,bmus$error,FALSE)
     }
     ## for latter use
 ### FIXME: shouldn't that be moved before the last assignment?
@@ -582,13 +566,13 @@ fastRelationalsom.lowlevel.R <- function(somgrid,diss,prototypes,weights,
         nvcl <- sweep(nv[,classif],2,weights,"*")
     }
     normed <- rowSums(nvcl)
-    if(verbose) {
-        print("computing final prototypes, Dalpha and nf")
-    }
     prototypes <- sweep(nvcl,1,normed,"/")
     Dalpha <- tcrossprod(diss,prototypes)
     ## this is slow
     nf <- 0.5*diag(prototypes%*%Dalpha)
+    if(verbose) {
+        report_training(tr$get(),control)
+    }
     res <- list(somgrid=somgrid,prototypes=prototypes,classif=classif,
                 errors=unlist(errors),Dalpha=Dalpha,nf=nf)
     class(res) <- c("relationalsom","som")

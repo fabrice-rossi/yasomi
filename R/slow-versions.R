@@ -167,6 +167,7 @@ batchsom_lowlevel_R <- function(somgrid,data,prototypes,weights,control,
                                 verbose) {
     data <- as.matrix(data)
     classif <- rep(NA,nrow(data))
+    tr <- trace_recorder()
     errors <- vector("list",length(control$radii))
     nv <- neighborhood(somgrid,control$radii[1],control$kernel.fun,normalised=control$normalised)
     for(i in 1:length(control$radii)) {
@@ -180,16 +181,11 @@ batchsom_lowlevel_R <- function(somgrid,data,prototypes,weights,control,
             noChange <- identical(classif,nclassif)
             classif <- nclassif
             error <- bmus$error
-            if(verbose) {
-                print(paste(i,j,error))
-            }
+            tr$add(i,control$radii[i],j,error,noChange)
             errors[[i]] <- c(errors[[i]],error)
             ## prepare next iteration when the partition is stable or when
             ## the last iteration is reached (as in the compiled code)
             if(noChange || j == control$max.iter) {
-                if(verbose && noChange) {
-                    print(paste("radius:",control$radii[i],"iteration",j,"is stable, decreasing radius"))
-                }
                 ## update the weights
                 if(i<length(control$radii)) {
                     nv <- neighborhood(somgrid,control$radii[i+1],control$kernel.fun,normalised=control$normalised)
@@ -209,15 +205,16 @@ batchsom_lowlevel_R <- function(somgrid,data,prototypes,weights,control,
                 break;
             }
         }
-        if(!noChange && verbose) {
-            print(paste("warning: can't reach a stable configuration with radius",i))
-        }
     }
     if(!noChange) {
         ## final assignment (always in standard mode)
         bmus <- bmu.R(prototypes,data,weights)
         classif <- bmus$clusters
         errors[[length(control$radii)]] <- c(errors[[length(control$radii)]],bmus$error)
+        tr$add(length(control$radii),control$radii[length(control$radii)],NA,bmus$error,FALSE)
+    }
+    if(verbose) {
+        report_training(tr$get(),control)
     }
     res <- list(somgrid=somgrid,prototypes=prototypes,classif=classif,
                 errors=unlist(errors))

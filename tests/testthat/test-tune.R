@@ -51,6 +51,15 @@ test_that("som.tune() uses the assignment rule", {
   expect_equal(res$tune$errors[1], error.quantisation(fit))
 })
 
+test_that("som.tune() tunes several initialisation methods", {
+  skip("som.tune() fails with several initialisation methods (#39)")
+  set.seed(1)
+  res <- tune_reference(init = c("pca", "random"), ninit = 2)
+  expect_length(res$tune$errors, 9)
+  expect_false(anyNA(res$tune$errors))
+  expect_equal(res$tune$init, rep(c("pca", "random"), c(3, 6)))
+})
+
 test_that("som.tunecontrol() warns about repeated PCA initialisations", {
   grid <- reference_grids()$hex
   expect_warning(som.tunecontrol(grid, ninit = 2), "deterministic")
