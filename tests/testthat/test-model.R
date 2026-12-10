@@ -91,6 +91,25 @@ test_that("som_init_given() accepts a fitted map", {
   expect_lte(quantisation_error(resumed), quantisation_error(map) + 1e-10)
 })
 
+test_that("som_init_pca() handles one variable and grids with one row", {
+  skip("the PCA initialisation needs a second principal axis (#42)")
+  data <- reference_data()
+  # one variable: the grid is laid along the only principal axis
+  x <- data$train[, 1, drop = FALSE]
+  init <- initial_prototypes(som_init_pca(), x, som_grid(3, 2))
+  expect_equal(dim(init), c(6L, 1L))
+  expect_true(all(is.finite(init)))
+  expect_equal(init[1:3, ], init[4:6, ])
+  expect_equal(mean(init), mean(x))
+  # one row: the chain goes through the centre of the data
+  pc <- stats::prcomp(data$train)
+  for (grid in list(som_grid(5, 1), som_grid(1, 5))) {
+    init <- initial_prototypes(som_init_pca(), data$train, grid)
+    centred <- scale(init, center = pc$center, scale = FALSE)
+    expect_equal(c(centred %*% pc$rotation[, 2]), rep(0, 5))
+  }
+})
+
 test_that("fit() accepts data frames and keeps the names of the variables", {
   data <- reference_data()
   model <- som_model(reference_grids()$hex)
