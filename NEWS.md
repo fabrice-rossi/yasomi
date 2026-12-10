@@ -210,6 +210,8 @@ removed without deprecated aliases.
   0, not 1 (#1).
 * yasomi has a website, <https://fabrice-rossi.github.io/yasomi/>, built with
   pkgdown (#10).
+* The README presents the package, its installation and an example of use,
+  with the main displays (#37).
 
 # yasomi 0.3
 
