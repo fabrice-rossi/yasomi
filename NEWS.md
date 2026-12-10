@@ -208,6 +208,8 @@ removed without deprecated aliases.
 * Corrections: the quantisation error is the mean of the *squared* distances
   between the observations and their prototypes; the default `min.radius` is
   0, not 1 (#1).
+* yasomi has a website, <https://fabrice-rossi.github.io/yasomi/>, built with
+  pkgdown (#10).
 
 # yasomi 0.3
 
