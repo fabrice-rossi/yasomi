@@ -66,11 +66,22 @@ test_that("as_kernel_matrix() converts Gram matrices and distances", {
   expect_equal(unclass(Kd), tcrossprod(centred), ignore_attr = TRUE)
 })
 
-test_that("as.dist() dispatches on kernel matrices", {
-  skip("as.dist() methods are never dispatched (#31)")
+test_that("as.dist() dispatches on kernel matrices (#31)", {
   data <- reference_data()
   K <- as_kernel_matrix(tcrossprod(data$train))
   expect_equal(as.matrix(as.dist(K)), as.matrix(stats::dist(data$train)),
+    ignore_attr = TRUE
+  )
+  expect_true(attr(as.dist(K, diag = TRUE), "Diag"))
+})
+
+test_that("cross_distances() computes the distances between two sets", {
+  data <- reference_data()
+  full <- as.matrix(stats::dist(rbind(data$train, data$test)))
+  n <- nrow(data$train)
+  expect_equal(
+    cross_distances(data$train, data$test),
+    full[seq_len(n), n + seq_len(nrow(data$test))],
     ignore_attr = TRUE
   )
 })

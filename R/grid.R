@@ -361,7 +361,7 @@ identify.som_grid <- function(x, n=x$size,...) {
         pos <- locator(n=1,type="n")
         if(!length(pos)) break
         ## could be _way_ faster
-        dpos <- dist(matrix(unlist(pos),ncol=2),x$pts)
+        dpos <- cross_distances(matrix(unlist(pos),ncol=2),x$pts)
         ans <- which.min(dpos)
         if(sel[ans]) {
             cli::cli_inform("Cell {.val {ans}} is already selected.")

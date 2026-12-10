@@ -111,6 +111,8 @@ removed without deprecated aliases.
 * The distances between the prototypes of a fitted map are given by
   `prototype_distances()`: the `as.dist()` methods for fitted maps were
   never dispatched (#31).
+* `as.dist()` on a kernel matrix gives the distances induced by the kernel:
+  the method was never dispatched (#31).
 * `som_tune()` uses the assignment rule (`som.tune()` ignored it) (#30) and
   tunes several initialisation methods together (`som.tune()` failed)
   (#39).
@@ -178,6 +180,8 @@ removed without deprecated aliases.
 * e1071 is no longer needed: the shortest paths between units used by
   `kaski_lagus_error()` and `as.matrix()` on prototype distances are
   computed by yasomi (#6).
+* proxy is no longer needed: yasomi uses `dist()` and `as.dist()` from stats
+  (#8).
 * The vignettes have moved to `vignettes/`, as required since R 3.1.0 (#4).
 * The tests now use testthat. They compare every algorithm with reference
   outputs recorded from the original C implementation, check that the

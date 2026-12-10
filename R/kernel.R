@@ -23,13 +23,12 @@ as_kernel_matrix.dist <- function(data,...) {
 }
 
 #' @rdname as_kernel_matrix
-#' @method as.dist kernel_matrix
 #' @export
-as.dist.kernel_matrix <- function(x,FUN=NULL) {
-    predist <- sweep(-2*x,1,diag(x),"+")
-    predist <- sweep(predist,2,diag(x),"+")
+as.dist.kernel_matrix <- function(m,diag=FALSE,upper=FALSE) {
+    predist <- sweep(-2*m,1,base::diag(m),"+")
+    predist <- sweep(predist,2,base::diag(m),"+")
     class(predist) <- c("matrix")
-    as.dist(sqrt(predist))
+    as.dist(sqrt(predist),diag=diag,upper=upper)
 }
 
 

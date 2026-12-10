@@ -400,7 +400,7 @@ convex.prototypes.random <- function(data,nb,
                                      method=c("prototypes","random","cluster"),
                                      weights) {
     method <- match.arg(method)
-    nb.data <- nrow(data)
+    nb.data <- data_size(data)
     if(method=="prototypes" || (method=="cluster" && nb>=nb.data)) {
         protos <- matrix(0,ncol=nb.data,nrow=nb)
         if(missing(weights) || is.null(weights)) {

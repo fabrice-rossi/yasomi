@@ -57,7 +57,7 @@ kernel.zeroone <- function(R,x) {
 #' @returns As `bmu()`.
 #' @noRd
 bmu.R <- function(prototypes,data,weights) {
-    distances <- dist(prototypes,data)
+    distances <- cross_distances(prototypes,data)
     clusters <- apply(distances,2,which.min)
     if(missing(weights)|| is.null(weights)) {
         error <- mean(distances[cbind(clusters,1:length(clusters))]^2)
@@ -75,7 +75,7 @@ bmu.R <- function(prototypes,data,weights) {
 #' @returns As `bmu.heskes()`.
 #' @noRd
 bmu.heskes.R <- function(prototypes,data,nv,weights) {
-    distances <- dist(prototypes,data)
+    distances <- cross_distances(prototypes,data)
     dnv <- nv%*%(distances^2)
     clusters <- apply(dnv,2,which.min)
     if(missing(weights) || is.null(weights)) {

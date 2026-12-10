@@ -178,7 +178,7 @@ reference_neighbourhood <- function(kernel) {
 reference_newdata <- function(type, data = reference_data()) {
   switch(type,
     numeric = list(new_data = data$test),
-    relational = list(new_data = proxy::dist(data$train, data$test)),
+    relational = list(new_data = cross_distances(data$train, data$test)),
     kernel = list(
       new_data = tcrossprod(data$train, data$test),
       new_data_norms = rowSums(data$test^2)

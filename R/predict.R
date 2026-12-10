@@ -12,10 +12,10 @@
 #'   used to fit the map had column names);
 #' - a relational map (fitted to dissimilarities) takes the dissimilarities
 #'   between the observations used to fit the map (in rows) and the new
-#'   observations (in columns), a matrix, for instance
-#'   `proxy::dist(training_data, new_observations)`; the dissimilarities
-#'   between the new observations and the prototypes are given by the
-#'   relational formula;
+#'   observations (in columns), a matrix, for instance a block of
+#'   `as.matrix(dist(rbind(training_data, new_observations)))`; the
+#'   dissimilarities between the new observations and the prototypes are
+#'   given by the relational formula;
 #' - a kernel map takes the values of the kernel between the observations
 #'   used to fit the map and the new observations, `new_data[i, j]` being
 #'   \eqn{K(x_i, y_j)}, where \eqn{x_i} is the i-th training observation and

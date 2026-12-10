@@ -27,13 +27,12 @@
 #'
 #' Conversely, the `as.dist()` method for kernel matrices computes the
 #' distances induced by the kernel in its feature space,
-#' \eqn{\sqrt{K_{ii} + K_{jj} - 2K_{ij}}}{sqrt(K[i, i] + K[j, j] - 2 K[i, j])}
-#' (for now, call it directly as `yasomi:::as.dist.kernel_matrix()`, see
-#' <https://github.com/fabrice-rossi/yasomi/issues/31>).
+#' \eqn{\sqrt{K_{ii} + K_{jj} - 2K_{ij}}}{sqrt(K[i, i] + K[j, j] - 2 K[i, j])}.
 #'
 #' @param data a symmetric matrix or a `"dist"` object.
-#' @param x a `"kernel_matrix"` object.
-#' @param FUN not used.
+#' @param m a `"kernel_matrix"` object.
+#' @param diag,upper whether the diagonal and the upper triangle of the
+#'   distance matrix are printed (see [stats::as.dist()]).
 #' @param ... not used.
 #' @returns `as_kernel_matrix()` returns an object of class `"kernel_matrix"`,
 #'   a matrix with this additional class; `as.dist()` an object of class
@@ -45,6 +44,9 @@
 #'
 #' # the kernel associated with Euclidean distances
 #' K2 <- as_kernel_matrix(dist(scale(iris[1:4])))
+#'
+#' # the distances induced by the kernel are the Euclidean distances
+#' all.equal(c(as.dist(K2)), c(dist(scale(iris[1:4]))))
 #' @export
 as_kernel_matrix <- function(data,...) {
     UseMethod("as_kernel_matrix")

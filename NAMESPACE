@@ -99,12 +99,10 @@ importFrom(graphics,
   rect,
   strheight
 )
-importFrom(proxy,
-  as.dist,
-  dist
-)
 importFrom(stats,
+  as.dist,
   cov.wt,
+  dist,
   prcomp,
   predict,
   princomp,

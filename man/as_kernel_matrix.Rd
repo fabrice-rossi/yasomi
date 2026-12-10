@@ -13,16 +13,17 @@ as_kernel_matrix(data, ...)
 
 \method{as_kernel_matrix}{dist}(data, ...)
 
-\method{as.dist}{kernel_matrix}(x, FUN = NULL)
+\method{as.dist}{kernel_matrix}(m, diag = FALSE, upper = FALSE)
 }
 \arguments{
 \item{data}{a symmetric matrix or a \code{"dist"} object.}
 
 \item{...}{not used.}
 
-\item{x}{a \code{"kernel_matrix"} object.}
+\item{m}{a \code{"kernel_matrix"} object.}
 
-\item{FUN}{not used.}
+\item{diag, upper}{whether the diagonal and the upper triangle of the
+distance matrix are printed (see \code{\link[stats:as.dist]{stats::as.dist()}}).}
 }
 \value{
 \code{as_kernel_matrix()} returns an object of class \code{"kernel_matrix"},
@@ -49,9 +50,7 @@ semi-definite only when the dissimilarities are Euclidean.
 
 Conversely, the \code{as.dist()} method for kernel matrices computes the
 distances induced by the kernel in its feature space,
-\eqn{\sqrt{K_{ii} + K_{jj} - 2K_{ij}}}{sqrt(K[i, i] + K[j, j] - 2 K[i, j])}
-(for now, call it directly as \code{yasomi:::as.dist.kernel_matrix()}, see
-\url{https://github.com/fabrice-rossi/yasomi/issues/31}).
+\eqn{\sqrt{K_{ii} + K_{jj} - 2K_{ij}}}{sqrt(K[i, i] + K[j, j] - 2 K[i, j])}.
 }
 \examples{
 # the linear kernel on the iris data set
@@ -59,6 +58,9 @@ K <- as_kernel_matrix(tcrossprod(scale(iris[1:4])))
 
 # the kernel associated with Euclidean distances
 K2 <- as_kernel_matrix(dist(scale(iris[1:4])))
+
+# the distances induced by the kernel are the Euclidean distances
+all.equal(c(as.dist(K2)), c(dist(scale(iris[1:4]))))
 }
 \seealso{
 Other SOM fitting:

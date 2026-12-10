@@ -18,8 +18,7 @@ Encoding: UTF-8
 Language: en-GB
 Roxygen: list(markdown = TRUE)
 Depends:
-    R (>= 4.1.0),
-    proxy
+    R (>= 4.1.0)
 Imports:
     cli,
     generics,
