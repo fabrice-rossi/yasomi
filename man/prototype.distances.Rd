@@ -4,8 +4,7 @@
 \alias{prototype.distances}
 \alias{as.matrix.sompdist}
 \alias{as.dist.sompdist}
-\title{Compute distances between neighbouring prototypes in a fitted
-Self-Organising Map}
+\title{Distances between the prototypes of neighbouring units}
 \usage{
 prototype.distances(som, check = FALSE)
 
@@ -14,118 +13,87 @@ prototype.distances(som, check = FALSE)
 \method{as.dist}{sompdist}(x, FUN = NULL)
 }
 \arguments{
-\item{som}{an object of class \code{"som"}}
+\item{som}{a fitted map, an object of class \code{"som"}.}
 
-\item{check}{logical, with default to \code{FALSE}. If \code{TRUE}, the
-underlying prototype distance calculation function will stop if it
-encounters non negligible negative values (see details).}
+\item{check}{whether the computation stops on non negligible negative
+squared distances (see Details).}
 
-\item{x}{an object of class \code{"sompdist"}}
+\item{x}{an object of class \code{"sompdist"}.}
 
-\item{extended}{logical. If \code{TRUE} the distance matrix or object build
-from neighbouring prototypes is extended to cover all pairs of prototypes
-via a graph based approach (see below for details). If \code{FALSE} only
-neighbouring prototypes are considered}
+\item{extended}{whether the distances between units that are not direct
+neighbours are the lengths of shortest paths (\code{TRUE}) or \code{NA} (\code{FALSE})
+(see Details).}
 
-\item{\dots}{not used}
+\item{...}{not used.}
 
-\item{FUN}{not used}
+\item{FUN}{not used.}
 }
 \value{
-\code{prototype.distances} returns an object of
-class\code{"sompdist"}, a list with components: \item{pdist}{a matrix
-containing the distances between prototypes. It has one row for each
-prototype and 6 or 8 columns, depending on the topology of the prior
-structure (6 for a hexagonal grid and 8 for a rectangular one). When a
-prototype has not the maximum number of neighbours because of its position
-in the grid, the corresponding entries are encoded with \code{NA}. }
-\item{somgrid}{an object of class \code{"som_grid"}, the prior structure
-used for fitting the \code{som} object} \code{as.matrix} returns a square
-matrix and \code{as.dist} an object of class \code{"dist"}.
+\code{prototype.distances()} returns an object of class \code{"sompdist"},
+a list with components
+\itemize{
+\item \code{pdist}: a matrix with one row per unit and one column per possible
+neighbour (6 for a hexagonal grid, 8 for a rectangular one), holding
+the distances between the prototype of the unit and the prototypes of
+its neighbours (\code{NA} for the missing neighbours of units on the border
+of the grid);
+\item \code{somgrid}: the prior structure of the map.
+}
+
+\code{as.matrix()} returns a square matrix and \code{as.dist()} an object of class
+\code{"dist"}.
 }
 \description{
-Compute the distances between the prototypes of a fitted Self-Organising Map
-(SOM) for neighbouring units in the prior structure.
+\code{prototype.distances()} computes the distances between the prototypes of
+the units of a fitted self-organising map that are direct neighbours in
+the prior structure, the basis of the u-matrix (\code{\link[=umatrix]{umatrix()}}) and of
+Kaski and Lagus' error measure (\code{\link[=error.kaskilagus]{error.kaskilagus()}}).
 }
 \details{
-The \code{as.matrix} method can be used to convert a distance matrix (an
-object of class\code{"sompdist"}) into a classical distance matrix as
-obtained via the \code{as.matrix} applied to objects of class \code{"dist"}
-(see \code{\link[stats:dist]{stats::dist()}}). \strong{However}, the distance matrix obtained
-this way \strong{is not} the matrix of the Euclidean distances between the
-prototypes of the SOM: only the distances between direct neighbours in the
-grid are considered (see \code{\link[=as.dist.somnum]{as.dist.somnum()}},
-\code{\link[=as.dist.relationalsom]{as.dist.relationalsom()}} and \code{\link[=as.dist.kernelsom]{as.dist.kernelsom()}} for
-all pairwise distances between prototypes). There are used as edge lengths
-(or weights) for an undirected graph whose nodes are the units and which has
-edges only between direct neighbours. If the \code{as.matrix} method is
-called with \code{extended=TRUE} (the default value), then this graph is
-used to define a distance between any pair of nodes in the grid as the
-length of the shortest path between the considered node (this is the unit
-distance used in \code{\link[=error.kaskilagus]{error.kaskilagus()}}). If the method is used with
-\code{extended=FALSE}, then the missing distances (i.e. between non direct
-neighbours) are unknown (value \code{NA}).
+The distances are Euclidean distances for a numerical map. For a
+relational map, they are given by the relational formula, which can give
+negative squared distances; for a kernel map, they are computed in the
+feature space of the kernel, where negative squared distances can appear
+when the kernel is not positive semi-definite. When \code{check} is \code{TRUE}, the
+computation stops on non negligible negative values; otherwise, they are
+replaced by zero.
 
-If the \code{som} is a relational SOM, the "distances" between prototypes
-are computed via the relational extension which can lead under some
-circumstances to negative values. If the \code{check} parameter is set to
-\code{TRUE}, the code will stop in this circumstance. This should never
-happen in the case of the kernel SOM. However, no effort is made to verify
-that the kernel matrix is non negative and therefore, negative values can
-also be found in this case. As in the relational case, a \code{TRUE} value
-for \code{check} asks to the code to stop in case of negative values.
-
-The \code{as.dist} method can be used to convert a distance matrix (an
-object of class \code{"sompdist"}) into an object of class \code{"dist"}.
-The extension procedure described above is always used.
-
-Visualisation of the obtained distance matrix can be done directly with the
-\code{\link[=plot.sompdist]{plot.sompdist()}} method or indirectly via the
-\code{\link[=distance.grid]{distance.grid()}} function.
-}
-\note{
-This function applies to standard numerical Self-Organising Map but
-also to relational SOM. In the first case, the distances between prototypes
-is the standard Euclidean distance. In the second case, the distance is
-obtained via the relational formula which can lead to negative values. When
-such values are obtained, they are replaced by zeros and a warning is
-generated.
+The \code{as.matrix()} method turns the result into a square matrix of
+distances between all the units. They are defined from the graph whose
+nodes are the units, whose edges link direct neighbours and whose edge
+lengths are the distances between their prototypes: with \code{extended = TRUE} (default), the distance between two units is the length of the
+shortest path between them in this graph (the distance used by
+\code{\link[=error.kaskilagus]{error.kaskilagus()}}); with \code{extended = FALSE}, the distances between
+units that are not direct neighbours are \code{NA}. The \code{as.dist()} method
+returns the extended distances as a \code{"dist"} object. \strong{These are not the
+distances between the prototypes in the data space}, which
+\code{\link[=as.dist.somnum]{as.dist.somnum()}} computes.
 }
 \examples{
-
-data(iris)
-# scaling
-data <- scale(iris[1:4])
-
-# a small hexagonal grid
-sg <- somgrid(xdim=8,ydim=8,topo="hex")
-
-# fit the SOM
-som <- batchsom(data,sg)
-
-# compute the distance
+X <- scale(iris[1:4])
+som <- batchsom(X, somgrid(xdim = 8, ydim = 8, topo = "hex"))
 pdist <- prototype.distances(som)
 
-# crude visualisation
+# crude visualisation of the extended distances
 image(as.matrix(pdist))
-
 }
 \references{
 Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
-in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff (eds.),
-Proceedings of International Conference on Artificial Neural Networks
-(ICANN'96, Bochum, Germany), vol. 1112 of Lecture Notes in Computer Science,
-Springer, pp. 809--814.
+in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff
+(eds.), \emph{Proceedings of the International Conference on Artificial Neural
+Networks (ICANN'96, Bochum, Germany)}, vol. 1112 of Lecture Notes in
+Computer Science, Springer, pp. 809--814.
 }
 \seealso{
-See \code{\link[=distance.grid]{distance.grid()}} for converting the prototypes
-distances into a grid of values that can be easily displayed,
-\code{\link[=plot.sompdist]{plot.sompdist()}} and \code{\link[=umatrix]{umatrix()}} for simple
-visualisations of those distances and \code{\link[=error.kaskilagus]{error.kaskilagus()}} for an
-error measure based on prototypes distances. See
-\code{\link[=as.dist.somnum]{as.dist.somnum()}} for all pairwise distances between prototypes.
+\code{\link[=distance.grid]{distance.grid()}} to turn the distances into a regularly sampled
+surface, \code{\link[=plot.sompdist]{plot.sompdist()}} and \code{\link[=umatrix]{umatrix()}} to display them.
+
+Other fitted map tools:
+\code{\link[=as.matrix.kernelsom]{as.matrix.kernelsom()}},
+\code{\link[=mapToUnit]{mapToUnit()}},
+\code{\link[=predict.kernelsom]{predict.kernelsom()}},
+\code{\link[=predict.relationalsom]{predict.relationalsom()}},
+\code{\link[=predict.somnum]{predict.somnum()}},
+\code{\link[=summary.kernelsom]{summary.kernelsom()}}
 }
-\author{
-Fabrice Rossi
-}
-\keyword{cluster}
+\concept{fitted map tools}

@@ -2,7 +2,7 @@
 % Please edit documentation in R/graphics.R
 \name{plot.som}
 \alias{plot.som}
-\title{Plot cell contents of a Self-Organising Map}
+\title{Plot the prototypes or the data of a self-organising map}
 \usage{
 \method{plot}{som}(
   x,
@@ -16,117 +16,98 @@
 )
 }
 \arguments{
-\item{x}{an object of class \code{"som"}}
+\item{x}{a fitted map, an object of class \code{"som"}.}
 
-\item{y}{a matrix or a data frame of data associated to the som's prototypes}
+\item{y}{optional data associated to the units (see Details).}
 
-\item{mode}{the mode of the display, either \code{"prototype"} for a single
-glyph per grid cell or \code{"data"} for multiple glyphs (see details)}
+\item{mode}{\code{"prototype"} for one glyph per unit or \code{"data"} for several
+glyphs per unit (see Details).}
 
-\item{type}{the type of the plot, chosen from \code{"parallel"},
-\code{"stars"} and \code{"barplot"} (see details)}
+\item{type}{the type of glyph, \code{"parallel"}, \code{"stars"} or \code{"barplot"} (see
+Details).}
 
-\item{with.grid}{logical, with default to \code{FALSE}. If \code{TRUE}, the
-prior grid is drawn underneath the rest of the display}
+\item{with.grid}{whether the prior structure is drawn below the glyphs.}
 
-\item{barplot.align}{specifies the alignment used for the barplots when
-\code{type="barplot"}}
+\item{barplot.align}{the alignment of the bar plots, \code{"bottom"} or
+\code{"center"} (see Details).}
 
-\item{global.scale}{logical, with default to \code{FALSE}. If \code{TRUE},
-the prototypes coordinates are scaled globally, while a per dimension
-scaling is used when \code{global.scale=TRUE}}
+\item{global.scale}{whether the coordinates are scaled globally (\code{TRUE})
+or variable by variable (\code{FALSE}, default).}
 
-\item{\dots}{additional parameters transmitted to the low level plot
-function (see details)}
+\item{...}{additional arguments passed to the low level drawing functions
+(see Details).}
+}
+\value{
+\code{NULL}; the function is called for the plot it draws.
 }
 \description{
-Plot a glyph based rendering of data associated to each cell of the prior
-structure of a Self-Organising Map. Each glyph is positioned thanks to the
-prior structure.
+Draws a glyph for the prototype of each unit of a fitted self-organising
+map, or glyphs for the observations assigned to each unit, positioned
+according to the prior structure.
 }
 \details{
-This function uses the prior structure of a fitted SOM to arrange some
-glyphs on a screen, either a single glyph per cell (when
-\code{mode="prototype"}) or an arbitrary number of glyphs per cell,
-including zero (when \code{mode="data"}). The primary usage of this function
-is to display either to the prototypes of a fitted SOM or to display the
-data points associated to each cluster.
+The glyphs depend on \code{mode}:
+\itemize{
+\item \code{"prototype"} (default): one glyph per unit. When \code{y} is missing, the
+glyph represents the prototype of the unit, which requires a map fitted
+to vector data (\code{\link[=batchsom.default]{batchsom.default()}}). Otherwise, \code{y} is a matrix or a
+data frame of numbers with one row per unit, each row giving a glyph.
+\item \code{"data"}: any number of glyphs per unit. When \code{y} is missing, the
+glyphs represent the observations assigned to the unit, which again
+requires a map fitted to vector data. Otherwise, \code{y} is a list with one
+element per unit (e.g. the result of \code{\link[=mapToUnit]{mapToUnit()}}), either all
+matrices or data frames with the same columns, each row giving a glyph,
+or all factors with the same levels.
+}
 
-The glyph calculation depends on the \code{mode} parameter as follows:
-\describe{ \item{list("mode=\"prototype\"")}{In this case, one glyph is
-computed per cell in the prior structure. When \code{y} is missing, the
-glyph corresponds to the prototype associated to the corresponding cluster.
-In this situation, the function is restricted to numerical SOMs (as obtained
-with \code{\link[=batchsom.default]{batchsom.default()}}). When \code{y} is specified, it must be
-a \code{matrix} or a \code{data.frame} with numerical content. Each row of
-\code{y} is used to compute a glyph.} \item{list("mode=\"data\"")}{In this
-case, an arbitrary number of glyphs is associated to each cell. When
-\code{y} is missing, a glyph is computed for each original data point
-assigned to the corresponding cluster/cell. As in the previous case, the
-function is restricted to numerical SOMs. When \code{y} is specified, it
-must be a \code{list} with length equal to the number of cells in the prior
-structure (for instance, the result of \code{\link[=mapToUnit]{mapToUnit()}}). The list
-must be homogeneous and is restricted to two types of content. The first
-type corresponds to matrix/data.frame: all matrices/data.frames must have
-the same number of columns and each row defines a glyph. The second type
-corresponds to factors: each cell of \code{y} must be a factor defined on an
-unique and common set of levels.  }} The actual glyphs depend on the
-\code{type} parameter: \describe{ \item{list("type=\"parallel\"")}{this
-corresponds to a parallel coordinate like representation: each prototype is
-considered as a function mapping its coordinate index to the associated
-value. Functions are displayed as lines.  } \item{list("type=\"stars\"")}{in
-this case, the function uses \code{\link[=stars]{stars()}} to draw a star plot for
-each prototype, at the corresponding position in the prior structure}
+and on \code{type}:
+\itemize{
+\item \code{"parallel"} (default): parallel coordinates, i.e. each vector is drawn
+as a line joining its coordinates;
+\item \code{"stars"}: star plots (see \code{\link[graphics:stars]{graphics::stars()}});
+\item \code{"barplot"}: bar plots. When \code{barplot.align} is \code{"bottom"} (default),
+the coordinates are scaled to \eqn{[0, 1]}; when it is \code{"center"}, they
+are scaled to \eqn{[-1, 1]}; the base line of the bars is 0 in both
+cases. With \code{mode = "data"}, bar plots are restricted to factors.
+}
 
-\item{list("type=\"barplot\"")}{this representation uses a barplot for each
-prototype. When \code{barplot.align="bottom"} (the default value), the
-prototypes coordinates are scaled to \eqn{[0,1]}{[0,1]} while they are
-scaled to \eqn{[-1,1]}{[-1,1]} when \code{barplot.align="center"}. In both
-cases, the baseline line of the barplots is at 0 which gives two different
-types of visualisation. In the case of \code{mode="data"}, bar plots are
-restricted to the factor valued case for \code{y}.  } } Additional
-parameters can be transmitted to the underlying low level drawing functions.
-Parameters prefixed by \code{grid.} are used for the grid plotting when
-\code{with.grid=TRUE} (see \code{\link[=plot.som_grid]{plot.som_grid()}}).
+Additional arguments are passed to the low level drawing functions;
+arguments prefixed by \code{grid.} are passed to \code{\link[=plot.som_grid]{plot.som_grid()}} to draw the
+prior structure when \code{with.grid} is \code{TRUE} (e.g. \code{grid.border = "red"}).
 }
 \examples{
+X <- scale(iris[1:4])
+som <- batchsom(X, somgrid(xdim = 7, ydim = 7, topo = "hex"))
 
-data(iris)
-# scaling
-data <- scale(iris[1:4])
-
-# a small hexagonal grid
-sg <- somgrid(xdim=7,ydim=7,topo="hex")
-
-# fit the SOM
-som <- batchsom(data,sg)
-
-# and display the prototypes as parallel coordinates
+# the prototypes as parallel coordinates
 plot(som)
 
-# display the prototypes as star plots, with a red grid
-plot(som,type="stars",with.grid=TRUE,grid.border="red")
+# the prototypes as star plots, with a red grid
+plot(som, type = "stars", with.grid = TRUE, grid.border = "red")
 
-# display all the data as parallel coordinates
-plot(som,mode="data",with.grid=TRUE)
+# all the data as parallel coordinates
+plot(som, mode = "data", with.grid = TRUE)
 
-# display an additional factor variable with a barplot
-plot(som,mapToUnit(som,iris[[5]]),mode="data",type="barplot")
-
-
+# an additional factor as bar plots
+plot(som, mapToUnit(som, iris$Species), mode = "data", type = "barplot")
 }
 \references{
 Vesanto, J. (2002) \emph{Data Exploration Process Based on the
-Self--Organizing Map}, PhD thesis, Helsinki University of Technology, Espoo
-(Finland), Acta Polytechnica Scandinavica, Mathematics and Computing Series
-No.  115.
+Self-Organizing Map}, PhD thesis, Helsinki University of Technology,
+Espoo (Finland), Acta Polytechnica Scandinavica, Mathematics and
+Computing Series No. 115.
 }
 \seealso{
-See \code{\link[=mapToUnit]{mapToUnit()}} for building \code{y} when
-\code{mode="data"}
+Other graphical tools:
+\code{\link[=colorCode]{colorCode()}},
+\code{\link[=componentPlane]{componentPlane()}},
+\code{\link[=distance.grid]{distance.grid()}},
+\code{\link[=grid2lines]{grid2lines()}},
+\code{\link[=hitMap]{hitMap()}},
+\code{\link[=identify.som_grid]{identify.som_grid()}},
+\code{\link[=plot.som_grid]{plot.som_grid()}},
+\code{\link[=plot.sompdist]{plot.sompdist()}},
+\code{\link[=plot.somtune]{plot.somtune()}},
+\code{\link[=umatrix]{umatrix()}}
 }
-\author{
-Fabrice Rossi
-}
-\keyword{cluster}
-\keyword{hplot}
+\concept{graphical tools}

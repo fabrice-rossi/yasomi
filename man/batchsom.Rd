@@ -2,7 +2,7 @@
 % Please edit documentation in R/generic.R
 \name{batchsom}
 \alias{batchsom}
-\title{Generic Self-Organising Map fitting function}
+\title{Fit a self-organising map with the batch algorithm}
 \usage{
 batchsom(
   data,
@@ -26,133 +26,194 @@ batchsom(
 )
 }
 \arguments{
-\item{data}{the data to which the SOM will be fitted. Acceptable data type
-depend on the available methods, see details}
+\item{data}{the data to which the SOM will be fitted (see Details for the
+supported representations).}
 
-\item{somgrid}{an object of class \code{"som_grid"} that specifies the prior
-structure of the Self-Organising Map: see \code{\link[=somgrid]{somgrid()}}}
+\item{somgrid}{the prior structure of the map, an object of class
+\code{"som_grid"} (see \code{\link[=somgrid]{somgrid()}}).}
 
-\item{init}{the initialisation method (defaults to \code{"pca"}, see
-details)}
+\item{init}{the initialisation method used when \code{prototypes} is missing,
+\code{"pca"} (default) or \code{"random"} (see Details).}
 
-\item{prototypes}{Initial values for the prototypes (the exact
-representation of the prototypes depends on the data type). If missing,
-initial prototypes are chosen via the method specified by the \code{init}
-parameter (see details)}
+\item{prototypes}{initial prototypes, whose representation depends on the
+data type (see the methods). If missing, they are computed by the method
+given by \code{init}.}
 
-\item{weights}{optional weights for the data points}
+\item{weights}{optional weights of the data points (see the section
+"Assignment rules and weights").}
 
-\item{mode}{annealing mode: \describe{ \item{list("\"continuous\"")}{this is
-the standard annealing strategy for SOM: the influence of neighbours changes
-at each epoch of the algorithm, from \code{max.radius} to \code{min.radius}
-in exactly \code{step} steps.}\item{ (default)}{this is the standard
-annealing strategy for SOM: the influence of neighbours changes at each
-epoch of the algorithm, from \code{max.radius} to \code{min.radius} in
-exactly \code{step} steps.} \item{list("\"stepwise\"")}{in this strategy,
-the algorithm performs several epochs (a maximum of \code{max.iter}) for
-each of the \code{step} radii (from \code{max.radius} to \code{min.radius}).
-The algorithm changes the neighbours influence only when the classification
-remains stable from one epoch to another. The \code{max.iter} parameter
-provides a safeguard against cycling behaviours.} }}
+\item{mode}{the annealing mode, \code{"continuous"} (default) or \code{"stepwise"}
+(see the section "Annealing and radii").}
 
-\item{min.radius}{the minimum neighbourhood influence radius. If missing,
-the value might depend on the one of \code{kernel} but ensures in practice a
-local learning only (currently defaults to one)}
+\item{min.radius}{the final neighbourhood radius (0 by default).}
 
-\item{max.radius}{the maximal neighbourhood influence radius. If missing two
-third of the prior structure diameter plus one}
+\item{max.radius}{the initial neighbourhood radius (two thirds of the
+diameter of the prior structure plus one by default).}
 
-\item{steps}{the number of radii to use during annealing}
+\item{steps}{the number of radii used during the annealing.}
 
-\item{decrease}{the radii generating formula (\code{"power"} or
-\code{"linear"}), i.e., the way the \code{steps} radii are generated from
-the extremal values given by \code{min.radius} and \code{max.radius}}
+\item{decrease}{the formula that generates the \code{steps} radii from
+\code{max.radius} to \code{min.radius}, \code{"power"} (default) or \code{"linear"}.}
 
-\item{max.iter}{maximal number of epochs for one radius in the
-\code{"stepwise"} annealing mode (defaults to 75)}
+\item{max.iter}{the maximal number of epochs for one radius in the
+\code{"stepwise"} annealing mode (75 by default).}
 
-\item{kernel}{the kernel used to transform distances in the prior structure
-into influence coefficients}
+\item{kernel}{the neighbourhood kernel that transforms distances in the
+prior structure into influences, \code{"gaussian"} (default), \code{"linear"} or
+\code{"zeroone"} (see the section "Neighbourhood kernels").}
 
-\item{normalised}{switch for normalising the neighbouring interactions. Has
-no influence with the \code{"single"} assignment method}
+\item{normalised}{whether the influences are normalised (see the section
+"Neighbourhood kernels"); by default, \code{TRUE} with Heskes' assignment rule
+and \code{FALSE} otherwise. It has no effect with the \code{"single"} assignment
+rule.}
 
-\item{assignment}{the assignment method used to compute the best matching
-unit (BMU) of an observation during training: \describe{
-\item{list("\"single\"")}{this is the standard BMU calculation approach in
-which the best unit for an observation is the one of the closest prototype
-of this observation }\item{ (default)}{this is the standard BMU calculation
-approach in which the best unit for an observation is the one of the closest
-prototype of this observation } \item{list("\"heskes\"")}{Tom Heskes'
-variant for the BMU in which a weighted fit of all the prototypes to an
-observation is used to compute the best unit. The rationale is that the
-BMU's prototype and its neighbouring units' prototypes must be close to the
-observation.} }}
+\item{assignment}{the rule that computes the best matching unit of an
+observation during training, \code{"single"} (default) or \code{"heskes"} (see the
+section "Assignment rules and weights").}
 
-\item{cut}{minimal value below wich neighbouring interactions are not take
-into account}
+\item{cut}{the minimal influence taken into account.}
 
-\item{verbose}{switch for tracing the fitting process}
+\item{verbose}{whether to report the progress of the training.}
 
-\item{keepdata}{if \code{TRUE}, the original data are returned as part of
-the result object}
+\item{keepdata}{whether the data (and their weights) are stored in the
+fitted map, which some functions need (e.g. \code{\link[=error.kaskilagus]{error.kaskilagus()}} without
+new data, \code{\link[=plot.som]{plot.som()}} with \code{mode = "data"}).}
 
-\item{\dots}{additional arguments to be passed to methods}
+\item{...}{additional arguments passed to the methods, and from them to
+the initialisation method.}
 }
 \value{
-An object of class \code{"som"}, a list with components including
-\item{somgrid}{as in the arguments to \code{batchsom}} \item{prototypes}{a
-representation of the prototypes that depends on the actual method}
-\item{classif}{a vector of integer indicating to which unit each observation
-has been assigned} \item{errors}{a vector containing the evolution of the
-quantisation error during the fitting process} \item{control}{a list
-containing all the parameters used to fit the SOM} \item{data}{the original
-data if the function is called with \code{keepdata = TRUE}}
-\item{weights}{the weights of the data points if the function is called with
-\code{keepdata = TRUE} and if the \code{weights} is given} The list will
-generally contain additional components specific to each implementation. The
-returned object will also generally have another class more specific than
-\code{"som"}.
+A fitted map, an object of class \code{"som"} and of a more specific
+class (\code{"somnum"}, \code{"relationalsom"} or \code{"kernelsom"}): a list with at
+least the components
+\itemize{
+\item \code{somgrid}: the prior structure;
+\item \code{prototypes}: the prototypes, whose representation depends on the
+data type;
+\item \code{classif}: the index of the best matching unit of each observation;
+\item \code{errors}: the quantisation error after each epoch;
+\item \code{control}: the parameters of the training, including the radii
+(\code{radii}), the kernel (\code{kernel}) and the assignment rule
+(\code{assignment});
+\item \code{data}: the data, when \code{keepdata} is \code{TRUE};
+\item \code{weights}: the weights of the data points, when \code{keepdata} is \code{TRUE}
+(see the methods for the case of missing weights).
+}
 }
 \description{
-Generic function for fitting a Self-Organising Map to some data, using a
-batch algorithm.
+\code{batchsom()} fits a self-organising map (SOM) to some data with a batch
+algorithm: at each epoch, every observation is assigned to its best
+matching unit, then every prototype is replaced by a weighted mean of the
+observations, in which the weight of an observation depends on the
+distance in the prior structure between the unit of the prototype and the
+unit of the observation (Kohonen, 2001).
 }
 \details{
-In yasomi, the \code{batchsom} generic function is implemented by three
-methods which provide Self-Organising Map fitting for three distinct data
-representation: \itemize{ \item the default implementation
-\code{\link[=batchsom.default]{batchsom.default()}} is used when the dataset \code{data} is given
-by a matrix or a data frame: it provides a standard batch SOM
-implementation; \item for a dataset given by all the pairwise
-dissimilarities between the observations (\code{data} is an object of class
-\code{"dist"} from the \code{proxy} package), the method
-\code{\link[=batchsom.dist]{batchsom.dist()}} implements the \emph{relational} Self-Organising
-Map algorithm. It is based on prototypes represented by virtual linear
-combination of the original data points; \item when the dataset is given as
-a kernel matrix (\code{data} is an object of class \code{"kernelmatrix"},
-see \code{\link[=as.kernelmatrix]{as.kernelmatrix()}}), the method
-\code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}} implements the batch \emph{kernel}
-Self-Organising Map algorithm. In this case, it is assumed that \code{data}
-contains all pairwise evaluation of a positive semi-definite kernel function
-and a batch SOM is performed (implicitly) in the kernel induced feature
-space.  } If the initial value of \code{prototypes} is not provided, it is
-obtained by a call to an initialisation method specified via the \code{init}
-parameter (of character type). All \code{batchsom} methods accept the
-\code{"random"} value for \code{init} (see \code{\link[=sominit.random]{sominit.random()}} for
-the corresponding generic random initialisation method) as well as the
-\code{"pca"} value which covers ordered initialisation methods inspired by
-principal component analysis in the standard vector case (see
-\code{\link[=sominit.pca]{sominit.pca()}} for the corresponding generic method).
+yasomi implements \code{batchsom()} for three data representations:
+\itemize{
+\item \code{\link[=batchsom.default]{batchsom.default()}}, for a matrix or a data frame of observations, is
+the standard batch SOM;
+\item \code{\link[=batchsom.dist]{batchsom.dist()}}, for all the pairwise dissimilarities between the
+observations (a \code{"dist"} object), is the \emph{relational} SOM, whose
+prototypes are virtual linear combinations of the observations (Hammer
+and Hasenfuss, 2010);
+\item \code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}}, for a kernel matrix (a \code{"kernelmatrix"}
+object, see \code{\link[=as.kernelmatrix]{as.kernelmatrix()}}) holding all the pairwise evaluations of
+a positive semi-definite kernel, is the batch \emph{kernel} SOM, which
+(implicitly) fits a SOM in the feature space induced by the kernel
+(Boulet et al., 2008).
+}
+
+When \code{prototypes} is missing, the initial prototypes are computed by the
+method given by \code{init}: \code{"pca"} (default) calls \code{\link[=sominit.pca]{sominit.pca()}} and
+\code{"random"} calls \code{\link[=sominit.random]{sominit.random()}}; the additional arguments \code{...} are
+passed to these functions (e.g. \code{method} for \code{\link[=sominit.random]{sominit.random()}}).
+}
+\section{Annealing and radii}{
+
+The neighbourhood radius decreases from \code{max.radius} to \code{min.radius}
+through \code{steps} values \eqn{r_1, \ldots, r_S}{r[1], ..., r[S]}, stored in
+the \code{radii} element of the \code{control} component of the fitted map. With
+\code{decrease = "power"} (default),
+\deqn{r_k = R_{max}\left(\frac{R_{min} + 1}{R_{max}}\right)^{(k - 1)/(S - 1)} - 1,}{r[k] = Rmax * ((Rmin + 1) / Rmax)^((k - 1) / (S - 1)) - 1,}
+which decreases geometrically from \eqn{R_{max} - 1}{Rmax - 1} to
+\eqn{R_{min}}{Rmin}; with \code{decrease = "linear"}, the radii are evenly
+spaced from \eqn{R_{max}}{Rmax} to \eqn{R_{min}}{Rmin}.
+
+The default \code{max.radius} is two thirds of the diameter of the prior
+structure plus one (see \code{\link[=somgrid]{somgrid()}}), the default \code{min.radius} is 0. The
+default number of radii is \code{max(20, ceiling(5 * max.radius))} in the
+\code{"continuous"} mode and \code{max(2, ceiling(2 * max.radius))} in the
+\code{"stepwise"} mode.
+
+In the \code{"continuous"} mode (default), the algorithm performs one epoch for
+each radius. In the \code{"stepwise"} mode, it performs epochs with the same
+radius until the assignment of the observations to the units no longer
+changes, or until \code{max.iter} epochs (75 by default), then moves to the
+next radius.
+}
+
+\section{Neighbourhood kernels}{
+
+The influence of a unit on another unit at distance \eqn{d} in the prior
+structure, for a radius \eqn{r}, is given by the neighbourhood kernel:
+\itemize{
+\item \code{"gaussian"} (default): \eqn{\exp(\ln(0.01) d^2 / (r + 1)^2)}{exp(log(0.01) d^2 / (r + 1)^2)},
+which equals 0.01 at \eqn{d = r + 1};
+\item \code{"linear"}: \eqn{1 - d / (r + 1)} when \eqn{d < r + 1}, 0 otherwise;
+\item \code{"zeroone"}: 1 when \eqn{d \le r}{d <= r}, 0 otherwise.
+}
+
+Influences below \code{cut} are ignored. When \code{normalised} is \code{TRUE}, the
+influences of the units on a given unit are divided by their sum. The
+vignette \code{vignette("grids", package = "yasomi")} illustrates the three
+kernels.
+}
+
+\section{Assignment rules and weights}{
+
+With the \code{"single"} assignment rule (default), the best matching unit of
+an observation is the unit of its closest prototype. With Heskes' rule
+(\code{"heskes"}, Heskes, 1999), it is the unit \eqn{u} that minimises the sum
+over the units \eqn{v} of the influence of \eqn{u} on \eqn{v} times the
+squared distance between the observation and the prototype of \eqn{v}:
+the prototype of the best matching unit and the prototypes of its
+neighbours must all be close to the observation. Heskes' rule is
+implemented for vector data only; \code{normalised} defaults to \code{TRUE} with
+this rule and to \code{FALSE} otherwise.
+
+The optional \code{weights} of the observations act as replication counts: an
+observation of weight 2 has the same influence on the fit as two copies of
+this observation.
+}
+
+\references{
+Kohonen, T. (2001) \emph{Self-Organizing Maps}, 3rd edition,
+Springer Series in Information Sciences 30, Springer.
+
+Heskes, T. (1999) Energy functions for self-organizing maps, in: E. Oja
+and S. Kaski (eds.), \emph{Kohonen Maps}, Elsevier, pp. 303--315.
+
+Hammer, B. and Hasenfuss, A. (2010) Topographic mapping of large
+dissimilarity data sets, \emph{Neural Computation}, 22(9), 2229--2284.
+
+Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch kernel SOM
+and related Laplacian methods for social network analysis,
+\emph{Neurocomputing}, 71(7--9), 1257--1273.
 }
 \seealso{
-See \code{\link[=sominit.pca]{sominit.pca()}} and \code{\link[=sominit.random]{sominit.random()}} for
-some control on the initial configuration of the prototypes,
-\code{\link[=som.tune]{som.tune()}} for the optimisation of some magic parameters (such
-as the radii), \code{\link[=umatrix]{umatrix()}} and \code{\link[=distance.grid]{distance.grid()}} for
-visual analysis of the distances between the prototypes.
+\code{\link[=sominit.pca]{sominit.pca()}} and \code{\link[=sominit.random]{sominit.random()}} for the initial
+prototypes, \code{\link[=som.tune]{som.tune()}} for the choice of the radii and of the other
+parameters, \code{\link[=umatrix]{umatrix()}} and \code{\link[=distance.grid]{distance.grid()}} for visual analyses of the
+distances between the prototypes.
+
+Other SOM fitting:
+\code{\link[=as.kernelmatrix]{as.kernelmatrix()}},
+\code{\link[=batchsom.default]{batchsom.default()}},
+\code{\link[=batchsom.dist]{batchsom.dist()}},
+\code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}},
+\code{\link[=som.tune]{som.tune()}},
+\code{\link[=som.tunecontrol]{som.tunecontrol()}},
+\code{\link[=somgrid]{somgrid()}}
 }
-\author{
-Fabrice Rossi
-}
-\keyword{cluster}
+\concept{SOM fitting}

@@ -9,7 +9,7 @@
 \alias{print.somnum}
 \alias{summary.som}
 \alias{summary.somnum}
-\title{Describe a fitted Self-Organising Map}
+\title{Describe a fitted self-organising map}
 \usage{
 \method{summary}{kernelsom}(object, ...)
 
@@ -28,35 +28,33 @@
 \method{summary}{somnum}(object, ...)
 }
 \arguments{
-\item{\dots}{not used}
+\item{...}{not used.}
 
-\item{x, object}{an object of class \code{"som"}}
+\item{x, object}{a fitted map, an object of class \code{"som"}.}
+}
+\value{
+\code{print()} returns \code{x} invisibly, \code{summary()} returns \code{NULL}
+invisibly.
 }
 \description{
-Print and summary methods for Self-Organising Maps. Gives some information
-on the prior structure of the SOM and the way it was fitted to a dataset.
+Print and summary methods for fitted self-organising maps: they describe
+the prior structure of the map and the parameters of the training;
+\code{summary()} also gives the final quantisation error and the radii.
 }
 \examples{
-
-data(iris)
-# scaling
-data <- scale(iris[1:4])
-
-# a small hexagonal grid
-sg <- somgrid(xdim=5,ydim=5,topo="hex")
-
-# fit the SOM
-som <- batchsom(data,sg)
-
-# summary
-print(som)
-
+X <- scale(iris[1:4])
+sg <- somgrid(xdim = 5, ydim = 5, topo = "hex")
+som <- batchsom(X, sg)
+som
+summary(som)
 }
 \seealso{
-\code{\link[=batchsom]{batchsom()}} for fitting a SOM to some data,
-\code{\link[=plot.som]{plot.som()}} for a graphical representation.
+Other fitted map tools:
+\code{\link[=as.matrix.kernelsom]{as.matrix.kernelsom()}},
+\code{\link[=mapToUnit]{mapToUnit()}},
+\code{\link[=predict.kernelsom]{predict.kernelsom()}},
+\code{\link[=predict.relationalsom]{predict.relationalsom()}},
+\code{\link[=predict.somnum]{predict.somnum()}},
+\code{\link[=prototype.distances]{prototype.distances()}}
 }
-\author{
-Fabrice Rossi
-}
-\keyword{cluster}
+\concept{fitted map tools}

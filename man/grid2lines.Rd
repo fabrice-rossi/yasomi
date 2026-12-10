@@ -2,48 +2,51 @@
 % Please edit documentation in R/graphics.R
 \name{grid2lines}
 \alias{grid2lines}
-\title{Self-Organising Map grid}
+\title{Lines of the prior structure of a self-organising map}
 \usage{
 grid2lines(som, prototypes)
 }
 \arguments{
-\item{som}{an object of class \code{"som"}}
+\item{som}{a fitted map, an object of class \code{"som"}.}
 
-\item{prototypes}{the coordinates of the objects to link in the result
-matrix (if missing, the coordinates of the prototypes of the \code{som} are
-used).}
+\item{prototypes}{a matrix of coordinates of the units, one row per unit
+(the prototypes of \code{som} by default).}
 }
 \value{
-a matrix with the same number of columns as the original dataset
-used by the \code{som} object.
+A matrix with the same number of columns as \code{prototypes}.
 }
 \description{
-Build a matrix that can be used to plot the direct neighbourhood
-relationship in the prior structure of a Self-Organising Map.
+\code{grid2lines()} builds a matrix of coordinates that draws the edges between
+the prototypes of direct neighbours in the prior structure, e.g. with
+\code{\link[graphics:lines]{graphics::lines()}}: it repeats the rows of \code{prototypes} along the lines
+of the grid, with rows of \code{NA} between unconnected prototypes.
 }
 \details{
-\code{grid2lines} returns a transformed version of the coordinate matrix
-\code{prototypes} (or of the prototypes of a the fitted Self-Organising Map
-\code{som}).  It can be used with, e.g., \code{\link[=lines]{lines()}} to draw edges
-between prototypes that are direct neighbours in the prior structure
-(\code{NA} values are inserted to prevent draw edges between unconnected
-prototypes).
+Any coordinates of the units can be used instead of the prototypes, e.g.
+their positions in a nonlinear projection of the prototypes (see the
+examples of \code{\link[=as.dist.somnum]{as.dist.somnum()}}). For relational and kernel maps, whose
+prototypes are not coordinates, \code{prototypes} must be given.
 }
 \examples{
+X <- cbind(rnorm(500), rnorm(500))
+sg <- somgrid(xdim = 7, ydim = 7, topo = "rect")
+som <- batchsom(X, sg)
 
-X <- cbind(rnorm(500),rnorm(500))
-
-sg <- somgrid(xdim=7,ydim=7,topo="rect")
-
-som <- batchsom(X,sg)
-
-# display the data, the som's prototypes and the prior structure
-plot(X,pch="+",col="red")
-lines(grid2lines(som),type="b",pch=20)
-
+# display the data, the prototypes and the prior structure
+plot(X, pch = "+", col = "red")
+lines(grid2lines(som), type = "b", pch = 20)
 }
-\author{
-Fabrice Rossi
+\seealso{
+Other graphical tools:
+\code{\link[=colorCode]{colorCode()}},
+\code{\link[=componentPlane]{componentPlane()}},
+\code{\link[=distance.grid]{distance.grid()}},
+\code{\link[=hitMap]{hitMap()}},
+\code{\link[=identify.som_grid]{identify.som_grid()}},
+\code{\link[=plot.som]{plot.som()}},
+\code{\link[=plot.som_grid]{plot.som_grid()}},
+\code{\link[=plot.sompdist]{plot.sompdist()}},
+\code{\link[=plot.somtune]{plot.somtune()}},
+\code{\link[=umatrix]{umatrix()}}
 }
-\keyword{cluster}
-\keyword{dplot}
+\concept{graphical tools}

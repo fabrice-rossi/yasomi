@@ -2,79 +2,52 @@
 % Please edit documentation in R/quality.R
 \name{error.kaskilagus.kernelsom}
 \alias{error.kaskilagus.kernelsom}
-\title{Kaski and Lagus' error measure for Kernel Self-Organising Maps}
+\title{Kaski and Lagus' error measure of a kernel self-organising map}
 \usage{
 \method{error.kaskilagus}{kernelsom}(som, newdata, newdatanorms, ...)
 }
 \arguments{
-\item{som}{an object of class \code{"kernelsom"}}
+\item{som}{a fitted map, an object of class \code{"kernelsom"}.}
 
-\item{newdata}{an optional matrix compatible with the fitted som (see
-details)}
+\item{newdata}{an optional matrix of kernel values between the training
+data (in rows) and new observations (in columns) (see Details).}
 
-\item{newdatanorms}{an optional vector containing the squared norm in kernel
-space of the new data (see details)}
+\item{newdatanorms}{the squared norms of the new observations in the
+feature space, required with \code{newdata} (see Details).}
 
-\item{\dots}{not used}
+\item{...}{not used.}
 }
 \value{
-If \code{newdata} is not given, the function returns the error made
-by the fitted som on the data used to fit it.
-
-When \code{newdata} is specified, the function returns the error of the
-fitted som on the corresponding data.  The \code{newdata} matrix must
-contain the values of the kernel used to fit the SOM evaluated between the
-original data and the new data. More precisely, \code{newdata[i,j]} contains
-the value of \eqn{K(x_i,nx_j)}, where \eqn{x_i} is the i-th original data
-point and \eqn{nx_j} is the j-th new data point. In addition, when
-\code{newdata} is specified, then the function needs the value of the
-squared norm in kernel space of the new data, that is a vector
-\code{newdatanorms} such that \code{newdatanorms[j]} contains
-\eqn{K(nx_j,nx_j)}.
-
-The distance between a data point and the prototype of its best matching
-unit is computed in the kernel space. If the kernel used to fit the SOM is
-not postive, negative values that might occur during the distance
-computation are replaced by zero values (a warning is generated during this
-process).
+The error measure of the map on the data used to fit it if
+\code{newdata} is missing, on the new observations otherwise.
 }
 \description{
-Compute an error measure of a fitted Kernel Self-Organising Maps defined by
-S. Kaski and K. Lagus. All the calculation are performed in the kernel
-induced feature space.
+Computes the error measure of Kaski and Lagus (1996) for a
+self-organising map fitted to a kernel matrix (see \code{\link[=error.kaskilagus]{error.kaskilagus()}}),
+with distances computed in the feature space of the kernel. Negative
+squared distances, which can appear when the kernel is not positive
+semi-definite, are replaced by zero, with a warning.
 }
 \examples{
-
-data(iris)
-# scaling and kernel computation
-data <- as.kernelmatrix(tcrossprod(scale(iris[1:4])))
-
-# a medium hexagonal grid
-sg <- somgrid(xdim=11,ydim=11,topo="hex")
-
-# random initialisation (leads generally to medium quality results)
-som <- batchsom(data,sg,init="random")
-print(paste("Quantisation error:",error.quantisation(som)))
-print(paste("Kaski and Lagus' error:",error.kaskilagus(som)))
-
-# pca initialisation (leads generally to better results that random initialisation)
-som <- batchsom(data,sg,init="pca")
-print(paste("Quantisation error:",error.quantisation(som)))
-print(paste("Kaski and Lagus' error:",error.kaskilagus(som)))
-
-
+K <- as.kernelmatrix(tcrossprod(scale(iris[1:4])))
+som <- batchsom(K, somgrid(xdim = 8, ydim = 8, topo = "hex"))
+error.kaskilagus(som)
 }
 \references{
 Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
-in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff (eds.),
-Proceedings of International Conference on Artificial Neural Networks
-(ICANN'96, Bochum, Germany), vol. 1112 of Lecture Notes in Computer Science,
-Springer, pp. 809--814.
+in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff
+(eds.), \emph{Proceedings of the International Conference on Artificial Neural
+Networks (ICANN'96, Bochum, Germany)}, vol. 1112 of Lecture Notes in
+Computer Science, Springer, pp. 809--814.
 }
 \seealso{
-\code{\link[=error.quantisation]{error.quantisation()}}, \code{\link[=som.tunecontrol]{som.tunecontrol()}}
+Other quality measures:
+\code{\link[=error.kaskilagus]{error.kaskilagus()}},
+\code{\link[=error.kaskilagus.relationalsom]{error.kaskilagus.relationalsom()}},
+\code{\link[=error.kaskilagus.somnum]{error.kaskilagus.somnum()}},
+\code{\link[=error.quantisation]{error.quantisation()}},
+\code{\link[=error.quantisation.kernelsom]{error.quantisation.kernelsom()}},
+\code{\link[=error.quantisation.relationalsom]{error.quantisation.relationalsom()}},
+\code{\link[=error.quantisation.somnum]{error.quantisation.somnum()}}
 }
-\author{
-Fabrice Rossi
-}
-\keyword{cluster}
+\concept{quality measures}

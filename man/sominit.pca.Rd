@@ -2,36 +2,42 @@
 % Please edit documentation in R/generic.R
 \name{sominit.pca}
 \alias{sominit.pca}
-\title{Initialise the prototypes of a SOM with PCA}
+\title{Initialise the prototypes of a SOM with a principal component analysis}
 \usage{
 sominit.pca(data, somgrid, ...)
 }
 \arguments{
-\item{data}{the data to which the SOM will be fitted. This can be, e.g., a
-matrix or data frame of observations (which should be scaled), or a distance
-matrix}
+\item{data}{the data to which the SOM will be fitted: a matrix or data
+frame of observations (which should be scaled), a dissimilarity matrix
+(\code{"dist"} object) or a kernel matrix (\code{"kernelmatrix"} object).}
 
-\item{somgrid}{a \code{somgrid} object}
+\item{somgrid}{the prior structure of the map, an object of class
+\code{"som_grid"} (see \code{\link[=somgrid]{somgrid()}}).}
 
-\item{\dots}{additional parameters to be passed to methods}
+\item{...}{additional arguments passed to the methods.}
 }
 \value{
-A list with at least a component \code{prototypes} containing
-initial prototypes. Different implementations of the function provide other
-components, in particular the results of the PCA or the related method used
-to compute the prototypes.
+A list with at least a component \code{prototypes}, the initial
+prototypes. The methods add other components, in particular the results
+of the PCA or of the related method used to compute the prototypes.
 }
 \description{
-Initialise the prototypes of a Self-Organising Map with Principal Component
-Analysis or a related method (e.g., classical multidimensional scaling for a
-dissimilarity matrix).
+\code{sominit.pca()} initialises the prototypes of a self-organising map with
+a principal component analysis or a related method (e.g., classical
+multidimensional scaling for a dissimilarity matrix, kernel PCA for a
+kernel matrix): the prototypes are regularly positioned, according to the
+prior structure, in the plane spanned by the first two principal axes.
 }
 \seealso{
-\code{\link[=sominit.pca.default]{sominit.pca.default()}} and
-\code{\link[=sominit.pca.dist]{sominit.pca.dist()}} for implementations, and
-\code{\link[=sominit.random]{sominit.random()}} for an alternative.
+The methods \code{\link[=sominit.pca.default]{sominit.pca.default()}} (vector data),
+\code{\link[=sominit.pca.dist]{sominit.pca.dist()}} (dissimilarity data) and
+\code{\link[=sominit.pca.kernelmatrix]{sominit.pca.kernelmatrix()}} (kernel data); \code{\link[=sominit.random]{sominit.random()}} for
+random initialisations.
+
+Other initialisation methods:
+\code{\link[=sominit.pca.default]{sominit.pca.default()}},
+\code{\link[=sominit.pca.dist]{sominit.pca.dist()}},
+\code{\link[=sominit.pca.kernelmatrix]{sominit.pca.kernelmatrix()}},
+\code{\link[=sominit.random]{sominit.random()}}
 }
-\author{
-Fabrice Rossi
-}
-\keyword{cluster}
+\concept{initialisation methods}

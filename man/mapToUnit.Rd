@@ -2,55 +2,47 @@
 % Please edit documentation in R/som.R
 \name{mapToUnit}
 \alias{mapToUnit}
-\title{Map additional data to a Self-Organising Map}
+\title{Map additional variables to the units of a self-organising map}
 \usage{
 mapToUnit(som, values)
 }
 \arguments{
-\item{som}{an object of class \code{"som"}}
+\item{som}{a fitted map, an object of class \code{"som"}.}
 
-\item{values}{a matrix or a data frame of observations to map on to the
-SOM's unit.  The number of observations must be equal to the number of
-observations used to fit the SOM}
+\item{values}{a vector, a factor, a matrix or a data frame with one
+element or row per observation used to fit the map.}
 }
 \value{
-a list of length the number of units in the SOM. Each component
-contains the subset of \code{values} that is mapped to the corresponding
-unit.
+A list with one element per unit of the map, holding the subset
+of \code{values} mapped to this unit.
 }
 \description{
-\code{mapToUnit} is used to map additional data to a fitted Self-Organising
-Map.  The main use case is the mapping of variables that were not used
-during the fitting (e.g., factors).
+\code{mapToUnit()} maps additional variables, typically variables that were
+not used to fit the map (e.g. factors), to the units of a fitted
+self-organising map.
 }
 \details{
-The goal of this function is not to assign new observations to a fitted SOM
-but rather to map additional variables (see \code{\link[=predict.somnum]{predict.somnum()}} for
-new observations assignment).  The mapping is based only on the clustering
-result of the SOM: if observation number k was assigned to unit l at the end
-of the fitting process, then \code{values[k,]} is mapped to the l-th
-component of the resulting list.
+The mapping relies only on the assignment of the training observations to
+the units: if observation \code{k} was assigned to unit \code{l}, then \code{values[k, ]}
+goes to the \code{l}-th element of the result. To assign new observations to
+the units of a fitted map, use \code{\link[=predict]{predict()}} (e.g. \code{\link[=predict.somnum]{predict.somnum()}}).
 }
 \examples{
+X <- scale(iris[1:4])
+sg <- somgrid(xdim = 7, ydim = 7, topo = "hex")
+som <- batchsom(X, sg)
 
-data(iris)
-# scaling
-data <- scale(iris[1:4])
-
-# a small hexagonal grid
-sg <- somgrid(xdim=7,ydim=7,topo="hex")
-
-# fit the SOM
-som <- batchsom(data,sg)
-
-# map the class information and print the content of each cell
-print(mapToUnit(som,iris[[5]]))
-
+# the species in each unit
+species <- mapToUnit(som, iris$Species)
+species[1:3]
 }
 \seealso{
-\code{\link[=predict.somnum]{predict.somnum()}} for new observations assignment
+Other fitted map tools:
+\code{\link[=as.matrix.kernelsom]{as.matrix.kernelsom()}},
+\code{\link[=predict.kernelsom]{predict.kernelsom()}},
+\code{\link[=predict.relationalsom]{predict.relationalsom()}},
+\code{\link[=predict.somnum]{predict.somnum()}},
+\code{\link[=prototype.distances]{prototype.distances()}},
+\code{\link[=summary.kernelsom]{summary.kernelsom()}}
 }
-\author{
-Fabrice Rossi
-}
-\keyword{cluster}
+\concept{fitted map tools}

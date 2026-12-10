@@ -2,69 +2,50 @@
 % Please edit documentation in R/quality.R
 \name{error.kaskilagus.relationalsom}
 \alias{error.kaskilagus.relationalsom}
-\title{Kaski and Lagus' error measure for Relational Self-Organising Maps}
+\title{Kaski and Lagus' error measure of a relational self-organising map}
 \usage{
 \method{error.kaskilagus}{relationalsom}(som, newdata, ...)
 }
 \arguments{
-\item{som}{an object of class \code{"relationalsom"}}
+\item{som}{a fitted map, an object of class \code{"relationalsom"}.}
 
-\item{newdata}{an optional object of class \code{"crossdist"} compatible
-with the fitted som (see details)}
+\item{newdata}{optional dissimilarities between the training data and new
+observations, an object of class \code{"crossdist"} (see Details).}
 
-\item{\dots}{not used}
+\item{...}{not used.}
 }
 \value{
-If \code{newdata} is not given, the function returns the error made
-by the fitted som on the data used to fit it. The dissimilarity between a
-data point and the prototype of its best matching unit is computed via the
-relationa formula. It is also used to compute dissimilarities between
-prototypes. Negative values that might occur in this formula are replaced by
-zero values (a warning is generated during this process).
-
-When \code{newdata} is specified, the function returns the error of the
-fitted som on the corresponding data. The object must be of class
-\code{"crossdist"} as returned by \code{\link[proxy:dist]{proxy::dist()}} and must contain
-the dissimilarities between the original data (used to fit the SOM) and the
-new data (for which the error is to be computed).
+The error measure of the map on the data used to fit it if
+\code{newdata} is missing, on the new observations otherwise.
 }
 \description{
-Compute an error measure of a fitted Self-Organising Maps defined by S.
-Kaski and K. Lagus. The relational formula is used both to compute the
-quantisation error and dissimilarities between prototypes.
+Computes the error measure of Kaski and Lagus (1996) for a
+self-organising map fitted to dissimilarity data (see
+\code{\link[=error.kaskilagus]{error.kaskilagus()}}). The relational formula gives both the
+dissimilarities between the observations and the prototypes and the
+dissimilarities between the prototypes; negative squared dissimilarities
+are replaced by zero, with a warning.
 }
 \examples{
-
-data(iris)
-# scaling and dissimilarity computation
-data <- dist(scale(iris[1:4]))
-
-# a medium hexagonal grid
-sg <- somgrid(xdim=11,ydim=11,topo="hex")
-
-# random initialisation (leads generally to medium quality results)
-som <- batchsom(data,sg,init="random")
-print(paste("Quantisation error:",error.quantisation(som)))
-print(paste("Kaski and Lagus' error:",error.kaskilagus(som)))
-
-# pca initialisation (leads generally to better results that random initialisation)
-som <- batchsom(data,sg,init="pca")
-print(paste("Quantisation error:",error.quantisation(som)))
-print(paste("Kaski and Lagus' error:",error.kaskilagus(som)))
-
-
+D <- dist(scale(iris[1:4]))
+som <- batchsom(D, somgrid(xdim = 8, ydim = 8, topo = "hex"))
+error.kaskilagus(som)
 }
 \references{
 Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
-in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff (eds.),
-Proceedings of International Conference on Artificial Neural Networks
-(ICANN'96, Bochum, Germany), vol. 1112 of Lecture Notes in Computer Science,
-Springer, pp. 809--814.
+in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff
+(eds.), \emph{Proceedings of the International Conference on Artificial Neural
+Networks (ICANN'96, Bochum, Germany)}, vol. 1112 of Lecture Notes in
+Computer Science, Springer, pp. 809--814.
 }
 \seealso{
-\code{\link[=error.quantisation]{error.quantisation()}}, \code{\link[=som.tunecontrol]{som.tunecontrol()}}
+Other quality measures:
+\code{\link[=error.kaskilagus]{error.kaskilagus()}},
+\code{\link[=error.kaskilagus.kernelsom]{error.kaskilagus.kernelsom()}},
+\code{\link[=error.kaskilagus.somnum]{error.kaskilagus.somnum()}},
+\code{\link[=error.quantisation]{error.quantisation()}},
+\code{\link[=error.quantisation.kernelsom]{error.quantisation.kernelsom()}},
+\code{\link[=error.quantisation.relationalsom]{error.quantisation.relationalsom()}},
+\code{\link[=error.quantisation.somnum]{error.quantisation.somnum()}}
 }
-\author{
-Fabrice Rossi
-}
-\keyword{cluster}
+\concept{quality measures}

@@ -3,7 +3,7 @@
 \name{som.tune}
 \alias{som.tune}
 \alias{print.somtune}
-\title{Parameter tuning for Self-Organising Maps}
+\title{Tune the parameters of a self-organising map}
 \usage{
 som.tune(
   data,
@@ -17,88 +17,86 @@ som.tune(
 \method{print}{somtune}(x, ...)
 }
 \arguments{
-\item{data}{the data to which the SOM will be fitted. This can be, e.g., a
-matrix or data frame of observations (which should be scaled), or a distance
-matrix}
+\item{data}{the data to which the maps will be fitted, as for
+\code{\link[=batchsom]{batchsom()}}: e.g. a matrix or data frame of observations (which should
+be scaled), or a dissimilarity matrix.}
 
-\item{somgrid}{an object of class \code{"som_grid"}}
+\item{somgrid}{the prior structure of the map, an object of class
+\code{"som_grid"} (see \code{\link[=somgrid]{somgrid()}}).}
 
-\item{control}{a control object which specifies the parameter to optimize}
+\item{control}{the candidate parameters and the error criterion, as
+returned by \code{\link[=som.tunecontrol]{som.tunecontrol()}}.}
 
-\item{weights}{optional weights for the data points}
+\item{weights}{optional weights of the data points.}
 
-\item{verbose}{switch for tracing the tuning process}
+\item{verbose}{whether to report the progress of the tuning.}
 
-\item{internalVerbose}{switch for tracing each call to
-\code{\link[=batchsom]{batchsom()}}}
+\item{internalVerbose}{whether each call to \code{\link[=batchsom]{batchsom()}} reports its
+progress.}
 
-\item{x}{an object of class \code{"somtune"}}
+\item{x}{an object of class \code{"somtune"}.}
 
-\item{\dots}{not used}
+\item{...}{not used.}
 }
 \value{
-An object of class \code{"somtune"}, a list with components
-\item{best.som}{the best SOM according to the chosen error criterion}
-\item{errors}{the error for each configuration} \item{quantisation}{the
-quantisation error for each configuration} \item{isquant}{\code{TRUE} if the
-best SOM was chosen according to the quantisation error} \item{control}{the
-control object used by this call} \item{dimensions}{a list of strings with
-the names of the parameters that were varied by the function}
-\item{init,assignement,radii,annealing,kernel}{5 vectors containing the
-parameters used by each tested configuration} \item{best.index}{the index of
-the configuration used by the best SOM}
+\code{som.tune()} returns an object of class \code{"somtune"}, a list with
+components
+\itemize{
+\item \code{best.som}: the best map according to the error criterion;
+\item \code{errors}: the value of the criterion for each configuration;
+\item \code{quantisation}: the quantisation error of each configuration;
+\item \code{isquant}: \code{TRUE} when the criterion is the quantisation error;
+\item \code{control}: the \code{control} argument;
+\item \code{dimensions}: the names of the parameters that vary between the
+configurations;
+\item \code{init}, \code{assignement}, \code{radii}, \code{annealing}, \code{kernel}: the parameters
+of each configuration;
+\item \code{best.index}: the index of the configuration of the best map.
+}
+
+The \code{print()} method returns the best map, \code{x$best.som}, invisibly.
 }
 \description{
-This function tunes some parameters of a Self-Organising Map by optimising a
-specified error measure. The prior structure is not optimised by this
-function.
+\code{som.tune()} selects the parameters of a self-organising map that
+minimise an error criterion, with a grid search: it fits a map for each
+combination of the parameters given by \code{control} (see
+\code{\link[=som.tunecontrol]{som.tunecontrol()}}) and keeps the best one.
 }
 \details{
-The optimisation is done via a simple grid search that fit a Self-Organising
-Map for each possible combination of the parameters to tune. The prior
-structure itself is excluded from the optimisation as most quantisation
-related error measures decrease with the size of the grid.
+The prior structure is not tuned, as most quantisation related error
+measures decrease with the size of the grid. Each fit uses the
+\code{"continuous"} annealing mode of \code{\link[=batchsom]{batchsom()}}, from the candidate initial
+radius to 0.
 }
 \note{
-this function is modelled after David Mayer's \link[e1071:tune]{tune}
-function.
+This function is modelled after \code{\link[e1071:tune]{e1071::tune()}}.
 }
 \examples{
+X <- scale(iris[1:4])
+sg <- somgrid(xdim = 8, ydim = 8, topo = "hex")
 
-data(iris)
-# scaling
-data <- scale(iris[1:4])
+# choose a good SOM with Kaski and Lagus' error measure
+tune <- som.tune(X, sg, som.tunecontrol(sg, criterion = error.kaskilagus))
+tune
+umatrix(tune$best.som)
 
-# a medium hexagonal grid
-sg <- somgrid(xdim=15,ydim=15,topo="hex")
-
-# choose a good SOM via Kaski and Lagus' error measure
-tune.results <- som.tune(data,sg,
-                         som.tunecontrol(sg,criterion=error.kaskilagus))
-
-# print the results
-print(tune.results)
-
-# umatrix of the best SOM
-umatrix(tune.results$best.som)
-
-# give more weight to the first specie (i.e. setosa)
-tune.results <-  som.tune(data,sg,
-                          som.tunecontrol(sg,criterion=error.kaskilagus),
-                          weights=c(rep(3,50),rep(1,100)))
-
-# print the results
-print(tune.results)
-
-# umatrix of the best SOM
-umatrix(tune.results$best.som)
-
-
+# give more weight to the first species (setosa)
+tune <- som.tune(X, sg,
+  som.tunecontrol(sg, criterion = error.kaskilagus),
+  weights = c(rep(3, 50), rep(1, 100))
+)
+tune
 }
 \seealso{
-\code{\link[=som.tunecontrol]{som.tunecontrol()}} and \code{\link[=plot.somtune]{plot.somtune()}}
+\code{\link[=plot.somtune]{plot.somtune()}} to display the results.
+
+Other SOM fitting:
+\code{\link[=as.kernelmatrix]{as.kernelmatrix()}},
+\code{\link[=batchsom]{batchsom()}},
+\code{\link[=batchsom.default]{batchsom.default()}},
+\code{\link[=batchsom.dist]{batchsom.dist()}},
+\code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}},
+\code{\link[=som.tunecontrol]{som.tunecontrol()}},
+\code{\link[=somgrid]{somgrid()}}
 }
-\author{
-Fabrice Rossi
-}
-\keyword{cluster}
+\concept{SOM fitting}

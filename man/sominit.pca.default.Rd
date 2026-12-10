@@ -2,65 +2,62 @@
 % Please edit documentation in R/som.R
 \name{sominit.pca.default}
 \alias{sominit.pca.default}
-\title{Initialise the prototypes of a SOM with PCA}
+\title{Initialise the prototypes of a SOM for vector data with a PCA}
 \usage{
 \method{sominit.pca}{default}(data, somgrid, weights, with.princomp = FALSE, ...)
 }
 \arguments{
-\item{data}{the data to which the SOM will be fitted, a matrix or data frame
-of observations (which should be scaled)}
+\item{data}{a matrix or data frame of observations (which should be
+scaled).}
 
-\item{somgrid}{a \code{somgrid} object}
+\item{somgrid}{the prior structure of the map, an object of class
+\code{"som_grid"} (see \code{\link[=somgrid]{somgrid()}}).}
 
-\item{weights}{optional weights for the data points}
+\item{weights}{optional weights of the data points.}
 
-\item{with.princomp}{switch specifying whether the \code{\link[=princomp]{princomp()}}
-should be used instead of the \code{\link[=prcomp]{prcomp()}} method for computing the
-principal components when no weights are given (see details)}
+\item{with.princomp}{whether \code{\link[stats:princomp]{stats::princomp()}} rather than
+\code{\link[stats:prcomp]{stats::prcomp()}} computes the principal components when there are no
+weights (see Details).}
 
-\item{\dots}{not used}
+\item{...}{not used.}
 }
 \value{
-A list with the following components \item{prototype}{a matrix
-containing appropriate initial prototypes} \item{data.pca}{the results of
-the PCA conducted on the data via a call to \code{\link[=prcomp]{prcomp()}} or
-\code{\link[=princomp]{princomp()}}}
+A list with components
+\itemize{
+\item \code{prototypes}: a matrix of initial prototypes, one row per unit;
+\item \code{data.pca}: the result of \code{\link[stats:prcomp]{stats::prcomp()}} or \code{\link[stats:princomp]{stats::princomp()}}.
+}
 }
 \description{
-Initialise the prototypes of a Self-Organising Map with Principal Component
-Analysis. The prototypes are regulary positioned (according to the prior
-structure) in the subspace spanned by the two first principal components.
+Initialises the prototypes of a self-organising map for vector data with
+a principal component analysis: the prototypes are regularly positioned,
+according to the prior structure, in the plane spanned by the first two
+principal components.
 }
 \details{
-When the optional \code{weights} are specified, the weighted covariance of
-the data is computed via \code{\link[=cov.wt]{cov.wt()}}. Then \code{\link[=princomp]{princomp()}}
-is used to find the two first principal components of the data. When
-\code{weights} are missing, the PCA is conducted via \code{\link[=prcomp]{prcomp()}},
-expect is the function is told to use \code{\link[=princomp]{princomp()}} via the
-\code{with.princomp} parameter. As a consequence, if
-\code{with.princomp=FALSE}, the results of the function applied to
-unweighted data points are likely to differ from the ones obtained on the
-same data points with uniform weights.
+When \code{weights} are given, the weighted covariance matrix of the data is
+computed with \code{\link[stats:cov.wt]{stats::cov.wt()}}, then \code{\link[stats:princomp]{stats::princomp()}} computes its
+principal components. Without weights, the principal components are
+computed by \code{\link[stats:prcomp]{stats::prcomp()}}, or by \code{\link[stats:princomp]{stats::princomp()}} when
+\code{with.princomp} is \code{TRUE}. As a consequence, unless \code{with.princomp} is
+\code{TRUE}, the initialisation of unweighted data may differ from the one of
+the same data with uniform weights.
 }
 \examples{
-
-X <- cbind(rnorm(500),rnorm(500))
-
-sg <- somgrid(xdim=7,ydim=7,topo="rect")
-
-proto <- sominit.pca(X,sg)$prototypes
-
-plot(X,pch="+",col="red",xlim=range(X[,1],proto[,1]),
-     ylim=range(X[,2],proto[,2]))
-points(proto,pch=20)
-
-
+X <- cbind(rnorm(500), rnorm(500))
+sg <- somgrid(xdim = 7, ydim = 7, topo = "rect")
+proto <- sominit.pca(X, sg)$prototypes
+plot(X,
+  pch = "+", col = "red", xlim = range(X[, 1], proto[, 1]),
+  ylim = range(X[, 2], proto[, 2])
+)
+points(proto, pch = 20)
 }
 \seealso{
-\code{\link[=somgrid]{somgrid()}} for specifying the prior structure and
-\code{\link[=sominit.random]{sominit.random()}} for random based initialisations.
+Other initialisation methods:
+\code{\link[=sominit.pca]{sominit.pca()}},
+\code{\link[=sominit.pca.dist]{sominit.pca.dist()}},
+\code{\link[=sominit.pca.kernelmatrix]{sominit.pca.kernelmatrix()}},
+\code{\link[=sominit.random]{sominit.random()}}
 }
-\author{
-Fabrice Rossi
-}
-\keyword{cluster}
+\concept{initialisation methods}

@@ -8,6 +8,47 @@
 \description{
 Implements Kohonen's Self-Organising Map (SOM) with a batch training algorithm, for numerical data, for dissimilarity data (relational SOM) and for kernel data (kernel SOM), with data weights, Heskes' assignment rule and automated parameter tuning. Also provides batch k-means variants and visualisations of fitted maps (u-matrix, component planes, hit maps, colour coding of the prior structure).
 }
+\details{
+yasomi fits self-organising maps (SOM) with the batch algorithm, to vector
+data, to dissimilarity data (relational SOM) and to kernel matrices
+(kernel SOM), with data weights, Heskes' assignment rule and automated
+parameter tuning. It also provides a batch k-means and its kernel version,
+and visualisations of the fitted maps.
+}
+\section{Main functions}{
+
+\itemize{
+\item \code{\link[=somgrid]{somgrid()}} creates the prior structure of a map, a rectangular or
+hexagonal grid.
+\item \code{\link[=batchsom]{batchsom()}} fits a map to vector data (\code{\link[=batchsom.default]{batchsom.default()}}), to
+dissimilarities (\code{\link[=batchsom.dist]{batchsom.dist()}}) or to a kernel matrix
+(\code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}}, see \code{\link[=as.kernelmatrix]{as.kernelmatrix()}}), from prototypes
+initialised by \code{\link[=sominit.pca]{sominit.pca()}} or \code{\link[=sominit.random]{sominit.random()}}; its documentation
+describes the annealing schedule, the neighbourhood kernels and the
+assignment rules. \code{\link[=som.tune]{som.tune()}} selects its parameters.
+\item \code{\link[=error.quantisation]{error.quantisation()}} and \code{\link[=error.kaskilagus]{error.kaskilagus()}} measure the quality of a
+fitted map; \code{\link[=predict]{predict()}} (e.g. \code{\link[=predict.somnum]{predict.somnum()}}) maps new observations
+to its units and \code{\link[=mapToUnit]{mapToUnit()}} maps additional variables.
+\item \code{\link[=plot.som]{plot.som()}}, \code{\link[=umatrix]{umatrix()}}, \code{\link[=componentPlane]{componentPlane()}}, \code{\link[=hitMap]{hitMap()}},
+\code{\link[=plot.som_grid]{plot.som_grid()}} and \code{\link[=distance.grid]{distance.grid()}} display a fitted map, based on
+\code{\link[=prototype.distances]{prototype.distances()}} for the distances between the prototypes of
+neighbouring units; \code{\link[=colorCode]{colorCode()}} colours data with a one dimensional
+map.
+\item \code{\link[=batchkmeans]{batchkmeans()}} clusters vector data or a kernel matrix with the batch
+k-means algorithm.
+}
+}
+
+\section{Vignettes}{
+
+\itemize{
+\item \code{vignette("introduction", package = "yasomi")}: an introduction to the
+package;
+\item \code{vignette("grids", package = "yasomi")}: the prior structures and the
+neighbourhood kernels, with their mathematical definitions.
+}
+}
+
 \seealso{
 Useful links:
 \itemize{

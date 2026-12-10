@@ -1,30 +1,41 @@
 ## in quality.R
 
 
-#' Quantisation error for a Self-Organising Map
-#' 
-#' `error.quantisation` is a generic function for computing the
-#' quantisation error made by a fitted Self-Organising Map on a dataset. The
-#' exact definition depends on the data type, but should be compatible with the
-#' standard definition for vector data; in this case the quantisation error is
-#' the mean of the Euclidean distance between each observation and the
-#' prototype of its best matching unit.
-#' 
-#' 
-#' @param som an object of class derived from `"som"`
-#' @param newdata optional observations (see details)
-#' @param \dots additional arguments to be passed to methods
-#' @return If `newdata` is not given, the function returns the
-#' quantisation error made by the fitted som on the data used to fit it.
-#' 
-#' When `newdata` is specified, the function returns the quantisation
-#' error of the fitted som on the corresponding data. The representation of the
-#' new data depends on the actual SOM.
-#' @author Fabrice Rossi
-#' @seealso [error.kaskilagus()], [som.tunecontrol()],
-#' [error.quantisation.somnum()] for numerical SOM and
-#' [error.quantisation.relationalsom()] for relational SOM
-#' @keywords cluster
+#' Quantisation error of a self-organising map
+#'
+#' `error.quantisation()` computes the quantisation error of a fitted
+#' self-organising map on a data set: the mean of the squared distances
+#' between each observation and the prototype of its best matching unit. The
+#' distances are Euclidean distances for vector data, are given by the
+#' relational formula for dissimilarity data and are computed in the feature
+#' space for kernel data, so that the three definitions agree when the
+#' dissimilarities are Euclidean distances and the kernel is the linear one.
+#'
+#' Without `newdata`, every method returns the last element of the `errors`
+#' component of the fitted object, i.e. the quantisation error at the end of
+#' the training, weighted by the weights of the observations (this is what
+#' the methods for objects of class `"som"` and `"batchkmeans"` do; they
+#' cannot handle new data).
+#'
+#' @param som a fitted map, an object of a class derived from `"som"`.
+#' @param newdata optional new observations, represented as required by the
+#'   method (see the methods).
+#' @param ... additional arguments passed to the methods.
+#' @returns The quantisation error (a single number) of the map on the data
+#'   used to fit it if `newdata` is missing, on `newdata` otherwise.
+#' @examples
+#' X <- scale(iris[1:4])
+#' som <- batchsom(X, somgrid(xdim = 7, ydim = 7, topo = "hex"))
+#' error.quantisation(som)
+#'
+#' # a larger grid gives in general a lower quantisation error
+#' som <- batchsom(X, somgrid(xdim = 12, ydim = 12, topo = "hex"))
+#' error.quantisation(som)
+#' @seealso The methods [error.quantisation.somnum()] (numerical SOM),
+#'   [error.quantisation.relationalsom()] (relational SOM) and
+#'   [error.quantisation.kernelsom()] (kernel SOM); [som.tunecontrol()] to
+#'   use it as a tuning criterion.
+#' @family quality measures
 #' @export
 error.quantisation <- function(som,newdata,...) {
     UseMethod("error.quantisation")
@@ -32,37 +43,37 @@ error.quantisation <- function(som,newdata,...) {
 
 
 
-#' Kaski and Lagus' error measure for Self-Organising Maps
-#' 
-#' Compute an error measure of a fitted Self-Organising Maps defined by S.
-#' Kaski and K. Lagus.  This measure takes into account both the quantisation
-#' error and a type of continuity (i.e., close observations in the original
-#' space should be mapped to close units in the grid).
-#' `error.quantisation` is the generic function for this calculation.
-#' 
-#' 
-#' @param som an object of class derived `"som"`
-#' @param newdata optional observations (see details)
-#' @param \dots additional arguments to be passed to methods
-#' @return If `newdata` is not given, the function returns the error made
-#' by the fitted som on the data used to fit it. Those data must have been
-#' saved in the som object (this is the default behavior of
-#' [batchsom()]).
-#' 
-#' When `newdata` is specified, the function returns the error made by the
-#' fitted som on the corresponding data. The representation of the new data
-#' depends on the actual SOM.
-#' @author Fabrice Rossi
-#' @seealso [error.quantisation()],
-#' [som.tunecontrol()],[error.kaskilagus.somnum()] for
-#' numerical SOM and [error.kaskilagus.relationalsom()] for
-#' relational SOM
+#' Kaski and Lagus' error measure of a self-organising map
+#'
+#' `error.kaskilagus()` computes the error measure of a fitted
+#' self-organising map defined by Kaski and Lagus (1996). It combines the
+#' quantisation error with a measure of continuity: close observations in the
+#' original space should be mapped to close units in the prior structure.
+#'
+#' For each observation, the error is the distance between the observation
+#' and the prototype of its best matching unit, plus the length of the
+#' shortest path from this unit to the second best matching unit of the
+#' observation, in the graph whose nodes are the units, whose edges link
+#' direct neighbours in the prior structure, and whose edge lengths are the
+#' distances between the corresponding prototypes (see
+#' [prototype.distances()]). The measure is the mean of these errors over
+#' the observations, weighted by their weights on the training data.
+#'
+#' @inheritParams error.quantisation
+#' @returns The error measure (a single number) of the map on the data used
+#'   to fit it if `newdata` is missing (those data must have been saved in the
+#'   fitted object, which is the default of [batchsom()]), on `newdata`
+#'   otherwise.
+#' @seealso The methods [error.kaskilagus.somnum()] (numerical SOM),
+#'   [error.kaskilagus.relationalsom()] (relational SOM) and
+#'   [error.kaskilagus.kernelsom()] (kernel SOM); [som.tunecontrol()] to use
+#'   it as a tuning criterion.
 #' @references Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
-#' in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff (eds.),
-#' Proceedings of International Conference on Artificial Neural Networks
-#' (ICANN'96, Bochum, Germany), vol. 1112 of Lecture Notes in Computer Science,
-#' Springer, pp. 809--814.
-#' @keywords cluster
+#'   in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff
+#'   (eds.), *Proceedings of the International Conference on Artificial Neural
+#'   Networks (ICANN'96, Bochum, Germany)*, vol. 1112 of Lecture Notes in
+#'   Computer Science, Springer, pp. 809--814.
+#' @family quality measures
 #' @export
 error.kaskilagus <- function(som,newdata,...) {
     UseMethod("error.kaskilagus")
@@ -77,27 +88,28 @@ protoDist <- function(som,i,j,k,l,check) {
 
 
 
-#' Initialise the prototypes of a SOM with PCA
-#' 
-#' Initialise the prototypes of a Self-Organising Map with Principal Component
-#' Analysis or a related method (e.g., classical multidimensional scaling for a
-#' dissimilarity matrix).
-#' 
-#' 
-#' @param data the data to which the SOM will be fitted. This can be, e.g., a
-#' matrix or data frame of observations (which should be scaled), or a distance
-#' matrix
-#' @param somgrid a `somgrid` object
-#' @param \dots additional parameters to be passed to methods
-#' @return A list with at least a component `prototypes` containing
-#' initial prototypes. Different implementations of the function provide other
-#' components, in particular the results of the PCA or the related method used
-#' to compute the prototypes.
-#' @author Fabrice Rossi
-#' @seealso [sominit.pca.default()] and
-#' [sominit.pca.dist()] for implementations, and
-#' [sominit.random()] for an alternative.
-#' @keywords cluster
+#' Initialise the prototypes of a SOM with a principal component analysis
+#'
+#' `sominit.pca()` initialises the prototypes of a self-organising map with
+#' a principal component analysis or a related method (e.g., classical
+#' multidimensional scaling for a dissimilarity matrix, kernel PCA for a
+#' kernel matrix): the prototypes are regularly positioned, according to the
+#' prior structure, in the plane spanned by the first two principal axes.
+#'
+#' @param data the data to which the SOM will be fitted: a matrix or data
+#'   frame of observations (which should be scaled), a dissimilarity matrix
+#'   (`"dist"` object) or a kernel matrix (`"kernelmatrix"` object).
+#' @param somgrid the prior structure of the map, an object of class
+#'   `"som_grid"` (see [somgrid()]).
+#' @param ... additional arguments passed to the methods.
+#' @returns A list with at least a component `prototypes`, the initial
+#'   prototypes. The methods add other components, in particular the results
+#'   of the PCA or of the related method used to compute the prototypes.
+#' @seealso The methods [sominit.pca.default()] (vector data),
+#'   [sominit.pca.dist()] (dissimilarity data) and
+#'   [sominit.pca.kernelmatrix()] (kernel data); [sominit.random()] for
+#'   random initialisations.
+#' @family initialisation methods
 #' @export
 sominit.pca <- function(data,somgrid,...) {
     UseMethod("sominit.pca")
@@ -105,61 +117,62 @@ sominit.pca <- function(data,somgrid,...) {
 
 
 
-#' Initialise the prototypes of a SOM via some random sample
-#' 
-#' Initialise the prototypes of a Self-Organising Map by choosing randomly some
-#' subset of the data, or as centre of mass of the clusters of a random
-#' partition of the data, or as uniformly sampled random points in the
-#' hypercube spanned by the data.
-#' 
-#' There are three methods for generating the initial prototypes: \describe{
-#' \item{list("\"prototypes\"")}{the standard method proceeds by choosing
-#' randomly a subset of the data of the requested size (with repetition if the
-#' grid size is larger than the data size). If the `weights` parameter is
-#' given, the probability of choosing a data point is proportionnal to its
-#' weight.} \item{list("\"random\"")}{the `"random"` method generate
-#' prototypes randomly and uniformly in the hypercube spanned by the data for
-#' standard Euclidean data. For dissimilarity data or for the Kernel data, the
-#' method generates prototypes via random convex combinations of the data
-#' points. In the Euclidean case, the optional `weights` are not taken
-#' into account as they do not modify the definition of the span of the data.
-#' In the dissimilarity/kernel case, `weights` are used to define the
-#' prior importance of each observation in the random convex conbinations: if
-#' the first observation has weight 2 while the second has weight 1, then in
-#' average, the coefficient of the first observation in random convex
-#' combinations will be twice the one of the second observation.  }
-#' \item{list("\"cluster\"")}{the clustering initialisation method build a
-#' random partition the data into balanced clusters and uses as initial
-#' prototypes the centre of mass of those clusters. The optional `weights`
-#' are taken into account for balancing the clusters: the algorithm produces
-#' random clusters with approximate identical total weights.} }
-#' 
-#' @param data the data to which the SOM will be fitted. This can be, e.g., a
-#' matrix or data frame of observations (which should be scaled), a distance
-#' matrix or a kernel matrix
-#' @param somgrid a `somgrid` object
-#' @param method the initialisation method (see details)
-#' @param weights optional weights for the data points
-#' @param \dots additional parameters
-#' @return A matrix containing appropriate initial prototypes. It should be
-#' compatible with the SOM prior structure (i.e., it should have as many rows
-#' as the size of the grid) and with the data.
-#' @author Fabrice Rossi
-#' @seealso [sominit.pca()] for a PCA based initialisation.
-#' @keywords cluster
+#' Initialise the prototypes of a SOM randomly
+#'
+#' `sominit.random()` initialises the prototypes of a self-organising map by
+#' choosing a random subset of the data, by computing the centres of mass of
+#' the clusters of a random partition of the data, or by sampling random
+#' points in the region spanned by the data.
+#'
+#' The three methods for generating the initial prototypes are:
+#'
+#' - `"prototypes"` (default): a random subset of the data of the requested
+#'   size (drawn with replacement when the grid is larger than the data set).
+#'   When `weights` are given, the probability of choosing a data point is
+#'   proportional to its weight.
+#' - `"random"`: for vector data, points drawn uniformly in the hypercube
+#'   spanned by the data; the `weights` are not used, as they do not change
+#'   this hypercube. For dissimilarity and kernel data, random convex
+#'   combinations of the data points, in which the `weights` give the prior
+#'   importance of the observations: if the first observation has weight 2
+#'   and the second weight 1, the coefficient of the first observation is on
+#'   average twice the one of the second.
+#' - `"cluster"`: a random partition of the data into balanced clusters,
+#'   whose centres of mass are the initial prototypes. The `weights` are used
+#'   to balance the clusters: the clusters have approximately equal total
+#'   weights.
+#'
+#' For dissimilarity and kernel data, the prototypes are represented by their
+#' coefficients over the data points, as in [batchsom.dist()] and
+#' [batchsom.kernelmatrix()].
+#'
+#' @param data the data to which the SOM will be fitted: a matrix or data
+#'   frame of observations (which should be scaled), a dissimilarity matrix
+#'   (`"dist"` object) or a kernel matrix (`"kernelmatrix"` object).
+#' @param somgrid the prior structure of the map, an object of class
+#'   `"som_grid"` (see [somgrid()]).
+#' @param method the initialisation method, `"prototypes"`, `"random"` or
+#'   `"cluster"` (see Details).
+#' @param weights optional weights of the data points.
+#' @param ... not used.
+#' @returns A matrix of initial prototypes with one row per unit of the
+#'   prior structure: coordinates for vector data, coefficients over the data
+#'   points for dissimilarity and kernel data.
+#' @seealso [sominit.pca()] for an initialisation based on a principal
+#'   component analysis.
+#' @family initialisation methods
 #' @examples
-#' 
-#' X <- cbind(rnorm(500),rnorm(500))
-#' 
-#' sg <- somgrid(xdim=7,ydim=7,topo="rect")
-#' 
-#' proto <- sominit.random(X,sg)
-#' 
-#' plot(X,pch="+",col="red",xlim=range(X[,1],proto[,1]),
-#'      ylim=range(X[,2],proto[,2]))
-#' points(proto,pch=20)
-#' 
-#' 
+#' X <- cbind(rnorm(500), rnorm(500))
+#' sg <- somgrid(xdim = 7, ydim = 7, topo = "rect")
+#' proto <- sominit.random(X, sg)
+#' plot(X,
+#'   pch = "+", col = "red", xlim = range(X[, 1], proto[, 1]),
+#'   ylim = range(X[, 2], proto[, 2])
+#' )
+#' points(proto, pch = 20)
+#'
+#' # centres of mass of a random partition
+#' proto <- sominit.random(X, sg, method = "cluster")
 #' @export
 sominit.random <- function(data,somgrid,method=c("prototypes","random","cluster"),...) {
     UseMethod("sominit.random")
@@ -167,112 +180,155 @@ sominit.random <- function(data,somgrid,method=c("prototypes","random","cluster"
 
 
 
-#' Generic Self-Organising Map fitting function
-#' 
-#' Generic function for fitting a Self-Organising Map to some data, using a
-#' batch algorithm.
-#' 
-#' In yasomi, the `batchsom` generic function is implemented by three
-#' methods which provide Self-Organising Map fitting for three distinct data
-#' representation: \itemize{ \item the default implementation
-#' [batchsom.default()] is used when the dataset `data` is given
-#' by a matrix or a data frame: it provides a standard batch SOM
-#' implementation; \item for a dataset given by all the pairwise
-#' dissimilarities between the observations (`data` is an object of class
-#' `"dist"` from the `proxy` package), the method
-#' [batchsom.dist()] implements the *relational* Self-Organising
-#' Map algorithm. It is based on prototypes represented by virtual linear
-#' combination of the original data points; \item when the dataset is given as
-#' a kernel matrix (`data` is an object of class `"kernelmatrix"`,
-#' see [as.kernelmatrix()]), the method
-#' [batchsom.kernelmatrix()] implements the batch *kernel*
-#' Self-Organising Map algorithm. In this case, it is assumed that `data`
-#' contains all pairwise evaluation of a positive semi-definite kernel function
-#' and a batch SOM is performed (implicitly) in the kernel induced feature
-#' space.  } If the initial value of `prototypes` is not provided, it is
-#' obtained by a call to an initialisation method specified via the `init`
-#' parameter (of character type). All `batchsom` methods accept the
-#' `"random"` value for `init` (see [sominit.random()] for
-#' the corresponding generic random initialisation method) as well as the
-#' `"pca"` value which covers ordered initialisation methods inspired by
-#' principal component analysis in the standard vector case (see
-#' [sominit.pca()] for the corresponding generic method).
-#' 
-#' @param data the data to which the SOM will be fitted. Acceptable data type
-#' depend on the available methods, see details
-#' @param somgrid an object of class `"som_grid"` that specifies the prior
-#' structure of the Self-Organising Map: see [somgrid()]
-#' @param init the initialisation method (defaults to `"pca"`, see
-#' details)
-#' @param prototypes Initial values for the prototypes (the exact
-#' representation of the prototypes depends on the data type). If missing,
-#' initial prototypes are chosen via the method specified by the `init`
-#' parameter (see details)
-#' @param weights optional weights for the data points
-#' @param mode annealing mode: \describe{ \item{list("\"continuous\"")}{this is
-#' the standard annealing strategy for SOM: the influence of neighbours changes
-#' at each epoch of the algorithm, from `max.radius` to `min.radius`
-#' in exactly `step` steps.}\item{ (default)}{this is the standard
-#' annealing strategy for SOM: the influence of neighbours changes at each
-#' epoch of the algorithm, from `max.radius` to `min.radius` in
-#' exactly `step` steps.} \item{list("\"stepwise\"")}{in this strategy,
-#' the algorithm performs several epochs (a maximum of `max.iter`) for
-#' each of the `step` radii (from `max.radius` to `min.radius`).
-#' The algorithm changes the neighbours influence only when the classification
-#' remains stable from one epoch to another. The `max.iter` parameter
-#' provides a safeguard against cycling behaviours.} }
-#' @param min.radius the minimum neighbourhood influence radius. If missing,
-#' the value might depend on the one of `kernel` but ensures in practice a
-#' local learning only (currently defaults to one)
-#' @param max.radius the maximal neighbourhood influence radius. If missing two
-#' third of the prior structure diameter plus one
-#' @param steps the number of radii to use during annealing
-#' @param decrease the radii generating formula (`"power"` or
-#' `"linear"`), i.e., the way the `steps` radii are generated from
-#' the extremal values given by `min.radius` and `max.radius`
-#' @param max.iter maximal number of epochs for one radius in the
-#' `"stepwise"` annealing mode (defaults to 75)
-#' @param kernel the kernel used to transform distances in the prior structure
-#' into influence coefficients
-#' @param normalised switch for normalising the neighbouring interactions. Has
-#' no influence with the `"single"` assignment method
-#' @param assignment the assignment method used to compute the best matching
-#' unit (BMU) of an observation during training: \describe{
-#' \item{list("\"single\"")}{this is the standard BMU calculation approach in
-#' which the best unit for an observation is the one of the closest prototype
-#' of this observation }\item{ (default)}{this is the standard BMU calculation
-#' approach in which the best unit for an observation is the one of the closest
-#' prototype of this observation } \item{list("\"heskes\"")}{Tom Heskes'
-#' variant for the BMU in which a weighted fit of all the prototypes to an
-#' observation is used to compute the best unit. The rationale is that the
-#' BMU's prototype and its neighbouring units' prototypes must be close to the
-#' observation.} }
-#' @param cut minimal value below wich neighbouring interactions are not take
-#' into account
-#' @param verbose switch for tracing the fitting process
-#' @param keepdata if `TRUE`, the original data are returned as part of
-#' the result object
-#' @param \dots additional arguments to be passed to methods
-#' @return An object of class `"som"`, a list with components including
-#' \item{somgrid}{as in the arguments to `batchsom`} \item{prototypes}{a
-#' representation of the prototypes that depends on the actual method}
-#' \item{classif}{a vector of integer indicating to which unit each observation
-#' has been assigned} \item{errors}{a vector containing the evolution of the
-#' quantisation error during the fitting process} \item{control}{a list
-#' containing all the parameters used to fit the SOM} \item{data}{the original
-#' data if the function is called with `keepdata = TRUE`}
-#' \item{weights}{the weights of the data points if the function is called with
-#' `keepdata = TRUE` and if the `weights` is given} The list will
-#' generally contain additional components specific to each implementation. The
-#' returned object will also generally have another class more specific than
-#' `"som"`.
-#' @author Fabrice Rossi
-#' @seealso See [sominit.pca()] and [sominit.random()] for
-#' some control on the initial configuration of the prototypes,
-#' [som.tune()] for the optimisation of some magic parameters (such
-#' as the radii), [umatrix()] and [distance.grid()] for
-#' visual analysis of the distances between the prototypes.
-#' @keywords cluster
+#' Fit a self-organising map with the batch algorithm
+#'
+#' `batchsom()` fits a self-organising map (SOM) to some data with a batch
+#' algorithm: at each epoch, every observation is assigned to its best
+#' matching unit, then every prototype is replaced by a weighted mean of the
+#' observations, in which the weight of an observation depends on the
+#' distance in the prior structure between the unit of the prototype and the
+#' unit of the observation (Kohonen, 2001).
+#'
+#' yasomi implements `batchsom()` for three data representations:
+#'
+#' - [batchsom.default()], for a matrix or a data frame of observations, is
+#'   the standard batch SOM;
+#' - [batchsom.dist()], for all the pairwise dissimilarities between the
+#'   observations (a `"dist"` object), is the *relational* SOM, whose
+#'   prototypes are virtual linear combinations of the observations (Hammer
+#'   and Hasenfuss, 2010);
+#' - [batchsom.kernelmatrix()], for a kernel matrix (a `"kernelmatrix"`
+#'   object, see [as.kernelmatrix()]) holding all the pairwise evaluations of
+#'   a positive semi-definite kernel, is the batch *kernel* SOM, which
+#'   (implicitly) fits a SOM in the feature space induced by the kernel
+#'   (Boulet et al., 2008).
+#'
+#' When `prototypes` is missing, the initial prototypes are computed by the
+#' method given by `init`: `"pca"` (default) calls [sominit.pca()] and
+#' `"random"` calls [sominit.random()]; the additional arguments `...` are
+#' passed to these functions (e.g. `method` for [sominit.random()]).
+#'
+#' @section Annealing and radii:
+#' The neighbourhood radius decreases from `max.radius` to `min.radius`
+#' through `steps` values \eqn{r_1, \ldots, r_S}{r[1], ..., r[S]}, stored in
+#' the `radii` element of the `control` component of the fitted map. With
+#' `decrease = "power"` (default),
+#' \deqn{r_k = R_{max}\left(\frac{R_{min} + 1}{R_{max}}\right)^{(k - 1)/(S - 1)} - 1,}{r[k] = Rmax * ((Rmin + 1) / Rmax)^((k - 1) / (S - 1)) - 1,}
+#' which decreases geometrically from \eqn{R_{max} - 1}{Rmax - 1} to
+#' \eqn{R_{min}}{Rmin}; with `decrease = "linear"`, the radii are evenly
+#' spaced from \eqn{R_{max}}{Rmax} to \eqn{R_{min}}{Rmin}.
+#'
+#' The default `max.radius` is two thirds of the diameter of the prior
+#' structure plus one (see [somgrid()]), the default `min.radius` is 0. The
+#' default number of radii is `max(20, ceiling(5 * max.radius))` in the
+#' `"continuous"` mode and `max(2, ceiling(2 * max.radius))` in the
+#' `"stepwise"` mode.
+#'
+#' In the `"continuous"` mode (default), the algorithm performs one epoch for
+#' each radius. In the `"stepwise"` mode, it performs epochs with the same
+#' radius until the assignment of the observations to the units no longer
+#' changes, or until `max.iter` epochs (75 by default), then moves to the
+#' next radius.
+#'
+#' @section Neighbourhood kernels:
+#' The influence of a unit on another unit at distance \eqn{d} in the prior
+#' structure, for a radius \eqn{r}, is given by the neighbourhood kernel:
+#'
+#' - `"gaussian"` (default): \eqn{\exp(\ln(0.01) d^2 / (r + 1)^2)}{exp(log(0.01) d^2 / (r + 1)^2)},
+#'   which equals 0.01 at \eqn{d = r + 1};
+#' - `"linear"`: \eqn{1 - d / (r + 1)} when \eqn{d < r + 1}, 0 otherwise;
+#' - `"zeroone"`: 1 when \eqn{d \le r}{d <= r}, 0 otherwise.
+#'
+#' Influences below `cut` are ignored. When `normalised` is `TRUE`, the
+#' influences of the units on a given unit are divided by their sum. The
+#' vignette `vignette("grids", package = "yasomi")` illustrates the three
+#' kernels.
+#'
+#' @section Assignment rules and weights:
+#' With the `"single"` assignment rule (default), the best matching unit of
+#' an observation is the unit of its closest prototype. With Heskes' rule
+#' (`"heskes"`, Heskes, 1999), it is the unit \eqn{u} that minimises the sum
+#' over the units \eqn{v} of the influence of \eqn{u} on \eqn{v} times the
+#' squared distance between the observation and the prototype of \eqn{v}:
+#' the prototype of the best matching unit and the prototypes of its
+#' neighbours must all be close to the observation. Heskes' rule is
+#' implemented for vector data only; `normalised` defaults to `TRUE` with
+#' this rule and to `FALSE` otherwise.
+#'
+#' The optional `weights` of the observations act as replication counts: an
+#' observation of weight 2 has the same influence on the fit as two copies of
+#' this observation.
+#'
+#' @param data the data to which the SOM will be fitted (see Details for the
+#'   supported representations).
+#' @param somgrid the prior structure of the map, an object of class
+#'   `"som_grid"` (see [somgrid()]).
+#' @param init the initialisation method used when `prototypes` is missing,
+#'   `"pca"` (default) or `"random"` (see Details).
+#' @param prototypes initial prototypes, whose representation depends on the
+#'   data type (see the methods). If missing, they are computed by the method
+#'   given by `init`.
+#' @param weights optional weights of the data points (see the section
+#'   "Assignment rules and weights").
+#' @param mode the annealing mode, `"continuous"` (default) or `"stepwise"`
+#'   (see the section "Annealing and radii").
+#' @param min.radius the final neighbourhood radius (0 by default).
+#' @param max.radius the initial neighbourhood radius (two thirds of the
+#'   diameter of the prior structure plus one by default).
+#' @param steps the number of radii used during the annealing.
+#' @param decrease the formula that generates the `steps` radii from
+#'   `max.radius` to `min.radius`, `"power"` (default) or `"linear"`.
+#' @param max.iter the maximal number of epochs for one radius in the
+#'   `"stepwise"` annealing mode (75 by default).
+#' @param kernel the neighbourhood kernel that transforms distances in the
+#'   prior structure into influences, `"gaussian"` (default), `"linear"` or
+#'   `"zeroone"` (see the section "Neighbourhood kernels").
+#' @param normalised whether the influences are normalised (see the section
+#'   "Neighbourhood kernels"); by default, `TRUE` with Heskes' assignment rule
+#'   and `FALSE` otherwise. It has no effect with the `"single"` assignment
+#'   rule.
+#' @param assignment the rule that computes the best matching unit of an
+#'   observation during training, `"single"` (default) or `"heskes"` (see the
+#'   section "Assignment rules and weights").
+#' @param cut the minimal influence taken into account.
+#' @param verbose whether to report the progress of the training.
+#' @param keepdata whether the data (and their weights) are stored in the
+#'   fitted map, which some functions need (e.g. [error.kaskilagus()] without
+#'   new data, [plot.som()] with `mode = "data"`).
+#' @param ... additional arguments passed to the methods, and from them to
+#'   the initialisation method.
+#' @returns A fitted map, an object of class `"som"` and of a more specific
+#'   class (`"somnum"`, `"relationalsom"` or `"kernelsom"`): a list with at
+#'   least the components
+#'
+#'   - `somgrid`: the prior structure;
+#'   - `prototypes`: the prototypes, whose representation depends on the
+#'     data type;
+#'   - `classif`: the index of the best matching unit of each observation;
+#'   - `errors`: the quantisation error after each epoch;
+#'   - `control`: the parameters of the training, including the radii
+#'     (`radii`), the kernel (`kernel`) and the assignment rule
+#'     (`assignment`);
+#'   - `data`: the data, when `keepdata` is `TRUE`;
+#'   - `weights`: the weights of the data points, when `keepdata` is `TRUE`
+#'     (see the methods for the case of missing weights).
+#' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,
+#'   Springer Series in Information Sciences 30, Springer.
+#'
+#'   Heskes, T. (1999) Energy functions for self-organizing maps, in: E. Oja
+#'   and S. Kaski (eds.), *Kohonen Maps*, Elsevier, pp. 303--315.
+#'
+#'   Hammer, B. and Hasenfuss, A. (2010) Topographic mapping of large
+#'   dissimilarity data sets, *Neural Computation*, 22(9), 2229--2284.
+#'
+#'   Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch kernel SOM
+#'   and related Laplacian methods for social network analysis,
+#'   *Neurocomputing*, 71(7--9), 1257--1273.
+#' @seealso [sominit.pca()] and [sominit.random()] for the initial
+#'   prototypes, [som.tune()] for the choice of the radii and of the other
+#'   parameters, [umatrix()] and [distance.grid()] for visual analyses of the
+#'   distances between the prototypes.
+#' @family SOM fitting
 #' @export
 batchsom <- function(data,somgrid,init=c("pca","random"),prototypes,weights,
                      mode = c("continuous","stepwise"),
@@ -289,30 +345,44 @@ batchsom <- function(data,somgrid,init=c("pca","random"),prototypes,weights,
 
 
 
-#' Turn a standard matrix into a Kernel matrix
-#' 
-#' This function simply adds the `"kernelmatrix"` class to a standard
-#' matrix for subsequent use for a Kernel Self-Organising Map. Optionally
-#' performs some sanity check on the matrix to verify that it represents a non
-#' negative kernel matrix.
-#' 
-#' The current version of the function only checks for symmetry of the
-#' `data`. Future versions will provide optional non negativity tests.
-#' 
-#' @param data an object of class `"matrix"`
-#' @param \dots not used
-#' @return An object of class `"kernelmatrix"` which is in fact a matrix.
-#' @author Fabrice Rossi
-#' @seealso See [batchsom.kernelmatrix()] for the main use of Kernel
-#' matrices
-#' @keywords cluster
+#' Turn a matrix or a dissimilarity matrix into a kernel matrix
+#'
+#' `as.kernelmatrix()` turns a Gram matrix (the evaluations of a kernel
+#' function on all the pairs of observations) or a dissimilarity matrix into
+#' a `"kernelmatrix"` object, for the kernel SOM ([batchsom.kernelmatrix()])
+#' and the kernel k-means ([batchkmeans.kernelmatrix()]).
+#'
+#' The matrix method only adds the `"kernelmatrix"` class to the matrix,
+#' after checking that it is symmetric (positive semi-definiteness is not
+#' checked).
+#'
+#' The `"dist"` method double centres the squared dissimilarities: with
+#' \eqn{D^2} the matrix of the squared dissimilarities and \eqn{J} the
+#' centring matrix, the kernel matrix is \eqn{-\frac{1}{2} J D^2 J}{-1/2 J
+#' D^2 J}, as in classical multidimensional scaling. For Euclidean distances,
+#' this is the Gram matrix of the centred observations. It is positive
+#' semi-definite only when the dissimilarities are Euclidean.
+#'
+#' Conversely, the `as.dist()` method for kernel matrices computes the
+#' distances induced by the kernel in its feature space,
+#' \eqn{\sqrt{K_{ii} + K_{jj} - 2K_{ij}}}{sqrt(K[i, i] + K[j, j] - 2 K[i, j])}
+#' (call it as `yasomi:::as.dist.kernelmatrix()` for now, see
+#' <https://github.com/fabrice-rossi/yasomi/issues/31>).
+#'
+#' @param data a symmetric matrix or a `"dist"` object.
+#' @param x a `"kernelmatrix"` object.
+#' @param FUN not used.
+#' @param ... not used.
+#' @returns `as.kernelmatrix()` returns an object of class `"kernelmatrix"`,
+#'   a matrix with this additional class; `as.dist()` an object of class
+#'   `"dist"`.
+#' @family SOM fitting
 #' @examples
-#' 
-#' ## the linear kernel applied to the Iris dataset
-#' data(iris)
-#' # scaling and kernel computation
-#' data <- as.kernelmatrix(tcrossprod(scale(iris[1:4])))
-#' 
+#' # the linear kernel on the iris data set
+#' K <- as.kernelmatrix(tcrossprod(scale(iris[1:4])))
+#'
+#' # the kernel associated to Euclidean distances
+#' K2 <- as.kernelmatrix(dist(scale(iris[1:4])))
 #' @export
 as.kernelmatrix <- function(data,...) {
     UseMethod("as.kernelmatrix")
@@ -336,67 +406,65 @@ batchsom_control <- function(data,somgrid,
 
 
 
-#' Generic K-means Clustering
-#' 
-#' Generic function to perform K-means clustering on some data.
-#' 
-#' In yasomi, the `batchkmeans` generic function is implemented by two
-#' methods which provide K-means for two distinct data representation:
-#' \itemize{ \item the default implementation [batchkmeans.default()]
-#' is used when the dataset `data` is given by a matrix or a data frame:
-#' it provides a standard (batch) K-means implementation; \item when the
-#' dataset is given as a kernel matrix (`data` is an object of class
-#' `"kernelmatrix"`, see [as.kernelmatrix()]), the method
-#' [batchkmeans.kernelmatrix()] implements the (batch) *kernel*
-#' K-means algorithm. In this case, it is assumed that `data` contains all
-#' pairwise evaluation of a positive semi-definite kernel function and a batch
-#' K-means clustering is performed (implicitly) in the kernel induced feature
-#' space. } If the initial value of `prototypes` is not provided, it is
-#' obtained by one of the following method specified by the `init`
-#' parameter: \describe{ \item{list("\"prototypes\"")}{the standard method
-#' proceeds by choosing randomly a subset of the data of the requested size
-#' (with repetition if the grid size is larger than the data size). If the
-#' `weights` parameter is given, the probability of choosing a data point
-#' is proportionnal to its weight.} \item{list("\"random\"")}{the
-#' `"random"` method generate prototypes randomly and uniformly in the
-#' hypercube spanned by the data for standard Euclidean data. For dissimilarity
-#' data or for the Kernel data, the method generates prototypes via random
-#' convex combinations of the data points. In all cases, the optional
-#' `weights` are not taken into account by this method.}
-#' \item{list("\"cluster\"")}{the clustering initialisation method build a
-#' random partition the data into balanced clusters and uses as initial
-#' prototypes the centre of mass of those clusters. The optional `weights`
-#' are not taken into account for balancing the clusters.} }
-#' 
-#' @param data the data to cluster. Acceptable data type depend on the
-#' available methods, see details
-#' @param ncenters the number of clusters
-#' @param init the initialisation method (see details)
-#' @param prototypes Initial values for the prototypes (the exact
-#' representation of the prototypes depends on the data type). If missing,
-#' initial prototypes are chosen via the method specified by the `init`
-#' parameter (see details)
-#' @param weights optional weights for the data points
-#' @param max.iter maximal number of iterations of the algorithm
-#' @param verbose switch for tracing the clustering process
-#' @param keepdata if `TRUE`, the original data are returned as part of
-#' the result object
-#' @param \dots additional arguments to be passed to methods
-#' @return An object of class `"batchkmeans"`, a list with components
-#' including \item{prototypes}{a representation of the prototypes that depends
-#' on the actual method} \item{classif}{a vector of integer indicating to which
-#' cluster each observation has been assigned} \item{errors}{a vector
-#' containing the evolution of the quantisation error during the fitting
-#' process} \item{data}{the original data if the function is called with
-#' `keepdata = TRUE`} \item{weights}{the weights of the data points if the
-#' function is called with `keepdata = TRUE` and if the `weights` is
-#' given} The list will generally contain additional components specific to
-#' each implementation. The returned object will also generally have another
-#' class more specific than `"batchkmeans"`.
-#' @author Fabrice Rossi
-#' @seealso See [batchsom()] for Self-Oganising Map which provides
-#' both clustering and visualisation.
-#' @keywords cluster
+#' Batch k-means clustering
+#'
+#' `batchkmeans()` clusters data with the batch k-means algorithm (Lloyd's
+#' algorithm), alternating the assignment of the observations to their
+#' closest prototype and the replacement of each prototype by the centre of
+#' mass of its cluster.
+#'
+#' yasomi implements `batchkmeans()` for two data representations:
+#'
+#' - [batchkmeans.default()], for a matrix or a data frame of observations,
+#'   is the standard k-means;
+#' - [batchkmeans.kernelmatrix()], for a kernel matrix (a `"kernelmatrix"`
+#'   object, see [as.kernelmatrix()]), is the kernel k-means, which
+#'   (implicitly) clusters the data in the feature space induced by the
+#'   kernel.
+#'
+#' When `prototypes` is missing, the initial prototypes are computed by the
+#' method given by `init`:
+#'
+#' - `"prototypes"` (default): a random subset of the data of the requested
+#'   size (drawn with replacement when `ncenters` is larger than the data
+#'   set). When `weights` are given, the probability of choosing a data point
+#'   is proportional to its weight.
+#' - `"random"`: for vector data, points drawn uniformly in the hypercube
+#'   spanned by the data; for kernel data, random convex combinations of the
+#'   data points. The `weights` are not used.
+#' - `"cluster"`: a random partition of the data into balanced clusters,
+#'   whose centres of mass are the initial prototypes. The `weights` are not
+#'   used.
+#'
+#' @param data the data to cluster (see Details for the supported
+#'   representations).
+#' @param ncenters the number of clusters.
+#' @param init the initialisation method used when `prototypes` is missing,
+#'   `"prototypes"` (default), `"random"` or `"cluster"` (see Details).
+#' @param prototypes initial prototypes, whose representation depends on the
+#'   data type (see the methods). If missing, they are computed by the method
+#'   given by `init`.
+#' @param weights optional weights of the data points, which act as
+#'   replication counts.
+#' @param max.iter the maximal number of iterations.
+#' @param verbose whether to report the progress of the clustering.
+#' @param keepdata whether the data (and their weights) are stored in the
+#'   result.
+#' @param ... additional arguments passed to the methods.
+#' @returns An object of class `"batchkmeans"` and of a more specific class
+#'   (`"batchkmeansnum"` or `"kernelbatchkmeans"`): a list with at least the
+#'   components
+#'
+#'   - `prototypes`: the prototypes, whose representation depends on the
+#'     data type;
+#'   - `classif`: the index of the cluster of each observation;
+#'   - `errors`: the quantisation error after each iteration;
+#'   - `data`: the data, when `keepdata` is `TRUE`;
+#'   - `weights`: the weights of the data points, when `keepdata` is `TRUE`
+#'     and `weights` is given.
+#' @seealso [batchsom()] for self-organising maps, which provide both a
+#'   clustering and a visualisation.
+#' @family k-means
 #' @export
 batchkmeans <- function(data,ncenters,
                         init=c("prototypes","random","cluster"),

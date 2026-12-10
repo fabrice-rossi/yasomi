@@ -1,5 +1,6 @@
 ## quantisation error
 
+#' @rdname error.quantisation
 #' @export
 error.quantisation.som <- function(som,newdata,...) {
     ## basic case without newdata
@@ -11,44 +12,26 @@ error.quantisation.som <- function(som,newdata,...) {
 
 
 
-#' Quantisation error for a Self-Organising Map fitted on vector data
-#' 
-#' Compute the quantisation error made by a fitted Self-Organising Map: this is
-#' the mean of the Euclidean distance between each observation and the
-#' prototype of its best matching unit.
-#' 
-#' 
-#' @param som an object of class `"somnum"`
-#' @param newdata an optional matrix or a data frame of observations compatible
-#' with the fitted som
-#' @param \dots not used
-#' @return If `newdata` is not given, the function returns the
-#' quantisation error made by the fitted som on the data used to fit it. When
-#' `newdata` is specified, the function returns the quantisation error of
-#' the fitted som on the corresponding data.
-#' @author Fabrice Rossi
-#' @seealso [error.kaskilagus.somnum()],
-#' [som.tunecontrol()]
-#' @keywords cluster
+#' Quantisation error of a self-organising map fitted to vector data
+#'
+#' Computes the quantisation error of a self-organising map fitted to vector
+#' data: the mean of the squared Euclidean distances between each
+#' observation and the prototype of its best matching unit (see
+#' [error.quantisation()]).
+#'
+#' @param som a fitted map, an object of class `"somnum"`.
+#' @param newdata an optional matrix or data frame of new observations, with
+#'   the same variables as the data used to fit the map.
+#' @param ... not used.
+#' @returns The quantisation error of the map on the data used to fit it if
+#'   `newdata` is missing, on `newdata` otherwise.
+#' @family quality measures
 #' @examples
-#' 
-#' data(iris)
-#' # scaling
-#' data <- scale(iris[1:4])
-#' 
-#' # a small hexagonal grid
-#' sg <- somgrid(xdim=7,ydim=7,topo="hex")
-#' 
-#' # fit the SOM
-#' som <- batchsom(data,sg)
-#' 
-#' print(error.quantisation(som))
-#' 
-#' # a larger grid should in general give a lower quantisation error
-#' sg <- somgrid(xdim=12,ydim=12,topo="hex")
-#' som <- batchsom(data,sg)
-#' print(error.quantisation(som))
-#' 
+#' X <- scale(iris[1:4])
+#' train <- sample(nrow(X), 100)
+#' som <- batchsom(X[train, ], somgrid(xdim = 6, ydim = 6, topo = "hex"))
+#' error.quantisation(som)
+#' error.quantisation(som, X[-train, ])
 #' @export
 error.quantisation.somnum <- function(som,newdata,...) {
     if(missing(newdata)) {
@@ -62,52 +45,33 @@ error.quantisation.somnum <- function(som,newdata,...) {
 
 
 
-#' Quantisation error for a Relational Self-Organising Map
-#' 
-#' Compute the quantisation error made by a fitted Self-Organising Map on
-#' dissimilarity data: this is the mean of the dissimilarity between each
-#' observation and the prototype of its best matching unit.
-#' 
-#' 
-#' @param som an object of class `"somnum"`
-#' @param newdata an optional object of class `"crossdist"` compatible
-#' with the fitted som (see details)
-#' @param \dots not used
-#' @return If `newdata` is not given, the function returns the
-#' quantisation error made by the fitted som on the data used to fit it. The
-#' dissimilarity between a data point and the prototype of its best matching
-#' unit is computed via the relationa formula. Negative values that might occur
-#' in this formula are replaced by zero values (a warning is generated during
-#' this process).
-#' 
-#' When `newdata` is specified, the function returns the quantisation
-#' error of the fitted som on the corresponding data. The object must be of
-#' class `"crossdist"` as returned by [proxy::dist()] and must
-#' contain the dissimilarities between the original data (used to fit the SOM)
-#' and the new data (for which the quantisation error is to be computed).
-#' @author Fabrice Rossi
-#' @seealso [error.kaskilagus.relationalsom()],
-#' [som.tunecontrol()]
-#' @keywords cluster
+#' Quantisation error of a relational self-organising map
+#'
+#' Computes the quantisation error of a self-organising map fitted to
+#' dissimilarity data: the mean of the squared dissimilarities, given by the
+#' relational formula, between each observation and the prototype of its
+#' best matching unit (see [error.quantisation()]).
+#'
+#' `newdata` holds the dissimilarities between the data used to fit the map
+#' (in rows) and the new observations (in columns): an object of class
+#' `"crossdist"`, as returned by [proxy::dist()] called with two data sets.
+#' The relational formula can give negative squared dissimilarities for new
+#' observations: they are replaced by zero, with a warning when they are not
+#' negligible.
+#'
+#' @param som a fitted map, an object of class `"relationalsom"`.
+#' @param newdata optional dissimilarities between the training data and new
+#'   observations, an object of class `"crossdist"` (see Details).
+#' @param ... not used.
+#' @returns The quantisation error of the map on the data used to fit it if
+#'   `newdata` is missing, on the new observations otherwise.
+#' @family quality measures
 #' @examples
-#' 
-#' data(iris)
-#' # scaling and dissimilarity computation
-#' data <- dist(scale(iris[1:4]))
-#' 
-#' # a small hexagonal grid
-#' sg <- somgrid(xdim=7,ydim=7,topo="hex")
-#' 
-#' # fit the SOM
-#' som <- batchsom(data,sg)
-#' 
-#' print(error.quantisation(som))
-#' 
-#' # a larger grid should in general give a lower quantisation error
-#' sg <- somgrid(xdim=12,ydim=12,topo="hex")
-#' som <- batchsom(data,sg)
-#' print(error.quantisation(som))
-#' 
+#' X <- scale(iris[1:4])
+#' train <- sample(nrow(X), 100)
+#' som <- batchsom(dist(X[train, ]), somgrid(xdim = 6, ydim = 6, topo = "hex"))
+#' error.quantisation(som)
+#' error.quantisation(som, dist(X[train, ], X[-train, ]))
 #' @export
 error.quantisation.relationalsom <- function(som,newdata,...) {
     if(missing(newdata)) {
@@ -120,62 +84,40 @@ error.quantisation.relationalsom <- function(som,newdata,...) {
 
 
 
-#' Quantisation error for a Kernel Self-Organising Map
-#' 
-#' Compute the quantisation error made by a Self-Organising Map fitted on data
-#' mapped in a kernel induced feature space: this is the mean of the distance
-#' between each observation and the prototype of its best matching unit,
-#' computed in the kernel space.
-#' 
-#' 
-#' @param som an object of class `"somnum"`
-#' @param newdata an optional matrix compatible with the fitted som (see
-#' details)
-#' @param newdatanorms an optional vector containing the squared norm in kernel
-#' space of the new data (see details)
-#' @param \dots not used
-#' @return If `newdata` is not given, the function returns the
-#' quantisation error made by the fitted som on the data used to fit it.
-#' 
-#' When `newdata` is specified, the function returns the quantisation
-#' error of the fitted som on the corresponding data.  The `newdata`
-#' matrix must contain the values of the kernel used to fit the SOM evaluated
-#' between the original data and the new data. More precisely,
-#' `newdata[i,j]` contains the value of \eqn{K(x_i,nx_j)}, where \eqn{x_i}
-#' is the i-th original data point and \eqn{nx_j} is the j-th new data point.
-#' In addition, when `newdata` is specified, then the function needs the
-#' value of the squared norm in kernel space of the new data, that is a vector
-#' `newdatanorms` such that `newdatanorms[j]` contains
-#' \eqn{K(nx_j,nx_j)}.
-#' 
-#' The distance between a data point and the prototype of its best matching
-#' unit is computed in the kernel space. If the kernel used to fit the SOM is
-#' not postive, negative values that might occur during the distance
-#' computation are replaced by zero values (a warning is generated during this
-#' process).
-#' @author Fabrice Rossi
-#' @seealso [error.kaskilagus.kernelsom()],
-#' [som.tunecontrol()]
-#' @keywords cluster
+#' Quantisation error of a kernel self-organising map
+#'
+#' Computes the quantisation error of a self-organising map fitted to a
+#' kernel matrix: the mean of the squared distances, in the feature space of
+#' the kernel, between each observation and the prototype of its best
+#' matching unit (see [error.quantisation()]).
+#'
+#' `newdata` holds the values of the kernel between the data used to fit the
+#' map and the new observations: `newdata[i, j]` is \eqn{K(x_i, y_j)}, where
+#' \eqn{x_i} is the i-th training observation and \eqn{y_j} the j-th new
+#' observation; `newdatanorms` holds the squared norms of the new
+#' observations in the feature space, \eqn{K(y_j, y_j)}. When the kernel is
+#' not positive semi-definite, some squared distances can be negative: they
+#' are replaced by zero, with a warning when they are not negligible.
+#'
+#' @param som a fitted map, an object of class `"kernelsom"`.
+#' @param newdata an optional matrix of kernel values between the training
+#'   data (in rows) and new observations (in columns) (see Details).
+#' @param newdatanorms the squared norms of the new observations in the
+#'   feature space, required with `newdata` (see Details).
+#' @param ... not used.
+#' @returns The quantisation error of the map on the data used to fit it if
+#'   `newdata` is missing, on the new observations otherwise.
+#' @family quality measures
 #' @examples
-#' 
-#' data(iris)
-#' # scaling and kernel computation
-#' data <- as.kernelmatrix(tcrossprod(scale(iris[1:4])))
-#' 
-#' # a small hexagonal grid
-#' sg <- somgrid(xdim=7,ydim=7,topo="hex")
-#' 
-#' # fit the SOM
-#' som <- batchsom(data,sg)
-#' 
-#' print(error.quantisation(som))
-#' 
-#' # a larger grid should in general give a lower quantisation error
-#' sg <- somgrid(xdim=12,ydim=12,topo="hex")
-#' som <- batchsom(data,sg)
-#' print(error.quantisation(som))
-#' 
+#' X <- scale(iris[1:4])
+#' train <- sample(nrow(X), 100)
+#' K <- as.kernelmatrix(tcrossprod(X[train, ]))
+#' som <- batchsom(K, somgrid(xdim = 6, ydim = 6, topo = "hex"))
+#' error.quantisation(som)
+#' error.quantisation(
+#'   som, tcrossprod(X[train, ], X[-train, ]),
+#'   rowSums(X[-train, ]^2)
+#' )
 #' @export
 error.quantisation.kernelsom <- function(som,newdata,newdatanorms,...) {
     if(missing(newdata)) {
@@ -192,48 +134,36 @@ error.quantisation.kernelsom <- function(som,newdata,newdatanorms,...) {
 
 
 
-#' Kaski and Lagus' error measure for Self-Organising Maps on vector data
-#' 
-#' Compute an error measure of a fitted Self-Organising Maps defined by S.
-#' Kaski and K. Lagus. For vector data, the error combines for each observation
-#' its quantisation error and a graph based distance in the prior structure
-#' compute with the Euclidean distance between the prototypes (in the data
-#' space).
-#' 
-#' 
-#' @param som an object of class `"somnum"`
-#' @param newdata an optional matrix or a data frame of observations
-#' @param \dots not used
-#' @return If `newdata` is not given, the function returns the error made
-#' by the fitted som on the data used to fit it. Those data must have been
-#' saved in the som object (this is the default behavior of
-#' [batchsom()]). When `newdata` is specified, the function
-#' returns the error made by the fitted som on the corresponding data.
-#' @author Fabrice Rossi
-#' @seealso [error.quantisation.somnum()],
-#' [som.tunecontrol()]
+#' Kaski and Lagus' error measure of a self-organising map for vector data
+#'
+#' Computes the error measure of Kaski and Lagus (1996) for a
+#' self-organising map fitted to vector data, with the Euclidean distances
+#' between the observations and the prototypes, and between the prototypes
+#' (see [error.kaskilagus()]).
+#'
+#' @inheritParams error.quantisation.somnum
+#' @returns The error measure of the map on the data used to fit it if
+#'   `newdata` is missing (the data must have been saved in the map, see the
+#'   `keepdata` argument of [batchsom()]), on `newdata` otherwise.
 #' @references Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
-#' in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff (eds.),
-#' Proceedings of International Conference on Artificial Neural Networks
-#' (ICANN'96, Bochum, Germany), vol. 1112 of Lecture Notes in Computer Science,
-#' Springer, pp. 809--814.
-#' @keywords cluster
+#'   in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff
+#'   (eds.), *Proceedings of the International Conference on Artificial Neural
+#'   Networks (ICANN'96, Bochum, Germany)*, vol. 1112 of Lecture Notes in
+#'   Computer Science, Springer, pp. 809--814.
+#' @family quality measures
 #' @examples
-#' 
-#' data(iris)
-#' # scaling
-#' data <- scale(iris[1:4])
-#' 
-#' # a medium hexagonal grid
-#' sg <- somgrid(xdim=15,ydim=15,topo="hex")
-#' 
-#' # choose a good SOM via Kaski and Lagus' error measure
-#' st <- som.tune(data,sg,som.tunecontrol(sg,criterion=error.kaskilagus))
-#' som <- st$best.som
-#' 
-#' # and display the prototypes
-#' plot(som)
-#' 
+#' X <- scale(iris[1:4])
+#' sg <- somgrid(xdim = 8, ydim = 8, topo = "hex")
+#'
+#' # random initialisation (generally of medium quality)
+#' som <- batchsom(X, sg, init = "random")
+#' error.quantisation(som)
+#' error.kaskilagus(som)
+#'
+#' # PCA initialisation (generally better)
+#' som <- batchsom(X, sg)
+#' error.quantisation(som)
+#' error.kaskilagus(som)
 #' @export
 error.kaskilagus.somnum <- function(som,newdata,...) {
     if(missing(newdata)) {
@@ -257,57 +187,28 @@ KaskiLagus.somnum <- function(som,data) {
 
 
 
-#' Kaski and Lagus' error measure for Relational Self-Organising Maps
-#' 
-#' Compute an error measure of a fitted Self-Organising Maps defined by S.
-#' Kaski and K. Lagus. The relational formula is used both to compute the
-#' quantisation error and dissimilarities between prototypes.
-#' 
-#' 
-#' @param som an object of class `"relationalsom"`
-#' @param newdata an optional object of class `"crossdist"` compatible
-#' with the fitted som (see details)
-#' @param \dots not used
-#' @return If `newdata` is not given, the function returns the error made
-#' by the fitted som on the data used to fit it. The dissimilarity between a
-#' data point and the prototype of its best matching unit is computed via the
-#' relationa formula. It is also used to compute dissimilarities between
-#' prototypes. Negative values that might occur in this formula are replaced by
-#' zero values (a warning is generated during this process).
-#' 
-#' When `newdata` is specified, the function returns the error of the
-#' fitted som on the corresponding data. The object must be of class
-#' `"crossdist"` as returned by [proxy::dist()] and must contain
-#' the dissimilarities between the original data (used to fit the SOM) and the
-#' new data (for which the error is to be computed).
-#' @author Fabrice Rossi
-#' @seealso [error.quantisation()], [som.tunecontrol()]
+#' Kaski and Lagus' error measure of a relational self-organising map
+#'
+#' Computes the error measure of Kaski and Lagus (1996) for a
+#' self-organising map fitted to dissimilarity data (see
+#' [error.kaskilagus()]). The relational formula gives both the
+#' dissimilarities between the observations and the prototypes and the
+#' dissimilarities between the prototypes; negative squared dissimilarities
+#' are replaced by zero, with a warning.
+#'
+#' @inheritParams error.quantisation.relationalsom
+#' @returns The error measure of the map on the data used to fit it if
+#'   `newdata` is missing, on the new observations otherwise.
 #' @references Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
-#' in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff (eds.),
-#' Proceedings of International Conference on Artificial Neural Networks
-#' (ICANN'96, Bochum, Germany), vol. 1112 of Lecture Notes in Computer Science,
-#' Springer, pp. 809--814.
-#' @keywords cluster
+#'   in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff
+#'   (eds.), *Proceedings of the International Conference on Artificial Neural
+#'   Networks (ICANN'96, Bochum, Germany)*, vol. 1112 of Lecture Notes in
+#'   Computer Science, Springer, pp. 809--814.
+#' @family quality measures
 #' @examples
-#' 
-#' data(iris)
-#' # scaling and dissimilarity computation
-#' data <- dist(scale(iris[1:4]))
-#' 
-#' # a medium hexagonal grid
-#' sg <- somgrid(xdim=11,ydim=11,topo="hex")
-#' 
-#' # random initialisation (leads generally to medium quality results)
-#' som <- batchsom(data,sg,init="random")
-#' print(paste("Quantisation error:",error.quantisation(som)))
-#' print(paste("Kaski and Lagus' error:",error.kaskilagus(som)))
-#' 
-#' # pca initialisation (leads generally to better results that random initialisation)
-#' som <- batchsom(data,sg,init="pca")
-#' print(paste("Quantisation error:",error.quantisation(som)))
-#' print(paste("Kaski and Lagus' error:",error.kaskilagus(som)))
-#' 
-#' 
+#' D <- dist(scale(iris[1:4]))
+#' som <- batchsom(D, somgrid(xdim = 8, ydim = 8, topo = "hex"))
+#' error.kaskilagus(som)
 #' @export
 error.kaskilagus.relationalsom <- function(som,newdata,...) {
     if(missing(newdata)) {
@@ -337,66 +238,27 @@ KaskiLagus.relationalsom <- function(som,newdata) {
 
 
 
-#' Kaski and Lagus' error measure for Kernel Self-Organising Maps
-#' 
-#' Compute an error measure of a fitted Kernel Self-Organising Maps defined by
-#' S. Kaski and K. Lagus. All the calculation are performed in the kernel
-#' induced feature space.
-#' 
-#' 
-#' @param som an object of class `"kernelsom"`
-#' @param newdata an optional matrix compatible with the fitted som (see
-#' details)
-#' @param newdatanorms an optional vector containing the squared norm in kernel
-#' space of the new data (see details)
-#' @param \dots not used
-#' @return If `newdata` is not given, the function returns the error made
-#' by the fitted som on the data used to fit it.
-#' 
-#' When `newdata` is specified, the function returns the error of the
-#' fitted som on the corresponding data.  The `newdata` matrix must
-#' contain the values of the kernel used to fit the SOM evaluated between the
-#' original data and the new data. More precisely, `newdata[i,j]` contains
-#' the value of \eqn{K(x_i,nx_j)}, where \eqn{x_i} is the i-th original data
-#' point and \eqn{nx_j} is the j-th new data point. In addition, when
-#' `newdata` is specified, then the function needs the value of the
-#' squared norm in kernel space of the new data, that is a vector
-#' `newdatanorms` such that `newdatanorms[j]` contains
-#' \eqn{K(nx_j,nx_j)}.
-#' 
-#' The distance between a data point and the prototype of its best matching
-#' unit is computed in the kernel space. If the kernel used to fit the SOM is
-#' not postive, negative values that might occur during the distance
-#' computation are replaced by zero values (a warning is generated during this
-#' process).
-#' @author Fabrice Rossi
-#' @seealso [error.quantisation()], [som.tunecontrol()]
+#' Kaski and Lagus' error measure of a kernel self-organising map
+#'
+#' Computes the error measure of Kaski and Lagus (1996) for a
+#' self-organising map fitted to a kernel matrix (see [error.kaskilagus()]),
+#' with distances computed in the feature space of the kernel. Negative
+#' squared distances, which can appear when the kernel is not positive
+#' semi-definite, are replaced by zero, with a warning.
+#'
+#' @inheritParams error.quantisation.kernelsom
+#' @returns The error measure of the map on the data used to fit it if
+#'   `newdata` is missing, on the new observations otherwise.
 #' @references Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
-#' in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff (eds.),
-#' Proceedings of International Conference on Artificial Neural Networks
-#' (ICANN'96, Bochum, Germany), vol. 1112 of Lecture Notes in Computer Science,
-#' Springer, pp. 809--814.
-#' @keywords cluster
+#'   in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff
+#'   (eds.), *Proceedings of the International Conference on Artificial Neural
+#'   Networks (ICANN'96, Bochum, Germany)*, vol. 1112 of Lecture Notes in
+#'   Computer Science, Springer, pp. 809--814.
+#' @family quality measures
 #' @examples
-#' 
-#' data(iris)
-#' # scaling and kernel computation
-#' data <- as.kernelmatrix(tcrossprod(scale(iris[1:4])))
-#' 
-#' # a medium hexagonal grid
-#' sg <- somgrid(xdim=11,ydim=11,topo="hex")
-#' 
-#' # random initialisation (leads generally to medium quality results)
-#' som <- batchsom(data,sg,init="random")
-#' print(paste("Quantisation error:",error.quantisation(som)))
-#' print(paste("Kaski and Lagus' error:",error.kaskilagus(som)))
-#' 
-#' # pca initialisation (leads generally to better results that random initialisation)
-#' som <- batchsom(data,sg,init="pca")
-#' print(paste("Quantisation error:",error.quantisation(som)))
-#' print(paste("Kaski and Lagus' error:",error.kaskilagus(som)))
-#' 
-#' 
+#' K <- as.kernelmatrix(tcrossprod(scale(iris[1:4])))
+#' som <- batchsom(K, somgrid(xdim = 8, ydim = 8, topo = "hex"))
+#' error.kaskilagus(som)
 #' @export
 error.kaskilagus.kernelsom <- function(som,newdata,newdatanorms,...) {
     if(missing(newdata)) {

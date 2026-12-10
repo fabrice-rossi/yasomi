@@ -2,87 +2,73 @@
 % Please edit documentation in R/umatrix.R
 \name{plot.sompdist}
 \alias{plot.sompdist}
-\title{Plot distances between prototypes of a fitted Self-Organising Map}
+\title{Plot the distances between the prototypes of a self-organising map}
 \usage{
 \method{plot}{sompdist}(x, mode = c("mean", "full"), ...)
 }
 \arguments{
-\item{x}{an object of class \code{"sompdist"} obtained via
-\code{\link[=prototype.distances]{prototype.distances()}}}
+\item{x}{the distances between the prototypes, an object of class
+\code{"sompdist"} returned by \code{\link[=prototype.distances]{prototype.distances()}}.}
 
-\item{mode}{specifies how distances are aggregated for display (see below
-for details)}
+\item{mode}{how the distances are displayed, \code{"mean"} or \code{"full"} (see
+Details).}
 
-\item{\dots}{additional parameters transmitted to the low level plot
-function \code{\link[=plot.som_grid]{plot.som_grid()}}}
+\item{...}{additional arguments passed to \code{\link[=plot.som_grid]{plot.som_grid()}}.}
+}
+\value{
+\code{NULL}; the function is called for the plot it draws.
 }
 \description{
-Provide a u-matrix like visual representation of the distances between
-prototypes of neighbouring units of a fitted Self-Organising Map.
+Draws a u-matrix like representation of the distances between the
+prototypes of neighbouring units of a fitted self-organising map (Ultsch
+and Siemon, 1990): the cells of the prior structure are coloured
+according to these distances.
 }
 \details{
-This function provides a simple U-matrix like visualisation method for the
-distances between prototypes of direct neighbouring units of a fitted SOM.
-The main idea is to use colour coding of the cells of the prior structure to
-represent those distances. There are two modes for generating the picture:
-\describe{ \item{list("\"mean\"")}{in this mode, the visualisation grid is
-identical to the grid used as the prior structure. Each cell (rectangular or
-hexagonal, depending on the grid type) is filled with a colour chosen to
-represent the average distance between the corresponding prototype and the
-prototypes of its neighbour units in the prior structure.}
-\item{list("\"full\"")}{in this mode, the function uses a grid approximately
-four time as large as the original one. The visualisation is based on the
-insertion of additional fake units between each unit and its direct
-neighbours in the original grid. As in the \code{"mean"} mode, each original
-unit displays via its colour the average of the distances between its
-prototype and the neighbouring one. In addition, fake units display (again
-with a colour code) the actual distance between a prototype and its
-neighbour. In the case of an hexagonal grid, this can be done exactly. In
-the case of a rectangular grid, only horizontal and vertical neighbours can
-be represented exactly. Units added in diagonal are shared between two pair
-of prototypes and represent therefore the mean of the two corresponding
-distances (see also \code{\link[=distance.grid]{distance.grid()}} for a similar solution to
-the same problem).} } The additional parameters given to the function can be
-used to control the underlying \code{\link[=plot.som_grid]{plot.som_grid()}} function, e.g. to
-change the default colour palette (\code{\link[=heat.colors]{heat.colors()}}).
+There are two modes:
+\itemize{
+\item \code{"mean"} (default): the cells are the ones of the prior structure, each
+coloured according to the mean distance between the prototype of its
+unit and the prototypes of its neighbours.
+\item \code{"full"}: the grid is about four times larger than the prior structure,
+with additional cells between each unit and its direct neighbours. The
+cells of the units are coloured as in the \code{"mean"} mode, and the
+additional cells according to the distance between the prototypes of
+the two units they join. This is exact for hexagonal grids; in
+rectangular grids, only horizontal and vertical neighbours have exact
+distances, a diagonal cell being shared by two pairs of units and
+coloured according to the mean of their distances (see also
+\code{\link[=distance.grid]{distance.grid()}}).
+}
+
+The additional arguments are passed to \code{\link[=plot.som_grid]{plot.som_grid()}}, e.g. to change
+the colour palette (\code{\link[grDevices:heat.colors]{grDevices::heat.colors()}} by default).
 }
 \examples{
-
-data(iris)
-# scaling
-data <- scale(iris[1:4])
-
-# a medium hexagonal grid
-sg <- somgrid(xdim=15,ydim=15,topo="hex")
-
-# choose a good SOM via Kaski and Lagus' error measure
-st <- som.tune(data,sg,som.tunecontrol(sg,criterion=error.kaskilagus))
-som <- st$best.som
-
-# compute the distance
+X <- scale(iris[1:4])
+som <- batchsom(X, somgrid(xdim = 10, ydim = 10, topo = "hex"))
 pdist <- prototype.distances(som)
-
-# simple mean based umatrix
 plot(pdist)
-
-# more complete display
-plot(pdist,mode="full")
-
-
-
+plot(pdist, mode = "full")
 }
 \references{
 Ultsch, A. and Siemon, H. P. (1990) Kohonen's self organizing
-feature maps for exploratory data analysis, in: Proceedings of International
-Neural Network Conference (INNC'90).
+feature maps for exploratory data analysis, in: \emph{Proceedings of the
+International Neural Network Conference (INNC'90)}.
 }
 \seealso{
-See \code{\link[=prototype.distances]{prototype.distances()}} to get the distance
-structure, \code{\link[=umatrix]{umatrix()}} for direct access to this type of display
-and \code{\link[=distance.grid]{distance.grid()}} for possibly smoother plots.
+\code{\link[=umatrix]{umatrix()}} for a direct access to this display.
+
+Other graphical tools:
+\code{\link[=colorCode]{colorCode()}},
+\code{\link[=componentPlane]{componentPlane()}},
+\code{\link[=distance.grid]{distance.grid()}},
+\code{\link[=grid2lines]{grid2lines()}},
+\code{\link[=hitMap]{hitMap()}},
+\code{\link[=identify.som_grid]{identify.som_grid()}},
+\code{\link[=plot.som]{plot.som()}},
+\code{\link[=plot.som_grid]{plot.som_grid()}},
+\code{\link[=plot.somtune]{plot.somtune()}},
+\code{\link[=umatrix]{umatrix()}}
 }
-\author{
-Fabrice Rossi
-}
-\keyword{cluster}
-\keyword{hplot}
+\concept{graphical tools}

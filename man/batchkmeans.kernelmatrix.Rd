@@ -2,7 +2,7 @@
 % Please edit documentation in R/kmeans.R
 \name{batchkmeans.kernelmatrix}
 \alias{batchkmeans.kernelmatrix}
-\title{Kernel K-means Clustering}
+\title{Batch kernel k-means clustering}
 \usage{
 \method{batchkmeans}{kernelmatrix}(
   data,
@@ -17,82 +17,63 @@
 )
 }
 \arguments{
-\item{data}{the data to cluster represented by a kernel matrix (an object of
-class \code{"kernelmatrix"}, see \code{\link[=as.kernelmatrix]{as.kernelmatrix()}}).}
+\item{data}{a kernel matrix, an object of class \code{"kernelmatrix"} (see
+\code{\link[=as.kernelmatrix]{as.kernelmatrix()}}).}
 
-\item{ncenters}{the number of clusters}
+\item{ncenters}{the number of clusters.}
 
-\item{init}{the initialisation method (see \code{\link[=batchkmeans]{batchkmeans()}} for
-details)}
+\item{init}{the initialisation method used when \code{prototypes} is missing,
+\code{"prototypes"} (default), \code{"random"} or \code{"cluster"} (see Details).}
 
-\item{prototypes}{Initial values for the prototypes. It contains linear
-coefficients that describe the prototypes as linear combination of the
-initial data points mapped in the kernel induced feature space. It has
-therefore one row for each prototype (\code{ncenters}) and has many columns
-as data points. If missing, initial prototypes are chosen via the method
-specified by the \code{init} parameter (see details)}
+\item{prototypes}{a matrix of initial prototypes, with \code{ncenters} rows and
+one column per observation: each row holds the coefficients of the
+prototype as a linear combination of the images of the observations in
+the feature space. If missing, they are computed by the method given by
+\code{init}.}
 
-\item{weights}{optional weights for the data points}
+\item{weights}{optional weights of the data points, which act as
+replication counts.}
 
-\item{max.iter}{maximal number of iterations of the algorithm}
+\item{max.iter}{the maximal number of iterations (75 by default).}
 
-\item{verbose}{switch for tracing the clustering process}
+\item{verbose}{whether to report the progress of the clustering.}
 
-\item{keepdata}{if \code{TRUE}, the original data are returned as part of
-the result object}
+\item{keepdata}{whether the data (and their weights) are stored in the
+result.}
 
-\item{\dots}{not used}
+\item{...}{not used.}
 }
 \value{
-An object of class \code{"batchkmeans"} and of class
-\code{"kernelbatchkmeans"}, a list with components including
-\item{prototypes}{a matrix containing the coordinates of the prototypes:
-each row of the matrix sums to one and contains the coefficients of a linear
-combination of the original observations in the kernel induced feature
-space} \item{classif}{a vector of integer indicating to which cluster each
-observation has been assigned} \item{errors}{a vector containing the
-evolution of the quantisation error during the fitting process}
-\item{data}{the original data if the function is called with \code{keepdata = TRUE}} \item{weights}{the weights of the data points if the function is
-called with \code{keepdata = TRUE} and if the \code{weights} is given}
+An object of class \code{"kernelbatchkmeans"} and \code{"batchkmeans"}: a
+list with the components described in \code{\link[=batchkmeans]{batchkmeans()}}, where
+\code{prototypes} is a matrix holding the coefficients of the prototypes over
+the observations (each row sums to one).
 }
 \description{
-Performs K-means clustering via an implicit mapping to a kernel induced
-feature space.
-}
-\details{
-This method implements Kernel K-means: the kernel is used to define an
-implicit mapping of the original data into a kernel induced feature space
-where a standard K-means is applied. The mapping is not explicitely carried
-out.
+The \code{"kernelmatrix"} method of \code{\link[=batchkmeans]{batchkmeans()}} implements the kernel
+k-means: the observations are (implicitly) mapped to the feature space
+induced by the kernel, in which a batch k-means is applied.
 }
 \examples{
+# inspired by the examples of kmeans() in the stats package
+X <- cbind(rnorm(200, mean = 2, sd = 0.35), rnorm(200, mean = -1, sd = 0.35))
+Y <- cbind(runif(200, min = -1.5, max = -0.75), runif(200, min = 0, max = 0.5))
+Z <- cbind(rnorm(200, sd = 0.15), rnorm(200, sd = 0.5))
+M <- matrix(c(sin(pi / 4), cos(pi / 4), -cos(pi / 4), sin(pi / 4)), ncol = 2)
+U <- scale(rbind(X, Y, Z \%*\% M + c(rep(0.25, 200), rep(-0.5, 200))))
 
-## inspired by the kmeans example in the stats package
-require(graphics)
+km <- batchkmeans(as.kernelmatrix(tcrossprod(U)), 3)
+plot(U, col = km$classif, cex = 0.5)
 
-## 2 dimensional dataset
-X <- cbind(rnorm(200,mean=2,sd=0.35),rnorm(200,mean=-1,sd=0.35))
-Y <- cbind(runif(200,min=-1.5,max=-0.75),runif(200,min=0,max=0.5))
-Z <- cbind(rnorm(200,sd=0.15),rnorm(200,sd=0.5))
-M <- matrix(c(sin(pi/4),cos(pi/4),-cos(pi/4),sin(pi/4)),ncol=2)
-U <- rbind(X,Y,Z\%*\%M+c(rep(0.25,200),rep(-0.5,200)))
-U <- scale(U)
-
-K <- as.kernelmatrix(tcrossprod(U))
-
-km <- batchkmeans(K,3)
-
-plot(U,col=km$classif,cex=0.5)
-
-## map back the prototypes to the original space
-points(km$prototypes\%*\%U,col=1:3,pch=20,cex=2)
-
+# the prototypes in the original space
+points(km$prototypes \%*\% U, col = 1:3, pch = 20, cex = 2)
 }
 \seealso{
-See \code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}} for Self-Oganising Map
-which provides both clustering and visualisation.
+\code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}} for the kernel self-organising map,
+which provides both a clustering and a visualisation.
+
+Other k-means:
+\code{\link[=batchkmeans]{batchkmeans()}},
+\code{\link[=batchkmeans.default]{batchkmeans.default()}}
 }
-\author{
-Fabrice Rossi
-}
-\keyword{cluster}
+\concept{k-means}

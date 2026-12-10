@@ -2,30 +2,45 @@
 % Please edit documentation in R/grid.R
 \name{identify.som_grid}
 \alias{identify.som_grid}
-\title{Identify a grid cell in a grid display}
+\title{Identify cells in a plot of the prior structure}
 \usage{
 \method{identify}{som_grid}(x, n = x$size, ...)
 }
 \arguments{
-\item{x}{an object of class \code{"som_grid"}}
+\item{x}{the prior structure, an object of class \code{"som_grid"}.}
 
-\item{n}{the maximum number of cells to be identified}
+\item{n}{the maximal number of cells to identify.}
 
-\item{\dots}{not used}
+\item{...}{not used.}
 }
 \value{
-An integer vector containing the indices of the identified cells.
+An integer vector of the indices of the identified cells.
 }
 \description{
-This function reads the pointer position when the (first) mouse button is
-pressed. The closest grid cell is identified and highlighted (if it was not
-already selected). The indices of the identified cells are returned as the
-value of the call.
+Reads the position of the pointer when the (first) mouse button is
+pressed, on a plot of the prior structure (see \code{\link[=plot.som_grid]{plot.som_grid()}}): the
+closest cell is identified and highlighted, if it was not already
+selected. This is repeated until \code{n} cells are identified or the user
+stops (see \code{\link[graphics:identify]{graphics::identify()}}).
+}
+\examples{
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
+sg <- somgrid(xdim = 5, ydim = 5, topo = "hex")
+plot(sg)
+identify(sg, n = 3)
+\dontshow{\}) # examplesIf}
 }
 \seealso{
-See \code{\link[=identify]{identify()}} for the generic function.
+Other graphical tools:
+\code{\link[=colorCode]{colorCode()}},
+\code{\link[=componentPlane]{componentPlane()}},
+\code{\link[=distance.grid]{distance.grid()}},
+\code{\link[=grid2lines]{grid2lines()}},
+\code{\link[=hitMap]{hitMap()}},
+\code{\link[=plot.som]{plot.som()}},
+\code{\link[=plot.som_grid]{plot.som_grid()}},
+\code{\link[=plot.sompdist]{plot.sompdist()}},
+\code{\link[=plot.somtune]{plot.somtune()}},
+\code{\link[=umatrix]{umatrix()}}
 }
-\author{
-Fabrice Rossi
-}
-\keyword{cluster}
+\concept{graphical tools}

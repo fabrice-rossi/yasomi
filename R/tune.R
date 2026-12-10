@@ -1,55 +1,55 @@
-#' Control parameters for the som.tune function
-#' 
-#' Creates a list of parameters for the [som.tune()] function.
-#' 
-#' The parameters `init`, `assignment`, `annealing` and
-#' `kernel` can contain a list of values rather than a single value. In
-#' this case, all combinations are compared in [som.tune()]. For
-#' instance, if all parameters have default values expect for
-#' `kernel=c("gaussian","linear")` then [som.tune()] will fit 10
-#' SOM with a gaussian kernel as well as 10 SOM with a linear kernel and select
-#' the best one.
-#' 
-#' The error criterion is a function which takes a object returned by the
-#' appropriate [batchsom()] method (e.g. a `"somnum"` object for
-#' standard vector data and a `"relationalsom"` object for dissimilarity
-#' data) and returns a numerical value. `som.tune` optimises for small
-#' values of this criterion.
-#' 
-#' @param somgrid an object of class `"som_grid"`
-#' @param init prototypes initialization method. Valid values are `"pca"`
-#' and `"random"`. The former corresponds to principal component based
-#' initialization (see [sominit.pca()]), while the latter uses
-#' randomly selected observations as initial values for the prototypes (see
-#' [sominit.random()])
-#' @param ninit number of initial prototype values to test (only relevant for
-#' `init="random"`)
-#' @param assignment assignment method with valid values `"single"` and
-#' `"heskes"` (see [batchsom()])
-#' @param radii the range of radii to explore, i.e., a vector of length two
-#' containing a minimal and a maximal value of radii. The default minimum
-#' radius is 2 (almost purely local k-means like optimization) while the
-#' maximum is equal to two third of the diameter of the prior struture
-#' @param nradii number of radii to generate from the range specified in
-#' `radii`
-#' @param innernradii number of radii to use in the annealing scheme during the
-#' SOM fitting (see [batchsom()])
-#' @param maxiter maximal number of iteration for each radius during fitting
-#' (see [batchsom()])
-#' @param annealing annealing scheme with valid values `"power"`
-#' (exponential like annealing) and `"linear"` (linear scheme)
-#' @param kernel kernel chosen between `"gaussian"`, `"linear"` and
-#' `"zeroone"`
-#' @param criterion an error criterion, i.e., a function that evaluate the
-#' quality of a fitted som on a dataset
-#' @return a list containing all the above parameters with one exception:
-#' 'radii' contains a vector of radii to test rather than the bounds specified
-#' in the function call.
-#' @note this function is modelled after David Mayer's
-#' [tune.control][e1071::tune.control] function.
-#' @author Fabrice Rossi
-#' @seealso [som.tune()]
-#' @keywords cluster
+#' Parameters of the tuning of a self-organising map
+#'
+#' `som.tunecontrol()` gathers the candidate values of the parameters
+#' explored by [som.tune()] and its error criterion.
+#'
+#' `init`, `assignment`, `annealing` and `kernel` can hold several values,
+#' and `radii` gives a range of initial radii: [som.tune()] compares all the
+#' combinations. For instance, with the default values except
+#' `kernel = c("gaussian", "linear")`, [som.tune()] fits 10 maps with the
+#' Gaussian kernel and 10 maps with the linear kernel (one for each of the
+#' 10 initial radii) and selects the best one.
+#'
+#' The error criterion is a function that takes a fitted map, as returned by
+#' [batchsom()], and returns a number: [som.tune()] selects the map with the
+#' lowest value. The criterion must not need new data, e.g.
+#' [error.quantisation()] (default) or [error.kaskilagus()].
+#'
+#' @param somgrid the prior structure of the map, an object of class
+#'   `"som_grid"` (see [somgrid()]).
+#' @param init the initialisation methods of the prototypes, among `"pca"`
+#'   (see [sominit.pca()]) and `"random"` (random observations, see
+#'   [sominit.random()]).
+#' @param ninit the number of random initialisations (relevant only with
+#'   `init = "random"`).
+#' @param assignment the assignment rules, among `"single"` and `"heskes"`
+#'   (see [batchsom()]). They are currently ignored by [som.tune()], which
+#'   always uses the `"single"` rule (see
+#'   <https://github.com/fabrice-rossi/yasomi/issues/30>).
+#' @param radii the range of the initial radii to explore, a vector of two
+#'   values, from 2 (an almost purely local, k-means like optimisation) to
+#'   two thirds of the diameter of the prior structure by default.
+#' @param nradii the number of initial radii, evenly spaced in the range
+#'   given by `radii`.
+#' @param innernradii the number of radii of the annealing of each fit (the
+#'   `steps` argument of [batchsom()]).
+#' @param maxiter the maximal number of epochs for each radius (the
+#'   `max.iter` argument of [batchsom()]; without effect, as the fits use the
+#'   `"continuous"` annealing mode).
+#' @param annealing the formulas that generate the radii of the annealing,
+#'   among `"power"` and `"linear"` (the `decrease` argument of
+#'   [batchsom()]).
+#' @param kernel the neighbourhood kernels, among `"gaussian"`, `"linear"`
+#'   and `"zeroone"` (see [batchsom()]).
+#' @param criterion the error criterion (see Details).
+#' @returns A list with the arguments, except that `radii` holds the `nradii`
+#'   initial radii to explore rather than their range.
+#' @note This function is modelled after [e1071::tune.control()].
+#' @family SOM fitting
+#' @examples
+#' sg <- somgrid(xdim = 6, ydim = 6, topo = "hex")
+#' control <- som.tunecontrol(sg, kernel = c("gaussian", "linear"), nradii = 5)
+#' control$radii
 #' @export
 som.tunecontrol <- function(somgrid,init="pca",ninit=1,
                             assignment="single",
@@ -75,74 +75,64 @@ som.tunecontrol <- function(somgrid,init="pca",ninit=1,
 
 
 
-#' Parameter tuning for Self-Organising Maps
-#' 
-#' This function tunes some parameters of a Self-Organising Map by optimising a
-#' specified error measure. The prior structure is not optimised by this
-#' function.
-#' 
-#' The optimisation is done via a simple grid search that fit a Self-Organising
-#' Map for each possible combination of the parameters to tune. The prior
-#' structure itself is excluded from the optimisation as most quantisation
-#' related error measures decrease with the size of the grid.
-#' 
-#' @param data the data to which the SOM will be fitted. This can be, e.g., a
-#' matrix or data frame of observations (which should be scaled), or a distance
-#' matrix
-#' @param somgrid an object of class `"som_grid"`
-#' @param control a control object which specifies the parameter to optimize
-#' @param weights optional weights for the data points
-#' @param verbose switch for tracing the tuning process
-#' @param internalVerbose switch for tracing each call to
-#' [batchsom()]
-#' @param x an object of class `"somtune"`
-#' @param \dots not used
-#' @return An object of class `"somtune"`, a list with components
-#' \item{best.som}{the best SOM according to the chosen error criterion}
-#' \item{errors}{the error for each configuration} \item{quantisation}{the
-#' quantisation error for each configuration} \item{isquant}{`TRUE` if the
-#' best SOM was chosen according to the quantisation error} \item{control}{the
-#' control object used by this call} \item{dimensions}{a list of strings with
-#' the names of the parameters that were varied by the function}
-#' \item{init,assignement,radii,annealing,kernel}{5 vectors containing the
-#' parameters used by each tested configuration} \item{best.index}{the index of
-#' the configuration used by the best SOM}
-#' @note this function is modelled after David Mayer's [tune][e1071::tune]
-#' function.
-#' @author Fabrice Rossi
-#' @seealso [som.tunecontrol()] and [plot.somtune()]
-#' @keywords cluster
+#' Tune the parameters of a self-organising map
+#'
+#' `som.tune()` selects the parameters of a self-organising map that
+#' minimise an error criterion, with a grid search: it fits a map for each
+#' combination of the parameters given by `control` (see
+#' [som.tunecontrol()]) and keeps the best one.
+#'
+#' The prior structure is not tuned, as most quantisation related error
+#' measures decrease with the size of the grid. Each fit uses the
+#' `"continuous"` annealing mode of [batchsom()], from the candidate initial
+#' radius to 0.
+#'
+#' @param data the data to which the maps will be fitted, as for
+#'   [batchsom()]: e.g. a matrix or data frame of observations (which should
+#'   be scaled), or a dissimilarity matrix.
+#' @param somgrid the prior structure of the map, an object of class
+#'   `"som_grid"` (see [somgrid()]).
+#' @param control the candidate parameters and the error criterion, as
+#'   returned by [som.tunecontrol()].
+#' @param weights optional weights of the data points.
+#' @param verbose whether to report the progress of the tuning.
+#' @param internalVerbose whether each call to [batchsom()] reports its
+#'   progress.
+#' @param x an object of class `"somtune"`.
+#' @param ... not used.
+#' @returns `som.tune()` returns an object of class `"somtune"`, a list with
+#'   components
+#'
+#'   - `best.som`: the best map according to the error criterion;
+#'   - `errors`: the value of the criterion for each configuration;
+#'   - `quantisation`: the quantisation error of each configuration;
+#'   - `isquant`: `TRUE` when the criterion is the quantisation error;
+#'   - `control`: the `control` argument;
+#'   - `dimensions`: the names of the parameters that vary between the
+#'     configurations;
+#'   - `init`, `assignement`, `radii`, `annealing`, `kernel`: the parameters
+#'     of each configuration;
+#'   - `best.index`: the index of the configuration of the best map.
+#'
+#'   The `print()` method returns the best map, `x$best.som`, invisibly.
+#' @note This function is modelled after [e1071::tune()].
+#' @seealso [plot.somtune()] to display the results.
+#' @family SOM fitting
 #' @examples
-#' 
-#' data(iris)
-#' # scaling
-#' data <- scale(iris[1:4])
-#' 
-#' # a medium hexagonal grid
-#' sg <- somgrid(xdim=15,ydim=15,topo="hex")
-#' 
-#' # choose a good SOM via Kaski and Lagus' error measure
-#' tune.results <- som.tune(data,sg,
-#'                          som.tunecontrol(sg,criterion=error.kaskilagus))
-#' 
-#' # print the results
-#' print(tune.results)
-#' 
-#' # umatrix of the best SOM
-#' umatrix(tune.results$best.som)
-#' 
-#' # give more weight to the first specie (i.e. setosa)
-#' tune.results <-  som.tune(data,sg,
-#'                           som.tunecontrol(sg,criterion=error.kaskilagus),
-#'                           weights=c(rep(3,50),rep(1,100)))
-#' 
-#' # print the results
-#' print(tune.results)
-#' 
-#' # umatrix of the best SOM
-#' umatrix(tune.results$best.som)
-#' 
-#' 
+#' X <- scale(iris[1:4])
+#' sg <- somgrid(xdim = 8, ydim = 8, topo = "hex")
+#'
+#' # choose a good SOM with Kaski and Lagus' error measure
+#' tune <- som.tune(X, sg, som.tunecontrol(sg, criterion = error.kaskilagus))
+#' tune
+#' umatrix(tune$best.som)
+#'
+#' # give more weight to the first species (setosa)
+#' tune <- som.tune(X, sg,
+#'   som.tunecontrol(sg, criterion = error.kaskilagus),
+#'   weights = c(rep(3, 50), rep(1, 100))
+#' )
+#' tune
 #' @export
 som.tune <- function(data,somgrid,control=som.tunecontrol(somgrid),weights,
                      verbose=FALSE,internalVerbose=FALSE) {
@@ -278,56 +268,41 @@ som.tune <- function(data,somgrid,control=som.tunecontrol(somgrid),weights,
 
 
 
-#' Plot SOM parameter tuning results
-#' 
-#' Visualise the results of parameter tuning for the SOM
-#' 
-#' This function produces a barplot with the quantisation error of all the
-#' tested SOMs as well as an additional bar for an another error criterion if
-#' the quantisation error was not used to choose the best SOM. Most of the
-#' parameters have reasonable default values computed from the `somtune`
-#' object. The function tries to avoid superposition of the legend with the
-#' bars.
-#' 
-#' @param x an object of class `somtune`
-#' @param relative specifies whether the best (i.e., lowest) value of the
-#' criterion should be used as a baseline in the display (the default
-#' behaviour) or not
-#' @param sqrt.quant specifies whether the plot should display the quantisation
-#' error or its square root. When [som.tune()] has been used with the
-#' quantisation error as the quality measure, the default is to show it
-#' directly, while is square root is used in other cases
-#' @param best.color gives the colour of the border of bar associated to the
-#' best configuration. Use `NA` to suppress this effect
-#' @param xlab a label for the x axis (see [barplot()])
-#' @param ylab a label for the y axis (see [barplot()])
-#' @param yaxs the style of axis interval calculation to be used for the y-axis
-#' (see [par()])
-#' @param legend.text a vector of text used to construct a legend for the plot
-#' (see [barplot()])
-#' @param \dots not used
-#' @section Warning: This function works only when one parameter is tuned by
-#' [som.tune()]. It will not work in particular if random
-#' initialisation is used several times together with a parameter tuning.
-#' @author Fabrice Rossi
-#' @seealso [som.tune()] and [som.tunecontrol()]
-#' @keywords hplot cluster
+#' Plot the results of the tuning of a self-organising map
+#'
+#' Displays the results of [som.tune()] as a bar plot of the quantisation
+#' errors of the tested maps, with a second bar for each map giving the
+#' value of the error criterion when it is not the quantisation error. Most
+#' arguments have reasonable default values computed from `x`; the legend is
+#' placed so as to avoid the bars.
+#'
+#' The function works only when [som.tune()] varied a single parameter: in
+#' particular, not when several random initialisations are combined with
+#' another parameter. With the quantisation error as the criterion, it
+#' currently fails (see
+#' <https://github.com/fabrice-rossi/yasomi/issues/32>).
+#'
+#' @param x an object of class `"somtune"`.
+#' @param relative whether the lowest value of the criterion is used as the
+#'   baseline of the bars (default) or not.
+#' @param sqrt.quant whether the bars give the square root of the
+#'   quantisation errors rather than the errors themselves; by default, the
+#'   errors are shown when they are the criterion of [som.tune()], their
+#'   square roots otherwise.
+#' @param best.color the colour of the border of the bar of the best
+#'   configuration; `NA` gives the same border as the other bars.
+#' @param xlab,ylab the labels of the axes (see [graphics::barplot()]).
+#' @param yaxs the style of the computation of the interval of the y axis
+#'   (see [graphics::par()]).
+#' @param legend.text the text of the legend (see [graphics::barplot()]).
+#' @param ... not used.
+#' @returns The midpoints of the bars, as returned by [graphics::barplot()].
+#' @family graphical tools
 #' @examples
-#' 
-#' data(iris)
-#' # scaling
-#' data <- scale(iris[1:4])
-#' 
-#' # a medium hexagonal grid
-#' sg <- somgrid(xdim=15,ydim=15,topo="hex")
-#' 
-#' # choose a good SOM via Kaski and Lagus' error measure
-#' tune.results <-
-#'   som.tune(data,sg,som.tunecontrol(sg,criterion=error.kaskilagus))
-#' 
-#' # plot errors
-#' plot(tune.results)
-#' 
+#' X <- scale(iris[1:4])
+#' sg <- somgrid(xdim = 8, ydim = 8, topo = "hex")
+#' tune <- som.tune(X, sg, som.tunecontrol(sg, criterion = error.kaskilagus))
+#' plot(tune)
 #' @export
 plot.somtune <- function(x,relative=TRUE,sqrt.quant=!x$isquant,best.color="red",xlab,ylab,yaxs,legend.text,...) {
     if(length(x$dimensions)==1) {

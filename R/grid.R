@@ -1,38 +1,49 @@
-#' Create a prior structure for a self-organising map
-#' 
-#' Create a prior structure (a.k.a., a grid) for a self-organising map.  In
-#' essence this is simple a list of points in two dimensions.
-#' 
-#' 
-#' @param xdim the horizontal dimension of the grid
-#' @param ydim the vertical dimension of the grid
-#' @param topo the topology of the grid
-#' @param with.dist logical. If `TRUE` the result object will contain a
-#' `dist` component (see below for details)
-#' @param x,object an object of class `"som_grid"`
-#' @param \dots not used
-#' @return `somgrid` returns an object of class `"som_grid"`, a list
-#' with components: \item{pts}{a two-column matrix giving locations for the
-#' points of the prior structure} \item{dist}{if called with
-#' `with.dist=TRUE`, a matrix containing the distances between all pairs
-#' of points in the grid} \item{diam}{the diameter of the grid, i.e., the
-#' largest distance between to points in the grid} \item{size}{the number of
-#' points of the prior structure, i.e. `xdim``ydim`}
-#' \item{xdim,ydim,topo}{as in the arguments to `somgrid`}
-#' @note A short description of the prior structure can be obtained via the
-#' `print` or the `summary` methods. The [plot.som_grid()]
-#' method provides graphical representation.
-#' @author Fabrice Rossi
-#' @seealso [plot.som_grid()] for graphical representation.
-#' @keywords cluster
+#' Prior structure of a self-organising map
+#'
+#' `somgrid()` creates the prior structure (the grid) of a self-organising
+#' map: a set of units at positions in the plane, on a rectangular or
+#' hexagonal lattice. The distances between these positions define the
+#' neighbourhood relations between the units (see [batchsom()]).
+#'
+#' The units are laid out row by row, from the top left corner. In a
+#' hexagonal grid, the rows are \eqn{\sqrt{3}/2}{sqrt(3)/2} apart and every
+#' other row is shifted by one half, so that each unit is at distance 1 of
+#' its six direct neighbours. A grid with `xdim = 1` is transposed into a
+#' single row.
+#'
+#' The print and summary methods describe the grid; [plot.som_grid()] draws
+#' it.
+#'
+#' @param xdim the horizontal dimension of the grid (number of units per
+#'   row).
+#' @param ydim the vertical dimension of the grid (number of rows).
+#' @param topo the topology of the grid, `"rectangular"` (default) or
+#'   `"hexagonal"`.
+#' @param with.dist whether the result holds the distances between the
+#'   units, in its `dist` component.
+#' @param x,object an object of class `"som_grid"`.
+#' @param ... not used.
+#' @returns `somgrid()` returns an object of class `"som_grid"`, a list with
+#'   components
+#'
+#'   - `pts`: a two column matrix of the positions of the units;
+#'   - `xdim`, `ydim`, `topo`: as in the arguments;
+#'   - `size`: the number of units, `xdim * ydim`;
+#'   - `diam`: the diameter of the grid, the largest distance between two
+#'     units;
+#'   - `dist`: when `with.dist` is `TRUE`, the matrix of the distances
+#'     between the units.
+#'
+#'   The print and summary methods return `x` and `object` invisibly.
+#' @family SOM fitting
 #' @examples
-#' 
-#' # display a rectangular grid
-#' plot(somgrid(10,7))
-#' 
-#' # and a hexagonal one
-#' plot(somgrid(9,11,topo="hexa"))
-#' 
+#' # a rectangular grid
+#' sg <- somgrid(10, 7)
+#' sg
+#' plot(sg)
+#'
+#' # a hexagonal one
+#' plot(somgrid(9, 11, topo = "hex"))
 #' @export
 somgrid <- function(xdim,ydim,topo=c("rectangular", "hexagonal"),with.dist=TRUE) {
     topo <- match.arg(topo)
@@ -85,76 +96,66 @@ print.som_grid <- function(x,...) {
     invisible(x)
 }
 
-#' Plot a Self-Organising Map prior structure
-#' 
-#' Plot the prior structure used by a Self-Organizing Map.  The rendering is
-#' glyph based.  Rectangular grids use square glyphs while hexagonal grids use
-#' hexagons (the generic term is cell).  Glyph positioning is fixed (according
-#' to the prior structure) but glyph size and color can be used to encode
-#' different type of results.
-#' 
-#' When asked for a key, this function uses the [layout()]
-#' facilities. It is therefore incompatible with other device splitting
-#' functions ([par()](mfrow), `par(mfcol)` and
-#' [split.screen()]).
-#' 
-#' @param x an object of class `"som_grid"`
-#' @param col colors of the cells
-#' @param size sizes of the cells (must be between 0 and 1, inclusive)
-#' @param add logical. If `TRUE`, add to a current plot
-#' @param border the color to draw the border. The default, `NULL`, means
-#' to use [par()]("fg"). Use `border = NA` to omit borders.
-#' @param colorValues a vector containing the values to be used for calculating
-#' the colors of the cells. If specified, this takes precedence over the
-#' `col` parameter. The color mapping is linear.
-#' @param sizeValues a vector containing the values to be used for calculating
-#' the size of the cells. If specified, this takes precedence over the
-#' `size` parameter. The surface of each cell will be proportional to the
-#' square root of the corresponding value.
-#' @param colormap if an integer, gives the number of colors to be generated by
-#' `color.palette` for the coloring of the cells with `colorValues`.
-#' Alternatively, a vector of colors to use in conjunction with
-#' `colorValues`
-#' @param withkey logical. If `TRUE` add a key to the plot (incompatible
-#' with `add=TRUE`). See details
-#' @param color.palette a color palette function to be used to assign colors to
-#' the glyphs (defaults to [heat.colors()])
-#' @param \dots additional parameters transmitted to the low level plot
-#' function (i.e., [polygon()] for hexagonal grids and
-#' [rect()] for rectangular grids)
-#' @author Fabrice Rossi
+#' Plot the prior structure of a self-organising map
+#'
+#' Draws the prior structure of a self-organising map as a set of cells,
+#' squares for rectangular grids and hexagons for hexagonal grids, at the
+#' positions of the units. The colours and sizes of the cells can encode
+#' values associated to the units, e.g. a coordinate of the prototypes or
+#' the number of observations assigned to them (Vesanto, 2002).
+#'
+#' The key (`withkey = TRUE`) relies on [graphics::layout()]: it is
+#' incompatible with the other ways of splitting the device
+#' (`par(mfrow)`, `par(mfcol)` and [graphics::split.screen()]).
+#'
+#' @param x the prior structure, an object of class `"som_grid"`.
+#' @param col the colours of the cells.
+#' @param size the sizes of the cells, between 0 and 1.
+#' @param add whether to add the cells to the current plot.
+#' @param border the colour of the borders of the cells. The default, `NULL`,
+#'   uses `par("fg")`; `NA` omits the borders.
+#' @param colorValues values used to colour the cells, one per unit, mapped
+#'   linearly to the colours. When given, it takes precedence over `col`.
+#' @param sizeValues values used to size the cells, one per unit: the area of
+#'   each cell is proportional to its value. When given, it takes precedence
+#'   over `size`.
+#' @param colormap the number of colours generated by `color.palette` for
+#'   `colorValues`, or a vector of colours.
+#' @param withkey whether to add a key of the colours (incompatible with
+#'   `add = TRUE`, see Details).
+#' @param color.palette the palette function that generates the colours
+#'   ([grDevices::heat.colors()] by default).
+#' @param ... additional arguments passed to the low level drawing function,
+#'   [graphics::polygon()] for hexagonal grids and [graphics::rect()] for
+#'   rectangular ones.
+#' @returns `NULL`; the function is called for the plot it draws.
 #' @references Vesanto, J. (2002) *Data Exploration Process Based on the
-#' Self--Organizing Map*, PhD thesis, Helsinki University of Technology, Espoo
-#' (Finland), Acta Polytechnica Scandinavica, Mathematics and Computing Series
-#' No.  115.
-#' @keywords cluster hplot
+#'   Self-Organizing Map*, PhD thesis, Helsinki University of Technology,
+#'   Espoo (Finland), Acta Polytechnica Scandinavica, Mathematics and
+#'   Computing Series No. 115.
+#' @family graphical tools
 #' @examples
-#' 
-#' data(iris)
-#' # scaling
-#' data <- scale(iris[1:4])
-#' 
-#' # a medium hexagonal grid
-#' sg <- somgrid(xdim=15,ydim=15,topo="hex")
-#' 
-#' # empty grid
+#' X <- scale(iris[1:4])
+#' sg <- somgrid(xdim = 10, ydim = 10, topo = "hex")
+#'
+#' # the empty grid
 #' plot(sg)
-#' 
-#' # choose a good SOM
-#' som <- som.tune(data,sg)$best.som
-#' 
-#' # color based on the first coordinate (sepal length), size on the second
-#' # (sepal width) of the prototypes
-#' plot(sg,colorValues=som$prototypes[,1],sizeValues=som$prototypes[,2],
-#'      withkey=TRUE)
-#' 
-#' # color based on the dominant class
-#' col <- rep(NA,sg$size)
-#' classes <- sapply(mapToUnit(som,iris[[5]]),summary)
-#' col[colSums(classes)!=0] <-
-#'     c("red","blue","green")[apply(classes[,colSums(classes)!=0],2,which.max)]
-#' plot(sg,col=col)
-#' 
+#'
+#' som <- batchsom(X, sg)
+#'
+#' # colours given by the first coordinate (sepal length) of the prototypes,
+#' # sizes by the second one (sepal width)
+#' plot(sg,
+#'   colorValues = som$prototypes[, 1], sizeValues = som$prototypes[, 2],
+#'   withkey = TRUE
+#' )
+#'
+#' # colours given by the dominant species
+#' col <- rep(NA, sg$size)
+#' classes <- sapply(mapToUnit(som, iris$Species), summary)
+#' used <- colSums(classes) != 0
+#' col[used] <- c("red", "blue", "green")[apply(classes[, used], 2, which.max)]
+#' plot(sg, col = col)
 #' @export
 plot.som_grid <- function(x,col=NA,size=NA,add=FALSE,border=NULL,
                          colorValues=NA,sizeValues=NA,colormap=50,
@@ -284,21 +285,23 @@ plot.som_grid <- function(x,col=NA,size=NA,add=FALSE,border=NULL,
     }
 }
 
-#' Identify a grid cell in a grid display
-#' 
-#' This function reads the pointer position when the (first) mouse button is
-#' pressed. The closest grid cell is identified and highlighted (if it was not
-#' already selected). The indices of the identified cells are returned as the
-#' value of the call.
-#' 
-#' 
-#' @param x an object of class `"som_grid"`
-#' @param n the maximum number of cells to be identified
-#' @param \dots not used
-#' @return An integer vector containing the indices of the identified cells.
-#' @author Fabrice Rossi
-#' @seealso See [identify()] for the generic function.
-#' @keywords cluster
+#' Identify cells in a plot of the prior structure
+#'
+#' Reads the position of the pointer when the (first) mouse button is
+#' pressed, on a plot of the prior structure (see [plot.som_grid()]): the
+#' closest cell is identified and highlighted, if it was not already
+#' selected. This is repeated until `n` cells are identified or the user
+#' stops (see [graphics::identify()]).
+#'
+#' @param x the prior structure, an object of class `"som_grid"`.
+#' @param n the maximal number of cells to identify.
+#' @param ... not used.
+#' @returns An integer vector of the indices of the identified cells.
+#' @family graphical tools
+#' @examplesIf interactive()
+#' sg <- somgrid(xdim = 5, ydim = 5, topo = "hex")
+#' plot(sg)
+#' identify(sg, n = 3)
 #' @export
 identify.som_grid <- function(x, n=x$size,...) {
     sel <- rep(FALSE,x$size)

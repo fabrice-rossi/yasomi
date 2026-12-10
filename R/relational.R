@@ -45,50 +45,45 @@ normsFromDist <- function(D) {
 
 
 
-#' Initialise the prototypes of a dissimilarity SOM with classical MDS
-#' 
-#' Initialise the prototypes of a dissimilarity Self-Organising Map with a
-#' classical multidimensional scaling. The prototypes are regulary positioned
-#' (according to the prior structure) in the two dimensional space
-#' representation of the data according to a classical MDS. If the
-#' dissimilarity matrix contains squared Euclidean distances between vector
-#' data, then this method is equivalent to [sominit.pca.default()].
-#' 
-#' The method first conducts an eigen analysis of the doubly centred squared
-#' dissimilarity matrix. It generates a regular grid in the two dimensional
-#' representation space spanned by the first two eigen vectors and returns the
-#' coordinates of the nodes of the grid as linear combinations of the original
-#' points.
-#' 
-#' @param data the data to which the SOM will be fitted, i.e., a distance
-#' matrix of class `"dist"`
-#' @param somgrid a `somgrid` object
-#' @param weights optional weights for the data points
-#' @param \dots not used
-#' @return A list with the following components \item{prototype}{a matrix
-#' containing appropriate initial prototypes} \item{D}{the matrix of squared
-#' dissimilarities} \item{D.c}{the doubly centered matrix obtained from D}
-#' \item{D.eigen}{the result of the eigen analysis of D.c}
-#' @author Fabrice Rossi
-#' @seealso [sominit.random()] and [somgrid()]
-#' @keywords cluster
+#' Initialise the prototypes of a relational SOM with a classical MDS
+#'
+#' Initialises the prototypes of a self-organising map for dissimilarity
+#' data with a classical multidimensional scaling: the prototypes are
+#' regularly positioned, according to the prior structure, in the two
+#' dimensional representation of the data given by the scaling. When the
+#' dissimilarities are Euclidean distances between vectors, this is
+#' equivalent to [sominit.pca.default()].
+#'
+#' The method computes the eigen decomposition of the doubly centred matrix
+#' of the squared dissimilarities, generates a regular grid in the plane
+#' spanned by the first two eigenvectors, and returns the nodes of the grid
+#' as linear combinations of the data points.
+#'
+#' @inheritParams sominit.pca
+#' @param data a dissimilarity matrix, an object of class `"dist"`.
+#' @param weights optional weights of the data points.
+#' @param ... not used.
+#' @returns A list with components
+#'
+#'   - `prototypes`: a matrix of initial prototypes, one row per unit, whose
+#'     rows are the coefficients of the prototypes over the data points;
+#'   - `D`: the matrix of the squared dissimilarities;
+#'   - `D.c`: the doubly centred version of `D`;
+#'   - `D.eigen`: the eigen decomposition of `D.c`;
+#'   - `sdev`: the standard deviations along the two principal axes.
+#' @family initialisation methods
 #' @examples
-#' 
-#' data(iris)
-#' 
 #' X <- scale(as.matrix(unique(iris[1:2])))
-#' 
-#' sg <- somgrid(xdim=7,ydim=7,topo="rect")
-#' 
-#' proto <- sominit.pca(dist(X),sg)$prototypes
-#' 
-#' proto.mapped <- proto%*%X
-#' 
-#' plot(X,pch="+",col="red",xlim=range(X[,1],proto.mapped[,1]),
-#'      ylim=range(X[,2],proto.mapped[,2]))
-#' 
-#' points(proto.mapped,pch=20)
-#' 
+#' sg <- somgrid(xdim = 7, ydim = 7, topo = "rect")
+#' proto <- sominit.pca(dist(X), sg)$prototypes
+#'
+#' # the prototypes in the data space
+#' proto.mapped <- proto %*% X
+#' plot(X,
+#'   pch = "+", col = "red", xlim = range(X[, 1], proto.mapped[, 1]),
+#'   ylim = range(X[, 2], proto.mapped[, 2])
+#' )
+#' points(proto.mapped, pch = 20)
 #' @export
 sominit.pca.dist <- function(data, somgrid, weights, ...) {
 ### FIXME: data weights support
@@ -229,56 +224,45 @@ relationalbmu.R <- function(prototypes,diss,weights) {
 
 
 
-#' Map new data to a fitted Relational Self-Organising Map
-#' 
-#' Map new data to a fitted Self-Organising Map, i.e., compute the best
-#' matching unit for each given observation.
-#' 
-#' The `newdata` object must be of class `"crossdist"` as returned by
-#' [proxy::dist()] and must contain the dissimilarities between the
-#' original data (used to fit the SOM) and the new data (for which the
-#' quantisation error is to be computed).
-#' 
-#' @param object an object of class `"relationalsom"`
-#' @param newdata an object of class `"crossdist"` compatible with the
-#' fitted som (see details)
-#' @param with.secondwinner switch to specify whether the second best matching
-#' unit should be computed and returned
-#' @param \dots not used
-#' @return A list with components \item{classif}{a vector of integer indicating
-#' to which unit each observation has been assigned} \item{error}{the
-#' quantisation error of the observations by the prototypes of this
-#' Self-Organising Map (see [error.quantisation.relationalsom()] for
-#' a definition of this value)} \item{rdist}{a matrix of squared
-#' dissimilarities between the new data and the prototypes, as obtained by the
-#' relational formula (with possible negative values preserved)}
-#' \item{winners}{if `with.secondwinner=TRUE` a two column matrix with a
-#' line per observation containing the index of the best matching unit and of
-#' the second best matching unit (in this order)}
-#' @author Fabrice Rossi
-#' @keywords cluster
+#' Map new data to a fitted relational self-organising map
+#'
+#' Computes the best matching unit of new observations in a self-organising
+#' map fitted to dissimilarity data.
+#'
+#' `newdata` holds the dissimilarities between the data used to fit the map
+#' (in rows) and the new observations (in columns): an object of class
+#' `"crossdist"`, as returned by [proxy::dist()] called with two data sets.
+#'
+#' @param object a fitted map, an object of class `"relationalsom"`.
+#' @param newdata the dissimilarities between the training data and the new
+#'   observations, an object of class `"crossdist"` (see Details).
+#' @param with.secondwinner whether the second best matching unit of each
+#'   observation is also computed.
+#' @param ... not used.
+#' @returns A list with components
+#'
+#'   - `classif`: the index of the best matching unit of each observation;
+#'   - `error`: the quantisation error of the map on the new observations
+#'     (see [error.quantisation.relationalsom()]);
+#'   - `distances`: the matrix of the squared dissimilarities between the
+#'     prototypes and the new observations given by the relational formula
+#'     (negative values are kept);
+#'   - `winners`: when `with.secondwinner` is `TRUE`, a two column matrix
+#'     with the indices of the best and second best matching units of each
+#'     observation.
+#' @family fitted map tools
 #' @examples
-#' 
-#' data(iris)
-#' # scaling
-#' data <- scale(iris[1:4])
-#' 
-#' # use only part of the data
-#' train <- sample(1:nrow(data),100)
-#' data.train <- data[train,]
-#' d <- dist(data.train)
-#' 
-#' # a small hexagonal grid
-#' sg <- somgrid(xdim=5,ydim=5,topo="hex")
-#' 
-#' # fit the SOM
-#' som <- batchsom(d,sg)
-#' 
-#' # map remaining data
-#' results <- predict(som,dist(data.train,data[-train,]))
-#' print(paste("Learning quantisation error:",error.quantisation(som)))
-#' print(paste("Test quantisation error:",results$error))
-#' 
+#' X <- scale(iris[1:4])
+#'
+#' # fit the SOM on part of the data
+#' train <- sample(nrow(X), 100)
+#' sg <- somgrid(xdim = 5, ydim = 5, topo = "hex")
+#' som <- batchsom(dist(X[train, ]), sg)
+#'
+#' # map the remaining data
+#' results <- predict(som, dist(X[train, ], X[-train, ]))
+#' error.quantisation(som)
+#' results$error
 #' @export
 predict.relationalsom <- function(object,newdata,with.secondwinner=FALSE,...) {
     if(!inherits(newdata,"crossdist")) {
@@ -506,113 +490,48 @@ fastRelationalsom.lowlevel.R <- function(somgrid,diss,prototypes,weights,
 
 
 
-#' Fit a Self-Organising Map to dissimilarity data
-#' 
-#' `batchsom.dist` is used to fit a Self-Organising Map to dissimilarity
-#' data.
-#' 
-#' This function implements the relational Self-Organising Map algorithm in
-#' which virtual linear combination of the original data are used to represent
-#' the prototypes. If the initial value of `prototypes` is not provided,
-#' it is obtained by a call to a function specified by the `init`
-#' parameter. If its value is `"pca"` proprototypes are obtained by a call
-#' to [sominit.pca.dist()] (this is also the case when `init` is
-#' not specified), while [sominit.random.dist()] is called when
-#' `init` is `"random"`. In both case, the additional parameters
-#' submitted to the method are transmitted to the initialisation method.
-#' 
-#' @param data the data to which the SOM will be fitted represented by a
-#' dissimilarity matrix (an object of class `"dist"` from the `proxy`
-#' package) with all pairwise dissimilarities between the observations.
-#' @param somgrid an object of class `"som_grid"` that specifies the prior
-#' structure of the Self-Organising Map: see [somgrid()]
-#' @param prototypes a matrix of initial values for the prototypes. It contains
-#' linear coefficients that describe the prototypes as virtual linear
-#' combination of the initial data points. It has therefore one row for each
-#' prototype (as specified by the prior structure `somgrid`) and has many
-#' columns as data points. If missing chosen via the method specified by the
-#' `init` parameter (see details)
-#' @param init the initialisation method (see details)
-#' @param weights optional weights for the data points
-#' @param mode annealing mode: \describe{ \item{list("\"continuous\"")}{this is
-#' the standard annealing strategy for SOM: the influence of neighbours changes
-#' at each epoch of the algorithm, from `max.radius` to `min.radius`
-#' in exactly `step` steps.}\item{ (default)}{this is the standard
-#' annealing strategy for SOM: the influence of neighbours changes at each
-#' epoch of the algorithm, from `max.radius` to `min.radius` in
-#' exactly `step` steps.} \item{list("\"stepwise\"")}{in this strategy,
-#' the algorithm performs several epochs (a maximum of `max.iter`) for
-#' each of the `step` radii (from `max.radius` to `min.radius`).
-#' The algorithm changes the neighbours influence only when the classification
-#' remains stable from one epoch to another. The `max.iter` parameter
-#' provides a safeguard against cycling behaviours.} }
-#' @param min.radius the minimum neighbourhood influence radius. If missing,
-#' the value might depend on the one of `kernel` but ensures in practice a
-#' local learning only (currently defaults to one)
-#' @param max.radius the maximal neighbourhood influence radius. If missing two
-#' third of the prior structure diameter plus one
-#' @param steps the number of radii to use during annealing
-#' @param decrease the radii generating formula (`"power"` or
-#' `"linear"`), i.e., the way the `steps` radii are generated from
-#' the extremal values given by `min.radius` and `max.radius`
-#' @param max.iter maximal number of epochs for one radius in the
-#' `"stepwise"` annealing mode (defaults to 75)
-#' @param kernel the kernel used to transform distances in the prior structure
-#' into influence coefficients
-#' @param normalised switch for normalising the neighbouring interactions. Has
-#' no influence with the `"single"` assignment method
-#' @param assignment the assignment method used to compute the best matching
-#' unit (BMU) of an observation during training: \describe{
-#' \item{list("\"single\"")}{this is the standard BMU calculation approach in
-#' which the best unit for an observation is the one of the closest prototype
-#' of this observation }\item{ (default)}{this is the standard BMU calculation
-#' approach in which the best unit for an observation is the one of the closest
-#' prototype of this observation } \item{list("\"heskes\"")}{Tom Heskes'
-#' variant for the BMU in which a weighted fit of all the prototypes to an
-#' observation is used to compute the best unit. The rationale is that the
-#' BMU's prototype and its neighbouring units' prototypes must be close to the
-#' observation.} }
-#' @param cut minimal value below wich neighbouring interactions are not take
-#' into account
-#' @param verbose switch for tracing the fitting process
-#' @param keepdata if `TRUE`, the original data are returned as part of
-#' the result object
-#' @param \dots additional arguments to be passed to the initialisation method
-#' @return An object of class `"som"` and of class `"relationalsom"`,
-#' a list with components including \item{somgrid}{as in the arguments to
-#' `batchsom`} \item{prototypes}{a matrix containing the virtual
-#' coordinates of the prototypes: each row of the matrix sums to one and can be
-#' interpreted as the coefficients of a linear combination of the original
-#' observations.} \item{classif}{a vector of integer indicating to which unit
-#' each observation has been assigned} \item{errors}{a vector containing the
-#' evolution of the quantisation error during the fitting process}
-#' \item{control}{a list containing all the parameters used to fit the SOM}
-#' \item{data}{the original data if the function is called with `keepdata
-#' = TRUE`} \item{weights}{the weights of the data points if the function is
-#' called with `keepdata = TRUE` and if the `weights` is given}
-#' @author Fabrice Rossi
-#' @seealso See [sominit.pca.dist()] and
-#' [sominit.random.dist()] for some control on the initial
-#' configuration of the prototypes, [som.tune()] for the optimisation
-#' of some magic parameters (such as the radii), [umatrix()] and
-#' [distance.grid()] for visual analysis of the distances between the
-#' prototypes.
-#' @keywords cluster
+#' Fit a self-organising map to dissimilarity data
+#'
+#' The `"dist"` method of [batchsom()] fits a relational self-organising map
+#' to dissimilarity data (Hammer and Hasenfuss, 2010). The prototypes are
+#' virtual linear combinations of the observations, represented by their
+#' coefficients, and the dissimilarities between the observations and the
+#' prototypes are computed from the dissimilarities between the observations
+#' by the relational formula.
+#'
+#' When `prototypes` is missing, they are computed by [sominit.pca.dist()]
+#' when `init` is `"pca"` (default) and by [sominit.random()] when `init` is
+#' `"random"`; the additional arguments `...` are passed to these functions.
+#' See [batchsom()] for the annealing schedule and the neighbourhood kernels.
+#' Heskes' assignment rule is not implemented for dissimilarity data.
+#'
+#' @inheritParams batchsom
+#' @param data the dissimilarities between the observations, an object of
+#'   class `"dist"`.
+#' @param prototypes a matrix of initial prototypes, with one row per unit of
+#'   the prior structure and one column per observation: each row holds the
+#'   coefficients of the prototype as a linear combination of the
+#'   observations. If missing, they are computed by the method given by
+#'   `init`.
+#' @param ... additional arguments passed to the initialisation method.
+#' @returns A fitted map, an object of class `"relationalsom"` and `"som"`:
+#'   a list with the components described in [batchsom()], where
+#'   `prototypes` is a matrix holding the coefficients of the prototypes over
+#'   the observations (each row sums to one). When `keepdata` is `TRUE`,
+#'   `weights` holds the weights of the data points if `weights` is given.
+#' @references Hammer, B. and Hasenfuss, A. (2010) Topographic mapping of
+#'   large dissimilarity data sets, *Neural Computation*, 22(9),
+#'   2229--2284.
+#' @family SOM fitting
 #' @examples
-#' 
-#' data(iris)
-#' # scaling and dissimilarity computation
-#' data <- dist(scale(iris[1:4]))
-#' 
-#' # a small hexagonal grid
-#' sg <- somgrid(xdim=7,ydim=7,topo="hex")
-#' 
-#' # fit the SOM (random initialisation)
-#' som <- batchsom(data,sg,init="random",method="cluster")
-#' 
-#' # and display the umatrix
+#' D <- dist(scale(iris[1:4]))
+#' sg <- somgrid(xdim = 7, ydim = 7, topo = "hex")
+#'
+#' # fit the SOM (random initialisation by clustering)
+#' som <- batchsom(D, sg, init = "random", method = "cluster")
+#'
+#' # and display the u-matrix
 #' umatrix(som)
-#' 
 #' @export
 batchsom.dist <- function(data,somgrid,init=c("pca","random"),prototypes,
                           weights,
@@ -716,7 +635,7 @@ print.relationalsom <- function(x,...)
 }
 
 
-#' @rdname as.dist.relationalsom
+#' @rdname as.dist.somnum
 #' @export
 as.matrix.relationalsom <- function(x,...) {
     predist <- x$prototypes%*%x$Dalpha
@@ -727,50 +646,7 @@ as.matrix.relationalsom <- function(x,...) {
 
 
 
-#' Compute all the distances between prototypes in a fitted Self-Organising Map
-#' 
-#' Computes all the pairwaise distances between the prototypes of a fitted
-#' Relational Self-Organising Map (SOM).
-#' 
-#' Contrarily to the [prototype.distances()] function, those methods
-#' compute all the pairwise distances between the prototypes of the SOM in the
-#' original space. This is useful in order to display those prototypes via a
-#' nonlinear projection method such the Sammon mapping
-#' ([MASS::sammon()]).
-#' 
-#' The distances are obtained via the relational formula which can lead to
-#' negative values. When such values are obtained, they are replaced by zeros
-#' and a warning is generated.
-#' 
-#' @param x an object of class `"relationalsom"`
-#' @param \dots not used
-#' @param FUN not used
-#' @return `as.matrix` returns a square matrix and `as.dist` an
-#' object of class `"dist"`.
-#' @author Fabrice Rossi
-#' @seealso [prototype.distances()] for a quite different approach
-#' based on path calculation in the prior structure.
-#' @keywords cluster
-#' @examples
-#' 
-#' data(iris)
-#' # scaling
-#' data <- dist(scale(iris[1:4]))
-#' 
-#' # a small hexagonal grid
-#' sg <- somgrid(xdim=8,ydim=8,topo="hex")
-#' 
-#' # fit the SOM (random initialisation)
-#' som <- batchsom(data,sg,init="random",method="cluster")
-#' 
-#' # display the prototypes via sammon mapping
-#' library(MASS)
-#' proto.sam <- sammon(as.dist(som))
-#' plot(proto.sam$points)
-#' 
-#' # overlay the prior structure
-#' lines(grid2lines(som,proto.sam$points))
-#' 
+#' @rdname as.dist.somnum
 #' @method as.dist relationalsom
 #' @export
 as.dist.relationalsom <- function(x,FUN=NULL) {

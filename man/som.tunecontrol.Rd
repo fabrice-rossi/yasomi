@@ -2,7 +2,7 @@
 % Please edit documentation in R/tune.R
 \name{som.tunecontrol}
 \alias{som.tunecontrol}
-\title{Control parameters for the som.tune function}
+\title{Parameters of the tuning of a self-organising map}
 \usage{
 som.tunecontrol(
   somgrid,
@@ -19,74 +19,81 @@ som.tunecontrol(
 )
 }
 \arguments{
-\item{somgrid}{an object of class \code{"som_grid"}}
+\item{somgrid}{the prior structure of the map, an object of class
+\code{"som_grid"} (see \code{\link[=somgrid]{somgrid()}}).}
 
-\item{init}{prototypes initialization method. Valid values are \code{"pca"}
-and \code{"random"}. The former corresponds to principal component based
-initialization (see \code{\link[=sominit.pca]{sominit.pca()}}), while the latter uses
-randomly selected observations as initial values for the prototypes (see
-\code{\link[=sominit.random]{sominit.random()}})}
+\item{init}{the initialisation methods of the prototypes, among \code{"pca"}
+(see \code{\link[=sominit.pca]{sominit.pca()}}) and \code{"random"} (random observations, see
+\code{\link[=sominit.random]{sominit.random()}}).}
 
-\item{ninit}{number of initial prototype values to test (only relevant for
-\code{init="random"})}
+\item{ninit}{the number of random initialisations (relevant only with
+\code{init = "random"}).}
 
-\item{assignment}{assignment method with valid values \code{"single"} and
-\code{"heskes"} (see \code{\link[=batchsom]{batchsom()}})}
+\item{assignment}{the assignment rules, among \code{"single"} and \code{"heskes"}
+(see \code{\link[=batchsom]{batchsom()}}). They are currently ignored by \code{\link[=som.tune]{som.tune()}}, which
+always uses the \code{"single"} rule (see
+\url{https://github.com/fabrice-rossi/yasomi/issues/30}).}
 
-\item{radii}{the range of radii to explore, i.e., a vector of length two
-containing a minimal and a maximal value of radii. The default minimum
-radius is 2 (almost purely local k-means like optimization) while the
-maximum is equal to two third of the diameter of the prior struture}
+\item{radii}{the range of the initial radii to explore, a vector of two
+values, from 2 (an almost purely local, k-means like optimisation) to
+two thirds of the diameter of the prior structure by default.}
 
-\item{nradii}{number of radii to generate from the range specified in
-\code{radii}}
+\item{nradii}{the number of initial radii, evenly spaced in the range
+given by \code{radii}.}
 
-\item{innernradii}{number of radii to use in the annealing scheme during the
-SOM fitting (see \code{\link[=batchsom]{batchsom()}})}
+\item{innernradii}{the number of radii of the annealing of each fit (the
+\code{steps} argument of \code{\link[=batchsom]{batchsom()}}).}
 
-\item{maxiter}{maximal number of iteration for each radius during fitting
-(see \code{\link[=batchsom]{batchsom()}})}
+\item{maxiter}{the maximal number of epochs for each radius (the
+\code{max.iter} argument of \code{\link[=batchsom]{batchsom()}}; without effect, as the fits use the
+\code{"continuous"} annealing mode).}
 
-\item{annealing}{annealing scheme with valid values \code{"power"}
-(exponential like annealing) and \code{"linear"} (linear scheme)}
+\item{annealing}{the formulas that generate the radii of the annealing,
+among \code{"power"} and \code{"linear"} (the \code{decrease} argument of
+\code{\link[=batchsom]{batchsom()}}).}
 
-\item{kernel}{kernel chosen between \code{"gaussian"}, \code{"linear"} and
-\code{"zeroone"}}
+\item{kernel}{the neighbourhood kernels, among \code{"gaussian"}, \code{"linear"}
+and \code{"zeroone"} (see \code{\link[=batchsom]{batchsom()}}).}
 
-\item{criterion}{an error criterion, i.e., a function that evaluate the
-quality of a fitted som on a dataset}
+\item{criterion}{the error criterion (see Details).}
 }
 \value{
-a list containing all the above parameters with one exception:
-'radii' contains a vector of radii to test rather than the bounds specified
-in the function call.
+A list with the arguments, except that \code{radii} holds the \code{nradii}
+initial radii to explore rather than their range.
 }
 \description{
-Creates a list of parameters for the \code{\link[=som.tune]{som.tune()}} function.
+\code{som.tunecontrol()} gathers the candidate values of the parameters
+explored by \code{\link[=som.tune]{som.tune()}} and its error criterion.
 }
 \details{
-The parameters \code{init}, \code{assignment}, \code{annealing} and
-\code{kernel} can contain a list of values rather than a single value. In
-this case, all combinations are compared in \code{\link[=som.tune]{som.tune()}}. For
-instance, if all parameters have default values expect for
-\code{kernel=c("gaussian","linear")} then \code{\link[=som.tune]{som.tune()}} will fit 10
-SOM with a gaussian kernel as well as 10 SOM with a linear kernel and select
-the best one.
+\code{init}, \code{assignment}, \code{annealing} and \code{kernel} can hold several values,
+and \code{radii} gives a range of initial radii: \code{\link[=som.tune]{som.tune()}} compares all the
+combinations. For instance, with the default values except
+\code{kernel = c("gaussian", "linear")}, \code{\link[=som.tune]{som.tune()}} fits 10 maps with the
+Gaussian kernel and 10 maps with the linear kernel (one for each of the
+10 initial radii) and selects the best one.
 
-The error criterion is a function which takes a object returned by the
-appropriate \code{\link[=batchsom]{batchsom()}} method (e.g. a \code{"somnum"} object for
-standard vector data and a \code{"relationalsom"} object for dissimilarity
-data) and returns a numerical value. \code{som.tune} optimises for small
-values of this criterion.
+The error criterion is a function that takes a fitted map, as returned by
+\code{\link[=batchsom]{batchsom()}}, and returns a number: \code{\link[=som.tune]{som.tune()}} selects the map with the
+lowest value. The criterion must not need new data, e.g.
+\code{\link[=error.quantisation]{error.quantisation()}} (default) or \code{\link[=error.kaskilagus]{error.kaskilagus()}}.
 }
 \note{
-this function is modelled after David Mayer's
-\link[e1071:tune.control]{tune.control} function.
+This function is modelled after \code{\link[e1071:tune.control]{e1071::tune.control()}}.
+}
+\examples{
+sg <- somgrid(xdim = 6, ydim = 6, topo = "hex")
+control <- som.tunecontrol(sg, kernel = c("gaussian", "linear"), nradii = 5)
+control$radii
 }
 \seealso{
-\code{\link[=som.tune]{som.tune()}}
+Other SOM fitting:
+\code{\link[=as.kernelmatrix]{as.kernelmatrix()}},
+\code{\link[=batchsom]{batchsom()}},
+\code{\link[=batchsom.default]{batchsom.default()}},
+\code{\link[=batchsom.dist]{batchsom.dist()}},
+\code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}},
+\code{\link[=som.tune]{som.tune()}},
+\code{\link[=somgrid]{somgrid()}}
 }
-\author{
-Fabrice Rossi
-}
-\keyword{cluster}
+\concept{SOM fitting}

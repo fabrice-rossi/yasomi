@@ -5,7 +5,7 @@
 \alias{sominit.random.kernelmatrix}
 \alias{sominit.random.dist}
 \alias{sominit.random.default}
-\title{Initialise the prototypes of a SOM via some random sample}
+\title{Initialise the prototypes of a SOM randomly}
 \usage{
 sominit.random(
   data,
@@ -39,70 +39,76 @@ sominit.random(
 )
 }
 \arguments{
-\item{data}{the data to which the SOM will be fitted. This can be, e.g., a
-matrix or data frame of observations (which should be scaled), a distance
-matrix or a kernel matrix}
+\item{data}{the data to which the SOM will be fitted: a matrix or data
+frame of observations (which should be scaled), a dissimilarity matrix
+(\code{"dist"} object) or a kernel matrix (\code{"kernelmatrix"} object).}
 
-\item{somgrid}{a \code{somgrid} object}
+\item{somgrid}{the prior structure of the map, an object of class
+\code{"som_grid"} (see \code{\link[=somgrid]{somgrid()}}).}
 
-\item{method}{the initialisation method (see details)}
+\item{method}{the initialisation method, \code{"prototypes"}, \code{"random"} or
+\code{"cluster"} (see Details).}
 
-\item{\dots}{additional parameters}
+\item{...}{not used.}
 
-\item{weights}{optional weights for the data points}
+\item{weights}{optional weights of the data points.}
 }
 \value{
-A matrix containing appropriate initial prototypes. It should be
-compatible with the SOM prior structure (i.e., it should have as many rows
-as the size of the grid) and with the data.
+A matrix of initial prototypes with one row per unit of the
+prior structure: coordinates for vector data, coefficients over the data
+points for dissimilarity and kernel data.
 }
 \description{
-Initialise the prototypes of a Self-Organising Map by choosing randomly some
-subset of the data, or as centre of mass of the clusters of a random
-partition of the data, or as uniformly sampled random points in the
-hypercube spanned by the data.
+\code{sominit.random()} initialises the prototypes of a self-organising map by
+choosing a random subset of the data, by computing the centres of mass of
+the clusters of a random partition of the data, or by sampling random
+points in the region spanned by the data.
 }
 \details{
-There are three methods for generating the initial prototypes: \describe{
-\item{list("\"prototypes\"")}{the standard method proceeds by choosing
-randomly a subset of the data of the requested size (with repetition if the
-grid size is larger than the data size). If the \code{weights} parameter is
-given, the probability of choosing a data point is proportionnal to its
-weight.} \item{list("\"random\"")}{the \code{"random"} method generate
-prototypes randomly and uniformly in the hypercube spanned by the data for
-standard Euclidean data. For dissimilarity data or for the Kernel data, the
-method generates prototypes via random convex combinations of the data
-points. In the Euclidean case, the optional \code{weights} are not taken
-into account as they do not modify the definition of the span of the data.
-In the dissimilarity/kernel case, \code{weights} are used to define the
-prior importance of each observation in the random convex conbinations: if
-the first observation has weight 2 while the second has weight 1, then in
-average, the coefficient of the first observation in random convex
-combinations will be twice the one of the second observation.  }
-\item{list("\"cluster\"")}{the clustering initialisation method build a
-random partition the data into balanced clusters and uses as initial
-prototypes the centre of mass of those clusters. The optional \code{weights}
-are taken into account for balancing the clusters: the algorithm produces
-random clusters with approximate identical total weights.} }
+The three methods for generating the initial prototypes are:
+\itemize{
+\item \code{"prototypes"} (default): a random subset of the data of the requested
+size (drawn with replacement when the grid is larger than the data set).
+When \code{weights} are given, the probability of choosing a data point is
+proportional to its weight.
+\item \code{"random"}: for vector data, points drawn uniformly in the hypercube
+spanned by the data; the \code{weights} are not used, as they do not change
+this hypercube. For dissimilarity and kernel data, random convex
+combinations of the data points, in which the \code{weights} give the prior
+importance of the observations: if the first observation has weight 2
+and the second weight 1, the coefficient of the first observation is on
+average twice the one of the second.
+\item \code{"cluster"}: a random partition of the data into balanced clusters,
+whose centres of mass are the initial prototypes. The \code{weights} are used
+to balance the clusters: the clusters have approximately equal total
+weights.
+}
+
+For dissimilarity and kernel data, the prototypes are represented by their
+coefficients over the data points, as in \code{\link[=batchsom.dist]{batchsom.dist()}} and
+\code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}}.
 }
 \examples{
+X <- cbind(rnorm(500), rnorm(500))
+sg <- somgrid(xdim = 7, ydim = 7, topo = "rect")
+proto <- sominit.random(X, sg)
+plot(X,
+  pch = "+", col = "red", xlim = range(X[, 1], proto[, 1]),
+  ylim = range(X[, 2], proto[, 2])
+)
+points(proto, pch = 20)
 
-X <- cbind(rnorm(500),rnorm(500))
-
-sg <- somgrid(xdim=7,ydim=7,topo="rect")
-
-proto <- sominit.random(X,sg)
-
-plot(X,pch="+",col="red",xlim=range(X[,1],proto[,1]),
-     ylim=range(X[,2],proto[,2]))
-points(proto,pch=20)
-
-
+# centres of mass of a random partition
+proto <- sominit.random(X, sg, method = "cluster")
 }
 \seealso{
-\code{\link[=sominit.pca]{sominit.pca()}} for a PCA based initialisation.
+\code{\link[=sominit.pca]{sominit.pca()}} for an initialisation based on a principal
+component analysis.
+
+Other initialisation methods:
+\code{\link[=sominit.pca]{sominit.pca()}},
+\code{\link[=sominit.pca.default]{sominit.pca.default()}},
+\code{\link[=sominit.pca.dist]{sominit.pca.dist()}},
+\code{\link[=sominit.pca.kernelmatrix]{sominit.pca.kernelmatrix()}}
 }
-\author{
-Fabrice Rossi
-}
-\keyword{cluster}
+\concept{initialisation methods}

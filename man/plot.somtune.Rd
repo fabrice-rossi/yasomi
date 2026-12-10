@@ -2,7 +2,7 @@
 % Please edit documentation in R/tune.R
 \name{plot.somtune}
 \alias{plot.somtune}
-\title{Plot SOM parameter tuning results}
+\title{Plot the results of the tuning of a self-organising map}
 \usage{
 \method{plot}{somtune}(
   x,
@@ -17,71 +17,62 @@
 )
 }
 \arguments{
-\item{x}{an object of class \code{somtune}}
+\item{x}{an object of class \code{"somtune"}.}
 
-\item{relative}{specifies whether the best (i.e., lowest) value of the
-criterion should be used as a baseline in the display (the default
-behaviour) or not}
+\item{relative}{whether the lowest value of the criterion is used as the
+baseline of the bars (default) or not.}
 
-\item{sqrt.quant}{specifies whether the plot should display the quantisation
-error or its square root. When \code{\link[=som.tune]{som.tune()}} has been used with the
-quantisation error as the quality measure, the default is to show it
-directly, while is square root is used in other cases}
+\item{sqrt.quant}{whether the bars give the square root of the
+quantisation errors rather than the errors themselves; by default, the
+errors are shown when they are the criterion of \code{\link[=som.tune]{som.tune()}}, their
+square roots otherwise.}
 
-\item{best.color}{gives the colour of the border of bar associated to the
-best configuration. Use \code{NA} to suppress this effect}
+\item{best.color}{the colour of the border of the bar of the best
+configuration; \code{NA} gives the same border as the other bars.}
 
-\item{xlab}{a label for the x axis (see \code{\link[=barplot]{barplot()}})}
+\item{xlab, ylab}{the labels of the axes (see \code{\link[graphics:barplot]{graphics::barplot()}}).}
 
-\item{ylab}{a label for the y axis (see \code{\link[=barplot]{barplot()}})}
+\item{yaxs}{the style of the computation of the interval of the y axis
+(see \code{\link[graphics:par]{graphics::par()}}).}
 
-\item{yaxs}{the style of axis interval calculation to be used for the y-axis
-(see \code{\link[=par]{par()}})}
+\item{legend.text}{the text of the legend (see \code{\link[graphics:barplot]{graphics::barplot()}}).}
 
-\item{legend.text}{a vector of text used to construct a legend for the plot
-(see \code{\link[=barplot]{barplot()}})}
-
-\item{\dots}{not used}
+\item{...}{not used.}
+}
+\value{
+The midpoints of the bars, as returned by \code{\link[graphics:barplot]{graphics::barplot()}}.
 }
 \description{
-Visualise the results of parameter tuning for the SOM
+Displays the results of \code{\link[=som.tune]{som.tune()}} as a bar plot of the quantisation
+errors of the tested maps, with a second bar for each map giving the
+value of the error criterion when it is not the quantisation error. Most
+arguments have reasonable default values computed from \code{x}; the legend is
+placed so as to avoid the bars.
 }
 \details{
-This function produces a barplot with the quantisation error of all the
-tested SOMs as well as an additional bar for an another error criterion if
-the quantisation error was not used to choose the best SOM. Most of the
-parameters have reasonable default values computed from the \code{somtune}
-object. The function tries to avoid superposition of the legend with the
-bars.
+The function works only when \code{\link[=som.tune]{som.tune()}} varied a single parameter: in
+particular, not when several random initialisations are combined with
+another parameter. With the quantisation error as the criterion, it
+currently fails (see
+\url{https://github.com/fabrice-rossi/yasomi/issues/32}).
 }
-\section{Warning}{
- This function works only when one parameter is tuned by
-\code{\link[=som.tune]{som.tune()}}. It will not work in particular if random
-initialisation is used several times together with a parameter tuning.
-}
-
 \examples{
-
-data(iris)
-# scaling
-data <- scale(iris[1:4])
-
-# a medium hexagonal grid
-sg <- somgrid(xdim=15,ydim=15,topo="hex")
-
-# choose a good SOM via Kaski and Lagus' error measure
-tune.results <-
-  som.tune(data,sg,som.tunecontrol(sg,criterion=error.kaskilagus))
-
-# plot errors
-plot(tune.results)
-
+X <- scale(iris[1:4])
+sg <- somgrid(xdim = 8, ydim = 8, topo = "hex")
+tune <- som.tune(X, sg, som.tunecontrol(sg, criterion = error.kaskilagus))
+plot(tune)
 }
 \seealso{
-\code{\link[=som.tune]{som.tune()}} and \code{\link[=som.tunecontrol]{som.tunecontrol()}}
+Other graphical tools:
+\code{\link[=colorCode]{colorCode()}},
+\code{\link[=componentPlane]{componentPlane()}},
+\code{\link[=distance.grid]{distance.grid()}},
+\code{\link[=grid2lines]{grid2lines()}},
+\code{\link[=hitMap]{hitMap()}},
+\code{\link[=identify.som_grid]{identify.som_grid()}},
+\code{\link[=plot.som]{plot.som()}},
+\code{\link[=plot.som_grid]{plot.som_grid()}},
+\code{\link[=plot.sompdist]{plot.sompdist()}},
+\code{\link[=umatrix]{umatrix()}}
 }
-\author{
-Fabrice Rossi
-}
-\keyword{cluster}
-\keyword{hplot}
+\concept{graphical tools}

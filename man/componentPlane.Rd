@@ -2,54 +2,54 @@
 % Please edit documentation in R/graphics.R
 \name{componentPlane}
 \alias{componentPlane}
-\title{Component Planes}
+\title{Component plane of a self-organising map}
 \usage{
 componentPlane(som, dim = 1, ...)
 }
 \arguments{
-\item{som}{an object of class \code{"somnum"}}
+\item{som}{a fitted map, an object of class \code{"somnum"}.}
 
-\item{dim}{the coordinate to display}
+\item{dim}{the index of the coordinate to display.}
 
-\item{\dots}{additional parameters transmitted to the low level plot
-function \code{\link[=plot.som_grid]{plot.som_grid()}}}
+\item{...}{additional arguments passed to \code{\link[=plot.som_grid]{plot.som_grid()}}.}
+}
+\value{
+\code{NULL}; the function is called for the plot it draws.
 }
 \description{
-Plot a component plane for a Self-Organising Map.  The prior structure is
-represented by a regular grid of hexagons or squares which are colored
-according to the value of the chosen coordinate of the associated prototype.
+\code{componentPlane()} draws a component plane of a self-organising map
+fitted to vector data (Vesanto, 2002): the prior structure is drawn as a
+grid of hexagons or squares, coloured according to the value of one
+coordinate (one variable) of the prototypes of the units.
 }
 \examples{
-
-data(iris)
-# scaling
-data <- scale(iris[1:4])
-
-# a medium hexagonal grid
-sg <- somgrid(xdim=15,ydim=15,topo="hex")
-
-# choose a good SOM
-som <- som.tune(data,sg)$best.som
+X <- scale(iris[1:4])
+som <- batchsom(X, somgrid(xdim = 10, ydim = 10, topo = "hex"))
 
 # display the component planes
-spar <- par(mfrow=c(2,2))
-for(i in 1:ncol(data)) {
-    componentPlane(som,i)
+spar <- par(mfrow = c(2, 2))
+for (i in 1:ncol(X)) {
+  componentPlane(som, i, main = colnames(X)[i])
 }
 par(spar)
-
 }
 \references{
 Vesanto, J. (2002) \emph{Data Exploration Process Based on the
-Self--Organizing Map}, PhD thesis, Helsinki University of Technology, Espoo
-(Finland), Acta Polytechnica Scandinavica, Mathematics and Computing Series
-No.  115.
+Self-Organizing Map}, PhD thesis, Helsinki University of Technology,
+Espoo (Finland), Acta Polytechnica Scandinavica, Mathematics and
+Computing Series No. 115.
 }
 \seealso{
-\code{\link[=plot.som_grid]{plot.som_grid()}}
+Other graphical tools:
+\code{\link[=colorCode]{colorCode()}},
+\code{\link[=distance.grid]{distance.grid()}},
+\code{\link[=grid2lines]{grid2lines()}},
+\code{\link[=hitMap]{hitMap()}},
+\code{\link[=identify.som_grid]{identify.som_grid()}},
+\code{\link[=plot.som]{plot.som()}},
+\code{\link[=plot.som_grid]{plot.som_grid()}},
+\code{\link[=plot.sompdist]{plot.sompdist()}},
+\code{\link[=plot.somtune]{plot.somtune()}},
+\code{\link[=umatrix]{umatrix()}}
 }
-\author{
-Fabrice Rossi
-}
-\keyword{cluster}
-\keyword{hplot}
+\concept{graphical tools}

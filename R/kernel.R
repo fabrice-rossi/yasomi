@@ -1,3 +1,4 @@
+#' @rdname as.kernelmatrix
 #' @export
 as.kernelmatrix.matrix <- function(data,...) {
 ### FIXME: check for positivity
@@ -11,6 +12,7 @@ as.kernelmatrix.matrix <- function(data,...) {
     data
 }
 
+#' @rdname as.kernelmatrix
 #' @export
 as.kernelmatrix.dist <- function(data,...) {
 ### FIXME: check for positivity
@@ -19,6 +21,7 @@ as.kernelmatrix.dist <- function(data,...) {
     result
 }
 
+#' @rdname as.kernelmatrix
 #' @method as.dist kernelmatrix
 #' @export
 as.dist.kernelmatrix <- function(x,FUN=NULL) {
@@ -30,64 +33,54 @@ as.dist.kernelmatrix <- function(x,FUN=NULL) {
 
 
 
-#' Map new data to a fitted Kernel Self-Organising Map
-#' 
-#' Map new data to a fitted Self-Organising Map, i.e., compute the best
-#' matching unit for each given observation.
-#' 
-#' The `newdata` matrix must contain the values of the kernel used to fit
-#' the SOM evaluated between the original data and the new data. More
-#' precisely, `newdata[i,j]` contains the value of \eqn{K(x_i,nx_j)},
-#' where \eqn{x_i} is the i-th original data point and \eqn{nx_j} is the j-th
-#' new data point.
-#' 
-#' While this is not needed to compute the best matching unit, this function
-#' requires in addition the value of the squared norm in kernel space of the
-#' new data, that is a vector `newdatanorms` such that
-#' `newdatanorms[j]` contains \eqn{K(nx_j,nx_j)}.
-#' 
-#' @param object an object of class `"kernelsom"`
-#' @param newdata a matrix compatible with the fitted som (see details)
-#' @param newdatanorms a vector containing the squared norm in kernel space of
-#' the new data (see details)
-#' @param with.secondwinner switch to specify whether the second best matching
-#' unit should be computed and returned
-#' @param \dots not used
-#' @return A list with components \item{classif}{a vector of integer indicating
-#' to which unit each observation has been assigned} \item{error}{the
-#' quantisation error of the observations by the prototypes of this
-#' Self-Organising Map (see [error.quantisation.kernelsom()] for a
-#' definition of this value)} \item{rdist}{a matrix of squared dissimilarities
-#' between the new data and the prototypes (some values might be negative if
-#' the underlying kernel is not positive)} \item{winners}{if
-#' `with.secondwinner=TRUE` a two column matrix with a line per
-#' observation containing the index of the best matching unit and of the second
-#' best matching unit (in this order)}
-#' @author Fabrice Rossi
-#' @keywords cluster
+#' Map new data to a fitted kernel self-organising map
+#'
+#' Computes the best matching unit of new observations in a self-organising
+#' map fitted to a kernel matrix.
+#'
+#' `newdata` holds the values of the kernel between the data used to fit the
+#' map and the new observations: `newdata[i, j]` is \eqn{K(x_i, y_j)}, where
+#' \eqn{x_i} is the i-th training observation and \eqn{y_j} the j-th new
+#' observation. The squared norms of the new observations in the feature
+#' space, \eqn{K(y_j, y_j)}, are also needed, in `newdatanorms`, to compute
+#' the quantisation error.
+#'
+#' @param object a fitted map, an object of class `"kernelsom"`.
+#' @param newdata the kernel values between the training data (in rows) and
+#'   the new observations (in columns), a matrix (see Details).
+#' @param newdatanorms the squared norms of the new observations in the
+#'   feature space (see Details).
+#' @param with.secondwinner whether the second best matching unit of each
+#'   observation is also computed.
+#' @param ... not used.
+#' @returns A list with components
+#'
+#'   - `classif`: the index of the best matching unit of each observation;
+#'   - `error`: the quantisation error of the map on the new observations
+#'     (see [error.quantisation.kernelsom()]);
+#'   - `distances`: the matrix of the squared distances in the feature space
+#'     between the prototypes and the new observations (some values can be
+#'     negative when the kernel is not positive semi-definite);
+#'   - `winners`: when `with.secondwinner` is `TRUE`, a two column matrix
+#'     with the indices of the best and second best matching units of each
+#'     observation.
+#' @family fitted map tools
 #' @examples
-#' 
-#' data(iris)
-#' # scaling
-#' data <- scale(iris[1:4])
-#' 
-#' # use only part of the data
-#' train <- sample(1:nrow(data),100)
-#' data.train <- data[train,]
-#' K <- as.kernelmatrix(tcrossprod(data.train))
-#' 
-#' # a small hexagonal grid
-#' sg <- somgrid(xdim=5,ydim=5,topo="hex")
-#' 
-#' # fit the SOM
-#' som <- batchsom(K,sg)
-#' 
-#' # map remaining data
-#' results <- predict(som,tcrossprod(data.train,data[-train,]),
-#'                    diag(tcrossprod(data[-train,])))
-#' print(paste("Learning quantisation error:",error.quantisation(som)))
-#' print(paste("Test quantisation error:",results$error))
-#' 
+#' X <- scale(iris[1:4])
+#'
+#' # fit the SOM on part of the data, with the linear kernel
+#' train <- sample(nrow(X), 100)
+#' K <- as.kernelmatrix(tcrossprod(X[train, ]))
+#' sg <- somgrid(xdim = 5, ydim = 5, topo = "hex")
+#' som <- batchsom(K, sg)
+#'
+#' # map the remaining data
+#' results <- predict(
+#'   som, tcrossprod(X[train, ], X[-train, ]),
+#'   rowSums(X[-train, ]^2)
+#' )
+#' error.quantisation(som)
+#' results$error
 #' @export
 predict.kernelsom <- function(object,newdata,newdatanorms,with.secondwinner=FALSE,...) {
     if(nrow(newdata)!=ncol(object$prototypes)) {
@@ -426,115 +419,48 @@ kernelsom.lowlevel.R <- function(somgrid,K,prototypes,
 
 
 
-#' Fit a Kernel Self-Organising Map to some data
-#' 
-#' `batchsom.kernelmatrix` is used to fit a Self-Organising Map to some
-#' data via an implicit mapping to a kernel induced feature space.
-#' 
-#' This methods implements the Kernel Self-Organising Map algorithm in the
-#' original data are implicitly mapped to a kernel induced feature space. If
-#' the initial value of `prototypes` is not provided, it is obtained by a
-#' call to a function specified by the `init` parameter. If its value is
-#' `"pca"` proprototypes are obtained by a call to
-#' [sominit.pca.kernelmatrix()] (this is also the case when
-#' `init` is not specified), while [sominit.random.dist()] is
-#' called when `init` is `"random"`. In both case, the additional
-#' parameters submitted to the method are transmitted to the initialisation
-#' method.
-#' 
-#' @param data the data to which the SOM will be fitted represented by a kernel
-#' matrix (an object of class `"kernelmatrix"`, see
-#' [as.kernelmatrix()]).
-#' @param somgrid an object of class `"som_grid"` that specifies the prior
-#' structure of the Self-Organising Map: see [somgrid()]
-#' @param prototypes a matrix of initial values for the prototypes. It contains
-#' linear coefficients that describe the prototypes as linear combination of
-#' the initial data points mapped in the kernel induced feature space. It has
-#' therefore one row for each prototype (as specified by the prior structure
-#' `somgrid`) and has many columns as data points. If missing chosen via
-#' the method specified by the `init` parameter (see details)
-#' @param init the initialisation method (see details)
-#' @param weights optional weights for the data points
-#' @param mode annealing mode: \describe{ \item{list("\"continuous\"")}{this is
-#' the standard annealing strategy for SOM: the influence of neighbours changes
-#' at each epoch of the algorithm, from `max.radius` to `min.radius`
-#' in exactly `step` steps.}\item{ (default)}{this is the standard
-#' annealing strategy for SOM: the influence of neighbours changes at each
-#' epoch of the algorithm, from `max.radius` to `min.radius` in
-#' exactly `step` steps.} \item{list("\"stepwise\"")}{in this strategy,
-#' the algorithm performs several epochs (a maximum of `max.iter`) for
-#' each of the `step` radii (from `max.radius` to `min.radius`).
-#' The algorithm changes the neighbours influence only when the classification
-#' remains stable from one epoch to another. The `max.iter` parameter
-#' provides a safeguard against cycling behaviours.} }
-#' @param min.radius the minimum neighbourhood influence radius. If missing,
-#' the value might depend on the one of `kernel` but ensures in practice a
-#' local learning only (currently defaults to one)
-#' @param max.radius the maximal neighbourhood influence radius. If missing two
-#' third of the prior structure diameter plus one
-#' @param steps the number of radii to use during annealing
-#' @param decrease the radii generating formula (`"power"` or
-#' `"linear"`), i.e., the way the `steps` radii are generated from
-#' the extremal values given by `min.radius` and `max.radius`
-#' @param max.iter maximal number of epochs for one radius in the
-#' `"stepwise"` annealing mode (defaults to 75)
-#' @param kernel the kernel used to transform distances in the prior structure
-#' into influence coefficients
-#' @param normalised switch for normalising the neighbouring interactions. Has
-#' no influence with the `"single"` assignment method
-#' @param assignment the assignment method used to compute the best matching
-#' unit (BMU) of an observation during training: \describe{
-#' \item{list("\"single\"")}{this is the standard BMU calculation approach in
-#' which the best unit for an observation is the one of the closest prototype
-#' of this observation }\item{ (default)}{this is the standard BMU calculation
-#' approach in which the best unit for an observation is the one of the closest
-#' prototype of this observation } \item{list("\"heskes\"")}{Tom Heskes'
-#' variant for the BMU in which a weighted fit of all the prototypes to an
-#' observation is used to compute the best unit. The rationale is that the
-#' BMU's prototype and its neighbouring units' prototypes must be close to the
-#' observation.} }
-#' @param cut minimal value below wich neighbouring interactions are not take
-#' into account
-#' @param verbose switch for tracing the fitting process
-#' @param keepdata if `TRUE`, the original data are returned as part of
-#' the result object
-#' @param \dots additional arguments to be passed to the initialisation method
-#' @return An object of class `"som"` and of class `"kernelsom"`, a
-#' list with components including \item{somgrid}{as in the arguments to
-#' `batchsom`} \item{prototypes}{a matrix containing the coordinates of
-#' the prototypes: each row of the matrix sums to one and contains the
-#' coefficients of a linear combination of the original observations in the
-#' kernel induced feature space} \item{classif}{a vector of integer indicating
-#' to which unit each observation has been assigned} \item{errors}{a vector
-#' containing the evolution of the quantisation error during the fitting
-#' process} \item{control}{a list containing all the parameters used to fit the
-#' SOM} \item{data}{the original data if the function is called with
-#' `keepdata = TRUE`} \item{weights}{the weights of the data points if the
-#' function is called with `keepdata = TRUE` and if the `weights` is
-#' given}
-#' @author Fabrice Rossi
-#' @seealso See [sominit.pca.kernelmatrix()] and
-#' [sominit.random.kernelmatrix()] for some control on the initial
-#' configuration of the prototypes, [som.tune()] for the optimisation
-#' of some magic parameters (such as the radii), [umatrix()] and
-#' [distance.grid()] for visual analysis of the distances between the
-#' prototypes.
-#' @keywords cluster
+#' Fit a self-organising map to a kernel matrix
+#'
+#' The `"kernelmatrix"` method of [batchsom()] fits a batch kernel
+#' self-organising map (Boulet et al., 2008): the observations are
+#' (implicitly) mapped to the feature space induced by the kernel, in which
+#' the map is fitted. The prototypes are linear combinations of the images of
+#' the observations, represented by their coefficients.
+#'
+#' When `prototypes` is missing, they are computed by
+#' [sominit.pca.kernelmatrix()] when `init` is `"pca"` (default) and by
+#' [sominit.random()] when `init` is `"random"`; the additional arguments
+#' `...` are passed to these functions. See [batchsom()] for the annealing
+#' schedule and the neighbourhood kernels. Heskes' assignment rule is not
+#' implemented for kernel data.
+#'
+#' @inheritParams batchsom
+#' @param data a kernel matrix, an object of class `"kernelmatrix"` (see
+#'   [as.kernelmatrix()]).
+#' @param prototypes a matrix of initial prototypes, with one row per unit of
+#'   the prior structure and one column per observation: each row holds the
+#'   coefficients of the prototype as a linear combination of the images of
+#'   the observations in the feature space. If missing, they are computed by
+#'   the method given by `init`.
+#' @param ... additional arguments passed to the initialisation method.
+#' @returns A fitted map, an object of class `"kernelsom"` and `"som"`: a
+#'   list with the components described in [batchsom()], where `prototypes`
+#'   is a matrix holding the coefficients of the prototypes over the
+#'   observations (each row sums to one). When `keepdata` is `TRUE`,
+#'   `weights` holds the weights of the data points if `weights` is given.
+#' @references Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch
+#'   kernel SOM and related Laplacian methods for social network analysis,
+#'   *Neurocomputing*, 71(7--9), 1257--1273.
+#' @family SOM fitting
 #' @examples
-#' 
-#' data(iris)
-#' # scaling and kernel computation
-#' data <- as.kernelmatrix(tcrossprod(scale(iris[1:4])))
-#' 
-#' # a small hexagonal grid
-#' sg <- somgrid(xdim=7,ydim=7,topo="hex")
-#' 
-#' # fit the SOM (random initialisation)
-#' som <- batchsom(data,sg,init="random",method="cluster")
-#' 
-#' # and display the umatrix
+#' K <- as.kernelmatrix(tcrossprod(scale(iris[1:4])))
+#' sg <- somgrid(xdim = 7, ydim = 7, topo = "hex")
+#'
+#' # fit the SOM (random initialisation by clustering)
+#' som <- batchsom(K, sg, init = "random", method = "cluster")
+#'
+#' # and display the u-matrix
 #' umatrix(som)
-#' 
 #' @export
 batchsom.kernelmatrix <- function(data,somgrid,init=c("pca","random"),
                                   prototypes,
@@ -614,49 +540,44 @@ sominit.random.kernelmatrix <- function(data,somgrid,
 
 
 
-#' Initialise the prototypes of a kernel SOM with kernel PCA
-#' 
-#' Initialise the prototypes of a kernel Self-Organising Map with a kernel
-#' Principal Component Analysis. The prototypes are regulary positioned
-#' (according to the prior structure) in the hyperplane spanned in the kernel
-#' induced feature space by the two first principal components of the data
-#' mapped in this space.  If the kernel matrix contains standard Euclidean
-#' inner products vector data, then this method is equivalent to
-#' [sominit.pca.default()].
-#' 
-#' The method first conducts an eigen analysis of the doubly centred kernel
-#' matrix. It generates a regular grid in the two dimensional representation
-#' space spanned by the first two eigen vectors and returns the coordinates of
-#' the nodes of the grid as linear combinations of the original points.
-#' 
-#' @param data the data to which the SOM will be fitted, i.e., a object of
-#' class `"kernelmatrix"`
-#' @param somgrid a `somgrid` object
-#' @param \dots not used
-#' @return A list with the following components \item{prototype}{a matrix
-#' containing appropriate initial prototypes} \item{D.c}{the doubly centered
-#' kernel matrix} \item{D.eigen}{the result of the eigen analysis of D.c}
-#' \item{sdev}{standard deviations on each principal axis in kernel space}
-#' @author Fabrice Rossi
-#' @seealso [sominit.random()] and [somgrid()]
-#' @keywords cluster
+#' Initialise the prototypes of a kernel SOM with a kernel PCA
+#'
+#' Initialises the prototypes of a kernel self-organising map with a kernel
+#' principal component analysis: the prototypes are regularly positioned,
+#' according to the prior structure, in the plane spanned in the feature
+#' space by the first two principal components of the images of the data.
+#' When the kernel matrix holds the inner products of vectors, this is
+#' equivalent to [sominit.pca.default()].
+#'
+#' The method computes the eigen decomposition of the doubly centred kernel
+#' matrix, generates a regular grid in the plane spanned by the first two
+#' eigenvectors, and returns the nodes of the grid as linear combinations of
+#' the images of the data points.
+#'
+#' @inheritParams sominit.pca
+#' @param data a kernel matrix, an object of class `"kernelmatrix"`.
+#' @param ... not used.
+#' @returns A list with components
+#'
+#'   - `prototypes`: a matrix of initial prototypes, one row per unit, whose
+#'     rows are the coefficients of the prototypes over the data points;
+#'   - `D.c`: the doubly centred kernel matrix;
+#'   - `D.eigen`: the eigen decomposition of `D.c`;
+#'   - `sdev`: the standard deviations along the two principal axes in the
+#'     feature space.
+#' @family initialisation methods
 #' @examples
-#' 
-#' data(iris)
-#' 
 #' X <- scale(as.matrix(unique(iris[1:2])))
-#' 
-#' sg <- somgrid(xdim=7,ydim=7,topo="rect")
-#' 
-#' proto <- sominit.pca(as.kernelmatrix(tcrossprod(X)),sg)$prototypes
-#' 
-#' proto.mapped <- proto%*%X
-#' 
-#' plot(X,pch="+",col="red",xlim=range(X[,1],proto.mapped[,1]),
-#'      ylim=range(X[,2],proto.mapped[,2]))
-#' 
-#' points(proto.mapped,pch=20)
-#' 
+#' sg <- somgrid(xdim = 7, ydim = 7, topo = "rect")
+#' proto <- sominit.pca(as.kernelmatrix(tcrossprod(X)), sg)$prototypes
+#'
+#' # the prototypes in the data space
+#' proto.mapped <- proto %*% X
+#' plot(X,
+#'   pch = "+", col = "red", xlim = range(X[, 1], proto.mapped[, 1]),
+#'   ylim = range(X[, 2], proto.mapped[, 2])
+#' )
+#' points(proto.mapped, pch = 20)
 #' @export
 sominit.pca.kernelmatrix <- function(data, somgrid, ...) {
 ### FIXME: data weights support
@@ -727,7 +648,7 @@ print.kernelsom <- function(x,...)
 }
 
 
-#' @rdname as.dist.kernelsom
+#' @rdname as.dist.somnum
 #' @export
 as.matrix.kernelsom <- function(x,...) {
 ### FIXME: check for negative values?
@@ -739,50 +660,7 @@ as.matrix.kernelsom <- function(x,...) {
 
 
 
-#' Compute all the distances between prototypes in a fitted Self-Organising Map
-#' 
-#' Computes all the pairwaise distances between the prototypes of a fitted
-#' Kernel Self-Organising Map (SOM).
-#' 
-#' Contrarily to the [prototype.distances()] function, those methods
-#' compute all the pairwise distances between the prototypes of the SOM in the
-#' kernel space. This is useful in order to display those prototypes via a
-#' nonlinear projection method such the Sammon mapping
-#' ([MASS::sammon()]).
-#' 
-#' The distances are computed in the kernel space. If the kernel used to fit
-#' the SOM is not positive, negative values may be obtained. When such values
-#' are generated, they are replaced by `NA`.
-#' 
-#' @param x an object of class `"kernelsom"`
-#' @param \dots not used
-#' @param FUN not used
-#' @return `as.matrix` returns a square matrix and `as.dist` an
-#' object of class `"dist"`.
-#' @author Fabrice Rossi
-#' @seealso [prototype.distances()] for a quite different approach
-#' based on path calculation in the prior structure.
-#' @keywords cluster
-#' @examples
-#' 
-#' data(iris)
-#' # scaling
-#' K <- as.kernelmatrix(tcrossprod(scale(iris[1:4])))
-#' 
-#' # a small hexagonal grid
-#' sg <- somgrid(xdim=8,ydim=8,topo="hex")
-#' 
-#' # fit the SOM (random initialisation)
-#' som <- batchsom(K,sg,init="random",method="cluster")
-#' 
-#' # display the prototypes via sammon mapping
-#' library(MASS)
-#' proto.sam <- sammon(as.dist(som))
-#' plot(proto.sam$points)
-#' 
-#' # overlay the prior structure
-#' lines(grid2lines(som,proto.sam$points))
-#' 
+#' @rdname as.dist.somnum
 #' @method as.dist kernelsom
 #' @export
 as.dist.kernelsom <- function(x,FUN=NULL) {
