@@ -5,6 +5,46 @@
 * The class of the prior structures created by `somgrid()` is now `"som_grid"`
   (was `"somgrid"`), to avoid a clash with the `somgrid` class of the class
   package (#4).
+* `summary()` on a fitted map returns an object of class `"summary_som"`,
+  printed by its own method, instead of printing the description and
+  returning `NULL`; `summary()` on a prior structure returns the structure.
+  `print()` on the result of `som.tune()` returns it invisibly (it returned
+  the best map). The specific methods `print.somnum()`, `summary.somnum()`,
+  `print.kernelsom()`, `summary.kernelsom()`, `print.relationalsom()` and
+  `summary.relationalsom()` are replaced by `print.som()` and
+  `summary.som()` (#7).
+
+## Messages and printing
+
+* Errors, warnings and messages use cli. Errors name the function the user
+  called (e.g. `batchsom()` for a wrong `max.radius`, although it is checked
+  by `batchsom_control()`, which gains an `error_call` argument), and have
+  classes for programmatic handling: `yasomi_error_dimension` (data,
+  prototypes, weights or new data of the wrong size),
+  `yasomi_error_unsupported` (an option not available for this type of data
+  or of map), `yasomi_error_missing_data` (the training data are needed but
+  were not kept) and `yasomi_error_negative` (negative squared distances).
+  Warnings have classes `yasomi_warning_negative`,
+  `yasomi_warning_not_coordinates` and `yasomi_warning_not_stable` (#7).
+* The arguments of `batchsom()`, `batchsom_control()` and `batchkmeans()`
+  are checked before the training: the prior structure, the flags, the
+  number of radii and of iterations, the radii, the weights (finite,
+  non-negative, one per observation, with a positive sum) and the dimensions
+  of the initial prototypes. The relational and kernel SOMs reject Heskes'
+  assignment rule before the training rather than during it (#7).
+* With `verbose = TRUE`, all the SOM variants report their training after it
+  in the same format, in messages of class `yasomi_message_training`: the
+  error reached with each radius and, in the stepwise annealing mode, the
+  number of epochs and whether the partition was stable (or oscillating, for
+  the relational and kernel SOMs). `batchkmeans()` reports the error of each
+  iteration, and `som.tune()` shows a progress bar and reports the best
+  configuration (#6, #7).
+* `batchkmeans()` gives a warning when the partition is not stable after
+  `max.iter` iterations. It printed a notice, even without `verbose` (#7).
+* `print()` and `summary()` on fitted maps, prior structures and tuning
+  results are rewritten with cli. `print()` on a fitted map now shows its
+  neighbourhood kernel, which was missing (#7).
+* New `print()` method for the results of `batchkmeans()` (#7).
 
 ## Package infrastructure
 
@@ -15,8 +55,6 @@
 * e1071 is no longer needed: the shortest paths between units used by
   `error.kaskilagus()` and `as.matrix()` on prototype distances are computed
   by yasomi (#6).
-* With `verbose = TRUE`, `batchsom()` on vector data reports its progress
-  after the training rather than during it, in a new format (#6).
 * The vignettes have moved to `vignettes/`, as required since R 3.1.0 (#4).
 * The tests now use testthat. They compare every algorithm with reference
   outputs recorded from the original C implementation, check that the
