@@ -90,10 +90,10 @@ surface, \code{\link[=plot.sompdist]{plot.sompdist()}} and \code{\link[=umatrix]
 
 Other fitted map tools:
 \code{\link[=as.matrix.kernelsom]{as.matrix.kernelsom()}},
+\code{\link[=format.som]{format.som()}},
 \code{\link[=mapToUnit]{mapToUnit()}},
 \code{\link[=predict.kernelsom]{predict.kernelsom()}},
 \code{\link[=predict.relationalsom]{predict.relationalsom()}},
-\code{\link[=predict.somnum]{predict.somnum()}},
-\code{\link[=summary.kernelsom]{summary.kernelsom()}}
+\code{\link[=predict.somnum]{predict.somnum()}}
 }
 \concept{fitted map tools}

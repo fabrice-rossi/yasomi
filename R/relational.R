@@ -701,23 +701,6 @@ batchsom.dist <- function(data,somgrid,init=c("pca","random"),prototypes,
     pre
 }
 
-#' @rdname print.som
-#' @export
-summary.relationalsom <- function(object,...)
-{
-    cat("\nRelational Self-Organising Map\n\n")
-    NextMethod()
-}
-
-#' @rdname print.som
-#' @export
-print.relationalsom <- function(x,...)
-{
-    cat("\nRelational Self-Organising Map\n\n")
-    NextMethod()
-}
-
-
 #' @rdname as.dist.somnum
 #' @export
 as.matrix.relationalsom <- function(x,...) {

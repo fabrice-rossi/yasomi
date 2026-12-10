@@ -120,7 +120,7 @@ som.tunecontrol <- function(somgrid,init="pca",ninit=1,
 #'     of each configuration;
 #'   - `best.index`: the index of the configuration of the best map.
 #'
-#'   The `print()` method returns the best map, `x$best.som`, invisibly.
+#'   `print()` returns `x` invisibly and `format()` a character vector.
 #' @note This function is modelled after `tune()` of the e1071 package.
 #' @seealso [plot.somtune()] to display the results.
 #' @family SOM fitting
@@ -408,13 +408,36 @@ plot.somtune <- function(x,relative=TRUE,sqrt.quant=!x$isquant,best.color="red",
 
 #' @rdname som.tune
 #' @export
+format.somtune <- function(x,...) {
+    best <- x$best.index
+    cli::cli_format_method({
+        cli::cli_h2("Tuning of a self-organising map")
+        cli::cli_ul()
+        if(length(x$dimensions)>0) {
+            cli::cli_li("{.val {length(x$quantisation)}} configurations,
+                         varying: {tolower(x$dimensions)}.")
+        } else {
+            cli::cli_li("{.val {length(x$quantisation)}} configuration{?s}.")
+        }
+        if(x$isquant) {
+            cli::cli_li("Best configuration: {.val {best}}, with quantisation
+                         error {.val {signif(x$quantisation[best], 6)}}.")
+        } else {
+            cli::cli_li("Best configuration: {.val {best}}, with error
+                         {.val {signif(x$errors[best], 6)}} and quantisation
+                         error {.val {signif(x$quantisation[best], 6)}}.")
+        }
+        cli::cli_end()
+        cli::cli_text("Best map:")
+        cli::cli_ul()
+        som_cli_items(x$best.som$somgrid,x$best.som$control)
+        cli::cli_end()
+    })
+}
+
+#' @rdname som.tune
+#' @export
 print.somtune <- function(x,...) {
-    cat("\nSelf-Organising Map Tuning Result\n\n")
-    cat(length(x$quantisation),"configurations tested\n")
-    cat("\nBest SOM:\n")
-    if(!x$isquant) {
-        cat("      Error measure:",x$errors[x$best.index],"\n")
-    }
-    cat(" Quantisation Error:",x$quantisation[x$best.index],"\n")
-    print.som(x$best.som)
+    cat(format(x,...),sep="\n")
+    invisible(x)
 }

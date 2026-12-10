@@ -34,7 +34,8 @@
 #'   - `dist`: when `with.dist` is `TRUE`, the matrix of the distances
 #'     between the units.
 #'
-#'   The print and summary methods return `x` and `object` invisibly.
+#'   `print()` returns `x` invisibly, `format()` a character vector and
+#'   `summary()` the grid itself, which `print()` then describes.
 #' @family SOM fitting
 #' @examples
 #' # a rectangular grid
@@ -79,21 +80,34 @@ somgrid <- function(xdim,ydim,topo=c("rectangular", "hexagonal"),with.dist=TRUE)
 #' @rdname somgrid
 #' @export
 summary.som_grid <- function(object,...) {
-    print(object)
+    object
+}
+
+#' @rdname somgrid
+#' @export
+format.som_grid <- function(x,...) {
+    cli::cli_format_method({
+        cli::cli_text("Prior structure for a self-organising map:
+                       {grid_description(x)}.")
+    })
 }
 
 #' @rdname somgrid
 #' @export
 print.som_grid <- function(x,...) {
-    cat("\nPrior structure for a Self-Organising Map\n\n")
-    cat("Parameters:\n")
-    cat("    topology:",x$topo,"\n")
-    cat("       units:",x$size,"\n")
-    cat(" x dimension:",x$xdim,"\n")
-    cat(" y dimension:",x$ydim,"\n")
-    cat("    diameter:",x$diam,"\n")
-    cat("\n")
+    cat(format(x,...),sep="\n")
     invisible(x)
+}
+
+#' Describe a prior structure in a few words
+#'
+#' @param somgrid the prior structure.
+#' @returns A character string, such as `"hexagonal grid of 4 x 3 units,
+#'   diameter 3.464"`.
+#' @noRd
+grid_description <- function(somgrid) {
+    paste0(somgrid$topo," grid of ",somgrid$xdim," x ",somgrid$ydim,
+           " units, diameter ",format(somgrid$diam,digits=4))
 }
 
 #' Plot the prior structure of a self-organising map

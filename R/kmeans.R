@@ -391,3 +391,38 @@ warn_kmeans_not_stable <- function(max.iter,call=rlang::caller_env()) {
                   class="yasomi_warning_not_stable",call=call)
     invisible(NULL)
 }
+
+#' Describe a batch k-means clustering
+#'
+#' Print method for the results of [batchkmeans()]: the number of clusters
+#' and of observations, the number of iterations and the final quantisation
+#' error.
+#'
+#' @param x the result of [batchkmeans()], an object of class
+#'   `"batchkmeans"`.
+#' @param ... not used.
+#' @returns `print()` returns `x` invisibly and `format()` a character vector.
+#' @family k-means
+#' @examples
+#' km <- batchkmeans(scale(iris[1:4]), 3)
+#' km
+#' @export
+format.batchkmeans <- function(x,...) {
+    kind <- if(inherits(x,"kernelbatchkmeans")) "Kernel batch" else "Batch"
+    cli::cli_format_method({
+        cli::cli_h2("{kind} k-means clustering")
+        cli::cli_ul()
+        cli::cli_li("{.val {nrow(x$prototypes)}} clusters of {.val
+                     {length(x$classif)}} observations.")
+        cli::cli_li("Quantisation error: {.val {signif(x$errors[length(x$errors)],
+                     6)}}, after {.val {length(x$errors)}} iteration{?s}.")
+        cli::cli_end()
+    })
+}
+
+#' @rdname format.batchkmeans
+#' @export
+print.batchkmeans <- function(x,...) {
+    cat(format(x,...),sep="\n")
+    invisible(x)
+}

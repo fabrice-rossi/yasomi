@@ -73,6 +73,7 @@ points(km$prototypes, col = 1:3, pch = 20, cex = 2)
 
 Other k-means:
 \code{\link[=batchkmeans]{batchkmeans()}},
-\code{\link[=batchkmeans.kernelmatrix]{batchkmeans.kernelmatrix()}}
+\code{\link[=batchkmeans.kernelmatrix]{batchkmeans.kernelmatrix()}},
+\code{\link[=format.batchkmeans]{format.batchkmeans()}}
 }
 \concept{k-means}

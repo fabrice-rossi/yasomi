@@ -703,23 +703,6 @@ sominit.pca.kernelmatrix <- function(data, somgrid, ...) {
     list(prototypes=prototypes,D.c=D.c,D.eigen=D.eigen,sdev=sdev)
 }
 
-#' @rdname print.som
-#' @export
-summary.kernelsom <- function(object,...)
-{
-    cat("\nKernel Self-Organising Map\n\n")
-    NextMethod()
-}
-
-#' @rdname print.som
-#' @export
-print.kernelsom <- function(x,...)
-{
-    cat("\nKernel Self-Organising Map\n\n")
-    NextMethod()
-}
-
-
 #' @rdname as.dist.somnum
 #' @export
 as.matrix.kernelsom <- function(x,...) {

@@ -78,6 +78,7 @@ which provides both a clustering and a visualisation.
 
 Other k-means:
 \code{\link[=batchkmeans]{batchkmeans()}},
-\code{\link[=batchkmeans.default]{batchkmeans.default()}}
+\code{\link[=batchkmeans.default]{batchkmeans.default()}},
+\code{\link[=format.batchkmeans]{format.batchkmeans()}}
 }
 \concept{k-means}

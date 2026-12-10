@@ -4,17 +4,12 @@
       print(res$tune)
     Output
       
-      Self-Organising Map Tuning Result
+      -- Tuning of a self-organising map --
       
-      6 configurations tested
-      
-      Best SOM:
-       Quantisation Error: 0.2153902 
-      Parameters:
-             grid: hexagonal grid of size 4x3 with diameter 3.464102
-           kernel:  not normalised
-       assignment: single 
-            radii: 10 values from 1.309401 down to 0 
-        annealing: continuous 
-      
+      * 6 configurations, varying: initial radius and kernel.
+      * Best configuration: 3, with quantisation error 0.21539.
+      Best map:
+        * Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
+        * Training: continuous annealing with 10 radii from 1.309 down to 0.
+        * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
 

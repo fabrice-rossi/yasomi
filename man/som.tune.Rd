@@ -2,6 +2,7 @@
 % Please edit documentation in R/tune.R
 \name{som.tune}
 \alias{som.tune}
+\alias{format.somtune}
 \alias{print.somtune}
 \title{Tune the parameters of a self-organising map}
 \usage{
@@ -13,6 +14,8 @@ som.tune(
   verbose = FALSE,
   internalVerbose = FALSE
 )
+
+\method{format}{somtune}(x, ...)
 
 \method{print}{somtune}(x, ...)
 }
@@ -55,7 +58,7 @@ of each configuration;
 \item \code{best.index}: the index of the configuration of the best map.
 }
 
-The \code{print()} method returns the best map, \code{x$best.som}, invisibly.
+\code{print()} returns \code{x} invisibly and \code{format()} a character vector.
 }
 \description{
 \code{som.tune()} selects the parameters of a self-organising map that

@@ -545,14 +545,25 @@ predict.somnum <- function(object,newdata,...) {
 
 #' Describe a fitted self-organising map
 #'
-#' Print and summary methods for fitted self-organising maps: they describe
-#' the prior structure of the map and the parameters of the training;
-#' `summary()` also gives the final quantisation error and the radii.
+#' Print and summary methods for fitted self-organising maps. `print()`
+#' describes the map: the type of data, the prior structure and the
+#' parameters of the training. `summary()` adds the final quantisation error,
+#' the number of observations and of empty units, and all the radii of the
+#' annealing schedule.
 #'
-#' @param x,object a fitted map, an object of class `"som"`.
+#' @param x,object a fitted map, an object of class `"som"`, or for
+#'   `format.summary_som()` and `print.summary_som()` its summary, an object
+#'   of class `"summary_som"`.
 #' @param ... not used.
-#' @returns `print()` returns `x` invisibly, `summary()` returns `NULL`
-#'   invisibly.
+#' @returns `print()` returns `x` invisibly and `format()` a character vector.
+#'   `summary()` returns an object of class `"summary_som"`, a list with
+#'   components:
+#'   * `type`: the type of data, `"numerical"`, `"relational"` or `"kernel"`;
+#'   * `somgrid`: the prior structure;
+#'   * `control`: the training parameters (see [batchsom()]);
+#'   * `error`: the final quantisation error;
+#'   * `n`: the number of observations;
+#'   * `empty`: the number of units with no observation.
 #' @family fitted map tools
 #' @examples
 #' X <- scale(iris[1:4])
@@ -561,62 +572,108 @@ predict.somnum <- function(object,newdata,...) {
 #' som
 #' summary(som)
 #' @export
-print.som <- function(x,...)
-{
-    cat("Parameters:\n")
-    cat("       grid: ",x$somgrid$topo," grid of size ",x$somgrid$xdim,"x",
-        x$somgrid$ydim," with diameter ",x$somgrid$diam,"\n",sep="")
-    cat("     kernel: ",x$kernel,
-        if(!x$control$normalised) {" not normalised"} else {" normalised"},"\n",sep="")
-    cat(" assignment:",x$control$assignment,"\n")
-    if(length(x$control$radii)<6) {
-        cat("      radii:",x$control$radii,"\n")
-    } else {
-        cat("      radii:",length(x$control$radii),"values from",max(x$control$radii),
-            "down to",min(x$control$radii),"\n")
-    }
-    cat("  annealing:",x$control$mode,"\n")
-    cat("\n")
+format.som <- function(x,...) {
+    cli::cli_format_method({
+        cli::cli_h2(som_title(som_type(x)))
+        cli::cli_ul()
+        som_cli_items(x$somgrid,x$control)
+        cli::cli_end()
+    })
+}
+
+#' @rdname format.som
+#' @export
+print.som <- function(x,...) {
+    cat(format(x,...),sep="\n")
     invisible(x)
 }
 
-#' @rdname print.som
+#' @rdname format.som
 #' @export
-print.somnum <- function(x,...)
-{
-    cat("\nSelf-Organising Map\n\n")
-    NextMethod()
+summary.som <- function(object,...) {
+    structure(list(type=som_type(object),somgrid=object$somgrid,
+                   control=object$control,
+                   error=object$errors[length(object$errors)],
+                   n=length(object$classif),
+                   empty=object$somgrid$size-
+                       length(unique(object$classif))),
+              class="summary_som")
 }
 
-
-#' @rdname print.som
+#' @rdname format.som
 #' @export
-summary.som <- function(object,...)
-{
-    cat("Quantisation error: ",object$errors[length(object$errors)],"\n\n",
-        sep="")
-    cat("Parameters:\n")
-    cat("       grid: ",object$somgrid$topo," grid of size ",
-        object$somgrid$xdim,"x",object$somgrid$ydim," with diameter ",
-        object$somgrid$diam,"\n",sep="")
-    cat("     kernel:",object$control$kernel,
-        if(!object$control$normalised) {" not normalised"} else {" normalised"},
-        "\n",sep="")
-    cat(" assignment:",object$control$assignment,"\n")
-    cat("      radii:",object$control$radii,"\n")
-    cat("  annealing:",object$control$mode,"\n")
-    invisible()
+format.summary_som <- function(x,...) {
+    cli::cli_format_method({
+        cli::cli_h2(som_title(x$type))
+        cli::cli_ul()
+        cli::cli_li("Quantisation error: {.val {signif(x$error, 6)}}.")
+        cli::cli_li("{.val {x$n}} observation{?s}, {.val {x$empty}} empty
+                     unit{?s}.")
+        som_cli_items(x$somgrid,x$control,all_radii=TRUE)
+        cli::cli_end()
+    })
 }
 
-#' @rdname print.som
+#' @rdname format.som
 #' @export
-summary.somnum <- function(object,...)
-{
-    cat("\nSelf-Organising Map\n\n")
-    NextMethod()
+print.summary_som <- function(x,...) {
+    cat(format(x,...),sep="\n")
+    invisible(x)
 }
 
+#' Type of data of a fitted map
+#'
+#' @param som a fitted map.
+#' @returns `"numerical"`, `"relational"` or `"kernel"`.
+#' @noRd
+som_type <- function(som) {
+    if(inherits(som,"relationalsom")) {
+        "relational"
+    } else if(inherits(som,"kernelsom")) {
+        "kernel"
+    } else {
+        "numerical"
+    }
+}
 
+#' Title of the description of a fitted map
+#'
+#' @param type the type of data, as given by `som_type()`.
+#' @returns A character string.
+#' @noRd
+som_title <- function(type) {
+    switch(type,
+           numerical="Self-organising map",
+           relational="Relational self-organising map (dissimilarity data)",
+           kernel="Kernel self-organising map")
+}
+
+#' Describe the grid and the training parameters of a map with cli
+#'
+#' Emits cli list items, in a `cli::cli_format_method()` context.
+#'
+#' @param somgrid the prior structure of the map.
+#' @param control the training parameters given by `batchsom_control()`.
+#' @param all_radii whether to list all the radii, or only the first and the
+#'   last ones when there are more than five.
+#' @returns The value of the last cli call, used for its side effect.
+#' @noRd
+som_cli_items <- function(somgrid,control,all_radii=FALSE) {
+    cli::cli_li("Grid: {grid_description(somgrid)}.")
+    radii <- signif(control$radii,4)
+    n_radii <- length(radii)
+    if(all_radii || n_radii<6) {
+        cli::cli_li("Training: {control$mode} annealing with
+                     {if (n_radii == 1) \"radius\" else \"radii\"}
+                     {.val {radii}}.")
+    } else {
+        cli::cli_li("Training: {control$mode} annealing with {n_radii} radii
+                     from {.val {radii[1]}} down to {.val {radii[n_radii]}}.")
+    }
+    cli::cli_li("Neighbourhood: {control$kernel} kernel, {if
+                 (control$normalised) \"normalised\" else \"not normalised\"},
+                 {control$assignment} assignment rule.")
+}
 
 #' Distances between all the prototypes of a self-organising map
 #'

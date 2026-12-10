@@ -97,6 +97,7 @@ clustering and a visualisation.
 
 Other k-means:
 \code{\link[=batchkmeans.default]{batchkmeans.default()}},
-\code{\link[=batchkmeans.kernelmatrix]{batchkmeans.kernelmatrix()}}
+\code{\link[=batchkmeans.kernelmatrix]{batchkmeans.kernelmatrix()}},
+\code{\link[=format.batchkmeans]{format.batchkmeans()}}
 }
 \concept{k-means}
