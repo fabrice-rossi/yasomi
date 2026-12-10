@@ -40,7 +40,7 @@ The matrix method only adds the \code{"kernelmatrix"} class to the matrix,
 after checking that it is symmetric (positive semi-definiteness is not
 checked).
 
-The \code{"dist"} method double centres the squared dissimilarities: with
+The \code{"dist"} method double-centres the squared dissimilarities: with
 \eqn{D^2} the matrix of the squared dissimilarities and \eqn{J} the
 centring matrix, the kernel matrix is \eqn{-\frac{1}{2} J D^2 J}{-1/2 J
 D^2 J}, as in classical multidimensional scaling. For Euclidean distances,
@@ -50,14 +50,14 @@ semi-definite only when the dissimilarities are Euclidean.
 Conversely, the \code{as.dist()} method for kernel matrices computes the
 distances induced by the kernel in its feature space,
 \eqn{\sqrt{K_{ii} + K_{jj} - 2K_{ij}}}{sqrt(K[i, i] + K[j, j] - 2 K[i, j])}
-(call it as \code{yasomi:::as.dist.kernelmatrix()} for now, see
+(for now, call it directly as \code{yasomi:::as.dist.kernelmatrix()}, see
 \url{https://github.com/fabrice-rossi/yasomi/issues/31}).
 }
 \examples{
 # the linear kernel on the iris data set
 K <- as.kernelmatrix(tcrossprod(scale(iris[1:4])))
 
-# the kernel associated to Euclidean distances
+# the kernel associated with Euclidean distances
 K2 <- as.kernelmatrix(dist(scale(iris[1:4])))
 }
 \seealso{

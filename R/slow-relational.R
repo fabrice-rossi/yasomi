@@ -50,7 +50,7 @@ weightedPartialSums.R <- function(cluster,nclust,diss,weights) {
 #' @param assignment the assignment rule.
 #' @param radii the radii of the annealing schedule.
 #' @param weights optional weights of the observations.
-#' @param maxiter the maximal number of epochs for one radius.
+#' @param maxiter the maximum number of epochs for one radius.
 #' @param kernel the neighbourhood kernel function (see `kernel.gaussian()`).
 #' @param normalised whether the influences are normalised.
 #' @param cut the minimal influence taken into account.

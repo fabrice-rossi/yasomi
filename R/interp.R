@@ -47,7 +47,7 @@ V.two <- function(d) {
 #' Points inside a box
 #'
 #' @param box a box, given by its bounds `c(xmin, ymin, xmax, ymax)`.
-#' @param pts a two column matrix of points.
+#' @param pts a two-column matrix of points.
 #' @returns A logical vector telling which points are in the box.
 #' @noRd
 inbox <- function(box,pts) {
@@ -70,12 +70,12 @@ dbox <- function(box,pts) {
 
 #' Overlapping boxes covering a set of points
 #'
-#' @param pts a two column matrix of points.
+#' @param pts a two-column matrix of points.
 #' @param depth the subdivision depth: the bounding box of the points is
 #'   split into `2^depth` by `2^depth` boxes.
 #' @param delta the extension of each box on every side, which makes
 #'   neighbouring boxes overlap.
-#' @returns A four column matrix of boxes, one per row, in the format of
+#' @returns A four-column matrix of boxes, one per row, in the format of
 #'   `inbox()`.
 #' @noRd
 boxes <- function(pts,depth,delta) {
@@ -91,7 +91,7 @@ boxes <- function(pts,depth,delta) {
 
 #' Gaussian radial basis function interpolation
 #'
-#' @param pts a two column matrix of points.
+#' @param pts a two-column matrix of points.
 #' @param z the values at the points.
 #' @param sigma the width of the radial basis functions.
 #' @returns An object of class `"gaussianRbfInterp"`, a list with the
@@ -114,7 +114,7 @@ gaussianRbfInterp <- function(pts,z,sigma=0.5) {
 #' Evaluate a Gaussian radial basis function interpolant
 #'
 #' @param object an object of class `"gaussianRbfInterp"`.
-#' @param newdata a two column matrix of points.
+#' @param newdata a two-column matrix of points.
 #' @param ... not used.
 #' @returns The values of the interpolant at `newdata`.
 #' @noRd
@@ -160,7 +160,7 @@ terrainInterp <- function(pts,z,depth,delta,sigma=0.5) {
 #' Evaluate a hierarchical radial basis function interpolant
 #'
 #' @param object an object of class `"terrainInterp"`.
-#' @param newdata a two column matrix of points.
+#' @param newdata a two-column matrix of points.
 #' @param ... not used.
 #' @returns The values of the interpolant at `newdata`: the mean of the
 #'   values of the interpolants of the boxes that contain each point,

@@ -7,7 +7,7 @@
 #'
 #' The units are laid out row by row, from the top left corner. In a
 #' hexagonal grid, the rows are \eqn{\sqrt{3}/2}{sqrt(3)/2} apart and every
-#' other row is shifted by one half, so that each unit is at distance 1 of
+#' other row is shifted by one half, so that each unit is at distance 1 from
 #' its six direct neighbours. A grid with `xdim = 1` is transposed into a
 #' single row.
 #'
@@ -26,7 +26,7 @@
 #' @returns `somgrid()` returns an object of class `"som_grid"`, a list with
 #'   components
 #'
-#'   - `pts`: a two column matrix of the positions of the units;
+#'   - `pts`: a two-column matrix of the positions of the units;
 #'   - `xdim`, `ydim`, `topo`: as in the arguments;
 #'   - `size`: the number of units, `xdim * ydim`;
 #'   - `diam`: the diameter of the grid, the largest distance between two
@@ -101,7 +101,7 @@ print.som_grid <- function(x,...) {
 #' Draws the prior structure of a self-organising map as a set of cells,
 #' squares for rectangular grids and hexagons for hexagonal grids, at the
 #' positions of the units. The colours and sizes of the cells can encode
-#' values associated to the units, e.g. a coordinate of the prototypes or
+#' values associated with the units, e.g. a coordinate of the prototypes or
 #' the number of observations assigned to them (Vesanto, 2002).
 #'
 #' The key (`withkey = TRUE`) relies on [graphics::layout()]: it is
@@ -125,7 +125,7 @@ print.som_grid <- function(x,...) {
 #'   `add = TRUE`, see Details).
 #' @param color.palette the palette function that generates the colours
 #'   ([grDevices::heat.colors()] by default).
-#' @param ... additional arguments passed to the low level drawing function,
+#' @param ... additional arguments passed to the low-level drawing function,
 #'   [graphics::polygon()] for hexagonal grids and [graphics::rect()] for
 #'   rectangular ones.
 #' @returns `NULL`; the function is called for the plot it draws.
@@ -294,7 +294,7 @@ plot.som_grid <- function(x,col=NA,size=NA,add=FALSE,border=NULL,
 #' stops (see [graphics::identify()]).
 #'
 #' @param x the prior structure, an object of class `"som_grid"`.
-#' @param n the maximal number of cells to identify.
+#' @param n the maximum number of cells to identify.
 #' @param ... not used.
 #' @returns An integer vector of the indices of the identified cells.
 #' @family graphical tools

@@ -32,7 +32,7 @@ units, in its \code{dist} component.}
 \code{somgrid()} returns an object of class \code{"som_grid"}, a list with
 components
 \itemize{
-\item \code{pts}: a two column matrix of the positions of the units;
+\item \code{pts}: a two-column matrix of the positions of the units;
 \item \code{xdim}, \code{ydim}, \code{topo}: as in the arguments;
 \item \code{size}: the number of units, \code{xdim * ydim};
 \item \code{diam}: the diameter of the grid, the largest distance between two
@@ -52,7 +52,7 @@ neighbourhood relations between the units (see \code{\link[=batchsom]{batchsom()
 \details{
 The units are laid out row by row, from the top left corner. In a
 hexagonal grid, the rows are \eqn{\sqrt{3}/2}{sqrt(3)/2} apart and every
-other row is shifted by one half, so that each unit is at distance 1 of
+other row is shifted by one half, so that each unit is at distance 1 from
 its six direct neighbours. A grid with \code{xdim = 1} is transposed into a
 single row.
 

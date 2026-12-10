@@ -15,7 +15,7 @@ prototype.distances(som, check = FALSE)
 \arguments{
 \item{som}{a fitted map, an object of class \code{"som"}.}
 
-\item{check}{whether the computation stops on non negligible negative
+\item{check}{whether the computation stops on non-negligible negative
 squared distances (see Details).}
 
 \item{x}{an object of class \code{"sompdist"}.}
@@ -55,7 +55,7 @@ relational map, they are given by the relational formula, which can give
 negative squared distances; for a kernel map, they are computed in the
 feature space of the kernel, where negative squared distances can appear
 when the kernel is not positive semi-definite. When \code{check} is \code{TRUE}, the
-computation stops on non negligible negative values; otherwise, they are
+computation stops on non-negligible negative values; otherwise, they are
 replaced by zero.
 
 The \code{as.matrix()} method turns the result into a square matrix of
@@ -79,7 +79,7 @@ image(as.matrix(pdist))
 }
 \references{
 Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
-in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff
+in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen and B. Sendhoff
 (eds.), \emph{Proceedings of the International Conference on Artificial Neural
 Networks (ICANN'96, Bochum, Germany)}, vol. 1112 of Lecture Notes in
 Computer Science, Springer, pp. 809--814.

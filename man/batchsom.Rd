@@ -55,7 +55,7 @@ diameter of the prior structure plus one by default).}
 \item{decrease}{the formula that generates the \code{steps} radii from
 \code{max.radius} to \code{min.radius}, \code{"power"} (default) or \code{"linear"}.}
 
-\item{max.iter}{the maximal number of epochs for one radius in the
+\item{max.iter}{the maximum number of epochs for one radius in the
 \code{"stepwise"} annealing mode (75 by default).}
 
 \item{kernel}{the neighbourhood kernel that transforms distances in the
@@ -101,7 +101,7 @@ data type;
 }
 }
 \description{
-\code{batchsom()} fits a self-organising map (SOM) to some data with a batch
+\code{batchsom()} fits a self-organising map (SOM) to data with a batch
 algorithm: at each epoch, every observation is assigned to its best
 matching unit, then every prototype is replaced by a weighted mean of the
 observations, in which the weight of an observation depends on the
@@ -132,9 +132,10 @@ passed to these functions (e.g. \code{method} for \code{\link[=sominit.random]{s
 \section{Annealing and radii}{
 
 The neighbourhood radius decreases from \code{max.radius} to \code{min.radius}
-through \code{steps} values \eqn{r_1, \ldots, r_S}{r[1], ..., r[S]}, stored in
-the \code{radii} element of the \code{control} component of the fitted map. With
-\code{decrease = "power"} (default),
+through \eqn{S} = \code{steps} values \eqn{r_1, \ldots, r_S}{r[1], ..., r[S]},
+stored in the \code{radii} element of the \code{control} component of the fitted
+map. With \eqn{R_{max}}{Rmax} = \code{max.radius}, \eqn{R_{min}}{Rmin} =
+\code{min.radius} and \code{decrease = "power"} (default),
 \deqn{r_k = R_{max}\left(\frac{R_{min} + 1}{R_{max}}\right)^{(k - 1)/(S - 1)} - 1,}{r[k] = Rmax * ((Rmin + 1) / Rmax)^((k - 1) / (S - 1)) - 1,}
 which decreases geometrically from \eqn{R_{max} - 1}{Rmax - 1} to
 \eqn{R_{min}}{Rmin}; with \code{decrease = "linear"}, the radii are evenly
@@ -149,7 +150,7 @@ default number of radii is \code{max(20, ceiling(5 * max.radius))} in the
 In the \code{"continuous"} mode (default), the algorithm performs one epoch for
 each radius. In the \code{"stepwise"} mode, it performs epochs with the same
 radius until the assignment of the observations to the units no longer
-changes, or until \code{max.iter} epochs (75 by default), then moves to the
+changes, for at most \code{max.iter} epochs (75 by default), then moves to the
 next radius.
 }
 
@@ -166,8 +167,8 @@ which equals 0.01 at \eqn{d = r + 1};
 
 Influences below \code{cut} are ignored. When \code{normalised} is \code{TRUE}, the
 influences of the units on a given unit are divided by their sum. The
-vignette \code{vignette("grids", package = "yasomi")} illustrates the three
-kernels.
+vignette on grids (\code{vignette("grids", package = "yasomi")}) illustrates
+the three kernels.
 }
 
 \section{Assignment rules and weights}{

@@ -19,7 +19,7 @@ Details).}
 \code{NULL}; the function is called for the plot it draws.
 }
 \description{
-Draws a u-matrix like representation of the distances between the
+Draws a u-matrix-like representation of the distances between the
 prototypes of neighbouring units of a fitted self-organising map (Ultsch
 and Siemon, 1990): the cells of the prior structure are coloured
 according to these distances.
@@ -27,7 +27,7 @@ according to these distances.
 \details{
 There are two modes:
 \itemize{
-\item \code{"mean"} (default): the cells are the ones of the prior structure, each
+\item \code{"mean"} (default): the cells are those of the prior structure, each
 coloured according to the mean distance between the prototype of its
 unit and the prototypes of its neighbours.
 \item \code{"full"}: the grid is about four times larger than the prior structure,
@@ -57,7 +57,7 @@ feature maps for exploratory data analysis, in: \emph{Proceedings of the
 International Neural Network Conference (INNC'90)}.
 }
 \seealso{
-\code{\link[=umatrix]{umatrix()}} for a direct access to this display.
+\code{\link[=umatrix]{umatrix()}} for direct access to this display.
 
 Other graphical tools:
 \code{\link[=colorCode]{colorCode()}},

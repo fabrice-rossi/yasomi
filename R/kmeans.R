@@ -64,7 +64,7 @@ prototypes.random <- function(data,nb,method=c("prototypes","random","cluster"),
 #' @param prototypes a matrix of initial prototypes, with as many columns as
 #'   `data` and `ncenters` rows. If missing, they are computed by the method
 #'   given by `init`.
-#' @param max.iter the maximal number of iterations (75 by default).
+#' @param max.iter the maximum number of iterations (75 by default).
 #' @param ... not used.
 #' @returns An object of class `"batchkmeansnum"` and `"batchkmeans"`: a list
 #'   with the components described in [batchkmeans()], where `prototypes` is
@@ -259,7 +259,7 @@ weightedFastKernelKmeansbmu <- function(cluster,nclust,K,weights) {
 #'   prototype as a linear combination of the images of the observations in
 #'   the feature space. If missing, they are computed by the method given by
 #'   `init`.
-#' @param max.iter the maximal number of iterations (75 by default).
+#' @param max.iter the maximum number of iterations (75 by default).
 #' @param ... not used.
 #' @returns An object of class `"kernelbatchkmeans"` and `"batchkmeans"`: a
 #'   list with the components described in [batchkmeans()], where

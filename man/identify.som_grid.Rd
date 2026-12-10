@@ -9,7 +9,7 @@
 \arguments{
 \item{x}{the prior structure, an object of class \code{"som_grid"}.}
 
-\item{n}{the maximal number of cells to identify.}
+\item{n}{the maximum number of cells to identify.}
 
 \item{...}{not used.}
 }

@@ -8,13 +8,6 @@
 \description{
 Implements Kohonen's Self-Organising Map (SOM) with a batch training algorithm, for numerical data, for dissimilarity data (relational SOM) and for kernel data (kernel SOM), with data weights, Heskes' assignment rule and automated parameter tuning. Also provides batch k-means variants and visualisations of fitted maps (u-matrix, component planes, hit maps, colour coding of the prior structure).
 }
-\details{
-yasomi fits self-organising maps (SOM) with the batch algorithm, to vector
-data, to dissimilarity data (relational SOM) and to kernel matrices
-(kernel SOM), with data weights, Heskes' assignment rule and automated
-parameter tuning. It also provides a batch k-means and its kernel version,
-and visualisations of the fitted maps.
-}
 \section{Main functions}{
 
 \itemize{
@@ -32,7 +25,7 @@ to its units and \code{\link[=mapToUnit]{mapToUnit()}} maps additional variables
 \item \code{\link[=plot.som]{plot.som()}}, \code{\link[=umatrix]{umatrix()}}, \code{\link[=componentPlane]{componentPlane()}}, \code{\link[=hitMap]{hitMap()}},
 \code{\link[=plot.som_grid]{plot.som_grid()}} and \code{\link[=distance.grid]{distance.grid()}} display a fitted map, based on
 \code{\link[=prototype.distances]{prototype.distances()}} for the distances between the prototypes of
-neighbouring units; \code{\link[=colorCode]{colorCode()}} colours data with a one dimensional
+neighbouring units; \code{\link[=colorCode]{colorCode()}} colours data with a one-dimensional
 map.
 \item \code{\link[=batchkmeans]{batchkmeans()}} clusters vector data or a kernel matrix with the batch
 k-means algorithm.

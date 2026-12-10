@@ -27,13 +27,13 @@
 #'   always uses the `"single"` rule (see
 #'   <https://github.com/fabrice-rossi/yasomi/issues/30>).
 #' @param radii the range of the initial radii to explore, a vector of two
-#'   values, from 2 (an almost purely local, k-means like optimisation) to
+#'   values, from 2 (an almost purely local, k-means-like optimisation) to
 #'   two thirds of the diameter of the prior structure by default.
 #' @param nradii the number of initial radii, evenly spaced in the range
 #'   given by `radii`.
 #' @param innernradii the number of radii of the annealing of each fit (the
 #'   `steps` argument of [batchsom()]).
-#' @param maxiter the maximal number of epochs for each radius (the
+#' @param maxiter the maximum number of epochs for each radius (the
 #'   `max.iter` argument of [batchsom()]; without effect, as the fits use the
 #'   `"continuous"` annealing mode).
 #' @param annealing the formulas that generate the radii of the annealing,
@@ -82,7 +82,7 @@ som.tunecontrol <- function(somgrid,init="pca",ninit=1,
 #' combination of the parameters given by `control` (see
 #' [som.tunecontrol()]) and keeps the best one.
 #'
-#' The prior structure is not tuned, as most quantisation related error
+#' The prior structure is not tuned, as most quantisation-related error
 #' measures decrease with the size of the grid. Each fit uses the
 #' `"continuous"` annealing mode of [batchsom()], from the candidate initial
 #' radius to 0.
@@ -292,7 +292,7 @@ som.tune <- function(data,somgrid,control=som.tunecontrol(somgrid),weights,
 #' @param best.color the colour of the border of the bar of the best
 #'   configuration; `NA` gives the same border as the other bars.
 #' @param xlab,ylab the labels of the axes (see [graphics::barplot()]).
-#' @param yaxs the style of the computation of the interval of the y axis
+#' @param yaxs the style of the interval of the y axis
 #'   (see [graphics::par()]).
 #' @param legend.text the text of the legend (see [graphics::barplot()]).
 #' @param ... not used.

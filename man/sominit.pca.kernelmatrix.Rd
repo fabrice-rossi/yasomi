@@ -20,7 +20,7 @@ A list with components
 \item \code{prototypes}: a matrix of initial prototypes, one row per unit, whose
 rows are the coefficients of the prototypes over the data points;
 \item \code{D.c}: the doubly centred kernel matrix;
-\item \code{D.eigen}: the eigen decomposition of \code{D.c};
+\item \code{D.eigen}: the eigendecomposition of \code{D.c};
 \item \code{sdev}: the standard deviations along the two principal axes in the
 feature space.
 }
@@ -34,7 +34,7 @@ When the kernel matrix holds the inner products of vectors, this is
 equivalent to \code{\link[=sominit.pca.default]{sominit.pca.default()}}.
 }
 \details{
-The method computes the eigen decomposition of the doubly centred kernel
+The method computes the eigendecomposition of the doubly centred kernel
 matrix, generates a regular grid in the plane spanned by the first two
 eigenvectors, and returns the nodes of the grid as linear combinations of
 the images of the data points.

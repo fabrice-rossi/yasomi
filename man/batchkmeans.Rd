@@ -32,7 +32,7 @@ given by \code{init}.}
 \item{weights}{optional weights of the data points, which act as
 replication counts.}
 
-\item{max.iter}{the maximal number of iterations.}
+\item{max.iter}{the maximum number of iterations.}
 
 \item{verbose}{whether to report the progress of the clustering.}
 

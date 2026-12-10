@@ -34,10 +34,10 @@ self-organising map, following the u-matrix principle (Ultsch and Siemon,
 1990).
 }
 \details{
-In the \code{"mean"} mode, the value associated to the position of each unit
+In the \code{"mean"} mode, the value associated with the position of each unit
 in the prior structure is the mean distance between its prototype and the
 prototypes of its neighbours. In the \code{"full"} mode, the distance between
-the prototypes of two neighbouring units is associated to the middle of
+the prototypes of two neighbouring units is associated with the middle of
 the segment joining the two units.
 
 In a rectangular grid, the units that are not on the border have eight
@@ -72,7 +72,7 @@ Ultsch, A. and Siemon, H. P. (1990) Kohonen's self organizing
 feature maps for exploratory data analysis, in: \emph{Proceedings of the
 International Neural Network Conference (INNC'90)}.
 
-Pouderoux, J., Tobor, I., Gonzato, J.C. and Guitton, P. (2004) Adaptive
+Pouderoux, J., Tobor, I., Gonzato, J.-C. and Guitton, P. (2004) Adaptive
 hierarchical RBF interpolation for creating smooth digital elevation
 models, in: \emph{Proceedings of the Twelfth ACM International Symposium on
 Advances in Geographical Information Systems 2004}, pp. 232--240.

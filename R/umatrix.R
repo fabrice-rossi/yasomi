@@ -55,7 +55,7 @@ protoDist.kernelsom <- function(som,i,j,k,l,check=FALSE) {
 #' negative squared distances; for a kernel map, they are computed in the
 #' feature space of the kernel, where negative squared distances can appear
 #' when the kernel is not positive semi-definite. When `check` is `TRUE`, the
-#' computation stops on non negligible negative values; otherwise, they are
+#' computation stops on non-negligible negative values; otherwise, they are
 #' replaced by zero.
 #'
 #' The `as.matrix()` method turns the result into a square matrix of
@@ -71,7 +71,7 @@ protoDist.kernelsom <- function(som,i,j,k,l,check=FALSE) {
 #' [as.dist.somnum()] computes.
 #'
 #' @param som a fitted map, an object of class `"som"`.
-#' @param check whether the computation stops on non negligible negative
+#' @param check whether the computation stops on non-negligible negative
 #'   squared distances (see Details).
 #' @param x an object of class `"sompdist"`.
 #' @param extended whether the distances between units that are not direct
@@ -92,7 +92,7 @@ protoDist.kernelsom <- function(som,i,j,k,l,check=FALSE) {
 #'   `as.matrix()` returns a square matrix and `as.dist()` an object of class
 #'   `"dist"`.
 #' @references Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
-#'   in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff
+#'   in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen and B. Sendhoff
 #'   (eds.), *Proceedings of the International Conference on Artificial Neural
 #'   Networks (ICANN'96, Bochum, Germany)*, vol. 1112 of Lecture Notes in
 #'   Computer Science, Springer, pp. 809--814.
@@ -232,10 +232,10 @@ choose.depth <- function(size) {
 #' self-organising map, following the u-matrix principle (Ultsch and Siemon,
 #' 1990).
 #'
-#' In the `"mean"` mode, the value associated to the position of each unit
+#' In the `"mean"` mode, the value associated with the position of each unit
 #' in the prior structure is the mean distance between its prototype and the
 #' prototypes of its neighbours. In the `"full"` mode, the distance between
-#' the prototypes of two neighbouring units is associated to the middle of
+#' the prototypes of two neighbouring units is associated with the middle of
 #' the segment joining the two units.
 #'
 #' In a rectangular grid, the units that are not on the border have eight
@@ -273,7 +273,7 @@ choose.depth <- function(size) {
 #'   feature maps for exploratory data analysis, in: *Proceedings of the
 #'   International Neural Network Conference (INNC'90)*.
 #'
-#'   Pouderoux, J., Tobor, I., Gonzato, J.C. and Guitton, P. (2004) Adaptive
+#'   Pouderoux, J., Tobor, I., Gonzato, J.-C. and Guitton, P. (2004) Adaptive
 #'   hierarchical RBF interpolation for creating smooth digital elevation
 #'   models, in: *Proceedings of the Twelfth ACM International Symposium on
 #'   Advances in Geographical Information Systems 2004*, pp. 232--240.
@@ -435,14 +435,14 @@ distance.grid <- function(sompdist,mode=c("mean","full"),nxo,nyo,outer=FALSE) {
 
 #' Plot the distances between the prototypes of a self-organising map
 #'
-#' Draws a u-matrix like representation of the distances between the
+#' Draws a u-matrix-like representation of the distances between the
 #' prototypes of neighbouring units of a fitted self-organising map (Ultsch
 #' and Siemon, 1990): the cells of the prior structure are coloured
 #' according to these distances.
 #'
 #' There are two modes:
 #'
-#' - `"mean"` (default): the cells are the ones of the prior structure, each
+#' - `"mean"` (default): the cells are those of the prior structure, each
 #'   coloured according to the mean distance between the prototype of its
 #'   unit and the prototypes of its neighbours.
 #' - `"full"`: the grid is about four times larger than the prior structure,
@@ -467,7 +467,7 @@ distance.grid <- function(sompdist,mode=c("mean","full"),nxo,nyo,outer=FALSE) {
 #' @references Ultsch, A. and Siemon, H. P. (1990) Kohonen's self organizing
 #'   feature maps for exploratory data analysis, in: *Proceedings of the
 #'   International Neural Network Conference (INNC'90)*.
-#' @seealso [umatrix()] for a direct access to this display.
+#' @seealso [umatrix()] for direct access to this display.
 #' @family graphical tools
 #' @examples
 #' X <- scale(iris[1:4])

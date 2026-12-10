@@ -26,7 +26,7 @@ A list with components
 \item \code{distances}: the matrix of the squared dissimilarities between the
 prototypes and the new observations given by the relational formula
 (negative values are kept);
-\item \code{winners}: when \code{with.secondwinner} is \code{TRUE}, a two column matrix
+\item \code{winners}: when \code{with.secondwinner} is \code{TRUE}, a two-column matrix
 with the indices of the best and second best matching units of each
 observation.
 }

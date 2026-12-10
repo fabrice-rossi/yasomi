@@ -18,9 +18,9 @@ observation.
 \description{
 \code{colorCode()} maps observations to integers in an organised way: close
 observations should be assigned close integers, and conversely. The
-coding is obtained by fitting a one dimensional self-organising map (a
+coding is obtained by fitting a one-dimensional self-organising map (a
 chain of \code{nbcolor} units) to the data: the code of an observation is the
-index of its best matching unit. Its main use is a colour based linking
+index of its best matching unit. Its main use is a colour-based linking
 between views of the data (Vesanto, 2002).
 }
 \examples{

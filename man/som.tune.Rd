@@ -63,7 +63,7 @@ combination of the parameters given by \code{control} (see
 \code{\link[=som.tunecontrol]{som.tunecontrol()}}) and keeps the best one.
 }
 \details{
-The prior structure is not tuned, as most quantisation related error
+The prior structure is not tuned, as most quantisation-related error
 measures decrease with the size of the grid. Each fit uses the
 \code{"continuous"} annealing mode of \code{\link[=batchsom]{batchsom()}}, from the candidate initial
 radius to 0.

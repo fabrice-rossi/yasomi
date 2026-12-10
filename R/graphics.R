@@ -227,15 +227,15 @@ umatrix <- function(som,...) {
 #' - `"stars"`: star plots (see [graphics::stars()]);
 #' - `"barplot"`: bar plots. When `barplot.align` is `"bottom"` (default),
 #'   the coordinates are scaled to \eqn{[0, 1]}; when it is `"center"`, they
-#'   are scaled to \eqn{[-1, 1]}; the base line of the bars is 0 in both
+#'   are scaled to \eqn{[-1, 1]}; the baseline of the bars is 0 in both
 #'   cases. With `mode = "data"`, bar plots are restricted to factors.
 #'
-#' Additional arguments are passed to the low level drawing functions;
+#' Additional arguments are passed to the low-level drawing functions;
 #' arguments prefixed by `grid.` are passed to [plot.som_grid()] to draw the
 #' prior structure when `with.grid` is `TRUE` (e.g. `grid.border = "red"`).
 #'
 #' @param x a fitted map, an object of class `"som"`.
-#' @param y optional data associated to the units (see Details).
+#' @param y optional data associated with the units (see Details).
 #' @param mode `"prototype"` for one glyph per unit or `"data"` for several
 #'   glyphs per unit (see Details).
 #' @param type the type of glyph, `"parallel"`, `"stars"` or `"barplot"` (see
@@ -245,7 +245,7 @@ umatrix <- function(som,...) {
 #'   `"center"` (see Details).
 #' @param global.scale whether the coordinates are scaled globally (`TRUE`)
 #'   or variable by variable (`FALSE`, default).
-#' @param ... additional arguments passed to the low level drawing functions
+#' @param ... additional arguments passed to the low-level drawing functions
 #'   (see Details).
 #' @returns `NULL`; the function is called for the plot it draws.
 #' @references Vesanto, J. (2002) *Data Exploration Process Based on the

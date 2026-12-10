@@ -34,11 +34,12 @@ observation, in the graph whose nodes are the units, whose edges link
 direct neighbours in the prior structure, and whose edge lengths are the
 distances between the corresponding prototypes (see
 \code{\link[=prototype.distances]{prototype.distances()}}). The measure is the mean of these errors over
-the observations, weighted by their weights on the training data.
+the observations, weighted by the weights of the observations on the
+training data.
 }
 \references{
 Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
-in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff
+in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen and B. Sendhoff
 (eds.), \emph{Proceedings of the International Conference on Artificial Neural
 Networks (ICANN'96, Bochum, Germany)}, vol. 1112 of Lecture Notes in
 Computer Science, Springer, pp. 809--814.

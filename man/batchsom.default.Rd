@@ -55,7 +55,7 @@ diameter of the prior structure plus one by default).}
 \item{decrease}{the formula that generates the \code{steps} radii from
 \code{max.radius} to \code{min.radius}, \code{"power"} (default) or \code{"linear"}.}
 
-\item{max.iter}{the maximal number of epochs for one radius in the
+\item{max.iter}{the maximum number of epochs for one radius in the
 \code{"stepwise"} annealing mode (75 by default).}
 
 \item{kernel}{the neighbourhood kernel that transforms distances in the
@@ -84,7 +84,7 @@ new data, \code{\link[=plot.som]{plot.som()}} with \code{mode = "data"}).}
 \value{
 A fitted map, an object of class \code{"somnum"} and \code{"som"}: a list
 with the components described in \code{\link[=batchsom]{batchsom()}}, where \code{prototypes} is a
-matrix holding the coordinates of the prototypes (the code book
+matrix holding the coordinates of the prototypes (the codebook
 vectors), one row per unit. When \code{keepdata} is \code{TRUE}, \code{weights} holds
 the weights of the data points, 1 for each observation when \code{weights}
 is missing.

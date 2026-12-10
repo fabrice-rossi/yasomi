@@ -61,7 +61,7 @@ as.dist.kernelmatrix <- function(x,FUN=NULL) {
 #'   - `distances`: the matrix of the squared distances in the feature space
 #'     between the prototypes and the new observations (some values can be
 #'     negative when the kernel is not positive semi-definite);
-#'   - `winners`: when `with.secondwinner` is `TRUE`, a two column matrix
+#'   - `winners`: when `with.secondwinner` is `TRUE`, a two-column matrix
 #'     with the indices of the best and second best matching units of each
 #'     observation.
 #' @family fitted map tools
@@ -115,7 +115,7 @@ predict.kernelsom <- function(object,newdata,newdatanorms,with.secondwinner=FALS
 #' @returns A list with components `clusters`, the best matching unit of each
 #'   observation, `error`, the squared distance in the feature space between
 #'   each observation and the prototype of its best matching unit, `pnorms`,
-#'   the squared norms of the prototypes, and `winners`, a two column matrix
+#'   the squared norms of the prototypes, and `winners`, a two-column matrix
 #'   with the best and second best matching units of each observation.
 #' @noRd
 kernelsomsecondbmu <- function(prototypes,K) {
@@ -417,7 +417,7 @@ kernelsombmu <- function(prototypes,K,weights) {
 #' @param assignment the assignment rule (`"single"` only).
 #' @param radii the radii of the annealing schedule.
 #' @param weights optional weights of the observations.
-#' @param maxiter the maximal number of epochs for one radius.
+#' @param maxiter the maximum number of epochs for one radius.
 #' @param kernel the neighbourhood kernel function (see `kernel.gaussian()`).
 #' @param normalised whether the influences are normalised.
 #' @param cut the minimal influence taken into account.
@@ -635,7 +635,7 @@ sominit.random.kernelmatrix <- function(data,somgrid,
 #' When the kernel matrix holds the inner products of vectors, this is
 #' equivalent to [sominit.pca.default()].
 #'
-#' The method computes the eigen decomposition of the doubly centred kernel
+#' The method computes the eigendecomposition of the doubly centred kernel
 #' matrix, generates a regular grid in the plane spanned by the first two
 #' eigenvectors, and returns the nodes of the grid as linear combinations of
 #' the images of the data points.
@@ -648,7 +648,7 @@ sominit.random.kernelmatrix <- function(data,somgrid,
 #'   - `prototypes`: a matrix of initial prototypes, one row per unit, whose
 #'     rows are the coefficients of the prototypes over the data points;
 #'   - `D.c`: the doubly centred kernel matrix;
-#'   - `D.eigen`: the eigen decomposition of `D.c`;
+#'   - `D.eigen`: the eigendecomposition of `D.c`;
 #'   - `sdev`: the standard deviations along the two principal axes in the
 #'     feature space.
 #' @family initialisation methods

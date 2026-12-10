@@ -32,7 +32,7 @@ configuration; \code{NA} gives the same border as the other bars.}
 
 \item{xlab, ylab}{the labels of the axes (see \code{\link[graphics:barplot]{graphics::barplot()}}).}
 
-\item{yaxs}{the style of the computation of the interval of the y axis
+\item{yaxs}{the style of the interval of the y axis
 (see \code{\link[graphics:par]{graphics::par()}}).}
 
 \item{legend.text}{the text of the legend (see \code{\link[graphics:barplot]{graphics::barplot()}}).}

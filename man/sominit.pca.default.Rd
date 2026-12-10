@@ -40,7 +40,7 @@ computed with \code{\link[stats:cov.wt]{stats::cov.wt()}}, then \code{\link[stat
 principal components. Without weights, the principal components are
 computed by \code{\link[stats:prcomp]{stats::prcomp()}}, or by \code{\link[stats:princomp]{stats::princomp()}} when
 \code{with.princomp} is \code{TRUE}. As a consequence, unless \code{with.princomp} is
-\code{TRUE}, the initialisation of unweighted data may differ from the one of
+\code{TRUE}, the initialisation of unweighted data may differ from that of
 the same data with uniform weights.
 }
 \examples{

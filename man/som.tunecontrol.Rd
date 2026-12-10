@@ -35,7 +35,7 @@ always uses the \code{"single"} rule (see
 \url{https://github.com/fabrice-rossi/yasomi/issues/30}).}
 
 \item{radii}{the range of the initial radii to explore, a vector of two
-values, from 2 (an almost purely local, k-means like optimisation) to
+values, from 2 (an almost purely local, k-means-like optimisation) to
 two thirds of the diameter of the prior structure by default.}
 
 \item{nradii}{the number of initial radii, evenly spaced in the range
@@ -44,7 +44,7 @@ given by \code{radii}.}
 \item{innernradii}{the number of radii of the annealing of each fit (the
 \code{steps} argument of \code{\link[=batchsom]{batchsom()}}).}
 
-\item{maxiter}{the maximal number of epochs for each radius (the
+\item{maxiter}{the maximum number of epochs for each radius (the
 \code{max.iter} argument of \code{\link[=batchsom]{batchsom()}}; without effect, as the fits use the
 \code{"continuous"} annealing mode).}
 

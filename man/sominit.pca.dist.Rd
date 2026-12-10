@@ -23,7 +23,7 @@ A list with components
 rows are the coefficients of the prototypes over the data points;
 \item \code{D}: the matrix of the squared dissimilarities;
 \item \code{D.c}: the doubly centred version of \code{D};
-\item \code{D.eigen}: the eigen decomposition of \code{D.c};
+\item \code{D.eigen}: the eigendecomposition of \code{D.c};
 \item \code{sdev}: the standard deviations along the two principal axes.
 }
 }
@@ -36,7 +36,7 @@ dissimilarities are Euclidean distances between vectors, this is
 equivalent to \code{\link[=sominit.pca.default]{sominit.pca.default()}}.
 }
 \details{
-The method computes the eigen decomposition of the doubly centred matrix
+The method computes the eigendecomposition of the doubly centred matrix
 of the squared dissimilarities, generates a regular grid in the plane
 spanned by the first two eigenvectors, and returns the nodes of the grid
 as linear combinations of the data points.

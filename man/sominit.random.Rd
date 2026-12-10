@@ -77,7 +77,7 @@ this hypercube. For dissimilarity and kernel data, random convex
 combinations of the data points, in which the \code{weights} give the prior
 importance of the observations: if the first observation has weight 2
 and the second weight 1, the coefficient of the first observation is on
-average twice the one of the second.
+average twice that of the second.
 \item \code{"cluster"}: a random partition of the data into balanced clusters,
 whose centres of mass are the initial prototypes. The \code{weights} are used
 to balance the clusters: the clusters have approximately equal total

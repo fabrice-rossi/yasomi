@@ -57,7 +57,7 @@ diameter of the prior structure plus one by default).}
 \item{decrease}{the formula that generates the \code{steps} radii from
 \code{max.radius} to \code{min.radius}, \code{"power"} (default) or \code{"linear"}.}
 
-\item{max.iter}{the maximal number of epochs for one radius in the
+\item{max.iter}{the maximum number of epochs for one radius in the
 \code{"stepwise"} annealing mode (75 by default).}
 
 \item{kernel}{the neighbourhood kernel that transforms distances in the

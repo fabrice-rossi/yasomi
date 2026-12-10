@@ -89,7 +89,7 @@ normsFromDist <- function(D) {
 #' dissimilarities are Euclidean distances between vectors, this is
 #' equivalent to [sominit.pca.default()].
 #'
-#' The method computes the eigen decomposition of the doubly centred matrix
+#' The method computes the eigendecomposition of the doubly centred matrix
 #' of the squared dissimilarities, generates a regular grid in the plane
 #' spanned by the first two eigenvectors, and returns the nodes of the grid
 #' as linear combinations of the data points.
@@ -104,7 +104,7 @@ normsFromDist <- function(D) {
 #'     rows are the coefficients of the prototypes over the data points;
 #'   - `D`: the matrix of the squared dissimilarities;
 #'   - `D.c`: the doubly centred version of `D`;
-#'   - `D.eigen`: the eigen decomposition of `D.c`;
+#'   - `D.eigen`: the eigendecomposition of `D.c`;
 #'   - `sdev`: the standard deviations along the two principal axes.
 #' @family initialisation methods
 #' @examples
@@ -343,7 +343,7 @@ relationalbmu.R <- function(prototypes,diss,weights) {
 #'   - `distances`: the matrix of the squared dissimilarities between the
 #'     prototypes and the new observations given by the relational formula
 #'     (negative values are kept);
-#'   - `winners`: when `with.secondwinner` is `TRUE`, a two column matrix
+#'   - `winners`: when `with.secondwinner` is `TRUE`, a two-column matrix
 #'     with the indices of the best and second best matching units of each
 #'     observation.
 #' @family fitted map tools
@@ -420,7 +420,7 @@ extended.relationalbmu.R <- function(prototypes,diss,norms,weights) {
 #' Best and second best matching units of dissimilarity data
 #'
 #' @param Dalpha,nf the quantities computed by `relationalbmu.R()`.
-#' @returns A list with components `winners`, a two column matrix with the
+#' @returns A list with components `winners`, a two-column matrix with the
 #'   best and second best matching units of each observation, and `error`,
 #'   the squared dissimilarity between each observation and the prototype of
 #'   its best matching unit.

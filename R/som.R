@@ -10,7 +10,7 @@
 #' principal components. Without weights, the principal components are
 #' computed by [stats::prcomp()], or by [stats::princomp()] when
 #' `with.princomp` is `TRUE`. As a consequence, unless `with.princomp` is
-#' `TRUE`, the initialisation of unweighted data may differ from the one of
+#' `TRUE`, the initialisation of unweighted data may differ from that of
 #' the same data with uniform weights.
 #'
 #' @inheritParams sominit.pca
@@ -134,7 +134,7 @@ bmu <- function(prototypes,data,weights) {
 #' Calls the C routine `second_bmu` (`src/bmu.c`).
 #'
 #' @inheritParams bmu
-#' @returns A two column matrix with the indices of the closest and second
+#' @returns A two-column matrix with the indices of the closest and second
 #'   closest prototypes of each observation (indices starting at 1).
 #' @noRd
 secondBmu <- function(prototypes,data) {
@@ -218,7 +218,7 @@ bmu.heskes <- function(prototypes,data,nv,weights) {
 #' @param ... additional arguments passed to the initialisation method.
 #' @returns A fitted map, an object of class `"somnum"` and `"som"`: a list
 #'   with the components described in [batchsom()], where `prototypes` is a
-#'   matrix holding the coordinates of the prototypes (the code book
+#'   matrix holding the coordinates of the prototypes (the codebook
 #'   vectors), one row per unit. When `keepdata` is `TRUE`, `weights` holds
 #'   the weights of the data points, 1 for each observation when `weights`
 #'   is missing.
@@ -391,9 +391,9 @@ batchsom_lowlevel_continuous <- function(somgrid,data,prototypes,weights,
 #'
 #' `colorCode()` maps observations to integers in an organised way: close
 #' observations should be assigned close integers, and conversely. The
-#' coding is obtained by fitting a one dimensional self-organising map (a
+#' coding is obtained by fitting a one-dimensional self-organising map (a
 #' chain of `nbcolor` units) to the data: the code of an observation is the
-#' index of its best matching unit. Its main use is a colour based linking
+#' index of its best matching unit. Its main use is a colour-based linking
 #' between views of the data (Vesanto, 2002).
 #'
 #' @param data a matrix or a data frame of observations.

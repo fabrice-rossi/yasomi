@@ -46,7 +46,7 @@ over \code{size}.}
 \item{color.palette}{the palette function that generates the colours
 (\code{\link[grDevices:heat.colors]{grDevices::heat.colors()}} by default).}
 
-\item{...}{additional arguments passed to the low level drawing function,
+\item{...}{additional arguments passed to the low-level drawing function,
 \code{\link[graphics:polygon]{graphics::polygon()}} for hexagonal grids and \code{\link[graphics:rect]{graphics::rect()}} for
 rectangular ones.}
 }
@@ -57,7 +57,7 @@ rectangular ones.}
 Draws the prior structure of a self-organising map as a set of cells,
 squares for rectangular grids and hexagons for hexagonal grids, at the
 positions of the units. The colours and sizes of the cells can encode
-values associated to the units, e.g. a coordinate of the prototypes or
+values associated with the units, e.g. a coordinate of the prototypes or
 the number of observations assigned to them (Vesanto, 2002).
 }
 \details{

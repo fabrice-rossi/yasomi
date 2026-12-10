@@ -29,7 +29,7 @@ A list with components
 \item \code{distances}: the matrix of the squared distances in the feature space
 between the prototypes and the new observations (some values can be
 negative when the kernel is not positive semi-definite);
-\item \code{winners}: when \code{with.secondwinner} is \code{TRUE}, a two column matrix
+\item \code{winners}: when \code{with.secondwinner} is \code{TRUE}, a two-column matrix
 with the indices of the best and second best matching units of each
 observation.
 }

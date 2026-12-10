@@ -101,7 +101,7 @@ error.quantisation.relationalsom <- function(som,newdata,...) {
 #'
 #' @param som a fitted map, an object of class `"kernelsom"`.
 #' @param newdata an optional matrix of kernel values between the training
-#'   data (in rows) and new observations (in columns) (see Details).
+#'   data, in rows, and new observations, in columns (see Details).
 #' @param newdatanorms the squared norms of the new observations in the
 #'   feature space, required with `newdata` (see Details).
 #' @param ... not used.
@@ -146,7 +146,7 @@ error.quantisation.kernelsom <- function(som,newdata,newdatanorms,...) {
 #'   `newdata` is missing (the data must have been saved in the map, see the
 #'   `keepdata` argument of [batchsom()]), on `newdata` otherwise.
 #' @references Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
-#'   in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff
+#'   in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen and B. Sendhoff
 #'   (eds.), *Proceedings of the International Conference on Artificial Neural
 #'   Networks (ICANN'96, Bochum, Germany)*, vol. 1112 of Lecture Notes in
 #'   Computer Science, Springer, pp. 809--814.
@@ -219,7 +219,7 @@ KaskiLagus.somnum <- function(som,data) {
 #' @returns The error measure of the map on the data used to fit it if
 #'   `newdata` is missing, on the new observations otherwise.
 #' @references Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
-#'   in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff
+#'   in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen and B. Sendhoff
 #'   (eds.), *Proceedings of the International Conference on Artificial Neural
 #'   Networks (ICANN'96, Bochum, Germany)*, vol. 1112 of Lecture Notes in
 #'   Computer Science, Springer, pp. 809--814.
@@ -271,7 +271,7 @@ KaskiLagus.relationalsom <- function(som,newdata) {
 #' @returns The error measure of the map on the data used to fit it if
 #'   `newdata` is missing, on the new observations otherwise.
 #' @references Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
-#'   in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff
+#'   in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen and B. Sendhoff
 #'   (eds.), *Proceedings of the International Conference on Artificial Neural
 #'   Networks (ICANN'96, Bochum, Germany)*, vol. 1112 of Lecture Notes in
 #'   Computer Science, Springer, pp. 809--814.

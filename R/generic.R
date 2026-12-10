@@ -57,7 +57,8 @@ error.quantisation <- function(som,newdata,...) {
 #' direct neighbours in the prior structure, and whose edge lengths are the
 #' distances between the corresponding prototypes (see
 #' [prototype.distances()]). The measure is the mean of these errors over
-#' the observations, weighted by their weights on the training data.
+#' the observations, weighted by the weights of the observations on the
+#' training data.
 #'
 #' @inheritParams error.quantisation
 #' @returns The error measure (a single number) of the map on the data used
@@ -69,7 +70,7 @@ error.quantisation <- function(som,newdata,...) {
 #'   [error.kaskilagus.kernelsom()] (kernel SOM); [som.tunecontrol()] to use
 #'   it as a tuning criterion.
 #' @references Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
-#'   in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen, B. Sendhoff
+#'   in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen and B. Sendhoff
 #'   (eds.), *Proceedings of the International Conference on Artificial Neural
 #'   Networks (ICANN'96, Bochum, Germany)*, vol. 1112 of Lecture Notes in
 #'   Computer Science, Springer, pp. 809--814.
@@ -88,7 +89,7 @@ error.kaskilagus <- function(som,newdata,...) {
 #' @param som a fitted map.
 #' @param i,j the column and row of the first unit in the grid.
 #' @param k,l the column and row of the second unit in the grid.
-#' @param check whether to stop on a non negligible negative squared
+#' @param check whether to stop on a non-negligible negative squared
 #'   distance (relational and kernel maps); such values are replaced by zero
 #'   otherwise.
 #' @returns The distance between the prototypes of the two units.
@@ -104,7 +105,7 @@ protoDist <- function(som,i,j,k,l,check) {
 #' Initialise the prototypes of a SOM with a principal component analysis
 #'
 #' `sominit.pca()` initialises the prototypes of a self-organising map with
-#' a principal component analysis or a related method (e.g., classical
+#' a principal component analysis or a related method (e.g. classical
 #' multidimensional scaling for a dissimilarity matrix, kernel PCA for a
 #' kernel matrix): the prototypes are regularly positioned, according to the
 #' prior structure, in the plane spanned by the first two principal axes.
@@ -149,7 +150,7 @@ sominit.pca <- function(data,somgrid,...) {
 #'   combinations of the data points, in which the `weights` give the prior
 #'   importance of the observations: if the first observation has weight 2
 #'   and the second weight 1, the coefficient of the first observation is on
-#'   average twice the one of the second.
+#'   average twice that of the second.
 #' - `"cluster"`: a random partition of the data into balanced clusters,
 #'   whose centres of mass are the initial prototypes. The `weights` are used
 #'   to balance the clusters: the clusters have approximately equal total
@@ -195,7 +196,7 @@ sominit.random <- function(data,somgrid,method=c("prototypes","random","cluster"
 
 #' Fit a self-organising map with the batch algorithm
 #'
-#' `batchsom()` fits a self-organising map (SOM) to some data with a batch
+#' `batchsom()` fits a self-organising map (SOM) to data with a batch
 #' algorithm: at each epoch, every observation is assigned to its best
 #' matching unit, then every prototype is replaced by a weighted mean of the
 #' observations, in which the weight of an observation depends on the
@@ -223,9 +224,10 @@ sominit.random <- function(data,somgrid,method=c("prototypes","random","cluster"
 #'
 #' @section Annealing and radii:
 #' The neighbourhood radius decreases from `max.radius` to `min.radius`
-#' through `steps` values \eqn{r_1, \ldots, r_S}{r[1], ..., r[S]}, stored in
-#' the `radii` element of the `control` component of the fitted map. With
-#' `decrease = "power"` (default),
+#' through \eqn{S} = `steps` values \eqn{r_1, \ldots, r_S}{r[1], ..., r[S]},
+#' stored in the `radii` element of the `control` component of the fitted
+#' map. With \eqn{R_{max}}{Rmax} = `max.radius`, \eqn{R_{min}}{Rmin} =
+#' `min.radius` and `decrease = "power"` (default),
 #' \deqn{r_k = R_{max}\left(\frac{R_{min} + 1}{R_{max}}\right)^{(k - 1)/(S - 1)} - 1,}{r[k] = Rmax * ((Rmin + 1) / Rmax)^((k - 1) / (S - 1)) - 1,}
 #' which decreases geometrically from \eqn{R_{max} - 1}{Rmax - 1} to
 #' \eqn{R_{min}}{Rmin}; with `decrease = "linear"`, the radii are evenly
@@ -240,7 +242,7 @@ sominit.random <- function(data,somgrid,method=c("prototypes","random","cluster"
 #' In the `"continuous"` mode (default), the algorithm performs one epoch for
 #' each radius. In the `"stepwise"` mode, it performs epochs with the same
 #' radius until the assignment of the observations to the units no longer
-#' changes, or until `max.iter` epochs (75 by default), then moves to the
+#' changes, for at most `max.iter` epochs (75 by default), then moves to the
 #' next radius.
 #'
 #' @section Neighbourhood kernels:
@@ -254,8 +256,8 @@ sominit.random <- function(data,somgrid,method=c("prototypes","random","cluster"
 #'
 #' Influences below `cut` are ignored. When `normalised` is `TRUE`, the
 #' influences of the units on a given unit are divided by their sum. The
-#' vignette `vignette("grids", package = "yasomi")` illustrates the three
-#' kernels.
+#' vignette on grids (`vignette("grids", package = "yasomi")`) illustrates
+#' the three kernels.
 #'
 #' @section Assignment rules and weights:
 #' With the `"single"` assignment rule (default), the best matching unit of
@@ -291,7 +293,7 @@ sominit.random <- function(data,somgrid,method=c("prototypes","random","cluster"
 #' @param steps the number of radii used during the annealing.
 #' @param decrease the formula that generates the `steps` radii from
 #'   `max.radius` to `min.radius`, `"power"` (default) or `"linear"`.
-#' @param max.iter the maximal number of epochs for one radius in the
+#' @param max.iter the maximum number of epochs for one radius in the
 #'   `"stepwise"` annealing mode (75 by default).
 #' @param kernel the neighbourhood kernel that transforms distances in the
 #'   prior structure into influences, `"gaussian"` (default), `"linear"` or
@@ -369,7 +371,7 @@ batchsom <- function(data,somgrid,init=c("pca","random"),prototypes,weights,
 #' after checking that it is symmetric (positive semi-definiteness is not
 #' checked).
 #'
-#' The `"dist"` method double centres the squared dissimilarities: with
+#' The `"dist"` method double-centres the squared dissimilarities: with
 #' \eqn{D^2} the matrix of the squared dissimilarities and \eqn{J} the
 #' centring matrix, the kernel matrix is \eqn{-\frac{1}{2} J D^2 J}{-1/2 J
 #' D^2 J}, as in classical multidimensional scaling. For Euclidean distances,
@@ -379,7 +381,7 @@ batchsom <- function(data,somgrid,init=c("pca","random"),prototypes,weights,
 #' Conversely, the `as.dist()` method for kernel matrices computes the
 #' distances induced by the kernel in its feature space,
 #' \eqn{\sqrt{K_{ii} + K_{jj} - 2K_{ij}}}{sqrt(K[i, i] + K[j, j] - 2 K[i, j])}
-#' (call it as `yasomi:::as.dist.kernelmatrix()` for now, see
+#' (for now, call it directly as `yasomi:::as.dist.kernelmatrix()`, see
 #' <https://github.com/fabrice-rossi/yasomi/issues/31>).
 #'
 #' @param data a symmetric matrix or a `"dist"` object.
@@ -394,7 +396,7 @@ batchsom <- function(data,somgrid,init=c("pca","random"),prototypes,weights,
 #' # the linear kernel on the iris data set
 #' K <- as.kernelmatrix(tcrossprod(scale(iris[1:4])))
 #'
-#' # the kernel associated to Euclidean distances
+#' # the kernel associated with Euclidean distances
 #' K2 <- as.kernelmatrix(dist(scale(iris[1:4])))
 #' @export
 as.kernelmatrix <- function(data,...) {
@@ -468,7 +470,7 @@ batchsom_control <- function(data,somgrid,
 #'   given by `init`.
 #' @param weights optional weights of the data points, which act as
 #'   replication counts.
-#' @param max.iter the maximal number of iterations.
+#' @param max.iter the maximum number of iterations.
 #' @param verbose whether to report the progress of the clustering.
 #' @param keepdata whether the data (and their weights) are stored in the
 #'   result.

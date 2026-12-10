@@ -1,10 +1,3 @@
-#' @details
-#' yasomi fits self-organising maps (SOM) with the batch algorithm, to vector
-#' data, to dissimilarity data (relational SOM) and to kernel matrices
-#' (kernel SOM), with data weights, Heskes' assignment rule and automated
-#' parameter tuning. It also provides a batch k-means and its kernel version,
-#' and visualisations of the fitted maps.
-#'
 #' @section Main functions:
 #'
 #' - [somgrid()] creates the prior structure of a map, a rectangular or
@@ -21,7 +14,7 @@
 #' - [plot.som()], [umatrix()], [componentPlane()], [hitMap()],
 #'   [plot.som_grid()] and [distance.grid()] display a fitted map, based on
 #'   [prototype.distances()] for the distances between the prototypes of
-#'   neighbouring units; [colorCode()] colours data with a one dimensional
+#'   neighbouring units; [colorCode()] colours data with a one-dimensional
 #'   map.
 #' - [batchkmeans()] clusters vector data or a kernel matrix with the batch
 #'   k-means algorithm.

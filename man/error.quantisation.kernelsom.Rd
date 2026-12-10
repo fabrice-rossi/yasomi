@@ -10,7 +10,7 @@
 \item{som}{a fitted map, an object of class \code{"kernelsom"}.}
 
 \item{newdata}{an optional matrix of kernel values between the training
-data (in rows) and new observations (in columns) (see Details).}
+data, in rows, and new observations, in columns (see Details).}
 
 \item{newdatanorms}{the squared norms of the new observations in the
 feature space, required with \code{newdata} (see Details).}

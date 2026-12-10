@@ -18,7 +18,7 @@
 \arguments{
 \item{x}{a fitted map, an object of class \code{"som"}.}
 
-\item{y}{optional data associated to the units (see Details).}
+\item{y}{optional data associated with the units (see Details).}
 
 \item{mode}{\code{"prototype"} for one glyph per unit or \code{"data"} for several
 glyphs per unit (see Details).}
@@ -34,7 +34,7 @@ Details).}
 \item{global.scale}{whether the coordinates are scaled globally (\code{TRUE})
 or variable by variable (\code{FALSE}, default).}
 
-\item{...}{additional arguments passed to the low level drawing functions
+\item{...}{additional arguments passed to the low-level drawing functions
 (see Details).}
 }
 \value{
@@ -67,11 +67,11 @@ as a line joining its coordinates;
 \item \code{"stars"}: star plots (see \code{\link[graphics:stars]{graphics::stars()}});
 \item \code{"barplot"}: bar plots. When \code{barplot.align} is \code{"bottom"} (default),
 the coordinates are scaled to \eqn{[0, 1]}; when it is \code{"center"}, they
-are scaled to \eqn{[-1, 1]}; the base line of the bars is 0 in both
+are scaled to \eqn{[-1, 1]}; the baseline of the bars is 0 in both
 cases. With \code{mode = "data"}, bar plots are restricted to factors.
 }
 
-Additional arguments are passed to the low level drawing functions;
+Additional arguments are passed to the low-level drawing functions;
 arguments prefixed by \code{grid.} are passed to \code{\link[=plot.som_grid]{plot.som_grid()}} to draw the
 prior structure when \code{with.grid} is \code{TRUE} (e.g. \code{grid.border = "red"}).
 }

@@ -23,7 +23,7 @@ of the PCA or of the related method used to compute the prototypes.
 }
 \description{
 \code{sominit.pca()} initialises the prototypes of a self-organising map with
-a principal component analysis or a related method (e.g., classical
+a principal component analysis or a related method (e.g. classical
 multidimensional scaling for a dissimilarity matrix, kernel PCA for a
 kernel matrix): the prototypes are regularly positioned, according to the
 prior structure, in the plane spanned by the first two principal axes.
