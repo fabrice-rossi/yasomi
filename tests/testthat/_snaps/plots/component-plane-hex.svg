@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' class='svglite' data-engine-version='2.0' width='720.00pt' height='576.00pt' viewBox='0 0 720.00 576.00'>
+<defs>
+  <style type='text/css'><![CDATA[
+    .svglite line, .svglite polyline, .svglite polygon, .svglite path, .svglite rect, .svglite circle {
+      fill: none;
+      stroke: #000000;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-miterlimit: 10.00;
+    }
+  ]]></style>
+</defs>
+<rect width='100%' height='100%' style='stroke: none; fill: #FFFFFF;'/>
+<defs>
+  <clipPath id='cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA='>
+    <rect x='0.00' y='0.00' width='720.00' height='576.00' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA=)'>
+<text x='360.00' y='33.76' text-anchor='middle' style='font-size: 14.40px; font-weight: bold; font-family: sans;' textLength='8.01px' lengthAdjust='spacingAndGlyphs'>2</text>
+</g>
+<defs>
+  <clipPath id='cpNy4yMHw3MTIuODB8NTcuNjB8NTY4Ljgw'>
+    <rect x='7.20' y='57.60' width='705.60' height='511.20' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpNy4yMHw3MTIuODB8NTcuNjB8NTY4Ljgw)'>
+<polygon points='178.52,123.87 105.93,76.53 33.33,123.87 33.33,218.53 105.93,265.87 178.52,218.53 ' style='stroke-width: 0.75; stroke: none; fill: #FFBA00;' />
+<polygon points='323.70,123.87 251.11,76.53 178.52,123.87 178.52,218.53 251.11,265.87 323.70,218.53 ' style='stroke-width: 0.75; stroke: none; fill: #FFA500;' />
+<polygon points='468.89,123.87 396.30,76.53 323.70,123.87 323.70,218.53 396.30,265.87 468.89,218.53 ' style='stroke-width: 0.75; stroke: none; fill: #FFFF00;' />
+<polygon points='614.07,123.87 541.48,76.53 468.89,123.87 468.89,218.53 541.48,265.87 614.07,218.53 ' style='stroke-width: 0.75; stroke: none; fill: #FFFFF4;' />
+<polygon points='251.11,265.87 178.52,218.53 105.93,265.87 105.93,360.53 178.52,407.87 251.11,360.53 ' style='stroke-width: 0.75; stroke: none; fill: #FF8A00;' />
+<polygon points='396.30,265.87 323.70,218.53 251.11,265.87 251.11,360.53 323.70,407.87 396.30,360.53 ' style='stroke-width: 0.75; stroke: none; fill: #FF9100;' />
+<polygon points='541.48,265.87 468.89,218.53 396.30,265.87 396.30,360.53 468.89,407.87 541.48,360.53 ' style='stroke-width: 0.75; stroke: none; fill: #FFBA00;' />
+<polygon points='686.67,265.87 614.07,218.53 541.48,265.87 541.48,360.53 614.07,407.87 686.67,360.53 ' style='stroke-width: 0.75; stroke: none; fill: #FFCF00;' />
+<polygon points='178.52,407.87 105.93,360.53 33.33,407.87 33.33,502.53 105.93,549.87 178.52,502.53 ' style='stroke-width: 0.75; stroke: none; fill: #FFC800;' />
+<polygon points='323.70,407.87 251.11,360.53 178.52,407.87 178.52,502.53 251.11,549.87 323.70,502.53 ' style='stroke-width: 0.75; stroke: none; fill: #FF5A00;' />
+<polygon points='468.89,407.87 396.30,360.53 323.70,407.87 323.70,502.53 396.30,549.87 468.89,502.53 ' style='stroke-width: 0.75; stroke: none; fill: #FF2900;' />
+<polygon points='614.07,407.87 541.48,360.53 468.89,407.87 468.89,502.53 541.48,549.87 614.07,502.53 ' style='stroke-width: 0.75; stroke: none; fill: #FF0000;' />
+</g>
+</svg>
