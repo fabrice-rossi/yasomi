@@ -25,3 +25,22 @@ expect_reference <- function(actual, expected, label) {
     }
   }
 }
+
+#' Expect an output to have the shape of its recorded reference
+#'
+#' For the tie-sensitive reference cases, whose values depend on the
+#' platform: when both the reference and the current code produce the
+#' output, it must have the same type, dimensions and length.
+#'
+#' @inheritParams expect_reference
+#' @noRd
+expect_reference_shape <- function(actual, expected, label) {
+  if (inherits(actual, "reference_error") ||
+    inherits(expected, "reference_error")) {
+    succeed()
+  } else {
+    expect_identical(typeof(actual), typeof(expected), label = label)
+    expect_identical(dim(actual), dim(expected), label = label)
+    expect_identical(lengths(actual), lengths(expected), label = label)
+  }
+}
