@@ -18,7 +18,7 @@ annealing schedule, its training algorithm (\code{\link[=som_batch]{som_batch()}
 initialisation of its prototypes (\code{\link[=som_init_pca]{som_init_pca()}},
 \code{\link[=som_init_random]{som_init_random()}}, \code{\link[=som_init_given]{som_init_given()}}); its documentation describes
 the annealing schedule, the neighbourhood kernels and the assignment
-rules. \code{\link[=update]{update()}} changes a specification, \code{\link[=som.tune]{som.tune()}} selects its
+rules. \code{\link[=update]{update()}} changes a specification, \code{\link[=som_tune]{som_tune()}} selects its
 parameters.
 \item \code{\link[=fit]{fit()}} fits a map to vector data, to dissimilarities or to a kernel
 matrix (see \code{\link[=as.kernelmatrix]{as.kernelmatrix()}}).

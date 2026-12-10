@@ -68,7 +68,7 @@ Networks (ICANN'96, Bochum, Germany)}, vol. 1112 of Lecture Notes in
 Computer Science, Springer, pp. 809--814.
 }
 \seealso{
-\code{\link[=som.tunecontrol]{som.tunecontrol()}} to use it as a tuning criterion.
+\code{\link[=som_tune]{som_tune()}} to use it as a tuning criterion.
 
 Other quality measures:
 \code{\link[=quantisation_error.batchkmeans]{quantisation_error.batchkmeans()}}

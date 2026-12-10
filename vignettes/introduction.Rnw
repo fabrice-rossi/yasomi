@@ -43,10 +43,10 @@ This grid can be plotted (see Figure \ref{figure:grid}), even if this representa
 
 The SOM tuning process can be controlled via some parameters. In this example, one of the parameter (an initial radius which specifies the influence of the prototypes on each other) is automatically chosen by minimising a distortion measure.
 <<>>=
-somtuning <- som.tune(data,sg,
-                      som.tunecontrol(sg,radii=c(2,sg$diam),nradii=20,
-                                      criterion=kaski_lagus_error))
-som <- somtuning$best.som
+somtuning <- som_tune(som_model(sg, steps = 30), data,
+                      max_radius = seq(2, sg$diam, length.out = 20),
+                      criterion = kaski_lagus_error)
+som <- somtuning$best
 @
 The quality of the SOM as measured by the chosen criterion (Kaski and Lagus' distorsion measure) depends on the initial value of the influence radius, as shown on Figure \ref{figure:quality} (lower values correspond to higher quality).
 \begin{figure}[htbp]

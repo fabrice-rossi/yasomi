@@ -49,6 +49,6 @@ Other graphical tools:
 \code{\link[=plot.som_fit]{plot.som_fit()}},
 \code{\link[=plot.som_grid]{plot.som_grid()}},
 \code{\link[=plot.som_prototype_dist]{plot.som_prototype_dist()}},
-\code{\link[=plot.somtune]{plot.somtune()}}
+\code{\link[=plot.som_tune]{plot.som_tune()}}
 }
 \concept{graphical tools}

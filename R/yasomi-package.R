@@ -7,7 +7,7 @@
 #'   initialisation of its prototypes ([som_init_pca()],
 #'   [som_init_random()], [som_init_given()]); its documentation describes
 #'   the annealing schedule, the neighbourhood kernels and the assignment
-#'   rules. [update()] changes a specification, [som.tune()] selects its
+#'   rules. [update()] changes a specification, [som_tune()] selects its
 #'   parameters.
 #' - [fit()] fits a map to vector data, to dissimilarities or to a kernel
 #'   matrix (see [as.kernelmatrix()]).

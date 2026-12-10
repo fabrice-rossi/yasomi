@@ -75,35 +75,30 @@ for (grid in names(reference_grids())) {
   })
 }
 
-test_that("plot.somtune() draws the tuning results", {
+test_that("plot.som_tune() draws the tuning results", {
   data <- reference_data()
   grid <- reference_grids()$hex
-  tune <- som.tune(data$train, grid,
-    control = som.tunecontrol(grid,
-      nradii = 4, innernradii = 10,
-      criterion = kaski_lagus_error
-    )
+  model <- som_model(grid, steps = 10)
+  radii <- seq(2, 2 / 3 * grid$diam, length.out = 4)
+  tune <- som_tune(model, data$train,
+    max_radius = radii, criterion = kaski_lagus_error
   )
   vdiffr::expect_doppelganger("tuning", function() plot(tune))
   vdiffr::expect_doppelganger(
     "tuning absolute",
-    function() plot(tune, relative = FALSE, sqrt.quant = FALSE)
+    function() plot(tune, relative = FALSE, sqrt_quant = FALSE)
   )
-  two_dims <- som.tune(data$train, grid,
-    control = som.tunecontrol(grid,
-      nradii = 2, innernradii = 10,
-      kernel = c("gaussian", "linear")
-    )
+  two_dims <- som_tune(model, data$train,
+    max_radius = radii[1:2], neighbourhood = c("gaussian", "linear")
   )
   expect_error(plot(two_dims), class = "yasomi_error_unsupported")
 })
 
-test_that("plot.somtune() draws the quantisation errors", {
-  skip("plot.somtune() fails with the quantisation criterion (#32)")
+test_that("plot.som_tune() draws the quantisation errors (#32)", {
   data <- reference_data()
   grid <- reference_grids()$hex
-  tune <- som.tune(data$train, grid,
-    control = som.tunecontrol(grid, nradii = 4, innernradii = 10)
+  tune <- som_tune(som_model(grid, steps = 10), data$train,
+    max_radius = seq(2, 2 / 3 * grid$diam, length.out = 4)
   )
   vdiffr::expect_doppelganger("tuning quantisation", function() plot(tune))
 })

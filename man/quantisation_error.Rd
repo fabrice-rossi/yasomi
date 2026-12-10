@@ -59,7 +59,7 @@ rmap <- fit(model, dist(X[train, ]))
 quantisation_error(rmap, as.matrix(dist(X))[train, -train])
 }
 \seealso{
-\code{\link[=som.tunecontrol]{som.tunecontrol()}} to use it as a tuning criterion.
+\code{\link[=som_tune]{som_tune()}} to use it as a tuning criterion.
 
 Other quality measures:
 \code{\link[=kaski_lagus_error]{kaski_lagus_error()}}

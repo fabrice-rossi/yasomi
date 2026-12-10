@@ -4,17 +4,19 @@ data <- scale(iris[1:4])
 
 # building the grid
 
-sg <- somgrid(xdim=15,ydim=15,topo="hex")
+sg <- som_grid(xdim = 15, ydim = 15, topology = "hexagonal")
 
 # training the SOM
 
-somT <- som.tune(data,sg,som.tunecontrol(sg,radii=c(2,sg$diam),nradii=20,criterion=error.kaskilagus),verbose=T)
+somT <- som_tune(som_model(sg, steps = 30), data,
+                 max_radius = seq(2, sg$diam, length.out = 20),
+                 criterion = kaski_lagus_error, verbose = TRUE)
 
 # and displaying the results
 
 plot(somT)
 
-som <- somT$best.som
+som <- somT$best
 
 plot(som)
 

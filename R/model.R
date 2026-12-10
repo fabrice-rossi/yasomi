@@ -93,7 +93,7 @@
 #'
 #'   Heskes, T. (1999) Energy functions for self-organizing maps, in: E. Oja
 #'   and S. Kaski (eds.), *Kohonen Maps*, Elsevier, pp. 303--315.
-#' @seealso [fit()] to fit the map to data, [som.tune()] to choose its
+#' @seealso [fit()] to fit the map to data, [som_tune()] to choose its
 #'   parameters.
 #' @family SOM fitting
 #' @examples

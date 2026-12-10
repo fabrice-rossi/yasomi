@@ -222,11 +222,10 @@
       The clustering did not reach a stable partition
       i The partition still changed after 1 iteration: increase `max.iter`.
 
-# som.tune() reports the best configuration
+# som_tune() reports the best configuration
 
     Code
-      tune <- som.tune(data$train, grid, control = som.tunecontrol(grid, nradii = 2,
-        innernradii = 5), verbose = TRUE)
+      tune <- som_tune(model, data$train, max_radius = c(2, 3), verbose = TRUE)
     Message
-      v Best of 2 configurations: configuration 1, with error 0.202467.
+      v Best of 2 fits: fit 1, with quantisation_error 0.202467.
 

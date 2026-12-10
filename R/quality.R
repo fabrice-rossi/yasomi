@@ -25,7 +25,7 @@
 #'   a kernel map.
 #' @returns The quantisation error (a single number) of the map on the data
 #'   used to fit it if `new_data` is `NULL`, on `new_data` otherwise.
-#' @seealso [som.tunecontrol()] to use it as a tuning criterion.
+#' @seealso [som_tune()] to use it as a tuning criterion.
 #' @family quality measures
 #' @examples
 #' X <- scale(iris[1:4])
@@ -85,7 +85,7 @@ quantisation_error.som_fit <- function(object, new_data = NULL, ...) {
 #'   to fit it if `new_data` is `NULL` (those data must have been kept in the
 #'   fitted map, with `keep_data = TRUE` in [fit()], except for a relational
 #'   map), on `new_data` otherwise.
-#' @seealso [som.tunecontrol()] to use it as a tuning criterion.
+#' @seealso [som_tune()] to use it as a tuning criterion.
 #' @references Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
 #'   in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen and B. Sendhoff
 #'   (eds.), *Proceedings of the International Conference on Artificial Neural

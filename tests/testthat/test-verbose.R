@@ -111,14 +111,11 @@ test_that("batchkmeans() records the error of its final partition", {
   expect_equal(km$errors[2], quantisation_error(km))
 })
 
-test_that("som.tune() reports the best configuration", {
+test_that("som_tune() reports the best configuration", {
   data <- reference_data()
-  grid <- reference_grids()$hex
-  expect_snapshot(tune <- som.tune(data$train, grid,
-    control = som.tunecontrol(grid, nradii = 2, innernradii = 5),
-    verbose = TRUE
+  model <- som_model(reference_grids()$hex, steps = 5)
+  expect_snapshot(tune <- som_tune(model, data$train,
+    max_radius = c(2, 3), verbose = TRUE
   ))
-  expect_silent(som.tune(data$train, grid,
-    control = som.tunecontrol(grid, nradii = 2, innernradii = 5)
-  ))
+  expect_silent(som_tune(model, data$train, max_radius = c(2, 3)))
 })

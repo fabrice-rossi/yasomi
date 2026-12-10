@@ -69,6 +69,16 @@ removed without deprecated aliases.
   `plot()` and `distance.grid()` take the new object. The `check` argument
   is removed: negative squared distances are replaced by zero with a
   warning.
+* `som_tune(model, data, ...)` replaces `som.tune()` and
+  `som.tunecontrol()`: `...` gives the candidate values of any argument of
+  `som_model()` (e.g. `max_radius = c(2, 3, 4)`, `neighbourhood =
+  c("gaussian", "linear")` or `init = list(som_init_pca(),
+  som_init_random())`), every combination is fitted (`n_init` times with a
+  random initialisation) and the best map according to `criterion` is
+  kept. The result, of class `"som_tune"`, holds the best map in `best`
+  (was `best.som`) and one row per fitted map in the data frame `results`
+  (was separate vectors). The arguments of its `plot()` method are renamed
+  `sqrt_quant`, `best_colour` and `legend_text`.
 
 ## Bug fixes
 
@@ -81,6 +91,12 @@ removed without deprecated aliases.
 * The distances between the prototypes of a fitted map are given by
   `prototype_distances()`: the `as.dist()` methods for fitted maps were
   never dispatched (#31).
+* `som_tune()` uses the assignment rule (`som.tune()` ignored it) (#30) and
+  tunes several initialisation methods together (`som.tune()` failed)
+  (#39).
+* `plot()` on tuning results works with the quantisation criterion (it
+  failed), keeps the bars within the axes, and draws the axis labels given
+  by `xlab` and `ylab` (they were ignored) (#32).
 
 ## Breaking changes
 
@@ -93,8 +109,7 @@ removed without deprecated aliases.
 * `summary()` on a fitted map returns an object of class
   `"summary_som_fit"`, printed by its own method, instead of printing the
   description and returning `NULL`; `summary()` on a prior structure returns
-  the structure. `print()` on the result of `som.tune()` returns it
-  invisibly (it returned the best map). The specific methods
+  the structure. The specific methods
   `print.somnum()`, `summary.somnum()`, `print.kernelsom()`,
   `summary.kernelsom()`, `print.relationalsom()` and
   `summary.relationalsom()` are replaced by `print.som_fit()` and
@@ -121,7 +136,7 @@ removed without deprecated aliases.
   error reached with each radius and, in the stepwise annealing mode, the
   number of epochs and whether the partition was stable (or oscillating, for
   the relational and kernel SOMs). `batchkmeans()` reports the error of each
-  iteration, and `som.tune()` shows a progress bar and reports the best
+  iteration, and `som_tune()` shows a progress bar and reports the best
   configuration (#6, #7).
 * `batchkmeans()` gives a warning when the partition is not stable after
   `max.iter` iterations. It printed a notice, even without `verbose` (#7).
