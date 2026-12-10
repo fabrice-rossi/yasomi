@@ -40,7 +40,9 @@ jobs:
       - uses: r-lib/actions/setup-tinytex@v2
 
       - name: Install the LaTeX packages of the vignettes
-        run: tlmgr install fancyvrb inconsolata
+        run: >
+          tlmgr install amsmath cm-super ec epstopdf-pkg fancyvrb grfext iftex
+          infwarerr kvdefinekeys kvoptions kvsetkeys ltxcmds pdftexcmds
         shell: bash
 
       - uses: r-lib/actions/setup-r@v2
