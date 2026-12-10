@@ -8,6 +8,7 @@
 
 ## Package infrastructure
 
+* The vignettes have moved to `vignettes/`, as required since R 3.1.0 (#4).
 * `R CMD check` problems fixed: undeclared imports from stats, graphics and
   grDevices, obsolete `DUP = FALSE` in `.C()` calls, internal functions
   mistaken for S3 methods, unit tests failing without RUnit (#4).
