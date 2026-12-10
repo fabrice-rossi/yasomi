@@ -52,7 +52,7 @@ X <- scale(iris[1:4])
 # fit the SOM on part of the data, with the linear kernel
 train <- sample(nrow(X), 100)
 K <- as.kernelmatrix(tcrossprod(X[train, ]))
-sg <- somgrid(xdim = 5, ydim = 5, topo = "hex")
+sg <- som_grid(xdim = 5, ydim = 5, topology = "hex")
 som <- batchsom(K, sg)
 
 # map the remaining data

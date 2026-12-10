@@ -12,7 +12,7 @@ frame of observations (which should be scaled), a dissimilarity matrix
 (\code{"dist"} object) or a kernel matrix (\code{"kernelmatrix"} object).}
 
 \item{somgrid}{the prior structure of the map, an object of class
-\code{"som_grid"} (see \code{\link[=somgrid]{somgrid()}}).}
+\code{"som_grid"} (see \code{\link[=som_grid]{som_grid()}}).}
 
 \item{...}{additional arguments passed to the methods.}
 }

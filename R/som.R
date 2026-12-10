@@ -28,7 +28,7 @@
 #' @family initialisation methods
 #' @examples
 #' X <- cbind(rnorm(500), rnorm(500))
-#' sg <- somgrid(xdim = 7, ydim = 7, topo = "rect")
+#' sg <- som_grid(xdim = 7, ydim = 7, topology = "rect")
 #' proto <- sominit.pca(X, sg)$prototypes
 #' plot(X,
 #'   pch = "+", col = "red", xlim = range(X[, 1], proto[, 1]),
@@ -56,7 +56,7 @@ sominit.pca.default <- function(data,somgrid,weights,with.princomp=FALSE,...) {
         x.ev <- 2
         y.ev <- 1
     }
-    if(somgrid$topo=="hexagonal") {
+    if(somgrid$topology=="hexagonal") {
         xspan <- somgrid$xdim - 1
         if(somgrid$ydim>1) {
             xspan <- xspan+0.5
@@ -68,7 +68,7 @@ sominit.pca.default <- function(data,somgrid,weights,with.princomp=FALSE,...) {
     y <- seq(from=2*data.pca$sdev[y.ev],to=-2*data.pca$sdev[y.ev],length.out=somgrid$ydim)
     base <- as.matrix(expand.grid(x = x, y = y))
     ## correction for hexagonal grids
-    if(somgrid$topo=="hexagonal") {
+    if(somgrid$topology=="hexagonal") {
         base[,1] <- base[,1]+rep(c(0,2*data.pca$sdev[x.ev]/xspan),each=somgrid$xdim,length.out=nrow(base))
     }
     ## map back the grid to the original space
@@ -193,7 +193,7 @@ bmu.heskes <- function(prototypes,data,nv,weights) {
 #' X <- scale(iris[1:4])
 #'
 #' # a small hexagonal grid
-#' sg <- somgrid(xdim = 7, ydim = 7, topo = "hex")
+#' sg <- som_grid(xdim = 7, ydim = 7, topology = "hex")
 #'
 #' # fit the SOM with random initial prototypes
 #' som <- batchsom(X, sg, init = "random")
@@ -411,7 +411,7 @@ report_kmeans <- function(trace,converged) {
 #' pairs(X, bg = rainbow(50)[code], pch = 21)
 #' @export
 colorCode <- function(data,nbcolor) {
-    onedimgrid <- somgrid(xdim=nbcolor,ydim=1,topo="rectangular")
+    onedimgrid <- som_grid(xdim=nbcolor,ydim=1,topology="rectangular")
     colorsom <- batchsom(data,onedimgrid,steps=20)
     colorsom$classif
 }
@@ -437,7 +437,7 @@ colorCode <- function(data,nbcolor) {
 #' @family fitted map tools
 #' @examples
 #' X <- scale(iris[1:4])
-#' sg <- somgrid(xdim = 7, ydim = 7, topo = "hex")
+#' sg <- som_grid(xdim = 7, ydim = 7, topology = "hex")
 #' som <- batchsom(X, sg)
 #'
 #' # the species in each unit
@@ -525,7 +525,7 @@ mapFactorToUnit <- function(som,values) {
 #'
 #' # fit the SOM on part of the data
 #' train <- sample(nrow(X), 100)
-#' sg <- somgrid(xdim = 5, ydim = 5, topo = "hex")
+#' sg <- som_grid(xdim = 5, ydim = 5, topology = "hex")
 #' som <- batchsom(X[train, ], sg)
 #'
 #' # map the remaining data
@@ -567,7 +567,7 @@ predict.somnum <- function(object,newdata,...) {
 #' @family fitted map tools
 #' @examples
 #' X <- scale(iris[1:4])
-#' sg <- somgrid(xdim = 5, ydim = 5, topo = "hex")
+#' sg <- som_grid(xdim = 5, ydim = 5, topology = "hex")
 #' som <- batchsom(X, sg)
 #' som
 #' summary(som)
@@ -698,7 +698,7 @@ som_cli_items <- function(somgrid,control,all_radii=FALSE) {
 #' @family fitted map tools
 #' @examplesIf requireNamespace("MASS", quietly = TRUE)
 #' X <- scale(iris[1:4])
-#' sg <- somgrid(xdim = 8, ydim = 8, topo = "hex")
+#' sg <- som_grid(xdim = 8, ydim = 8, topology = "hex")
 #' som <- batchsom(X, sg)
 #'
 #' # display the prototypes with Sammon's mapping

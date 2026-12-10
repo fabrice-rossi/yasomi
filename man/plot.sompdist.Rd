@@ -46,7 +46,7 @@ the colour palette (\code{\link[grDevices:heat.colors]{grDevices::heat.colors()}
 }
 \examples{
 X <- scale(iris[1:4])
-som <- batchsom(X, somgrid(xdim = 10, ydim = 10, topo = "hex"))
+som <- batchsom(X, som_grid(xdim = 10, ydim = 10, topology = "hex"))
 pdist <- prototype.distances(som)
 plot(pdist)
 plot(pdist, mode = "full")

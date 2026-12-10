@@ -101,7 +101,7 @@ protoDist.kernelsom <- function(som,i,j,k,l,check=FALSE) {
 #' @family fitted map tools
 #' @examples
 #' X <- scale(iris[1:4])
-#' som <- batchsom(X, somgrid(xdim = 8, ydim = 8, topo = "hex"))
+#' som <- batchsom(X, som_grid(xdim = 8, ydim = 8, topology = "hex"))
 #' pdist <- prototype.distances(som)
 #'
 #' # crude visualisation of the extended distances
@@ -109,7 +109,7 @@ protoDist.kernelsom <- function(som,i,j,k,l,check=FALSE) {
 #' @export
 prototype.distances <- function(som,check=FALSE) {
     sg <- som$somgrid
-    if(sg$topo=="rectangular") {
+    if(sg$topology=="rectangular") {
         ## column major
         distances <- matrix(NA,nrow=sg$size,ncol=8)
         pos <- 1
@@ -282,7 +282,7 @@ choose.depth <- function(size) {
 #' @family graphical tools
 #' @examples
 #' X <- scale(iris[1:4])
-#' som <- batchsom(X, somgrid(xdim = 10, ydim = 10, topo = "hex"))
+#' som <- batchsom(X, som_grid(xdim = 10, ydim = 10, topology = "hex"))
 #' pdist <- prototype.distances(som)
 #'
 #' # interpolate the surface and draw its contour lines
@@ -294,7 +294,7 @@ distance.grid <- function(sompdist,mode=c("mean","full"),nxo,nyo,outer=FALSE) {
     sg <- sompdist$somgrid
     mode <- match.arg(mode)
     means <- rowMeans(pdist,na.rm=T)
-    if(sg$topo=="rectangular") {
+    if(sg$topology=="rectangular") {
         if(mode=="mean") {
             reorder <-
                 rep(1:sg$xdim,sg$ydim)+rep((sg$ydim-1):0,each=sg$xdim)*sg$xdim
@@ -471,7 +471,7 @@ distance.grid <- function(sompdist,mode=c("mean","full"),nxo,nyo,outer=FALSE) {
 #' @family graphical tools
 #' @examples
 #' X <- scale(iris[1:4])
-#' som <- batchsom(X, somgrid(xdim = 10, ydim = 10, topo = "hex"))
+#' som <- batchsom(X, som_grid(xdim = 10, ydim = 10, topology = "hex"))
 #' pdist <- prototype.distances(som)
 #' plot(pdist)
 #' plot(pdist, mode = "full")
@@ -484,11 +484,11 @@ plot.sompdist <- function(x,mode=c("mean","full"),...) {
     }
     pdist <- x$pdist
     sg <- x$somgrid
-    if(sg$topo=="rectangular") {
+    if(sg$topology=="rectangular") {
         basevalues <- distance.grid(x,mode=args$mode)$z
         if(args$mode=="full") {
-            plotsg <- somgrid(xdim=2*sg$xdim-1,ydim=2*sg$ydim-1,
-                              topo="rectangular",with.dist=FALSE)
+            plotsg <- grid_layout(2*sg$xdim-1,2*sg$ydim-1,"rectangular",
+                                  with_dist=FALSE)
         } else {
             plotsg <- sg
         }
@@ -529,8 +529,8 @@ plot.sompdist <- function(x,mode=c("mean","full"),...) {
                 values[index.bl] <- pdist[!is.na(pdist[,3]),3]
 
             }
-            plotsg <- somgrid(2*sg$xdim,2*sg$ydim-1,topo="hexa",
-                              with.dist=FALSE)
+            plotsg <- grid_layout(2*sg$xdim,2*sg$ydim-1,"hexagonal",
+                                  with_dist=FALSE)
         }
     }
     args$mode <- NULL
@@ -544,7 +544,7 @@ as.matrix.sompdist <- function(x, extended = TRUE,...) {
     pdist <- x$pdist
     result <- matrix(NA,ncol=sg$size,nrow=sg$size)
     diag(result) <- 0
-    if(sg$topo=="rectangular") {
+    if(sg$topology=="rectangular") {
         delta <- c(1,sg$xdim+1,sg$xdim,sg$xdim-1)
         delta <- c(delta,-delta)
         baseindex <- 1:sg$size

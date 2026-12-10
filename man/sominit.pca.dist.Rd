@@ -10,7 +10,7 @@
 \item{data}{a dissimilarity matrix, an object of class \code{"dist"}.}
 
 \item{somgrid}{the prior structure of the map, an object of class
-\code{"som_grid"} (see \code{\link[=somgrid]{somgrid()}}).}
+\code{"som_grid"} (see \code{\link[=som_grid]{som_grid()}}).}
 
 \item{weights}{optional weights of the data points.}
 
@@ -43,7 +43,7 @@ as linear combinations of the data points.
 }
 \examples{
 X <- scale(as.matrix(unique(iris[1:2])))
-sg <- somgrid(xdim = 7, ydim = 7, topo = "rect")
+sg <- som_grid(xdim = 7, ydim = 7, topology = "rect")
 proto <- sominit.pca(dist(X), sg)$prototypes
 
 # the prototypes in the data space

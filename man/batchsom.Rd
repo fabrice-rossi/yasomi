@@ -30,7 +30,7 @@ batchsom(
 supported representations).}
 
 \item{somgrid}{the prior structure of the map, an object of class
-\code{"som_grid"} (see \code{\link[=somgrid]{somgrid()}}).}
+\code{"som_grid"} (see \code{\link[=som_grid]{som_grid()}}).}
 
 \item{init}{the initialisation method used when \code{prototypes} is missing,
 \code{"pca"} (default) or \code{"random"} (see Details).}
@@ -145,7 +145,7 @@ which decreases geometrically from \eqn{R_{max} - 1}{Rmax - 1} to
 spaced from \eqn{R_{max}}{Rmax} to \eqn{R_{min}}{Rmin}.
 
 The default \code{max.radius} is two thirds of the diameter of the prior
-structure plus one (see \code{\link[=somgrid]{somgrid()}}), the default \code{min.radius} is 0. The
+structure plus one (see \code{\link[=som_grid]{som_grid()}}), the default \code{min.radius} is 0. The
 default number of radii is \code{max(20, ceiling(5 * max.radius))} in the
 \code{"continuous"} mode and \code{max(2, ceiling(2 * max.radius))} in the
 \code{"stepwise"} mode.
@@ -218,6 +218,6 @@ Other SOM fitting:
 \code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}},
 \code{\link[=som.tune]{som.tune()}},
 \code{\link[=som.tunecontrol]{som.tunecontrol()}},
-\code{\link[=somgrid]{somgrid()}}
+\code{\link[=som_grid]{som_grid()}}
 }
 \concept{SOM fitting}

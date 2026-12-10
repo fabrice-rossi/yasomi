@@ -5,6 +5,9 @@
 * The class of the prior structures created by `somgrid()` is now `"som_grid"`
   (was `"somgrid"`), to avoid a clash with the `somgrid` class of the class
   package (#4).
+* `somgrid()` is renamed `som_grid()` (#8). Its `topo` argument and component
+  become `topology`, its dimensions are checked, and `with.dist` is removed:
+  the distances between the units are always computed.
 * `summary()` on a fitted map returns an object of class `"summary_som"`,
   printed by its own method, instead of printing the description and
   returning `NULL`; `summary()` on a prior structure returns the structure.

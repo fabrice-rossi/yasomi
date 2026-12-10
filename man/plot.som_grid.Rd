@@ -67,7 +67,7 @@ incompatible with the other ways of splitting the device
 }
 \examples{
 X <- scale(iris[1:4])
-sg <- somgrid(xdim = 10, ydim = 10, topo = "hex")
+sg <- som_grid(xdim = 10, ydim = 10, topology = "hex")
 
 # the empty grid
 plot(sg)

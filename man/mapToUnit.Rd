@@ -29,7 +29,7 @@ the units of a fitted map, use \code{\link[=predict]{predict()}} (e.g. \code{\li
 }
 \examples{
 X <- scale(iris[1:4])
-sg <- somgrid(xdim = 7, ydim = 7, topo = "hex")
+sg <- som_grid(xdim = 7, ydim = 7, topology = "hex")
 som <- batchsom(X, sg)
 
 # the species in each unit

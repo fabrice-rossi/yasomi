@@ -20,7 +20,7 @@ som.tunecontrol(
 }
 \arguments{
 \item{somgrid}{the prior structure of the map, an object of class
-\code{"som_grid"} (see \code{\link[=somgrid]{somgrid()}}).}
+\code{"som_grid"} (see \code{\link[=som_grid]{som_grid()}}).}
 
 \item{init}{the initialisation methods of the prototypes, among \code{"pca"}
 (see \code{\link[=sominit.pca]{sominit.pca()}}) and \code{"random"} (random observations, see
@@ -83,7 +83,7 @@ This function is modelled after \code{tune.control()} of the e1071
 package.
 }
 \examples{
-sg <- somgrid(xdim = 6, ydim = 6, topo = "hex")
+sg <- som_grid(xdim = 6, ydim = 6, topology = "hex")
 control <- som.tunecontrol(sg, kernel = c("gaussian", "linear"), nradii = 5)
 control$radii
 }
@@ -95,6 +95,6 @@ Other SOM fitting:
 \code{\link[=batchsom.dist]{batchsom.dist()}},
 \code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}},
 \code{\link[=som.tune]{som.tune()}},
-\code{\link[=somgrid]{somgrid()}}
+\code{\link[=som_grid]{som_grid()}}
 }
 \concept{SOM fitting}

@@ -71,7 +71,7 @@ distances between the prototypes in the data space}, which
 }
 \examples{
 X <- scale(iris[1:4])
-som <- batchsom(X, somgrid(xdim = 8, ydim = 8, topo = "hex"))
+som <- batchsom(X, som_grid(xdim = 8, ydim = 8, topology = "hex"))
 pdist <- prototype.distances(som)
 
 # crude visualisation of the extended distances

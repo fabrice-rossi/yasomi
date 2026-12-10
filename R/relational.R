@@ -113,7 +113,7 @@ normsFromDist <- function(D) {
 #' @family initialisation methods
 #' @examples
 #' X <- scale(as.matrix(unique(iris[1:2])))
-#' sg <- somgrid(xdim = 7, ydim = 7, topo = "rect")
+#' sg <- som_grid(xdim = 7, ydim = 7, topology = "rect")
 #' proto <- sominit.pca(dist(X), sg)$prototypes
 #'
 #' # the prototypes in the data space
@@ -151,7 +151,7 @@ sominit.pca.dist <- function(data, somgrid, weights, ...) {
         x.ev <- 2
         y.ev <- 1
     }
-    if(somgrid$topo=="hexagonal") {
+    if(somgrid$topology=="hexagonal") {
         xspan <- somgrid$xdim - 1
         if(somgrid$ydim>1) {
             xspan <- xspan+0.5
@@ -163,7 +163,7 @@ sominit.pca.dist <- function(data, somgrid, weights, ...) {
     y <- seq(from=2*sdev[y.ev],to=-2*sdev[y.ev],length.out=somgrid$ydim)
     base <- as.matrix(expand.grid(x = x, y = y))
     ## correction for hexagonal grids
-    if(somgrid$topo=="hexagonal") {
+    if(somgrid$topology=="hexagonal") {
         base[,1] <- base[,1]+rep(c(0,2*sdev[x.ev]/xspan),each=somgrid$xdim,length.out=nrow(base))
     }
     ## map back the grid to the dissimilarity space
@@ -319,7 +319,7 @@ relationalbmu.R <- function(prototypes,diss,weights) {
 #'
 #' # fit the SOM on part of the data
 #' train <- sample(nrow(X), 100)
-#' sg <- somgrid(xdim = 5, ydim = 5, topo = "hex")
+#' sg <- som_grid(xdim = 5, ydim = 5, topology = "hex")
 #' som <- batchsom(dist(X[train, ]), sg)
 #'
 #' # map the remaining data
@@ -616,7 +616,7 @@ fastRelationalsom.lowlevel.R <- function(somgrid,diss,prototypes,weights,
 #' @family SOM fitting
 #' @examples
 #' D <- dist(scale(iris[1:4]))
-#' sg <- somgrid(xdim = 7, ydim = 7, topo = "hex")
+#' sg <- som_grid(xdim = 7, ydim = 7, topology = "hex")
 #'
 #' # fit the SOM (random initialisation by clustering)
 #' som <- batchsom(D, sg, init = "random", method = "cluster")

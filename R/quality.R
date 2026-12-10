@@ -32,7 +32,7 @@ error.quantisation.som <- function(som,newdata,...) {
 #' @examples
 #' X <- scale(iris[1:4])
 #' train <- sample(nrow(X), 100)
-#' som <- batchsom(X[train, ], somgrid(xdim = 6, ydim = 6, topo = "hex"))
+#' som <- batchsom(X[train, ], som_grid(xdim = 6, ydim = 6, topology = "hex"))
 #' error.quantisation(som)
 #' error.quantisation(som, X[-train, ])
 #' @export
@@ -73,7 +73,7 @@ error.quantisation.somnum <- function(som,newdata,...) {
 #' @examples
 #' X <- scale(iris[1:4])
 #' train <- sample(nrow(X), 100)
-#' som <- batchsom(dist(X[train, ]), somgrid(xdim = 6, ydim = 6, topo = "hex"))
+#' som <- batchsom(dist(X[train, ]), som_grid(xdim = 6, ydim = 6, topology = "hex"))
 #' error.quantisation(som)
 #' error.quantisation(som, dist(X[train, ], X[-train, ]))
 #' @export
@@ -116,7 +116,7 @@ error.quantisation.relationalsom <- function(som,newdata,...) {
 #' X <- scale(iris[1:4])
 #' train <- sample(nrow(X), 100)
 #' K <- as.kernelmatrix(tcrossprod(X[train, ]))
-#' som <- batchsom(K, somgrid(xdim = 6, ydim = 6, topo = "hex"))
+#' som <- batchsom(K, som_grid(xdim = 6, ydim = 6, topology = "hex"))
 #' error.quantisation(som)
 #' error.quantisation(
 #'   som, tcrossprod(X[train, ], X[-train, ]),
@@ -157,7 +157,7 @@ error.quantisation.kernelsom <- function(som,newdata,newdatanorms,...) {
 #' @family quality measures
 #' @examples
 #' X <- scale(iris[1:4])
-#' sg <- somgrid(xdim = 8, ydim = 8, topo = "hex")
+#' sg <- som_grid(xdim = 8, ydim = 8, topology = "hex")
 #'
 #' # random initialisation (generally of medium quality)
 #' som <- batchsom(X, sg, init = "random")
@@ -233,7 +233,7 @@ KaskiLagus.somnum <- function(som,data) {
 #' @family quality measures
 #' @examples
 #' D <- dist(scale(iris[1:4]))
-#' som <- batchsom(D, somgrid(xdim = 8, ydim = 8, topo = "hex"))
+#' som <- batchsom(D, som_grid(xdim = 8, ydim = 8, topology = "hex"))
 #' error.kaskilagus(som)
 #' @export
 error.kaskilagus.relationalsom <- function(som,newdata,...) {
@@ -285,7 +285,7 @@ KaskiLagus.relationalsom <- function(som,newdata) {
 #' @family quality measures
 #' @examples
 #' K <- as.kernelmatrix(tcrossprod(scale(iris[1:4])))
-#' som <- batchsom(K, somgrid(xdim = 8, ydim = 8, topo = "hex"))
+#' som <- batchsom(K, som_grid(xdim = 8, ydim = 8, topology = "hex"))
 #' error.kaskilagus(som)
 #' @export
 error.kaskilagus.kernelsom <- function(som,newdata,newdatanorms,...) {

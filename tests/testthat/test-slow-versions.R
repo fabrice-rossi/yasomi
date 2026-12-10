@@ -13,7 +13,7 @@ test_that("bmu.R() matches the compiled bmu()", {
 test_that("bmu.heskes.R() matches the compiled bmu.heskes()", {
   withr::local_seed(31)
   X <- matrix(stats::runif(200), ncol = 4)
-  sg <- somgrid(3, 2)
+  sg <- som_grid(3, 2)
   prototypes <- matrix(stats::runif(sg$size * 4), ncol = 4)
   weights <- sample(3, nrow(X), replace = TRUE)
   for (kernel in c("gaussian", "linear", "zeroone")) {

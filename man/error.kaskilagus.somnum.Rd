@@ -27,7 +27,7 @@ between the observations and the prototypes, and between the prototypes
 }
 \examples{
 X <- scale(iris[1:4])
-sg <- somgrid(xdim = 8, ydim = 8, topo = "hex")
+sg <- som_grid(xdim = 8, ydim = 8, topology = "hex")
 
 # random initialisation (generally of medium quality)
 som <- batchsom(X, sg, init = "random")

@@ -45,7 +45,7 @@ X <- scale(iris[1:4])
 
 # fit the SOM on part of the data
 train <- sample(nrow(X), 100)
-sg <- somgrid(xdim = 5, ydim = 5, topo = "hex")
+sg <- som_grid(xdim = 5, ydim = 5, topology = "hex")
 som <- batchsom(dist(X[train, ]), sg)
 
 # map the remaining data

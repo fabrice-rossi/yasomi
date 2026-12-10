@@ -30,7 +30,7 @@
 scaled).}
 
 \item{somgrid}{the prior structure of the map, an object of class
-\code{"som_grid"} (see \code{\link[=somgrid]{somgrid()}}).}
+\code{"som_grid"} (see \code{\link[=som_grid]{som_grid()}}).}
 
 \item{init}{the initialisation method used when \code{prototypes} is missing,
 \code{"pca"} (default) or \code{"random"} (see Details).}
@@ -109,7 +109,7 @@ schedule, the neighbourhood kernels and the assignment rules.
 X <- scale(iris[1:4])
 
 # a small hexagonal grid
-sg <- somgrid(xdim = 7, ydim = 7, topo = "hex")
+sg <- som_grid(xdim = 7, ydim = 7, topology = "hex")
 
 # fit the SOM with random initial prototypes
 som <- batchsom(X, sg, init = "random")
@@ -128,6 +128,6 @@ Other SOM fitting:
 \code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}},
 \code{\link[=som.tune]{som.tune()}},
 \code{\link[=som.tunecontrol]{som.tunecontrol()}},
-\code{\link[=somgrid]{somgrid()}}
+\code{\link[=som_grid]{som_grid()}}
 }
 \concept{SOM fitting}

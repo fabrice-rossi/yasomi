@@ -24,7 +24,7 @@ coordinate (one variable) of the prototypes of the units.
 }
 \examples{
 X <- scale(iris[1:4])
-som <- batchsom(X, somgrid(xdim = 10, ydim = 10, topo = "hex"))
+som <- batchsom(X, som_grid(xdim = 10, ydim = 10, topology = "hex"))
 
 # display the component planes
 spar <- par(mfrow = c(2, 2))

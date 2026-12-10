@@ -30,7 +30,7 @@
 \code{\link[=as.kernelmatrix]{as.kernelmatrix()}}).}
 
 \item{somgrid}{the prior structure of the map, an object of class
-\code{"som_grid"} (see \code{\link[=somgrid]{somgrid()}}).}
+\code{"som_grid"} (see \code{\link[=som_grid]{som_grid()}}).}
 
 \item{init}{the initialisation method used when \code{prototypes} is missing,
 \code{"pca"} (default) or \code{"random"} (see Details).}
@@ -110,7 +110,7 @@ implemented for kernel data.
 }
 \examples{
 K <- as.kernelmatrix(tcrossprod(scale(iris[1:4])))
-sg <- somgrid(xdim = 7, ydim = 7, topo = "hex")
+sg <- som_grid(xdim = 7, ydim = 7, topology = "hex")
 
 # fit the SOM (random initialisation by clustering)
 som <- batchsom(K, sg, init = "random", method = "cluster")
@@ -131,6 +131,6 @@ Other SOM fitting:
 \code{\link[=batchsom.dist]{batchsom.dist()}},
 \code{\link[=som.tune]{som.tune()}},
 \code{\link[=som.tunecontrol]{som.tunecontrol()}},
-\code{\link[=somgrid]{somgrid()}}
+\code{\link[=som_grid]{som_grid()}}
 }
 \concept{SOM fitting}

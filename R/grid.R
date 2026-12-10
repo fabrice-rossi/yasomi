@@ -1,6 +1,6 @@
 #' Prior structure of a self-organising map
 #'
-#' `somgrid()` creates the prior structure (the grid) of a self-organising
+#' `som_grid()` creates the prior structure (the grid) of a self-organising
 #' map: a set of units at positions in the plane, on a rectangular or
 #' hexagonal lattice. The distances between these positions define the
 #' neighbourhood relations between the units (see [batchsom()]).
@@ -11,79 +11,114 @@
 #' its six direct neighbours. A grid with `xdim = 1` is transposed into a
 #' single row.
 #'
+#' The size of the grid, `diam`, sets the default radii of the training. It
+#' is \eqn{\sqrt{xdim^2 + ydim^2}}{sqrt(xdim^2 + ydim^2)} for a rectangular
+#' grid and the distance between the first and the last unit for a hexagonal
+#' one.
+#'
 #' The print and summary methods describe the grid; [plot.som_grid()] draws
 #' it.
 #'
 #' @param xdim the horizontal dimension of the grid (number of units per
-#'   row).
-#' @param ydim the vertical dimension of the grid (number of rows).
-#' @param topo the topology of the grid, `"rectangular"` (default) or
+#'   row), a positive integer.
+#' @param ydim the vertical dimension of the grid (number of rows), a
+#'   positive integer.
+#' @param topology the topology of the grid, `"rectangular"` (default) or
 #'   `"hexagonal"`.
-#' @param with.dist whether the result holds the distances between the
-#'   units, in its `dist` component.
 #' @param x,object an object of class `"som_grid"`.
 #' @param ... not used.
-#' @returns `somgrid()` returns an object of class `"som_grid"`, a list with
+#' @returns `som_grid()` returns an object of class `"som_grid"`, a list with
 #'   components
 #'
 #'   - `pts`: a two-column matrix of the positions of the units;
-#'   - `xdim`, `ydim`, `topo`: as in the arguments;
+#'   - `xdim`, `ydim`, `topology`: as in the arguments;
 #'   - `size`: the number of units, `xdim * ydim`;
-#'   - `diam`: the diameter of the grid, the largest distance between two
-#'     units;
-#'   - `dist`: when `with.dist` is `TRUE`, the matrix of the distances
-#'     between the units.
+#'   - `diam`: the size of the grid (see Details);
+#'   - `dist`: the matrix of the distances between the units.
 #'
 #'   `print()` returns `x` invisibly, `format()` a character vector and
 #'   `summary()` the grid itself, which `print()` then describes.
 #' @family SOM fitting
 #' @examples
 #' # a rectangular grid
-#' sg <- somgrid(10, 7)
+#' sg <- som_grid(10, 7)
 #' sg
 #' plot(sg)
 #'
 #' # a hexagonal one
-#' plot(somgrid(9, 11, topo = "hex"))
+#' plot(som_grid(9, 11, topology = "hexagonal"))
 #' @export
-somgrid <- function(xdim,ydim,topo=c("rectangular", "hexagonal"),with.dist=TRUE) {
-    topo <- match.arg(topo)
+som_grid <- function(xdim, ydim, topology = c("rectangular", "hexagonal")) {
+    check_count(xdim)
+    check_count(ydim)
+    topology <- match.arg(topology)
+    grid_layout(xdim, ydim, topology)
+}
+
+#' Lay out the units of a prior structure
+#'
+#' Computes the positions of the units and the size of the grid, as
+#' documented in [som_grid()], without checking the arguments.
+#'
+#' @param xdim,ydim the dimensions of the grid.
+#' @param topology `"rectangular"` or `"hexagonal"` (in full).
+#' @param with_dist whether to compute the distances between the units; the
+#'   grids used only to draw (see `u_matrix()`) do not need them.
+#' @returns An object of class `"som_grid"`, without `dist` component when
+#'   `with_dist` is `FALSE`.
+#' @noRd
+grid_layout <- function(xdim, ydim, topology, with_dist = TRUE) {
     if(xdim == 1) {
         tmp <- xdim
         xdim <- ydim
         ydim <- tmp
     }
     x <- seq(from=1,by=1,length.out=xdim)
-    if(topo=="hexagonal" && ydim > 1) {
+    if(topology=="hexagonal" && ydim > 1) {
         y <- rev(seq(from=1,by=sqrt(3)/2,length.out=ydim))
     } else {
         y <- rev(seq(from=1,by=1,length.out=ydim))
     }
     pts <- as.matrix(expand.grid(x = x, y = y))
-    if(topo=="hexagonal" && ydim > 1 ) {
+    if(topology=="hexagonal" && ydim > 1 ) {
         pts[,1] <- pts[,1]+rep(c(0,0.5),each=xdim,length.out=nrow(pts))
     }
-    if(topo=="rectangular") {
+    if(topology=="rectangular") {
         diam <- sqrt(xdim^2+ydim^2)
     } else {
         diam <- sqrt(sum((pts[1,]-pts[nrow(pts),])^2))
     }
-    res <- list(pts = pts, xdim = xdim, ydim = ydim, topo = topo,
-                size = xdim*ydim, diam = diam)
-    if(with.dist) {
-        res$dist <- as.matrix(dist(pts,method="Euclidean"),diag=0)
-    }
-    class(res) <- "som_grid"
-    res
+    new_som_grid(pts, xdim, ydim, topology, diam, with_dist)
 }
 
-#' @rdname somgrid
+#' Create a prior structure from its components
+#'
+#' Low-level constructor of the grids: `som_grid()` checks the arguments.
+#'
+#' @param pts the positions of the units, a two-column matrix.
+#' @param xdim,ydim the dimensions of the grid.
+#' @param topology `"rectangular"` or `"hexagonal"`.
+#' @param diam the size of the grid.
+#' @param with_dist whether to compute the distances between the units.
+#' @returns An object of class `"som_grid"`.
+#' @noRd
+new_som_grid <- function(pts, xdim, ydim, topology, diam, with_dist = TRUE) {
+    grid <- list(pts = pts, xdim = xdim, ydim = ydim, topology = topology,
+                 size = xdim * ydim, diam = diam)
+    if(with_dist) {
+        grid$dist <- as.matrix(stats::dist(pts, method = "euclidean"),
+                               diag = 0)
+    }
+    structure(grid, class = "som_grid")
+}
+
+#' @rdname som_grid
 #' @export
 summary.som_grid <- function(object,...) {
     object
 }
 
-#' @rdname somgrid
+#' @rdname som_grid
 #' @export
 format.som_grid <- function(x,...) {
     cli::cli_format_method({
@@ -92,7 +127,7 @@ format.som_grid <- function(x,...) {
     })
 }
 
-#' @rdname somgrid
+#' @rdname som_grid
 #' @export
 print.som_grid <- function(x,...) {
     cat(format(x,...),sep="\n")
@@ -106,7 +141,7 @@ print.som_grid <- function(x,...) {
 #'   diameter 3.464"`.
 #' @noRd
 grid_description <- function(somgrid) {
-    paste0(somgrid$topo," grid of ",somgrid$xdim," x ",somgrid$ydim,
+    paste0(somgrid$topology," grid of ",somgrid$xdim," x ",somgrid$ydim,
            " units, diameter ",format(somgrid$diam,digits=4))
 }
 
@@ -150,7 +185,7 @@ grid_description <- function(somgrid) {
 #' @family graphical tools
 #' @examples
 #' X <- scale(iris[1:4])
-#' sg <- somgrid(xdim = 10, ydim = 10, topo = "hex")
+#' sg <- som_grid(xdim = 10, ydim = 10, topology = "hex")
 #'
 #' # the empty grid
 #' plot(sg)
@@ -245,7 +280,7 @@ plot.som_grid <- function(x,col=NA,size=NA,add=FALSE,border=NULL,
         }
     }
     
-    if(x$topo=="rectangular") {
+    if(x$topology=="rectangular") {
         if(identical(size,NA)) {
             basesize <- 0.5
         } else {
@@ -315,7 +350,7 @@ plot.som_grid <- function(x,col=NA,size=NA,add=FALSE,border=NULL,
 #' @returns An integer vector of the indices of the identified cells.
 #' @family graphical tools
 #' @examplesIf interactive()
-#' sg <- somgrid(xdim = 5, ydim = 5, topo = "hex")
+#' sg <- som_grid(xdim = 5, ydim = 5, topology = "hex")
 #' plot(sg)
 #' identify(sg, n = 3)
 #' @export
@@ -333,7 +368,7 @@ identify.som_grid <- function(x, n=x$size,...) {
         } else {
             sel[ans] <- TRUE
             res <- c(res, ans)
-            if(x$topo=="rectangular") {
+            if(x$topology=="rectangular") {
                 basesize <- 0.5
                 rect(x$pts[ans,1]-basesize,x$pts[ans,2]-basesize,x$pts[ans,1]+basesize,x$pts[ans,2]+basesize,border="red",lwd=2)
             } else {

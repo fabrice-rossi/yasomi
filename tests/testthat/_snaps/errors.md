@@ -4,7 +4,7 @@
       batchsom(data$train, list(size = 12))
     Condition
       Error in `batchsom()`:
-      ! `somgrid` must be a prior structure created by `somgrid()`
+      ! `somgrid` must be a prior structure created by `som_grid()`
       x `somgrid` is a list.
     Code
       batchsom(data$train, grid, weights = 1:3)
@@ -210,7 +210,7 @@
 ---
 
     Code
-      init <- sominit.pca(K, somgrid(2, 2))
+      init <- sominit.pca(K, som_grid(2, 2))
     Condition
       Warning:
       The centred kernel matrix is not positive semi-definite

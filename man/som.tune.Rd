@@ -25,7 +25,7 @@ som.tune(
 be scaled), or a dissimilarity matrix.}
 
 \item{somgrid}{the prior structure of the map, an object of class
-\code{"som_grid"} (see \code{\link[=somgrid]{somgrid()}}).}
+\code{"som_grid"} (see \code{\link[=som_grid]{som_grid()}}).}
 
 \item{control}{the candidate parameters and the error criterion, as
 returned by \code{\link[=som.tunecontrol]{som.tunecontrol()}}.}
@@ -77,7 +77,7 @@ This function is modelled after \code{tune()} of the e1071 package.
 }
 \examples{
 X <- scale(iris[1:4])
-sg <- somgrid(xdim = 8, ydim = 8, topo = "hex")
+sg <- som_grid(xdim = 8, ydim = 8, topology = "hex")
 
 # choose a good SOM with Kaski and Lagus' error measure
 tune <- som.tune(X, sg, som.tunecontrol(sg, criterion = error.kaskilagus))
@@ -101,6 +101,6 @@ Other SOM fitting:
 \code{\link[=batchsom.dist]{batchsom.dist()}},
 \code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}},
 \code{\link[=som.tunecontrol]{som.tunecontrol()}},
-\code{\link[=somgrid]{somgrid()}}
+\code{\link[=som_grid]{som_grid()}}
 }
 \concept{SOM fitting}

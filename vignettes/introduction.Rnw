@@ -29,7 +29,7 @@ prototypes to the data. The grid topology (prior arrangement of the
 prototypes) is under user control. In this example a rather standard hexagonal
 based grid is chosen.
 <<>>=
-sg <- somgrid(xdim=10,ydim=10,topo="hexagonal")
+sg <- som_grid(xdim=10,ydim=10,topology="hexagonal")
 @
 \begin{figure}[htbp]
   \centering

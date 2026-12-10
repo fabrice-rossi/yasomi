@@ -77,7 +77,7 @@ prior structure when \code{with.grid} is \code{TRUE} (e.g. \code{grid.border = "
 }
 \examples{
 X <- scale(iris[1:4])
-som <- batchsom(X, somgrid(xdim = 7, ydim = 7, topo = "hex"))
+som <- batchsom(X, som_grid(xdim = 7, ydim = 7, topology = "hex"))
 
 # the prototypes as parallel coordinates
 plot(som)

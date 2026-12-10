@@ -42,11 +42,11 @@ cannot handle new data).
 }
 \examples{
 X <- scale(iris[1:4])
-som <- batchsom(X, somgrid(xdim = 7, ydim = 7, topo = "hex"))
+som <- batchsom(X, som_grid(xdim = 7, ydim = 7, topology = "hex"))
 error.quantisation(som)
 
 # a larger grid gives in general a lower quantisation error
-som <- batchsom(X, somgrid(xdim = 12, ydim = 12, topo = "hex"))
+som <- batchsom(X, som_grid(xdim = 12, ydim = 12, topology = "hex"))
 error.quantisation(som)
 }
 \seealso{

@@ -17,7 +17,7 @@
 #' @family graphical tools
 #' @examples
 #' X <- cbind(rnorm(500), rnorm(500))
-#' sg <- somgrid(xdim = 7, ydim = 7, topo = "rect")
+#' sg <- som_grid(xdim = 7, ydim = 7, topology = "rect")
 #' som <- batchsom(X, sg)
 #'
 #' # display the data, the prototypes and the prior structure
@@ -42,7 +42,7 @@ grid2lines <- function(som,prototypes) {
     if(som$somgrid$xdim==1 || som$somgrid$ydim==1) {
         result <- prototypes
     } else {
-        if(som$somgrid$topo=="rectangular") {
+        if(som$somgrid$topology=="rectangular") {
             result=matrix(NA,
             ncol=ncol(prototypes),
             nrow=(som$somgrid$xdim+1)*(som$somgrid$ydim)+(som$somgrid$xdim)*(som$somgrid$ydim+1))
@@ -62,7 +62,7 @@ grid2lines <- function(som,prototypes) {
         targetpos <- targetpos[-(seq(from=som$somgrid$ydim+1,to=length(targetpos),by=som$somgrid$ydim+1))]
         result[targetpos,] <- prototypes[seq(from=1,by=som$somgrid$xdim,length.out=som$somgrid$ydim)+rep(0:(som$somgrid$xdim-1),each=som$somgrid$ydim),]
         ## other "vertical" lines in hexagonal grids
-        if(som$somgrid$topo=="hexagonal") {
+        if(som$somgrid$topology=="hexagonal") {
             targetpos <- (shift+1):(shift+(som$somgrid$xdim-1)*(som$somgrid$ydim+1))
             targetpos <- targetpos[-(seq(from=som$somgrid$ydim+1,to=length(targetpos),by=som$somgrid$ydim+1))]
             result[targetpos,] <- prototypes[seq(from=2,by=som$somgrid$xdim,length.out=som$somgrid$ydim)+(rep(c(0,-1),length.out=som$somgrid$ydim)+rep(0:(som$somgrid$xdim-2),each=som$somgrid$ydim)),]
@@ -91,7 +91,7 @@ grid2lines <- function(som,prototypes) {
 #' @family graphical tools
 #' @examples
 #' X <- scale(iris[1:4])
-#' som <- batchsom(X, somgrid(xdim = 10, ydim = 10, topo = "hex"))
+#' som <- batchsom(X, som_grid(xdim = 10, ydim = 10, topology = "hex"))
 #'
 #' # display the component planes
 #' spar <- par(mfrow = c(2, 2))
@@ -141,7 +141,7 @@ componentPlane <- function(som,dim=1,...) {
 #' @family graphical tools
 #' @examples
 #' X <- scale(iris[1:4])
-#' som <- batchsom(X, somgrid(xdim = 7, ydim = 7, topo = "hex"))
+#' som <- batchsom(X, som_grid(xdim = 7, ydim = 7, topology = "hex"))
 #' hitMap(som)
 #'
 #' # with another colour and borders of the default colour
@@ -186,7 +186,7 @@ hitMap <- function(som,border=NA,with.grid=TRUE,...) {
 #' @family graphical tools
 #' @examples
 #' X <- scale(iris[1:4])
-#' som <- batchsom(X, somgrid(xdim = 10, ydim = 10, topo = "hex"))
+#' som <- batchsom(X, som_grid(xdim = 10, ydim = 10, topology = "hex"))
 #' umatrix(som)
 #'
 #' # the distances between neighbouring units in full
@@ -258,7 +258,7 @@ umatrix <- function(som,...) {
 #' @family graphical tools
 #' @examples
 #' X <- scale(iris[1:4])
-#' som <- batchsom(X, somgrid(xdim = 7, ydim = 7, topo = "hex"))
+#' som <- batchsom(X, som_grid(xdim = 7, ydim = 7, topology = "hex"))
 #'
 #' # the prototypes as parallel coordinates
 #' plot(som)
@@ -286,7 +286,7 @@ plot.som <- function(x,y,mode=c("prototype","data"),type=c("parallel","stars","b
         plane.mar[3] <- 0.5
     }
     par(mar=plane.mar)
-    if(x$somgrid$topo=="rectangular") {
+    if(x$somgrid$topology=="rectangular") {
         the.width <- 0.40
         the.height <- 0.45
     } else {

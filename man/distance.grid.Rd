@@ -60,7 +60,7 @@ as \code{\link[graphics:persp]{graphics::persp()}}, \code{\link[graphics:contour
 }
 \examples{
 X <- scale(iris[1:4])
-som <- batchsom(X, somgrid(xdim = 10, ydim = 10, topo = "hex"))
+som <- batchsom(X, som_grid(xdim = 10, ydim = 10, topology = "hex"))
 pdist <- prototype.distances(som)
 
 # interpolate the surface and draw its contour lines

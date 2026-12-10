@@ -58,7 +58,7 @@ currently fails (see
 }
 \examples{
 X <- scale(iris[1:4])
-sg <- somgrid(xdim = 8, ydim = 8, topo = "hex")
+sg <- som_grid(xdim = 8, ydim = 8, topology = "hex")
 tune <- som.tune(X, sg, som.tunecontrol(sg, criterion = error.kaskilagus))
 plot(tune)
 }

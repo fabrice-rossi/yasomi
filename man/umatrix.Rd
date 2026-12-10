@@ -26,7 +26,7 @@ and \code{\link[=plot.sompdist]{plot.sompdist()}}, whose documentation gives the
 }
 \examples{
 X <- scale(iris[1:4])
-som <- batchsom(X, somgrid(xdim = 10, ydim = 10, topo = "hex"))
+som <- batchsom(X, som_grid(xdim = 10, ydim = 10, topology = "hex"))
 umatrix(som)
 
 # the distances between neighbouring units in full

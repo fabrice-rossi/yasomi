@@ -30,7 +30,7 @@ semi-definite, are replaced by zero, with a warning.
 }
 \examples{
 K <- as.kernelmatrix(tcrossprod(scale(iris[1:4])))
-som <- batchsom(K, somgrid(xdim = 8, ydim = 8, topo = "hex"))
+som <- batchsom(K, som_grid(xdim = 8, ydim = 8, topology = "hex"))
 error.kaskilagus(som)
 }
 \references{

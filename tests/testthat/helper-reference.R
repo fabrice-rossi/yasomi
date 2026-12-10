@@ -28,8 +28,8 @@ reference_data <- function() {
 #' @noRd
 reference_grids <- function() {
   list(
-    hex = somgrid(4, 3, topo = "hexagonal"),
-    rect = somgrid(3, 3, topo = "rectangular")
+    hex = som_grid(4, 3, topology = "hexagonal"),
+    rect = som_grid(3, 3, topology = "rectangular")
   )
 }
 
@@ -195,8 +195,24 @@ reference_outputs <- function(fit, case) {
     kaski_lagus_new = reference_try(
       do.call(error.kaskilagus, c(list(fit), newdata))
     ),
-    prototype_distances = reference_try(unclass(prototype.distances(fit)))
+    prototype_distances = reference_try(
+      legacy_prototype_distances(prototype.distances(fit))
+    )
   )
+}
+
+#' Convert prototype distances to the format of the reference
+#'
+#' The reference recorded the prior structure with the names of yasomi 0.3:
+#' its topology was in a `topo` component.
+#'
+#' @param pd the result of `prototype.distances()`.
+#' @returns `pd` unclassed, with the old name of the topology component.
+#' @noRd
+legacy_prototype_distances <- function(pd) {
+  pd <- unclass(pd)
+  names(pd$somgrid)[names(pd$somgrid) == "topology"] <- "topo"
+  pd
 }
 
 #' Evaluate an output of a reference case, recording errors

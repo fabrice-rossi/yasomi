@@ -1,6 +1,6 @@
 #' @section Main functions:
 #'
-#' - [somgrid()] creates the prior structure of a map, a rectangular or
+#' - [som_grid()] creates the prior structure of a map, a rectangular or
 #'   hexagonal grid.
 #' - [batchsom()] fits a map to vector data ([batchsom.default()]), to
 #'   dissimilarities ([batchsom.dist()]) or to a kernel matrix

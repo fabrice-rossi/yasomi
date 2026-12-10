@@ -25,11 +25,11 @@
 #'   used to fit it if `newdata` is missing, on `newdata` otherwise.
 #' @examples
 #' X <- scale(iris[1:4])
-#' som <- batchsom(X, somgrid(xdim = 7, ydim = 7, topo = "hex"))
+#' som <- batchsom(X, som_grid(xdim = 7, ydim = 7, topology = "hex"))
 #' error.quantisation(som)
 #'
 #' # a larger grid gives in general a lower quantisation error
-#' som <- batchsom(X, somgrid(xdim = 12, ydim = 12, topo = "hex"))
+#' som <- batchsom(X, som_grid(xdim = 12, ydim = 12, topology = "hex"))
 #' error.quantisation(som)
 #' @seealso The methods [error.quantisation.somnum()] (numerical SOM),
 #'   [error.quantisation.relationalsom()] (relational SOM) and
@@ -114,7 +114,7 @@ protoDist <- function(som,i,j,k,l,check) {
 #'   frame of observations (which should be scaled), a dissimilarity matrix
 #'   (`"dist"` object) or a kernel matrix (`"kernelmatrix"` object).
 #' @param somgrid the prior structure of the map, an object of class
-#'   `"som_grid"` (see [somgrid()]).
+#'   `"som_grid"` (see [som_grid()]).
 #' @param ... additional arguments passed to the methods.
 #' @returns A list with at least a component `prototypes`, the initial
 #'   prototypes. The methods add other components, in particular the results
@@ -164,7 +164,7 @@ sominit.pca <- function(data,somgrid,...) {
 #'   frame of observations (which should be scaled), a dissimilarity matrix
 #'   (`"dist"` object) or a kernel matrix (`"kernelmatrix"` object).
 #' @param somgrid the prior structure of the map, an object of class
-#'   `"som_grid"` (see [somgrid()]).
+#'   `"som_grid"` (see [som_grid()]).
 #' @param method the initialisation method, `"prototypes"`, `"random"` or
 #'   `"cluster"` (see Details).
 #' @param weights optional weights of the data points.
@@ -177,7 +177,7 @@ sominit.pca <- function(data,somgrid,...) {
 #' @family initialisation methods
 #' @examples
 #' X <- cbind(rnorm(500), rnorm(500))
-#' sg <- somgrid(xdim = 7, ydim = 7, topo = "rect")
+#' sg <- som_grid(xdim = 7, ydim = 7, topology = "rect")
 #' proto <- sominit.random(X, sg)
 #' plot(X,
 #'   pch = "+", col = "red", xlim = range(X[, 1], proto[, 1]),
@@ -234,7 +234,7 @@ sominit.random <- function(data,somgrid,method=c("prototypes","random","cluster"
 #' spaced from \eqn{R_{max}}{Rmax} to \eqn{R_{min}}{Rmin}.
 #'
 #' The default `max.radius` is two thirds of the diameter of the prior
-#' structure plus one (see [somgrid()]), the default `min.radius` is 0. The
+#' structure plus one (see [som_grid()]), the default `min.radius` is 0. The
 #' default number of radii is `max(20, ceiling(5 * max.radius))` in the
 #' `"continuous"` mode and `max(2, ceiling(2 * max.radius))` in the
 #' `"stepwise"` mode.
@@ -277,7 +277,7 @@ sominit.random <- function(data,somgrid,method=c("prototypes","random","cluster"
 #' @param data the data to which the SOM will be fitted (see Details for the
 #'   supported representations).
 #' @param somgrid the prior structure of the map, an object of class
-#'   `"som_grid"` (see [somgrid()]).
+#'   `"som_grid"` (see [som_grid()]).
 #' @param init the initialisation method used when `prototypes` is missing,
 #'   `"pca"` (default) or `"random"` (see Details).
 #' @param prototypes initial prototypes, whose representation depends on the

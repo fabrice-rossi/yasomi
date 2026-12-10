@@ -44,7 +44,7 @@ frame of observations (which should be scaled), a dissimilarity matrix
 (\code{"dist"} object) or a kernel matrix (\code{"kernelmatrix"} object).}
 
 \item{somgrid}{the prior structure of the map, an object of class
-\code{"som_grid"} (see \code{\link[=somgrid]{somgrid()}}).}
+\code{"som_grid"} (see \code{\link[=som_grid]{som_grid()}}).}
 
 \item{method}{the initialisation method, \code{"prototypes"}, \code{"random"} or
 \code{"cluster"} (see Details).}
@@ -90,7 +90,7 @@ coefficients over the data points, as in \code{\link[=batchsom.dist]{batchsom.di
 }
 \examples{
 X <- cbind(rnorm(500), rnorm(500))
-sg <- somgrid(xdim = 7, ydim = 7, topo = "rect")
+sg <- som_grid(xdim = 7, ydim = 7, topology = "rect")
 proto <- sominit.random(X, sg)
 plot(X,
   pch = "+", col = "red", xlim = range(X[, 1], proto[, 1]),

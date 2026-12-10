@@ -11,7 +11,7 @@ Implements Kohonen's Self-Organising Map (SOM) with a batch training algorithm, 
 \section{Main functions}{
 
 \itemize{
-\item \code{\link[=somgrid]{somgrid()}} creates the prior structure of a map, a rectangular or
+\item \code{\link[=som_grid]{som_grid()}} creates the prior structure of a map, a rectangular or
 hexagonal grid.
 \item \code{\link[=batchsom]{batchsom()}} fits a map to vector data (\code{\link[=batchsom.default]{batchsom.default()}}), to
 dissimilarities (\code{\link[=batchsom.dist]{batchsom.dist()}}) or to a kernel matrix

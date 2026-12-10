@@ -72,7 +72,7 @@ as.dist.kernelmatrix <- function(x,FUN=NULL) {
 #' # fit the SOM on part of the data, with the linear kernel
 #' train <- sample(nrow(X), 100)
 #' K <- as.kernelmatrix(tcrossprod(X[train, ]))
-#' sg <- somgrid(xdim = 5, ydim = 5, topo = "hex")
+#' sg <- som_grid(xdim = 5, ydim = 5, topology = "hex")
 #' som <- batchsom(K, sg)
 #'
 #' # map the remaining data
@@ -525,7 +525,7 @@ kernelsom.lowlevel.R <- function(somgrid,K,prototypes,
 #' @family SOM fitting
 #' @examples
 #' K <- as.kernelmatrix(tcrossprod(scale(iris[1:4])))
-#' sg <- somgrid(xdim = 7, ydim = 7, topo = "hex")
+#' sg <- som_grid(xdim = 7, ydim = 7, topology = "hex")
 #'
 #' # fit the SOM (random initialisation by clustering)
 #' som <- batchsom(K, sg, init = "random", method = "cluster")
@@ -634,7 +634,7 @@ sominit.random.kernelmatrix <- function(data,somgrid,
 #' @family initialisation methods
 #' @examples
 #' X <- scale(as.matrix(unique(iris[1:2])))
-#' sg <- somgrid(xdim = 7, ydim = 7, topo = "rect")
+#' sg <- som_grid(xdim = 7, ydim = 7, topology = "rect")
 #' proto <- sominit.pca(as.kernelmatrix(tcrossprod(X)), sg)$prototypes
 #'
 #' # the prototypes in the data space
@@ -682,7 +682,7 @@ sominit.pca.kernelmatrix <- function(data, somgrid, ...) {
         x.ev <- 2
         y.ev <- 1
     }
-    if(somgrid$topo=="hexagonal") {
+    if(somgrid$topology=="hexagonal") {
         xspan <- somgrid$xdim - 1
         if(somgrid$ydim>1) {
             xspan <- xspan+0.5
@@ -694,7 +694,7 @@ sominit.pca.kernelmatrix <- function(data, somgrid, ...) {
     y <- seq(from=2*sdev[y.ev],to=-2*sdev[y.ev],length.out=somgrid$ydim)
     base <- as.matrix(expand.grid(x = x, y = y))
     ## correction for hexagonal grids
-    if(somgrid$topo=="hexagonal") {
+    if(somgrid$topology=="hexagonal") {
         base[,1] <- base[,1]+rep(c(0,2*sdev[x.ev]/xspan),each=somgrid$xdim,length.out=nrow(base))
     }
     ## map back the grid to the dissimilarity space

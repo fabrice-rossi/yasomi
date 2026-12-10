@@ -117,7 +117,7 @@ check_som_grid <- function(somgrid, arg = rlang::caller_arg(somgrid),
                            call = rlang::caller_env()) {
   if (!inherits(somgrid, "som_grid")) {
     cli::cli_abort(
-      c("{.arg {arg}} must be a prior structure created by {.fn somgrid}",
+      c("{.arg {arg}} must be a prior structure created by {.fn som_grid}",
         "x" = "{.arg {arg}} is {.obj_type_friendly {somgrid}}."
       ),
       call = call

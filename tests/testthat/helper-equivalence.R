@@ -12,8 +12,8 @@ equivalence_data <- function() {
   dim <- ceiling(4 + stats::runif(1, min = 1, max = 6))
   size <- dim * 20
   X <- matrix(stats::runif(size * dim), nrow = size, ncol = dim)
-  grid <- somgrid(dim, ceiling(dim + stats::runif(1, min = -2, max = 4)),
-    topo = "rectangular"
+  grid <- som_grid(dim, ceiling(dim + stats::runif(1, min = -2, max = 4)),
+    topology = "rectangular"
   )
   max_radius <- stats::runif(1, min = 1 / 3, max = 4 / 3) * grid$diam
   list(

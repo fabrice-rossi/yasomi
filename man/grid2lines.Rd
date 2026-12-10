@@ -29,7 +29,7 @@ prototypes are not coordinates, \code{prototypes} must be given.
 }
 \examples{
 X <- cbind(rnorm(500), rnorm(500))
-sg <- somgrid(xdim = 7, ydim = 7, topo = "rect")
+sg <- som_grid(xdim = 7, ydim = 7, topology = "rect")
 som <- batchsom(X, sg)
 
 # display the data, the prototypes and the prior structure

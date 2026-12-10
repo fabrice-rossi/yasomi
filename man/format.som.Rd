@@ -47,7 +47,7 @@ annealing schedule.
 }
 \examples{
 X <- scale(iris[1:4])
-sg <- somgrid(xdim = 5, ydim = 5, topo = "hex")
+sg <- som_grid(xdim = 5, ydim = 5, topology = "hex")
 som <- batchsom(X, sg)
 som
 summary(som)

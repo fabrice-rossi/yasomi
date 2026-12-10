@@ -31,7 +31,7 @@ units.
 }
 \examples{
 X <- scale(iris[1:4])
-som <- batchsom(X, somgrid(xdim = 7, ydim = 7, topo = "hex"))
+som <- batchsom(X, som_grid(xdim = 7, ydim = 7, topology = "hex"))
 hitMap(som)
 
 # with another colour and borders of the default colour

@@ -40,7 +40,7 @@ are replaced by zero, with a warning when they are not negligible.
 X <- scale(iris[1:4])
 train <- sample(nrow(X), 100)
 K <- as.kernelmatrix(tcrossprod(X[train, ]))
-som <- batchsom(K, somgrid(xdim = 6, ydim = 6, topo = "hex"))
+som <- batchsom(K, som_grid(xdim = 6, ydim = 6, topology = "hex"))
 error.quantisation(som)
 error.quantisation(
   som, tcrossprod(X[train, ], X[-train, ]),

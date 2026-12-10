@@ -28,7 +28,7 @@ are replaced by zero, with a warning.
 }
 \examples{
 D <- dist(scale(iris[1:4]))
-som <- batchsom(D, somgrid(xdim = 8, ydim = 8, topo = "hex"))
+som <- batchsom(D, som_grid(xdim = 8, ydim = 8, topology = "hex"))
 error.kaskilagus(som)
 }
 \references{

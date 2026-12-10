@@ -68,6 +68,6 @@ Other SOM fitting:
 \code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}},
 \code{\link[=som.tune]{som.tune()}},
 \code{\link[=som.tunecontrol]{som.tunecontrol()}},
-\code{\link[=somgrid]{somgrid()}}
+\code{\link[=som_grid]{som_grid()}}
 }
 \concept{SOM fitting}

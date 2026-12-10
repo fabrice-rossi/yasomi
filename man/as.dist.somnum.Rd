@@ -50,7 +50,7 @@ when the kernel is not positive semi-definite, are replaced by \code{NA}.
 \examples{
 \dontshow{if (requireNamespace("MASS", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 X <- scale(iris[1:4])
-sg <- somgrid(xdim = 8, ydim = 8, topo = "hex")
+sg <- som_grid(xdim = 8, ydim = 8, topology = "hex")
 som <- batchsom(X, sg)
 
 # display the prototypes with Sammon's mapping

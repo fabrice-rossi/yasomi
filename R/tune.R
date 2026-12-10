@@ -16,7 +16,7 @@
 #' [error.quantisation()] (default) or [error.kaskilagus()].
 #'
 #' @param somgrid the prior structure of the map, an object of class
-#'   `"som_grid"` (see [somgrid()]).
+#'   `"som_grid"` (see [som_grid()]).
 #' @param init the initialisation methods of the prototypes, among `"pca"`
 #'   (see [sominit.pca()]) and `"random"` (random observations, see
 #'   [sominit.random()]).
@@ -48,7 +48,7 @@
 #'   package.
 #' @family SOM fitting
 #' @examples
-#' sg <- somgrid(xdim = 6, ydim = 6, topo = "hex")
+#' sg <- som_grid(xdim = 6, ydim = 6, topology = "hex")
 #' control <- som.tunecontrol(sg, kernel = c("gaussian", "linear"), nradii = 5)
 #' control$radii
 #' @export
@@ -96,7 +96,7 @@ som.tunecontrol <- function(somgrid,init="pca",ninit=1,
 #'   [batchsom()]: e.g. a matrix or data frame of observations (which should
 #'   be scaled), or a dissimilarity matrix.
 #' @param somgrid the prior structure of the map, an object of class
-#'   `"som_grid"` (see [somgrid()]).
+#'   `"som_grid"` (see [som_grid()]).
 #' @param control the candidate parameters and the error criterion, as
 #'   returned by [som.tunecontrol()].
 #' @param weights optional weights of the data points.
@@ -126,7 +126,7 @@ som.tunecontrol <- function(somgrid,init="pca",ninit=1,
 #' @family SOM fitting
 #' @examples
 #' X <- scale(iris[1:4])
-#' sg <- somgrid(xdim = 8, ydim = 8, topo = "hex")
+#' sg <- som_grid(xdim = 8, ydim = 8, topology = "hex")
 #'
 #' # choose a good SOM with Kaski and Lagus' error measure
 #' tune <- som.tune(X, sg, som.tunecontrol(sg, criterion = error.kaskilagus))
@@ -320,7 +320,7 @@ som.tune <- function(data,somgrid,control=som.tunecontrol(somgrid),weights,
 #' @family graphical tools
 #' @examples
 #' X <- scale(iris[1:4])
-#' sg <- somgrid(xdim = 8, ydim = 8, topo = "hex")
+#' sg <- som_grid(xdim = 8, ydim = 8, topology = "hex")
 #' tune <- som.tune(X, sg, som.tunecontrol(sg, criterion = error.kaskilagus))
 #' plot(tune)
 #' @export

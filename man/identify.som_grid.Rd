@@ -25,7 +25,7 @@ stops (see \code{\link[graphics:identify]{graphics::identify()}}).
 }
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
-sg <- somgrid(xdim = 5, ydim = 5, topo = "hex")
+sg <- som_grid(xdim = 5, ydim = 5, topology = "hex")
 plot(sg)
 identify(sg, n = 3)
 \dontshow{\}) # examplesIf}

@@ -35,7 +35,7 @@ negligible.
 \examples{
 X <- scale(iris[1:4])
 train <- sample(nrow(X), 100)
-som <- batchsom(dist(X[train, ]), somgrid(xdim = 6, ydim = 6, topo = "hex"))
+som <- batchsom(dist(X[train, ]), som_grid(xdim = 6, ydim = 6, topology = "hex"))
 error.quantisation(som)
 error.quantisation(som, dist(X[train, ], X[-train, ]))
 }
