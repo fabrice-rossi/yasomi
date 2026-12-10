@@ -52,13 +52,12 @@ test_that("the R partial sums match the compiled ones", {
 # Heskes assignment and the relational algorithms often meet near ties
 # (equal criteria in exact arithmetic), which the R and C code break
 # differently because of rounding: the slow versions are compared on the
-# Gaussian kernel only in those cases.
-slow_cases <- rbind(
-  expand.grid(
-    kernel = c("gaussian", "linear", "zeroone"), assignment = "single",
-    stringsAsFactors = FALSE
-  ),
-  data.frame(kernel = "gaussian", assignment = "heskes")
+# Gaussian kernel only in those cases. The zero-one kernel is also left out
+# with the single assignment: a radius equal to a grid distance is such a
+# tie, broken differently by R-devel on Linux.
+slow_cases <- data.frame(
+  kernel = c("gaussian", "linear", "gaussian"),
+  assignment = c("single", "single", "heskes")
 )
 
 for (i in seq_len(nrow(slow_cases))) {
