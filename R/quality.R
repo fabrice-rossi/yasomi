@@ -5,7 +5,10 @@
 error.quantisation.som <- function(som,newdata,...) {
     ## basic case without newdata
     if(!missing(newdata)) {
-        stop("cannot compute the quantisation for new data")
+        cli::cli_abort(
+            "{.fn error.quantisation} cannot use new data with a map of class
+             {.cls {class(som)}}",
+            class = "yasomi_error_unsupported")
     }
     som$errors[length(som$errors)]
 }
@@ -38,7 +41,8 @@ error.quantisation.somnum <- function(som,newdata,...) {
         NextMethod()
     } else {
         newdata <- as.matrix(newdata)
-        ## data compatibility is verified in bmu
+        check_dimension(newdata,ncol(som$prototypes),
+                        "one column per variable of the map",rows=FALSE)
         bmu(som$prototypes,newdata)$error
     }
 }
@@ -124,7 +128,7 @@ error.quantisation.kernelsom <- function(som,newdata,newdatanorms,...) {
         NextMethod()
     } else {
         if(missing(newdatanorms)) {
-            stop("cannot compute a full quantisation error without newdata norms")
+            abort_newdatanorms()
         }
         predict(som,newdata,newdatanorms)$error
     }
@@ -168,11 +172,14 @@ error.quantisation.kernelsom <- function(som,newdata,newdatanorms,...) {
 error.kaskilagus.somnum <- function(som,newdata,...) {
     if(missing(newdata)) {
         if(is.null(som$data)) {
-            stop("cannot compute the quality measure without saved data or new data")
+            abort_missing_data("Kaski and Lagus' error measure without {.arg newdata}")
         }
         pre <- KaskiLagus.somnum(som,som$data)
         sum(som$weights*(pre$quant+pre$path))/sum(som$weights)
     } else {
+        newdata <- as.matrix(newdata)
+        check_dimension(newdata,ncol(som$prototypes),
+                        "one column per variable of the map",rows=FALSE)
         pre <- KaskiLagus.somnum(som,newdata)
         mean(pre$quant+pre$path)
     }
@@ -283,6 +290,9 @@ KaskiLagus.relationalsom <- function(som,newdata) {
 #' @export
 error.kaskilagus.kernelsom <- function(som,newdata,newdatanorms,...) {
     if(missing(newdata)) {
+        if(is.null(som$data)) {
+            abort_missing_data("Kaski and Lagus' error measure without {.arg newdata}")
+        }
         pre <- KaskiLagus.kernelsom(som)
         if(is.null(som$weights)) {
             mean(pre$quant+pre$path)
@@ -291,7 +301,7 @@ error.kaskilagus.kernelsom <- function(som,newdata,newdatanorms,...) {
         }
     } else {
         if(missing(newdatanorms)) {
-            stop("cannot compute a full quantisation error without newdata norms")
+            abort_newdatanorms()
         }
         pre <- KaskiLagus.kernelsom(som,newdata,newdatanorms)
         mean(pre$quant+pre$path)

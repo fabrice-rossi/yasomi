@@ -59,7 +59,11 @@ som.tunecontrol <- function(somgrid,init="pca",ninit=1,
                             annealing="power",
                             kernel="gaussian",criterion=error.quantisation) {
     if(init=="pca" && ninit>1) {
-        warning("PCA based initialization is deterministic")
+        cli::cli_warn(
+            c("The PCA initialisation is deterministic: {.arg ninit} is
+               ignored",
+              "i" = "Use {.code init = \"random\"} for several random
+                     initialisations."))
     }
     list(init=match.arg(init,c("pca","random"),several.ok = TRUE),
          ninit=ninit,
@@ -380,7 +384,10 @@ plot.somtune <- function(x,relative=TRUE,sqrt.quant=!x$isquant,best.color="red",
         plot.window(xlim=xlim,ylim=ylim,yaxs=yaxs)
         barplot(height=values,names.arg=config.names,axis.lty=1,add=TRUE,xlab=xlab,ylab=ylab,legend.text=legend.text,beside=beside,offset=offset,border=border)
     } else {
-        stop("cannot plot an object of class 'somtune' with more than one dimension")
+        cli::cli_abort(
+            c("Cannot plot a tuning in which several parameters vary",
+              "x" = "{.arg x} varies {.field {x$dimensions}}."),
+            class = "yasomi_error_unsupported")
     }
 }
 

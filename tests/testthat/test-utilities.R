@@ -8,7 +8,7 @@ test_that("mapToUnit() splits values by unit", {
   }
   rows_by_unit <- mapToUnit(fit, data$train)
   expect_equal(rows_by_unit[[1]], data$train[fit$classif == 1, ])
-  expect_error(mapToUnit(fit, 1:3), "not of the same size")
+  expect_error(mapToUnit(fit, 1:3), class = "yasomi_error_dimension")
 })
 
 test_that("mapFactorToUnit() counts the levels by unit", {
@@ -20,7 +20,7 @@ test_that("mapFactorToUnit() counts the levels by unit", {
   expect_equal(rowSums(counts), as.numeric(table(factor(fit$classif,
     levels = seq_len(nrow(fit$prototypes))
   ))))
-  expect_error(mapFactorToUnit(fit, as.character(species)), "not a factor")
+  expect_error(mapFactorToUnit(fit, as.character(species)), "must be a factor")
 })
 
 test_that("colorCode() assigns data to a one dimensional map", {
@@ -43,15 +43,17 @@ test_that("grid2lines() lays the prototypes along the grid lines", {
     expect_true(anyNA(lines))
   }
   fit <- fit_reference_map("numeric")
-  expect_error(grid2lines(fit, fit$prototypes[-1, ]), "grid size")
-  expect_warning(grid2lines(fit_reference_map("relational")), "meaningless")
+  expect_error(grid2lines(fit, fit$prototypes[-1, ]), class = "yasomi_error_dimension")
+  expect_warning(grid2lines(fit_reference_map("relational")),
+    class = "yasomi_warning_not_coordinates"
+  )
 })
 
 test_that("as.kernelmatrix() converts Gram matrices and distances", {
   data <- reference_data()
   K <- as.kernelmatrix(tcrossprod(data$train))
   expect_s3_class(K, "kernelmatrix")
-  expect_error(as.kernelmatrix(data$train), "not symmetric")
+  expect_error(as.kernelmatrix(data$train), "symmetric")
   # the distances induced by the kernel are the Euclidean distances
   expect_equal(as.matrix(as.dist.kernelmatrix(K)),
     as.matrix(stats::dist(data$train)),

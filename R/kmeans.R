@@ -89,21 +89,21 @@ batchkmeans.default <- function(data,ncenters,
                                 init=c("prototypes","random","cluster"),
                                 prototypes,weights,max.iter=75,
                                 verbose=FALSE,keepdata=TRUE,...) {
+    check_count(ncenters)
+    check_count(max.iter)
+    check_flag(verbose)
+    check_flag(keepdata)
+    if(!missing(weights)) {
+        check_weights(weights,nrow(data))
+    }
     if(missing(prototypes)) {
         prototypes <- prototypes.random(data,ncenters,init,weights)
     } else {
-        if(ncol(prototypes)!=ncol(data)) {
-            stop("'prototypes' and 'data' have different dimensions")
-        }
-        if(nrow(prototypes)!=ncenters) {
-            stop("'prototypes' and 'ncenters' are not compatible")
-        }
+        check_dimension(prototypes,ncol(data),"one column per variable of {.arg data}",
+                        rows=FALSE)
+        check_dimension(prototypes,ncenters,"{.arg ncenters} rows")
     }
-    if(!missing(weights)) {
-        if(length(weights)!=nrow(data)) {
-            stop("'weights' and 'data' have different dimensions")
-        }
-    } else {
+    if(missing(weights)) {
         weights <- rep(1,nrow(data))
     }
     classif <- rep(NA,nrow(data))
@@ -149,7 +149,10 @@ batchkmeans.default <- function(data,ncenters,
 error.quantisation.batchkmeans <- function(som,newdata,...) {
     ## basic case without newdata
     if(!missing(newdata)) {
-        stop("cannot compute the quantisation for new data")
+        cli::cli_abort(
+            "The quantisation error of a k-means clustering cannot be computed
+             on new data",
+            class = "yasomi_error_unsupported")
     }
     som$errors[length(som$errors)]
 }
@@ -286,21 +289,21 @@ batchkmeans.kernelmatrix <- function(data,ncenters,
                                      init=c("prototypes","random","cluster"),
                                      prototypes,weights,max.iter=75,
                                      verbose=FALSE,keepdata=TRUE,...) {
+    check_count(ncenters)
+    check_count(max.iter)
+    check_flag(verbose)
+    check_flag(keepdata)
+    if(!missing(weights)) {
+        check_weights(weights,nrow(data))
+    }
     if(missing(prototypes)) {
         prototypes <- convex.prototypes.random(data,ncenters,init,weights)
     } else {
-        if(ncol(prototypes)!=ncol(data)) {
-            stop("'prototypes' and 'data' have different dimensions")
-        }
-        if(nrow(prototypes)!=ncenters) {
-            stop("'prototypes' and 'ncenters' are not compatible")
-        }
+        check_dimension(prototypes,ncol(data),"one column per observation of {.arg data}",
+                        rows=FALSE)
+        check_dimension(prototypes,ncenters,"{.arg ncenters} rows")
     }
-    if(!missing(weights)) {
-        if(length(weights)!=nrow(data)) {
-            stop("'weights' and 'data' have different dimensions")
-        }
-    } else {
+    if(missing(weights)) {
         weights <- NULL
     }
     classif <- rep(NA,nrow(data))

@@ -27,13 +27,16 @@
 grid2lines <- function(som,prototypes) {
     if(missing(prototypes)) {
         if(!inherits(som,"somnum")) {
-            warning("'som' is not a standard numerical SOM, results might be meaningless")
+            cli::cli_warn(
+                c("The prototypes of a map of class {.cls {class(som)[1]}} are
+                   not coordinates",
+                  "i" = "Give coordinates of the units in {.arg prototypes}."),
+                class = "yasomi_warning_not_coordinates")
         }
         prototypes <- som$prototypes
     } else {
-        if(nrow(prototypes)!=som$somgrid$size) {
-            stop("the grid size is different from the number of prototypes")
-        }
+        check_dimension(prototypes,som$somgrid$size,
+                        "one row per unit of the map")
     }
 
     if(som$somgrid$xdim==1 || som$somgrid$ydim==1) {
@@ -99,7 +102,7 @@ grid2lines <- function(som,prototypes) {
 #' @export
 componentPlane <- function(som,dim=1,...) {
     if(!inherits(som,"somnum")) {
-        stop("'som' is not a standard numerical SOM")
+        abort_not_numerical(som)
     }
     args <- list(...)
     if(is.null(args$main)) {
@@ -293,29 +296,34 @@ plot.som <- function(x,y,mode=c("prototype","data"),type=c("parallel","stars","b
     the.levels <- NULL
     if(missing(y)) {
         if(!inherits(x,"somnum")) {
-            stop("'x' is not a standard numerical SOM")
+            abort_not_numerical(x)
         }
         if(mode=="prototype") {
             y <- x$prototypes
             classif <- 1:nrow(x$prototypes)
         } else {
             if(is.null(x$data)) {
-                stop("cannot display data without saved data")
+                abort_missing_data("The {.val data} mode without {.arg y}",
+                                   "Give the data to display in {.arg y}, or fit the map with\n                                    {.code keepdata = TRUE}.")
             }
             y <- x$data
             classif <- x$classif
         }
     } else {
         if(mode=="prototype") {
-            if(nrow(y) != x$somgrid$size) {
-                stop("'y' has not the same dimension has 'x$somgrid'")
-            }
+            check_dimension(y,x$somgrid$size,"one row per unit of {.arg x}")
         } else {
-            if(!is.list(y)) {
-                stop("'y' must be a list when mode='data'")
+            if(!is.list(y) || is.data.frame(y)) {
+                cli::cli_abort(
+                    c("{.arg y} must be a list when {.code mode = \"data\"}",
+                      "x" = "{.arg y} is {.obj_type_friendly {y}}."))
             }
             if(length(y) !=  x$somgrid$size) {
-                stop("'y' has not the same length has 'x$somgrid'")
+                cli::cli_abort(
+                    c("{.arg y} must have one element per unit of {.arg x}",
+                      "x" = "{.arg y} has length {.val {length(y)}}, expected
+                             {.val {x$somgrid$size}}."),
+                    class = "yasomi_error_dimension")
             }
             data.e <- to.matrix(y)
             y <- data.e$m
@@ -330,7 +338,10 @@ plot.som <- function(x,y,mode=c("prototype","data"),type=c("parallel","stars","b
         do.call("plot",c(list(x=x$somgrid),grid.params$with.prefix))
     } else {
         if(length(grid.params$with.prefix)>0) {
-            warning("grid.* arguments are discarded")
+            cli::cli_warn(
+                c("The {.code grid.*} arguments are ignored when
+                   {.arg with.grid} is {.val {FALSE}}",
+                  "i" = "Ignored: {.arg {paste0(\"grid.\", names(grid.params$with.prefix))}}."))
         }
         plot(x$somgrid,type="n")
     }
@@ -351,7 +362,12 @@ plot.som <- function(x,y,mode=c("prototype","data"),type=c("parallel","stars","b
         do.call("lines",c(list(x=x.dec+x.base,y=y.dec+y.base),grid.params$others))
     } else {
         if(mode=="data" && is.null(the.levels)) {
-            stop("'barplot' is not supported in mode='data' for numerical data")
+            cli::cli_abort(
+                c("The {.val barplot} type is not available for numerical data
+                   in the {.val data} mode",
+                  "i" = "Use {.code type = \"parallel\"} or
+                         {.code type = \"stars\"}."),
+                class = "yasomi_error_unsupported")
         }
         y.scaled <- flex.scale(y,c(-the.height,the.height),global.scale)
         bar.width <- 0.9*2*the.width/ncol(y)

@@ -35,7 +35,9 @@ for (grid in names(reference_grids())) {
       )
     }
     withr::with_pdf(NULL, {
-      expect_error(plot(fit, mode = "data", type = "barplot"), "not supported")
+      expect_error(plot(fit, mode = "data", type = "barplot"),
+        class = "yasomi_error_unsupported"
+      )
     })
     vdiffr::expect_doppelganger(
       paste("map", grid, "prototypes with grid"),
@@ -93,7 +95,7 @@ test_that("plot.somtune() draws the tuning results", {
       kernel = c("gaussian", "linear")
     )
   )
-  expect_error(plot(two_dims), "more than one dimension")
+  expect_error(plot(two_dims), class = "yasomi_error_unsupported")
 })
 
 test_that("plot.somtune() draws the quantisation errors", {
@@ -107,5 +109,7 @@ test_that("plot.somtune() draws the quantisation errors", {
 })
 
 test_that("componentPlane() requires a numerical map", {
-  expect_error(componentPlane(fit_reference_map("kernel")), "numerical")
+  expect_error(componentPlane(fit_reference_map("kernel")),
+    class = "yasomi_error_unsupported"
+  )
 })

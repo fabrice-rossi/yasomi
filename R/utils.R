@@ -95,7 +95,10 @@ to.matrix <- function(l) {
         classif <- seq_along(l)
         list(m=res,classif=classif,levels=levels(l[[1]]))
     } else {
-        stop(paste("cannot handle data type:",class(l[[1]])))
+        cli::cli_abort(
+            c("{.arg y} must be a list of matrices, data frames or factors",
+              "x" = "Its first element is {.obj_type_friendly {l[[1]]}}."),
+            call = rlang::caller_env())
     }
 }
 

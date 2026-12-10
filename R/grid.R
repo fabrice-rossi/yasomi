@@ -172,7 +172,8 @@ plot.som_grid <- function(x,col=NA,size=NA,add=FALSE,border=NULL,
         par(mar=plane.mar)
     }
     if(withkey & add) {
-        stop("'withkey=TRUE' is incompatible with 'add=TRUE'")
+        cli::cli_abort(
+            "{.code withkey = TRUE} cannot be used with {.code add = TRUE}")
     }
     ## take care of border
     if(length(border)>0) {
@@ -210,7 +211,8 @@ plot.som_grid <- function(x,col=NA,size=NA,add=FALSE,border=NULL,
         }
     } else {
         if(withkey) {
-            warning("no key to generate")
+            cli::cli_warn(
+                "No key without {.arg colorValues}: {.arg withkey} is ignored")
         }
         ## take care of colors
         if(!identical(col,NA)) {
@@ -313,7 +315,7 @@ identify.som_grid <- function(x, n=x$size,...) {
         dpos <- dist(matrix(unlist(pos),ncol=2),x$pts)
         ans <- which.min(dpos)
         if(sel[ans]) {
-            warning(paste("cell",ans,"is already selected"),immediate.=TRUE)
+            cli::cli_inform("Cell {.val {ans}} is already selected.")
         } else {
             sel[ans] <- TRUE
             res <- c(res, ans)

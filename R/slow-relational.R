@@ -83,7 +83,7 @@ relationalsom.lowlevel.R <- function(somgrid,diss,prototypes,
                 if(assignment == "single") {
                     bmus <- extended.relationalbmu.R(prototypes,diss,data.norms,weights)
                 } else {
-                    stop(paste(assignment,"is not implemented for relational SOM"))
+                    abort_assignment(assignment,"dissimilarity data")
                 }
                 ## no more extended after the first iteration
                 extended <- FALSE
@@ -91,7 +91,7 @@ relationalsom.lowlevel.R <- function(somgrid,diss,prototypes,
                 if(assignment == "single") {
                     bmus <- relationalbmu.R(prototypes,diss,weights)
                 } else {
-                    stop(paste(assignment,"is not implemented for relational SOM"))
+                    abort_assignment(assignment,"dissimilarity data")
                 }
             }
             nclassif <- bmus$clusters

@@ -107,14 +107,13 @@ sominit.random.default <- function(data,somgrid,
 #'   squared distances between the observations and their closest
 #'   prototypes.
 #' @noRd
-bmu <- function(prototypes,data,weights) {
-    if(ncol(prototypes)!=ncol(data)) {
-        stop("'prototypes' and 'data' have different dimensions")
-    }
+bmu <- function(prototypes,data,weights,call=rlang::caller_env()) {
+    check_dimension(data,ncol(prototypes),"one column per variable of the map",
+                    rows=FALSE,call=call)
     if(missing(weights)) {
         weights <- rep(1,nrow(data))
-    } else if(length(weights)!=nrow(data)) {
-        stop("'weights' and 'data' have different dimensions")
+    } else {
+        check_weights(weights,nrow(data),call=call)
     }
     cpp_bmu(as.matrix(prototypes),as.matrix(data),as.double(weights))
 }
@@ -127,10 +126,9 @@ bmu <- function(prototypes,data,weights) {
 #' @returns A two-column matrix with the indices of the closest and second
 #'   closest prototypes of each observation (indices starting at 1).
 #' @noRd
-secondBmu <- function(prototypes,data) {
-    if(ncol(prototypes)!=ncol(data)) {
-        stop("'prototypes' and 'data' have different dimensions")
-    }
+secondBmu <- function(prototypes,data,call=rlang::caller_env()) {
+    check_dimension(data,ncol(prototypes),"one column per variable of the map",
+                    rows=FALSE,call=call)
     cpp_second_bmu(as.matrix(prototypes),as.matrix(data))
 }
 
@@ -148,19 +146,14 @@ secondBmu <- function(prototypes,data) {
 #'   the prototypes of their best matching units.
 #' @noRd
 bmu.heskes <- function(prototypes,data,nv,weights) {
-    if(ncol(prototypes)!=ncol(data)) {
-        stop("'prototypes' and 'data' have different dimensions")
-    }
-    if(ncol(nv)!=nrow(nv)) {
-        stop("'nv' is not a square matrix")
-    }
-    if(ncol(nv)!=nrow(prototypes)) {
-        stop("'nv' and 'prototypes' have different dimensions")
-    }
+    check_dimension(data,ncol(prototypes),"one column per variable of the map",
+                    rows=FALSE)
+    check_dimension(nv,nrow(prototypes),"one row per prototype")
+    check_dimension(nv,nrow(prototypes),"one column per prototype",rows=FALSE)
     if(missing(weights)) {
         weights <- rep(1,nrow(data))
-    } else if(length(weights)!=nrow(data)) {
-        stop("'weights' and 'data' have different dimensions")
+    } else {
+        check_weights(weights,nrow(data))
     }
     ## the compiled code reads the influences on a unit in a column
     cpp_bmu_heskes(as.matrix(prototypes),t(nv),as.matrix(data),
@@ -221,21 +214,17 @@ batchsom.default <- function(data,somgrid,init=c("pca","random"),prototypes,
                              assignment = c("single", "heskes"),
                              cut = 1e-07,
                              verbose=FALSE,keepdata=TRUE,...) {
-    if(!inherits(somgrid,"som_grid")) {
-        stop("'somgrid' is not of som_grid class")
-    }
+    check_som_grid(somgrid)
+    check_flag(verbose)
+    check_flag(keepdata)
     the.call <- match.call()
-    if(verbose) {
-        print(the.call)
-    }
     the.call[[1]] <- batchsom_control
+    the.call$error_call <- environment()
     control <- eval(the.call,envir = parent.frame())
     control$assignment.int <- switch(control$assignment,"single"=0,"heskes"=1)
     control$kernel.int <- switch(control$kernel,"gaussian"=0,"linear"=1,"zeroone"=2)
     if(!missing(weights)) {
-        if(length(weights)!=nrow(data)) {
-            stop("'weights' and 'data' have different dimensions")
-        }
+        check_weights(weights,nrow(data))
     } else {
         ## keep weights to NULL for now to avoid princomp initialization
         weights <- NULL
@@ -249,12 +238,8 @@ batchsom.default <- function(data,somgrid,init=c("pca","random"),prototypes,
                              "pca"=do.call("sominit.pca",params)$prototypes,
                              "random"=do.call("sominit.random",params))
     } else {
-        if(ncol(prototypes)!=ncol(data)) {
-            stop("'prototypes' and 'data' have different dimensions")
-        }
-        if(nrow(prototypes)!=somgrid$size) {
-            stop("'prototypes' and 'somgrid' are not compatible")
-        }
+        check_prototypes(prototypes,somgrid,ncol(data),
+                         "one column per variable of {.arg data}")
     }
     if(is.null(weights)) {
         weights <- rep(1,nrow(data))
@@ -416,12 +401,16 @@ colorCode <- function(data,nbcolor) {
 mapToUnit <- function(som,values) {
     if(is.null(nrow(values))) {
         if(length(values)!=length(som$classif)) {
-            stop("'values' is not of the same size as the data used to fit the 'som'")
+            cli::cli_abort(
+                c("{.arg values} must have one element per observation used
+                   to fit {.arg som}",
+                  "x" = "{.arg values} has length {.val {length(values)}},
+                         expected {.val {length(som$classif)}}."),
+                class = "yasomi_error_dimension")
         }
     } else {
-        if(nrow(values)!=length(som$classif)) {
-            stop("'values' is not of the same size as the data used to fit the 'som'")
-        }
+        check_dimension(values,length(som$classif),
+                        "one row per observation used to fit {.arg som}")
     }
     result <- vector("list",nrow(som$prototypes))
     if(is.null(dim(values))) {
@@ -447,10 +436,16 @@ mapToUnit <- function(som,values) {
 #' @noRd
 mapFactorToUnit <- function(som,values) {
     if(!is.factor(values)) {
-        stop("'values' is not a factor")
+        cli::cli_abort(c("{.arg values} must be a factor",
+                         "x" = "{.arg values} is {.obj_type_friendly {values}}."))
     }
     if(length(values)!=length(som$classif)) {
-        stop("'values' is not of the same size as data use to fit the 'som'")
+        cli::cli_abort(
+            c("{.arg values} must have one element per observation used to
+               fit {.arg som}",
+              "x" = "{.arg values} has length {.val {length(values)}},
+                     expected {.val {length(som$classif)}}."),
+            class = "yasomi_error_dimension")
     }
     lv <- levels(values)
     result <- matrix(0,nrow=nrow(som$prototypes),ncol=length(lv),
@@ -494,9 +489,8 @@ mapFactorToUnit <- function(som,values) {
 predict.somnum <- function(object,newdata,...) {
     som <- object
     newdata <- as.matrix(newdata)
-    if(ncol(newdata)!=ncol(som$prototypes)) {
-        stop("'newdata' and 'object$prototypes' have different dimensions")
-    }
+    check_dimension(newdata,ncol(som$prototypes),
+                    "one column per variable of the map",rows=FALSE)
     pre <- bmu(som$prototypes,newdata)
     list(classif=pre$clusters,error=pre$error)
 }

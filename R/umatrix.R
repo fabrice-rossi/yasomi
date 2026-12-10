@@ -15,7 +15,7 @@ protoDist.relationalsom <- function(som,i,j,k,l,check=FALSE) {
     to <- k+(l-1)*som$somgrid$xdim
     pre <- c(som$prototypes[from,]%*%som$Dalpha[,to]-som$nf[from]-som$nf[to])
     if(check & pre < -sqrt(.Machine$double.eps)) {
-        stop(paste("Negative value",pre,"between prototypes",from,"and",to))
+        abort_negative_distance(pre,from,to,call=rlang::caller_env())
     } else {
         if(pre<0) {
             pre <- 0
@@ -32,7 +32,7 @@ protoDist.kernelsom <- function(som,i,j,k,l,check=FALSE) {
     to <- k+(l-1)*som$somgrid$xdim
     pre <- c(som$pnorms[from]+som$pnorms[to]-2*som$prototypes[from,]%*%som$Kp[,to])
     if(check & pre < -sqrt(.Machine$double.eps)) {
-        stop(paste("Negative value",pre,"between prototypes",from,"and",to))
+        abort_negative_distance(pre,from,to,call=rlang::caller_env())
     } else {
         if(pre<0) {
             pre <- 0
