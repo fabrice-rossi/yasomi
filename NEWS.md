@@ -8,6 +8,8 @@
 
 ## Package infrastructure
 
+* yasomi is now licensed under GPL (>= 3) (was GPL-2) (#5).
+* e1071 is now imported rather than attached; R (>= 4.1.0) is required (#5).
 * The vignettes have moved to `vignettes/`, as required since R 3.1.0 (#4).
 * `R CMD check` problems fixed: undeclared imports from stats, graphics and
   grDevices, obsolete `DUP = FALSE` in `.C()` calls, internal functions
