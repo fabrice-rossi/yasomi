@@ -63,47 +63,45 @@ slow_cases <- data.frame(
 for (i in seq_len(nrow(slow_cases))) {
   kernel <- slow_cases$kernel[i]
   assignment <- slow_cases$assignment[i]
-  test_that(paste("batchsom_R() matches batchsom():", kernel, assignment), {
+  test_that(paste("fit_som_R() matches fit():", kernel, assignment), {
     data <- reference_data()
     grid <- reference_grids()$hex
-    prototypes <- reference_prototypes("numeric", grid, data)
-    args <- list(data$train, grid,
-      prototypes = prototypes, mode = "stepwise",
-      kernel = kernel, assignment = assignment, weights = data$weights
+    model <- som_model(grid,
+      neighbourhood = kernel, assignment = assignment,
+      algorithm = som_batch("stepwise"),
+      init = reference_prototypes("numeric", grid, data)
     )
-    slow <- do.call(batchsom_R, args)
-    fast <- do.call(batchsom, args)
+    slow <- fit_som_R(model, data$train, weights = data$weights)
+    fast <- fit(model, data$train, weights = data$weights)
     expect_equal(slow$prototypes, fast$prototypes, ignore_attr = TRUE)
-    expect_equal(slow$classif, fast$classif)
-    expect_equal(slow$errors, fast$errors)
+    expect_equal(slow$unit, fast$unit)
+    # the compiled loop does not detect oscillations
+    expect_equal(slow$trace[names(fast$trace)], fast$trace, ignore_attr = TRUE)
   })
 }
 
-test_that("batchsom_R() does not support the continuous mode", {
+test_that("fit_som_R() does not support the continuous mode", {
   data <- reference_data()
   expect_error(
-    batchsom_R(data$train, reference_grids()$hex, mode = "continuous"),
+    fit_som_R(som_model(reference_grids()$hex), data$train),
     class = "yasomi_error_unsupported"
   )
 })
 
-test_that("relationalsom.lowlevel.R() matches batchsom()", {
+test_that("relationalsom.lowlevel.R() matches fit()", {
   data <- reference_data()
   grid <- reference_grids()$hex
   coefs <- reference_prototypes("relational", grid, data)
-  fast <- batchsom(stats::dist(data$train), grid,
-    prototypes = coefs, mode = "stepwise", kernel = "gaussian",
-    weights = data$weights
-  )
-  control <- fast$control
+  model <- som_model(grid, algorithm = som_batch("stepwise"), init = coefs)
+  fast <- fit(model, stats::dist(data$train), weights = data$weights)
   slow <- relationalsom.lowlevel.R(grid, as.matrix(stats::dist(data$train))^2,
     coefs,
-    assignment = control$assignment, radii = control$radii,
-    weights = data$weights, maxiter = control$max.iter,
-    kernel = kernel.gaussian, normalised = control$normalised,
-    cut = control$cut, verbose = FALSE, extended = FALSE
+    assignment = model$assignment, radii = model$radii,
+    weights = data$weights, maxiter = model$algorithm$max_iter,
+    kernel = kernel.gaussian, normalised = model$normalised,
+    cut = model$algorithm$cut, extended = FALSE
   )
   expect_equal(slow$prototypes, fast$prototypes)
-  expect_equal(slow$classif, fast$classif, ignore_attr = TRUE)
-  expect_equal(slow$errors, fast$errors)
+  expect_equal(slow$unit, fast$unit, ignore_attr = TRUE)
+  expect_equal(slow$trace, fast$trace)
 })

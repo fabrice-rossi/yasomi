@@ -2,7 +2,7 @@
 
 #' @rdname error.quantisation
 #' @export
-error.quantisation.som <- function(som,newdata,...) {
+error.quantisation.som_fit <- function(som,newdata,...) {
     ## basic case without newdata
     if(!missing(newdata)) {
         cli::cli_abort(
@@ -10,7 +10,7 @@ error.quantisation.som <- function(som,newdata,...) {
              {.cls {class(som)}}",
             class = "yasomi_error_unsupported")
     }
-    som$errors[length(som$errors)]
+    som$trace$error[nrow(som$trace)]
 }
 
 
@@ -22,7 +22,7 @@ error.quantisation.som <- function(som,newdata,...) {
 #' observation and the prototype of its best matching unit (see
 #' [error.quantisation()]).
 #'
-#' @param som a fitted map, an object of class `"somnum"`.
+#' @param som a fitted map, an object of class `"som_numeric"`.
 #' @param newdata an optional matrix or data frame of new observations, with
 #'   the same variables as the data used to fit the map.
 #' @param ... not used.
@@ -32,11 +32,11 @@ error.quantisation.som <- function(som,newdata,...) {
 #' @examples
 #' X <- scale(iris[1:4])
 #' train <- sample(nrow(X), 100)
-#' som <- batchsom(X[train, ], som_grid(xdim = 6, ydim = 6, topology = "hex"))
+#' som <- fit(som_model(som_grid(xdim = 6, ydim = 6, topology = "hex")), X[train, ])
 #' error.quantisation(som)
 #' error.quantisation(som, X[-train, ])
 #' @export
-error.quantisation.somnum <- function(som,newdata,...) {
+error.quantisation.som_numeric <- function(som,newdata,...) {
     if(missing(newdata)) {
         NextMethod()
     } else {
@@ -63,7 +63,7 @@ error.quantisation.somnum <- function(som,newdata,...) {
 #' observations: they are replaced by zero, with a warning when they are not
 #' negligible.
 #'
-#' @param som a fitted map, an object of class `"relationalsom"`.
+#' @param som a fitted map, an object of class `"som_relational"`.
 #' @param newdata optional dissimilarities between the training data and new
 #'   observations, an object of class `"crossdist"` (see Details).
 #' @param ... not used.
@@ -73,11 +73,11 @@ error.quantisation.somnum <- function(som,newdata,...) {
 #' @examples
 #' X <- scale(iris[1:4])
 #' train <- sample(nrow(X), 100)
-#' som <- batchsom(dist(X[train, ]), som_grid(xdim = 6, ydim = 6, topology = "hex"))
+#' som <- fit(som_model(som_grid(xdim = 6, ydim = 6, topology = "hex")), dist(X[train, ]))
 #' error.quantisation(som)
 #' error.quantisation(som, dist(X[train, ], X[-train, ]))
 #' @export
-error.quantisation.relationalsom <- function(som,newdata,...) {
+error.quantisation.som_relational <- function(som,newdata,...) {
     if(missing(newdata)) {
         NextMethod()
     } else {
@@ -103,7 +103,7 @@ error.quantisation.relationalsom <- function(som,newdata,...) {
 #' not positive semi-definite, some squared distances can be negative: they
 #' are replaced by zero, with a warning when they are not negligible.
 #'
-#' @param som a fitted map, an object of class `"kernelsom"`.
+#' @param som a fitted map, an object of class `"som_kernel"`.
 #' @param newdata an optional matrix of kernel values between the training
 #'   data, in rows, and new observations, in columns (see Details).
 #' @param newdatanorms the squared norms of the new observations in the
@@ -116,14 +116,14 @@ error.quantisation.relationalsom <- function(som,newdata,...) {
 #' X <- scale(iris[1:4])
 #' train <- sample(nrow(X), 100)
 #' K <- as.kernelmatrix(tcrossprod(X[train, ]))
-#' som <- batchsom(K, som_grid(xdim = 6, ydim = 6, topology = "hex"))
+#' som <- fit(som_model(som_grid(xdim = 6, ydim = 6, topology = "hex")), K)
 #' error.quantisation(som)
 #' error.quantisation(
 #'   som, tcrossprod(X[train, ], X[-train, ]),
 #'   rowSums(X[-train, ]^2)
 #' )
 #' @export
-error.quantisation.kernelsom <- function(som,newdata,newdatanorms,...) {
+error.quantisation.som_kernel <- function(som,newdata,newdatanorms,...) {
     if(missing(newdata)) {
         NextMethod()
     } else {
@@ -145,10 +145,10 @@ error.quantisation.kernelsom <- function(som,newdata,newdatanorms,...) {
 #' between the observations and the prototypes, and between the prototypes
 #' (see [error.kaskilagus()]).
 #'
-#' @inheritParams error.quantisation.somnum
+#' @inheritParams error.quantisation.som_numeric
 #' @returns The error measure of the map on the data used to fit it if
 #'   `newdata` is missing (the data must have been saved in the map, see the
-#'   `keepdata` argument of [batchsom()]), on `newdata` otherwise.
+#'   `keep_data` argument of [fit()]), on `newdata` otherwise.
 #' @references Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
 #'   in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen and B. Sendhoff
 #'   (eds.), *Proceedings of the International Conference on Artificial Neural
@@ -160,27 +160,31 @@ error.quantisation.kernelsom <- function(som,newdata,newdatanorms,...) {
 #' sg <- som_grid(xdim = 8, ydim = 8, topology = "hex")
 #'
 #' # random initialisation (generally of medium quality)
-#' som <- batchsom(X, sg, init = "random")
+#' som <- fit(som_model(sg, init = som_init_random()), X)
 #' error.quantisation(som)
 #' error.kaskilagus(som)
 #'
 #' # PCA initialisation (generally better)
-#' som <- batchsom(X, sg)
+#' som <- fit(som_model(sg), X)
 #' error.quantisation(som)
 #' error.kaskilagus(som)
 #' @export
-error.kaskilagus.somnum <- function(som,newdata,...) {
+error.kaskilagus.som_numeric <- function(som,newdata,...) {
     if(missing(newdata)) {
         if(is.null(som$data)) {
             abort_missing_data("Kaski and Lagus' error measure without {.arg newdata}")
         }
-        pre <- KaskiLagus.somnum(som,som$data)
-        sum(som$weights*(pre$quant+pre$path))/sum(som$weights)
+        pre <- KaskiLagus.som_numeric(som,som$data)
+        if(is.null(som$weights)) {
+            mean(pre$quant+pre$path)
+        } else {
+            sum(som$weights*(pre$quant+pre$path))/sum(som$weights)
+        }
     } else {
         newdata <- as.matrix(newdata)
         check_dimension(newdata,ncol(som$prototypes),
                         "one column per variable of the map",rows=FALSE)
-        pre <- KaskiLagus.somnum(som,newdata)
+        pre <- KaskiLagus.som_numeric(som,newdata)
         mean(pre$quant+pre$path)
     }
 }
@@ -191,8 +195,8 @@ error.kaskilagus.somnum <- function(som,newdata,...) {
 #' measure (see `error.kaskilagus()`), for vector data, dissimilarity data
 #' and kernel data.
 #'
-#' @param som a fitted map of class `"somnum"`, `"relationalsom"` or
-#'   `"kernelsom"`.
+#' @param som a fitted map of class `"som_numeric"`, `"som_relational"` or
+#'   `"som_kernel"`.
 #' @param data a matrix of observations (vector data).
 #' @param newdata optional new data, represented as for `predict()`; the
 #'   training data are used when it is missing (relational and kernel maps).
@@ -204,7 +208,7 @@ error.kaskilagus.somnum <- function(som,newdata,...) {
 #'   units in the graph of the neighbouring prototypes (see
 #'   `prototype.distances()`).
 #' @noRd
-KaskiLagus.somnum <- function(som,data) {
+KaskiLagus.som_numeric <- function(som,data) {
     data <- as.matrix(data)
     winners <- secondBmu(som$prototypes,data)
     pdist <- as.matrix(prototype.distances(som))
@@ -222,7 +226,7 @@ KaskiLagus.somnum <- function(som,data) {
 #' dissimilarities between the prototypes; negative squared dissimilarities
 #' are replaced by zero, with a warning.
 #'
-#' @inheritParams error.quantisation.relationalsom
+#' @inheritParams error.quantisation.som_relational
 #' @returns The error measure of the map on the data used to fit it if
 #'   `newdata` is missing, on the new observations otherwise.
 #' @references Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
@@ -233,29 +237,29 @@ KaskiLagus.somnum <- function(som,data) {
 #' @family quality measures
 #' @examples
 #' D <- dist(scale(iris[1:4]))
-#' som <- batchsom(D, som_grid(xdim = 8, ydim = 8, topology = "hex"))
+#' som <- fit(som_model(som_grid(xdim = 8, ydim = 8, topology = "hex")), D)
 #' error.kaskilagus(som)
 #' @export
-error.kaskilagus.relationalsom <- function(som,newdata,...) {
+error.kaskilagus.som_relational <- function(som,newdata,...) {
     if(missing(newdata)) {
-        pre <- KaskiLagus.relationalsom(som)
+        pre <- KaskiLagus.som_relational(som)
         if(is.null(som$weights)) {
             mean(pre$quant+pre$path)
         } else {
             sum(som$weights*(pre$quant+pre$path))/sum(som$weights)
         }
     } else {
-        pre <- KaskiLagus.relationalsom(som,newdata)
+        pre <- KaskiLagus.som_relational(som,newdata)
         mean(pre$quant+pre$path)
     }
 }
 
-#' @rdname KaskiLagus.somnum
+#' @rdname KaskiLagus.som_numeric
 #' @noRd
-KaskiLagus.relationalsom <- function(som,newdata) {
+KaskiLagus.som_relational <- function(som,newdata) {
     if(missing(newdata)) {
         ## on the original data, we use Dalpha and nf
-        second <- relationalsecondbmu.R(som$Dalpha,som$nf)
+        second <- relationalsecondbmu.R(som$cache$Dalpha,som$cache$nf)
     } else {
         ## on new data we use predict in extended mode
         second <- predict(som,newdata,with.secondwinner=TRUE)
@@ -274,7 +278,7 @@ KaskiLagus.relationalsom <- function(som,newdata) {
 #' squared distances, which can appear when the kernel is not positive
 #' semi-definite, are replaced by zero, with a warning.
 #'
-#' @inheritParams error.quantisation.kernelsom
+#' @inheritParams error.quantisation.som_kernel
 #' @returns The error measure of the map on the data used to fit it if
 #'   `newdata` is missing, on the new observations otherwise.
 #' @references Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
@@ -285,15 +289,15 @@ KaskiLagus.relationalsom <- function(som,newdata) {
 #' @family quality measures
 #' @examples
 #' K <- as.kernelmatrix(tcrossprod(scale(iris[1:4])))
-#' som <- batchsom(K, som_grid(xdim = 8, ydim = 8, topology = "hex"))
+#' som <- fit(som_model(som_grid(xdim = 8, ydim = 8, topology = "hex")), K)
 #' error.kaskilagus(som)
 #' @export
-error.kaskilagus.kernelsom <- function(som,newdata,newdatanorms,...) {
+error.kaskilagus.som_kernel <- function(som,newdata,newdatanorms,...) {
     if(missing(newdata)) {
         if(is.null(som$data)) {
             abort_missing_data("Kaski and Lagus' error measure without {.arg newdata}")
         }
-        pre <- KaskiLagus.kernelsom(som)
+        pre <- KaskiLagus.som_kernel(som)
         if(is.null(som$weights)) {
             mean(pre$quant+pre$path)
         } else {
@@ -303,14 +307,14 @@ error.kaskilagus.kernelsom <- function(som,newdata,newdatanorms,...) {
         if(missing(newdatanorms)) {
             abort_newdatanorms()
         }
-        pre <- KaskiLagus.kernelsom(som,newdata,newdatanorms)
+        pre <- KaskiLagus.som_kernel(som,newdata,newdatanorms)
         mean(pre$quant+pre$path)
     }
 }
 
-#' @rdname KaskiLagus.somnum
+#' @rdname KaskiLagus.som_numeric
 #' @noRd
-KaskiLagus.kernelsom <- function(som,newdata,newdatanorms) {
+KaskiLagus.som_kernel <- function(som,newdata,newdatanorms) {
     if(missing(newdata)) {
         ## on the original data, we use saved information
         second <- kernelsomsecondbmu(som$prototypes,som$data)

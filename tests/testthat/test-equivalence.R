@@ -12,38 +12,34 @@ for (mode in c("continuous", "stepwise")) {
       withr::local_seed(if (weighted) 2 else 1)
       d <- equivalence_data()
       rows <- sample(nrow(d$X), d$grid$size)
-      args <- list(
-        somgrid = d$grid, max.radius = d$max_radius, steps = d$steps,
-        mode = mode
+      weights <- if (weighted) d$weights
+      ref <- fit(equivalence_model(d, mode, d$X[rows, ], cut = 0), d$X,
+        weights = weights
       )
-      if (weighted) {
-        args$weights <- d$weights
-      }
-      ref <- do.call(batchsom, c(
-        list(d$X, prototypes = d$X[rows, ], cut = 0), args
-      ))
       coefs <- selection_matrix(rows, nrow(d$X))
-      rsom <- do.call(batchsom, c(list(d$D, prototypes = coefs), args))
-      expect_s3_class(rsom, "relationalsom")
+      model <- equivalence_model(d, mode, coefs)
+      rsom <- fit(model, d$D, weights = weights)
+      expect_s3_class(rsom, "som_relational")
       expect_equivalent_maps(rsom, ref, d$X)
-      ksom <- do.call(batchsom, c(list(d$K, prototypes = coefs), args))
-      expect_s3_class(ksom, "kernelsom")
+      ksom <- fit(model, d$K, weights = weights)
+      expect_s3_class(ksom, "som_kernel")
       expect_equivalent_maps(ksom, ref, d$X)
     })
   }
 }
 
-test_that("sominit.random() picks the same points for all data types", {
+test_that("som_init_random() picks the same points for all data types", {
   withr::local_seed(3)
   d <- equivalence_data()
+  init <- som_init_random("observations")
   withr::local_seed(4)
-  kinit <- sominit.random(d$K, d$grid, method = "prototypes")
+  kinit <- initial_prototypes(init, d$K, d$grid)
   withr::local_seed(4)
-  rinit <- sominit.random(d$D, d$grid, method = "prototypes")
+  rinit <- initial_prototypes(init, d$D, d$grid)
   withr::local_seed(4)
-  init <- sominit.random(d$X, d$grid, method = "prototypes")
+  ninit <- initial_prototypes(init, d$X, d$grid)
   expect_equal(kinit, rinit)
-  expect_equal(kinit %*% d$X, init)
+  expect_equal(kinit %*% d$X, ninit)
 })
 
 for (weighted in c(FALSE, TRUE)) {

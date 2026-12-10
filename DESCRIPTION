@@ -22,6 +22,7 @@ Depends:
     proxy
 Imports:
     cli,
+    generics,
     graphics,
     grDevices,
     Rcpp,

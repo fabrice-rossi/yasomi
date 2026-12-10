@@ -32,16 +32,11 @@ relational.sqrt <- function(val,with.warning=TRUE) {
     sqrt(relational.keeppositive(val,with.warning))
 }
 
-#' @rdname sominit.random
+#' @rdname init_pca.dist
+#' @noRd
 #' @export
-sominit.random.dist <- function(data,somgrid,
-                                method=c("prototypes","random","cluster"),
-                                weights,...) {
-    method <- match.arg(method)
-    if(missing(weights)) {
-        weights <- NULL
-    }
-    convex.prototypes.random(data,somgrid$size,method,weights)
+init_random.dist <- function(data,grid,method,weights) {
+    convex.prototypes.random(data,grid$size,method,weights)
 }
 
 #' Double centring of a matrix
@@ -84,52 +79,27 @@ normsFromDist <- function(D) {
 
 
 
-#' Initialise the prototypes of a relational SOM with a classical MDS
+#' Classical MDS initialisation of dissimilarity data
 #'
-#' Initialises the prototypes of a self-organising map for dissimilarity
-#' data with a classical multidimensional scaling: the prototypes are
-#' regularly positioned, according to the prior structure, in the two
-#' dimensional representation of the data given by the scaling. When the
-#' dissimilarities are Euclidean distances between vectors, this is
-#' equivalent to [sominit.pca.default()].
+#' Computes the eigendecomposition of the doubly centred matrix of the
+#' squared dissimilarities (weighted by the weights of the observations),
+#' generates a regular grid in the plane spanned by the first two
+#' eigenvectors, and returns the nodes of the grid as linear combinations of
+#' the observations. When the dissimilarities are Euclidean distances
+#' between vectors, this is equivalent to `init_pca.default()`.
 #'
-#' The method computes the eigendecomposition of the doubly centred matrix
-#' of the squared dissimilarities, generates a regular grid in the plane
-#' spanned by the first two eigenvectors, and returns the nodes of the grid
-#' as linear combinations of the data points.
-#'
-#' @inheritParams sominit.pca
-#' @param data a dissimilarity matrix, an object of class `"dist"`.
-#' @param weights optional weights of the data points.
-#' @param ... not used.
-#' @returns A list with components
-#'
-#'   - `prototypes`: a matrix of initial prototypes, one row per unit, whose
-#'     rows are the coefficients of the prototypes over the data points;
-#'   - `D`: the matrix of the squared dissimilarities;
-#'   - `D.c`: the doubly centred version of `D`;
-#'   - `D.eigen`: the eigendecomposition of `D.c`;
-#'   - `sdev`: the standard deviations along the two principal axes.
-#' @family initialisation methods
-#' @examples
-#' X <- scale(as.matrix(unique(iris[1:2])))
-#' sg <- som_grid(xdim = 7, ydim = 7, topology = "rect")
-#' proto <- sominit.pca(dist(X), sg)$prototypes
-#'
-#' # the prototypes in the data space
-#' proto.mapped <- proto %*% X
-#' plot(X,
-#'   pch = "+", col = "red", xlim = range(X[, 1], proto.mapped[, 1]),
-#'   ylim = range(X[, 2], proto.mapped[, 2])
-#' )
-#' points(proto.mapped, pch = 20)
+#' @inheritParams init_pca
+#' @returns A list with components `prototypes`, the coefficients of the
+#'   prototypes over the observations (they do not sum to one), `D`, the
+#'   matrix of the squared dissimilarities, and `data_norms`, the diagonal of
+#'   the doubly centred matrix, for the extended relational formula.
+#' @noRd
 #' @export
-sominit.pca.dist <- function(data, somgrid, weights, ...) {
-### FIXME: data weights support
+init_pca.dist <- function(data, grid, weights) {
     D <- as.matrix(data^2,diag=0)
     ## we do something very close to MDS and kernel PCA
     ## first double centering
-    if(missing(weights) || is.null(weights)) {
+    if(is.null(weights)) {
         D.c <- -0.5*double.centering(D)
     } else {
         D.c <- -0.5*weighted.double.centering(D,weights)
@@ -144,31 +114,31 @@ sominit.pca.dist <- function(data, somgrid, weights, ...) {
 
     ## the more detailled axis is assigned to the axis with the largest
     ## standard deviation
-    if (somgrid$xdim>=somgrid$ydim) {
+    if (grid$xdim>=grid$ydim) {
         x.ev <- 1
         y.ev <- 2
     } else {
         x.ev <- 2
         y.ev <- 1
     }
-    if(somgrid$topology=="hexagonal") {
-        xspan <- somgrid$xdim - 1
-        if(somgrid$ydim>1) {
+    if(grid$topology=="hexagonal") {
+        xspan <- grid$xdim - 1
+        if(grid$ydim>1) {
             xspan <- xspan+0.5
         }
-        x <- seq(from=-2*sdev[x.ev],by=4*sdev[x.ev]/xspan,length.out=somgrid$xdim)
+        x <- seq(from=-2*sdev[x.ev],by=4*sdev[x.ev]/xspan,length.out=grid$xdim)
     } else {
-        x <- seq(from=-2*sdev[x.ev],to=2*sdev[x.ev],length.out=somgrid$xdim)
+        x <- seq(from=-2*sdev[x.ev],to=2*sdev[x.ev],length.out=grid$xdim)
     }
-    y <- seq(from=2*sdev[y.ev],to=-2*sdev[y.ev],length.out=somgrid$ydim)
+    y <- seq(from=2*sdev[y.ev],to=-2*sdev[y.ev],length.out=grid$ydim)
     base <- as.matrix(expand.grid(x = x, y = y))
     ## correction for hexagonal grids
-    if(somgrid$topology=="hexagonal") {
-        base[,1] <- base[,1]+rep(c(0,2*sdev[x.ev]/xspan),each=somgrid$xdim,length.out=nrow(base))
+    if(grid$topology=="hexagonal") {
+        base[,1] <- base[,1]+rep(c(0,2*sdev[x.ev]/xspan),each=grid$xdim,length.out=nrow(base))
     }
     ## map back the grid to the dissimilarity space
     prototypes <- tcrossprod(base,D.eigen$vectors[,c(x.ev,y.ev)])
-    list(prototypes=prototypes,D=D,D.c=D.c,D.eigen=D.eigen,sdev=sdev)
+    list(prototypes=prototypes,D=D,data_norms=diag(D.c))
 }
 
 #' Best matching units of the next relational prototypes
@@ -296,7 +266,7 @@ relationalbmu.R <- function(prototypes,diss,weights) {
 #' (in rows) and the new observations (in columns): an object of class
 #' `"crossdist"`, as returned by [proxy::dist()] called with two data sets.
 #'
-#' @param object a fitted map, an object of class `"relationalsom"`.
+#' @param object a fitted map, an object of class `"som_relational"`.
 #' @param newdata the dissimilarities between the training data and the new
 #'   observations, an object of class `"crossdist"` (see Details).
 #' @param with.secondwinner whether the second best matching unit of each
@@ -306,7 +276,7 @@ relationalbmu.R <- function(prototypes,diss,weights) {
 #'
 #'   - `classif`: the index of the best matching unit of each observation;
 #'   - `error`: the quantisation error of the map on the new observations
-#'     (see [error.quantisation.relationalsom()]);
+#'     (see [error.quantisation.som_relational()]);
 #'   - `distances`: the matrix of the squared dissimilarities between the
 #'     prototypes and the new observations given by the relational formula
 #'     (negative values are kept);
@@ -320,14 +290,14 @@ relationalbmu.R <- function(prototypes,diss,weights) {
 #' # fit the SOM on part of the data
 #' train <- sample(nrow(X), 100)
 #' sg <- som_grid(xdim = 5, ydim = 5, topology = "hex")
-#' som <- batchsom(dist(X[train, ]), sg)
+#' som <- fit(som_model(sg), dist(X[train, ]))
 #'
 #' # map the remaining data
 #' results <- predict(som, dist(X[train, ], X[-train, ]))
 #' error.quantisation(som)
 #' results$error
 #' @export
-predict.relationalsom <- function(object,newdata,with.secondwinner=FALSE,...) {
+predict.som_relational <- function(object,newdata,with.secondwinner=FALSE,...) {
     if(!inherits(newdata,"crossdist")) {
         cli::cli_abort(
             c("{.arg newdata} must be a {.cls crossdist} object",
@@ -337,7 +307,7 @@ predict.relationalsom <- function(object,newdata,with.secondwinner=FALSE,...) {
     }
     check_dimension(newdata,ncol(object$prototypes),
                     "one row per observation used to fit {.arg object}")
-    rdist <- sweep(object$prototypes%*%(newdata^2),1,object$nf,"-")
+    rdist <- sweep(object$prototypes%*%(newdata^2),1,object$cache$nf,"-")
     if(with.secondwinner) {
 ### FIXME: very suboptimal
         ordered <- apply(rdist,2,order)
@@ -408,11 +378,10 @@ relationalsecondbmu.R <- function(Dalpha,nf) {
 #' @noRd
 fastRelationalsom.lowlevelcontinuous.R <- function(somgrid,diss,prototypes,
                                                    weights,
-                                                   control,verbose,extended,
+                                                   control,extended,
                                                    data.norms) {
     tr <- trace_recorder()
     oldClassif <- rep(NA,nrow(diss))
-    errors <- rep(NA,length(control$radii))
     ## a round of initialisation is needed
     if(extended) {
         bmus <- extended.relationalbmu.R(prototypes,diss,data.norms,weights)
@@ -420,7 +389,6 @@ fastRelationalsom.lowlevelcontinuous.R <- function(somgrid,diss,prototypes,
         bmus <- relationalbmu.R(prototypes,diss,weights)
     }
     classif <- bmus$clusters
-    errors[1] <- bmus$error
     tr$add(1,control$radii[1],1,bmus$error,FALSE)
     nv <- neighborhood(somgrid,control$radii[1],control$kernel.fun,normalised=control$normalised)
     for(i in 2:length(control$radii)) {
@@ -437,8 +405,7 @@ fastRelationalsom.lowlevelcontinuous.R <- function(somgrid,diss,prototypes,
         nclassif <- bmus$clusters
         noChange <- identical(classif,nclassif)
         classif <- nclassif
-        errors[i] <- bmus$error
-        tr$add(i,control$radii[i],1,errors[i],noChange)
+        tr$add(i,control$radii[i],1,bmus$error,noChange)
         nv <- neighborhood(somgrid,control$radii[i],
                            control$kernel.fun,
                            normalised=control$normalised)
@@ -462,16 +429,10 @@ fastRelationalsom.lowlevelcontinuous.R <- function(somgrid,diss,prototypes,
             bmus <- weightedFastRelationalBMU.R(classif,somgrid$size,diss,nv,weights)
         }
         classif <- bmus$clusters
-        errors <- c(errors,bmus$error)
         tr$add(length(control$radii),control$radii[length(control$radii)],NA,bmus$error,FALSE)
     }
-    if(verbose) {
-        report_training(tr$get(),control)
-    }
-    res <- list(somgrid=somgrid,prototypes=prototypes,classif=classif,
-                errors=errors,Dalpha=Dalpha,nf=nf)
-    class(res) <- c("relationalsom","som")
-    res
+    list(prototypes=prototypes,unit=classif,trace=tr$get(),
+         cache=list(Dalpha=Dalpha,nf=nf))
 }
 
 #' Relational SOM training loops
@@ -486,20 +447,20 @@ fastRelationalsom.lowlevelcontinuous.R <- function(somgrid,diss,prototypes,
 #' @param prototypes the matrix of the coefficients of the initial
 #'   prototypes.
 #' @param weights optional weights of the observations.
-#' @param control the training parameters given by `batchsom_control()`,
-#'   with the kernel function (`kernel.fun`, see `kernel.gaussian()`).
-#' @param verbose whether to report the progress of the training.
+#' @param control the training parameters given by `model_control()`.
 #' @param extended whether the first assignment uses
 #'   `extended.relationalbmu.R()`.
 #' @param data.norms the norms used by `extended.relationalbmu.R()`.
-#' @returns As `relationalsom.lowlevel.R()`.
+#' @returns A list with components `prototypes`, `unit`, `trace` (see
+#'   `fit.som_model()`) and `cache`, a list with `Dalpha`, the matrix `diss
+#'   %*% t(prototypes)`, and `nf`, half the squared norms of the prototypes,
+#'   both reused by the relational formula.
 #' @noRd
 fastRelationalsom.lowlevel.R <- function(somgrid,diss,prototypes,weights,
-                                         control,verbose,extended,
+                                         control,extended,
                                          data.norms) {
     tr <- trace_recorder()
     oldClassif <- rep(NA,nrow(diss))
-    errors <- vector("list",length(control$radii))
     nv <- neighborhood(somgrid,control$radii[1],control$kernel.fun,normalised=control$normalised)
     ## a round of initialisation is needed
     if(extended) {
@@ -508,7 +469,6 @@ fastRelationalsom.lowlevel.R <- function(somgrid,diss,prototypes,weights,
         bmus <- relationalbmu.R(prototypes,diss,weights)
     }
     classif <- bmus$clusters
-    errors[[1]] <- bmus$error
     tr$add(1,control$radii[1],1,bmus$error,FALSE)
     for(i in 1:length(control$radii)) {
         if(i==1) {
@@ -534,7 +494,6 @@ fastRelationalsom.lowlevel.R <- function(somgrid,diss,prototypes,weights,
             classif <- nclassif
             error <- bmus$error
             tr$add(i,control$radii[i],j,error,noChange,hasLoop)
-            errors[[i]] <- c(errors[[i]],error)
             ## there is no representation phase!
             if(noChange | hasLoop | j == control$max.iter) {
                 if(i<length(control$radii)) {
@@ -555,7 +514,6 @@ fastRelationalsom.lowlevel.R <- function(somgrid,diss,prototypes,weights,
             bmus <- weightedFastRelationalBMU.R(classif,somgrid$size,diss,nv,weights)
         }
         classif <- bmus$clusters
-        errors[[length(control$radii)]] <- c(errors[[length(control$radii)]],bmus$error)
         tr$add(length(control$radii),control$radii[length(control$radii)],NA,bmus$error,FALSE)
     }
     ## for latter use
@@ -570,151 +528,70 @@ fastRelationalsom.lowlevel.R <- function(somgrid,diss,prototypes,weights,
     Dalpha <- tcrossprod(diss,prototypes)
     ## this is slow
     nf <- 0.5*diag(prototypes%*%Dalpha)
-    if(verbose) {
-        report_training(tr$get(),control)
-    }
-    res <- list(somgrid=somgrid,prototypes=prototypes,classif=classif,
-                errors=unlist(errors),Dalpha=Dalpha,nf=nf)
-    class(res) <- c("relationalsom","som")
-    res
+    list(prototypes=prototypes,unit=classif,trace=tr$get(),
+         cache=list(Dalpha=Dalpha,nf=nf))
 }
 
 
 
-#' Fit a self-organising map to dissimilarity data
-#'
-#' The `"dist"` method of [batchsom()] fits a relational self-organising map
-#' to dissimilarity data (Hammer and Hasenfuss, 2010). The prototypes are
-#' virtual linear combinations of the observations, represented by their
-#' coefficients, and the dissimilarities between the observations and the
-#' prototypes are computed from the dissimilarities between the observations
-#' by the relational formula.
-#'
-#' When `prototypes` is missing, they are computed by [sominit.pca.dist()]
-#' when `init` is `"pca"` (default) and by [sominit.random()] when `init` is
-#' `"random"`; the additional arguments `...` are passed to these functions.
-#' See [batchsom()] for the annealing schedule and the neighbourhood kernels.
-#' Heskes' assignment rule is not implemented for dissimilarity data.
-#'
-#' @inheritParams batchsom
-#' @param data the dissimilarities between the observations, an object of
-#'   class `"dist"`.
-#' @param prototypes a matrix of initial prototypes, with one row per unit of
-#'   the prior structure and one column per observation: each row holds the
-#'   coefficients of the prototype as a linear combination of the
-#'   observations. If missing, they are computed by the method given by
-#'   `init`.
-#' @param ... additional arguments passed to the initialisation method.
-#' @returns A fitted map, an object of class `"relationalsom"` and `"som"`:
-#'   a list with the components described in [batchsom()], where
-#'   `prototypes` is a matrix holding the coefficients of the prototypes over
-#'   the observations (each row sums to one). When `keepdata` is `TRUE`,
-#'   `weights` holds the weights of the data points if `weights` is given.
-#' @references Hammer, B. and Hasenfuss, A. (2010) Topographic mapping of
-#'   large dissimilarity data sets, *Neural Computation*, 22(9),
-#'   2229--2284.
-#' @family SOM fitting
-#' @examples
-#' D <- dist(scale(iris[1:4]))
-#' sg <- som_grid(xdim = 7, ydim = 7, topology = "hex")
-#'
-#' # fit the SOM (random initialisation by clustering)
-#' som <- batchsom(D, sg, init = "random", method = "cluster")
-#'
-#' # and display the u-matrix
-#' umatrix(som)
+#' @rdname fit_som
+#' @noRd
 #' @export
-batchsom.dist <- function(data,somgrid,init=c("pca","random"),prototypes,
-                          weights,
-                          mode = c("continuous","stepwise"),
-                          min.radius, max.radius, steps,
-                          decrease = c("power", "linear"), max.iter,
-                          kernel = c("gaussian", "linear", "zeroone"),
-                          normalised,
-                          assignment = c("single", "heskes"),
-                          cut = 1e-07,
-                          verbose=FALSE,keepdata=TRUE,...) {
-    ## process parameters and perform a few sanity checks
-    check_som_grid(somgrid)
-    check_flag(verbose)
-    check_flag(keepdata)
-    the.call <- match.call()
-    the.call[[1]] <- batchsom_control
-    the.call$error_call <- environment()
-    control <- eval(the.call,envir = parent.frame())
-    if(control$assignment!="single") {
-        abort_assignment(control$assignment,"dissimilarity data")
+fit_som.dist <- function(data,model,weights,keep_data,verbose,call) {
+    if(model$assignment!="single") {
+        abort_assignment(model$assignment,"dissimilarity data",call=call)
     }
-    control$kernel.fun <- switch(control$kernel,"gaussian"=kernel.gaussian,"linear"=kernel.linear,"zeroone"=kernel.zeroone)
-    if(!missing(weights)) {
-        check_weights(weights,nrow(data))
-    } else {
-        weights <- NULL
-    }
-    ## diss is initialized in this code
-    data.norms <- NULL
-    if(missing(prototypes)) {
-        ## initialisation based on the value of init
-        init <- match.arg(init)
-        args <- list(...)
-        params <- c(list(data=data,somgrid=somgrid,weights=weights),args)
-        if(init=="random") {
-            prototypes <- do.call("sominit.random",params)
-            extended <- FALSE
-            diss <- as.matrix(data^2,diag=0)
-        } else {
-            initresults <- do.call("sominit.pca",params)
-            prototypes <- initresults$prototypes
-            extended <- TRUE
-            data.norms <- diag(initresults$D.c)
-            diss <- initresults$D
-        }
-    } else {
+    control <- model_control(model)
+    init <- compute_init(model$init,data,model$grid,weights,call=call)
+    prototypes <- init$prototypes
+    if(is.null(init$D)) {
         diss <- as.matrix(data^2,diag=0)
-        check_prototypes(prototypes,somgrid,ncol(diss),
-                         "one column per observation of {.arg data}")
-        if(!isTRUE(all.equal(rowSums(prototypes),rep(1,nrow(prototypes))))) {
-            if(verbose) {
-                cli::cli_inform("The rows of {.arg prototypes} do not sum to one:
-                                 using the extended relational formula.")
-            }
-            extended <- TRUE
-            data.norms <- normsFromDist(diss)
-        } else {
-            extended <- FALSE
+    } else {
+        diss <- init$D
+    }
+    data.norms <- NULL
+    if(!is.null(init$data_norms)) {
+        ## PCA initialisation
+        extended <- TRUE
+        data.norms <- init$data_norms
+    } else if(!isTRUE(all.equal(rowSums(prototypes),rep(1,nrow(prototypes))))) {
+        if(verbose) {
+            cli::cli_inform("The initial prototypes do not sum to one: using
+                             the extended relational formula.")
         }
+        extended <- TRUE
+        data.norms <- normsFromDist(diss)
+    } else {
+        extended <- FALSE
     }
-    ## distances?
-    if(is.null(somgrid$dist)) {
-        somgrid$dist <- as.matrix(dist(somgrid$pts,method="Euclidean"),diag=0)
+    result <- switch(control$mode,
+                     "stepwise"=fastRelationalsom.lowlevel.R(model$grid,diss,
+                         prototypes,weights,control,extended,data.norms),
+                     "continuous"=fastRelationalsom.lowlevelcontinuous.R(
+                         model$grid,diss,prototypes,weights,control,extended,
+                         data.norms))
+    if(verbose) {
+        report_training(result$trace,model)
     }
-    pre <- switch(control$mode,
-                  "stepwise"=fastRelationalsom.lowlevel.R(somgrid,diss,
-                  prototypes,weights,control,verbose,extended,data.norms),
-                  "continuous"=fastRelationalsom.lowlevelcontinuous.R(somgrid,
-                  diss,prototypes,weights,control,verbose,extended,data.norms))
-    pre$control <- control
-    if(keepdata) {
-        pre$data  <- data
-        pre$weights <- weights
-    }
-    pre
+    new_som_fit(model,result$prototypes,result$unit,result$trace,
+                data=if(keep_data) data,weights=if(keep_data) weights,
+                cache=result$cache,class="som_relational")
 }
 
-#' @rdname as.dist.somnum
+#' @rdname as.dist.som_numeric
 #' @export
-as.matrix.relationalsom <- function(x,...) {
-    predist <- x$prototypes%*%x$Dalpha
-    thedist <- sweep(predist,1,x$nf,"-")
-    thedist <- sweep(thedist,2,x$nf,"-")
+as.matrix.som_relational <- function(x,...) {
+    predist <- x$prototypes%*%x$cache$Dalpha
+    thedist <- sweep(predist,1,x$cache$nf,"-")
+    thedist <- sweep(thedist,2,x$cache$nf,"-")
     relational.sqrt(thedist)
 }
 
 
 
-#' @rdname as.dist.somnum
-#' @method as.dist relationalsom
+#' @rdname as.dist.som_numeric
+#' @method as.dist som_relational
 #' @export
-as.dist.relationalsom <- function(x,FUN=NULL) {
+as.dist.som_relational <- function(x,FUN=NULL) {
     as.dist(as.matrix(x))
 }

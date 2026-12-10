@@ -20,15 +20,14 @@ test_that("som.tune() evaluates every configuration", {
   expect_equal(tune$quantisation, tune$errors)
   expect_equal(tune$best.index, which.min(tune$errors))
   expect_equal(error.quantisation(tune$best.som), min(tune$errors))
-  # each configuration is a batchsom() fit from the PCA initialisation
-  init <- sominit.pca(res$data$train, res$grid)$prototypes
+  # each configuration is a fit from the PCA initialisation
+  init <- initial_prototypes(som_init_pca(), res$data$train, res$grid)
   for (i in seq_along(tune$errors)) {
-    fit <- batchsom(res$data$train, res$grid,
-      prototypes = init,
-      max.radius = tune$radii[i], steps = 10, max.iter = 75,
-      kernel = tune$kernel[i], decrease = tune$annealing[i]
+    model <- som_model(res$grid,
+      neighbourhood = tune$kernel[i], max_radius = tune$radii[i],
+      steps = 10, decrease = tune$annealing[i], init = init
     )
-    expect_equal(tune$errors[i], error.quantisation(fit))
+    expect_equal(tune$errors[i], error.quantisation(fit(model, res$data$train)))
   }
 })
 
@@ -43,12 +42,13 @@ test_that("som.tune() accepts another criterion", {
 test_that("som.tune() uses the assignment rule", {
   skip("som.tune() ignores the assignment rule (#30)")
   res <- tune_reference(assignment = "heskes")
-  init <- sominit.pca(res$data$train, res$grid)$prototypes
-  fit <- batchsom(res$data$train, res$grid,
-    prototypes = init, assignment = "heskes",
-    max.radius = res$tune$radii[1], steps = 10, max.iter = 75
+  model <- som_model(res$grid,
+    assignment = "heskes", max_radius = res$tune$radii[1], steps = 10
   )
-  expect_equal(res$tune$errors[1], error.quantisation(fit))
+  expect_equal(
+    res$tune$errors[1],
+    error.quantisation(fit(model, res$data$train))
+  )
 })
 
 test_that("som.tune() tunes several initialisation methods", {

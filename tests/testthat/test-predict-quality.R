@@ -11,7 +11,7 @@ for (type in c("numeric", "relational", "kernel")) {
   test_that(paste("predict() on the training data gives the fitted map:", type), {
     fit <- fit_reference_map(type)
     pred <- predict_training(fit, type)
-    expect_equal(pred$classif, fit$classif, ignore_attr = TRUE)
+    expect_equal(pred$classif, fit$unit, ignore_attr = TRUE)
     expect_equal(pred$error, error.quantisation(fit))
   })
 }
@@ -19,7 +19,7 @@ for (type in c("numeric", "relational", "kernel")) {
 test_that("the quantisation error is the last training error", {
   for (type in c("numeric", "relational", "kernel")) {
     fit <- fit_reference_map(type)
-    expect_equal(error.quantisation(fit), fit$errors[length(fit$errors)])
+    expect_equal(error.quantisation(fit), fit$trace$error[nrow(fit$trace)])
   }
 })
 

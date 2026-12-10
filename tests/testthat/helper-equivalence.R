@@ -41,15 +41,15 @@ equivalence_data <- function() {
 #' @param X the data matrix.
 #' @noRd
 expect_equivalent_maps <- function(fit, ref, X) {
-  prototypes <- if (inherits(fit, "somnum")) {
+  prototypes <- if (inherits(fit, "som_numeric")) {
     fit$prototypes
   } else {
     fit$prototypes %*% X
   }
   expect_equal(error.quantisation(fit), error.quantisation(ref))
   expect_equal(error.kaskilagus(fit), error.kaskilagus(ref))
-  expect_equal(fit$errors, ref$errors)
-  expect_equal(fit$classif, ref$classif)
+  expect_equal(fit$trace$error, ref$trace$error)
+  expect_equal(fit$unit, ref$unit)
   expect_equal(prototypes, ref$prototypes, ignore_attr = TRUE)
 }
 
@@ -64,4 +64,19 @@ selection_matrix <- function(rows, n) {
   coefs <- matrix(0, nrow = length(rows), ncol = n)
   coefs[cbind(seq_along(rows), rows)] <- 1
   coefs
+}
+
+#' Model of the equivalence tests
+#'
+#' @param d the result of `equivalence_data()`.
+#' @param annealing the annealing mode.
+#' @param init the initial prototypes.
+#' @param cut the cut of the batch algorithm.
+#' @returns A SOM specification with the annealing parameters of `d`.
+#' @noRd
+equivalence_model <- function(d, annealing, init, cut = 1e-7) {
+  som_model(d$grid,
+    max_radius = d$max_radius, steps = d$steps,
+    algorithm = som_batch(annealing, cut = cut), init = init
+  )
 }

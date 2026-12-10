@@ -7,7 +7,7 @@
 umatrix(som, ...)
 }
 \arguments{
-\item{som}{a fitted map, an object of class \code{"som"}.}
+\item{som}{a fitted map, an object of class \code{"som_fit"}.}
 
 \item{...}{additional arguments passed to \code{\link[=plot.sompdist]{plot.sompdist()}}.}
 }
@@ -26,7 +26,7 @@ and \code{\link[=plot.sompdist]{plot.sompdist()}}, whose documentation gives the
 }
 \examples{
 X <- scale(iris[1:4])
-som <- batchsom(X, som_grid(xdim = 10, ydim = 10, topology = "hex"))
+som <- fit(som_model(som_grid(xdim = 10, ydim = 10, topology = "hex")), X)
 umatrix(som)
 
 # the distances between neighbouring units in full
@@ -47,7 +47,7 @@ Other graphical tools:
 \code{\link[=grid2lines]{grid2lines()}},
 \code{\link[=hitMap]{hitMap()}},
 \code{\link[=identify.som_grid]{identify.som_grid()}},
-\code{\link[=plot.som]{plot.som()}},
+\code{\link[=plot.som_fit]{plot.som_fit()}},
 \code{\link[=plot.som_grid]{plot.som_grid()}},
 \code{\link[=plot.sompdist]{plot.sompdist()}},
 \code{\link[=plot.somtune]{plot.somtune()}}

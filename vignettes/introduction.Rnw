@@ -63,7 +63,7 @@ will be higher than the one of a SOM with less topology preservation). The evolu
 \begin{figure}[htbp]
   \centering
 <<fig=TRUE,echo=FALSE>>=
-plot(som$errors,type="l",xlab="Iteration",ylab="Quantisation error")
+plot(som$trace$error,type="l",xlab="Iteration",ylab="Quantisation error")
 @
   \caption{Evolution of the quantisation error during the fitting process}
   \label{figure:error}

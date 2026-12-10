@@ -7,7 +7,7 @@
 hitMap(som, border = NA, with.grid = TRUE, ...)
 }
 \arguments{
-\item{som}{a fitted map, an object of class \code{"som"}.}
+\item{som}{a fitted map, an object of class \code{"som_fit"}.}
 
 \item{border}{the colour of the borders of the cells. The default, \code{NA},
 omits the borders; \code{NULL} uses \code{par("fg")} (see \code{\link[graphics:polygon]{graphics::polygon()}}
@@ -31,7 +31,7 @@ units.
 }
 \examples{
 X <- scale(iris[1:4])
-som <- batchsom(X, som_grid(xdim = 7, ydim = 7, topology = "hex"))
+som <- fit(som_model(som_grid(xdim = 7, ydim = 7, topology = "hex")), X)
 hitMap(som)
 
 # with another colour and borders of the default colour
@@ -50,7 +50,7 @@ Other graphical tools:
 \code{\link[=distance.grid]{distance.grid()}},
 \code{\link[=grid2lines]{grid2lines()}},
 \code{\link[=identify.som_grid]{identify.som_grid()}},
-\code{\link[=plot.som]{plot.som()}},
+\code{\link[=plot.som_fit]{plot.som_fit()}},
 \code{\link[=plot.som_grid]{plot.som_grid()}},
 \code{\link[=plot.sompdist]{plot.sompdist()}},
 \code{\link[=plot.somtune]{plot.somtune()}},

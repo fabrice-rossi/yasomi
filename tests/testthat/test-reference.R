@@ -16,7 +16,7 @@ for (i in seq_len(nrow(reference$cases))) {
   case <- reference$cases[i, ]
   expected <- reference$results[[case$id]]
   sensitive <- case$id %in% tie_sensitive
-  test_that(paste("batchsom() reproduces the reference:", case$id), {
+  test_that(paste("fit() reproduces the reference:", case$id), {
     fit <- reference_try(reference_fit(case))
     if (inherits(expected, "reference_error")) {
       expect_reference(fit, expected, case$id)
@@ -38,7 +38,7 @@ for (i in seq_len(nrow(reference$cases))) {
     }
   })
   if (sensitive) {
-    test_that(paste("batchsom() reproduces the tied reference:", case$id), {
+    test_that(paste("fit() reproduces the tied reference:", case$id), {
       skip_on_cran()
       skip_on_ci()
       actual <- reference_outputs(reference_fit(case), case)

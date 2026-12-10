@@ -7,7 +7,7 @@
 mapToUnit(som, values)
 }
 \arguments{
-\item{som}{a fitted map, an object of class \code{"som"}.}
+\item{som}{a fitted map, an object of class \code{"som_fit"}.}
 
 \item{values}{a vector, a factor, a matrix or a data frame with one
 element or row per observation used to fit the map.}
@@ -25,12 +25,12 @@ self-organising map.
 The mapping relies only on the assignment of the training observations to
 the units: if observation \code{k} was assigned to unit \code{l}, then \code{values[k, ]}
 goes to the \code{l}-th element of the result. To assign new observations to
-the units of a fitted map, use \code{\link[=predict]{predict()}} (e.g. \code{\link[=predict.somnum]{predict.somnum()}}).
+the units of a fitted map, use \code{\link[=predict]{predict()}} (e.g. \code{\link[=predict.som_numeric]{predict.som_numeric()}}).
 }
 \examples{
 X <- scale(iris[1:4])
 sg <- som_grid(xdim = 7, ydim = 7, topology = "hex")
-som <- batchsom(X, sg)
+som <- fit(som_model(sg), X)
 
 # the species in each unit
 species <- mapToUnit(som, iris$Species)
@@ -38,11 +38,11 @@ species[1:3]
 }
 \seealso{
 Other fitted map tools:
-\code{\link[=as.matrix.kernelsom]{as.matrix.kernelsom()}},
-\code{\link[=format.som]{format.som()}},
-\code{\link[=predict.kernelsom]{predict.kernelsom()}},
-\code{\link[=predict.relationalsom]{predict.relationalsom()}},
-\code{\link[=predict.somnum]{predict.somnum()}},
+\code{\link[=as.matrix.som_kernel]{as.matrix.som_kernel()}},
+\code{\link[=format.som_fit]{format.som_fit()}},
+\code{\link[=predict.som_kernel]{predict.som_kernel()}},
+\code{\link[=predict.som_numeric]{predict.som_numeric()}},
+\code{\link[=predict.som_relational]{predict.som_relational()}},
 \code{\link[=prototype.distances]{prototype.distances()}}
 }
 \concept{fitted map tools}

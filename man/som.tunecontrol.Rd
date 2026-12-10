@@ -23,14 +23,14 @@ som.tunecontrol(
 \code{"som_grid"} (see \code{\link[=som_grid]{som_grid()}}).}
 
 \item{init}{the initialisation methods of the prototypes, among \code{"pca"}
-(see \code{\link[=sominit.pca]{sominit.pca()}}) and \code{"random"} (random observations, see
-\code{\link[=sominit.random]{sominit.random()}}).}
+(see \code{\link[=som_init_pca]{som_init_pca()}}) and \code{"random"} (random observations, see
+\code{\link[=som_init_random]{som_init_random()}}).}
 
 \item{ninit}{the number of random initialisations (relevant only with
 \code{init = "random"}).}
 
 \item{assignment}{the assignment rules, among \code{"single"} and \code{"heskes"}
-(see \code{\link[=batchsom]{batchsom()}}). They are currently ignored by \code{\link[=som.tune]{som.tune()}}, which
+(see \code{\link[=som_model]{som_model()}}). They are currently ignored by \code{\link[=som.tune]{som.tune()}}, which
 always uses the \code{"single"} rule (see
 \url{https://github.com/fabrice-rossi/yasomi/issues/30}).}
 
@@ -42,18 +42,18 @@ two thirds of the diameter of the prior structure by default.}
 given by \code{radii}.}
 
 \item{innernradii}{the number of radii of the annealing of each fit (the
-\code{steps} argument of \code{\link[=batchsom]{batchsom()}}).}
+\code{steps} argument of \code{\link[=som_model]{som_model()}}).}
 
 \item{maxiter}{the maximum number of epochs for each radius (the
-\code{max.iter} argument of \code{\link[=batchsom]{batchsom()}}; without effect, as the fits use the
+\code{max.iter} argument of \code{\link[=som_model]{som_model()}}; without effect, as the fits use the
 \code{"continuous"} annealing mode).}
 
 \item{annealing}{the formulas that generate the radii of the annealing,
 among \code{"power"} and \code{"linear"} (the \code{decrease} argument of
-\code{\link[=batchsom]{batchsom()}}).}
+\code{\link[=som_model]{som_model()}}).}
 
 \item{kernel}{the neighbourhood kernels, among \code{"gaussian"}, \code{"linear"}
-and \code{"zeroone"} (see \code{\link[=batchsom]{batchsom()}}).}
+and \code{"zeroone"} (see \code{\link[=som_model]{som_model()}}).}
 
 \item{criterion}{the error criterion (see Details).}
 }
@@ -74,7 +74,7 @@ Gaussian kernel and 10 maps with the linear kernel (one for each of the
 10 initial radii) and selects the best one.
 
 The error criterion is a function that takes a fitted map, as returned by
-\code{\link[=batchsom]{batchsom()}}, and returns a number: \code{\link[=som.tune]{som.tune()}} selects the map with the
+\code{\link[=som_model]{som_model()}}, and returns a number: \code{\link[=som.tune]{som.tune()}} selects the map with the
 lowest value. The criterion must not need new data, e.g.
 \code{\link[=error.quantisation]{error.quantisation()}} (default) or \code{\link[=error.kaskilagus]{error.kaskilagus()}}.
 }
@@ -90,11 +90,12 @@ control$radii
 \seealso{
 Other SOM fitting:
 \code{\link[=as.kernelmatrix]{as.kernelmatrix()}},
-\code{\link[=batchsom]{batchsom()}},
-\code{\link[=batchsom.default]{batchsom.default()}},
-\code{\link[=batchsom.dist]{batchsom.dist()}},
-\code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}},
+\code{\link[=fit.som_model]{fit.som_model()}},
 \code{\link[=som.tune]{som.tune()}},
-\code{\link[=som_grid]{som_grid()}}
+\code{\link[=som_batch]{som_batch()}},
+\code{\link[=som_grid]{som_grid()}},
+\code{\link[=som_init_pca]{som_init_pca()}},
+\code{\link[=som_model]{som_model()}},
+\code{\link[=update.som_model]{update.som_model()}}
 }
 \concept{SOM fitting}

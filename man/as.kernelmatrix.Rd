@@ -32,7 +32,7 @@ a matrix with this additional class; \code{as.dist()} an object of class
 \description{
 \code{as.kernelmatrix()} turns a Gram matrix (the evaluations of a kernel
 function on all the pairs of observations) or a dissimilarity matrix into
-a \code{"kernelmatrix"} object, for the kernel SOM (\code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}})
+a \code{"kernelmatrix"} object, for the kernel SOM (\code{\link[=fit]{fit()}})
 and the kernel k-means (\code{\link[=batchkmeans.kernelmatrix]{batchkmeans.kernelmatrix()}}).
 }
 \details{
@@ -62,12 +62,13 @@ K2 <- as.kernelmatrix(dist(scale(iris[1:4])))
 }
 \seealso{
 Other SOM fitting:
-\code{\link[=batchsom]{batchsom()}},
-\code{\link[=batchsom.default]{batchsom.default()}},
-\code{\link[=batchsom.dist]{batchsom.dist()}},
-\code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}},
+\code{\link[=fit.som_model]{fit.som_model()}},
 \code{\link[=som.tune]{som.tune()}},
 \code{\link[=som.tunecontrol]{som.tunecontrol()}},
-\code{\link[=som_grid]{som_grid()}}
+\code{\link[=som_batch]{som_batch()}},
+\code{\link[=som_grid]{som_grid()}},
+\code{\link[=som_init_pca]{som_init_pca()}},
+\code{\link[=som_model]{som_model()}},
+\code{\link[=update.som_model]{update.som_model()}}
 }
 \concept{SOM fitting}

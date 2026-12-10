@@ -21,7 +21,7 @@ som.tune(
 }
 \arguments{
 \item{data}{the data to which the maps will be fitted, as for
-\code{\link[=batchsom]{batchsom()}}: e.g. a matrix or data frame of observations (which should
+\code{\link[=som_model]{som_model()}}: e.g. a matrix or data frame of observations (which should
 be scaled), or a dissimilarity matrix.}
 
 \item{somgrid}{the prior structure of the map, an object of class
@@ -35,7 +35,7 @@ returned by \code{\link[=som.tunecontrol]{som.tunecontrol()}}.}
 \item{verbose}{whether to show a progress bar during the tuning and to
 report the best configuration at its end.}
 
-\item{internalVerbose}{whether each call to \code{\link[=batchsom]{batchsom()}} reports its
+\item{internalVerbose}{whether each call to \code{\link[=som_model]{som_model()}} reports its
 progress.}
 
 \item{x}{an object of class \code{"somtune"}.}
@@ -69,7 +69,7 @@ combination of the parameters given by \code{control} (see
 \details{
 The prior structure is not tuned, as most quantisation-related error
 measures decrease with the size of the grid. Each fit uses the
-\code{"continuous"} annealing mode of \code{\link[=batchsom]{batchsom()}}, from the candidate initial
+\code{"continuous"} annealing mode of \code{\link[=som_model]{som_model()}}, from the candidate initial
 radius to 0.
 }
 \note{
@@ -96,11 +96,12 @@ tune
 
 Other SOM fitting:
 \code{\link[=as.kernelmatrix]{as.kernelmatrix()}},
-\code{\link[=batchsom]{batchsom()}},
-\code{\link[=batchsom.default]{batchsom.default()}},
-\code{\link[=batchsom.dist]{batchsom.dist()}},
-\code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}},
+\code{\link[=fit.som_model]{fit.som_model()}},
 \code{\link[=som.tunecontrol]{som.tunecontrol()}},
-\code{\link[=som_grid]{som_grid()}}
+\code{\link[=som_batch]{som_batch()}},
+\code{\link[=som_grid]{som_grid()}},
+\code{\link[=som_init_pca]{som_init_pca()}},
+\code{\link[=som_model]{som_model()}},
+\code{\link[=update.som_model]{update.som_model()}}
 }
 \concept{SOM fitting}

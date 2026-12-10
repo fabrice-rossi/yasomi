@@ -73,7 +73,7 @@ plot(U, col = km$classif, cex = 0.5)
 points(km$prototypes \%*\% U, col = 1:3, pch = 20, cex = 2)
 }
 \seealso{
-\code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}} for the kernel self-organising map,
+\code{\link[=fit]{fit()}} for the kernel self-organising map,
 which provides both a clustering and a visualisation.
 
 Other k-means:

@@ -1,9 +1,9 @@
-# batchsom() reports its training: numeric continuous
+# fit() reports its training: numeric continuous
 
     Code
-      fit <- batchsom(typed, grid, mode = mode, verbose = TRUE)
+      map <- fit(model, typed, verbose = TRUE)
     Message
-      i Continuous annealing over 20 radii, gaussian kernel, single assignment rule.
+      i Continuous annealing over 20 radii, gaussian neighbourhood, single assignment rule.
       * Radius 2.309: error 0.68545
       * Radius 2.107: error 1.12614
       * Radius 1.918: error 0.773625
@@ -26,12 +26,12 @@
       * Radius 0: error 0.315594
       v Final quantisation error: 0.303082.
 
-# batchsom() reports its training: numeric stepwise
+# fit() reports its training: numeric stepwise
 
     Code
-      fit <- batchsom(typed, grid, mode = mode, verbose = TRUE)
+      map <- fit(model, typed, verbose = TRUE)
     Message
-      i Stepwise annealing over 7 radii, gaussian kernel, single assignment rule.
+      i Stepwise annealing over 7 radii, gaussian neighbourhood, single assignment rule.
       * Radius 2.309: error 0.83208 after 6 epochs (stable)
       * Radius 1.711: error 0.639121 after 2 epochs (stable)
       * Radius 1.221: error 0.51382 after 3 epochs (stable)
@@ -41,12 +41,12 @@
       * Radius 0: error 0.303082 after 2 epochs (stable)
       v Final quantisation error: 0.303082.
 
-# batchsom() reports its training: relational continuous
+# fit() reports its training: relational continuous
 
     Code
-      fit <- batchsom(typed, grid, mode = mode, verbose = TRUE)
+      map <- fit(model, typed, verbose = TRUE)
     Message
-      i Continuous annealing over 20 radii, gaussian kernel, single assignment rule.
+      i Continuous annealing over 20 radii, gaussian neighbourhood, single assignment rule.
       * Radius 2.309: error 0.675802
       * Radius 2.107: error 1.12614
       * Radius 1.918: error 0.773625
@@ -69,12 +69,12 @@
       * Radius 0: error 0.315594
       v Final quantisation error: 0.303082.
 
-# batchsom() reports its training: relational stepwise
+# fit() reports its training: relational stepwise
 
     Code
-      fit <- batchsom(typed, grid, mode = mode, verbose = TRUE)
+      map <- fit(model, typed, verbose = TRUE)
     Message
-      i Stepwise annealing over 7 radii, gaussian kernel, single assignment rule.
+      i Stepwise annealing over 7 radii, gaussian neighbourhood, single assignment rule.
       * Radius 2.309: error 0.83208 after 6 epochs (stable)
       * Radius 1.711: error 0.639121 after 2 epochs (stable)
       * Radius 1.221: error 0.51382 after 3 epochs (stable)
@@ -84,12 +84,12 @@
       * Radius 0: error 0.303082 after 2 epochs (stable)
       v Final quantisation error: 0.303082.
 
-# batchsom() reports its training: kernel continuous
+# fit() reports its training: kernel continuous
 
     Code
-      fit <- batchsom(typed, grid, mode = mode, verbose = TRUE)
+      map <- fit(model, typed, verbose = TRUE)
     Message
-      i Continuous annealing over 20 radii, gaussian kernel, single assignment rule.
+      i Continuous annealing over 20 radii, gaussian neighbourhood, single assignment rule.
       * Radius 2.309: error 0.675802
       * Radius 2.107: error 1.12614
       * Radius 1.918: error 0.773625
@@ -112,12 +112,12 @@
       * Radius 0: error 0.315594
       v Final quantisation error: 0.303082.
 
-# batchsom() reports its training: kernel stepwise
+# fit() reports its training: kernel stepwise
 
     Code
-      fit <- batchsom(typed, grid, mode = mode, verbose = TRUE)
+      map <- fit(model, typed, verbose = TRUE)
     Message
-      i Stepwise annealing over 7 radii, gaussian kernel, single assignment rule.
+      i Stepwise annealing over 7 radii, gaussian neighbourhood, single assignment rule.
       * Radius 2.309: error 0.83208 after 6 epochs (stable)
       * Radius 1.711: error 0.639121 after 2 epochs (stable)
       * Radius 1.221: error 0.51382 after 3 epochs (stable)
@@ -127,12 +127,12 @@
       * Radius 0: error 0.303082 after 2 epochs (stable)
       v Final quantisation error: 0.303082.
 
-# batchsom() reports its training with Heskes' rule
+# fit() reports its training with Heskes' rule
 
     Code
-      fit <- batchsom(data$train, grid, assignment = "heskes", verbose = TRUE)
+      map <- fit(model, data$train, verbose = TRUE)
     Message
-      i Continuous annealing over 20 radii, gaussian (normalised) kernel, heskes assignment rule.
+      i Continuous annealing over 20 radii, gaussian (normalised) neighbourhood, heskes assignment rule.
       * Radius 2.309: error 3.14461
       * Radius 2.107: error 0.967038
       * Radius 1.918: error 0.961546
@@ -154,6 +154,35 @@
       * Radius 0.06501: error 0.382601
       * Radius 0: error 0.326559
       v Final quantisation error: 0.28197.
+
+# fit() reports the extended relational formula
+
+    Code
+      map <- fit(model, reference_typed_data("relational", data), verbose = TRUE)
+    Message
+      The initial prototypes do not sum to one: using the extended relational formula.
+      i Continuous annealing over 20 radii, gaussian neighbourhood, single assignment rule.
+      * Radius 2.309: error 2.51536
+      * Radius 2.107: error 1.75537
+      * Radius 1.918: error 1.02972
+      * Radius 1.74: error 0.819761
+      * Radius 1.572: error 0.704472
+      * Radius 1.415: error 0.655339
+      * Radius 1.268: error 0.608818
+      * Radius 1.129: error 0.568491
+      * Radius 0.9994: error 0.528635
+      * Radius 0.8774: error 0.490604
+      * Radius 0.7628: error 0.457669
+      * Radius 0.6552: error 0.432907
+      * Radius 0.5541: error 0.411521
+      * Radius 0.4593: error 0.393594
+      * Radius 0.3702: error 0.379148
+      * Radius 0.2865: error 0.367659
+      * Radius 0.208: error 0.359542
+      * Radius 0.1343: error 0.354351
+      * Radius 0.06501: error 0.351375
+      * Radius 0: error 0.349731
+      v Final quantisation error: 0.345539.
 
 # batchkmeans() reports its iterations
 

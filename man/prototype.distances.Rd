@@ -13,7 +13,7 @@ prototype.distances(som, check = FALSE)
 \method{as.dist}{sompdist}(x, FUN = NULL)
 }
 \arguments{
-\item{som}{a fitted map, an object of class \code{"som"}.}
+\item{som}{a fitted map, an object of class \code{"som_fit"}.}
 
 \item{check}{whether the computation stops on non-negligible negative
 squared distances (see Details).}
@@ -67,11 +67,11 @@ shortest path between them in this graph (the distance used by
 units that are not direct neighbours are \code{NA}. The \code{as.dist()} method
 returns the extended distances as a \code{"dist"} object. \strong{These are not the
 distances between the prototypes in the data space}, which
-\code{\link[=as.dist.somnum]{as.dist.somnum()}} computes.
+\code{\link[=as.dist.som_numeric]{as.dist.som_numeric()}} computes.
 }
 \examples{
 X <- scale(iris[1:4])
-som <- batchsom(X, som_grid(xdim = 8, ydim = 8, topology = "hex"))
+som <- fit(som_model(som_grid(xdim = 8, ydim = 8, topology = "hex")), X)
 pdist <- prototype.distances(som)
 
 # crude visualisation of the extended distances
@@ -89,11 +89,11 @@ Computer Science, Springer, pp. 809--814.
 surface, \code{\link[=plot.sompdist]{plot.sompdist()}} and \code{\link[=umatrix]{umatrix()}} to display them.
 
 Other fitted map tools:
-\code{\link[=as.matrix.kernelsom]{as.matrix.kernelsom()}},
-\code{\link[=format.som]{format.som()}},
+\code{\link[=as.matrix.som_kernel]{as.matrix.som_kernel()}},
+\code{\link[=format.som_fit]{format.som_fit()}},
 \code{\link[=mapToUnit]{mapToUnit()}},
-\code{\link[=predict.kernelsom]{predict.kernelsom()}},
-\code{\link[=predict.relationalsom]{predict.relationalsom()}},
-\code{\link[=predict.somnum]{predict.somnum()}}
+\code{\link[=predict.som_kernel]{predict.som_kernel()}},
+\code{\link[=predict.som_numeric]{predict.som_numeric()}},
+\code{\link[=predict.som_relational]{predict.som_relational()}}
 }
 \concept{fitted map tools}

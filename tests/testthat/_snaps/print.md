@@ -7,7 +7,8 @@
       -- Self-organising map --
       
       * Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
-      * Training: stepwise annealing with 7 radii from 2.309 down to 0.
+      * Training: batch algorithm, stepwise annealing with 7 radii from 2.309 down to
+      0.
       * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
 
 ---
@@ -21,8 +22,8 @@
       * Quantisation error: 0.306338.
       * 50 observations, 2 empty units.
       * Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
-      * Training: stepwise annealing with radii 2.309, 1.711, 1.221, 0.8192, 0.4902,
-      0.2207, and 0.
+      * Training: batch algorithm, stepwise annealing with radii 2.309, 1.711, 1.221,
+      0.8192, 0.4902, 0.2207, and 0.
       * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
 
 # print() and summary() describe a fitted map: relational
@@ -34,7 +35,8 @@
       -- Relational self-organising map (dissimilarity data) --
       
       * Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
-      * Training: stepwise annealing with 7 radii from 2.309 down to 0.
+      * Training: batch algorithm, stepwise annealing with 7 radii from 2.309 down to
+      0.
       * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
 
 ---
@@ -48,8 +50,8 @@
       * Quantisation error: 0.306338.
       * 50 observations, 2 empty units.
       * Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
-      * Training: stepwise annealing with radii 2.309, 1.711, 1.221, 0.8192, 0.4902,
-      0.2207, and 0.
+      * Training: batch algorithm, stepwise annealing with radii 2.309, 1.711, 1.221,
+      0.8192, 0.4902, 0.2207, and 0.
       * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
 
 # print() and summary() describe a fitted map: kernel
@@ -61,7 +63,8 @@
       -- Kernel self-organising map --
       
       * Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
-      * Training: stepwise annealing with 7 radii from 2.309 down to 0.
+      * Training: batch algorithm, stepwise annealing with 7 radii from 2.309 down to
+      0.
       * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
 
 ---
@@ -75,8 +78,8 @@
       * Quantisation error: 0.306338.
       * 50 observations, 2 empty units.
       * Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
-      * Training: stepwise annealing with radii 2.309, 1.711, 1.221, 0.8192, 0.4902,
-      0.2207, and 0.
+      * Training: batch algorithm, stepwise annealing with radii 2.309, 1.711, 1.221,
+      0.8192, 0.4902, 0.2207, and 0.
       * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
 
 # print() describes a k-means fit

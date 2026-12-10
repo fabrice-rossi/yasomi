@@ -14,37 +14,31 @@ training_report <- function(expr) {
 
 for (type in c("numeric", "relational", "kernel")) {
   for (mode in c("continuous", "stepwise")) {
-    test_that(paste("batchsom() reports its training:", type, mode), {
+    test_that(paste("fit() reports its training:", type, mode), {
       data <- reference_data()
-      grid <- reference_grids()$hex
+      model <- som_model(reference_grids()$hex, algorithm = som_batch(mode))
       typed <- reference_typed_data(type, data)
-      expect_snapshot(fit <- batchsom(typed, grid, mode = mode, verbose = TRUE))
+      expect_snapshot(map <- fit(model, typed, verbose = TRUE))
       expect_message(
-        batchsom(typed, grid,
-          mode = mode, weights = data$weights,
-          verbose = TRUE
-        ),
+        fit(model, typed, weights = data$weights, verbose = TRUE),
         class = "yasomi_message_training"
       )
     })
   }
 }
 
-test_that("batchsom() is silent without verbose", {
+test_that("fit() is silent without verbose", {
   data <- reference_data()
-  grid <- reference_grids()$hex
+  model <- som_model(reference_grids()$hex)
   for (type in c("numeric", "relational", "kernel")) {
-    expect_silent(batchsom(reference_typed_data(type, data), grid))
+    expect_silent(fit(model, reference_typed_data(type, data)))
   }
 })
 
-test_that("batchsom() reports its training with Heskes' rule", {
+test_that("fit() reports its training with Heskes' rule", {
   data <- reference_data()
-  grid <- reference_grids()$hex
-  expect_snapshot(fit <- batchsom(data$train, grid,
-    assignment = "heskes",
-    verbose = TRUE
-  ))
+  model <- som_model(reference_grids()$hex, assignment = "heskes")
+  expect_snapshot(map <- fit(model, data$train, verbose = TRUE))
 })
 
 test_that("the R loops report the training as the compiled one", {
@@ -53,41 +47,32 @@ test_that("the R loops report the training as the compiled one", {
   rows <- sample(nrow(eq$X), eq$grid$size)
   coefs <- selection_matrix(rows, nrow(eq$X))
   for (mode in c("continuous", "stepwise")) {
-    fit_with <- function(data, prototypes, ...) {
-      training_report(batchsom(data, eq$grid,
-        prototypes = prototypes, max.radius = eq$max_radius,
-        steps = eq$steps, mode = mode, verbose = TRUE, ...
-      ))
+    report <- function(data, init, cut = 1e-7) {
+      model <- equivalence_model(eq, mode, init, cut = cut)
+      training_report(fit(model, data, verbose = TRUE))
     }
-    numeric <- fit_with(eq$X, eq$X[rows, ], cut = 0)
-    relational <- fit_with(eq$D, coefs)
-    kernel <- fit_with(eq$K, coefs)
-    expect_equal(relational, numeric)
-    expect_equal(kernel, numeric)
+    numeric <- report(eq$X, eq$X[rows, ], cut = 0)
+    expect_equal(report(eq$D, coefs), numeric)
+    expect_equal(report(eq$K, coefs), numeric)
   }
 })
 
-test_that("the R reference versions report their training", {
+test_that("the R reference version reports its training", {
+  data <- reference_data()
+  model <- som_model(reference_grids()$hex, algorithm = som_batch("stepwise"))
+  expect_equal(
+    training_report(fit_som_R(model, data$train, verbose = TRUE)),
+    training_report(fit(model, data$train, verbose = TRUE))
+  )
+})
+
+test_that("fit() reports the extended relational formula", {
   data <- reference_data()
   grid <- reference_grids()$hex
-  expect_equal(
-    training_report(batchsom_R(data$train, grid,
-      mode = "stepwise",
-      verbose = TRUE
-    )),
-    training_report(batchsom(data$train, grid,
-      mode = "stepwise",
-      verbose = TRUE
-    ))
-  )
-  expect_message(
-    relationalsom.lowlevel.R(grid, as.matrix(dist(data$train))^2,
-      selection_matrix(1:12, nrow(data$train)),
-      assignment = "single", radii = c(2, 1, 0), weights = NULL,
-      maxiter = 10, kernel = kernel.gaussian, normalised = TRUE, cut = 0,
-      verbose = TRUE, extended = FALSE
-    ),
-    class = "yasomi_message_training"
+  coefs <- 2 * reference_prototypes("relational", grid, data)
+  model <- som_model(grid, init = coefs)
+  expect_snapshot(
+    map <- fit(model, reference_typed_data("relational", data), verbose = TRUE)
   )
 })
 

@@ -72,7 +72,7 @@ sg <- som_grid(xdim = 10, ydim = 10, topology = "hex")
 # the empty grid
 plot(sg)
 
-som <- batchsom(X, sg)
+som <- fit(som_model(sg), X)
 
 # colours given by the first coordinate (sepal length) of the prototypes,
 # sizes by the second one (sepal width)
@@ -102,7 +102,7 @@ Other graphical tools:
 \code{\link[=grid2lines]{grid2lines()}},
 \code{\link[=hitMap]{hitMap()}},
 \code{\link[=identify.som_grid]{identify.som_grid()}},
-\code{\link[=plot.som]{plot.som()}},
+\code{\link[=plot.som_fit]{plot.som_fit()}},
 \code{\link[=plot.sompdist]{plot.sompdist()}},
 \code{\link[=plot.somtune]{plot.somtune()}},
 \code{\link[=umatrix]{umatrix()}}

@@ -7,10 +7,10 @@
 #'
 #' Any coordinates of the units can be used instead of the prototypes, e.g.
 #' their positions in a nonlinear projection of the prototypes (see the
-#' examples of [as.dist.somnum()]). For relational and kernel maps, whose
+#' examples of [as.dist.som_numeric()]). For relational and kernel maps, whose
 #' prototypes are not coordinates, `prototypes` must be given.
 #'
-#' @param som a fitted map, an object of class `"som"`.
+#' @param som a fitted map, an object of class `"som_fit"`.
 #' @param prototypes a matrix of coordinates of the units, one row per unit
 #'   (the prototypes of `som` by default).
 #' @returns A matrix with the same number of columns as `prototypes`.
@@ -18,7 +18,7 @@
 #' @examples
 #' X <- cbind(rnorm(500), rnorm(500))
 #' sg <- som_grid(xdim = 7, ydim = 7, topology = "rect")
-#' som <- batchsom(X, sg)
+#' som <- fit(som_model(sg), X)
 #'
 #' # display the data, the prototypes and the prior structure
 #' plot(X, pch = "+", col = "red")
@@ -26,7 +26,7 @@
 #' @export
 grid2lines <- function(som,prototypes) {
     if(missing(prototypes)) {
-        if(!inherits(som,"somnum")) {
+        if(!inherits(som,"som_numeric")) {
             cli::cli_warn(
                 c("The prototypes of a map of class {.cls {class(som)[1]}} are
                    not coordinates",
@@ -35,37 +35,37 @@ grid2lines <- function(som,prototypes) {
         }
         prototypes <- som$prototypes
     } else {
-        check_dimension(prototypes,som$somgrid$size,
+        check_dimension(prototypes,som$model$grid$size,
                         "one row per unit of the map")
     }
 
-    if(som$somgrid$xdim==1 || som$somgrid$ydim==1) {
+    if(som$model$grid$xdim==1 || som$model$grid$ydim==1) {
         result <- prototypes
     } else {
-        if(som$somgrid$topology=="rectangular") {
+        if(som$model$grid$topology=="rectangular") {
             result=matrix(NA,
             ncol=ncol(prototypes),
-            nrow=(som$somgrid$xdim+1)*(som$somgrid$ydim)+(som$somgrid$xdim)*(som$somgrid$ydim+1))
+            nrow=(som$model$grid$xdim+1)*(som$model$grid$ydim)+(som$model$grid$xdim)*(som$model$grid$ydim+1))
         } else {
             result=matrix(NA,
             ncol=ncol(prototypes),
-            nrow=(som$somgrid$xdim+1)*(som$somgrid$ydim)+(som$somgrid$xdim)*(som$somgrid$ydim+1)+(som$somgrid$xdim-1)*(som$somgrid$ydim+1))
+            nrow=(som$model$grid$xdim+1)*(som$model$grid$ydim)+(som$model$grid$xdim)*(som$model$grid$ydim+1)+(som$model$grid$xdim-1)*(som$model$grid$ydim+1))
         }
         ## first "horizontal" lines
-        shift <- (som$somgrid$xdim+1)*som$somgrid$ydim
+        shift <- (som$model$grid$xdim+1)*som$model$grid$ydim
         targetpos <- 1:(shift-1)
-        targetpos <- targetpos[-(seq(from=som$somgrid$xdim+1,to=length(targetpos),by=som$somgrid$xdim+1))]
+        targetpos <- targetpos[-(seq(from=som$model$grid$xdim+1,to=length(targetpos),by=som$model$grid$xdim+1))]
         result[targetpos,] <- prototypes
         ## then "vertical" lines
-        targetpos <- (shift+2):(shift+som$somgrid$xdim*(som$somgrid$ydim+1)+1)
+        targetpos <- (shift+2):(shift+som$model$grid$xdim*(som$model$grid$ydim+1)+1)
         shift <- targetpos[length(targetpos)]
-        targetpos <- targetpos[-(seq(from=som$somgrid$ydim+1,to=length(targetpos),by=som$somgrid$ydim+1))]
-        result[targetpos,] <- prototypes[seq(from=1,by=som$somgrid$xdim,length.out=som$somgrid$ydim)+rep(0:(som$somgrid$xdim-1),each=som$somgrid$ydim),]
+        targetpos <- targetpos[-(seq(from=som$model$grid$ydim+1,to=length(targetpos),by=som$model$grid$ydim+1))]
+        result[targetpos,] <- prototypes[seq(from=1,by=som$model$grid$xdim,length.out=som$model$grid$ydim)+rep(0:(som$model$grid$xdim-1),each=som$model$grid$ydim),]
         ## other "vertical" lines in hexagonal grids
-        if(som$somgrid$topology=="hexagonal") {
-            targetpos <- (shift+1):(shift+(som$somgrid$xdim-1)*(som$somgrid$ydim+1))
-            targetpos <- targetpos[-(seq(from=som$somgrid$ydim+1,to=length(targetpos),by=som$somgrid$ydim+1))]
-            result[targetpos,] <- prototypes[seq(from=2,by=som$somgrid$xdim,length.out=som$somgrid$ydim)+(rep(c(0,-1),length.out=som$somgrid$ydim)+rep(0:(som$somgrid$xdim-2),each=som$somgrid$ydim)),]
+        if(som$model$grid$topology=="hexagonal") {
+            targetpos <- (shift+1):(shift+(som$model$grid$xdim-1)*(som$model$grid$ydim+1))
+            targetpos <- targetpos[-(seq(from=som$model$grid$ydim+1,to=length(targetpos),by=som$model$grid$ydim+1))]
+            result[targetpos,] <- prototypes[seq(from=2,by=som$model$grid$xdim,length.out=som$model$grid$ydim)+(rep(c(0,-1),length.out=som$model$grid$ydim)+rep(0:(som$model$grid$xdim-2),each=som$model$grid$ydim)),]
         }
     }
     result
@@ -80,7 +80,7 @@ grid2lines <- function(som,prototypes) {
 #' grid of hexagons or squares, coloured according to the value of one
 #' coordinate (one variable) of the prototypes of the units.
 #'
-#' @param som a fitted map, an object of class `"somnum"`.
+#' @param som a fitted map, an object of class `"som_numeric"`.
 #' @param dim the index of the coordinate to display.
 #' @param ... additional arguments passed to [plot.som_grid()].
 #' @returns `NULL`; the function is called for the plot it draws.
@@ -91,7 +91,7 @@ grid2lines <- function(som,prototypes) {
 #' @family graphical tools
 #' @examples
 #' X <- scale(iris[1:4])
-#' som <- batchsom(X, som_grid(xdim = 10, ydim = 10, topology = "hex"))
+#' som <- fit(som_model(som_grid(xdim = 10, ydim = 10, topology = "hex")), X)
 #'
 #' # display the component planes
 #' spar <- par(mfrow = c(2, 2))
@@ -101,7 +101,7 @@ grid2lines <- function(som,prototypes) {
 #' par(spar)
 #' @export
 componentPlane <- function(som,dim=1,...) {
-    if(!inherits(som,"somnum")) {
+    if(!inherits(som,"som_numeric")) {
         abort_not_numerical(som)
     }
     args <- list(...)
@@ -112,7 +112,7 @@ componentPlane <- function(som,dim=1,...) {
         }
         args$main <- main
     }
-    do.call("plot",c(list(x=som$somgrid,colorValues=som$prototypes[,dim],border=NA),args))
+    do.call("plot",c(list(x=som$model$grid,colorValues=som$prototypes[,dim],border=NA),args))
 }
 
 
@@ -124,7 +124,7 @@ componentPlane <- function(som,dim=1,...) {
 #' areas are proportional to the numbers of observations assigned to the
 #' units.
 #'
-#' @param som a fitted map, an object of class `"som"`.
+#' @param som a fitted map, an object of class `"som_fit"`.
 #' @param border the colour of the borders of the cells. The default, `NA`,
 #'   omits the borders; `NULL` uses `par("fg")` (see [graphics::polygon()]
 #'   and [graphics::rect()]).
@@ -141,7 +141,7 @@ componentPlane <- function(som,dim=1,...) {
 #' @family graphical tools
 #' @examples
 #' X <- scale(iris[1:4])
-#' som <- batchsom(X, som_grid(xdim = 7, ydim = 7, topology = "hex"))
+#' som <- fit(som_model(som_grid(xdim = 7, ydim = 7, topology = "hex")), X)
 #' hitMap(som)
 #'
 #' # with another colour and borders of the default colour
@@ -154,13 +154,13 @@ hitMap <- function(som,border=NA,with.grid=TRUE,...) {
     }
     if(with.grid) {
         add <- !is.null(args$add) && args$add
-        plot(som$somgrid,add=add)
+        plot(som$model$grid,add=add)
         args$add <- TRUE
     }
     args$border <- border
-    sizes <- table(factor(som$classif,levels=1:nrow(som$prototypes)))
+    sizes <- table(factor(som$unit,levels=1:nrow(som$prototypes)))
     sizes <- sizes/max(sizes)
-    do.call("plot",c(list(x=som$somgrid,size=sizes),args))
+    do.call("plot",c(list(x=som$model$grid,size=sizes),args))
 }
 
 
@@ -174,7 +174,7 @@ hitMap <- function(som,border=NA,with.grid=TRUE,...) {
 #' [grDevices::heat.colors()] by default). It calls [prototype.distances()]
 #' and [plot.sompdist()], whose documentation gives the details.
 #'
-#' @param som a fitted map, an object of class `"som"`.
+#' @param som a fitted map, an object of class `"som_fit"`.
 #' @param ... additional arguments passed to [plot.sompdist()].
 #' @returns The distances between the prototypes of the neighbouring units,
 #'   the object of class `"sompdist"` returned by [prototype.distances()],
@@ -186,7 +186,7 @@ hitMap <- function(som,border=NA,with.grid=TRUE,...) {
 #' @family graphical tools
 #' @examples
 #' X <- scale(iris[1:4])
-#' som <- batchsom(X, som_grid(xdim = 10, ydim = 10, topology = "hex"))
+#' som <- fit(som_model(som_grid(xdim = 10, ydim = 10, topology = "hex")), X)
 #' umatrix(som)
 #'
 #' # the distances between neighbouring units in full
@@ -214,7 +214,7 @@ umatrix <- function(som,...) {
 #'
 #' - `"prototype"` (default): one glyph per unit. When `y` is missing, the
 #'   glyph represents the prototype of the unit, which requires a map fitted
-#'   to vector data ([batchsom.default()]). Otherwise, `y` is a matrix or a
+#'   to vector data (see [fit()]). Otherwise, `y` is a matrix or a
 #'   data frame of numbers with one row per unit, each row giving a glyph.
 #' - `"data"`: any number of glyphs per unit. When `y` is missing, the
 #'   glyphs represent the observations assigned to the unit, which again
@@ -237,7 +237,7 @@ umatrix <- function(som,...) {
 #' arguments prefixed by `grid.` are passed to [plot.som_grid()] to draw the
 #' prior structure when `with.grid` is `TRUE` (e.g. `grid.border = "red"`).
 #'
-#' @param x a fitted map, an object of class `"som"`.
+#' @param x a fitted map, an object of class `"som_fit"`.
 #' @param y optional data associated with the units (see Details).
 #' @param mode `"prototype"` for one glyph per unit or `"data"` for several
 #'   glyphs per unit (see Details).
@@ -258,7 +258,7 @@ umatrix <- function(som,...) {
 #' @family graphical tools
 #' @examples
 #' X <- scale(iris[1:4])
-#' som <- batchsom(X, som_grid(xdim = 7, ydim = 7, topology = "hex"))
+#' som <- fit(som_model(som_grid(xdim = 7, ydim = 7, topology = "hex")), X)
 #'
 #' # the prototypes as parallel coordinates
 #' plot(som)
@@ -272,7 +272,7 @@ umatrix <- function(som,...) {
 #' # an additional factor as bar plots
 #' plot(som, mapToUnit(som, iris$Species), mode = "data", type = "barplot")
 #' @export
-plot.som <- function(x,y,mode=c("prototype","data"),type=c("parallel","stars","barplot"),with.grid=FALSE,barplot.align=c("bottom","center"),global.scale=FALSE,...) {
+plot.som_fit <- function(x,y,mode=c("prototype","data"),type=c("parallel","stars","barplot"),with.grid=FALSE,barplot.align=c("bottom","center"),global.scale=FALSE,...) {
     mode <- match.arg(mode)
     type <- match.arg(type)
     barplot.align <- match.arg(barplot.align)
@@ -286,7 +286,7 @@ plot.som <- function(x,y,mode=c("prototype","data"),type=c("parallel","stars","b
         plane.mar[3] <- 0.5
     }
     par(mar=plane.mar)
-    if(x$somgrid$topology=="rectangular") {
+    if(x$model$grid$topology=="rectangular") {
         the.width <- 0.40
         the.height <- 0.45
     } else {
@@ -295,7 +295,7 @@ plot.som <- function(x,y,mode=c("prototype","data"),type=c("parallel","stars","b
     }
     the.levels <- NULL
     if(missing(y)) {
-        if(!inherits(x,"somnum")) {
+        if(!inherits(x,"som_numeric")) {
             abort_not_numerical(x)
         }
         if(mode=="prototype") {
@@ -304,25 +304,25 @@ plot.som <- function(x,y,mode=c("prototype","data"),type=c("parallel","stars","b
         } else {
             if(is.null(x$data)) {
                 abort_missing_data("The {.val data} mode without {.arg y}",
-                                   "Give the data to display in {.arg y}, or fit the map with\n                                    {.code keepdata = TRUE}.")
+                                   "Give the data to display in {.arg y}, or fit the map with\n                                    {.code keep_data = TRUE}.")
             }
             y <- x$data
-            classif <- x$classif
+            classif <- x$unit
         }
     } else {
         if(mode=="prototype") {
-            check_dimension(y,x$somgrid$size,"one row per unit of {.arg x}")
+            check_dimension(y,x$model$grid$size,"one row per unit of {.arg x}")
         } else {
             if(!is.list(y) || is.data.frame(y)) {
                 cli::cli_abort(
                     c("{.arg y} must be a list when {.code mode = \"data\"}",
                       "x" = "{.arg y} is {.obj_type_friendly {y}}."))
             }
-            if(length(y) !=  x$somgrid$size) {
+            if(length(y) !=  x$model$grid$size) {
                 cli::cli_abort(
                     c("{.arg y} must have one element per unit of {.arg x}",
                       "x" = "{.arg y} has length {.val {length(y)}}, expected
-                             {.val {x$somgrid$size}}."),
+                             {.val {x$model$grid$size}}."),
                     class = "yasomi_error_dimension")
             }
             data.e <- to.matrix(y)
@@ -335,7 +335,7 @@ plot.som <- function(x,y,mode=c("prototype","data"),type=c("parallel","stars","b
         if(is.null(grid.params$with.prefix$border)) {
             grid.params$with.prefix$border="gray"
         }
-        do.call("plot",c(list(x=x$somgrid),grid.params$with.prefix))
+        do.call("plot",c(list(x=x$model$grid),grid.params$with.prefix))
     } else {
         if(length(grid.params$with.prefix)>0) {
             cli::cli_warn(
@@ -343,22 +343,22 @@ plot.som <- function(x,y,mode=c("prototype","data"),type=c("parallel","stars","b
                    {.arg with.grid} is {.val {FALSE}}",
                   "i" = "Ignored: {.arg {paste0(\"grid.\", names(grid.params$with.prefix))}}."))
         }
-        plot(x$somgrid,type="n")
+        plot(x$model$grid,type="n")
     }
     if(type=="stars") {
         if(is.null(grid.params$others$lwd)) {
             grid.params$others$lwd=1
         }
         y.scaled <- flex.scale(y,c(0,0.5),global.scale)
-        do.call("stars",c(list(x=y.scaled,locations=x$somgrid$pts[classif,],radius=F,add=T,scale=F),grid.params$others))
+        do.call("stars",c(list(x=y.scaled,locations=x$model$grid$pts[classif,],radius=F,add=T,scale=F),grid.params$others))
     } else if(type=="parallel") { 
         y.scaled <- flex.scale(y,c(-the.height,the.height),global.scale)
         base.x <- seq(from=-the.width,to=the.width,length.out=ncol(y))
         x.dec <- rep(c(base.x,NA),times=nrow(y))
         y.dec <-
             as.vector(t(cbind(y.scaled,rep(NA,times=nrow(y)))))
-        x.base <- rep(x$somgrid$pts[classif,1],each=ncol(y)+1)
-        y.base <- rep(x$somgrid$pts[classif,2],each=ncol(y)+1)
+        x.base <- rep(x$model$grid$pts[classif,1],each=ncol(y)+1)
+        y.base <- rep(x$model$grid$pts[classif,2],each=ncol(y)+1)
         do.call("lines",c(list(x=x.dec+x.base,y=y.dec+y.base),grid.params$others))
     } else {
         if(mode=="data" && is.null(the.levels)) {
@@ -374,8 +374,8 @@ plot.som <- function(x,y,mode=c("prototype","data"),type=c("parallel","stars","b
         bar.space <- 0.1*2*the.width/(ncol(y)-1)
         base.x <-
             seq(from=-the.width,by=(bar.width+bar.space),length.out=ncol(y))
-        x.left <- rep(base.x,times=nrow(y))+rep(x$somgrid$pts[,1],each=ncol(y))
-        y.bottom <- rep(x$somgrid$pts[,2],each=ncol(y))
+        x.left <- rep(base.x,times=nrow(y))+rep(x$model$grid$pts[,1],each=ncol(y))
+        y.bottom <- rep(x$model$grid$pts[,2],each=ncol(y))
         if(barplot.align=="bottom") {
             y.bottom <- y.bottom - the.height
             y.scaled <- y.scaled + the.height

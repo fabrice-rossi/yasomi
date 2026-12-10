@@ -22,10 +22,10 @@ test_that("print() describes a k-means fit", {
 test_that("summary() of a map returns its description", {
   fit <- fit_reference_map("numeric")
   sfit <- summary(fit)
-  expect_s3_class(sfit, "summary_som")
-  expect_equal(sfit$error, fit$errors[length(fit$errors)])
+  expect_s3_class(sfit, "summary_som_fit")
+  expect_equal(sfit$error, fit$trace$error[nrow(fit$trace)])
   expect_equal(sfit$n, nrow(reference_data()$train))
-  expect_equal(sfit$empty, sum(table(factor(fit$classif, 1:12)) == 0))
+  expect_equal(sfit$empty, sum(table(factor(fit$unit, 1:12)) == 0))
   expect_output(expect_invisible(print(fit)))
   expect_output(expect_invisible(print(sfit)))
 })

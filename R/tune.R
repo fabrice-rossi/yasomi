@@ -11,19 +11,19 @@
 #' 10 initial radii) and selects the best one.
 #'
 #' The error criterion is a function that takes a fitted map, as returned by
-#' [batchsom()], and returns a number: [som.tune()] selects the map with the
+#' [som_model()], and returns a number: [som.tune()] selects the map with the
 #' lowest value. The criterion must not need new data, e.g.
 #' [error.quantisation()] (default) or [error.kaskilagus()].
 #'
 #' @param somgrid the prior structure of the map, an object of class
 #'   `"som_grid"` (see [som_grid()]).
 #' @param init the initialisation methods of the prototypes, among `"pca"`
-#'   (see [sominit.pca()]) and `"random"` (random observations, see
-#'   [sominit.random()]).
+#'   (see [som_init_pca()]) and `"random"` (random observations, see
+#'   [som_init_random()]).
 #' @param ninit the number of random initialisations (relevant only with
 #'   `init = "random"`).
 #' @param assignment the assignment rules, among `"single"` and `"heskes"`
-#'   (see [batchsom()]). They are currently ignored by [som.tune()], which
+#'   (see [som_model()]). They are currently ignored by [som.tune()], which
 #'   always uses the `"single"` rule (see
 #'   <https://github.com/fabrice-rossi/yasomi/issues/30>).
 #' @param radii the range of the initial radii to explore, a vector of two
@@ -32,15 +32,15 @@
 #' @param nradii the number of initial radii, evenly spaced in the range
 #'   given by `radii`.
 #' @param innernradii the number of radii of the annealing of each fit (the
-#'   `steps` argument of [batchsom()]).
+#'   `steps` argument of [som_model()]).
 #' @param maxiter the maximum number of epochs for each radius (the
-#'   `max.iter` argument of [batchsom()]; without effect, as the fits use the
+#'   `max.iter` argument of [som_model()]; without effect, as the fits use the
 #'   `"continuous"` annealing mode).
 #' @param annealing the formulas that generate the radii of the annealing,
 #'   among `"power"` and `"linear"` (the `decrease` argument of
-#'   [batchsom()]).
+#'   [som_model()]).
 #' @param kernel the neighbourhood kernels, among `"gaussian"`, `"linear"`
-#'   and `"zeroone"` (see [batchsom()]).
+#'   and `"zeroone"` (see [som_model()]).
 #' @param criterion the error criterion (see Details).
 #' @returns A list with the arguments, except that `radii` holds the `nradii`
 #'   initial radii to explore rather than their range.
@@ -89,11 +89,11 @@ som.tunecontrol <- function(somgrid,init="pca",ninit=1,
 #'
 #' The prior structure is not tuned, as most quantisation-related error
 #' measures decrease with the size of the grid. Each fit uses the
-#' `"continuous"` annealing mode of [batchsom()], from the candidate initial
+#' `"continuous"` annealing mode of [som_model()], from the candidate initial
 #' radius to 0.
 #'
 #' @param data the data to which the maps will be fitted, as for
-#'   [batchsom()]: e.g. a matrix or data frame of observations (which should
+#'   [som_model()]: e.g. a matrix or data frame of observations (which should
 #'   be scaled), or a dissimilarity matrix.
 #' @param somgrid the prior structure of the map, an object of class
 #'   `"som_grid"` (see [som_grid()]).
@@ -102,7 +102,7 @@ som.tunecontrol <- function(somgrid,init="pca",ninit=1,
 #' @param weights optional weights of the data points.
 #' @param verbose whether to show a progress bar during the tuning and to
 #'   report the best configuration at its end.
-#' @param internalVerbose whether each call to [batchsom()] reports its
+#' @param internalVerbose whether each call to [som_model()] reports its
 #'   progress.
 #' @param x an object of class `"somtune"`.
 #' @param ... not used.
@@ -179,13 +179,10 @@ som.tune <- function(data,somgrid,control=som.tunecontrol(somgrid),weights,
     }
     bestPerfSoFar <- Inf
     confIndex <- 1
-    ## compute distances if they are missing
-    if(is.null(somgrid$dist)) {
-        somgrid$dist <- as.matrix(dist(somgrid$pts,method="Euclidean"),diag=0)
-    }
     ## compute PCA based initialisation if needed
     if("pca" %in% control$init) {
-        pcainit <- sominit.pca(data,somgrid)
+        pcainit <- list(prototypes=initial_prototypes(som_init_pca(),data,
+                                                      somgrid))
     }
     ## initialization method
     ## the PCA initialisation is deterministic and fitted only once
@@ -216,33 +213,22 @@ som.tune <- function(data,somgrid,control=som.tunecontrol(somgrid),weights,
                         if(init=="pca") {
                             prototypes=pcainit$prototypes
                         } else {
-                            prototypes=sominit.random(data,somgrid)
+                            prototypes=initial_prototypes(som_init_random(),
+                                                          data,somgrid)
                         }
                         ## radii
                         for(radius in control$radii) {
-                            ## will always save the data
-                            if(missing(weights)) {
-                                som <- batchsom(data,somgrid,
-                                                prototypes=prototypes,
-                                                assignement=assignment,
-                                                max.radius=radius,
-                                                steps=control$innernradii,
-                                                max.iter=control$maxiter,
-                                                kernel=kernel,
-                                                decrease=annealing,
-                                                verbose=internalVerbose)
-                            } else {
-                                som <- batchsom(data,somgrid,
-                                                prototypes=prototypes,
-                                                assignement=assignment,
-                                                max.radius=radius,
-                                                steps=control$innernradii,
-                                                max.iter=control$maxiter,
-                                                decrease=annealing,
-                                                weights=weights,
-                                                kernel=kernel,
-                                                verbose=internalVerbose)
-                            }
+                            ## the assignment rule is ignored (#30)
+                            model <- som_model(somgrid,
+                                               neighbourhood=tune_neighbourhood(kernel),
+                                               max_radius=radius,
+                                               steps=control$innernradii,
+                                               decrease=annealing,
+                                               algorithm=som_batch(max_iter=control$maxiter),
+                                               init=prototypes)
+                            som <- fit(model,data,
+                                       weights=if(!missing(weights)) weights,
+                                       verbose=internalVerbose)
                             ## the criterion must use only the som structure
                             performances[confIndex] <- control$criterion(som)
                             comp.init[confIndex] <- init
@@ -430,7 +416,7 @@ format.somtune <- function(x,...) {
         cli::cli_end()
         cli::cli_text("Best map:")
         cli::cli_ul()
-        som_cli_items(x$best.som$somgrid,x$best.som$control)
+        som_cli_items(x$best.som$model)
         cli::cli_end()
     })
 }
@@ -440,4 +426,13 @@ format.somtune <- function(x,...) {
 print.somtune <- function(x,...) {
     cat(format(x,...),sep="\n")
     invisible(x)
+}
+
+#' Neighbourhood kernel of a tuning configuration
+#'
+#' @param kernel a kernel name of `som.tunecontrol()`.
+#' @returns The name of the neighbourhood of `som_model()`.
+#' @noRd
+tune_neighbourhood <- function(kernel) {
+    if(kernel=="zeroone") "zero_one" else kernel
 }

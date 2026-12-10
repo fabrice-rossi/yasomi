@@ -47,7 +47,7 @@ components
 \code{som_grid()} creates the prior structure (the grid) of a self-organising
 map: a set of units at positions in the plane, on a rectangular or
 hexagonal lattice. The distances between these positions define the
-neighbourhood relations between the units (see \code{\link[=batchsom]{batchsom()}}).
+neighbourhood relations between the units (see \code{\link[=som_model]{som_model()}}).
 }
 \details{
 The units are laid out row by row, from the top left corner. In a
@@ -76,11 +76,12 @@ plot(som_grid(9, 11, topology = "hexagonal"))
 \seealso{
 Other SOM fitting:
 \code{\link[=as.kernelmatrix]{as.kernelmatrix()}},
-\code{\link[=batchsom]{batchsom()}},
-\code{\link[=batchsom.default]{batchsom.default()}},
-\code{\link[=batchsom.dist]{batchsom.dist()}},
-\code{\link[=batchsom.kernelmatrix]{batchsom.kernelmatrix()}},
+\code{\link[=fit.som_model]{fit.som_model()}},
 \code{\link[=som.tune]{som.tune()}},
-\code{\link[=som.tunecontrol]{som.tunecontrol()}}
+\code{\link[=som.tunecontrol]{som.tunecontrol()}},
+\code{\link[=som_batch]{som_batch()}},
+\code{\link[=som_init_pca]{som_init_pca()}},
+\code{\link[=som_model]{som_model()}},
+\code{\link[=update.som_model]{update.som_model()}}
 }
 \concept{SOM fitting}

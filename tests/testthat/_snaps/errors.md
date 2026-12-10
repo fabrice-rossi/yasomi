@@ -1,133 +1,212 @@
-# batchsom() checks its arguments
+# som_model() and som_batch() check their arguments
 
     Code
-      batchsom(data$train, list(size = 12))
+      som_model(list(size = 12))
     Condition
-      Error in `batchsom()`:
-      ! `somgrid` must be a prior structure created by `som_grid()`
-      x `somgrid` is a list.
+      Error in `som_model()`:
+      ! `grid` must be a prior structure created by `som_grid()`
+      x `grid` is a list.
     Code
-      batchsom(data$train, grid, weights = 1:3)
+      som_model(grid, max_radius = 0)
     Condition
-      Error in `batchsom()`:
-      ! `weights` must have one value per observation of `data`
-      x `weights` has length 3, but there are 50 observations.
+      Error in `som_model()`:
+      ! `max_radius` must be a positive number
+      x `max_radius` is 0.
     Code
-      batchsom(data$train, grid, weights = -data$weights)
+      som_model(grid, min_radius = 3, max_radius = 2)
     Condition
-      Error in `batchsom()`:
-      ! `weights` must be a vector of finite non-negative numbers
-      x `weights` contains missing, infinite or negative values.
+      Error in `som_model()`:
+      ! `max_radius` must be larger than `min_radius`
+      x `max_radius` is 2 and `min_radius` is 3.
     Code
-      batchsom(data$train, grid, weights = 0 * data$weights)
+      som_model(grid, min_radius = -1)
     Condition
-      Error in `batchsom()`:
-      ! `weights` must have a positive sum
-      x All the values of `weights` are zero.
+      Error in `som_model()`:
+      ! `min_radius` must be a non-negative number
+      x `min_radius` is -1.
     Code
-      batchsom(data$train, grid, weights = letters)
+      som_model(grid, steps = 2.5)
     Condition
-      Error in `batchsom()`:
-      ! `weights` must be a vector of finite non-negative numbers
-      x `weights` is a character vector.
-    Code
-      batchsom(data$train, grid, max.radius = 0)
-    Condition
-      Error in `batchsom()`:
-      ! `max.radius` must be a positive number
-      x `max.radius` is 0.
-    Code
-      batchsom(data$train, grid, prototypes = data$train[1:12, 1:2])
-    Condition
-      Error in `batchsom()`:
-      ! `prototypes` must have one column per variable of `data`
-      x `prototypes` has 2 columns, expected 4.
-    Code
-      batchsom(data$train, grid, prototypes = data$train[1:5, ])
-    Condition
-      Error in `batchsom()`:
-      ! `prototypes` must have one row per unit of `somgrid`
-      x `prototypes` has 5 rows, expected 12.
-    Code
-      batchsom(data$train, grid, min.radius = 3, max.radius = 2)
-    Condition
-      Error in `batchsom()`:
-      ! `max.radius` must be larger than `min.radius`
-      x `max.radius` is 2 and `min.radius` is 3.
-    Code
-      batchsom(data$train, grid, min.radius = -1)
-    Condition
-      Error in `batchsom()`:
-      ! `min.radius` must be a non-negative number
-      x `min.radius` is -1.
-    Code
-      batchsom(data$train, grid, steps = 2.5)
-    Condition
-      Error in `batchsom()`:
+      Error in `som_model()`:
       ! `steps` must be a positive integer
       x `steps` is 2.5.
     Code
-      batchsom(data$train, grid, max.iter = 0)
+      som_model(grid, normalised = NA)
     Condition
-      Error in `batchsom()`:
-      ! `max.iter` must be a positive integer
-      x `max.iter` is 0.
-    Code
-      batchsom(data$train, grid, normalised = NA)
-    Condition
-      Error in `batchsom()`:
+      Error in `som_model()`:
       ! `normalised` must be `TRUE` or `FALSE`
       x `normalised` is NA.
     Code
-      batchsom(data$train, grid, cut = -1)
+      som_model(grid, neighbourhood = "zeroone")
     Condition
-      Error in `batchsom()`:
+      Error in `som_model()`:
+      ! `neighbourhood` must be one of "gaussian", "linear", or "zero_one", not "zeroone".
+      i Did you mean "zero_one"?
+    Code
+      som_model(grid, algorithm = "batch")
+    Condition
+      Error in `som_model()`:
+      ! `algorithm` must be a training algorithm, such as `som_batch()`
+      x `algorithm` is a string.
+    Code
+      som_model(grid, init = "pca")
+    Condition
+      Error in `som_model()`:
+      ! `init` must be an initialisation of the prototypes
+      x `init` is a string.
+      i Use `som_init_pca()`, `som_init_random()` or `som_init_given()`, or give a matrix of prototypes.
+    Code
+      som_model(grid, init = matrix(0, 5, 4))
+    Condition
+      Error in `som_model()`:
+      ! `init` must have one row per unit of `grid`
+      x `init` has 5 rows, expected 12.
+    Code
+      som_batch(max_iter = 0)
+    Condition
+      Error in `som_batch()`:
+      ! `max_iter` must be a positive integer
+      x `max_iter` is 0.
+    Code
+      som_batch(cut = -1)
+    Condition
+      Error in `som_batch()`:
       ! `cut` must be a non-negative number
       x `cut` is -1.
     Code
-      batchsom(data$train, grid, verbose = "yes")
+      som_init_random("cluster")
     Condition
-      Error in `batchsom()`:
+      Error in `som_init_random()`:
+      ! `method` must be one of "observations", "partition", or "uniform", not "cluster".
+    Code
+      som_init_given(list())
+    Condition
+      Error in `som_init_given()`:
+      ! `prototypes` must be a numeric matrix or a fitted map
+      x `prototypes` is an empty list.
+    Code
+      som_init_given(matrix(NA_real_, 12, 4))
+    Condition
+      Error in `som_init_given()`:
+      ! `prototypes` must not contain missing values
+      x `prototypes` contains 48 missing values.
+
+# update() changes only arguments of som_model()
+
+    Code
+      update(model, kernel = "linear")
+    Condition
+      Error in `update()`:
+      ! The arguments to change must be arguments of `som_model()`
+      x Unknown argument: `kernel`.
+    Code
+      update(model, "linear")
+    Condition
+      Error in `update()`:
+      ! The arguments to change must be named
+      i For instance, `update(model, max_radius = 3)`.
+
+# fit() checks its arguments
+
+    Code
+      fit(model, data$train, weights = 1:3)
+    Condition
+      Error in `fit()`:
+      ! `weights` must have one value per observation of `data`
+      x `weights` has length 3, but there are 50 observations.
+    Code
+      fit(model, data$train, weights = -data$weights)
+    Condition
+      Error in `fit()`:
+      ! `weights` must be a vector of finite non-negative numbers
+      x `weights` contains missing, infinite or negative values.
+    Code
+      fit(model, data$train, weights = 0 * data$weights)
+    Condition
+      Error in `fit()`:
+      ! `weights` must have a positive sum
+      x All the values of `weights` are zero.
+    Code
+      fit(model, data$train, weights = letters)
+    Condition
+      Error in `fit()`:
+      ! `weights` must be a vector of finite non-negative numbers
+      x `weights` is a character vector.
+    Code
+      fit(model, data$train, verbose = "yes")
+    Condition
+      Error in `fit()`:
       ! `verbose` must be `TRUE` or `FALSE`
       x `verbose` is "yes".
     Code
-      batchsom(data$train, grid, keepdata = 1)
+      fit(model, data$train, keep_data = 1)
     Condition
-      Error in `batchsom()`:
-      ! `keepdata` must be `TRUE` or `FALSE`
-      x `keepdata` is 1.
+      Error in `fit()`:
+      ! `keep_data` must be `TRUE` or `FALSE`
+      x `keep_data` is 1.
+    Code
+      fit(model, data$train, 2)
+    Condition
+      Error in `fit()`:
+      ! `...` must be empty.
+      x Problematic argument:
+      * ..1 = 2
+      i Did you forget to name an argument?
+    Code
+      fit(update(model, init = data$train[1:12, 1:2]), data$train)
+    Condition
+      Error in `fit()`:
+      ! `init` must have one column per variable of `data`
+      x `init` has 2 columns, expected 4.
+    Code
+      fit(model, letters)
+    Condition
+      Error in `fit()`:
+      ! `data` must be a numeric matrix or data frame, a <dist> object or a kernel matrix
+      x `data` is a character vector.
+    Code
+      fit(model, datasets::iris)
+    Condition
+      Error in `fit()`:
+      ! The variables of `data` must be numeric
+      x Variable Species is not numeric.
+    Code
+      fit(model, rbind(data$train, NA))
+    Condition
+      Error in `fit()`:
+      ! `data` must not contain missing values
+      x `data` contains 4 missing values.
 
 # the relational and kernel SOMs reject Heskes' rule
 
     Code
-      batchsom(reference_typed_data("relational", data), grid, assignment = "heskes")
+      fit(model, reference_typed_data("relational", data))
     Condition
-      Error in `batchsom()`:
+      Error in `fit()`:
       ! The "heskes" assignment rule is not implemented for dissimilarity data
       i Use `assignment = "single"`.
     Code
-      batchsom(reference_typed_data("kernel", data), grid, assignment = "heskes")
+      fit(model, reference_typed_data("kernel", data))
     Condition
-      Error in `batchsom()`:
+      Error in `fit()`:
       ! The "heskes" assignment rule is not implemented for kernel data
       i Use `assignment = "single"`.
 
-# batchsom() checks the prototypes of relational and kernel SOMs
+# fit() checks the given prototypes of relational and kernel SOMs
 
     Code
-      batchsom(reference_typed_data("relational", data), grid, prototypes = selection_matrix(
-        1:12, n - 1))
+      fit(som_model(grid, init = selection_matrix(1:12, n - 1)), reference_typed_data(
+        "relational", data))
     Condition
-      Error in `batchsom()`:
-      ! `prototypes` must have one column per observation of `data`
-      x `prototypes` has 49 columns, expected 50.
+      Error in `fit()`:
+      ! `init` must have one column per observation of `data`
+      x `init` has 49 columns, expected 50.
     Code
-      batchsom(reference_typed_data("kernel", data), grid, prototypes = selection_matrix(
-        1:11, n))
+      fit(som_model(grid, init = numeric_map), reference_typed_data("kernel", data))
     Condition
-      Error in `batchsom()`:
-      ! `prototypes` must have one row per unit of `somgrid`
-      x `prototypes` has 11 rows, expected 12.
+      Error in `fit()`:
+      ! The initial prototypes must come from a map fitted to the same type of data
+      x They come from a map fitted to vector data, but `data` holds a kernel matrix.
 
 # batchkmeans() checks its arguments
 
@@ -169,8 +248,8 @@
     Condition
       Error in `error.kaskilagus()`:
       ! Kaski and Lagus' error measure without `newdata` needs the training data
-      x The map was fitted with `keepdata = FALSE`.
-      i Give new data, or fit the map with `keepdata = TRUE`.
+      x The map was fitted with `keep_data = FALSE`.
+      i Give new data, or fit the map with `keep_data = TRUE`.
     Code
       error.quantisation(kfit, tcrossprod(data$train, data$test))
     Condition
@@ -193,8 +272,8 @@
     Condition
       Error in `plot()`:
       ! The "data" mode without `y` needs the training data
-      x The map was fitted with `keepdata = FALSE`.
-      i Give the data to display in `y`, or fit the map with `keepdata = TRUE`.
+      x The map was fitted with `keep_data = FALSE`.
+      i Give the data to display in `y`, or fit the map with `keep_data = TRUE`.
 
 # negative squared dissimilarities give a warning
 
@@ -210,7 +289,7 @@
 ---
 
     Code
-      init <- sominit.pca(K, som_grid(2, 2))
+      init <- initial_prototypes(som_init_pca(), K, som_grid(2, 2))
     Condition
       Warning:
       The centred kernel matrix is not positive semi-definite

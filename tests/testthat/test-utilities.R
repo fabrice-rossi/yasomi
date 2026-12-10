@@ -4,10 +4,10 @@ test_that("mapToUnit() splits values by unit", {
   by_unit <- mapToUnit(fit, data$train[, 1])
   expect_length(by_unit, nrow(fit$prototypes))
   for (i in seq_along(by_unit)) {
-    expect_equal(by_unit[[i]], data$train[fit$classif == i, 1])
+    expect_equal(by_unit[[i]], data$train[fit$unit == i, 1])
   }
   rows_by_unit <- mapToUnit(fit, data$train)
-  expect_equal(rows_by_unit[[1]], data$train[fit$classif == 1, ])
+  expect_equal(rows_by_unit[[1]], data$train[fit$unit == 1, ])
   expect_error(mapToUnit(fit, 1:3), class = "yasomi_error_dimension")
 })
 
@@ -17,7 +17,7 @@ test_that("mapFactorToUnit() counts the levels by unit", {
   counts <- mapFactorToUnit(fit, species)
   expect_equal(dim(counts), c(nrow(fit$prototypes), 3))
   expect_equal(colnames(counts), levels(species))
-  expect_equal(rowSums(counts), as.numeric(table(factor(fit$classif,
+  expect_equal(rowSums(counts), as.numeric(table(factor(fit$unit,
     levels = seq_len(nrow(fit$prototypes))
   ))))
   expect_error(mapFactorToUnit(fit, as.character(species)), "must be a factor")

@@ -1,12 +1,12 @@
 #' Random initial prototypes for vector data
 #'
-#' Implements the methods of `sominit.random()` for vector data, also used by
+#' Implements the random initialisations (see `som_init_random()`) for vector data, also used by
 #' `batchkmeans.default()`.
 #'
 #' @param data a matrix or data frame of observations.
 #' @param nb the number of prototypes.
 #' @param method the initialisation method, `"prototypes"`, `"random"` or
-#'   `"cluster"` (see `sominit.random()`).
+#'   `"cluster"` (see `compute_init()`).
 #' @param weights optional weights of the observations.
 #' @returns A matrix of `nb` prototypes, one per row.
 #' @noRd
@@ -162,7 +162,7 @@ error.quantisation.batchkmeans <- function(som,newdata,...) {
 
 #' Random initial prototypes as convex combinations of the observations
 #'
-#' Implements the methods of `sominit.random()` for dissimilarity and kernel
+#' Implements the random initialisations (see `som_init_random()`) for dissimilarity and kernel
 #' data, also used by `batchkmeans.kernelmatrix()`.
 #'
 #' @param data a dissimilarity or kernel matrix.
@@ -271,7 +271,7 @@ weightedFastKernelKmeansbmu <- function(cluster,nclust,K,weights) {
 #'   list with the components described in [batchkmeans()], where
 #'   `prototypes` is a matrix holding the coefficients of the prototypes over
 #'   the observations (each row sums to one).
-#' @seealso [batchsom.kernelmatrix()] for the kernel self-organising map,
+#' @seealso [fit()] for the kernel self-organising map,
 #'   which provides both a clustering and a visualisation.
 #' @family k-means
 #' @examples

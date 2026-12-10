@@ -3,17 +3,17 @@
 \name{error.quantisation}
 \alias{error.quantisation}
 \alias{error.quantisation.batchkmeans}
-\alias{error.quantisation.som}
+\alias{error.quantisation.som_fit}
 \title{Quantisation error of a self-organising map}
 \usage{
 error.quantisation(som, newdata, ...)
 
 \method{error.quantisation}{batchkmeans}(som, newdata, ...)
 
-\method{error.quantisation}{som}(som, newdata, ...)
+\method{error.quantisation}{som_fit}(som, newdata, ...)
 }
 \arguments{
-\item{som}{a fitted map, an object of a class derived from \code{"som"}.}
+\item{som}{a fitted map, an object of a class derived from \code{"som_fit"}.}
 
 \item{newdata}{optional new observations, represented as required by the
 method (see the methods).}
@@ -34,34 +34,35 @@ space for kernel data, so that the three definitions agree when the
 dissimilarities are Euclidean distances and the kernel is the linear one.
 }
 \details{
-Without \code{newdata}, every method returns the last element of the \code{errors}
-component of the fitted object, i.e. the quantisation error at the end of
-the training, weighted by the weights of the observations (this is what
-the methods for objects of class \code{"som"} and \code{"batchkmeans"} do; they
-cannot handle new data).
+Without \code{newdata}, every method returns the quantisation error at the
+end of the training, weighted by the weights of the observations: the
+last error of the \code{trace} component of a fitted map, or of the \code{errors}
+component of a k-means clustering (this is what the methods for objects
+of class \code{"som_fit"} and \code{"batchkmeans"} do; they cannot handle new
+data).
 }
 \examples{
 X <- scale(iris[1:4])
-som <- batchsom(X, som_grid(xdim = 7, ydim = 7, topology = "hex"))
+som <- fit(som_model(som_grid(xdim = 7, ydim = 7, topology = "hex")), X)
 error.quantisation(som)
 
 # a larger grid gives in general a lower quantisation error
-som <- batchsom(X, som_grid(xdim = 12, ydim = 12, topology = "hex"))
+som <- fit(som_model(som_grid(xdim = 12, ydim = 12, topology = "hex")), X)
 error.quantisation(som)
 }
 \seealso{
-The methods \code{\link[=error.quantisation.somnum]{error.quantisation.somnum()}} (numerical SOM),
-\code{\link[=error.quantisation.relationalsom]{error.quantisation.relationalsom()}} (relational SOM) and
-\code{\link[=error.quantisation.kernelsom]{error.quantisation.kernelsom()}} (kernel SOM); \code{\link[=som.tunecontrol]{som.tunecontrol()}} to
+The methods \code{\link[=error.quantisation.som_numeric]{error.quantisation.som_numeric()}} (numerical SOM),
+\code{\link[=error.quantisation.som_relational]{error.quantisation.som_relational()}} (relational SOM) and
+\code{\link[=error.quantisation.som_kernel]{error.quantisation.som_kernel()}} (kernel SOM); \code{\link[=som.tunecontrol]{som.tunecontrol()}} to
 use it as a tuning criterion.
 
 Other quality measures:
 \code{\link[=error.kaskilagus]{error.kaskilagus()}},
-\code{\link[=error.kaskilagus.kernelsom]{error.kaskilagus.kernelsom()}},
-\code{\link[=error.kaskilagus.relationalsom]{error.kaskilagus.relationalsom()}},
-\code{\link[=error.kaskilagus.somnum]{error.kaskilagus.somnum()}},
-\code{\link[=error.quantisation.kernelsom]{error.quantisation.kernelsom()}},
-\code{\link[=error.quantisation.relationalsom]{error.quantisation.relationalsom()}},
-\code{\link[=error.quantisation.somnum]{error.quantisation.somnum()}}
+\code{\link[=error.kaskilagus.som_kernel]{error.kaskilagus.som_kernel()}},
+\code{\link[=error.kaskilagus.som_numeric]{error.kaskilagus.som_numeric()}},
+\code{\link[=error.kaskilagus.som_relational]{error.kaskilagus.som_relational()}},
+\code{\link[=error.quantisation.som_kernel]{error.quantisation.som_kernel()}},
+\code{\link[=error.quantisation.som_numeric]{error.quantisation.som_numeric()}},
+\code{\link[=error.quantisation.som_relational]{error.quantisation.som_relational()}}
 }
 \concept{quality measures}

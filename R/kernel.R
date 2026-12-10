@@ -46,7 +46,7 @@ as.dist.kernelmatrix <- function(x,FUN=NULL) {
 #' space, \eqn{K(y_j, y_j)}, are also needed, in `newdatanorms`, to compute
 #' the quantisation error.
 #'
-#' @param object a fitted map, an object of class `"kernelsom"`.
+#' @param object a fitted map, an object of class `"som_kernel"`.
 #' @param newdata the kernel values between the training data (in rows) and
 #'   the new observations (in columns), a matrix (see Details).
 #' @param newdatanorms the squared norms of the new observations in the
@@ -58,7 +58,7 @@ as.dist.kernelmatrix <- function(x,FUN=NULL) {
 #'
 #'   - `classif`: the index of the best matching unit of each observation;
 #'   - `error`: the quantisation error of the map on the new observations
-#'     (see [error.quantisation.kernelsom()]);
+#'     (see [error.quantisation.som_kernel()]);
 #'   - `distances`: the matrix of the squared distances in the feature space
 #'     between the prototypes and the new observations (some values can be
 #'     negative when the kernel is not positive semi-definite);
@@ -73,7 +73,7 @@ as.dist.kernelmatrix <- function(x,FUN=NULL) {
 #' train <- sample(nrow(X), 100)
 #' K <- as.kernelmatrix(tcrossprod(X[train, ]))
 #' sg <- som_grid(xdim = 5, ydim = 5, topology = "hex")
-#' som <- batchsom(K, sg)
+#' som <- fit(som_model(sg), K)
 #'
 #' # map the remaining data
 #' results <- predict(
@@ -83,7 +83,7 @@ as.dist.kernelmatrix <- function(x,FUN=NULL) {
 #' error.quantisation(som)
 #' results$error
 #' @export
-predict.kernelsom <- function(object,newdata,newdatanorms,with.secondwinner=FALSE,...) {
+predict.som_kernel <- function(object,newdata,newdatanorms,with.secondwinner=FALSE,...) {
     check_dimension(newdata,ncol(object$prototypes),
                     "one row per observation used to fit {.arg object}")
     if(length(newdatanorms)!=ncol(newdata)) {
@@ -94,7 +94,7 @@ predict.kernelsom <- function(object,newdata,newdatanorms,with.secondwinner=FALS
             class = "yasomi_error_dimension")
     }
     nKp <- object$prototypes%*%newdata
-    distances <- t(sweep(sweep(-2*nKp,1,object$pnorms,"+"),2,newdatanorms,"+"))
+    distances <- t(sweep(sweep(-2*nKp,1,object$cache$pnorms,"+"),2,newdatanorms,"+"))
     if(with.secondwinner) {
 ### FIXME: very suboptimal
         ordered <- apply(distances,1,order)
@@ -206,24 +206,19 @@ weightedFastKernelsombmu <- function(cluster,nclust,K,nv,weights) {
 #' @param prototypes the matrix of the coefficients of the initial
 #'   prototypes.
 #' @param weights optional weights of the observations.
-#' @param control the training parameters given by `batchsom_control()`,
-#'   with the kernel function (`kernel.fun`, see `kernel.gaussian()`).
-#' @param verbose whether to report the progress of the training.
-#' @returns A fitted map of class `"kernelsom"` and `"som"` with components
-#'   `somgrid`, `prototypes`, `classif`, `errors`, `Kp`, the inner products
+#' @param control the training parameters given by `model_control()`.
+#' @returns A list with components `prototypes`, `unit`, `trace` (see
+#'   `fit.som_model()`) and `cache`, a list with `Kp`, the inner products
 #'   between the observations and the prototypes, and `pnorms`, the squared
 #'   norms of the prototypes.
 #' @noRd
-fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
-                                     verbose) {
+fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control) {
     tr <- trace_recorder()
     oldClassif <- rep(NA,nrow(K))
-    errors <- vector("list",length(control$radii))
     ## a round of initialisation is needed
     nv <- neighborhood(somgrid,control$radii[1],control$kernel.fun,normalised=control$normalised)
     bmus <- kernelsombmu(prototypes,K,weights)
     classif <- bmus$clusters
-    errors[[1]] <- bmus$error
     tr$add(1,control$radii[1],1,bmus$error,FALSE)
     for(i in 1:length(control$radii)) {
         if(i==1) {
@@ -249,7 +244,6 @@ fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
             classif <- nclassif
             error <- bmus$error
             tr$add(i,control$radii[i],j,error,noChange,hasLoop)
-            errors[[i]] <- c(errors[[i]],error)
             ## there is no representation phase!
             if(noChange | hasLoop | j==control$max.iter) {
                 if(i==length(control$radii)) {
@@ -276,7 +270,6 @@ fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
             bmus <-  weightedFastKernelsombmu(classif,somgrid$size,K,nv,weights)
         }
         classif <- bmus$clusters
-        errors[[length(control$radii)]] <- c(errors[[length(control$radii)]],bmus$error)
         tr$add(length(control$radii),control$radii[length(control$radii)],NA,bmus$error,FALSE)
     }
     ## for latter use
@@ -293,26 +286,19 @@ fastKernelsom.lowlevel.R <- function(somgrid,K,prototypes,weights,control,
     for(i in 1:length(pnorms)) {
         pnorms[i] <- c(prototypes[i,]%*%Kp[,i])
     }
-    if(verbose) {
-        report_training(tr$get(),control)
-    }
-    res <- list(somgrid=somgrid,prototypes=prototypes,classif=classif,
-                errors=unlist(errors),Kp=Kp,pnorms=pnorms)
-    class(res) <- c("kernelsom","som")
-    res
+    list(prototypes=prototypes,unit=classif,trace=tr$get(),
+         cache=list(Kp=Kp,pnorms=pnorms))
 }
 
 #' @rdname fastKernelsom.lowlevel.R
 #' @noRd
 fastKernelsom.lowlevelcontinuous.R <-
-    function(somgrid,K,prototypes,weights,control,verbose) {
+    function(somgrid,K,prototypes,weights,control) {
     tr <- trace_recorder()
     oldClassif <- rep(NA,nrow(K))
-    errors <- rep(NA,length(control$radii))
     ## a round of initialisation is needed
     bmus <- kernelsombmu(prototypes,K,weights)
     classif <- bmus$clusters
-    errors[1] <- bmus$error
     tr$add(1,control$radii[1],1,bmus$error,FALSE)
     ## no representation phase is needed
     nv <- neighborhood(somgrid,control$radii[1],control$kernel.fun,normalised=control$normalised)
@@ -330,8 +316,7 @@ fastKernelsom.lowlevelcontinuous.R <-
         nclassif <- bmus$clusters
         noChange <- identical(classif,nclassif)
         classif <- nclassif
-        errors[i] <- bmus$error
-        tr$add(i,control$radii[i],1,errors[i],noChange)
+        tr$add(i,control$radii[i],1,bmus$error,noChange)
         nv <- neighborhood(somgrid,control$radii[i],
                            control$kernel.fun,
                            normalised=control$normalised)
@@ -357,16 +342,10 @@ fastKernelsom.lowlevelcontinuous.R <-
             bmus <-  weightedFastKernelsombmu(classif,somgrid$size,K,nv,weights)
         }
         classif <- bmus$clusters
-        errors <- c(errors,bmus$error)
         tr$add(length(control$radii),control$radii[length(control$radii)],NA,bmus$error,FALSE)
     }
-    if(verbose) {
-        report_training(tr$get(),control)
-    }
-    res <- list(somgrid=somgrid,prototypes=prototypes,classif=classif,
-                errors=errors,Kp=Kp,pnorms=pnorms)
-    class(res) <- c("kernelsom","som")
-    res
+    list(prototypes=prototypes,unit=classif,trace=tr$get(),
+         cache=list(Kp=Kp,pnorms=pnorms))
 }
 
 #' Best matching units of kernel data
@@ -415,16 +394,14 @@ kernelsombmu <- function(prototypes,K,weights) {
 #' @param kernel the neighbourhood kernel function (see `kernel.gaussian()`).
 #' @param normalised whether the influences are normalised.
 #' @param cut the minimal influence taken into account.
-#' @param verbose whether to report the progress of the training.
 #' @returns As `fastKernelsom.lowlevel.R()`.
 #' @noRd
 kernelsom.lowlevel.R <- function(somgrid,K,prototypes,
                                  assignment,radii,weights,maxiter,
-                                 kernel,normalised,cut,verbose) {
+                                 kernel,normalised,cut) {
     tr <- trace_recorder()
     oldClassif <- rep(NA,nrow(K))
     classif <- rep(NA,nrow(K))
-    errors <- vector("list",length(radii))
     if(missing(weights) || is.null(weights)) {
         weights <- rep(1,nrow(K))
     }
@@ -444,7 +421,6 @@ kernelsom.lowlevel.R <- function(somgrid,K,prototypes,
             classif <- nclassif
             error <- bmus$error
             tr$add(i,radii[i],j,error,noChange,hasLoop)
-            errors[[i]] <- c(errors[[i]],error)
             ## there is no representation phase!
             if(noChange | hasLoop | j==maxiter) {
                 if(i==length(radii)) {
@@ -470,183 +446,61 @@ kernelsom.lowlevel.R <- function(somgrid,K,prototypes,
         ## final assignment
         bmus <- kernelsombmu(prototypes,K,weights)
         classif <- bmus$clusters
-        errors[[length(radii)]] <- c(errors[[length(radii)]],bmus$error)
         tr$add(length(radii),radii[length(radii)],NA,bmus$error,FALSE)
     }
+    list(prototypes=prototypes,unit=classif,trace=tr$get(),
+         cache=list(Kp=bmus$Kp,pnorms=bmus$pnorms))
+}
+
+
+
+#' @rdname fit_som
+#' @noRd
+#' @export
+fit_som.kernelmatrix <- function(data,model,weights,keep_data,verbose,call) {
+    if(model$assignment!="single") {
+        abort_assignment(model$assignment,"kernel data",call=call)
+    }
+    control <- model_control(model)
+    prototypes <- compute_init(model$init,data,model$grid,weights,
+                               call=call)$prototypes
+    result <- switch(control$mode,
+                     "stepwise"=fastKernelsom.lowlevel.R(model$grid,data,
+                         prototypes,weights,control),
+                     "continuous"=fastKernelsom.lowlevelcontinuous.R(
+                         model$grid,data,prototypes,weights,control))
     if(verbose) {
-        report_training(tr$get(),list(mode="stepwise",radii=radii,kernel="given",normalised=normalised,assignment=assignment))
+        report_training(result$trace,model)
     }
-    ## for latter use
-    if(is.null(weights)) {
-        nvcl <- nv[,classif]
-    } else {
-        nvcl <- sweep(nv[,classif],2,weights,"*")
-    }
-    res <- list(somgrid=somgrid,prototypes=prototypes,classif=classif,
-                errors=unlist(errors),Kp=bmus$Kp,pnorms=bmus$pnorms)
-    class(res) <- c("kernelsom","som")
-    res
+    new_som_fit(model,result$prototypes,result$unit,result$trace,
+                data=if(keep_data) data,weights=if(keep_data) weights,
+                cache=result$cache,class="som_kernel")
 }
 
-
-
-#' Fit a self-organising map to a kernel matrix
-#'
-#' The `"kernelmatrix"` method of [batchsom()] fits a batch kernel
-#' self-organising map (Boulet et al., 2008): the observations are
-#' (implicitly) mapped to the feature space induced by the kernel, in which
-#' the map is fitted. The prototypes are linear combinations of the images of
-#' the observations, represented by their coefficients.
-#'
-#' When `prototypes` is missing, they are computed by
-#' [sominit.pca.kernelmatrix()] when `init` is `"pca"` (default) and by
-#' [sominit.random()] when `init` is `"random"`; the additional arguments
-#' `...` are passed to these functions. See [batchsom()] for the annealing
-#' schedule and the neighbourhood kernels. Heskes' assignment rule is not
-#' implemented for kernel data.
-#'
-#' @inheritParams batchsom
-#' @param data a kernel matrix, an object of class `"kernelmatrix"` (see
-#'   [as.kernelmatrix()]).
-#' @param prototypes a matrix of initial prototypes, with one row per unit of
-#'   the prior structure and one column per observation: each row holds the
-#'   coefficients of the prototype as a linear combination of the images of
-#'   the observations in the feature space. If missing, they are computed by
-#'   the method given by `init`.
-#' @param ... additional arguments passed to the initialisation method.
-#' @returns A fitted map, an object of class `"kernelsom"` and `"som"`: a
-#'   list with the components described in [batchsom()], where `prototypes`
-#'   is a matrix holding the coefficients of the prototypes over the
-#'   observations (each row sums to one). When `keepdata` is `TRUE`,
-#'   `weights` holds the weights of the data points if `weights` is given.
-#' @references Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch
-#'   kernel SOM and related Laplacian methods for social network analysis,
-#'   *Neurocomputing*, 71(7--9), 1257--1273.
-#' @family SOM fitting
-#' @examples
-#' K <- as.kernelmatrix(tcrossprod(scale(iris[1:4])))
-#' sg <- som_grid(xdim = 7, ydim = 7, topology = "hex")
-#'
-#' # fit the SOM (random initialisation by clustering)
-#' som <- batchsom(K, sg, init = "random", method = "cluster")
-#'
-#' # and display the u-matrix
-#' umatrix(som)
+#' @rdname init_pca.kernelmatrix
+#' @noRd
 #' @export
-batchsom.kernelmatrix <- function(data,somgrid,init=c("pca","random"),
-                                  prototypes,
-                                  weights,
-                                  mode = c("continuous","stepwise"),
-                                  min.radius, max.radius, steps,
-                                  decrease = c("power", "linear"), max.iter,
-                                  kernel = c("gaussian", "linear", "zeroone"),
-                                  normalised,
-                                  assignment = c("single", "heskes"),
-                                  cut = 1e-07,
-                                  verbose=FALSE,keepdata=TRUE,...) {
-    ## process parameters and perform a few sanity checks
-    check_som_grid(somgrid)
-    check_flag(verbose)
-    check_flag(keepdata)
-    the.call <- match.call()
-    the.call[[1]] <- batchsom_control
-    the.call$error_call <- environment()
-    control <- eval(the.call,envir = parent.frame())
-    if(control$assignment!="single") {
-        abort_assignment(control$assignment,"kernel data")
-    }
-    control$kernel.fun <- switch(control$kernel,"gaussian"=kernel.gaussian,"linear"=kernel.linear,"zeroone"=kernel.zeroone)
-    if(!missing(weights)) {
-        check_weights(weights,nrow(data))
-    } else {
-        weights <- NULL
-    }
-    if(missing(prototypes)) {
-        ## initialisation based on the value of init
-        init <- match.arg(init)
-        args <- list(...)
-        params <- c(list(data=data,somgrid=somgrid,weights=weights),args)
-        if(init=="random") {
-            prototypes <- do.call("sominit.random",params)
-        } else {
-            initresults <- do.call("sominit.pca",params)
-            prototypes <- initresults$prototypes
-        }
-    } else {
-        check_prototypes(prototypes,somgrid,ncol(data),
-                         "one column per observation of {.arg data}")
-    }
-    ## distances?
-    if(is.null(somgrid$dist)) {
-        somgrid$dist <- as.matrix(dist(somgrid$pts,method="Euclidean"),diag=0)
-    }
-    pre <- switch(control$mode,
-                  "stepwise"=fastKernelsom.lowlevel.R(somgrid,data,
-                  prototypes,weights,control,verbose),
-                  "continuous"=fastKernelsom.lowlevelcontinuous.R(somgrid,data,
-                  prototypes,weights,control,verbose))
-    pre$control <- control
-    if(keepdata) {
-        pre$data  <- data
-        pre$weights <- weights
-    }
-    pre
-}
-
-#' @rdname sominit.random
-#' @export
-sominit.random.kernelmatrix <- function(data,somgrid,
-                                        method=c("prototypes","random","cluster"),weights,...) {
-    method <- match.arg(method)
-    if(missing(weights)) {
-        weights <- NULL
-    }
-    convex.prototypes.random(data,somgrid$size,method,weights)
+init_random.kernelmatrix <- function(data,grid,method,weights) {
+    convex.prototypes.random(data,grid$size,method,weights)
 }
 
 
 
-#' Initialise the prototypes of a kernel SOM with a kernel PCA
+#' Kernel PCA initialisation of kernel data
 #'
-#' Initialises the prototypes of a kernel self-organising map with a kernel
-#' principal component analysis: the prototypes are regularly positioned,
-#' according to the prior structure, in the plane spanned in the feature
-#' space by the first two principal components of the images of the data.
-#' When the kernel matrix holds the inner products of vectors, this is
-#' equivalent to [sominit.pca.default()].
-#'
-#' The method computes the eigendecomposition of the doubly centred kernel
-#' matrix, generates a regular grid in the plane spanned by the first two
+#' Computes the eigendecomposition of the doubly centred kernel matrix,
+#' generates a regular grid in the plane spanned by the first two
 #' eigenvectors, and returns the nodes of the grid as linear combinations of
-#' the images of the data points.
+#' the images of the observations. When the kernel matrix holds the inner
+#' products of vectors, this is equivalent to `init_pca.default()`. The
+#' weights are not used.
 #'
-#' @inheritParams sominit.pca
-#' @param data a kernel matrix, an object of class `"kernelmatrix"`.
-#' @param ... not used.
-#' @returns A list with components
-#'
-#'   - `prototypes`: a matrix of initial prototypes, one row per unit, whose
-#'     rows are the coefficients of the prototypes over the data points;
-#'   - `D.c`: the doubly centred kernel matrix;
-#'   - `D.eigen`: the eigendecomposition of `D.c`;
-#'   - `sdev`: the standard deviations along the two principal axes in the
-#'     feature space.
-#' @family initialisation methods
-#' @examples
-#' X <- scale(as.matrix(unique(iris[1:2])))
-#' sg <- som_grid(xdim = 7, ydim = 7, topology = "rect")
-#' proto <- sominit.pca(as.kernelmatrix(tcrossprod(X)), sg)$prototypes
-#'
-#' # the prototypes in the data space
-#' proto.mapped <- proto %*% X
-#' plot(X,
-#'   pch = "+", col = "red", xlim = range(X[, 1], proto.mapped[, 1]),
-#'   ylim = range(X[, 2], proto.mapped[, 2])
-#' )
-#' points(proto.mapped, pch = 20)
+#' @inheritParams init_pca
+#' @returns A list with a component `prototypes`, the coefficients of the
+#'   prototypes over the observations.
+#' @noRd
 #' @export
-sominit.pca.kernelmatrix <- function(data, somgrid, ...) {
-### FIXME: data weights support
+init_pca.kernelmatrix <- function(data, grid, weights) {
     ## we do something very close to MDS and kernel PCA
     ## first double centering
     D.c <- double.centering(data)
@@ -675,49 +529,49 @@ sominit.pca.kernelmatrix <- function(data, somgrid, ...) {
 
     ## the more detailled axis is assigned to the axis with the largest
     ## standard deviation
-    if (somgrid$xdim>=somgrid$ydim) {
+    if (grid$xdim>=grid$ydim) {
         x.ev <- 1
         y.ev <- 2
     } else {
         x.ev <- 2
         y.ev <- 1
     }
-    if(somgrid$topology=="hexagonal") {
-        xspan <- somgrid$xdim - 1
-        if(somgrid$ydim>1) {
+    if(grid$topology=="hexagonal") {
+        xspan <- grid$xdim - 1
+        if(grid$ydim>1) {
             xspan <- xspan+0.5
         }
-        x <- seq(from=-2*sdev[x.ev],by=4*sdev[x.ev]/xspan,length.out=somgrid$xdim)
+        x <- seq(from=-2*sdev[x.ev],by=4*sdev[x.ev]/xspan,length.out=grid$xdim)
     } else {
-        x <- seq(from=-2*sdev[x.ev],to=2*sdev[x.ev],length.out=somgrid$xdim)
+        x <- seq(from=-2*sdev[x.ev],to=2*sdev[x.ev],length.out=grid$xdim)
     }
-    y <- seq(from=2*sdev[y.ev],to=-2*sdev[y.ev],length.out=somgrid$ydim)
+    y <- seq(from=2*sdev[y.ev],to=-2*sdev[y.ev],length.out=grid$ydim)
     base <- as.matrix(expand.grid(x = x, y = y))
     ## correction for hexagonal grids
-    if(somgrid$topology=="hexagonal") {
-        base[,1] <- base[,1]+rep(c(0,2*sdev[x.ev]/xspan),each=somgrid$xdim,length.out=nrow(base))
+    if(grid$topology=="hexagonal") {
+        base[,1] <- base[,1]+rep(c(0,2*sdev[x.ev]/xspan),each=grid$xdim,length.out=nrow(base))
     }
     ## map back the grid to the dissimilarity space
     ## and centers at the same time
     prototypes <- tcrossprod(base,D.eigen$vectors[,c(x.ev,y.ev)])+1/nrow(data)
-    list(prototypes=prototypes,D.c=D.c,D.eigen=D.eigen,sdev=sdev)
+    list(prototypes=prototypes)
 }
 
-#' @rdname as.dist.somnum
+#' @rdname as.dist.som_numeric
 #' @export
-as.matrix.kernelsom <- function(x,...) {
+as.matrix.som_kernel <- function(x,...) {
 ### FIXME: check for negative values?
-    predist <- -2*x$prototypes%*%x$Kp
-    thedist <- sweep(predist,1,x$pnorms,"+")
-    thedist <- sweep(thedist,2,x$pnorms,"+")
+    predist <- -2*x$prototypes%*%x$cache$Kp
+    thedist <- sweep(predist,1,x$cache$pnorms,"+")
+    thedist <- sweep(thedist,2,x$cache$pnorms,"+")
     sqrt(thedist)
 }
 
 
 
-#' @rdname as.dist.somnum
-#' @method as.dist kernelsom
+#' @rdname as.dist.som_numeric
+#' @method as.dist som_kernel
 #' @export
-as.dist.kernelsom <- function(x,FUN=NULL) {
+as.dist.som_kernel <- function(x,FUN=NULL) {
     as.dist(as.matrix(x))
 }

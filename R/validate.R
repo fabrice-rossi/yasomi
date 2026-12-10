@@ -107,18 +107,18 @@ check_count <- function(value, arg = rlang::caller_arg(value),
 
 #' Check a prior structure
 #'
-#' @param somgrid the value to check.
+#' @param grid the value to check.
 #' @param arg the name of the argument, for the error message.
 #' @param call the environment of the call, for the error message.
 #' @returns `NULL`, invisibly; called for its side effect (an error when the
 #'   value is not an object of class `"som_grid"`).
 #' @noRd
-check_som_grid <- function(somgrid, arg = rlang::caller_arg(somgrid),
+check_som_grid <- function(grid, arg = rlang::caller_arg(grid),
                            call = rlang::caller_env()) {
-  if (!inherits(somgrid, "som_grid")) {
+  if (!inherits(grid, "som_grid")) {
     cli::cli_abort(
       c("{.arg {arg}} must be a prior structure created by {.fn som_grid}",
-        "x" = "{.arg {arg}} is {.obj_type_friendly {somgrid}}."
+        "x" = "{.arg {arg}} is {.obj_type_friendly {grid}}."
       ),
       call = call
     )
@@ -213,26 +213,27 @@ check_dimension <- function(x, expected, what, rows = TRUE,
 
 #' Check initial prototypes
 #'
-#' Checks that a matrix of prototypes has one row per unit of the prior
-#' structure and the expected number of columns.
+#' Checks that a matrix of given initial prototypes has one row per unit of
+#' the prior structure and the expected number of columns.
 #'
 #' @param prototypes the matrix to check.
-#' @param somgrid the prior structure.
+#' @param grid the prior structure.
 #' @param ncol the expected number of columns.
 #' @param columns what the columns must match, for the error message, a cli
 #'   template, e.g. `"one column per variable of {.arg data}"`.
+#' @param arg the name of the argument holding the prototypes, for the error
+#'   message.
 #' @param call the environment of the call, for the error message.
 #' @returns `NULL`, invisibly; called for its side effect (an error when the
 #'   dimensions do not match).
 #' @noRd
-check_prototypes <- function(prototypes, somgrid, ncol, columns,
+check_prototypes <- function(prototypes, grid, ncol, columns, arg = "init",
                              call = rlang::caller_env()) {
   check_dimension(prototypes, ncol, columns,
-    rows = FALSE, arg = "prototypes",
-    call = call
+    rows = FALSE, arg = arg, call = call
   )
-  check_dimension(prototypes, somgrid$size, "one row per unit of {.arg somgrid}",
-    arg = "prototypes", call = call
+  check_dimension(prototypes, grid$size, "one row per unit of {.arg grid}",
+    arg = arg, call = call
   )
   invisible(NULL)
 }
@@ -267,11 +268,11 @@ abort_assignment <- function(assignment, data_type,
 #' @noRd
 abort_missing_data <- function(what,
                                hint = "Give new data, or fit the map with
-                               {.code keepdata = TRUE}.",
+                               {.code keep_data = TRUE}.",
                                call = rlang::caller_env()) {
   cli::cli_abort(
     c(paste(what, "needs the training data"),
-      "x" = "The map was fitted with {.code keepdata = FALSE}.",
+      "x" = "The map was fitted with {.code keep_data = FALSE}.",
       "i" = hint
     ),
     class = "yasomi_error_missing_data",

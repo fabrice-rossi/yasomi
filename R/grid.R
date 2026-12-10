@@ -3,7 +3,7 @@
 #' `som_grid()` creates the prior structure (the grid) of a self-organising
 #' map: a set of units at positions in the plane, on a rectangular or
 #' hexagonal lattice. The distances between these positions define the
-#' neighbourhood relations between the units (see [batchsom()]).
+#' neighbourhood relations between the units (see [som_model()]).
 #'
 #' The units are laid out row by row, from the top left corner. In a
 #' hexagonal grid, the rows are \eqn{\sqrt{3}/2}{sqrt(3)/2} apart and every
@@ -190,7 +190,7 @@ grid_description <- function(somgrid) {
 #' # the empty grid
 #' plot(sg)
 #'
-#' som <- batchsom(X, sg)
+#' som <- fit(som_model(sg), X)
 #'
 #' # colours given by the first coordinate (sepal length) of the prototypes,
 #' # sizes by the second one (sepal width)

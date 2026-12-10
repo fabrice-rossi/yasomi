@@ -1,19 +1,19 @@
 #' @rdname protoDist
 #' @noRd
 #' @export
-protoDist.somnum <- function(som,i,j,k,l,check=FALSE) {
-    from <- som$prototypes[i+(j-1)*som$somgrid$xdim,]
-    to <- som$prototypes[k+(l-1)*som$somgrid$xdim,]
+protoDist.som_numeric <- function(som,i,j,k,l,check=FALSE) {
+    from <- som$prototypes[i+(j-1)*som$model$grid$xdim,]
+    to <- som$prototypes[k+(l-1)*som$model$grid$xdim,]
     sqrt(sum((from-to)^2))
 }
 
 #' @rdname protoDist
 #' @noRd
 #' @export
-protoDist.relationalsom <- function(som,i,j,k,l,check=FALSE) {
-    from <- i+(j-1)*som$somgrid$xdim
-    to <- k+(l-1)*som$somgrid$xdim
-    pre <- c(som$prototypes[from,]%*%som$Dalpha[,to]-som$nf[from]-som$nf[to])
+protoDist.som_relational <- function(som,i,j,k,l,check=FALSE) {
+    from <- i+(j-1)*som$model$grid$xdim
+    to <- k+(l-1)*som$model$grid$xdim
+    pre <- c(som$prototypes[from,]%*%som$cache$Dalpha[,to]-som$cache$nf[from]-som$cache$nf[to])
     if(check & pre < -sqrt(.Machine$double.eps)) {
         abort_negative_distance(pre,from,to,call=rlang::caller_env())
     } else {
@@ -27,10 +27,10 @@ protoDist.relationalsom <- function(som,i,j,k,l,check=FALSE) {
 #' @rdname protoDist
 #' @noRd
 #' @export
-protoDist.kernelsom <- function(som,i,j,k,l,check=FALSE) {
-    from <- i+(j-1)*som$somgrid$xdim
-    to <- k+(l-1)*som$somgrid$xdim
-    pre <- c(som$pnorms[from]+som$pnorms[to]-2*som$prototypes[from,]%*%som$Kp[,to])
+protoDist.som_kernel <- function(som,i,j,k,l,check=FALSE) {
+    from <- i+(j-1)*som$model$grid$xdim
+    to <- k+(l-1)*som$model$grid$xdim
+    pre <- c(som$cache$pnorms[from]+som$cache$pnorms[to]-2*som$prototypes[from,]%*%som$cache$Kp[,to])
     if(check & pre < -sqrt(.Machine$double.eps)) {
         abort_negative_distance(pre,from,to,call=rlang::caller_env())
     } else {
@@ -68,9 +68,9 @@ protoDist.kernelsom <- function(som,i,j,k,l,check=FALSE) {
 #' units that are not direct neighbours are `NA`. The `as.dist()` method
 #' returns the extended distances as a `"dist"` object. **These are not the
 #' distances between the prototypes in the data space**, which
-#' [as.dist.somnum()] computes.
+#' [as.dist.som_numeric()] computes.
 #'
-#' @param som a fitted map, an object of class `"som"`.
+#' @param som a fitted map, an object of class `"som_fit"`.
 #' @param check whether the computation stops on non-negligible negative
 #'   squared distances (see Details).
 #' @param x an object of class `"sompdist"`.
@@ -101,14 +101,14 @@ protoDist.kernelsom <- function(som,i,j,k,l,check=FALSE) {
 #' @family fitted map tools
 #' @examples
 #' X <- scale(iris[1:4])
-#' som <- batchsom(X, som_grid(xdim = 8, ydim = 8, topology = "hex"))
+#' som <- fit(som_model(som_grid(xdim = 8, ydim = 8, topology = "hex")), X)
 #' pdist <- prototype.distances(som)
 #'
 #' # crude visualisation of the extended distances
 #' image(as.matrix(pdist))
 #' @export
 prototype.distances <- function(som,check=FALSE) {
-    sg <- som$somgrid
+    sg <- som$model$grid
     if(sg$topology=="rectangular") {
         ## column major
         distances <- matrix(NA,nrow=sg$size,ncol=8)
@@ -282,7 +282,7 @@ choose.depth <- function(size) {
 #' @family graphical tools
 #' @examples
 #' X <- scale(iris[1:4])
-#' som <- batchsom(X, som_grid(xdim = 10, ydim = 10, topology = "hex"))
+#' som <- fit(som_model(som_grid(xdim = 10, ydim = 10, topology = "hex")), X)
 #' pdist <- prototype.distances(som)
 #'
 #' # interpolate the surface and draw its contour lines
@@ -471,7 +471,7 @@ distance.grid <- function(sompdist,mode=c("mean","full"),nxo,nyo,outer=FALSE) {
 #' @family graphical tools
 #' @examples
 #' X <- scale(iris[1:4])
-#' som <- batchsom(X, som_grid(xdim = 10, ydim = 10, topology = "hex"))
+#' som <- fit(som_model(som_grid(xdim = 10, ydim = 10, topology = "hex")), X)
 #' pdist <- prototype.distances(som)
 #' plot(pdist)
 #' plot(pdist, mode = "full")

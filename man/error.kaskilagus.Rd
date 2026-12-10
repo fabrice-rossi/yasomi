@@ -7,7 +7,7 @@
 error.kaskilagus(som, newdata, ...)
 }
 \arguments{
-\item{som}{a fitted map, an object of a class derived from \code{"som"}.}
+\item{som}{a fitted map, an object of a class derived from \code{"som_fit"}.}
 
 \item{newdata}{optional new observations, represented as required by the
 method (see the methods).}
@@ -17,7 +17,7 @@ method (see the methods).}
 \value{
 The error measure (a single number) of the map on the data used
 to fit it if \code{newdata} is missing (those data must have been saved in the
-fitted object, which is the default of \code{\link[=batchsom]{batchsom()}}), on \code{newdata}
+fitted object, which is the default of \code{\link[=som_model]{som_model()}}), on \code{newdata}
 otherwise.
 }
 \description{
@@ -45,18 +45,18 @@ Networks (ICANN'96, Bochum, Germany)}, vol. 1112 of Lecture Notes in
 Computer Science, Springer, pp. 809--814.
 }
 \seealso{
-The methods \code{\link[=error.kaskilagus.somnum]{error.kaskilagus.somnum()}} (numerical SOM),
-\code{\link[=error.kaskilagus.relationalsom]{error.kaskilagus.relationalsom()}} (relational SOM) and
-\code{\link[=error.kaskilagus.kernelsom]{error.kaskilagus.kernelsom()}} (kernel SOM); \code{\link[=som.tunecontrol]{som.tunecontrol()}} to use
+The methods \code{\link[=error.kaskilagus.som_numeric]{error.kaskilagus.som_numeric()}} (numerical SOM),
+\code{\link[=error.kaskilagus.som_relational]{error.kaskilagus.som_relational()}} (relational SOM) and
+\code{\link[=error.kaskilagus.som_kernel]{error.kaskilagus.som_kernel()}} (kernel SOM); \code{\link[=som.tunecontrol]{som.tunecontrol()}} to use
 it as a tuning criterion.
 
 Other quality measures:
-\code{\link[=error.kaskilagus.kernelsom]{error.kaskilagus.kernelsom()}},
-\code{\link[=error.kaskilagus.relationalsom]{error.kaskilagus.relationalsom()}},
-\code{\link[=error.kaskilagus.somnum]{error.kaskilagus.somnum()}},
+\code{\link[=error.kaskilagus.som_kernel]{error.kaskilagus.som_kernel()}},
+\code{\link[=error.kaskilagus.som_numeric]{error.kaskilagus.som_numeric()}},
+\code{\link[=error.kaskilagus.som_relational]{error.kaskilagus.som_relational()}},
 \code{\link[=error.quantisation]{error.quantisation()}},
-\code{\link[=error.quantisation.kernelsom]{error.quantisation.kernelsom()}},
-\code{\link[=error.quantisation.relationalsom]{error.quantisation.relationalsom()}},
-\code{\link[=error.quantisation.somnum]{error.quantisation.somnum()}}
+\code{\link[=error.quantisation.som_kernel]{error.quantisation.som_kernel()}},
+\code{\link[=error.quantisation.som_numeric]{error.quantisation.som_numeric()}},
+\code{\link[=error.quantisation.som_relational]{error.quantisation.som_relational()}}
 }
 \concept{quality measures}

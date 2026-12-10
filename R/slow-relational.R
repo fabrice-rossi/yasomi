@@ -54,25 +54,23 @@ weightedPartialSums.R <- function(cluster,nclust,diss,weights) {
 #' @param kernel the neighbourhood kernel function (see `kernel.gaussian()`).
 #' @param normalised whether the influences are normalised.
 #' @param cut the minimal influence taken into account.
-#' @param verbose whether to report the progress of the training.
 #' @param extended whether the first assignment uses
 #'   `extended.relationalbmu.R()` (needed when the initial prototypes are not
 #'   convex combinations of the observations).
 #' @param data.norms the norms used by `extended.relationalbmu.R()`.
-#' @returns A fitted map of class `"relationalsom"` and `"som"` with
-#'   components `somgrid`, `prototypes`, `classif`, `errors`, `Dalpha`, the
-#'   matrix `diss %*% t(prototypes)`, and `nf`, half the squared norms of the
-#'   prototypes, `diag(prototypes %*% Dalpha) / 2`, both reused by the
-#'   relational formula.
+#' @returns A list with components `prototypes`, `unit`, `trace` (see
+#'   `fit.som_model()`) and `cache`, a list with `Dalpha`, the matrix `diss
+#'   %*% t(prototypes)`, and `nf`, half the squared norms of the prototypes,
+#'   `diag(prototypes %*% Dalpha) / 2`, both reused by the relational
+#'   formula.
 #' @noRd
 relationalsom.lowlevel.R <- function(somgrid,diss,prototypes,
                                      assignment,radii,weights,maxiter,kernel,
-                                     normalised,cut,verbose,extended,
+                                     normalised,cut,extended,
                                      data.norms) {
     classif <- rep(NA,nrow(diss))
     tr <- trace_recorder()
     oldClassif <- rep(NA,nrow(diss))
-    errors <- vector("list",length(radii))
     if(missing(weights) || is.null(weights)) {
         weights <- rep(1,nrow(diss))
     }
@@ -102,7 +100,6 @@ relationalsom.lowlevel.R <- function(somgrid,diss,prototypes,
             classif <- nclassif
             error <- bmus$error
             tr$add(i,radii[i],j,error,noChange,hasLoop)
-            errors[[i]] <- c(errors[[i]],error)
             ## prepare next iteration
             if(noChange || hasLoop) {
                 if(i==length(radii)) {
@@ -128,17 +125,11 @@ relationalsom.lowlevel.R <- function(somgrid,diss,prototypes,
         ## final assignment
         bmus <- relationalbmu.R(prototypes,diss,weights)
         classif <- bmus$clusters
-        errors[[length(radii)]] <- c(errors[[length(radii)]],bmus$error)
         tr$add(length(radii),radii[length(radii)],NA,bmus$error,FALSE)
-    }
-    if(verbose) {
-        report_training(tr$get(),list(mode="stepwise",radii=radii,kernel="given",normalised=normalised,assignment=assignment))
     }
     Dalpha <- tcrossprod(diss,prototypes)
     nf <- 0.5*diag(prototypes%*%Dalpha)
-    res <- list(somgrid=somgrid,prototypes=prototypes,classif=classif,
-                errors=unlist(errors),Dalpha=Dalpha,nf=nf)
-    class(res) <- c("relationalsom","som")
-    res
+    list(prototypes=prototypes,unit=classif,trace=tr$get(),
+         cache=list(Dalpha=Dalpha,nf=nf))
 }
 

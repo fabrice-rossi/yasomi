@@ -92,7 +92,7 @@ used.
 }
 }
 \seealso{
-\code{\link[=batchsom]{batchsom()}} for self-organising maps, which provide both a
+\code{\link[=som_model]{som_model()}} for self-organising maps, which provide both a
 clustering and a visualisation.
 
 Other k-means:

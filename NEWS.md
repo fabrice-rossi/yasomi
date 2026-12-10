@@ -1,5 +1,45 @@
 # yasomi (development version)
 
+## A new API: specify the map, then fit it
+
+The API is redesigned in snake_case and around two steps, as in tidymodels:
+a model specification describes the map independently of the data, and
+`fit()` fits it to data (#8). yasomi had no users, so the old names are
+removed without deprecated aliases.
+
+* `som_model()` specifies a map: its prior structure, its neighbourhood
+  kernel (`neighbourhood`, was `kernel`, with `"zero_one"` for `"zeroone"`),
+  its assignment rule, the schedule of its radii (`max_radius`, `min_radius`,
+  `steps`, `decrease`), its training algorithm and the initialisation of its
+  prototypes. Its defaults are resolved at once, so that printing a
+  specification shows the radii of the training; `update()` changes its
+  arguments and resolves the defaults again.
+* `som_batch()` gives the batch algorithm and its own parameters:
+  `annealing` (was `mode`), `max_iter` (was `max.iter`) and `cut`.
+* `som_init_pca()`, `som_init_random()` and `som_init_given()` give the
+  initialisation of the prototypes; `initial_prototypes()` computes it
+  outside a fit. They replace `sominit.pca()`, `sominit.random()` and the
+  `init`, `prototypes` and `...` arguments of `batchsom()`. The random
+  methods are renamed `"observations"` (was `"prototypes"`), `"partition"`
+  (was `"cluster"`) and `"uniform"` (was `"random"`). The `with.princomp`
+  argument of the PCA initialisation is removed. A fitted map can be given
+  as initialisation, for instance to resume a training.
+* `fit()` (the generic of the generics package, re-exported) replaces
+  `batchsom()` and `batchsom_control()`: `fit(som_model(grid, ...), data)`.
+  The type of `data` selects the variant, as before; data frames must have
+  numeric variables only, and data with missing values are refused before
+  the training. `keepdata` becomes `keep_data`.
+* The fitted maps have classes `"som_numeric"`, `"som_relational"` or
+  `"som_kernel"`, and `"som_fit"` (were `"somnum"`, `"relationalsom"`,
+  `"kernelsom"` and `"som"`). Their components are `model` (the
+  specification, which replaces `somgrid` and `control`), `prototypes`,
+  `unit` (an integer vector, was `classif`), `trace` (the training trace, a
+  data frame with one row per assignment, which replaces `errors`), `data`,
+  `weights` (now `NULL` without weights for all the variants) and `cache`
+  (the intermediate results of the relational and kernel maps, which were
+  separate components). `summary()` returns an object of class
+  `"summary_som_fit"`.
+
 ## Breaking changes
 
 * The class of the prior structures created by `somgrid()` is now `"som_grid"`
@@ -8,32 +48,31 @@
 * `somgrid()` is renamed `som_grid()` (#8). Its `topo` argument and component
   become `topology`, its dimensions are checked, and `with.dist` is removed:
   the distances between the units are always computed.
-* `summary()` on a fitted map returns an object of class `"summary_som"`,
-  printed by its own method, instead of printing the description and
-  returning `NULL`; `summary()` on a prior structure returns the structure.
-  `print()` on the result of `som.tune()` returns it invisibly (it returned
-  the best map). The specific methods `print.somnum()`, `summary.somnum()`,
-  `print.kernelsom()`, `summary.kernelsom()`, `print.relationalsom()` and
-  `summary.relationalsom()` are replaced by `print.som()` and
-  `summary.som()` (#7).
+* `summary()` on a fitted map returns an object of class
+  `"summary_som_fit"`, printed by its own method, instead of printing the
+  description and returning `NULL`; `summary()` on a prior structure returns
+  the structure. `print()` on the result of `som.tune()` returns it
+  invisibly (it returned the best map). The specific methods
+  `print.somnum()`, `summary.somnum()`, `print.kernelsom()`,
+  `summary.kernelsom()`, `print.relationalsom()` and
+  `summary.relationalsom()` are replaced by `print.som_fit()` and
+  `summary.som_fit()` (#7).
 
 ## Messages and printing
 
 * Errors, warnings and messages use cli. Errors name the function the user
-  called (e.g. `batchsom()` for a wrong `max.radius`, although it is checked
-  by `batchsom_control()`, which gains an `error_call` argument), and have
-  classes for programmatic handling: `yasomi_error_dimension` (data,
+  called, and have classes for programmatic handling: `yasomi_error_dimension` (data,
   prototypes, weights or new data of the wrong size),
   `yasomi_error_unsupported` (an option not available for this type of data
   or of map), `yasomi_error_missing_data` (the training data are needed but
   were not kept) and `yasomi_error_negative` (negative squared distances).
   Warnings have classes `yasomi_warning_negative`,
   `yasomi_warning_not_coordinates` and `yasomi_warning_not_stable` (#7).
-* The arguments of `batchsom()`, `batchsom_control()` and `batchkmeans()`
-  are checked before the training: the prior structure, the flags, the
-  number of radii and of iterations, the radii, the weights (finite,
-  non-negative, one per observation, with a positive sum) and the dimensions
-  of the initial prototypes. The relational and kernel SOMs reject Heskes'
+* The arguments of `som_model()`, `fit()` and `batchkmeans()` are checked
+  before the training: the prior structure, the flags, the number of radii
+  and of iterations, the radii, the weights (finite, non-negative, one per
+  observation, with a positive sum) and the dimensions of the initial
+  prototypes. The relational and kernel SOMs reject Heskes'
   assignment rule before the training rather than during it (#7).
 * With `verbose = TRUE`, all the SOM variants report their training after it
   in the same format, in messages of class `yasomi_message_training`: the
@@ -72,15 +111,14 @@
 * The documentation is generated by roxygen2 and has been rewritten in
   Markdown, with a package help page (`?yasomi`), families of related
   functions and the return value of every function (#1).
-* `?batchsom` documents the annealing schedule (the formulas of the radii and
+* `?som_model` documents the annealing schedule (the formulas of the radii and
   their default values), the neighbourhood kernels, Heskes' assignment rule
   and the data weights, with references for the batch, relational and kernel
   SOMs (#1).
 * Corrections: the quantisation error is the mean of the *squared* distances
   between the observations and their prototypes; the default `min.radius` is
   0, not 1; `predict()` on relational and kernel maps returns the squared
-  dissimilarities in `distances` (not `rdist`); the PCA initialisations of
-  relational and kernel maps also return `sdev` (#1).
+  dissimilarities in `distances` (not `rdist`) (#1).
 
 # yasomi 0.3
 

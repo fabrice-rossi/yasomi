@@ -39,7 +39,7 @@ reference_grids <- function() {
 #' assignment rule and weights, on each grid (the hexagonal one with a power
 #' decrease of the radius, the rectangular one with a linear decrease), plus
 #' cases where the normalisation of the kernel is not the default one, and
-#' cases initialised by `batchsom()` itself (PCA, or random with a fixed seed)
+#' cases initialised by `fit()` itself (PCA, or random with a fixed seed)
 #' rather than from given prototypes.
 #'
 #' @returns A data frame with one case per row and a unique `id`.
@@ -128,31 +128,44 @@ reference_prototypes <- function(type, grid, data = reference_data()) {
 
 #' Fit the map of a reference case
 #'
+#' The cases are described with the vocabulary of yasomi 0.3, in which they
+#' were recorded (annealing `mode`, `kernel` with `"zeroone"`, `init` with
+#' `"random"` for random observations).
+#'
 #' @param case a row of `reference_cases()`.
 #' @returns The fitted map.
 #' @noRd
 reference_fit <- function(case) {
   data <- reference_data()
   grid <- reference_grids()[[case$grid]]
-  args <- list(
-    data = reference_typed_data(case$type, data),
-    somgrid = grid,
-    mode = case$mode,
-    kernel = case$kernel,
+  init <- switch(case$init,
+    given = som_init_given(reference_prototypes(case$type, grid, data)),
+    pca = som_init_pca(),
+    random = som_init_random("observations")
+  )
+  model <- som_model(grid,
+    neighbourhood = reference_neighbourhood(case$kernel),
     assignment = case$assignment,
     normalised = case$normalised,
-    decrease = case$decrease
+    decrease = case$decrease,
+    algorithm = som_batch(case$mode),
+    init = init
   )
-  if (case$weighted) {
-    args$weights <- data$weights
-  }
-  if (case$init == "given") {
-    args$prototypes <- reference_prototypes(case$type, grid, data)
-  } else {
-    args$init <- case$init
+  if (case$init == "random") {
     set.seed(42)
   }
-  do.call(batchsom, args)
+  fit(model, reference_typed_data(case$type, data),
+    weights = if (case$weighted) data$weights
+  )
+}
+
+#' Neighbourhood of a reference case
+#'
+#' @param kernel the neighbourhood kernel, with the names of yasomi 0.3.
+#' @returns The name of the neighbourhood in `som_model()`.
+#' @noRd
+reference_neighbourhood <- function(kernel) {
+  if (kernel == "zeroone") "zero_one" else kernel
 }
 
 #' New data of a reference case in the representation of its type
@@ -183,9 +196,11 @@ reference_outputs <- function(fit, case) {
   newdata <- reference_newdata(case$type)
   list(
     prototypes = fit$prototypes,
-    classif = fit$classif,
-    errors = fit$errors,
-    radii = fit$control$radii,
+    # yasomi 0.3 gave doubles for the numerical maps (compiled code) and
+    # integers for the others (R loops)
+    classif = if (case$type == "numeric") as.double(fit$unit) else fit$unit,
+    errors = fit$trace$error,
+    radii = fit$model$radii,
     quantisation = reference_try(error.quantisation(fit)),
     kaski_lagus = reference_try(error.kaskilagus(fit)),
     prediction = reference_try(do.call(predict, c(list(fit), newdata))),
@@ -247,14 +262,19 @@ reference_inits <- function() {
           sep = "-"
         )
         res[[paste("pca", key, sep = "-")]] <- reference_try(
-          sominit.pca(typed, grids[[grid]], weights = weights)$prototypes
+          initial_prototypes(som_init_pca(), typed, grids[[grid]], weights)
         )
-        for (method in c("prototypes", "random", "cluster")) {
+        # the random methods of yasomi 0.3 and their new names
+        methods <- c(
+          prototypes = "observations", random = "uniform",
+          cluster = "partition"
+        )
+        for (method in names(methods)) {
           set.seed(42)
           res[[paste("random", method, key, sep = "-")]] <- reference_try(
-            sominit.random(typed, grids[[grid]],
-              method = method,
-              weights = weights
+            initial_prototypes(
+              som_init_random(methods[[method]]), typed, grids[[grid]],
+              weights
             )
           )
         }

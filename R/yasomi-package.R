@@ -2,16 +2,19 @@
 #'
 #' - [som_grid()] creates the prior structure of a map, a rectangular or
 #'   hexagonal grid.
-#' - [batchsom()] fits a map to vector data ([batchsom.default()]), to
-#'   dissimilarities ([batchsom.dist()]) or to a kernel matrix
-#'   ([batchsom.kernelmatrix()], see [as.kernelmatrix()]), from prototypes
-#'   initialised by [sominit.pca()] or [sominit.random()]; its documentation
-#'   describes the annealing schedule, the neighbourhood kernels and the
-#'   assignment rules. [som.tune()] selects its parameters.
+#' - [som_model()] specifies a map: its grid, its neighbourhood, its
+#'   annealing schedule, its training algorithm ([som_batch()]) and the
+#'   initialisation of its prototypes ([som_init_pca()],
+#'   [som_init_random()], [som_init_given()]); its documentation describes
+#'   the annealing schedule, the neighbourhood kernels and the assignment
+#'   rules. [update()] changes a specification, [som.tune()] selects its
+#'   parameters.
+#' - [fit()] fits a map to vector data, to dissimilarities or to a kernel
+#'   matrix (see [as.kernelmatrix()]).
 #' - [error.quantisation()] and [error.kaskilagus()] measure the quality of a
-#'   fitted map; [predict()] (e.g. [predict.somnum()]) maps new observations
+#'   fitted map; [predict()] (e.g. [predict.som_numeric()]) maps new observations
 #'   to its units and [mapToUnit()] maps additional variables.
-#' - [plot.som()], [umatrix()], [componentPlane()], [hitMap()],
+#' - [plot.som_fit()], [umatrix()], [componentPlane()], [hitMap()],
 #'   [plot.som_grid()] and [distance.grid()] display a fitted map, based on
 #'   [prototype.distances()] for the distances between the prototypes of
 #'   neighbouring units; [colorCode()] colours data with a one-dimensional

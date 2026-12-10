@@ -7,7 +7,7 @@
 componentPlane(som, dim = 1, ...)
 }
 \arguments{
-\item{som}{a fitted map, an object of class \code{"somnum"}.}
+\item{som}{a fitted map, an object of class \code{"som_numeric"}.}
 
 \item{dim}{the index of the coordinate to display.}
 
@@ -24,7 +24,7 @@ coordinate (one variable) of the prototypes of the units.
 }
 \examples{
 X <- scale(iris[1:4])
-som <- batchsom(X, som_grid(xdim = 10, ydim = 10, topology = "hex"))
+som <- fit(som_model(som_grid(xdim = 10, ydim = 10, topology = "hex")), X)
 
 # display the component planes
 spar <- par(mfrow = c(2, 2))
@@ -46,7 +46,7 @@ Other graphical tools:
 \code{\link[=grid2lines]{grid2lines()}},
 \code{\link[=hitMap]{hitMap()}},
 \code{\link[=identify.som_grid]{identify.som_grid()}},
-\code{\link[=plot.som]{plot.som()}},
+\code{\link[=plot.som_fit]{plot.som_fit()}},
 \code{\link[=plot.som_grid]{plot.som_grid()}},
 \code{\link[=plot.sompdist]{plot.sompdist()}},
 \code{\link[=plot.somtune]{plot.somtune()}},
