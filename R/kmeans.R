@@ -147,17 +147,17 @@ batchkmeans.default <- function(data,ncenters,
 
 }
 
-#' @rdname error.quantisation
+#' @rdname quantisation_error
 #' @export
-error.quantisation.batchkmeans <- function(som,newdata,...) {
-    ## basic case without newdata
-    if(!missing(newdata)) {
+quantisation_error.batchkmeans <- function(object,new_data=NULL,...) {
+    if(!is.null(new_data)) {
         cli::cli_abort(
-            "The quantisation error of a k-means clustering cannot be computed
-             on new data",
+            "{.fn quantisation_error} cannot use new data with a k-means
+             clustering",
             class = "yasomi_error_unsupported")
     }
-    som$errors[length(som$errors)]
+    rlang::check_dots_empty()
+    object$errors[length(object$errors)]
 }
 
 #' Random initial prototypes as convex combinations of the observations

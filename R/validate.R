@@ -126,6 +126,45 @@ check_som_grid <- function(grid, arg = rlang::caller_arg(grid),
   invisible(NULL)
 }
 
+#' Check a fitted map or its prototype distances
+#'
+#' @param object the value to check.
+#' @param arg the name of the argument, for the error message.
+#' @param call the environment of the call, for the error message.
+#' @returns `NULL`, invisibly; called for its side effect (an error when the
+#'   value is not a fitted map, an object of class `"som_fit"`, or not the
+#'   result of `prototype_distances()`).
+#' @noRd
+check_som_fit <- function(object, arg = rlang::caller_arg(object),
+                          call = rlang::caller_env()) {
+  if (!inherits(object, "som_fit")) {
+    cli::cli_abort(
+      c("{.arg {arg}} must be a fitted map",
+        "x" = "{.arg {arg}} is {.obj_type_friendly {object}}.",
+        "i" = "Fit a map with {.fn fit}."
+      ),
+      call = call
+    )
+  }
+  invisible(NULL)
+}
+
+#' @rdname check_som_fit
+#' @noRd
+check_prototype_dist <- function(object, arg = rlang::caller_arg(object),
+                                 call = rlang::caller_env()) {
+  if (!inherits(object, "som_prototype_dist")) {
+    cli::cli_abort(
+      c("{.arg {arg}} must be distances between the prototypes of a map",
+        "x" = "{.arg {arg}} is {.obj_type_friendly {object}}.",
+        "i" = "Compute them with {.fn prototype_distances}."
+      ),
+      call = call
+    )
+  }
+  invisible(NULL)
+}
+
 #' Check the weights of the observations
 #'
 #' Checks that the weights are finite non negative numbers, one per
@@ -285,9 +324,9 @@ abort_missing_data <- function(what,
 #' @param call the environment of the call, for the error message.
 #' @returns Does not return.
 #' @noRd
-abort_newdatanorms <- function(call = rlang::caller_env()) {
+abort_new_data_norms <- function(call = rlang::caller_env()) {
   cli::cli_abort(
-    c("{.arg newdatanorms} is required with {.arg newdata}",
+    c("{.arg new_data_norms} is required with {.arg new_data}",
       "i" = "Give the squared norms of the new observations in the feature
       space, {.code K(y, y)} for each new observation {.code y}."
     ),
@@ -314,22 +353,3 @@ abort_not_numerical <- function(som, arg = rlang::caller_arg(som),
   )
 }
 
-#' Abort on a negative squared distance between two prototypes
-#'
-#' @param value the squared distance.
-#' @param from,to the indices of the units.
-#' @param call the environment of the call, for the error message.
-#' @returns Does not return.
-#' @noRd
-abort_negative_distance <- function(value, from, to,
-                                    call = rlang::caller_env()) {
-  cli::cli_abort(
-    c("Negative squared distance between the prototypes of units {.val {from}}
-      and {.val {to}}",
-      "x" = "The squared distance is {.val {value}}.",
-      "i" = "Use {.code check = FALSE} to replace negative values by zero."
-    ),
-    class = "yasomi_error_negative",
-    call = call
-  )
-}

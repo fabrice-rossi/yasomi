@@ -17,7 +17,7 @@ a kernel matrix (see Details).}
 \item{weights}{optional weights of the observations (see Details).}
 
 \item{keep_data}{whether the data (and their weights) are stored in the
-fitted map, which some functions need (e.g. \code{\link[=error.kaskilagus]{error.kaskilagus()}} without
+fitted map, which some functions need (e.g. \code{\link[=kaski_lagus_error]{kaski_lagus_error()}} without
 new data, \code{\link[=plot.som_fit]{plot.som_fit()}} with \code{mode = "data"}).}
 
 \item{verbose}{whether to report the training at its end, in messages of
@@ -105,7 +105,7 @@ and related Laplacian methods for social network analysis,
 }
 \seealso{
 \code{\link[=som_model]{som_model()}} for the specification of the map, \code{\link[=umatrix]{umatrix()}} and
-\code{\link[=plot.som_fit]{plot.som_fit()}} to display a fitted map, \code{\link[=error.quantisation]{error.quantisation()}} for its
+\code{\link[=plot.som_fit]{plot.som_fit()}} to display a fitted map, \code{\link[=quantisation_error]{quantisation_error()}} for its
 quality.
 
 Other SOM fitting:

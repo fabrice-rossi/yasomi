@@ -335,40 +335,6 @@ mapFactorToUnit <- function(som,values) {
 
 
 
-#' Map new data to a fitted self-organising map for vector data
-#'
-#' Computes the best matching unit of new observations in a self-organising
-#' map fitted to vector data.
-#'
-#' @param object a fitted map, an object of class `"som_numeric"`.
-#' @param newdata a matrix or a data frame of observations with the same
-#'   variables as the data used to fit the map.
-#' @param ... not used.
-#' @returns A list with components
-#'
-#'   - `classif`: the index of the best matching unit of each observation;
-#'   - `error`: the quantisation error of the map on the new observations.
-#' @family fitted map tools
-#' @examples
-#' X <- scale(iris[1:4])
-#'
-#' # fit the SOM on part of the data
-#' train <- sample(nrow(X), 100)
-#' sg <- som_grid(xdim = 5, ydim = 5, topology = "hex")
-#' som <- fit(som_model(sg), X[train, ])
-#'
-#' # map the remaining data
-#' results <- predict(som, X[-train, ])
-#' results$error
-#' @export
-predict.som_numeric <- function(object,newdata,...) {
-    som <- object
-    newdata <- as.matrix(newdata)
-    check_dimension(newdata,ncol(som$prototypes),
-                    "one column per variable of the map",rows=FALSE)
-    pre <- bmu(som$prototypes,newdata)
-    list(classif=pre$clusters,error=pre$error)
-}
 
 
 
@@ -503,48 +469,3 @@ som_cli_items <- function(model,all_radii=FALSE) {
                  {model$assignment} assignment rule.")
 }
 
-#' Distances between all the prototypes of a self-organising map
-#'
-#' Computes all the pairwise distances between the prototypes of a fitted
-#' self-organising map, in the data space. This is useful to display the
-#' prototypes with a nonlinear projection method such as Sammon's mapping
-#' ([MASS::sammon()]). In contrast, [prototype.distances()] computes the
-#' distances between the prototypes of neighbouring units only.
-#'
-#' For a relational SOM, the distances are obtained by the relational
-#' formula, which can give negative squared distances: they are replaced by
-#' zero, with a warning. For a kernel SOM, the distances are computed in the
-#' feature space of the kernel; negative squared distances, which can appear
-#' when the kernel is not positive semi-definite, are replaced by `NA`.
-#'
-#' @param x a fitted map, an object of class `"som_numeric"`, `"som_relational"`
-#'   or `"som_kernel"`.
-#' @param FUN not used.
-#' @param ... not used.
-#' @returns `as.matrix()` returns a square matrix and `as.dist()` an object
-#'   of class `"dist"`.
-#' @family fitted map tools
-#' @examplesIf requireNamespace("MASS", quietly = TRUE)
-#' X <- scale(iris[1:4])
-#' sg <- som_grid(xdim = 8, ydim = 8, topology = "hex")
-#' som <- fit(som_model(sg), X)
-#'
-#' # display the prototypes with Sammon's mapping
-#' proto.sam <- MASS::sammon(as.dist(som))
-#' plot(proto.sam$points)
-#'
-#' # overlay the prior structure
-#' lines(grid2lines(som, proto.sam$points))
-#' @method as.dist som_numeric
-#' @export
-as.dist.som_numeric <- function(x,FUN=NULL) {
-    ## the default Euclidean distance is what we want
-    dist(x$prototypes)
-}
-
-#' @rdname as.dist.som_numeric
-#' @export
-as.matrix.som_numeric <- function(x, ...) {
-    ## the default Euclidean distance is what we want
-    as.matrix(dist(x$prototypes),diag=0)
-}

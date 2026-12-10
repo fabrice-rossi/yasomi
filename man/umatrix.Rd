@@ -9,20 +9,19 @@ umatrix(som, ...)
 \arguments{
 \item{som}{a fitted map, an object of class \code{"som_fit"}.}
 
-\item{...}{additional arguments passed to \code{\link[=plot.sompdist]{plot.sompdist()}}.}
+\item{...}{additional arguments passed to \code{\link[=plot.som_prototype_dist]{plot.som_prototype_dist()}}.}
 }
 \value{
-The distances between the prototypes of the neighbouring units,
-the object of class \code{"sompdist"} returned by \code{\link[=prototype.distances]{prototype.distances()}},
-invisibly.
+The distances between the prototypes, the object of class
+\code{"som_prototype_dist"} returned by \code{\link[=prototype_distances]{prototype_distances()}}, invisibly.
 }
 \description{
 \code{umatrix()} draws the u-matrix of a fitted self-organising map (Ultsch
 and Siemon, 1990), in one of its simplest forms: each cell of the prior
 structure is coloured according to the mean distance between the
 prototype of its unit and the prototypes of its direct neighbours (with
-\code{\link[grDevices:heat.colors]{grDevices::heat.colors()}} by default). It calls \code{\link[=prototype.distances]{prototype.distances()}}
-and \code{\link[=plot.sompdist]{plot.sompdist()}}, whose documentation gives the details.
+\code{\link[grDevices:heat.colors]{grDevices::heat.colors()}} by default). It calls \code{\link[=prototype_distances]{prototype_distances()}}
+and \code{\link[=plot.som_prototype_dist]{plot.som_prototype_dist()}}, whose documentation gives the details.
 }
 \examples{
 X <- scale(iris[1:4])
@@ -49,7 +48,7 @@ Other graphical tools:
 \code{\link[=identify.som_grid]{identify.som_grid()}},
 \code{\link[=plot.som_fit]{plot.som_fit()}},
 \code{\link[=plot.som_grid]{plot.som_grid()}},
-\code{\link[=plot.sompdist]{plot.sompdist()}},
+\code{\link[=plot.som_prototype_dist]{plot.som_prototype_dist()}},
 \code{\link[=plot.somtune]{plot.somtune()}}
 }
 \concept{graphical tools}

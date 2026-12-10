@@ -45,7 +45,7 @@ The SOM tuning process can be controlled via some parameters. In this example, o
 <<>>=
 somtuning <- som.tune(data,sg,
                       som.tunecontrol(sg,radii=c(2,sg$diam),nradii=20,
-                                      criterion=error.kaskilagus))
+                                      criterion=kaski_lagus_error))
 som <- somtuning$best.som
 @
 The quality of the SOM as measured by the chosen criterion (Kaski and Lagus' distorsion measure) depends on the initial value of the influence radius, as shown on Figure \ref{figure:quality} (lower values correspond to higher quality).
@@ -135,7 +135,7 @@ Another common practice for SOM based cluster analysis is to apply a
 hierarchical clustering to the prototypes of a fitted SOM. Yasomi provides the
 distances between the prototypes to ease this approach:
 <<>>=
-hc.som <- hclust(as.dist(som),method="ward")
+hc.som <- hclust(prototype_distances(som),method="ward")
 @ 
 As shown on Figure \ref{fig:Dendro}, there are obviously two clusters of
 prototypes with some support for up to five clusters, which are identified on
@@ -213,7 +213,7 @@ One limitation of the grid based display of the SOM is that the distances betwee
 \begin{figure}[htbp]
   \centering
 <<fig=TRUE,echo=TRUE,width=7,height=5.5>>=
-pdist <- prototype.distances(som)
+pdist <- prototype_distances(som)
 pgrid <- distance.grid(pdist)
 filled.contour(pgrid,color.palette=terrain.colors,asp=1)
 @

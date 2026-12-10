@@ -7,7 +7,7 @@
 #'
 #' Any coordinates of the units can be used instead of the prototypes, e.g.
 #' their positions in a nonlinear projection of the prototypes (see the
-#' examples of [as.dist.som_numeric()]). For relational and kernel maps, whose
+#' examples of [prototype_distances()]). For relational and kernel maps, whose
 #' prototypes are not coordinates, `prototypes` must be given.
 #'
 #' @param som a fitted map, an object of class `"som_fit"`.
@@ -171,14 +171,13 @@ hitMap <- function(som,border=NA,with.grid=TRUE,...) {
 #' and Siemon, 1990), in one of its simplest forms: each cell of the prior
 #' structure is coloured according to the mean distance between the
 #' prototype of its unit and the prototypes of its direct neighbours (with
-#' [grDevices::heat.colors()] by default). It calls [prototype.distances()]
-#' and [plot.sompdist()], whose documentation gives the details.
+#' [grDevices::heat.colors()] by default). It calls [prototype_distances()]
+#' and [plot.som_prototype_dist()], whose documentation gives the details.
 #'
 #' @param som a fitted map, an object of class `"som_fit"`.
-#' @param ... additional arguments passed to [plot.sompdist()].
-#' @returns The distances between the prototypes of the neighbouring units,
-#'   the object of class `"sompdist"` returned by [prototype.distances()],
-#'   invisibly.
+#' @param ... additional arguments passed to [plot.som_prototype_dist()].
+#' @returns The distances between the prototypes, the object of class
+#'   `"som_prototype_dist"` returned by [prototype_distances()], invisibly.
 #' @references Ultsch, A. and Siemon, H. P. (1990) Kohonen's self organizing
 #'   feature maps for exploratory data analysis, in: *Proceedings of the
 #'   International Neural Network Conference (INNC'90)*.
@@ -197,7 +196,7 @@ umatrix <- function(som,...) {
     if(is.null(args$border)) {
         args$border <- NA
     }
-    pdist <- prototype.distances(som)
+    pdist <- prototype_distances(som)
     do.call("plot",c(list(x=pdist),args))
     invisible(pdist)
 }

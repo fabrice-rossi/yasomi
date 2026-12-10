@@ -108,7 +108,7 @@ test_that("batchkmeans() records the error of its final partition", {
     prototypes = data$train[1:3, ], max.iter = 1
   ))
   expect_length(km$errors, 2)
-  expect_equal(km$errors[2], error.quantisation(km))
+  expect_equal(km$errors[2], quantisation_error(km))
 })
 
 test_that("som.tune() reports the best configuration", {

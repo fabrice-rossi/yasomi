@@ -80,13 +80,13 @@ X <- scale(iris[1:4])
 sg <- som_grid(xdim = 8, ydim = 8, topology = "hex")
 
 # choose a good SOM with Kaski and Lagus' error measure
-tune <- som.tune(X, sg, som.tunecontrol(sg, criterion = error.kaskilagus))
+tune <- som.tune(X, sg, som.tunecontrol(sg, criterion = kaski_lagus_error))
 tune
 umatrix(tune$best.som)
 
 # give more weight to the first species (setosa)
 tune <- som.tune(X, sg,
-  som.tunecontrol(sg, criterion = error.kaskilagus),
+  som.tunecontrol(sg, criterion = kaski_lagus_error),
   weights = c(rep(3, 50), rep(1, 100))
 )
 tune

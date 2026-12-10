@@ -15,7 +15,7 @@ som.tunecontrol(
   maxiter = 75,
   annealing = "power",
   kernel = "gaussian",
-  criterion = error.quantisation
+  criterion = quantisation_error
 )
 }
 \arguments{
@@ -76,7 +76,7 @@ Gaussian kernel and 10 maps with the linear kernel (one for each of the
 The error criterion is a function that takes a fitted map, as returned by
 \code{\link[=som_model]{som_model()}}, and returns a number: \code{\link[=som.tune]{som.tune()}} selects the map with the
 lowest value. The criterion must not need new data, e.g.
-\code{\link[=error.quantisation]{error.quantisation()}} (default) or \code{\link[=error.kaskilagus]{error.kaskilagus()}}.
+\code{\link[=quantisation_error]{quantisation_error()}} (default) or \code{\link[=kaski_lagus_error]{kaski_lagus_error()}}.
 }
 \note{
 This function is modelled after \code{tune.control()} of the e1071

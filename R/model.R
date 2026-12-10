@@ -244,7 +244,7 @@ default_steps <- function(algorithm, max_radius) {
 #'
 #' @param object a SOM specification, created by [som_model()].
 #' @param ... arguments of [som_model()] to change, by name; `NULL` restores
-#'   the default value of `normalised`, `max_radius` or `steps`.
+#'   the default value of an argument.
 #' @returns The updated SOM specification, an object of class
 #'   `"som_model"`.
 #' @family SOM fitting
@@ -274,6 +274,8 @@ update.som_model <- function(object, ...) {
   }
   args <- object$args
   args[names(changes)] <- changes
+  ## a NULL argument takes its default value
+  args <- args[!vapply(args, is.null, logical(1))]
   if (is.null(args$grid)) {
     args$grid <- object$grid
   }

@@ -59,7 +59,7 @@ currently fails (see
 \examples{
 X <- scale(iris[1:4])
 sg <- som_grid(xdim = 8, ydim = 8, topology = "hex")
-tune <- som.tune(X, sg, som.tunecontrol(sg, criterion = error.kaskilagus))
+tune <- som.tune(X, sg, som.tunecontrol(sg, criterion = kaski_lagus_error))
 plot(tune)
 }
 \seealso{
@@ -72,7 +72,7 @@ Other graphical tools:
 \code{\link[=identify.som_grid]{identify.som_grid()}},
 \code{\link[=plot.som_fit]{plot.som_fit()}},
 \code{\link[=plot.som_grid]{plot.som_grid()}},
-\code{\link[=plot.sompdist]{plot.sompdist()}},
+\code{\link[=plot.som_prototype_dist]{plot.som_prototype_dist()}},
 \code{\link[=umatrix]{umatrix()}}
 }
 \concept{graphical tools}

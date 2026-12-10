@@ -13,7 +13,8 @@ removed without deprecated aliases.
   `steps`, `decrease`), its training algorithm and the initialisation of its
   prototypes. Its defaults are resolved at once, so that printing a
   specification shows the radii of the training; `update()` changes its
-  arguments and resolves the defaults again.
+  arguments and resolves the defaults again (`NULL` restores the default of
+  an argument).
 * `som_batch()` gives the batch algorithm and its own parameters:
   `annealing` (was `mode`), `max_iter` (was `max.iter`) and `cut`.
 * `som_init_pca()`, `som_init_random()` and `som_init_given()` give the
@@ -39,6 +40,47 @@ removed without deprecated aliases.
   (the intermediate results of the relational and kernel maps, which were
   separate components). `summary()` returns an object of class
   `"summary_som_fit"`.
+* `predict()` returns a data frame with one row per new observation: its
+  best matching unit `.unit`, its distance to the prototype of this unit
+  `.distance` (not squared) and, with `second_unit = TRUE` (was
+  `with.secondwinner`), its second best matching unit `.second_unit`. It
+  replaces the list with components `classif`, `error`, `distances` and
+  `winners`. The new data are given in `new_data` (was `newdata`) and, for
+  kernel maps, their squared norms in `new_data_norms` (was
+  `newdatanorms`); relational maps take any matrix of dissimilarities
+  between the training and the new observations (not only a `"crossdist"`
+  object), and maps fitted to vector data select the variables of the new
+  data by name.
+* `augment()`, `tidy()` and `glance()` (the generics of the generics
+  package, re-exported) describe a fitted map with data frames: the
+  training observations with their units and distances, one row per unit
+  with its position, its size and its prototype, and one row of quality
+  measures.
+* `quantisation_error()` and `kaski_lagus_error()` replace
+  `error.quantisation()` and `error.kaskilagus()`, with the new data given
+  as for `predict()`.
+* `prototype_distances()` replaces `prototype.distances()` and the
+  `as.dist()` and `as.matrix()` methods for fitted maps: it returns the
+  distances between all the prototypes, a `"dist"` object of class
+  `"som_prototype_dist"` that also holds the prior structure (was the
+  distances between neighbouring units, an object of class `"sompdist"`).
+  `as.matrix(x, path = TRUE)` gives the lengths of the shortest paths along
+  the prior structure (was `as.matrix()` with its `extended` argument), and
+  `plot()` and `distance.grid()` take the new object. The `check` argument
+  is removed: negative squared distances are replaced by zero with a
+  warning.
+
+## Bug fixes
+
+* `kaski_lagus_error()` (was `error.kaskilagus()`) on new data is correct
+  for relational and kernel maps: it used the quantisation error of all the
+  new data instead of the distance of each new observation to its prototype
+  (#28).
+* The distances between the prototypes of a kernel map are zero on the
+  diagonal (`as.matrix()` gave `NaN`) (#29).
+* The distances between the prototypes of a fitted map are given by
+  `prototype_distances()`: the `as.dist()` methods for fitted maps were
+  never dispatched (#31).
 
 ## Breaking changes
 
@@ -61,12 +103,12 @@ removed without deprecated aliases.
 ## Messages and printing
 
 * Errors, warnings and messages use cli. Errors name the function the user
-  called, and have classes for programmatic handling: `yasomi_error_dimension` (data,
-  prototypes, weights or new data of the wrong size),
-  `yasomi_error_unsupported` (an option not available for this type of data
-  or of map), `yasomi_error_missing_data` (the training data are needed but
-  were not kept) and `yasomi_error_negative` (negative squared distances).
-  Warnings have classes `yasomi_warning_negative`,
+  called, and have classes for programmatic handling:
+  `yasomi_error_dimension` (data, prototypes, weights or new data of the
+  wrong size), `yasomi_error_unsupported` (an option or a representation of
+  the data not available for this type of map) and
+  `yasomi_error_missing_data` (the training data are needed but were not
+  kept). Warnings have classes `yasomi_warning_negative`,
   `yasomi_warning_not_coordinates` and `yasomi_warning_not_stable` (#7).
 * The arguments of `som_model()`, `fit()` and `batchkmeans()` are checked
   before the training: the prior structure, the flags, the number of radii
@@ -95,8 +137,8 @@ removed without deprecated aliases.
 * The compiled code is now written in C++ with Rcpp, with registered native
   routines; the training algorithms and their results are unchanged (#6).
 * e1071 is no longer needed: the shortest paths between units used by
-  `error.kaskilagus()` and `as.matrix()` on prototype distances are computed
-  by yasomi (#6).
+  `kaski_lagus_error()` and `as.matrix()` on prototype distances are
+  computed by yasomi (#6).
 * The vignettes have moved to `vignettes/`, as required since R 3.1.0 (#4).
 * The tests now use testthat. They compare every algorithm with reference
   outputs recorded from the original C implementation, check that the
@@ -117,8 +159,7 @@ removed without deprecated aliases.
   SOMs (#1).
 * Corrections: the quantisation error is the mean of the *squared* distances
   between the observations and their prototypes; the default `min.radius` is
-  0, not 1; `predict()` on relational and kernel maps returns the squared
-  dissimilarities in `distances` (not `rdist`) (#1).
+  0, not 1 (#1).
 
 # yasomi 0.3
 

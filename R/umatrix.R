@@ -1,211 +1,211 @@
-#' @rdname protoDist
-#' @noRd
-#' @export
-protoDist.som_numeric <- function(som,i,j,k,l,check=FALSE) {
-    from <- som$prototypes[i+(j-1)*som$model$grid$xdim,]
-    to <- som$prototypes[k+(l-1)*som$model$grid$xdim,]
-    sqrt(sum((from-to)^2))
-}
-
-#' @rdname protoDist
-#' @noRd
-#' @export
-protoDist.som_relational <- function(som,i,j,k,l,check=FALSE) {
-    from <- i+(j-1)*som$model$grid$xdim
-    to <- k+(l-1)*som$model$grid$xdim
-    pre <- c(som$prototypes[from,]%*%som$cache$Dalpha[,to]-som$cache$nf[from]-som$cache$nf[to])
-    if(check & pre < -sqrt(.Machine$double.eps)) {
-        abort_negative_distance(pre,from,to,call=rlang::caller_env())
-    } else {
-        if(pre<0) {
-            pre <- 0
-        }
-    }
-    sqrt(pre)
-}
-
-#' @rdname protoDist
-#' @noRd
-#' @export
-protoDist.som_kernel <- function(som,i,j,k,l,check=FALSE) {
-    from <- i+(j-1)*som$model$grid$xdim
-    to <- k+(l-1)*som$model$grid$xdim
-    pre <- c(som$cache$pnorms[from]+som$cache$pnorms[to]-2*som$prototypes[from,]%*%som$cache$Kp[,to])
-    if(check & pre < -sqrt(.Machine$double.eps)) {
-        abort_negative_distance(pre,from,to,call=rlang::caller_env())
-    } else {
-        if(pre<0) {
-            pre <- 0
-        }
-    }
-    sqrt(pre)
-}
-
-
-
-#' Distances between the prototypes of neighbouring units
+#' Distances between the prototypes of a self-organising map
 #'
-#' `prototype.distances()` computes the distances between the prototypes of
-#' the units of a fitted self-organising map that are direct neighbours in
-#' the prior structure, the basis of the u-matrix ([umatrix()]) and of
-#' Kaski and Lagus' error measure ([error.kaskilagus()]).
+#' `prototype_distances()` computes the distances between all the prototypes
+#' of a fitted self-organising map, in the data space. They are the basis of
+#' the u-matrix ([umatrix()], [distance.grid()]) and of Kaski and Lagus'
+#' error measure ([kaski_lagus_error()]), and can be used to display the
+#' prototypes with a nonlinear projection method such as Sammon's mapping
+#' ([MASS::sammon()]) or to cluster them ([stats::hclust()]).
 #'
-#' The distances are Euclidean distances for a numerical map. For a
-#' relational map, they are given by the relational formula, which can give
-#' negative squared distances; for a kernel map, they are computed in the
-#' feature space of the kernel, where negative squared distances can appear
-#' when the kernel is not positive semi-definite. When `check` is `TRUE`, the
-#' computation stops on non-negligible negative values; otherwise, they are
-#' replaced by zero.
+#' The distances are Euclidean distances for a map fitted to vector data.
+#' For a relational map, they are given by the relational formula, which can
+#' give negative squared distances when the dissimilarities are not
+#' Euclidean; for a kernel map, they are computed in the feature space of the
+#' kernel, where negative squared distances can appear when the kernel is not
+#' positive semi-definite. Negative squared distances are replaced by zero,
+#' with a warning.
 #'
-#' The `as.matrix()` method turns the result into a square matrix of
-#' distances between all the units. They are defined from the graph whose
-#' nodes are the units, whose edges link direct neighbours and whose edge
-#' lengths are the distances between their prototypes: with `extended =
-#' TRUE` (default), the distance between two units is the length of the
-#' shortest path between them in this graph (the distance used by
-#' [error.kaskilagus()]); with `extended = FALSE`, the distances between
-#' units that are not direct neighbours are `NA`. The `as.dist()` method
-#' returns the extended distances as a `"dist"` object. **These are not the
-#' distances between the prototypes in the data space**, which
-#' [as.dist.som_numeric()] computes.
+#' The result is a `"dist"` object, which also holds the prior structure of
+#' the map. With `path = TRUE`, its `as.matrix()` method gives instead the
+#' distances along the prior structure: the length of the shortest path
+#' between two units in the graph whose nodes are the units, whose edges link
+#' direct neighbours in the prior structure and whose edge lengths are the
+#' distances between their prototypes (the distance used by
+#' [kaski_lagus_error()]).
 #'
-#' @param som a fitted map, an object of class `"som_fit"`.
-#' @param check whether the computation stops on non-negligible negative
-#'   squared distances (see Details).
-#' @param x an object of class `"sompdist"`.
-#' @param extended whether the distances between units that are not direct
-#'   neighbours are the lengths of shortest paths (`TRUE`) or `NA` (`FALSE`)
-#'   (see Details).
-#' @param FUN not used.
+#' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
 #' @param ... not used.
-#' @returns `prototype.distances()` returns an object of class `"sompdist"`,
-#'   a list with components
-#'
-#'   - `pdist`: a matrix with one row per unit and one column per possible
-#'     neighbour (6 for a hexagonal grid, 8 for a rectangular one), holding
-#'     the distances between the prototype of the unit and the prototypes of
-#'     its neighbours (`NA` for the missing neighbours of units on the border
-#'     of the grid);
-#'   - `somgrid`: the prior structure of the map.
-#'
-#'   `as.matrix()` returns a square matrix and `as.dist()` an object of class
-#'   `"dist"`.
+#' @returns `prototype_distances()` returns an object of class
+#'   `c("som_prototype_dist", "dist")`, with the prior structure of the map in
+#'   its `"grid"` attribute. `as.matrix()` returns a square matrix.
 #' @references Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
 #'   in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen and B. Sendhoff
 #'   (eds.), *Proceedings of the International Conference on Artificial Neural
 #'   Networks (ICANN'96, Bochum, Germany)*, vol. 1112 of Lecture Notes in
 #'   Computer Science, Springer, pp. 809--814.
-#' @seealso [distance.grid()] to turn the distances into a regularly sampled
-#'   surface, [plot.sompdist()] and [umatrix()] to display them.
+#' @seealso [distance.grid()] to turn the distances between neighbouring
+#'   units into a regularly sampled surface, [plot.som_prototype_dist()] and
+#'   [umatrix()] to display them.
 #' @family fitted map tools
 #' @examples
 #' X <- scale(iris[1:4])
-#' som <- fit(som_model(som_grid(xdim = 8, ydim = 8, topology = "hex")), X)
-#' pdist <- prototype.distances(som)
+#' map <- fit(som_model(som_grid(8, 8, topology = "hexagonal")), X)
+#' pd <- prototype_distances(map)
 #'
-#' # crude visualisation of the extended distances
-#' image(as.matrix(pdist))
+#' # a hierarchical clustering of the prototypes
+#' plot(hclust(pd, method = "ward.D2"))
+#'
+#' # the distances along the prior structure
+#' image(as.matrix(pd, path = TRUE))
+#' @examplesIf requireNamespace("MASS", quietly = TRUE)
+#' # display the prototypes with Sammon's mapping
+#' proto_sam <- MASS::sammon(pd)
+#' plot(proto_sam$points)
+#'
+#' # overlay the prior structure
+#' lines(grid2lines(map, proto_sam$points))
 #' @export
-prototype.distances <- function(som,check=FALSE) {
-    sg <- som$model$grid
-    if(sg$topology=="rectangular") {
-        ## column major
-        distances <- matrix(NA,nrow=sg$size,ncol=8)
-        pos <- 1
-        for(j in 1:sg$ydim) {
-            for(i in 1:sg$xdim) {
-                ## right
-                if(i<sg$xdim) {
-                    distances[pos,1] <- protoDist(som,i,j,i+1,j,check)
-                }
-                ## lower right
-                if(j<sg$ydim & i<sg$xdim) {
-                    distances[pos,2] <- protoDist(som,i,j,i+1,j+1,check)
-                }
-                ## below neighbor
-                if(j<sg$ydim) {
-                    distances[pos,3] <- protoDist(som,i,j,i,j+1,check)
-                }
-                ## lower left
-                if(j<sg$ydim & i>1) {
-                    distances[pos,4] <- protoDist(som,i,j,i-1,j+1,check)
-                }
-                ## left
-                if(i>1) {
-                    distances[pos,5] <- distances[pos-1,1]
-                }
-                ## upper left
-                if(i>1 & j>1) {
-                    distances[pos,6] <- distances[pos-1-sg$xdim,2]
-                }
-                ## above
-                if(j>1) {
-                    distances[pos,7] <- distances[pos-sg$xdim,3]
-                }
-                ## upper right
-                if(j>1 & i<sg$xdim) {
-                    distances[pos,8] <- distances[pos+1-sg$xdim,4]
-                }
-                pos <- pos + 1
-            }
+prototype_distances <- function(object, ...) {
+  rlang::check_dots_empty()
+  check_som_fit(object)
+  prototypes <- object$prototypes
+  if (inherits(object, "som_relational")) {
+    squared <- prototypes %*% object$cache$Dalpha
+    squared <- sweep(sweep(squared, 1, object$cache$nf, "-"),
+      2, object$cache$nf, "-")
+  } else if (inherits(object, "som_kernel")) {
+    pnorms <- object$cache$pnorms
+    squared <- outer(pnorms, pnorms, "+") -
+      2 * prototypes %*% object$cache$Kp
+  } else {
+    squared <- NULL
+  }
+  if (is.null(squared)) {
+    distances <- c(stats::dist(prototypes))
+  } else {
+    ## the distance between units i < j is computed from row i, as the
+    ## distances between neighbouring units of yasomi 0.3
+    distances <- relational.sqrt(t(squared)[lower.tri(squared)])
+  }
+  new_som_prototype_dist(distances, object$model$grid)
+}
+
+#' Build a `"som_prototype_dist"` object
+#'
+#' @param distances the distances between the prototypes, in the order of a
+#'   `"dist"` object.
+#' @param grid the prior structure of the map.
+#' @returns An object of class `c("som_prototype_dist", "dist")`.
+#' @noRd
+new_som_prototype_dist <- function(distances, grid) {
+  structure(distances,
+    Size = grid$size, Diag = FALSE, Upper = FALSE, grid = grid,
+    class = c("som_prototype_dist", "dist")
+  )
+}
+
+#' Distances between the prototypes of neighbouring units
+#'
+#' @param x an object of class `"som_prototype_dist"`.
+#' @returns A matrix with one row per unit and one column per possible
+#'   neighbour (8 for a rectangular grid, 6 for a hexagonal one), holding the
+#'   distances between the prototype of the unit and the prototypes of its
+#'   neighbours (`NA` for the missing neighbours of units on the border of
+#'   the grid): the representation of yasomi 0.3, used by the u-matrix.
+#' @noRd
+neighbour_distances <- function(x) {
+  sg <- attr(x, "grid")
+  full <- matrix(0, sg$size, sg$size)
+  full[lower.tri(full)] <- unclass(x)
+  full <- full + t(full)
+  pd <- function(i, j, k, l) {
+    full[i + (j - 1) * sg$xdim, k + (l - 1) * sg$xdim]
+  }
+  if (sg$topology == "rectangular") {
+    ## column major
+    distances <- matrix(NA, nrow = sg$size, ncol = 8)
+    pos <- 1
+    for (j in 1:sg$ydim) {
+      for (i in 1:sg$xdim) {
+        ## right
+        if (i < sg$xdim) {
+          distances[pos, 1] <- pd(i, j, i + 1, j)
         }
-    } else {
-        ## column major
-        distances <- matrix(NA,nrow=sg$size,ncol=6)
-        pos <- 1
-        for(j in 1:sg$ydim) {
-            for(i in 1:sg$xdim) {
-                ## right
-                if(i<sg$xdim) {
-                    distances[pos,1] <- protoDist(som,i,j,i+1,j,check)
-                }
-                if(j%%2==1) {
-                    if(j<sg$ydim) {
-                        ## below right
-                        distances[pos,2] <- protoDist(som,i,j,i,j+1,check)
-                        ## below left
-                        if(i>1) {
-                            distances[pos,3] <- protoDist(som,i,j,i-1,j+1,check)
-                        }
-                    }
-                    if(j>1) {
-                        ## upper right
-                        distances[pos,6] <- distances[pos-sg$xdim,3]
-                        ## upper left
-                        if(i>1) {
-                            distances[pos,5] <- distances[pos-sg$xdim-1,2]
-                        }
-                    }
-                } else {
-                    if(j<sg$ydim) {
-                        ## below left
-                        distances[pos,3] <- protoDist(som,i,j,i,j+1,check)
-                        ## below right
-                        if(i<sg$xdim) {
-                            distances[pos,2] <- protoDist(som,i,j,i+1,j+1,check)
-                        }
-                    }
-                    if(j>1) {
-                        ## upper left
-                        distances[pos,5] <- distances[pos-sg$xdim,2]
-                        ## upper right
-                        if(i<sg$xdim) {
-                            distances[pos,6] <- distances[pos-sg$xdim+1,3]
-                        }
-                    }
-                }
-                ## left
-                if(i>1) {
-                    distances[pos,4] <- distances[pos-1,1]
-                }
-                pos <- pos + 1
-            }
+        ## lower right
+        if (j < sg$ydim && i < sg$xdim) {
+          distances[pos, 2] <- pd(i, j, i + 1, j + 1)
         }
+        ## below neighbor
+        if (j < sg$ydim) {
+          distances[pos, 3] <- pd(i, j, i, j + 1)
+        }
+        ## lower left
+        if (j < sg$ydim && i > 1) {
+          distances[pos, 4] <- pd(i, j, i - 1, j + 1)
+        }
+        ## left
+        if (i > 1) {
+          distances[pos, 5] <- distances[pos - 1, 1]
+        }
+        ## upper left
+        if (i > 1 && j > 1) {
+          distances[pos, 6] <- distances[pos - 1 - sg$xdim, 2]
+        }
+        ## above
+        if (j > 1) {
+          distances[pos, 7] <- distances[pos - sg$xdim, 3]
+        }
+        ## upper right
+        if (j > 1 && i < sg$xdim) {
+          distances[pos, 8] <- distances[pos + 1 - sg$xdim, 4]
+        }
+        pos <- pos + 1
+      }
     }
-    res <- list(pdist=distances,somgrid=sg)
-    class(res) <- "sompdist"
-    res
+  } else {
+    ## column major
+    distances <- matrix(NA, nrow = sg$size, ncol = 6)
+    pos <- 1
+    for (j in 1:sg$ydim) {
+      for (i in 1:sg$xdim) {
+        ## right
+        if (i < sg$xdim) {
+          distances[pos, 1] <- pd(i, j, i + 1, j)
+        }
+        if (j %% 2 == 1) {
+          if (j < sg$ydim) {
+            ## below right
+            distances[pos, 2] <- pd(i, j, i, j + 1)
+            ## below left
+            if (i > 1) {
+              distances[pos, 3] <- pd(i, j, i - 1, j + 1)
+            }
+          }
+          if (j > 1) {
+            ## upper right
+            distances[pos, 6] <- distances[pos - sg$xdim, 3]
+            ## upper left
+            if (i > 1) {
+              distances[pos, 5] <- distances[pos - sg$xdim - 1, 2]
+            }
+          }
+        } else {
+          if (j < sg$ydim) {
+            ## below left
+            distances[pos, 3] <- pd(i, j, i, j + 1)
+            ## below right
+            if (i < sg$xdim) {
+              distances[pos, 2] <- pd(i, j, i + 1, j + 1)
+            }
+          }
+          if (j > 1) {
+            ## upper left
+            distances[pos, 5] <- distances[pos - sg$xdim, 2]
+            ## upper right
+            if (i < sg$xdim) {
+              distances[pos, 6] <- distances[pos - sg$xdim + 1, 3]
+            }
+          }
+        }
+        ## left
+        if (i > 1) {
+          distances[pos, 4] <- distances[pos - 1, 1]
+        }
+        pos <- pos + 1
+      }
+    }
+  }
+  distances
 }
 
 #' Subdivision depth of the interpolation of a surface
@@ -256,8 +256,8 @@ choose.depth <- function(size) {
 #' as [graphics::persp()], [graphics::contour()] and
 #' [graphics::filled.contour()].
 #'
-#' @param sompdist the distances between the prototypes, an object of class
-#'   `"sompdist"` returned by [prototype.distances()].
+#' @param x the distances between the prototypes, an object of class
+#'   `"som_prototype_dist"` returned by [prototype_distances()].
 #' @param mode the distances used to build the surface, `"mean"` or `"full"`
 #'   (see Details).
 #' @param nxo,nyo the horizontal and vertical resolutions of the
@@ -277,21 +277,22 @@ choose.depth <- function(size) {
 #'   hierarchical RBF interpolation for creating smooth digital elevation
 #'   models, in: *Proceedings of the Twelfth ACM International Symposium on
 #'   Advances in Geographical Information Systems 2004*, pp. 232--240.
-#' @seealso [plot.sompdist()] and [umatrix()] for simpler displays of the
+#' @seealso [plot.som_prototype_dist()] and [umatrix()] for simpler displays of the
 #'   same distances.
 #' @family graphical tools
 #' @examples
 #' X <- scale(iris[1:4])
 #' som <- fit(som_model(som_grid(xdim = 10, ydim = 10, topology = "hex")), X)
-#' pdist <- prototype.distances(som)
+#' pdist <- prototype_distances(som)
 #'
 #' # interpolate the surface and draw its contour lines
 #' pdist.grid <- distance.grid(pdist, mode = "mean", nxo = 30, nyo = 30)
 #' filled.contour(pdist.grid)
 #' @export
-distance.grid <- function(sompdist,mode=c("mean","full"),nxo,nyo,outer=FALSE) {
-    pdist <- sompdist$pdist
-    sg <- sompdist$somgrid
+distance.grid <- function(x,mode=c("mean","full"),nxo,nyo,outer=FALSE) {
+    check_prototype_dist(x)
+    pdist <- neighbour_distances(x)
+    sg <- attr(x, "grid")
     mode <- match.arg(mode)
     means <- rowMeans(pdist,na.rm=T)
     if(sg$topology=="rectangular") {
@@ -459,7 +460,7 @@ distance.grid <- function(sompdist,mode=c("mean","full"),nxo,nyo,outer=FALSE) {
 #' the colour palette ([grDevices::heat.colors()] by default).
 #'
 #' @param x the distances between the prototypes, an object of class
-#'   `"sompdist"` returned by [prototype.distances()].
+#'   `"som_prototype_dist"` returned by [prototype_distances()].
 #' @param mode how the distances are displayed, `"mean"` or `"full"` (see
 #'   Details).
 #' @param ... additional arguments passed to [plot.som_grid()].
@@ -472,18 +473,18 @@ distance.grid <- function(sompdist,mode=c("mean","full"),nxo,nyo,outer=FALSE) {
 #' @examples
 #' X <- scale(iris[1:4])
 #' som <- fit(som_model(som_grid(xdim = 10, ydim = 10, topology = "hex")), X)
-#' pdist <- prototype.distances(som)
+#' pdist <- prototype_distances(som)
 #' plot(pdist)
 #' plot(pdist, mode = "full")
 #' @export
-plot.sompdist <- function(x,mode=c("mean","full"),...) {
+plot.som_prototype_dist <- function(x,mode=c("mean","full"),...) {
     args <- list(...)
     args$mode <- match.arg(mode)
     if(is.null(args$border)) {
         args$border <- NA
     }
-    pdist <- x$pdist
-    sg <- x$somgrid
+    pdist <- neighbour_distances(x)
+    sg <- attr(x, "grid")
     if(sg$topology=="rectangular") {
         basevalues <- distance.grid(x,mode=args$mode)$z
         if(args$mode=="full") {
@@ -537,11 +538,18 @@ plot.sompdist <- function(x,mode=c("mean","full"),...) {
     do.call("plot",c(list(x=plotsg,colorValues=values),args))
 }
 
-#' @rdname prototype.distances
+#' @rdname prototype_distances
+#' @param x an object of class `"som_prototype_dist"`.
+#' @param path whether to give the distances along the prior structure,
+#'   the lengths of shortest paths between the units (see Details).
 #' @export
-as.matrix.sompdist <- function(x, extended = TRUE,...) {
-    sg <- x$somgrid
-    pdist <- x$pdist
+as.matrix.som_prototype_dist <- function(x, ..., path = FALSE) {
+    check_flag(path)
+    if(!path) {
+        return(NextMethod())
+    }
+    sg <- attr(x, "grid")
+    pdist <- neighbour_distances(x)
     result <- matrix(NA,ncol=sg$size,nrow=sg$size)
     diag(result) <- 0
     if(sg$topology=="rectangular") {
@@ -570,15 +578,5 @@ as.matrix.sompdist <- function(x, extended = TRUE,...) {
             result[cbind(index,index+dec[index])]=pdist[tofill,d]
         }
     }
-    if(extended) {
-        result <- cpp_shortest_paths(result)
-    }
-    result
-}
-
-#' @rdname prototype.distances
-#' @method as.dist sompdist
-#' @export
-as.dist.sompdist <- function(x,FUN=NULL) {
-    as.dist(as.matrix(x,extended=TRUE))
+    cpp_shortest_paths(result)
 }

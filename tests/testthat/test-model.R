@@ -34,6 +34,12 @@ test_that("update() resolves the defaults again", {
   heskes <- update(model, assignment = "heskes")
   expect_true(heskes$normalised)
   expect_identical(update(model), model)
+  # NULL restores any default
+  given <- update(model, init = matrix(0, grid$size, 2), neighbourhood = "linear")
+  expect_identical(
+    update(given, init = NULL, neighbourhood = NULL, steps = NULL),
+    som_model(grid)
+  )
 })
 
 test_that("the building blocks describe themselves", {
@@ -82,7 +88,7 @@ test_that("som_init_given() accepts a fitted map", {
   resumed <- fit(som_model(grid, steps = 2, max_radius = 1, init = map),
     data$train
   )
-  expect_lte(error.quantisation(resumed), error.quantisation(map) + 1e-10)
+  expect_lte(quantisation_error(resumed), quantisation_error(map) + 1e-10)
 })
 
 test_that("fit() accepts data frames and keeps the names of the variables", {

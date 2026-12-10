@@ -19,7 +19,7 @@ test_that("som.tune() evaluates every configuration", {
   expect_true(tune$isquant)
   expect_equal(tune$quantisation, tune$errors)
   expect_equal(tune$best.index, which.min(tune$errors))
-  expect_equal(error.quantisation(tune$best.som), min(tune$errors))
+  expect_equal(quantisation_error(tune$best.som), min(tune$errors))
   # each configuration is a fit from the PCA initialisation
   init <- initial_prototypes(som_init_pca(), res$data$train, res$grid)
   for (i in seq_along(tune$errors)) {
@@ -27,16 +27,16 @@ test_that("som.tune() evaluates every configuration", {
       neighbourhood = tune$kernel[i], max_radius = tune$radii[i],
       steps = 10, decrease = tune$annealing[i], init = init
     )
-    expect_equal(tune$errors[i], error.quantisation(fit(model, res$data$train)))
+    expect_equal(tune$errors[i], quantisation_error(fit(model, res$data$train)))
   }
 })
 
 test_that("som.tune() accepts another criterion", {
-  res <- tune_reference(criterion = error.kaskilagus)
+  res <- tune_reference(criterion = kaski_lagus_error)
   tune <- res$tune
   expect_false(tune$isquant)
-  expect_equal(tune$errors[tune$best.index], error.kaskilagus(tune$best.som))
-  expect_equal(tune$quantisation[tune$best.index], error.quantisation(tune$best.som))
+  expect_equal(tune$errors[tune$best.index], kaski_lagus_error(tune$best.som))
+  expect_equal(tune$quantisation[tune$best.index], quantisation_error(tune$best.som))
 })
 
 test_that("som.tune() uses the assignment rule", {
@@ -47,7 +47,7 @@ test_that("som.tune() uses the assignment rule", {
   )
   expect_equal(
     res$tune$errors[1],
-    error.quantisation(fit(model, res$data$train))
+    quantisation_error(fit(model, res$data$train))
   )
 })
 

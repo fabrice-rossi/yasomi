@@ -24,7 +24,7 @@ of the grid, with rows of \code{NA} between unconnected prototypes.
 \details{
 Any coordinates of the units can be used instead of the prototypes, e.g.
 their positions in a nonlinear projection of the prototypes (see the
-examples of \code{\link[=as.dist.som_numeric]{as.dist.som_numeric()}}). For relational and kernel maps, whose
+examples of \code{\link[=prototype_distances]{prototype_distances()}}). For relational and kernel maps, whose
 prototypes are not coordinates, \code{prototypes} must be given.
 }
 \examples{
@@ -45,7 +45,7 @@ Other graphical tools:
 \code{\link[=identify.som_grid]{identify.som_grid()}},
 \code{\link[=plot.som_fit]{plot.som_fit()}},
 \code{\link[=plot.som_grid]{plot.som_grid()}},
-\code{\link[=plot.sompdist]{plot.sompdist()}},
+\code{\link[=plot.som_prototype_dist]{plot.som_prototype_dist()}},
 \code{\link[=plot.somtune]{plot.somtune()}},
 \code{\link[=umatrix]{umatrix()}}
 }

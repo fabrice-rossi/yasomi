@@ -10,7 +10,7 @@
 \item{object}{a SOM specification, created by \code{\link[=som_model]{som_model()}}.}
 
 \item{...}{arguments of \code{\link[=som_model]{som_model()}} to change, by name; \code{NULL} restores
-the default value of \code{normalised}, \code{max_radius} or \code{steps}.}
+the default value of an argument.}
 }
 \value{
 The updated SOM specification, an object of class

@@ -11,8 +11,8 @@ for (mode in c("continuous", "stepwise")) {
     model <- equivalence_model(d, mode, d$X[rows, ])
     som <- fit(model, d$X, weights = d$weights)
     som_rep <- fit(model, replicate_rows(d$X, d$weights))
-    expect_equal(error.quantisation(som), error.quantisation(som_rep))
-    expect_equal(error.kaskilagus(som), error.kaskilagus(som_rep))
+    expect_equal(quantisation_error(som), quantisation_error(som_rep))
+    expect_equal(kaski_lagus_error(som), kaski_lagus_error(som_rep))
     expect_equal(som$trace$error, som_rep$trace$error)
     expect_equal(som$unit[rep(seq_along(d$weights), d$weights)], som_rep$unit)
     expect_equal(som$prototypes, som_rep$prototypes)
@@ -30,7 +30,7 @@ test_that("weights in batchkmeans() act as replications", {
   )
   expect_equal(km$prototypes, km_rep$prototypes)
   expect_equal(km$errors, km_rep$errors)
-  expect_equal(error.quantisation(km), error.quantisation(km_rep))
+  expect_equal(quantisation_error(km), quantisation_error(km_rep))
   expect_equal(km$classif[rep(seq_along(d$weights), d$weights)], km_rep$classif)
 })
 
@@ -62,7 +62,7 @@ test_that("the quality measures of new data accept weights", {
   d <- equivalence_data()
   som <- fit(som_model(d$grid), d$X)
   expect_equal(
-    error.quantisation(som, d$X, weights = d$weights),
-    error.quantisation(som, replicate_rows(d$X, d$weights))
+    quantisation_error(som, d$X, weights = d$weights),
+    quantisation_error(som, replicate_rows(d$X, d$weights))
   )
 })

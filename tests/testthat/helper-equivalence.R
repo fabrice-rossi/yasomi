@@ -46,8 +46,8 @@ expect_equivalent_maps <- function(fit, ref, X) {
   } else {
     fit$prototypes %*% X
   }
-  expect_equal(error.quantisation(fit), error.quantisation(ref))
-  expect_equal(error.kaskilagus(fit), error.kaskilagus(ref))
+  expect_equal(quantisation_error(fit), quantisation_error(ref))
+  expect_equal(kaski_lagus_error(fit), kaski_lagus_error(ref))
   expect_equal(fit$trace$error, ref$trace$error)
   expect_equal(fit$unit, ref$unit)
   expect_equal(prototypes, ref$prototypes, ignore_attr = TRUE)

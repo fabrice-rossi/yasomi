@@ -172,16 +172,16 @@ reference_neighbourhood <- function(kernel) {
 #'
 #' @param type `"numeric"`, `"relational"` or `"kernel"`.
 #' @param data the result of `reference_data()`.
-#' @returns A list with the arguments `newdata` (and `newdatanorms` for
+#' @returns A list with the arguments `new_data` (and `new_data_norms` for
 #'   kernel data) of `predict()` and of the quality measures.
 #' @noRd
 reference_newdata <- function(type, data = reference_data()) {
   switch(type,
-    numeric = list(newdata = data$test),
-    relational = list(newdata = proxy::dist(data$train, data$test)),
+    numeric = list(new_data = data$test),
+    relational = list(new_data = proxy::dist(data$train, data$test)),
     kernel = list(
-      newdata = tcrossprod(data$train, data$test),
-      newdatanorms = rowSums(data$test^2)
+      new_data = tcrossprod(data$train, data$test),
+      new_data_norms = rowSums(data$test^2)
     )
   )
 }
@@ -201,33 +201,96 @@ reference_outputs <- function(fit, case) {
     classif = if (case$type == "numeric") as.double(fit$unit) else fit$unit,
     errors = fit$trace$error,
     radii = fit$model$radii,
-    quantisation = reference_try(error.quantisation(fit)),
-    kaski_lagus = reference_try(error.kaskilagus(fit)),
-    prediction = reference_try(do.call(predict, c(list(fit), newdata))),
+    quantisation = reference_try(quantisation_error(fit)),
+    kaski_lagus = reference_try(kaski_lagus_error(fit)),
+    prediction = reference_try(legacy_prediction(fit, newdata, case$type)),
     quantisation_new = reference_try(
-      do.call(error.quantisation, c(list(fit), newdata))
+      do.call(quantisation_error, c(list(fit), newdata))
     ),
     kaski_lagus_new = reference_try(
-      do.call(error.kaskilagus, c(list(fit), newdata))
+      do.call(kaski_lagus_error, c(list(fit), newdata))
     ),
     prototype_distances = reference_try(
-      legacy_prototype_distances(prototype.distances(fit))
+      legacy_prototype_distances(prototype_distances(fit))
     )
   )
 }
 
+#' Convert a prediction to the format of the reference
+#'
+#' yasomi 0.3 returned from `predict()` a list with the best matching unit
+#' of each new observation (`classif`), the quantisation error of the new
+#' data (`error`) and, for relational and kernel maps, the squared distances
+#' between the prototypes and the new observations (`distances`, one row per
+#' unit for relational maps, one row per observation for kernel maps).
+#'
+#' @param fit a fitted map.
+#' @param newdata the result of `reference_newdata()`.
+#' @param type the type of the data.
+#' @returns The prediction in the format of yasomi 0.3.
+#' @noRd
+legacy_prediction <- function(fit, newdata, type) {
+  pred <- do.call(predict, c(list(fit), newdata))
+  result <- list(
+    classif = if (type == "numeric") as.double(pred$.unit) else pred$.unit,
+    error = mean(pred$.distance^2)
+  )
+  if (type == "relational") {
+    result$distances <- t(relational_cross_distances(fit, newdata$new_data))
+  } else if (type == "kernel") {
+    result$distances <- kernel_cross_distances(
+      fit, newdata$new_data, newdata$new_data_norms
+    )
+  }
+  result
+}
+
 #' Convert prototype distances to the format of the reference
 #'
-#' The reference recorded the prior structure with the names of yasomi 0.3:
-#' its topology was in a `topo` component.
+#' yasomi 0.3 recorded the distances between the prototypes of neighbouring
+#' units only, in a list with the matrix of these distances (`pdist`) and
+#' the prior structure, whose topology was in a `topo` component.
 #'
-#' @param pd the result of `prototype.distances()`.
-#' @returns `pd` unclassed, with the old name of the topology component.
+#' @param pd the result of `prototype_distances()`.
+#' @returns `pd` in the format of yasomi 0.3.
 #' @noRd
 legacy_prototype_distances <- function(pd) {
-  pd <- unclass(pd)
-  names(pd$somgrid)[names(pd$somgrid) == "topology"] <- "topo"
-  pd
+  grid <- attr(pd, "grid")
+  names(grid)[names(grid) == "topology"] <- "topo"
+  list(pdist = neighbour_distances(pd), somgrid = grid)
+}
+
+#' Correct the reference outputs of the bugs fixed since yasomi 0.3
+#'
+#' The outputs recorded by yasomi 0.3 are never changed: a deliberate change
+#' of behaviour is applied here to the expected outputs of the affected
+#' cases, from the other recorded outputs where possible.
+#'
+#' - #28: Kaski and Lagus' error measure on new data used, for relational and
+#'   kernel maps, the quantisation error of all the new data instead of the
+#'   distance of each new observation to its prototype. The corrected value
+#'   is computed from the recorded distances between the prototypes and the
+#'   new observations, and from the shortest path lengths between the units
+#'   of the current map (whose prototype distances are checked separately).
+#'
+#' @param expected the recorded outputs of a reference case.
+#' @param fit the map fitted by the current code.
+#' @param case a row of `reference_cases()`.
+#' @returns `expected`, corrected.
+#' @noRd
+reference_corrections <- function(expected, fit, case) {
+  if (case$type != "numeric" &&
+    !inherits(expected$kaski_lagus_new, "reference_error")) {
+    distances <- expected$prediction$distances
+    if (case$type == "relational") {
+      distances <- t(distances)
+    }
+    winners <- t(apply(distances, 1, order)[1:2, , drop = FALSE])
+    quant <- sqrt(pmax(distances[cbind(seq_len(nrow(winners)), winners[, 1])], 0))
+    path <- as.matrix(prototype_distances(fit), path = TRUE)
+    expected$kaski_lagus_new <- mean(quant + path[winners])
+  }
+  expected
 }
 
 #' Evaluate an output of a reference case, recording errors
@@ -300,7 +363,7 @@ reference_kmeans <- function() {
   outputs <- function(km) {
     list(
       prototypes = km$prototypes, classif = km$classif,
-      errors = km$errors, quantisation = error.quantisation(km)
+      errors = km$errors, quantisation = quantisation_error(km)
     )
   }
   res <- list()

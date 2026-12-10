@@ -59,7 +59,7 @@ for (weighted in c(FALSE, TRUE)) {
       list(d$K, ncenters, prototypes = selection_matrix(rows, nrow(d$X))),
       args
     ))
-    expect_equal(error.quantisation(kkm), error.quantisation(km))
+    expect_equal(quantisation_error(kkm), quantisation_error(km))
     expect_equal(kkm$errors, km$errors)
     expect_equal(kkm$classif, km$classif)
     expect_equal(kkm$prototypes %*% d$X, km$prototypes, ignore_attr = TRUE)
@@ -73,7 +73,7 @@ test_that("relational and kernel SOMs keep the prototypes of empty units", {
   skip("empty units get NaN prototypes (#26)")
   fit <- fit_reference_map("relational", kernel = "zeroone")
   expect_false(anyNA(fit$prototypes))
-  expect_false(anyNA(as.matrix(prototype.distances(fit))))
+  expect_false(anyNA(as.matrix(prototype_distances(fit))))
 })
 
 test_that("batchkmeans() accepts clusters with a single point", {

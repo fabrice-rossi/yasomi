@@ -34,82 +34,6 @@ as.dist.kernelmatrix <- function(x,FUN=NULL) {
 
 
 
-#' Map new data to a fitted kernel self-organising map
-#'
-#' Computes the best matching unit of new observations in a self-organising
-#' map fitted to a kernel matrix.
-#'
-#' `newdata` holds the values of the kernel between the data used to fit the
-#' map and the new observations: `newdata[i, j]` is \eqn{K(x_i, y_j)}, where
-#' \eqn{x_i} is the i-th training observation and \eqn{y_j} the j-th new
-#' observation. The squared norms of the new observations in the feature
-#' space, \eqn{K(y_j, y_j)}, are also needed, in `newdatanorms`, to compute
-#' the quantisation error.
-#'
-#' @param object a fitted map, an object of class `"som_kernel"`.
-#' @param newdata the kernel values between the training data (in rows) and
-#'   the new observations (in columns), a matrix (see Details).
-#' @param newdatanorms the squared norms of the new observations in the
-#'   feature space (see Details).
-#' @param with.secondwinner whether the second best matching unit of each
-#'   observation is also computed.
-#' @param ... not used.
-#' @returns A list with components
-#'
-#'   - `classif`: the index of the best matching unit of each observation;
-#'   - `error`: the quantisation error of the map on the new observations
-#'     (see [error.quantisation.som_kernel()]);
-#'   - `distances`: the matrix of the squared distances in the feature space
-#'     between the prototypes and the new observations (some values can be
-#'     negative when the kernel is not positive semi-definite);
-#'   - `winners`: when `with.secondwinner` is `TRUE`, a two-column matrix
-#'     with the indices of the best and second best matching units of each
-#'     observation.
-#' @family fitted map tools
-#' @examples
-#' X <- scale(iris[1:4])
-#'
-#' # fit the SOM on part of the data, with the linear kernel
-#' train <- sample(nrow(X), 100)
-#' K <- as.kernelmatrix(tcrossprod(X[train, ]))
-#' sg <- som_grid(xdim = 5, ydim = 5, topology = "hex")
-#' som <- fit(som_model(sg), K)
-#'
-#' # map the remaining data
-#' results <- predict(
-#'   som, tcrossprod(X[train, ], X[-train, ]),
-#'   rowSums(X[-train, ]^2)
-#' )
-#' error.quantisation(som)
-#' results$error
-#' @export
-predict.som_kernel <- function(object,newdata,newdatanorms,with.secondwinner=FALSE,...) {
-    check_dimension(newdata,ncol(object$prototypes),
-                    "one row per observation used to fit {.arg object}")
-    if(length(newdatanorms)!=ncol(newdata)) {
-        cli::cli_abort(
-            c("{.arg newdatanorms} must have one value per new observation (column of {.arg newdata})",
-              "x" = "{.arg newdatanorms} has length {.val {length(newdatanorms)}},
-                     expected {.val {ncol(newdata)}}."),
-            class = "yasomi_error_dimension")
-    }
-    nKp <- object$prototypes%*%newdata
-    distances <- t(sweep(sweep(-2*nKp,1,object$cache$pnorms,"+"),2,newdatanorms,"+"))
-    if(with.secondwinner) {
-### FIXME: very suboptimal
-        ordered <- apply(distances,1,order)
-        winners <- t(ordered[1:2,])
-        bmu <- winners[,1]
-    } else {
-        bmu <- apply(distances,1,which.min)
-    }
-    error <- mean(relational.keeppositive(distances[cbind(1:length(bmu),bmu)]))
-    if(with.secondwinner) {
-        list(classif=bmu,error=error,distances=distances,winners=winners)
-    } else {
-        list(classif=bmu,error=error,distances=distances)
-    }
-}
 
 #' Best and second best matching units of kernel data
 #'
@@ -557,21 +481,3 @@ init_pca.kernelmatrix <- function(data, grid, weights) {
     list(prototypes=prototypes)
 }
 
-#' @rdname as.dist.som_numeric
-#' @export
-as.matrix.som_kernel <- function(x,...) {
-### FIXME: check for negative values?
-    predist <- -2*x$prototypes%*%x$cache$Kp
-    thedist <- sweep(predist,1,x$cache$pnorms,"+")
-    thedist <- sweep(thedist,2,x$cache$pnorms,"+")
-    sqrt(thedist)
-}
-
-
-
-#' @rdname as.dist.som_numeric
-#' @method as.dist som_kernel
-#' @export
-as.dist.som_kernel <- function(x,FUN=NULL) {
-    as.dist(as.matrix(x))
-}

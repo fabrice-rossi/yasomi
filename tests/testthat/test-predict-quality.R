@@ -1,9 +1,9 @@
-predict_training <- function(fit, type) {
+predict_training <- function(fit, type, ...) {
   data <- reference_data()
   switch(type,
-    numeric = predict(fit, data$train),
-    relational = predict(fit, proxy::dist(data$train, data$train)),
-    kernel = predict(fit, tcrossprod(data$train), rowSums(data$train^2))
+    numeric = predict(fit, data$train, ...),
+    relational = predict(fit, as.matrix(stats::dist(data$train)), ...),
+    kernel = predict(fit, tcrossprod(data$train), rowSums(data$train^2), ...)
   )
 }
 
@@ -11,15 +11,45 @@ for (type in c("numeric", "relational", "kernel")) {
   test_that(paste("predict() on the training data gives the fitted map:", type), {
     fit <- fit_reference_map(type)
     pred <- predict_training(fit, type)
-    expect_equal(pred$classif, fit$unit, ignore_attr = TRUE)
-    expect_equal(pred$error, error.quantisation(fit))
+    expect_s3_class(pred, "data.frame")
+    expect_named(pred, c(".unit", ".distance"))
+    expect_type(pred$.unit, "integer")
+    expect_identical(pred$.unit, fit$unit)
+    expect_equal(mean(pred$.distance^2), quantisation_error(fit))
+    expect_equal(pred$.distance, augment(fit, reference_data()$train)$.distance)
   })
 }
+
+test_that("predict() gives the second best matching units", {
+  fits <- lapply(
+    c(numeric = "numeric", relational = "relational", kernel = "kernel"),
+    fit_reference_map
+  )
+  preds <- mapply(predict_training, fits, names(fits),
+    MoreArgs = list(second_unit = TRUE), SIMPLIFY = FALSE
+  )
+  expect_named(preds$numeric, c(".unit", ".distance", ".second_unit"))
+  expect_type(preds$numeric$.second_unit, "integer")
+  expect_true(all(preds$numeric$.unit != preds$numeric$.second_unit))
+  expect_equal(preds$relational, preds$numeric)
+  expect_equal(preds$kernel, preds$numeric)
+})
+
+test_that("predict() selects the variables by name", {
+  data <- reference_data()
+  train <- data.frame(a = data$train[, 1], b = data$train[, 2])
+  fit <- fit(som_model(som_grid(3, 2)), train)
+  test <- data.frame(b = data$test[, 2], extra = "x", a = data$test[, 1])
+  expect_identical(predict(fit, test), predict(fit, test[c("a", "b")]))
+  expect_error(predict(fit, test[c("b", "extra")]),
+    class = "yasomi_error_unsupported"
+  )
+})
 
 test_that("the quantisation error is the last training error", {
   for (type in c("numeric", "relational", "kernel")) {
     fit <- fit_reference_map(type)
-    expect_equal(error.quantisation(fit), fit$trace$error[nrow(fit$trace)])
+    expect_equal(quantisation_error(fit), fit$trace$error[nrow(fit$trace)])
   }
 })
 
@@ -32,30 +62,39 @@ test_that("the quality measures of the variants agree on new data", {
   new <- lapply(names(fits), reference_newdata)
   names(new) <- names(fits)
   quant <- mapply(function(fit, nd) {
-    do.call(error.quantisation, c(list(fit), nd))
+    do.call(quantisation_error, c(list(fit), nd))
   }, fits, new)
   kl <- mapply(function(fit, nd) {
-    do.call(error.kaskilagus, c(list(fit), nd))
+    do.call(kaski_lagus_error, c(list(fit), nd))
   }, fits, new)
   expect_equal(quant[["relational"]], quant[["numeric"]])
   expect_equal(quant[["kernel"]], quant[["numeric"]])
-  skip("the Kaski-Lagus error of new data is wrong for relational and kernel SOMs (#28)")
   expect_equal(kl[["relational"]], kl[["numeric"]])
   expect_equal(kl[["kernel"]], kl[["numeric"]])
 })
 
 test_that("predict() and the quality measures check their arguments", {
-  fit <- fit_reference_map("relational")
-  expect_error(predict(fit, reference_data()$test), "crossdist")
-  kfit <- fit_reference_map("kernel")
   data <- reference_data()
+  fit <- fit_reference_map("relational")
+  expect_error(predict(fit, stats::dist(data$train)),
+    class = "yasomi_error_unsupported"
+  )
+  expect_error(predict(fit, as.matrix(stats::dist(data$test))),
+    class = "yasomi_error_dimension"
+  )
+  kfit <- fit_reference_map("kernel")
   expect_error(
     predict(kfit, tcrossprod(data$train, data$test), 1:3),
     class = "yasomi_error_dimension"
   )
   nfit <- fit_reference_map("numeric")
   expect_error(predict(nfit, data$test[, 1:2]), class = "yasomi_error_dimension")
-  expect_error(error.quantisation(unclass(nfit)))
+  expect_error(predict(nfit, stats::dist(data$test)),
+    class = "yasomi_error_unsupported"
+  )
+  expect_error(predict(nfit, data$test, 3))
+  expect_error(quantisation_error(unclass(nfit)))
+  expect_error(quantisation_error(nfit, data$test, 3))
 })
 
 test_that("prototype distances agree between the variants", {
@@ -63,16 +102,20 @@ test_that("prototype distances agree between the variants", {
     c(numeric = "numeric", relational = "relational", kernel = "kernel"),
     fit_reference_map
   )
-  pd <- lapply(fits, function(fit) as.matrix(prototype.distances(fit)))
-  expect_equal(pd$relational, pd$numeric)
-  expect_equal(pd$kernel, pd$numeric)
-  # the full distances between prototypes
-  expect_equal(as.matrix(fits$relational), as.matrix(fits$numeric),
-    ignore_attr = TRUE
-  )
+  pd <- lapply(fits, prototype_distances)
+  expect_s3_class(pd$numeric, c("som_prototype_dist", "dist"))
+  expect_equal(c(pd$numeric), c(stats::dist(fits$numeric$prototypes)))
+  full <- lapply(pd, as.matrix)
+  expect_equal(full$relational, full$numeric)
+  expect_equal(full$kernel, full$numeric)
+  # in particular, the diagonal of the kernel distances is zero (#29)
+  expect_equal(diag(full$kernel), rep(0, nrow(full$kernel)), ignore_attr = TRUE)
+  paths <- lapply(pd, as.matrix, path = TRUE)
+  expect_equal(paths$relational, paths$numeric)
+  expect_equal(paths$kernel, paths$numeric)
 })
 
-test_that("the extended prototype distances are shortest path lengths", {
+test_that("the prototype distances along the grid are shortest path lengths", {
   # a path 1 - 2 - 3 with a shortcut 1 - 3 longer than the path, and an
   # isolated node 4
   edges <- matrix(NA_real_, 4, 4)
@@ -85,35 +128,39 @@ test_that("the extended prototype distances are shortest path lengths", {
   expect_identical(paths, expected)
   expect_error(cpp_shortest_paths(matrix(0, 2, 3)), "not a square matrix")
 
-  fit <- fit_reference_map("numeric")
-  direct <- as.matrix(prototype.distances(fit), extended = FALSE)
-  extended <- as.matrix(prototype.distances(fit))
-  expect_false(anyNA(extended))
-  expect_equal(extended, t(extended))
-  # direct neighbours are at most at their direct distance
-  expect_true(all(extended <= direct, na.rm = TRUE))
-  # triangle inequality
-  n <- nrow(extended)
-  for (k in seq_len(n)) {
-    expect_true(all(extended <= outer(extended[, k], extended[k, ], "+") +
-      1e-12))
+  for (grid in reference_grids()) {
+    fit <- fit(som_model(grid), reference_data()$train)
+    pd <- prototype_distances(fit)
+    direct <- as.matrix(pd)
+    path <- as.matrix(pd, path = TRUE)
+    expect_false(anyNA(path))
+    expect_equal(path, t(path))
+    # paths are at least as long as the direct distances (triangle
+    # inequality in the data space), and equal to them between neighbours
+    expect_true(all(path >= direct - 1e-12))
+    neighbours <- abs(grid$dist - 1) < 1e-8
+    if (grid$topology == "rectangular") {
+      # the diagonals are neighbours in rectangular grids
+      neighbours <- neighbours | abs(grid$dist - sqrt(2)) < 1e-8
+    }
+    expect_equal(path[neighbours], direct[neighbours])
+    # triangle inequality
+    n <- nrow(path)
+    for (k in seq_len(n)) {
+      expect_true(all(path <= outer(path[, k], path[k, ], "+") + 1e-12))
+    }
   }
-})
-
-test_that("as.matrix() gives the distances between kernel prototypes", {
-  skip("as.matrix() on a kernel SOM gives NaN on the diagonal (#29)")
-  fits <- lapply(c(numeric = "numeric", kernel = "kernel"), fit_reference_map)
-  expect_equal(as.matrix(fits$kernel), as.matrix(fits$numeric),
-    ignore_attr = TRUE
-  )
+  expect_error(as.matrix(pd, path = NA))
+  expect_error(prototype_distances(unclass(fit)), "must be a fitted map")
+  expect_error(prototype_distances(fit, 2))
 })
 
 test_that("distance.grid() interpolates the prototype distances", {
   fit <- fit_reference_map("numeric")
-  dg <- distance.grid(prototype.distances(fit))
+  dg <- distance.grid(prototype_distances(fit))
   expect_named(dg, c("x", "y", "z"))
   expect_equal(dim(dg$z), c(length(dg$x), length(dg$y)))
   expect_false(anyNA(dg$z))
-  full <- distance.grid(prototype.distances(fit), mode = "full")
+  full <- distance.grid(prototype_distances(fit), mode = "full")
   expect_named(full, c("x", "y", "z"))
 })

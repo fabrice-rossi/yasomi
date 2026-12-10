@@ -11,12 +11,12 @@
 #'   parameters.
 #' - [fit()] fits a map to vector data, to dissimilarities or to a kernel
 #'   matrix (see [as.kernelmatrix()]).
-#' - [error.quantisation()] and [error.kaskilagus()] measure the quality of a
+#' - [quantisation_error()] and [kaski_lagus_error()] measure the quality of a
 #'   fitted map; [predict()] (e.g. [predict.som_numeric()]) maps new observations
 #'   to its units and [mapToUnit()] maps additional variables.
 #' - [plot.som_fit()], [umatrix()], [componentPlane()], [hitMap()],
 #'   [plot.som_grid()] and [distance.grid()] display a fitted map, based on
-#'   [prototype.distances()] for the distances between the prototypes of
+#'   [prototype_distances()] for the distances between the prototypes of
 #'   neighbouring units; [colorCode()] colours data with a one-dimensional
 #'   map.
 #' - [batchkmeans()] clusters vector data or a kernel matrix with the batch

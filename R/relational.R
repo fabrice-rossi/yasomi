@@ -257,72 +257,6 @@ relationalbmu.R <- function(prototypes,diss,weights) {
 
 
 
-#' Map new data to a fitted relational self-organising map
-#'
-#' Computes the best matching unit of new observations in a self-organising
-#' map fitted to dissimilarity data.
-#'
-#' `newdata` holds the dissimilarities between the data used to fit the map
-#' (in rows) and the new observations (in columns): an object of class
-#' `"crossdist"`, as returned by [proxy::dist()] called with two data sets.
-#'
-#' @param object a fitted map, an object of class `"som_relational"`.
-#' @param newdata the dissimilarities between the training data and the new
-#'   observations, an object of class `"crossdist"` (see Details).
-#' @param with.secondwinner whether the second best matching unit of each
-#'   observation is also computed.
-#' @param ... not used.
-#' @returns A list with components
-#'
-#'   - `classif`: the index of the best matching unit of each observation;
-#'   - `error`: the quantisation error of the map on the new observations
-#'     (see [error.quantisation.som_relational()]);
-#'   - `distances`: the matrix of the squared dissimilarities between the
-#'     prototypes and the new observations given by the relational formula
-#'     (negative values are kept);
-#'   - `winners`: when `with.secondwinner` is `TRUE`, a two-column matrix
-#'     with the indices of the best and second best matching units of each
-#'     observation.
-#' @family fitted map tools
-#' @examples
-#' X <- scale(iris[1:4])
-#'
-#' # fit the SOM on part of the data
-#' train <- sample(nrow(X), 100)
-#' sg <- som_grid(xdim = 5, ydim = 5, topology = "hex")
-#' som <- fit(som_model(sg), dist(X[train, ]))
-#'
-#' # map the remaining data
-#' results <- predict(som, dist(X[train, ], X[-train, ]))
-#' error.quantisation(som)
-#' results$error
-#' @export
-predict.som_relational <- function(object,newdata,with.secondwinner=FALSE,...) {
-    if(!inherits(newdata,"crossdist")) {
-        cli::cli_abort(
-            c("{.arg newdata} must be a {.cls crossdist} object",
-              "x" = "{.arg newdata} is {.obj_type_friendly {newdata}}.",
-              "i" = "Compute it with {.code proxy::dist(training_data,
-                     new_data)}."))
-    }
-    check_dimension(newdata,ncol(object$prototypes),
-                    "one row per observation used to fit {.arg object}")
-    rdist <- sweep(object$prototypes%*%(newdata^2),1,object$cache$nf,"-")
-    if(with.secondwinner) {
-### FIXME: very suboptimal
-        ordered <- apply(rdist,2,order)
-        winners <- t(ordered[1:2,])
-        clusters <- winners[,1]
-    } else {
-        clusters <- apply(rdist,2,which.min)
-    }
-    error <- mean(relational.keeppositive(rdist[cbind(clusters,1:length(clusters))]))
-    if(with.secondwinner) {
-        list(classif=clusters,error=error,distances=rdist,winners=winners)
-    } else {
-        list(classif=clusters,error=error,distances=rdist)
-    }
-}
 
 
 #' Best matching units of dissimilarity data, any prototype coefficients
@@ -578,20 +512,3 @@ fit_som.dist <- function(data,model,weights,keep_data,verbose,call) {
                 cache=result$cache,class="som_relational")
 }
 
-#' @rdname as.dist.som_numeric
-#' @export
-as.matrix.som_relational <- function(x,...) {
-    predist <- x$prototypes%*%x$cache$Dalpha
-    thedist <- sweep(predist,1,x$cache$nf,"-")
-    thedist <- sweep(thedist,2,x$cache$nf,"-")
-    relational.sqrt(thedist)
-}
-
-
-
-#' @rdname as.dist.som_numeric
-#' @method as.dist som_relational
-#' @export
-as.dist.som_relational <- function(x,FUN=NULL) {
-    as.dist(as.matrix(x))
-}

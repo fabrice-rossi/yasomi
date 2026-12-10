@@ -53,11 +53,9 @@ summary(som)
 }
 \seealso{
 Other fitted map tools:
-\code{\link[=as.matrix.som_kernel]{as.matrix.som_kernel()}},
 \code{\link[=mapToUnit]{mapToUnit()}},
-\code{\link[=predict.som_kernel]{predict.som_kernel()}},
 \code{\link[=predict.som_numeric]{predict.som_numeric()}},
-\code{\link[=predict.som_relational]{predict.som_relational()}},
-\code{\link[=prototype.distances]{prototype.distances()}}
+\code{\link[=prototype_distances]{prototype_distances()}},
+\code{\link{tidiers}}
 }
 \concept{fitted map tools}

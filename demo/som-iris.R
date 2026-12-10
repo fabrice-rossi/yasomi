@@ -35,7 +35,7 @@ hitMap(som,col="blue")
 
 umatrix(som)
 
-pdist <- prototype.distances(som)
+pdist <- prototype_distances(som)
 
 pgrid <- distance.grid(pdist)
 

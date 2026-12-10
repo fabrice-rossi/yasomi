@@ -40,7 +40,7 @@ generics::fit
 #' @param ... not used.
 #' @param weights optional weights of the observations (see Details).
 #' @param keep_data whether the data (and their weights) are stored in the
-#'   fitted map, which some functions need (e.g. [error.kaskilagus()] without
+#'   fitted map, which some functions need (e.g. [kaski_lagus_error()] without
 #'   new data, [plot.som_fit()] with `mode = "data"`).
 #' @param verbose whether to report the training at its end, in messages of
 #'   class `"yasomi_message_training"`: the quantisation error reached with
@@ -75,7 +75,7 @@ generics::fit
 #'   and related Laplacian methods for social network analysis,
 #'   *Neurocomputing*, 71(7--9), 1257--1273.
 #' @seealso [som_model()] for the specification of the map, [umatrix()] and
-#'   [plot.som_fit()] to display a fitted map, [error.quantisation()] for its
+#'   [plot.som_fit()] to display a fitted map, [quantisation_error()] for its
 #'   quality.
 #' @family SOM fitting
 #' @examples

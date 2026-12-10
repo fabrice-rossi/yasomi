@@ -13,7 +13,7 @@
 #' The error criterion is a function that takes a fitted map, as returned by
 #' [som_model()], and returns a number: [som.tune()] selects the map with the
 #' lowest value. The criterion must not need new data, e.g.
-#' [error.quantisation()] (default) or [error.kaskilagus()].
+#' [quantisation_error()] (default) or [kaski_lagus_error()].
 #'
 #' @param somgrid the prior structure of the map, an object of class
 #'   `"som_grid"` (see [som_grid()]).
@@ -57,7 +57,7 @@ som.tunecontrol <- function(somgrid,init="pca",ninit=1,
                             radii=c(2,2/3*somgrid$diam),nradii=10,
                             innernradii=30,maxiter=75,
                             annealing="power",
-                            kernel="gaussian",criterion=error.quantisation) {
+                            kernel="gaussian",criterion=quantisation_error) {
     if(init=="pca" && ninit>1) {
         cli::cli_warn(
             c("The PCA initialisation is deterministic: {.arg ninit} is
@@ -129,13 +129,13 @@ som.tunecontrol <- function(somgrid,init="pca",ninit=1,
 #' sg <- som_grid(xdim = 8, ydim = 8, topology = "hex")
 #'
 #' # choose a good SOM with Kaski and Lagus' error measure
-#' tune <- som.tune(X, sg, som.tunecontrol(sg, criterion = error.kaskilagus))
+#' tune <- som.tune(X, sg, som.tunecontrol(sg, criterion = kaski_lagus_error))
 #' tune
 #' umatrix(tune$best.som)
 #'
 #' # give more weight to the first species (setosa)
 #' tune <- som.tune(X, sg,
-#'   som.tunecontrol(sg, criterion = error.kaskilagus),
+#'   som.tunecontrol(sg, criterion = kaski_lagus_error),
 #'   weights = c(rep(3, 50), rep(1, 100))
 #' )
 #' tune
@@ -170,7 +170,7 @@ som.tune <- function(data,somgrid,control=som.tunecontrol(somgrid),weights,
     comp.radii <- rep(NA,nbconf)
     comp.anneal <- rep("",nbconf)
     comp.kernel <- rep("",nbconf)
-    if(!identical(control$criterion,error.quantisation)) {
+    if(!identical(control$criterion,quantisation_error)) {
         quantisation <- rep(NA,nbconf)
         isquant <- FALSE
     } else {
@@ -242,7 +242,7 @@ som.tune <- function(data,somgrid,control=som.tunecontrol(somgrid),weights,
                                 bestIndex <- confIndex
                             }
                             if(!isquant) {
-                                quantisation[confIndex] <- error.quantisation(som)
+                                quantisation[confIndex] <- quantisation_error(som)
                             }
                             confIndex <- confIndex + 1
                             if(verbose) {
@@ -307,7 +307,7 @@ som.tune <- function(data,somgrid,control=som.tunecontrol(somgrid),weights,
 #' @examples
 #' X <- scale(iris[1:4])
 #' sg <- som_grid(xdim = 8, ydim = 8, topology = "hex")
-#' tune <- som.tune(X, sg, som.tunecontrol(sg, criterion = error.kaskilagus))
+#' tune <- som.tune(X, sg, som.tunecontrol(sg, criterion = kaski_lagus_error))
 #' plot(tune)
 #' @export
 plot.somtune <- function(x,relative=TRUE,sqrt.quant=!x$isquant,best.color="red",xlab,ylab,yaxs,legend.text,...) {

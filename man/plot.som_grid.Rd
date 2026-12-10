@@ -103,7 +103,7 @@ Other graphical tools:
 \code{\link[=hitMap]{hitMap()}},
 \code{\link[=identify.som_grid]{identify.som_grid()}},
 \code{\link[=plot.som_fit]{plot.som_fit()}},
-\code{\link[=plot.sompdist]{plot.sompdist()}},
+\code{\link[=plot.som_prototype_dist]{plot.som_prototype_dist()}},
 \code{\link[=plot.somtune]{plot.somtune()}},
 \code{\link[=umatrix]{umatrix()}}
 }

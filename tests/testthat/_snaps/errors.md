@@ -241,32 +241,86 @@
       ! `verbose` must be `TRUE` or `FALSE`
       x `verbose` is NULL.
 
+# predict() and prototype_distances() check their arguments
+
+    Code
+      predict(nfit, data$test[, 1:2])
+    Condition
+      Error in `predict()`:
+      ! `new_data` must have one column per variable of the map
+      x `new_data` has 2 columns, expected 4.
+    Code
+      predict(nfit, stats::dist(data$test))
+    Condition
+      Error in `predict()`:
+      ! `new_data` must be a numeric matrix or data frame
+      x `new_data` is a <dist> object.
+    Code
+      predict(rfit, stats::dist(data$train))
+    Condition
+      Error in `predict()`:
+      ! `new_data` must be a matrix of dissimilarities between the training and the new observations
+      x `new_data` is a <dist> object.
+      i Give one row per observation used to fit the map and one column per new observation.
+    Code
+      predict(rfit, as.matrix(stats::dist(data$test)))
+    Condition
+      Error in `predict()`:
+      ! `new_data` must have one row per observation used to fit the map
+      x `new_data` has 25 rows, expected 50.
+    Code
+      predict(kfit, tcrossprod(data$train, data$test))
+    Condition
+      Error in `predict()`:
+      ! `new_data_norms` is required with `new_data`
+      i Give the squared norms of the new observations in the feature space, `K(y, y)` for each new observation `y`.
+    Code
+      predict(kfit, tcrossprod(data$train, data$test), 1:3)
+    Condition
+      Error in `predict()`:
+      ! `new_data_norms` must have one value per new observation (column of `new_data`)
+      x `new_data_norms` has length 3, expected 25.
+    Code
+      prototype_distances(unclass(nfit))
+    Condition
+      Error in `prototype_distances()`:
+      ! `object` must be a fitted map
+      x `object` is a list.
+      i Fit a map with `fit()`.
+    Code
+      distance.grid(nfit)
+    Condition
+      Error in `distance.grid()`:
+      ! `x` must be distances between the prototypes of a map
+      x `x` is a <som_numeric> object.
+      i Compute them with `prototype_distances()`.
+
 # the quality measures report missing data and norms
 
     Code
-      error.kaskilagus(nfit)
+      kaski_lagus_error(nfit)
     Condition
-      Error in `error.kaskilagus()`:
-      ! Kaski and Lagus' error measure without `newdata` needs the training data
+      Error in `kaski_lagus_error()`:
+      ! Kaski and Lagus' error measure without `new_data` needs the training data
       x The map was fitted with `keep_data = FALSE`.
       i Give new data, or fit the map with `keep_data = TRUE`.
     Code
-      error.quantisation(kfit, tcrossprod(data$train, data$test))
+      quantisation_error(kfit, tcrossprod(data$train, data$test))
     Condition
-      Error in `error.quantisation()`:
-      ! `newdatanorms` is required with `newdata`
+      Error in `quantisation_error()`:
+      ! `new_data_norms` is required with `new_data`
       i Give the squared norms of the new observations in the feature space, `K(y, y)` for each new observation `y`.
     Code
-      error.quantisation(nfit, data$test[, 1:2])
+      quantisation_error(nfit, data$test[, 1:2])
     Condition
-      Error in `error.quantisation()`:
-      ! `newdata` must have one column per variable of the map
-      x `newdata` has 2 columns, expected 4.
+      Error in `quantisation_error()`:
+      ! `new_data` must have one column per variable of the map
+      x `new_data` has 2 columns, expected 4.
     Code
-      error.quantisation(km, data$test)
+      quantisation_error(km, data$test)
     Condition
-      Error in `error.quantisation()`:
-      ! The quantisation error of a k-means clustering cannot be computed on new data
+      Error in `quantisation_error()`:
+      ! `quantisation_error()` cannot use new data with a k-means clustering
     Code
       plot(nfit, mode = "data")
     Condition
@@ -294,14 +348,4 @@
       Warning:
       The centred kernel matrix is not positive semi-definite
       i Its smallest eigenvalue is -1.5.
-
----
-
-    Code
-      abort_negative_distance(-0.5, 1, 2)
-    Condition
-      Error:
-      ! Negative squared distance between the prototypes of units 1 and 2
-      x The squared distance is -0.5.
-      i Use `check = FALSE` to replace negative values by zero.
 

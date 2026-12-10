@@ -4,11 +4,11 @@
 \alias{distance.grid}
 \title{Surface of the distances between the prototypes of a self-organising map}
 \usage{
-distance.grid(sompdist, mode = c("mean", "full"), nxo, nyo, outer = FALSE)
+distance.grid(x, mode = c("mean", "full"), nxo, nyo, outer = FALSE)
 }
 \arguments{
-\item{sompdist}{the distances between the prototypes, an object of class
-\code{"sompdist"} returned by \code{\link[=prototype.distances]{prototype.distances()}}.}
+\item{x}{the distances between the prototypes, an object of class
+\code{"som_prototype_dist"} returned by \code{\link[=prototype_distances]{prototype_distances()}}.}
 
 \item{mode}{the distances used to build the surface, \code{"mean"} or \code{"full"}
 (see Details).}
@@ -61,7 +61,7 @@ as \code{\link[graphics:persp]{graphics::persp()}}, \code{\link[graphics:contour
 \examples{
 X <- scale(iris[1:4])
 som <- fit(som_model(som_grid(xdim = 10, ydim = 10, topology = "hex")), X)
-pdist <- prototype.distances(som)
+pdist <- prototype_distances(som)
 
 # interpolate the surface and draw its contour lines
 pdist.grid <- distance.grid(pdist, mode = "mean", nxo = 30, nyo = 30)
@@ -78,7 +78,7 @@ models, in: \emph{Proceedings of the Twelfth ACM International Symposium on
 Advances in Geographical Information Systems 2004}, pp. 232--240.
 }
 \seealso{
-\code{\link[=plot.sompdist]{plot.sompdist()}} and \code{\link[=umatrix]{umatrix()}} for simpler displays of the
+\code{\link[=plot.som_prototype_dist]{plot.som_prototype_dist()}} and \code{\link[=umatrix]{umatrix()}} for simpler displays of the
 same distances.
 
 Other graphical tools:
@@ -89,7 +89,7 @@ Other graphical tools:
 \code{\link[=identify.som_grid]{identify.som_grid()}},
 \code{\link[=plot.som_fit]{plot.som_fit()}},
 \code{\link[=plot.som_grid]{plot.som_grid()}},
-\code{\link[=plot.sompdist]{plot.sompdist()}},
+\code{\link[=plot.som_prototype_dist]{plot.som_prototype_dist()}},
 \code{\link[=plot.somtune]{plot.somtune()}},
 \code{\link[=umatrix]{umatrix()}}
 }

@@ -63,7 +63,7 @@ for (grid in names(reference_grids())) {
       paste("u-matrix", grid),
       function() umatrix(fit)
     )
-    pd <- prototype.distances(fit)
+    pd <- prototype_distances(fit)
     vdiffr::expect_doppelganger(
       paste("prototype distances mean", grid),
       function() plot(pd)
@@ -81,7 +81,7 @@ test_that("plot.somtune() draws the tuning results", {
   tune <- som.tune(data$train, grid,
     control = som.tunecontrol(grid,
       nradii = 4, innernradii = 10,
-      criterion = error.kaskilagus
+      criterion = kaski_lagus_error
     )
   )
   vdiffr::expect_doppelganger("tuning", function() plot(tune))

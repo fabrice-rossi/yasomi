@@ -94,19 +94,36 @@ test_that("batchkmeans() checks its arguments", {
   })
 })
 
+test_that("predict() and prototype_distances() check their arguments", {
+  data <- reference_data()
+  nfit <- fit_reference_map("numeric")
+  rfit <- fit_reference_map("relational")
+  kfit <- fit_reference_map("kernel")
+  expect_snapshot(error = TRUE, {
+    predict(nfit, data$test[, 1:2])
+    predict(nfit, stats::dist(data$test))
+    predict(rfit, stats::dist(data$train))
+    predict(rfit, as.matrix(stats::dist(data$test)))
+    predict(kfit, tcrossprod(data$train, data$test))
+    predict(kfit, tcrossprod(data$train, data$test), 1:3)
+    prototype_distances(unclass(nfit))
+    distance.grid(nfit)
+  })
+})
+
 test_that("the quality measures report missing data and norms", {
   data <- reference_data()
   nfit <- fit(som_model(reference_grids()$hex), data$train, keep_data = FALSE)
   kfit <- fit_reference_map("kernel")
   km <- batchkmeans(data$train, 3, prototypes = data$train[1:3, ])
   expect_snapshot(error = TRUE, {
-    error.kaskilagus(nfit)
-    error.quantisation(kfit, tcrossprod(data$train, data$test))
-    error.quantisation(nfit, data$test[, 1:2])
-    error.quantisation(km, data$test)
+    kaski_lagus_error(nfit)
+    quantisation_error(kfit, tcrossprod(data$train, data$test))
+    quantisation_error(nfit, data$test[, 1:2])
+    quantisation_error(km, data$test)
     plot(nfit, mode = "data")
   })
-  expect_error(error.kaskilagus(nfit), class = "yasomi_error_missing_data")
+  expect_error(kaski_lagus_error(nfit), class = "yasomi_error_missing_data")
 })
 
 test_that("negative squared dissimilarities give a warning", {
@@ -129,5 +146,4 @@ test_that("negative squared dissimilarities give a warning", {
     initial_prototypes(som_init_pca(), K, som_grid(2, 2)),
     class = "yasomi_warning_negative"
   )
-  expect_snapshot(error = TRUE, abort_negative_distance(-0.5, 1, 2))
 })
