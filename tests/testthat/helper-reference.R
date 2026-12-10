@@ -298,3 +298,30 @@ reference_kmeans <- function() {
   }
   res
 }
+
+#' Select a reference case
+#'
+#' @param type,mode,kernel,assignment,weighted,grid,init the settings of the
+#'   case; the normalisation is the default one of the assignment rule.
+#' @returns A row of `reference_cases()`.
+#' @noRd
+reference_case <- function(type, mode = "stepwise", kernel = "gaussian",
+                           assignment = "single", weighted = FALSE,
+                           grid = "hex", init = "given") {
+  cases <- reference_cases()
+  case <- cases[cases$type == type & cases$mode == mode &
+    cases$kernel == kernel & cases$assignment == assignment &
+    cases$weighted == weighted & cases$grid == grid & cases$init == init &
+    cases$normalised == (assignment == "heskes"), ]
+  stopifnot(nrow(case) == 1)
+  case
+}
+
+#' Fit the map of a reference case selected by its settings
+#'
+#' @inheritParams reference_case
+#' @returns The fitted map.
+#' @noRd
+fit_reference_map <- function(type, ...) {
+  reference_fit(reference_case(type, ...))
+}
