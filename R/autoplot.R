@@ -607,10 +607,14 @@ glyph_data <- function(values, centres, units, topology, glyph,
     base$y <- centre_y + 0.5 * scaled * sin(angles)
   } else {
     bar_width <- 0.9 * 2 * width / p
-    bar_space <- if (p == 1L) 0 else 0.1 * 2 * width / (p - 1)
-    left <- rep(-width + (seq_len(p) - 1) * (bar_width + bar_space),
-      times = n
-    )
+    if (p == 1L) {
+      ## a single bar, centred in the box
+      left <- -0.5 * bar_width
+    } else {
+      bar_space <- 0.1 * 2 * width / (p - 1)
+      left <- -width + (seq_len(p) - 1) * (bar_width + bar_space)
+    }
+    left <- rep(left, times = n)
     base$xmin <- centre_x + left
     base$xmax <- base$xmin + bar_width
     base$ymin <- centre_y - height
