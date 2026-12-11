@@ -348,7 +348,8 @@ som_fit_display <- function(object, type, options, given,
       object, options$variables, options$common_scale, call
     ),
     prototypes = ,
-    data = glyph_display(object, type, options, "glyph" %in% given,
+    data = glyph_display(
+      object, type, options, "glyph" %in% given,
       "global_scale" %in% given, call
     ),
     projection = projection_display(object, call)
@@ -523,7 +524,8 @@ glyph_display <- function(object, type, options, glyph_given, scale_given,
   if (is.null(colnames(values))) {
     colnames(values) <- prototype_variable_names(values)
   }
-  data <- glyph_data(values, grid$pts[units, , drop = FALSE], units,
+  data <- glyph_data(
+    values, grid$pts[units, , drop = FALSE], units,
     grid$topology, glyph, global_scale
   )
   fill_label <- if (counts) options$values_label else "variable"
@@ -739,7 +741,6 @@ autoplot.som_prototype_dist <- function(object,
                                         form = c("mean", "full", "smooth"),
                                         ...) {
   rlang::check_dots_empty()
-  check_prototype_dist(object)
   distances_display(object, match.arg(form))$draw()
 }
 
@@ -749,7 +750,6 @@ fortify.som_prototype_dist <- function(model, data,
                                        form = c("mean", "full", "smooth"),
                                        ...) {
   rlang::check_dots_empty()
-  check_prototype_dist(model)
   distances_display(model, match.arg(form))$data
 }
 
@@ -872,7 +872,7 @@ tune_display <- function(x) {
   measures <- "quantisation error"
   errors <- results$quantisation_error
   if (!x$is_quantisation) {
-    measures <- c(measures, gsub("_", " ", x$criterion))
+    measures <- c(measures, gsub("_", " ", x$criterion, fixed = TRUE))
     errors <- c(errors, results$criterion)
   }
   data <- data.frame(
@@ -1071,8 +1071,9 @@ check_glyph_values <- function(values, rows, what, arg, call) {
 #' @returns A factor, or a numerical matrix with one row per observation.
 #' @noRd
 observation_values <- function(values, observations, call) {
-  if (is.data.frame(values) && ncol(values) == 1L &&
-    !is.numeric(values[[1]])) {
+  non_numeric_column <- is.data.frame(values) && ncol(values) == 1L &&
+    !is.numeric(values[[1]])
+  if (non_numeric_column) {
     values <- values[[1]]
   }
   if (is.character(values) || is.logical(values)) {

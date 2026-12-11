@@ -71,7 +71,9 @@ som_init_pca <- function() {
 
 #' @rdname som_init_pca
 #' @export
-som_init_random <- function(method = c("observations", "partition", "uniform")) {
+som_init_random <- function(
+  method = c("observations", "partition", "uniform")
+) {
   method <- rlang::arg_match(method)
   structure(list(method = method),
     class = c("som_init_random", "som_init")
@@ -167,7 +169,7 @@ initial_prototypes <- function(init, data, grid, weights = NULL) {
 compute_init <- function(init, data, grid, weights,
                          call = rlang::caller_env()) {
   if (inherits(init, "som_init_pca")) {
-    init_pca(data, grid, weights)
+    init_pca(data, grid, weights, call = call)
   } else if (inherits(init, "som_init_random")) {
     method <- switch(init$method,
       observations = "prototypes",
@@ -239,12 +241,14 @@ print.som_init <- function(x, ...) {
 #' @param weights the weights of the observations, or `NULL`.
 #' @param method the random method, in the names of yasomi 0.3:
 #'   `"prototypes"`, `"random"` or `"cluster"`.
+#' @param call the environment of the call, for the error messages of
+#'   `init_pca()`.
 #' @returns `init_pca()` returns a list with a component `prototypes` (and,
 #'   for dissimilarities, components `D` and `data_norms`, see
 #'   `compute_init()`); `init_random()` returns the matrix of the
 #'   prototypes.
 #' @noRd
-init_pca <- function(data, grid, weights) {
+init_pca <- function(data, grid, weights, call = rlang::caller_env()) {
   UseMethod("init_pca")
 }
 
@@ -265,52 +269,64 @@ init_random <- function(data, grid, method, weights) {
 #'   of [stats::prcomp()] or [stats::princomp()].
 #' @noRd
 #' @export
-init_pca.default <- function(data,grid,weights) {
-    ## we don't scale the data
-    if(is.null(weights)) {
-        data.pca <- prcomp(data)
-    } else {
-        data.pca <- princomp(covmat=cov.wt(data,weights))
+init_pca.default <- function(data, grid, weights,
+                             call = rlang::caller_env()) {
+  ## we don't scale the data
+  if (is.null(weights)) {
+    data_pca <- prcomp(data)
+  } else {
+    data_pca <- princomp(covmat = cov.wt(data, weights))
+  }
+  ## the more detailled axis is assigned to the first eigenvector
+  if (grid$xdim >= grid$ydim) {
+    x_ev <- 1
+    y_ev <- 2
+  } else {
+    x_ev <- 2
+    y_ev <- 1
+  }
+  if (grid$topology == "hexagonal") {
+    xspan <- grid$xdim - 1
+    if (grid$ydim > 1) {
+      xspan <- xspan + 0.5
     }
-    ## the more detailled axis is assigned to the first eigenvector
-    if (grid$xdim>=grid$ydim) {
-        x.ev <- 1
-        y.ev <- 2
-    } else {
-        x.ev <- 2
-        y.ev <- 1
-    }
-    if(grid$topology=="hexagonal") {
-        xspan <- grid$xdim - 1
-        if(grid$ydim>1) {
-            xspan <- xspan+0.5
-        }
-        x <- seq(from=-2*data.pca$sdev[x.ev],by=4*data.pca$sdev[x.ev]/xspan,length.out=grid$xdim)
-    } else {
-        x <- seq(from=-2*data.pca$sdev[x.ev],to=2*data.pca$sdev[x.ev],length.out=grid$xdim)
-    }
-    y <- seq(from=2*data.pca$sdev[y.ev],to=-2*data.pca$sdev[y.ev],length.out=grid$ydim)
-    base <- as.matrix(expand.grid(x = x, y = y))
-    ## correction for hexagonal grids
-    if(grid$topology=="hexagonal") {
-        base[,1] <- base[,1]+rep(c(0,2*data.pca$sdev[x.ev]/xspan),each=grid$xdim,length.out=nrow(base))
-    }
-    ## map back the grid to the original space
-    if(inherits(data.pca,"prcomp")) {
-        mapped <- tcrossprod(base,data.pca$rotation[,c(x.ev,y.ev)])
-    } else {
-        mapped <- tcrossprod(base,data.pca$loadings[,c(x.ev,y.ev)])
-    }
-    ## decentering
-    prototypes <- sweep(mapped,2,data.pca$center,"+")
-    list(prototypes=prototypes,data_pca=data.pca)
+    x <- seq(
+      from = -2 * data_pca$sdev[x_ev], by = 4 * data_pca$sdev[x_ev] / xspan,
+      length.out = grid$xdim
+    )
+  } else {
+    x <- seq(
+      from = -2 * data_pca$sdev[x_ev], to = 2 * data_pca$sdev[x_ev],
+      length.out = grid$xdim
+    )
+  }
+  y <- seq(
+    from = 2 * data_pca$sdev[y_ev], to = -2 * data_pca$sdev[y_ev],
+    length.out = grid$ydim
+  )
+  base <- as.matrix(expand.grid(x = x, y = y))
+  ## correction for hexagonal grids
+  if (grid$topology == "hexagonal") {
+    base[, 1] <- base[, 1] + rep(c(0, 2 * data_pca$sdev[x_ev] / xspan),
+      each = grid$xdim, length.out = nrow(base)
+    )
+  }
+  ## map back the grid to the original space
+  if (inherits(data_pca, "prcomp")) {
+    mapped <- tcrossprod(base, data_pca$rotation[, c(x_ev, y_ev)])
+  } else {
+    mapped <- tcrossprod(base, data_pca$loadings[, c(x_ev, y_ev)])
+  }
+  ## decentering
+  prototypes <- sweep(mapped, 2, data_pca$center, "+")
+  list(prototypes = prototypes, data_pca = data_pca)
 }
 
 #' @rdname init_pca.default
 #' @noRd
 #' @export
-init_random.default <- function(data,grid,method,weights) {
-    prototypes.random(data,grid$size,method,weights)
+init_random.default <- function(data, grid, method, weights) {
+  prototypes_random(data, grid$size, method, weights)
 }
 
 #' Classical MDS initialisation of dissimilarity data
@@ -329,57 +345,67 @@ init_random.default <- function(data,grid,method,weights) {
 #'   the doubly centred matrix, for the extended relational formula.
 #' @noRd
 #' @export
-init_pca.dist <- function(data, grid, weights) {
-    D <- as.matrix(data^2,diag=0)
-    ## we do something very close to MDS and kernel PCA
-    ## first double centering
-    if(is.null(weights)) {
-        D.c <- -0.5*double.centering(D)
-    } else {
-        D.c <- -0.5*weighted.double.centering(D,weights)
-    }
-    ## then eigenanalysis
-    D.eigen <- eigen(D.c,symmetric=T)
-    ## normalize (positive eigen values only)
-    positive <- D.eigen$values>0
-    D.eigen$vectors[,positive] <- sweep(D.eigen$vectors[,positive],2,sqrt(D.eigen$values[positive]),"/")
-    ## compute standard deviations
-    sdev <- sqrt(D.eigen$values[positive]/nrow(D))
+init_pca.dist <- function(data, grid, weights,
+                          call = rlang::caller_env()) {
+  D <- as.matrix(data^2, diag = 0)
+  ## we do something very close to MDS and kernel PCA
+  ## first double centering
+  if (is.null(weights)) {
+    d_centred <- -0.5 * double_centering(D)
+  } else {
+    d_centred <- -0.5 * weighted_double_centering(D, weights)
+  }
+  ## then eigenanalysis
+  d_eigen <- eigen(d_centred, symmetric = TRUE)
+  ## normalize (positive eigen values only)
+  positive <- d_eigen$values > 0
+  d_eigen$vectors[, positive] <- sweep(
+    d_eigen$vectors[, positive], 2, sqrt(d_eigen$values[positive]), "/"
+  )
+  ## compute standard deviations
+  sdev <- sqrt(d_eigen$values[positive] / nrow(D))
 
-    ## the more detailled axis is assigned to the axis with the largest
-    ## standard deviation
-    if (grid$xdim>=grid$ydim) {
-        x.ev <- 1
-        y.ev <- 2
-    } else {
-        x.ev <- 2
-        y.ev <- 1
+  ## the more detailled axis is assigned to the axis with the largest
+  ## standard deviation
+  if (grid$xdim >= grid$ydim) {
+    x_ev <- 1
+    y_ev <- 2
+  } else {
+    x_ev <- 2
+    y_ev <- 1
+  }
+  if (grid$topology == "hexagonal") {
+    xspan <- grid$xdim - 1
+    if (grid$ydim > 1) {
+      xspan <- xspan + 0.5
     }
-    if(grid$topology=="hexagonal") {
-        xspan <- grid$xdim - 1
-        if(grid$ydim>1) {
-            xspan <- xspan+0.5
-        }
-        x <- seq(from=-2*sdev[x.ev],by=4*sdev[x.ev]/xspan,length.out=grid$xdim)
-    } else {
-        x <- seq(from=-2*sdev[x.ev],to=2*sdev[x.ev],length.out=grid$xdim)
-    }
-    y <- seq(from=2*sdev[y.ev],to=-2*sdev[y.ev],length.out=grid$ydim)
-    base <- as.matrix(expand.grid(x = x, y = y))
-    ## correction for hexagonal grids
-    if(grid$topology=="hexagonal") {
-        base[,1] <- base[,1]+rep(c(0,2*sdev[x.ev]/xspan),each=grid$xdim,length.out=nrow(base))
-    }
-    ## map back the grid to the dissimilarity space
-    prototypes <- tcrossprod(base,D.eigen$vectors[,c(x.ev,y.ev)])
-    list(prototypes=prototypes,D=D,data_norms=diag(D.c))
+    x <- seq(
+      from = -2 * sdev[x_ev], by = 4 * sdev[x_ev] / xspan,
+      length.out = grid$xdim
+    )
+  } else {
+    x <- seq(
+      from = -2 * sdev[x_ev], to = 2 * sdev[x_ev], length.out = grid$xdim
+    )
+  }
+  y <- seq(from = 2 * sdev[y_ev], to = -2 * sdev[y_ev], length.out = grid$ydim)
+  base <- as.matrix(expand.grid(x = x, y = y))
+  ## correction for hexagonal grids
+  if (grid$topology == "hexagonal") {
+    base[, 1] <- base[, 1] + rep(c(0, 2 * sdev[x_ev] / xspan),
+      each = grid$xdim, length.out = nrow(base)
+    )
+  }
+  ## map back the grid to the dissimilarity space
+  prototypes <- tcrossprod(base, d_eigen$vectors[, c(x_ev, y_ev)])
+  list(prototypes = prototypes, D = D, data_norms = diag(d_centred))
 }
 
 #' @rdname init_pca.dist
 #' @noRd
 #' @export
-init_random.dist <- function(data,grid,method,weights) {
-    convex.prototypes.random(data,grid$size,method,weights)
+init_random.dist <- function(data, grid, method, weights) {
+  convex_prototypes_random(data, grid$size, method, weights)
 }
 
 #' Kernel PCA initialisation of kernel data
@@ -396,74 +422,91 @@ init_random.dist <- function(data,grid,method,weights) {
 #'   prototypes over the observations.
 #' @noRd
 #' @export
-init_pca.kernel_matrix <- function(data, grid, weights) {
-    ## we do something very close to MDS and kernel PCA
-    ## first double centering
-    D.c <- double.centering(data)
-    ## then eigenanalysis
-    D.eigen <- eigen(D.c,symmetric=T)
-    min.eigenvalue <- min(D.eigen$values)
-    if(min.eigenvalue < -sqrt(.Machine$double.eps)) {
-        cli::cli_warn(
-            c("The centred kernel matrix is not positive semi-definite",
-              "i" = "Its smallest eigenvalue is {.val {min.eigenvalue}}."),
-            class = "yasomi_warning_negative")
-    }
-    ## normalize (positive eigen values only)
-    positive <- D.eigen$values>0
-    if(sum(positive)<2) {
-        cli::cli_abort(
-            c("The centred kernel matrix must have at least two positive
+init_pca.kernel_matrix <- function(data, grid, weights,
+                                   call = rlang::caller_env()) {
+  ## we do something very close to MDS and kernel PCA
+  ## first double centering
+  d_centred <- double_centering(data)
+  ## then eigenanalysis
+  d_eigen <- eigen(d_centred, symmetric = TRUE)
+  min.eigenvalue <- min(d_eigen$values)
+  if (min.eigenvalue < -sqrt(.Machine$double.eps)) {
+    cli::cli_warn(
+      c("The centred kernel matrix is not positive semi-definite",
+        "i" = "Its smallest eigenvalue is {.val {min.eigenvalue}}."
+      ),
+      class = "yasomi_warning_negative",
+      call = call
+    )
+  }
+  ## normalize (positive eigen values only)
+  positive <- d_eigen$values > 0
+  if (sum(positive) < 2) {
+    cli::cli_abort(
+      c("The centred kernel matrix must have at least two positive
                eigenvalues",
-              "x" = "It has {.val {sum(positive)}}."))
-    }
-    D.eigen$vectors[,positive] <- sweep(D.eigen$vectors[,positive],2,sqrt(D.eigen$values[positive]),"/")
-    ## and center
-    D.eigen$vectors <- scale(D.eigen$vectors,scale=FALSE)
-    ## compute standard deviations
-    sdev <- sqrt(D.eigen$values[positive]/nrow(data))
+        "x" = "It has {.val {sum(positive)}}."
+      ),
+      call = call
+    )
+  }
+  d_eigen$vectors[, positive] <- sweep(
+    d_eigen$vectors[, positive], 2, sqrt(d_eigen$values[positive]), "/"
+  )
+  ## and center
+  d_eigen$vectors <- scale(d_eigen$vectors, scale = FALSE)
+  ## compute standard deviations
+  sdev <- sqrt(d_eigen$values[positive] / nrow(data))
 
-    ## the more detailled axis is assigned to the axis with the largest
-    ## standard deviation
-    if (grid$xdim>=grid$ydim) {
-        x.ev <- 1
-        y.ev <- 2
-    } else {
-        x.ev <- 2
-        y.ev <- 1
+  ## the more detailled axis is assigned to the axis with the largest
+  ## standard deviation
+  if (grid$xdim >= grid$ydim) {
+    x_ev <- 1
+    y_ev <- 2
+  } else {
+    x_ev <- 2
+    y_ev <- 1
+  }
+  if (grid$topology == "hexagonal") {
+    xspan <- grid$xdim - 1
+    if (grid$ydim > 1) {
+      xspan <- xspan + 0.5
     }
-    if(grid$topology=="hexagonal") {
-        xspan <- grid$xdim - 1
-        if(grid$ydim>1) {
-            xspan <- xspan+0.5
-        }
-        x <- seq(from=-2*sdev[x.ev],by=4*sdev[x.ev]/xspan,length.out=grid$xdim)
-    } else {
-        x <- seq(from=-2*sdev[x.ev],to=2*sdev[x.ev],length.out=grid$xdim)
-    }
-    y <- seq(from=2*sdev[y.ev],to=-2*sdev[y.ev],length.out=grid$ydim)
-    base <- as.matrix(expand.grid(x = x, y = y))
-    ## correction for hexagonal grids
-    if(grid$topology=="hexagonal") {
-        base[,1] <- base[,1]+rep(c(0,2*sdev[x.ev]/xspan),each=grid$xdim,length.out=nrow(base))
-    }
-    ## map back the grid to the dissimilarity space
-    ## and centers at the same time
-    prototypes <- tcrossprod(base,D.eigen$vectors[,c(x.ev,y.ev)])+1/nrow(data)
-    list(prototypes=prototypes)
+    x <- seq(
+      from = -2 * sdev[x_ev], by = 4 * sdev[x_ev] / xspan,
+      length.out = grid$xdim
+    )
+  } else {
+    x <- seq(
+      from = -2 * sdev[x_ev], to = 2 * sdev[x_ev], length.out = grid$xdim
+    )
+  }
+  y <- seq(from = 2 * sdev[y_ev], to = -2 * sdev[y_ev], length.out = grid$ydim)
+  base <- as.matrix(expand.grid(x = x, y = y))
+  ## correction for hexagonal grids
+  if (grid$topology == "hexagonal") {
+    base[, 1] <- base[, 1] + rep(c(0, 2 * sdev[x_ev] / xspan),
+      each = grid$xdim, length.out = nrow(base)
+    )
+  }
+  ## map back the grid to the dissimilarity space
+  ## and centers at the same time
+  prototypes <- tcrossprod(base, d_eigen$vectors[, c(x_ev, y_ev)]) +
+    1 / nrow(data)
+  list(prototypes = prototypes)
 }
 
 #' @rdname init_pca.kernel_matrix
 #' @noRd
 #' @export
-init_random.kernel_matrix <- function(data,grid,method,weights) {
-    convex.prototypes.random(data,grid$size,method,weights)
+init_random.kernel_matrix <- function(data, grid, method, weights) {
+  convex_prototypes_random(data, grid$size, method, weights)
 }
 
 #' Random initial prototypes for vector data
 #'
-#' Implements the random initialisations (see `som_init_random()`) for vector data, also used by
-#' the k-means.
+#' Implements the random initialisations (see `som_init_random()`) for vector
+#' data, also used by the k-means.
 #'
 #' @param data a matrix or data frame of observations.
 #' @param nb the number of prototypes.
@@ -472,94 +515,109 @@ init_random.kernel_matrix <- function(data,grid,method,weights) {
 #' @param weights optional weights of the observations.
 #' @returns A matrix of `nb` prototypes, one per row.
 #' @noRd
-prototypes.random <- function(data,nb,method=c("prototypes","random","cluster"),
+prototypes_random <- function(data, nb,
+                              method = c("prototypes", "random", "cluster"),
                               weights) {
-    method <- match.arg(method)
-    data <- as.matrix(data)
-    nb.data <- nrow(data)
-    if(method=="prototypes" || (method=="cluster" && nb>=nb.data)) {
-        if(missing(weights) || is.null(weights)) {
-            data[sample(nb.data,size=nb,replace=nb>nb.data),]
-        } else {
-            data[sample(nb.data,size=nb,replace=nb>nb.data,prob=weights),]
-        }
-    } else if(method=="random") {
-        ## weights do not need to be taken into account here
-        result <- matrix(0,ncol=ncol(data),nrow=nb)
-        for(i in 1:ncol(data)) {
-            therange <- range(data[,i])
-            result[,i] <- runif(nb,min=therange[1],max=therange[2])
-        }
-        result
+  method <- match.arg(method)
+  data <- as.matrix(data)
+  nb_data <- nrow(data)
+  if (method == "prototypes" || (method == "cluster" && nb >= nb_data)) {
+    if (missing(weights) || is.null(weights)) {
+      data[sample(nb_data, size = nb, replace = nb > nb_data), ]
     } else {
-        ## nb <nb.data
-        result <- matrix(0,ncol=ncol(data),nrow=nb)
-        if(missing(weights) || is.null(weights)) {
-            clusters <- cut(sample(nb.data),nb,labels=FALSE,include.lowest=TRUE)
-            for(i in 1:nb) {
-                result[i,] <- colMeans(as.matrix(data[clusters==i,],ncol=ncol(data)))
-            }
-        } else {
-            totalWeight <- sum(weights)
-            subsets <- sample(nb.data)
-            breaks <- seq(from=0,to=totalWeight,length.out=nb+1)
-            sums <- cumsum(weights[subsets])
-            for(i in 1:nb) {
-                the.subset <- subsets[sums>breaks[i] & sums<=breaks[i+1]]
-                result[i,] <- apply(sweep(matrix(data[the.subset,],ncol=ncol(data)),1,weights[the.subset],"*"),2,sum)/sum(weights[the.subset])
-            }
-        }
-        result
+      data[sample(nb_data, size = nb, replace = nb > nb_data, prob = weights), ]
     }
+  } else if (method == "random") {
+    ## weights do not need to be taken into account here
+    result <- matrix(0, ncol = ncol(data), nrow = nb)
+    for (i in seq_len(ncol(data))) {
+      therange <- range(data[, i])
+      result[, i] <- runif(nb, min = therange[1], max = therange[2])
+    }
+    result
+  } else {
+    result <- matrix(0, ncol = ncol(data), nrow = nb)
+    if (missing(weights) || is.null(weights)) {
+      clusters <- cut(sample(nb_data), nb,
+        labels = FALSE, include.lowest = TRUE
+      )
+      for (i in 1:nb) {
+        result[i, ] <- colMeans(
+          as.matrix(data[clusters == i, ], ncol = ncol(data))
+        )
+      }
+    } else {
+      total_weight <- sum(weights)
+      subsets <- sample(nb_data)
+      breaks <- seq(from = 0, to = total_weight, length.out = nb + 1)
+      sums <- cumsum(weights[subsets])
+      for (i in 1:nb) {
+        the_subset <- subsets[sums > breaks[i] & sums <= breaks[i + 1]]
+        subset_data <- matrix(data[the_subset, ], ncol = ncol(data))
+        weighted <- sweep(subset_data, 1, weights[the_subset], "*")
+        result[i, ] <- colSums(weighted) / sum(weights[the_subset])
+      }
+    }
+    result
+  }
 }
 
 #' Random initial prototypes as convex combinations of the observations
 #'
-#' Implements the random initialisations (see `som_init_random()`) for dissimilarity and kernel
-#' data, also used by the kernel k-means.
+#' Implements the random initialisations (see `som_init_random()`) for
+#' dissimilarity and kernel data, also used by the kernel k-means.
 #'
 #' @param data a dissimilarity or kernel matrix.
-#' @inheritParams prototypes.random
+#' @inheritParams prototypes_random
 #' @returns A matrix of `nb` rows, the coefficients of the prototypes over
 #'   the observations (each row sums to one).
 #' @noRd
-convex.prototypes.random <- function(data,nb,
-                                     method=c("prototypes","random","cluster"),
+convex_prototypes_random <- function(data, nb,
+                                     method = c(
+                                       "prototypes", "random", "cluster"
+                                     ),
                                      weights) {
-    method <- match.arg(method)
-    nb.data <- data_size(data)
-    if(method=="prototypes" || (method=="cluster" && nb>=nb.data)) {
-        protos <- matrix(0,ncol=nb.data,nrow=nb)
-        if(missing(weights) || is.null(weights)) {
-            protos[cbind(1:nb,sample(nb.data,size=nb,replace=nb>nb.data))] <- 1
-        } else {
-            protos[cbind(1:nb,sample(nb.data,size=nb,replace=nb>nb.data,prob=weights))] <- 1
-        }
-    } else if(method=="random") {
-        if(missing(weights) || is.null(weights)) {
-            protos <- matrix(runif(nb.data*nb),ncol=nb.data,nrow=nb)
-        } else {
-            protos <- matrix(runif(nb.data*nb,max=rep(weights,each=nb)),ncol=nb.data,nrow=nb)
-        }
-        protos <- sweep(protos,1,rowSums(protos),"/")
+  method <- match.arg(method)
+  nb_data <- data_size(data)
+  if (method == "prototypes" || (method == "cluster" && nb >= nb_data)) {
+    protos <- matrix(0, ncol = nb_data, nrow = nb)
+    if (missing(weights) || is.null(weights)) {
+      chosen <- sample(nb_data, size = nb, replace = nb > nb_data)
+      protos[cbind(1:nb, chosen)] <- 1
     } else {
-        ## nb <nb.data
-        protos <- matrix(0,ncol=nb.data,nrow=nb)
-        if(missing(weights) || is.null(weights)) {
-            clusters <- cut(sample(nb.data),nb,labels=FALSE,include.lowest=TRUE)
-            protos[cbind(clusters,1:nb.data)] <- 1
-            protos <- sweep(protos,1,rowSums(protos),"/")
-        } else {
-            totalWeight <- sum(weights)
-            subsets <- sample(nb.data)
-            breaks <- seq(from=0,to=totalWeight,length.out=nb+1)
-            sums <- cumsum(weights[subsets])
-            for(i in 1:nb) {
-                the.subset <- subsets[sums>breaks[i] & sums<=breaks[i+1]]
-                protos[i,the.subset] <- weights[the.subset]
-            }
-            protos <- sweep(protos,1,rowSums(protos),"/")
-        }
+      chosen <- sample(nb_data,
+        size = nb, replace = nb > nb_data, prob = weights
+      )
+      protos[cbind(1:nb, chosen)] <- 1
     }
-    protos
+  } else if (method == "random") {
+    if (missing(weights) || is.null(weights)) {
+      protos <- matrix(runif(nb_data * nb), ncol = nb_data, nrow = nb)
+    } else {
+      protos <- matrix(runif(nb_data * nb, max = rep(weights, each = nb)),
+        ncol = nb_data, nrow = nb
+      )
+    }
+    protos <- sweep(protos, 1, rowSums(protos), "/")
+  } else {
+    protos <- matrix(0, ncol = nb_data, nrow = nb)
+    if (missing(weights) || is.null(weights)) {
+      clusters <- cut(sample(nb_data), nb,
+        labels = FALSE, include.lowest = TRUE
+      )
+      protos[cbind(clusters, 1:nb_data)] <- 1
+      protos <- sweep(protos, 1, rowSums(protos), "/")
+    } else {
+      total_weight <- sum(weights)
+      subsets <- sample(nb_data)
+      breaks <- seq(from = 0, to = total_weight, length.out = nb + 1)
+      sums <- cumsum(weights[subsets])
+      for (i in 1:nb) {
+        the_subset <- subsets[sums > breaks[i] & sums <= breaks[i + 1]]
+        protos[i, the_subset] <- weights[the_subset]
+      }
+      protos <- sweep(protos, 1, rowSums(protos), "/")
+    }
+  }
+  protos
 }

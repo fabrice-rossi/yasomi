@@ -22,7 +22,7 @@
 #' @param scale the scale of the cells (see Details), one value or one per
 #'   unit, non-negative.
 #' @returns A data frame with one row per vertex of each cell (four for a
-#'   square, six for a hexagon, in counterclockwise order) and columns `unit`
+#'   square, six for a hexagon, in anticlockwise order) and columns `unit`
 #'   (the index of the unit), `x` and `y` (the coordinates of the vertex).
 #' @family plotting data
 #' @examples
@@ -106,8 +106,10 @@ cell_polygons <- function(centres, topology, scale = 1) {
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' library(ggplot2)
 #' ggplot(edges, aes(x, y, xend = xend, yend = yend)) +
-#'   geom_point(data = as.data.frame(X), aes(V1, V2), inherit.aes = FALSE,
-#'     colour = "grey70") +
+#'   geom_point(
+#'     data = as.data.frame(X), aes(V1, V2), inherit.aes = FALSE,
+#'     colour = "grey70"
+#'   ) +
 #'   geom_segment() +
 #'   coord_equal()
 #' @export
@@ -294,13 +296,21 @@ distance_surface <- function(x, form = c("mean", "full"), nx = NULL,
     lattice_y <- sort(unique(values$y))
     if (is.null(nx) && is.null(ny) && !outer) {
       values <- values[order(values$y, values$x), ]
-      return(data.frame(x = values$x, y = values$y, distance = values$distance,
-                        row.names = NULL))
+      return(data.frame(
+        x = values$x, y = values$y, distance = values$distance,
+        row.names = NULL
+      ))
     }
-    xo <- if (is.null(nx)) lattice_x else
+    xo <- if (is.null(nx)) {
+      lattice_x
+    } else {
       seq(min(lattice_x), max(lattice_x), length.out = nx)
-    yo <- if (is.null(ny)) lattice_y else
+    }
+    yo <- if (is.null(ny)) {
+      lattice_y
+    } else {
       seq(min(lattice_y), max(lattice_y), length.out = ny)
+    }
   } else {
     refinement <- if (form == "mean") 2 else 4
     if (is.null(nx)) {
@@ -321,7 +331,7 @@ distance_surface <- function(x, form = c("mean", "full"), nx = NULL,
   points <- cbind(values$x, values$y)
   surface <- interpolate_surface(points, values$distance, xo, yo,
     delta = if (form == "mean") 1.1 else 0.6,
-    depth = choose.depth(nrow(points))
+    depth = choose_depth(nrow(points))
   )
   data.frame(
     x = rep(xo, times = length(yo)),
@@ -337,13 +347,13 @@ distance_surface <- function(x, form = c("mean", "full"), nx = NULL,
 #' @param values the values of the surface at `points`.
 #' @param xo,yo the positions of the vertical and horizontal lines of the
 #'   regular grid.
-#' @param delta the overlap of the boxes of `terrainInterp()`.
-#' @param depth the subdivision depth of `terrainInterp()`.
+#' @param delta the overlap of the boxes of `terrain_interp()`.
+#' @param depth the subdivision depth of `terrain_interp()`.
 #' @returns The interpolated values at the nodes of the regular grid, `x`
 #'   varying fastest.
 #' @noRd
 interpolate_surface <- function(points, values, xo, yo, delta, depth) {
-  model <- terrainInterp(points, values, depth, delta)
+  model <- terrain_interp(points, values, depth, delta)
   nodes <- as.matrix(expand.grid(xo, yo))
   as.vector(stats::predict(model, nodes))
 }
@@ -351,16 +361,16 @@ interpolate_surface <- function(points, values, xo, yo, delta, depth) {
 #' Subdivision depth of the interpolation of a surface
 #'
 #' @param size the number of points to interpolate.
-#' @returns The depth used by `terrainInterp()`, 1 up to 40 points, then
+#' @returns The depth used by `terrain_interp()`, 1 up to 40 points, then
 #'   about \eqn{\log_4(size / 10)}{log4(size / 10)}, so that the boxes hold
 #'   about ten points each.
 #' @noRd
-choose.depth <- function(size) {
-    if(size>40) {
-        ceiling(log(size/10,base=4))
-    } else {
-        1
-    }
+choose_depth <- function(size) {
+  if (size > 40) {
+    ceiling(log(size / 10, base = 4))
+  } else {
+    1
+  }
 }
 
 #' Prior structure of a grid or a fitted map
@@ -424,8 +434,9 @@ data_layer_distances <- function(x, arg = rlang::caller_arg(x),
 #' @noRd
 check_cell_scale <- function(value, size, arg = rlang::caller_arg(value),
                              call = rlang::caller_env()) {
-  if (!is.numeric(value) || any(value < 0, na.rm = TRUE) ||
-    any(is.infinite(value))) {
+  invalid <- !is.numeric(value) || any(value < 0, na.rm = TRUE) ||
+    any(is.infinite(value))
+  if (invalid) {
     cli::cli_abort(
       c("{.arg {arg}} must contain non-negative numbers",
         "x" = wrong_value_bullet(value)
@@ -469,7 +480,8 @@ check_positions <- function(positions, size,
     )
   }
   check_dimension(positions, size, "one row per unit", arg = arg, call = call)
-  check_dimension(positions, 2, "two columns", rows = FALSE, arg = arg,
+  check_dimension(positions, 2, "two columns",
+    rows = FALSE, arg = arg,
     call = call
   )
   positions

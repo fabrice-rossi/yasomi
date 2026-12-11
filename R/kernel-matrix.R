@@ -39,39 +39,40 @@
 #' # the distances induced by the kernel are the Euclidean distances
 #' all.equal(c(as.dist(K2)), c(dist(scale(iris[1:4]))))
 #' @export
-as_kernel_matrix <- function(data,...) {
-    UseMethod("as_kernel_matrix")
+as_kernel_matrix <- function(data, ...) {
+  UseMethod("as_kernel_matrix")
 }
 
 #' @rdname as_kernel_matrix
 #' @export
-as_kernel_matrix.matrix <- function(data,...) {
-### FIXME: check for positivity
-    if(!is.matrix(data) || !is.numeric(data)) {
-        cli::cli_abort(c("{.arg data} must be a numeric matrix",
-                         "x" = "{.arg data} is {.obj_type_friendly {data}}."))
-    }
-    if(!isSymmetric(unclass(data))) {
-        cli::cli_abort("{.arg data} must be a symmetric matrix")
-    }
-    class(data) <- c("kernel_matrix",class(data))
-    data
+as_kernel_matrix.matrix <- function(data, ...) {
+  ### FIXME: check for positivity
+  if (!is.matrix(data) || !is.numeric(data)) {
+    cli::cli_abort(c("{.arg data} must be a numeric matrix",
+      "x" = "{.arg data} is {.obj_type_friendly {data}}."
+    ))
+  }
+  if (!isSymmetric(unclass(data))) {
+    cli::cli_abort("{.arg data} must be a symmetric matrix")
+  }
+  class(data) <- c("kernel_matrix", class(data))
+  data
 }
 
 #' @rdname as_kernel_matrix
 #' @export
-as_kernel_matrix.dist <- function(data,...) {
-### FIXME: check for positivity
-    result <- -0.5*double.centering(as.matrix(data^2,diag=0))
-    class(result) <- c("kernel_matrix",class(result))
-    result
+as_kernel_matrix.dist <- function(data, ...) {
+  ### FIXME: check for positivity
+  result <- -0.5 * double_centering(as.matrix(data^2, diag = 0))
+  class(result) <- c("kernel_matrix", class(result))
+  result
 }
 
 #' @rdname as_kernel_matrix
 #' @export
-as.dist.kernel_matrix <- function(m,diag=FALSE,upper=FALSE) {
-    predist <- sweep(-2*m,1,base::diag(m),"+")
-    predist <- sweep(predist,2,base::diag(m),"+")
-    class(predist) <- c("matrix")
-    as.dist(sqrt(predist),diag=diag,upper=upper)
+as.dist.kernel_matrix <- function(m, diag = FALSE, upper = FALSE) {
+  predist <- sweep(-2 * m, 1, base::diag(m), "+")
+  predist <- sweep(predist, 2, base::diag(m), "+")
+  class(predist) <- "matrix"
+  as.dist(sqrt(predist), diag = diag, upper = upper)
 }

@@ -26,52 +26,56 @@
 #' som
 #' summary(som)
 #' @export
-format.som_fit <- function(x,...) {
-    cli::cli_format_method({
-        cli::cli_h2(som_title(som_type(x)))
-        cli::cli_ul()
-        som_cli_items(x$model)
-        cli::cli_end()
-    })
+format.som_fit <- function(x, ...) {
+  cli::cli_format_method({
+    cli::cli_h2(som_title(som_type(x)))
+    cli::cli_ul()
+    som_cli_items(x$model)
+    cli::cli_end()
+  })
 }
 
 #' @rdname format.som_fit
 #' @export
-print.som_fit <- function(x,...) {
-    cat(format(x,...),sep="\n")
-    invisible(x)
+print.som_fit <- function(x, ...) {
+  cat(format(x, ...), sep = "\n")
+  invisible(x)
 }
 
 #' @rdname format.som_fit
 #' @export
-summary.som_fit <- function(object,...) {
-    structure(list(type=som_type(object),model=object$model,
-                   error=object$trace$error[nrow(object$trace)],
-                   n=length(object$unit),
-                   empty=object$model$grid$size-
-                       length(unique(object$unit))),
-              class="summary_som_fit")
+summary.som_fit <- function(object, ...) {
+  structure(
+    list(
+      type = som_type(object), model = object$model,
+      error = object$trace$error[nrow(object$trace)],
+      n = length(object$unit),
+      empty = object$model$grid$size -
+        length(unique(object$unit))
+    ),
+    class = "summary_som_fit"
+  )
 }
 
 #' @rdname format.som_fit
 #' @export
-format.summary_som_fit <- function(x,...) {
-    cli::cli_format_method({
-        cli::cli_h2(som_title(x$type))
-        cli::cli_ul()
-        cli::cli_li("Quantisation error: {.val {signif(x$error, 6)}}.")
-        cli::cli_li("{.val {x$n}} observation{?s}, {.val {x$empty}} empty
+format.summary_som_fit <- function(x, ...) {
+  cli::cli_format_method({
+    cli::cli_h2(som_title(x$type))
+    cli::cli_ul()
+    cli::cli_li("Quantisation error: {.val {signif(x$error, 6)}}.")
+    cli::cli_li("{.val {x$n}} observation{?s}, {.val {x$empty}} empty
                      unit{?s}.")
-        som_cli_items(x$model,all_radii=TRUE)
-        cli::cli_end()
-    })
+    som_cli_items(x$model, all_radii = TRUE)
+    cli::cli_end()
+  })
 }
 
 #' @rdname format.som_fit
 #' @export
-print.summary_som_fit <- function(x,...) {
-    cat(format(x,...),sep="\n")
-    invisible(x)
+print.summary_som_fit <- function(x, ...) {
+  cat(format(x, ...), sep = "\n")
+  invisible(x)
 }
 
 #' Type of data of a fitted map
@@ -80,13 +84,13 @@ print.summary_som_fit <- function(x,...) {
 #' @returns `"numerical"`, `"relational"` or `"kernel"`.
 #' @noRd
 som_type <- function(som) {
-    if(inherits(som,"som_relational")) {
-        "relational"
-    } else if(inherits(som,"som_kernel")) {
-        "kernel"
-    } else {
-        "numerical"
-    }
+  if (inherits(som, "som_relational")) {
+    "relational"
+  } else if (inherits(som, "som_kernel")) {
+    "kernel"
+  } else {
+    "numerical"
+  }
 }
 
 #' Title of the description of a fitted map
@@ -95,10 +99,11 @@ som_type <- function(som) {
 #' @returns A character string.
 #' @noRd
 som_title <- function(type) {
-    switch(type,
-           numerical="Self-organising map",
-           relational="Relational self-organising map (dissimilarity data)",
-           kernel="Kernel self-organising map")
+  switch(type,
+    numerical = "Self-organising map",
+    relational = "Relational self-organising map (dissimilarity data)",
+    kernel = "Kernel self-organising map"
+  )
 }
 
 #' Describe the grid and the training parameters of a map with cli
@@ -110,21 +115,22 @@ som_title <- function(type) {
 #'   last ones when there are more than five.
 #' @returns The value of the last cli call, used for its side effect.
 #' @noRd
-som_cli_items <- function(model,all_radii=FALSE) {
-    cli::cli_li("Grid: {grid_description(model$grid)}.")
-    radii <- signif(model$radii,4)
-    n_radii <- length(radii)
-    annealing <- model$algorithm$annealing
-    if(all_radii || n_radii<6) {
-        cli::cli_li("Training: batch algorithm, {annealing} annealing with
+som_cli_items <- function(model, all_radii = FALSE) {
+  cli::cli_li("Grid: {grid_description(model$grid)}.")
+  radii <- signif(model$radii, 4)
+  n_radii <- length(radii)
+  # nolint next: object_usage_linter. Used in a cli message.
+  annealing <- model$algorithm$annealing
+  if (all_radii || n_radii < 6) {
+    cli::cli_li("Training: batch algorithm, {annealing} annealing with
                      {if (n_radii == 1) \"radius\" else \"radii\"}
                      {.val {radii}}.")
-    } else {
-        cli::cli_li("Training: batch algorithm, {annealing} annealing with
+  } else {
+    cli::cli_li("Training: batch algorithm, {annealing} annealing with
                      {n_radii} radii from {.val {radii[1]}} down to
                      {.val {radii[n_radii]}}.")
-    }
-    cli::cli_li("Neighbourhood: {model$neighbourhood} kernel, {if
+  }
+  cli::cli_li("Neighbourhood: {model$neighbourhood} kernel, {if
                  (model$normalised) \"normalised\" else \"not normalised\"},
                  {model$assignment} assignment rule.")
 }
@@ -155,31 +161,35 @@ som_cli_items <- function(model,all_radii=FALSE) {
 #' species <- split_by_unit(som, iris$Species)
 #' species[1:3]
 #' @export
-split_by_unit <- function(som,values) {
-    if(is.null(nrow(values))) {
-        if(length(values)!=length(som$unit)) {
-            cli::cli_abort(
-                c("{.arg values} must have one element per observation used
+split_by_unit <- function(som, values) {
+  if (is.null(nrow(values))) {
+    if (length(values) != length(som$unit)) {
+      cli::cli_abort(
+        c("{.arg values} must have one element per observation used
                    to fit {.arg som}",
-                  "x" = "{.arg values} has length {.val {length(values)}},
-                         expected {.val {length(som$unit)}}."),
-                class = "yasomi_error_dimension")
-        }
-    } else {
-        check_dimension(values,length(som$unit),
-                        "one row per observation used to fit {.arg som}")
+          "x" = "{.arg values} has length {.val {length(values)}},
+                         expected {.val {length(som$unit)}}."
+        ),
+        class = "yasomi_error_dimension"
+      )
     }
-    result <- vector("list",nrow(som$prototypes))
-    if(is.null(dim(values))) {
-        for(i in 1:length(result)) {
-            result[[i]] <- values[som$unit==i]
-        }
-    } else {
-        for(i in 1:length(result)) {
-            result[[i]] <- values[som$unit==i,]
-        }
+  } else {
+    check_dimension(
+      values, length(som$unit),
+      "one row per observation used to fit {.arg som}"
+    )
+  }
+  result <- vector("list", nrow(som$prototypes))
+  if (is.null(dim(values))) {
+    for (i in seq_along(result)) {
+      result[[i]] <- values[som$unit == i]
     }
-    result
+  } else {
+    for (i in seq_along(result)) {
+      result[[i]] <- values[som$unit == i, ]
+    }
+  }
+  result
 }
 
 #' Counts of the levels of a factor in the units of a map
@@ -191,25 +201,30 @@ split_by_unit <- function(som,values) {
 #' @returns A matrix with one row per unit and one column per level, giving
 #'   the number of observations of each level assigned to each unit.
 #' @noRd
-mapFactorToUnit <- function(som,values) {
-    if(!is.factor(values)) {
-        cli::cli_abort(c("{.arg values} must be a factor",
-                         "x" = "{.arg values} is {.obj_type_friendly {values}}."))
-    }
-    if(length(values)!=length(som$unit)) {
-        cli::cli_abort(
-            c("{.arg values} must have one element per observation used to
+map_factor_to_unit <- function(som, values) {
+  if (!is.factor(values)) {
+    cli::cli_abort(c("{.arg values} must be a factor",
+      "x" = "{.arg values} is {.obj_type_friendly {values}}."
+    ))
+  }
+  if (length(values) != length(som$unit)) {
+    cli::cli_abort(
+      c("{.arg values} must have one element per observation used to
                fit {.arg som}",
-              "x" = "{.arg values} has length {.val {length(values)}},
-                     expected {.val {length(som$unit)}}."),
-            class = "yasomi_error_dimension")
-    }
-    lv <- levels(values)
-    result <- matrix(0,nrow=nrow(som$prototypes),ncol=length(lv),
-                     dimnames=list(c(),lv))
-    coded <- unclass(values)
-    for(i in 1:length(som$unit)) {
-        result[som$unit[i],coded[i]] <- result[som$unit[i],coded[i]] + 1
-    }
-    result
+        "x" = "{.arg values} has length {.val {length(values)}},
+                     expected {.val {length(som$unit)}}."
+      ),
+      class = "yasomi_error_dimension"
+    )
+  }
+  lv <- levels(values)
+  result <- matrix(0,
+    nrow = nrow(som$prototypes), ncol = length(lv),
+    dimnames = list(NULL, lv)
+  )
+  coded <- unclass(values)
+  for (i in seq_along(som$unit)) {
+    result[som$unit[i], coded[i]] <- result[som$unit[i], coded[i]] + 1
+  }
+  result
 }

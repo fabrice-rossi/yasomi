@@ -71,6 +71,7 @@ augment.som_fit <- function(x, data = NULL, ...) {
   rlang::check_dots_empty()
   if (is.null(data)) {
     if (!inherits(x, "som_numeric")) {
+      # nolint next: object_usage_linter. Used in a cli message.
       source <- if (inherits(x, "som_kernel")) {
         "kernel was"
       } else {
@@ -92,8 +93,9 @@ augment.som_fit <- function(x, data = NULL, ...) {
     }
     data <- x$data
   }
-  if (!(is.data.frame(data) || is.matrix(data)) ||
-    inherits(data, "kernel_matrix")) {
+  not_vectors <- !(is.data.frame(data) || is.matrix(data)) ||
+    inherits(data, "kernel_matrix")
+  if (not_vectors) {
     cli::cli_abort(
       c("{.arg data} must be a data frame or a matrix of observations",
         "x" = "{.arg data} is {.obj_type_friendly {data}}."
@@ -101,7 +103,8 @@ augment.som_fit <- function(x, data = NULL, ...) {
       class = "yasomi_error_unsupported"
     )
   }
-  check_dimension(data, length(x$unit),
+  check_dimension(
+    data, length(x$unit),
     "one row per observation used to fit the map"
   )
   data <- as.data.frame(data)

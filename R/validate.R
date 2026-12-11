@@ -126,14 +126,13 @@ check_som_grid <- function(grid, arg = rlang::caller_arg(grid),
   invisible(NULL)
 }
 
-#' Check a fitted map or its prototype distances
+#' Check a fitted map
 #'
 #' @param object the value to check.
 #' @param arg the name of the argument, for the error message.
 #' @param call the environment of the call, for the error message.
 #' @returns `NULL`, invisibly; called for its side effect (an error when the
-#'   value is not a fitted map, an object of class `"som_fit"`, or not the
-#'   result of `prototype_distances()`).
+#'   value is not a fitted map, an object of class `"som_fit"`).
 #' @noRd
 check_som_fit <- function(object, arg = rlang::caller_arg(object),
                           call = rlang::caller_env()) {
@@ -142,22 +141,6 @@ check_som_fit <- function(object, arg = rlang::caller_arg(object),
       c("{.arg {arg}} must be a fitted map",
         "x" = "{.arg {arg}} is {.obj_type_friendly {object}}.",
         "i" = "Fit a map with {.fn fit}."
-      ),
-      call = call
-    )
-  }
-  invisible(NULL)
-}
-
-#' @rdname check_som_fit
-#' @noRd
-check_prototype_dist <- function(object, arg = rlang::caller_arg(object),
-                                 call = rlang::caller_env()) {
-  if (!inherits(object, "som_prototype_dist")) {
-    cli::cli_abort(
-      c("{.arg {arg}} must be distances between the prototypes of a map",
-        "x" = "{.arg {arg}} is {.obj_type_friendly {object}}.",
-        "i" = "Compute them with {.fn prototype_distances}."
       ),
       call = call
     )
@@ -181,8 +164,9 @@ check_prototype_dist <- function(object, arg = rlang::caller_arg(object),
 check_weights <- function(weights, n, data_arg = "data",
                           arg = rlang::caller_arg(weights),
                           call = rlang::caller_env()) {
-  if (!is.numeric(weights) || anyNA(weights) || any(!is.finite(weights)) ||
-    any(weights < 0)) {
+  invalid <- !is.numeric(weights) || anyNA(weights) ||
+    !all(is.finite(weights)) || any(weights < 0)
+  if (invalid) {
     cli::cli_abort(
       c("{.arg {arg}} must be a vector of finite non-negative numbers",
         "x" = if (is.numeric(weights)) {
@@ -237,6 +221,7 @@ check_dimension <- function(x, expected, what, rows = TRUE,
                             call = rlang::caller_env()) {
   actual <- if (rows) NROW(x) else NCOL(x)
   if (actual != expected) {
+    # nolint next: object_usage_linter. Used in a cli message.
     dimension <- paste0(if (rows) "row" else "column", if (actual != 1) "s")
     cli::cli_abort(
       c(paste("{.arg {arg}} must have", what),
@@ -352,4 +337,3 @@ abort_not_numerical <- function(som, arg = rlang::caller_arg(som),
     call = call
   )
 }
-

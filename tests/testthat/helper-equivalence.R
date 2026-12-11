@@ -32,9 +32,10 @@ equivalence_data <- function() {
 
 #' Expect two fitted maps to be equivalent
 #'
-#' Compares the errors, the quality measures, the assignments and the
-#' prototypes, the latter in input space (`X` is used to map the
-#' coefficients of relational or kernel prototypes back to input space).
+#' Compares the errors and the stability of the training, the quality
+#' measures, the assignments and the prototypes, the latter in input space
+#' (`X` is used to map the coefficients of relational or kernel prototypes
+#' back to input space).
 #'
 #' @param fit a fitted map.
 #' @param ref a fitted numerical map.
@@ -49,6 +50,7 @@ expect_equivalent_maps <- function(fit, ref, X) {
   expect_equal(quantisation_error(fit), quantisation_error(ref))
   expect_equal(kaski_lagus_error(fit), kaski_lagus_error(ref))
   expect_equal(fit$trace$error, ref$trace$error)
+  expect_identical(fit$trace$stable, ref$trace$stable)
   expect_equal(fit$unit, ref$unit)
   expect_equal(prototypes, ref$prototypes, ignore_attr = TRUE)
 }
@@ -72,11 +74,15 @@ selection_matrix <- function(rows, n) {
 #' @param annealing the annealing mode.
 #' @param init the initial prototypes.
 #' @param cut the cut of the batch algorithm.
+#' @param max_iter the maximum number of epochs for one radius (`NULL` for
+#'   the default).
 #' @returns A SOM specification with the annealing parameters of `d`.
 #' @noRd
-equivalence_model <- function(d, annealing, init, cut = 1e-7) {
+equivalence_model <- function(d, annealing, init, cut = 1e-7,
+                              max_iter = NULL) {
   som_model(d$grid,
     max_radius = d$max_radius, steps = d$steps,
-    algorithm = som_batch(annealing, cut = cut), init = init
+    algorithm = som_batch(annealing, max_iter = max_iter, cut = cut),
+    init = init
   )
 }

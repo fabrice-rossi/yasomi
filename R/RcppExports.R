@@ -16,7 +16,7 @@ cpp_bmu <- function(prototypes, data, weights) {
 #'
 #' @inheritParams cpp_bmu
 #' @param neigh the transposed matrix of the neighbourhood influences.
-#' @returns As `bmu.heskes()`.
+#' @returns As `bmu_heskes()`.
 #' @noRd
 cpp_bmu_heskes <- function(prototypes, neigh, data, weights) {
     .Call(`_yasomi_cpp_bmu_heskes`, prototypes, neigh, data, weights)
@@ -25,7 +25,7 @@ cpp_bmu_heskes <- function(prototypes, neigh, data, weights) {
 #' Best and second best matching units of vector data (compiled version)
 #'
 #' @inheritParams cpp_bmu
-#' @returns As `secondBmu()`.
+#' @returns As `second_bmu()`.
 #' @noRd
 cpp_second_bmu <- function(prototypes, data) {
     .Call(`_yasomi_cpp_second_bmu`, prototypes, data)
@@ -38,7 +38,7 @@ cpp_second_bmu <- function(prototypes, data) {
 #' @param diss a square matrix of (squared) dissimilarities.
 #' @param weights the weights of the observations, or an empty vector for
 #'   unweighted sums.
-#' @returns As `partialSums.R()`.
+#' @returns As `partial_sums_r()`.
 #' @noRd
 cpp_partial_sums <- function(cluster, nclust, diss, weights) {
     .Call(`_yasomi_cpp_partial_sums`, cluster, nclust, diss, weights)
@@ -77,7 +77,8 @@ cpp_shortest_paths <- function(x) {
 #' @returns A list with components `prototypes`, `classif` (from 1),
 #'   `errors`, the quantisation error after each assignment, and `trace`, a
 #'   data frame with one row per assignment: `step` (index of the radius),
-#'   `radius`, `iteration` (within the step, `NA` for the final assignment),
+#'   `radius`, `iteration` (within the step, `NA` for the final assignment,
+#'   always made in the continuous mode),
 #'   `error` and `stable` (whether the assignment left every best matching
 #'   unit unchanged).
 #' @noRd

@@ -85,7 +85,8 @@ test_that("som_init_given() accepts a fitted map", {
   expect_equal(init$prototypes, map$prototypes)
   expect_equal(initial_prototypes(map, data$train, grid), map$prototypes)
   # resuming the training from the final prototypes
-  resumed <- fit(som_model(grid, steps = 2, max_radius = 1, init = map),
+  resumed <- fit(
+    som_model(grid, steps = 2, max_radius = 1, init = map),
     data$train
   )
   expect_lte(quantisation_error(resumed), quantisation_error(map) + 1e-10)
@@ -107,6 +108,24 @@ test_that("som_init_pca() handles one variable and grids with one row", {
     init <- initial_prototypes(som_init_pca(), data$train, grid)
     centred <- scale(init, center = pc$center, scale = FALSE)
     expect_equal(c(centred %*% pc$rotation[, 2]), rep(0, 5))
+  }
+})
+
+test_that("som_init_pca() lays the first axis along the longest side", {
+  data <- reference_data()
+  wide <- som_grid(5, 3)
+  tall <- som_grid(3, 5)
+  # the unit (x, y) of the wide grid is the unit (y, x) of the tall grid
+  transposed <- match(
+    paste(wide$pts[, 1], wide$pts[, 2]),
+    paste(tall$pts[, 2], tall$pts[, 1])
+  )
+  for (type in c("numeric", "relational", "kernel")) {
+    typed <- reference_typed_data(type, data)
+    expect_equal(
+      initial_prototypes(som_init_pca(), typed, tall)[transposed, ],
+      initial_prototypes(som_init_pca(), typed, wide)
+    )
   }
 })
 

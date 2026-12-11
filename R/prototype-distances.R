@@ -2,9 +2,9 @@
 #'
 #' `prototype_distances()` computes the distances between all the prototypes
 #' of a fitted self-organising map, in the data space. They are the basis of
-#' the u-matrix ([u_matrix()], [distance_surface()]) and of Kaski and Lagus'
-#' error measure ([kaski_lagus_error()]), and can be used to display the
-#' prototypes with a nonlinear projection method such as Sammon's mapping
+#' the u-matrix (see [u_matrix()] and [distance_surface()]) and of Kaski and
+#' Lagus' error measure ([kaski_lagus_error()]), and can be used to display the
+#' prototypes with a non-linear projection method such as Sammon's mapping
 #' ([MASS::sammon()]) or to cluster them ([stats::hclust()]).
 #'
 #' The distances are Euclidean distances for a map fitted to vector data.
@@ -62,8 +62,10 @@ prototype_distances <- function(object, ...) {
   prototypes <- object$prototypes
   if (inherits(object, "som_relational")) {
     squared <- prototypes %*% object$cache$Dalpha
-    squared <- sweep(sweep(squared, 1, object$cache$nf, "-"),
-      2, object$cache$nf, "-")
+    squared <- sweep(
+      sweep(squared, 1, object$cache$nf, "-"),
+      2, object$cache$nf, "-"
+    )
   } else if (inherits(object, "som_kernel")) {
     pnorms <- object$cache$pnorms
     squared <- outer(pnorms, pnorms, "+") -
@@ -76,7 +78,7 @@ prototype_distances <- function(object, ...) {
   } else {
     ## the distance between units i < j is computed from row i, as the
     ## distances between neighbouring units of yasomi 0.3
-    distances <- relational.sqrt(t(squared)[lower.tri(squared)])
+    distances <- relational_sqrt(t(squared)[lower.tri(squared)])
   }
   new_som_prototype_dist(distances, object$model$grid)
 }
@@ -215,39 +217,40 @@ neighbour_distances <- function(x) {
 #'   the lengths of shortest paths between the units (see Details).
 #' @export
 as.matrix.som_prototype_dist <- function(x, ..., path = FALSE) {
-    check_flag(path)
-    if(!path) {
-        return(NextMethod())
+  check_flag(path)
+  if (!path) {
+    return(NextMethod())
+  }
+  sg <- attr(x, "grid")
+  pdist <- neighbour_distances(x)
+  result <- matrix(NA, ncol = sg$size, nrow = sg$size)
+  diag(result) <- 0
+  if (sg$topology == "rectangular") {
+    delta <- c(1, sg$xdim + 1, sg$xdim, sg$xdim - 1)
+    delta <- c(delta, -delta)
+    baseindex <- 1:sg$size
+    for (d in 1:8) {
+      tofill <- !is.na(pdist[, d])
+      index <- baseindex[tofill]
+      result[cbind(index, index + delta[d])] <- pdist[tofill, d]
     }
-    sg <- attr(x, "grid")
-    pdist <- neighbour_distances(x)
-    result <- matrix(NA,ncol=sg$size,nrow=sg$size)
-    diag(result) <- 0
-    if(sg$topology=="rectangular") {
-        delta <- c(1,sg$xdim+1,sg$xdim,sg$xdim-1)
-        delta <- c(delta,-delta)
-        baseindex <- 1:sg$size
-        for(d in 1:8) {
-            tofill <- !is.na(pdist[,d])
-            index <- baseindex[tofill]
-            result[cbind(index,index+delta[d])]=pdist[tofill,d]
-        }
-    } else {
-        delta <- c(1,sg$xdim,sg$xdim-1,-1,-sg$xdim-1,-sg$xdim)
-        baseindex <- 1:sg$size
-        ## easy part
-        for(d in c(1,4)) {
-            tofill <- !is.na(pdist[,d])
-            index <- baseindex[tofill]
-            result[cbind(index,index+delta[d])]=pdist[tofill,d]
-        }
-        ## slightly more complex
-        for(d in c(2,3,5,6)) {
-            dec <- rep(delta[d],sg$size)+rep(rep(c(0,1),each=sg$xdim),length.out=sg$size)
-            tofill <- !is.na(pdist[,d])
-            index <- baseindex[tofill]
-            result[cbind(index,index+dec[index])]=pdist[tofill,d]
-        }
+  } else {
+    delta <- c(1, sg$xdim, sg$xdim - 1, -1, -sg$xdim - 1, -sg$xdim)
+    baseindex <- 1:sg$size
+    ## easy part
+    for (d in c(1, 4)) {
+      tofill <- !is.na(pdist[, d])
+      index <- baseindex[tofill]
+      result[cbind(index, index + delta[d])] <- pdist[tofill, d]
     }
-    cpp_shortest_paths(result)
+    ## slightly more complex
+    for (d in c(2, 3, 5, 6)) {
+      dec <- rep(delta[d], sg$size) +
+        rep(rep(c(0, 1), each = sg$xdim), length.out = sg$size)
+      tofill <- !is.na(pdist[, d])
+      index <- baseindex[tofill]
+      result[cbind(index, index + dec[index])] <- pdist[tofill, d]
+    }
+  }
+  cpp_shortest_paths(result)
 }

@@ -9,7 +9,7 @@ using namespace Rcpp;
 //' @param diss a square matrix of (squared) dissimilarities.
 //' @param weights the weights of the observations, or an empty vector for
 //'   unweighted sums.
-//' @returns As `partialSums.R()`.
+//' @returns As `partial_sums_r()`.
 //' @noRd
 // [[Rcpp::export]]
 List cpp_partial_sums(IntegerVector cluster, int nclust, NumericMatrix diss,

@@ -50,10 +50,10 @@
 #' ggplot2::autoplot(som_grid(9, 11, topology = "hexagonal"))
 #' @export
 som_grid <- function(xdim, ydim, topology = c("rectangular", "hexagonal")) {
-    check_count(xdim)
-    check_count(ydim)
-    topology <- match.arg(topology)
-    grid_layout(xdim, ydim, topology)
+  check_count(xdim)
+  check_count(ydim)
+  topology <- match.arg(topology)
+  grid_layout(xdim, ydim, topology)
 }
 
 #' Lay out the units of a prior structure
@@ -66,27 +66,27 @@ som_grid <- function(xdim, ydim, topology = c("rectangular", "hexagonal")) {
 #' @returns An object of class `"som_grid"`.
 #' @noRd
 grid_layout <- function(xdim, ydim, topology) {
-    if(xdim == 1) {
-        tmp <- xdim
-        xdim <- ydim
-        ydim <- tmp
-    }
-    x <- seq(from=1,by=1,length.out=xdim)
-    if(topology=="hexagonal" && ydim > 1) {
-        y <- rev(seq(from=1,by=sqrt(3)/2,length.out=ydim))
-    } else {
-        y <- rev(seq(from=1,by=1,length.out=ydim))
-    }
-    pts <- as.matrix(expand.grid(x = x, y = y))
-    if(topology=="hexagonal" && ydim > 1 ) {
-        pts[,1] <- pts[,1]+rep(c(0,0.5),each=xdim,length.out=nrow(pts))
-    }
-    if(topology=="rectangular") {
-        diam <- sqrt(xdim^2+ydim^2)
-    } else {
-        diam <- sqrt(sum((pts[1,]-pts[nrow(pts),])^2))
-    }
-    new_som_grid(pts, xdim, ydim, topology, diam)
+  if (xdim == 1) {
+    tmp <- xdim
+    xdim <- ydim
+    ydim <- tmp
+  }
+  x <- seq(from = 1, by = 1, length.out = xdim)
+  if (topology == "hexagonal" && ydim > 1) {
+    y <- rev(seq(from = 1, by = sqrt(3) / 2, length.out = ydim))
+  } else {
+    y <- rev(seq(from = 1, by = 1, length.out = ydim))
+  }
+  pts <- as.matrix(expand.grid(x = x, y = y))
+  if (topology == "hexagonal" && ydim > 1) {
+    pts[, 1] <- pts[, 1] + rep(c(0, 0.5), each = xdim, length.out = nrow(pts))
+  }
+  if (topology == "rectangular") {
+    diam <- sqrt(xdim^2 + ydim^2)
+  } else {
+    diam <- sqrt(sum((pts[1, ] - pts[nrow(pts), ])^2))
+  }
+  new_som_grid(pts, xdim, ydim, topology, diam)
 }
 
 #' Create a prior structure from its components
@@ -100,32 +100,34 @@ grid_layout <- function(xdim, ydim, topology) {
 #' @returns An object of class `"som_grid"`.
 #' @noRd
 new_som_grid <- function(pts, xdim, ydim, topology, diam) {
-    grid <- list(pts = pts, xdim = xdim, ydim = ydim, topology = topology,
-                 size = xdim * ydim, diam = diam)
-    grid$dist <- as.matrix(stats::dist(pts, method = "euclidean"), diag = 0)
-    structure(grid, class = "som_grid")
+  grid <- list(
+    pts = pts, xdim = xdim, ydim = ydim, topology = topology,
+    size = xdim * ydim, diam = diam
+  )
+  grid$dist <- as.matrix(stats::dist(pts, method = "euclidean"), diag = 0)
+  structure(grid, class = "som_grid")
 }
 
 #' @rdname som_grid
 #' @export
-summary.som_grid <- function(object,...) {
-    object
+summary.som_grid <- function(object, ...) {
+  object
 }
 
 #' @rdname som_grid
 #' @export
-format.som_grid <- function(x,...) {
-    cli::cli_format_method({
-        cli::cli_text("Prior structure for a self-organising map:
+format.som_grid <- function(x, ...) {
+  cli::cli_format_method({
+    cli::cli_text("Prior structure for a self-organising map:
                        {grid_description(x)}.")
-    })
+  })
 }
 
 #' @rdname som_grid
 #' @export
-print.som_grid <- function(x,...) {
-    cat(format(x,...),sep="\n")
-    invisible(x)
+print.som_grid <- function(x, ...) {
+  cat(format(x, ...), sep = "\n")
+  invisible(x)
 }
 
 #' Describe a prior structure in a few words
@@ -135,6 +137,8 @@ print.som_grid <- function(x,...) {
 #'   diameter 3.464"`.
 #' @noRd
 grid_description <- function(somgrid) {
-    paste0(somgrid$topology," grid of ",somgrid$xdim," x ",somgrid$ydim,
-           " units, diameter ",format(somgrid$diam,digits=4))
+  paste0(
+    somgrid$topology, " grid of ", somgrid$xdim, " x ", somgrid$ydim,
+    " units, diameter ", format(somgrid$diam, digits = 4)
+  )
 }

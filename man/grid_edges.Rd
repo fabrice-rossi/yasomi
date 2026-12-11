@@ -43,8 +43,10 @@ edges <- grid_edges(map, positions = map$prototypes)
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 library(ggplot2)
 ggplot(edges, aes(x, y, xend = xend, yend = yend)) +
-  geom_point(data = as.data.frame(X), aes(V1, V2), inherit.aes = FALSE,
-    colour = "grey70") +
+  geom_point(
+    data = as.data.frame(X), aes(V1, V2), inherit.aes = FALSE,
+    colour = "grey70"
+  ) +
   geom_segment() +
   coord_equal()
 \dontshow{\}) # examplesIf}

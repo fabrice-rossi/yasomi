@@ -9,3 +9,5 @@
 ^pkgdown$
 ^README\.Rmd$
 ^vignettes/articles$
+^codemeta\.json$
+^\.lintr$

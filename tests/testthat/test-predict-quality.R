@@ -35,6 +35,45 @@ test_that("predict() gives the second best matching units", {
   expect_equal(preds$kernel, preds$numeric)
 })
 
+test_that("the units of a map are the best matching units of its prototypes (#55)", {
+  data <- reference_data()
+  grid <- reference_grids()$hex
+  # with 6 radii, the last continuous epoch of these maps leaves the
+  # partition unchanged: the training still ends with an assignment
+  for (type in c("numeric", "relational", "kernel")) {
+    for (mode in c("continuous", "stepwise")) {
+      model <- som_model(grid,
+        steps = 6, algorithm = som_batch(mode),
+        init = reference_prototypes(type, grid, data)
+      )
+      map <- fit(model, reference_typed_data(type, data))
+      expect_equal(predict_training(map, type)$.unit, map$unit)
+      expect_equal(
+        quantisation_error(map),
+        mean(predict_training(map, type)$.distance^2)
+      )
+    }
+  }
+})
+
+test_that("maps with a single unit have no second unit (#54)", {
+  data <- reference_data()
+  model <- som_model(som_grid(1, 1))
+  errors <- c()
+  for (type in c("numeric", "relational", "kernel")) {
+    map <- fit(model, reference_typed_data(type, data), weights = data$weights)
+    pred <- predict_training(map, type, second_unit = TRUE)
+    expect_true(all(pred$.unit == 1))
+    expect_identical(pred$.second_unit, rep(NA_integer_, nrow(data$train)))
+    errors[type] <- quantisation_error(map)
+  }
+  # the prototype is the weighted mean of the observations
+  centred <- sweep(data$train, 2, colSums(data$weights * data$train) /
+    sum(data$weights))
+  expected <- sum(data$weights * rowSums(centred^2)) / sum(data$weights)
+  expect_equal(unname(errors), rep(expected, 3))
+})
+
 test_that("predict() selects the variables by name", {
   data <- reference_data()
   train <- data.frame(a = data$train[, 1], b = data$train[, 2])

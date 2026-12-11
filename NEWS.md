@@ -193,6 +193,26 @@ given by `fortify()` methods and by functions returning data frames.
   `max_radius - 1` with an explicit message; such a specification was
   accepted, and `fit()` failed with an unclear error on its increasing
   radii (#51).
+* The relational and kernel SOMs end their training as the numerical SOM:
+  the fitted map holds the prototypes to which the observations were last
+  assigned. When the last radius ended with an unstable partition, they
+  updated the prototypes after the last assignment, so that the units of
+  the observations were not the best matching units of the prototypes. In
+  the stepwise annealing mode, `max_iter = 1` no longer runs three epochs
+  with the first radius, and a schedule of a single radius no longer fails
+  in the continuous mode (#53).
+* Maps with a single unit can be fitted to dissimilarities and kernel
+  matrices (the training failed), and `predict(second_unit = TRUE)` gives
+  `NA` as their second best matching unit (it was 0 for vector data)
+  (#54).
+* The training always ends with an assignment of the observations to the
+  final prototypes, as in the other SOM packages: the unit of each
+  observation in a fitted map is its best matching unit, as given by
+  `predict()`. In the continuous annealing, when the last epoch did not
+  change the partition, the prototypes were updated without a final
+  assignment, so that some observations were not assigned to their best
+  matching unit; the units and the quantisation error of such maps change
+  (#55).
 
 ## Breaking changes
 
@@ -278,7 +298,8 @@ given by `fortify()` methods and by functions returning data frames.
   between the observations and their prototypes; the default `min.radius` is
   0, not 1 (#1).
 * yasomi has a website, <https://fabrice-rossi.github.io/yasomi/>, built with
-  pkgdown (#10).
+  pkgdown (#10), and a hex logo, also used for the favicons of the website
+  (#37).
 * The README presents the package, its installation and an example of use,
   with the main displays (#37).
 * The vignettes are written in R Markdown (#9):
@@ -295,6 +316,9 @@ given by `fortify()` methods and by functions returning data frames.
   demo `som-two-dim`) and on the use of yasomi with tidyclust (#9).
 * The demos are removed: their content is in the vignettes and the
   articles (#9).
+* `citation("yasomi")` gives a complete citation of the package (its year
+  was missing), and a contributing guide explains how to report a problem
+  and propose a change (#11, #37).
 
 # yasomi 0.3
 

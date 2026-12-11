@@ -109,8 +109,10 @@ test_that("kmeans_model() and its fit() check their arguments", {
     kmeans_model(3, init = som_init_pca())
     kmeans_model(3, init = "random")
     fit(kmeans_model(3, init = data$train[1:3, 1:2]), data$train)
-    fit(kmeans_model(3, init = data$train[1:3, ]),
-      reference_typed_data("kernel", data))
+    fit(
+      kmeans_model(3, init = data$train[1:3, ]),
+      reference_typed_data("kernel", data)
+    )
     fit(model, data$train, weights = 1)
     fit(model, data$train, verbose = NULL)
     fit(model, stats::dist(data$train))
@@ -164,12 +166,12 @@ test_that("negative squared dissimilarities give a warning", {
     1, 1, 0, 1,
     3, 1, 1, 0
   ), 4))
-  expect_snapshot(relational.keeppositive(c(-1, 0, 2)))
+  expect_snapshot(relational_keep_positive(c(-1, 0, 2)))
   expect_warning(
-    relational.keeppositive(c(-1, 0, 2)),
+    relational_keep_positive(c(-1, 0, 2)),
     class = "yasomi_warning_negative"
   )
-  expect_silent(relational.keeppositive(c(-1, 0, 2), with.warning = FALSE))
+  expect_silent(relational_keep_positive(c(-1, 0, 2), with.warning = FALSE))
   K <- as_kernel_matrix(d)
   expect_snapshot(init <- initial_prototypes(som_init_pca(), K, som_grid(2, 2)))
   expect_warning(
@@ -199,7 +201,7 @@ test_that("the training of a relational map warns once about negative values", {
   values <- double()
   withCallingHandlers(
     with_negative_summary(
-      for (v in c(-1, -3, -2)) relational.keeppositive(v),
+      for (v in c(-1, -3, -2)) relational_keep_positive(v),
       call = NULL
     ),
     yasomi_warning_negative = function(cnd) {
@@ -208,5 +210,36 @@ test_that("the training of a relational map warns once about negative values", {
     }
   )
   expect_equal(values, -3)
-  expect_silent(with_negative_summary(relational.keeppositive(1), call = NULL))
+  expect_silent(with_negative_summary(relational_keep_positive(1), call = NULL))
+})
+
+test_that("the k-means needs prototypes fitted to the same type of data", {
+  data <- reference_data()
+  relational_map <- fit(
+    som_model(reference_grids()$hex), stats::dist(data$train)
+  )
+  model <- kmeans_model(12, init = relational_map)
+  expect_snapshot(error = TRUE, fit(model, data$train))
+  expect_error(fit(model, data$train), class = "yasomi_error_unsupported")
+})
+
+test_that("kernel matrices must be numeric and have a second axis", {
+  expect_snapshot(error = TRUE, {
+    as_kernel_matrix(matrix("a", 2, 2))
+    # the centred kernel matrix is zero
+    fit(som_model(som_grid(3, 2)), as_kernel_matrix(matrix(1, 6, 6)))
+  })
+})
+
+test_that("the compiled training loop needs a radius", {
+  data <- reference_data()
+  grid <- reference_grids()$hex
+  expect_error(
+    cpp_batch_som(
+      reference_prototypes("numeric", grid, data), data$train,
+      rep(1, nrow(data$train)), 0L, grid$dist, numeric(0), 1L, 0L, FALSE, 0,
+      FALSE
+    ),
+    "no radius"
+  )
 })

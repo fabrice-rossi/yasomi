@@ -5,13 +5,6 @@
 
 using namespace Rcpp;
 
-// Indices from 0 to indices from 1, as doubles: the .C() interface returned
-// integers to which the R code added 1, and the fitted maps keep that type.
-inline Rcpp::NumericVector one_based(const int *begin, const int *end) {
-  Rcpp::NumericVector result(begin, end);
-  return result + 1.0;
-}
-
 namespace {
 
 // Work buffers and fixed inputs of the batch SOM training loops.
@@ -161,7 +154,8 @@ struct BatchSom {
 //' @returns A list with components `prototypes`, `classif` (from 1),
 //'   `errors`, the quantisation error after each assignment, and `trace`, a
 //'   data frame with one row per assignment: `step` (index of the radius),
-//'   `radius`, `iteration` (within the step, `NA` for the final assignment),
+//'   `radius`, `iteration` (within the step, `NA` for the final assignment,
+//'   always made in the continuous mode),
 //'   `error` and `stable` (whether the assignment left every best matching
 //'   unit unchanged).
 //' @noRd
@@ -204,7 +198,11 @@ List cpp_batch_som(NumericMatrix prototypes, NumericMatrix data,
       }
     }
   }
-  if (changed) {
+  // the training ends with an assignment to the final prototypes: in the
+  // continuous mode, they were updated after the last epoch (#55); in the
+  // stepwise mode, they were not, and the final assignment repeats the last
+  // one when it changed the partition
+  if (changed || continuous) {
     som.final_assign(nradii - 1, radii[nradii - 1]);
   }
   return som.result(proto);

@@ -6,6 +6,8 @@
 \alias{yasomi-package}
 \title{yasomi: Yet Another Self-Organising Map Implementation}
 \description{
+\if{html}{\figure{logo.svg}{options: style='float: right' alt='logo' width='120'}}
+
 Implements Kohonen's Self-Organising Map (SOM) with a batch training algorithm, for numerical data, for dissimilarity data (relational SOM) and for kernel data (kernel SOM), with data weights, Heskes' assignment rule and automated parameter tuning. Also provides batch k-means variants and visualisations of fitted maps (u-matrix, component planes, hit maps, colour coding of the prior structure).
 }
 \section{Main functions}{
@@ -23,8 +25,9 @@ parameters.
 \item \code{\link[=fit]{fit()}} fits a map to vector data, to dissimilarities or to a kernel
 matrix (see \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}).
 \item \code{\link[=quantisation_error]{quantisation_error()}} and \code{\link[=kaski_lagus_error]{kaski_lagus_error()}} measure the quality of a
-fitted map; \code{\link[=predict]{predict()}} (e.g. \code{\link[=predict.som_numeric]{predict.som_numeric()}}) maps new observations
-to its units and \code{\link[=split_by_unit]{split_by_unit()}} maps additional variables.
+fitted map; \code{\link[=predict]{predict()}} (e.g. \code{\link[=predict.som_numeric]{predict.som_numeric()}}) maps new
+observations to its units and \code{\link[=split_by_unit]{split_by_unit()}} maps additional
+variables.
 \item The \link[=autoplot.som_fit]{autoplot()} methods of ggplot2 display a fitted
 map (hit map, u-matrix, component planes, glyphs of the prototypes or of
 the data, projection in the data space), its prior structure

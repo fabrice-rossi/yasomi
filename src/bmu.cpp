@@ -4,13 +4,6 @@
 
 using namespace Rcpp;
 
-// Indices from 0 to indices from 1, as doubles: the .C() interface returned
-// integers to which the R code added 1, and the fitted maps keep that type.
-inline Rcpp::NumericVector one_based(const int *begin, const int *end) {
-  Rcpp::NumericVector result(begin, end);
-  return result + 1.0;
-}
-
 bool bmu_assign(const double *proto, int nproto, const double *data,
                 int ndata, int dim, const double *weights, int *winner,
                 double *error) {
@@ -106,7 +99,7 @@ List cpp_bmu(NumericMatrix prototypes, NumericMatrix data,
 //'
 //' @inheritParams cpp_bmu
 //' @param neigh the transposed matrix of the neighbourhood influences.
-//' @returns As `bmu.heskes()`.
+//' @returns As `bmu_heskes()`.
 //' @noRd
 // [[Rcpp::export]]
 List cpp_bmu_heskes(NumericMatrix prototypes, NumericMatrix neigh,
@@ -124,7 +117,7 @@ List cpp_bmu_heskes(NumericMatrix prototypes, NumericMatrix neigh,
 //' Best and second best matching units of vector data (compiled version)
 //'
 //' @inheritParams cpp_bmu
-//' @returns As `secondBmu()`.
+//' @returns As `second_bmu()`.
 //' @noRd
 // [[Rcpp::export]]
 IntegerMatrix cpp_second_bmu(NumericMatrix prototypes, NumericMatrix data) {
@@ -153,7 +146,8 @@ IntegerMatrix cpp_second_bmu(NumericMatrix prototypes, NumericMatrix data) {
       }
     }
     winners(i, 0) = best_so_far + 1;
-    winners(i, 1) = second_best_so_far + 1;
+    // no second best matching unit in a map with a single unit
+    winners(i, 1) = second_best_so_far < 0 ? NA_INTEGER : second_best_so_far + 1;
   }
   return winners;
 }

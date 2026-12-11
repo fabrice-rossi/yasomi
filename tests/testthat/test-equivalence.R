@@ -28,6 +28,77 @@ for (mode in c("continuous", "stepwise")) {
   }
 }
 
+# Short annealings: the last radius ends with an unstable partition, the
+# radii may have a single epoch, and the schedule a single radius (#53).
+short_annealings <- list(
+  "stepwise, one epoch per radius" = list(annealing = "stepwise", max_iter = 1),
+  "stepwise, two epochs per radius" = list(annealing = "stepwise", max_iter = 2),
+  "stepwise, one radius, one epoch" = list(
+    annealing = "stepwise", max_iter = 1, steps = 1
+  ),
+  "continuous, one radius" = list(annealing = "continuous", steps = 1)
+)
+
+for (case in names(short_annealings)) {
+  for (weighted in c(FALSE, TRUE)) {
+    test_that(paste(
+      "relational and kernel SOMs match the numerical SOM:", case,
+      ifelse(weighted, "weighted", "unweighted"), "(#53)"
+    ), {
+      short <- short_annealings[[case]]
+      withr::local_seed(if (weighted) 2 else 1)
+      d <- equivalence_data()
+      if (!is.null(short$steps)) {
+        d$steps <- short$steps
+      }
+      rows <- sample(nrow(d$X), d$grid$size)
+      weights <- if (weighted) d$weights
+      ref <- fit(
+        equivalence_model(d, short$annealing, d$X[rows, ],
+          cut = 0, max_iter = short$max_iter
+        ),
+        d$X,
+        weights = weights
+      )
+      model <- equivalence_model(d, short$annealing,
+        selection_matrix(rows, nrow(d$X)),
+        max_iter = short$max_iter
+      )
+      expect_equivalent_maps(fit(model, d$D, weights = weights), ref, d$X)
+      expect_equivalent_maps(fit(model, d$K, weights = weights), ref, d$X)
+    })
+  }
+}
+
+test_that("relational SOMs update non-convex prototypes once (#53)", {
+  data <- reference_data()
+  grid <- reference_grids()$hex
+  # a single epoch: no update
+  model <- som_model(grid,
+    steps = 1, algorithm = som_batch("stepwise", max_iter = 1)
+  )
+  # the PCA initialisation of dissimilarities is not convex: the prototypes
+  # are updated once, then the observations assigned to them
+  D <- stats::dist(data$train)
+  rsom <- fit(model, D)
+  expect_equal(rowSums(rsom$prototypes), rep(1, grid$size), ignore_attr = TRUE)
+  expect_equal(predict(rsom, as.matrix(D))$.unit, rsom$unit)
+  expect_identical(nrow(rsom$trace), 2L)
+  expect_equal(rsom$trace$error[2], quantisation_error(rsom))
+  wsom <- fit(model, D, weights = data$weights)
+  expect_equal(rowSums(wsom$prototypes), rep(1, grid$size), ignore_attr = TRUE)
+  expect_equal(predict(wsom, as.matrix(D))$.unit, wsom$unit)
+  # kernel prototypes need not be convex: the initial ones are kept, as
+  # in the numerical SOM
+  K <- reference_typed_data("kernel", data)
+  ksom <- fit(model, K)
+  expect_equal(ksom$prototypes, initial_prototypes(som_init_pca(), K, grid))
+  expect_equal(
+    predict(ksom, unclass(K), new_data_norms = diag(K))$.unit,
+    ksom$unit
+  )
+})
+
 test_that("som_init_random() picks the same points for all data types", {
   withr::local_seed(3)
   d <- equivalence_data()

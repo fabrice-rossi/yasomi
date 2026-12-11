@@ -123,7 +123,8 @@ som_tune <- function(model, data, ..., n_init = 1,
       }
     )
   })
-  random <- vapply(models, function(m) inherits(m$init, "som_init_random"),
+  random <- vapply(
+    models, function(m) inherits(m$init, "som_init_random"),
     logical(1)
   )
   if (n_init > 1 && !any(random)) {
@@ -138,7 +139,7 @@ som_tune <- function(model, data, ..., n_init = 1,
   }
   runs <- ifelse(random, n_init, 1L)
   fits <- rep(seq_along(models), runs)
-  run <- unlist(lapply(runs, seq_len))
+  run <- sequence(runs)
   n_fits <- length(fits)
   scores <- double(n_fits)
   quantisation <- double(n_fits)
@@ -322,11 +323,17 @@ tune_axis_label <- function(name) {
 format.som_tune <- function(x, ...) {
   best <- x$best_index
   results <- x$results
+  # nolint next: object_usage_linter. Used in a cli message.
   n_fits <- nrow(results)
   values <- vapply(x$parameters, function(name) {
     value <- results[[name]][best]
-    if (is.character(value)) encodeString(value, quote = "\"") else format(value)
+    if (is.character(value)) {
+      encodeString(value, quote = "\"")
+    } else {
+      format(value)
+    }
   }, character(1))
+  # nolint next: object_usage_linter. Used in a cli message.
   setting <- paste(x$parameters, "=", values, collapse = ", ")
   cli::cli_format_method({
     cli::cli_h2("Tuning of a self-organising map")

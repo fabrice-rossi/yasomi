@@ -68,13 +68,13 @@ its training algorithm and the initialisation of its prototypes. \code{\link[=fi
 fits the map to data; \code{\link[=update]{update()}} changes some of its arguments.
 }
 \details{
-The batch algorithm (Kohonen, 2001), the only one available for now, alternates
-the assignment of every observation to its best matching unit and the
-replacement of every prototype by a weighted mean of the observations, in
+The batch algorithm (Kohonen, 2001), the only one available for now,
+alternates the assignment of every observation to its best matching unit and
+the replacement of every prototype by a weighted mean of the observations, in
 which the weight of an observation depends on the distance in the prior
-structure between the unit of the prototype and the unit of the
-observation (see \code{\link[=som_batch]{som_batch()}}). \code{\link[=fit]{fit()}} gives the variants for
-dissimilarities and kernels.
+structure between the unit of the prototype and the unit of the observation
+(see \code{\link[=som_batch]{som_batch()}}). \code{\link[=fit]{fit()}} gives the variants for dissimilarities and
+kernels.
 
 The defaults that depend on the other arguments (the radii, the number of
 radii, the normalisation) are resolved when the specification is created,
@@ -88,7 +88,9 @@ through \eqn{S} = \code{steps} values \eqn{r_1, \ldots, r_S}{r[1], ..., r[S]},
 stored in the \code{radii} component of the specification. With
 \eqn{R_{max}}{Rmax} = \code{max_radius}, \eqn{R_{min}}{Rmin} = \code{min_radius}
 and \code{decrease = "power"} (default),
-\deqn{r_k = R_{max}\left(\frac{R_{min} + 1}{R_{max}}\right)^{(k - 1)/(S - 1)} - 1,}{r[k] = Rmax * ((Rmin + 1) / Rmax)^((k - 1) / (S - 1)) - 1,}
+\deqn{r_k = R_{max}\left(\frac{R_{min} + 1}{R_{max}}
+  \right)^{(k - 1)/(S - 1)} - 1,}{r[k] = Rmax *
+  ((Rmin + 1) / Rmax)^((k - 1) / (S - 1)) - 1,}
 which decreases geometrically from \eqn{R_{max} - 1}{Rmax - 1} to
 \eqn{R_{min}}{Rmin}, so that \code{min_radius} must not exceed
 \code{max_radius - 1}; with \code{decrease = "linear"}, the radii are evenly
@@ -105,8 +107,8 @@ default number of radii depends on the algorithm: \code{max(20, ceiling(5 * max_
 The influence of a unit on another unit at distance \eqn{d} in the prior
 structure, for a radius \eqn{r}, is given by the neighbourhood kernel:
 \itemize{
-\item \code{"gaussian"} (default): \eqn{\exp(\ln(0.01) d^2 / (r + 1)^2)}{exp(log(0.01) d^2 / (r + 1)^2)},
-which equals 0.01 at \eqn{d = r + 1};
+\item \code{"gaussian"} (default): \eqn{\exp(\ln(0.01) d^2 / (r + 1)^2)}{exp(log(0.01)
+  d^2 / (r + 1)^2)}, which equals 0.01 at \eqn{d = r + 1};
 \item \code{"linear"}: \eqn{1 - d / (r + 1)} when \eqn{d < r + 1}, 0 otherwise;
 \item \code{"zero_one"}: 1 when \eqn{d \le r}{d <= r}, 0 otherwise.
 }
