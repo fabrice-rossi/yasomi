@@ -6,6 +6,8 @@
 \alias{yasomi-package}
 \title{yasomi: Yet Another Self-Organising Map Implementation}
 \description{
+\if{html}{\figure{logo.svg}{options: style='float: right' alt='logo' width='120'}}
+
 Implements Kohonen's Self-Organising Map (SOM) with a batch training algorithm, for numerical data, for dissimilarity data (relational SOM) and for kernel data (kernel SOM), with data weights, Heskes' assignment rule and automated parameter tuning. Also provides batch k-means variants and visualisations of fitted maps (u-matrix, component planes, hit maps, colour coding of the prior structure).
 }
 \section{Main functions}{
