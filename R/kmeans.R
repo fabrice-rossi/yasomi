@@ -285,50 +285,53 @@ print.kmeans_fit <- function(x, ...) {
 #'   assignment), `stable` (whether the partition is stable) and `cache`
 #'   (`NULL`, or `Kp` and `pnorms` for the kernel k-means).
 #' @noRd
-kmeans_numeric_lowlevel <- function(data,prototypes,weights,max_iter,
-                                    call=rlang::caller_env()) {
-    ncenters <- nrow(prototypes)
-    if(is.null(weights)) {
-        weights <- rep(1,nrow(data))
+kmeans_numeric_lowlevel <- function(data, prototypes, weights, max_iter,
+                                    call = rlang::caller_env()) {
+  ncenters <- nrow(prototypes)
+  if (is.null(weights)) {
+    weights <- rep(1, nrow(data))
+  }
+  classif <- rep(NA, nrow(data))
+  tr <- trace_recorder()
+  for (i in 1:max_iter) {
+    bmus <- bmu(prototypes, data, weights)
+    nclassif <- bmus$clusters
+    noChange <- identical(classif, nclassif)
+    classif <- nclassif
+    tr$add(1, NA, i, bmus$error, noChange)
+    if (noChange) {
+      break
     }
-    classif <- rep(NA,nrow(data))
-    tr <- trace_recorder()
-    for(i in 1:max_iter) {
-        bmus <- bmu(prototypes,data,weights)
-        nclassif <- bmus$clusters
-        noChange <- identical(classif,nclassif)
-        classif <- nclassif
-        tr$add(1,NA,i,bmus$error,noChange)
-        if(noChange) {
-            break;
-        }
-        ## prototypes update (this is slow)
-        for(j in 1:ncenters) {
-            theclass <- classif==j
-            prototypes[j,] <- apply(sweep(data[theclass,],1,weights[theclass],"*"),2,sum)/sum(weights[theclass])
-        }
+    ## prototypes update (this is slow)
+    for (j in 1:ncenters) {
+      theclass <- classif == j
+      prototypes[j, ] <- apply(sweep(data[theclass, ], 1, weights[theclass], "*"), 2, sum) / sum(weights[theclass])
     }
-    if(!noChange) {
-        bmus <- bmu(prototypes,data,weights)
-        classif <- bmus$clusters
-        warn_kmeans_not_stable(max_iter,call=call)
-        tr$add(1,NA,NA,bmus$error,FALSE)
-    }
-    list(prototypes=prototypes,cluster=classif,trace=tr$get(),
-         stable=noChange,cache=NULL)
+  }
+  if (!noChange) {
+    bmus <- bmu(prototypes, data, weights)
+    classif <- bmus$clusters
+    warn_kmeans_not_stable(max_iter, call = call)
+    tr$add(1, NA, NA, bmus$error, FALSE)
+  }
+  list(
+    prototypes = prototypes, cluster = classif, trace = tr$get(),
+    stable = noChange, cache = NULL
+  )
 }
 
 #' @rdname quantisation_error
 #' @export
-quantisation_error.kmeans_fit <- function(object,new_data=NULL,...) {
-    if(!is.null(new_data)) {
-        cli::cli_abort(
-            "{.fn quantisation_error} cannot use new data with a k-means
+quantisation_error.kmeans_fit <- function(object, new_data = NULL, ...) {
+  if (!is.null(new_data)) {
+    cli::cli_abort(
+      "{.fn quantisation_error} cannot use new data with a k-means
              clustering",
-            class = "yasomi_error_unsupported")
-    }
-    rlang::check_dots_empty()
-    object$trace$error[nrow(object$trace)]
+      class = "yasomi_error_unsupported"
+    )
+  }
+  rlang::check_dots_empty()
+  object$trace$error[nrow(object$trace)]
 }
 
 #' Best matching units of the next kernel k-means prototypes
@@ -343,92 +346,93 @@ quantisation_error.kmeans_fit <- function(object,new_data=NULL,...) {
 #' @param weights the weights of the observations.
 #' @returns As `fastKernelsombmu()`.
 #' @noRd
-fastKernelKmeansbmu <- function(cluster,nclust,K) {
-###FIXME: could be faster (e.g., only diag(ps$bips) is needed)
-    ps <- partialSums(cluster,nclust,K)
-    csize <- table(factor(cluster,levels=1:nclust))
-    Kp <- sweep(ps$ps,1,csize,"/")
-    pnorms <- diag(ps$bips)/(csize^2)
-    predistances <- sweep(-2*Kp,1,pnorms,"+")
-    bmu <- apply(predistances,2,which.min)
-    error <- mean(predistances[cbind(bmu,1:length(bmu))]+diag(K))
-    list(clusters=bmu,error=error,Kp=t(Kp),pnorms=pnorms)
+fastKernelKmeansbmu <- function(cluster, nclust, K) {
+  ### FIXME: could be faster (e.g., only diag(ps$bips) is needed)
+  ps <- partialSums(cluster, nclust, K)
+  csize <- table(factor(cluster, levels = 1:nclust))
+  Kp <- sweep(ps$ps, 1, csize, "/")
+  pnorms <- diag(ps$bips) / (csize^2)
+  predistances <- sweep(-2 * Kp, 1, pnorms, "+")
+  bmu <- apply(predistances, 2, which.min)
+  error <- mean(predistances[cbind(bmu, 1:length(bmu))] + diag(K))
+  list(clusters = bmu, error = error, Kp = t(Kp), pnorms = pnorms)
 }
 
 #' @rdname fastKernelKmeansbmu
 #' @noRd
-weightedFastKernelKmeansbmu <- function(cluster,nclust,K,weights) {
-###FIXME: could be faster (e.g., only diag(ps$bips) is needed)
-    ps <- weightedPartialSums(cluster,nclust,K,weights)
-    csize <- tapply(weights,factor(cluster,levels=1:nclust),sum)
-    Kp <- sweep(ps$ps,1,csize,"/")
-    pnorms <- diag(ps$bips)/(csize^2)
-    predistances <- sweep(-2*Kp,1,pnorms,"+")
-    bmu <- apply(predistances,2,which.min)
-    error <- sum(weights*(predistances[cbind(bmu,1:length(bmu))]+diag(K)))/sum(weights)
-    list(clusters=bmu,error=error,Kp=t(Kp),pnorms=pnorms)
+weightedFastKernelKmeansbmu <- function(cluster, nclust, K, weights) {
+  ### FIXME: could be faster (e.g., only diag(ps$bips) is needed)
+  ps <- weightedPartialSums(cluster, nclust, K, weights)
+  csize <- tapply(weights, factor(cluster, levels = 1:nclust), sum)
+  Kp <- sweep(ps$ps, 1, csize, "/")
+  pnorms <- diag(ps$bips) / (csize^2)
+  predistances <- sweep(-2 * Kp, 1, pnorms, "+")
+  bmu <- apply(predistances, 2, which.min)
+  error <- sum(weights * (predistances[cbind(bmu, 1:length(bmu))] + diag(K))) / sum(weights)
+  list(clusters = bmu, error = error, Kp = t(Kp), pnorms = pnorms)
 }
-
 
 
 #' @rdname kmeans_numeric_lowlevel
 #' @noRd
-kmeans_kernel_lowlevel <- function(data,prototypes,weights,max_iter,
-                                   call=rlang::caller_env()) {
-    ncenters <- nrow(prototypes)
-    classif <- rep(NA,nrow(data))
-    tr <- trace_recorder()
-    ## initialisation round
-    bmus <- kernelsombmu(prototypes,data,weights)
-    classif <- bmus$clusters
-    tr$add(1,NA,1,bmus$error,FALSE)
-    noChange <- FALSE
-    for(i in seq_len(max_iter - 1L) + 1L) {
-        if(is.null(weights)) {
-            bmus <- fastKernelKmeansbmu(classif,ncenters,data)
-        } else {
-            bmus <- weightedFastKernelKmeansbmu(classif,ncenters,data,weights)
-        }
-        nclassif <- bmus$clusters
-        noChange <- identical(classif,nclassif)
-        classif <- nclassif
-        tr$add(1,NA,i,bmus$error,noChange)
-        if(noChange) {
-            break;
-        }
-    }
-    ## for latter use
-    if(is.null(weights)) {
-        csize <- table(factor(classif,levels=1:ncenters))
-        for(i in 1:ncenters) {
-            prototypes[i,] <- (classif==i)/csize[i]
-        }
+kmeans_kernel_lowlevel <- function(data, prototypes, weights, max_iter,
+                                   call = rlang::caller_env()) {
+  ncenters <- nrow(prototypes)
+  classif <- rep(NA, nrow(data))
+  tr <- trace_recorder()
+  ## initialisation round
+  bmus <- kernelsombmu(prototypes, data, weights)
+  classif <- bmus$clusters
+  tr$add(1, NA, 1, bmus$error, FALSE)
+  noChange <- FALSE
+  for (i in seq_len(max_iter - 1L) + 1L) {
+    if (is.null(weights)) {
+      bmus <- fastKernelKmeansbmu(classif, ncenters, data)
     } else {
-        csize <- tapply(weights,factor(classif,levels=1:ncenters),sum)
-        for(i in 1:ncenters) {
-            mask <- classif==i
-            prototypes[i,mask] <- weights[mask]/csize[i]
-            prototypes[i,!mask] <- 0
-        }
+      bmus <- weightedFastKernelKmeansbmu(classif, ncenters, data, weights)
     }
-###FIXME: this is slow
-    Kp <- tcrossprod(data,prototypes)
-    pnorms <- double(nrow(prototypes))
-    for(i in 1:length(pnorms)) {
-        pnorms[i] <- c(prototypes[i,]%*%Kp[,i])
+    nclassif <- bmus$clusters
+    noChange <- identical(classif, nclassif)
+    classif <- nclassif
+    tr$add(1, NA, i, bmus$error, noChange)
+    if (noChange) {
+      break
     }
-    if(!noChange) {
-        if(is.null(weights)) {
-            bmus <- fastKernelKmeansbmu(classif,ncenters,data)
-        } else {
-            bmus <- weightedFastKernelKmeansbmu(classif,ncenters,data,weights)
-        }
-        classif <- bmus$clusters
-        warn_kmeans_not_stable(max_iter,call=call)
-        tr$add(1,NA,NA,bmus$error,FALSE)
+  }
+  ## for latter use
+  if (is.null(weights)) {
+    csize <- table(factor(classif, levels = 1:ncenters))
+    for (i in 1:ncenters) {
+      prototypes[i, ] <- (classif == i) / csize[i]
     }
-    list(prototypes=prototypes,cluster=classif,trace=tr$get(),
-         stable=noChange,cache=list(Kp=Kp,pnorms=pnorms))
+  } else {
+    csize <- tapply(weights, factor(classif, levels = 1:ncenters), sum)
+    for (i in 1:ncenters) {
+      mask <- classif == i
+      prototypes[i, mask] <- weights[mask] / csize[i]
+      prototypes[i, !mask] <- 0
+    }
+  }
+  ### FIXME: this is slow
+  Kp <- tcrossprod(data, prototypes)
+  pnorms <- double(nrow(prototypes))
+  for (i in 1:length(pnorms)) {
+    pnorms[i] <- c(prototypes[i, ] %*% Kp[, i])
+  }
+  if (!noChange) {
+    if (is.null(weights)) {
+      bmus <- fastKernelKmeansbmu(classif, ncenters, data)
+    } else {
+      bmus <- weightedFastKernelKmeansbmu(classif, ncenters, data, weights)
+    }
+    classif <- bmus$clusters
+    warn_kmeans_not_stable(max_iter, call = call)
+    tr$add(1, NA, NA, bmus$error, FALSE)
+  }
+  list(
+    prototypes = prototypes, cluster = classif, trace = tr$get(),
+    stable = noChange, cache = list(Kp = Kp, pnorms = pnorms)
+  )
 }
 
 #' Warn that a batch k-means did not reach a stable partition
@@ -437,13 +441,16 @@ kmeans_kernel_lowlevel <- function(data,prototypes,weights,max_iter,
 #' @param call the environment of the call, for the warning message.
 #' @returns `NULL`, invisibly.
 #' @noRd
-warn_kmeans_not_stable <- function(max_iter,call=rlang::caller_env()) {
-    cli::cli_warn(c("The clustering did not reach a stable partition",
-                    "i" = "The partition still changed after {max_iter}
+warn_kmeans_not_stable <- function(max_iter, call = rlang::caller_env()) {
+  cli::cli_warn(
+    c("The clustering did not reach a stable partition",
+      "i" = "The partition still changed after {max_iter}
                            iteration{?s}: increase {.arg max_iter} in
-                           {.fn kmeans_model}."),
-                  class="yasomi_warning_not_stable",call=call)
-    invisible(NULL)
+                           {.fn kmeans_model}."
+    ),
+    class = "yasomi_warning_not_stable", call = call
+  )
+  invisible(NULL)
 }
 
 #' Report the progress of a batch k-means
@@ -453,16 +460,21 @@ warn_kmeans_not_stable <- function(max_iter,call=rlang::caller_env()) {
 #' @param converged whether the clustering reached a stable partition.
 #' @returns `NULL`, invisibly.
 #' @noRd
-report_kmeans <- function(trace,converged) {
-    epochs <- trace[!is.na(trace$iteration),]
-    lines <- paste0("Iteration ",epochs$iteration,": error ",
-                    vapply(epochs$error,format,character(1),digits=6))
-    cli::cli_inform(c(
-        "i" = "Batch k-means, {nrow(epochs)} iteration{?s}{if (converged)
+report_kmeans <- function(trace, converged) {
+  epochs <- trace[!is.na(trace$iteration), ]
+  lines <- paste0(
+    "Iteration ", epochs$iteration, ": error ",
+    vapply(epochs$error, format, character(1), digits = 6)
+  )
+  cli::cli_inform(
+    c(
+      "i" = "Batch k-means, {nrow(epochs)} iteration{?s}{if (converged)
                \" (stable)\" else \" (not stable)\"}.",
-        rlang::set_names(lines,rep("*",length(lines))),
-        "v" = "Final quantisation error:
-               {format(trace$error[nrow(trace)], digits = 6)}."),
-        class = "yasomi_message_training")
-    invisible(NULL)
+      rlang::set_names(lines, rep("*", length(lines))),
+      "v" = "Final quantisation error:
+               {format(trace$error[nrow(trace)], digits = 6)}."
+    ),
+    class = "yasomi_message_training"
+  )
+  invisible(NULL)
 }

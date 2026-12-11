@@ -51,7 +51,8 @@ test_that("update() changes the arguments of the specification", {
 
 test_that("the yasomi engine fits the map of som_model()", {
   data <- tidyclust_data()
-  spec <- som_clust(xdim = 4, ydim = 3, topology = "hexagonal",
+  spec <- som_clust(
+    xdim = 4, ydim = 3, topology = "hexagonal",
     neighbourhood = "linear", max_radius = 3
   ) |>
     tidyclust::set_engine("yasomi", steps = 10, min_radius = 0.5)

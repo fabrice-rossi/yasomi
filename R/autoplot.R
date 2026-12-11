@@ -348,7 +348,8 @@ som_fit_display <- function(object, type, options, given,
       object, options$variables, options$common_scale, call
     ),
     prototypes = ,
-    data = glyph_display(object, type, options, "glyph" %in% given,
+    data = glyph_display(
+      object, type, options, "glyph" %in% given,
       "global_scale" %in% given, call
     ),
     projection = projection_display(object, call)
@@ -523,7 +524,8 @@ glyph_display <- function(object, type, options, glyph_given, scale_given,
   if (is.null(colnames(values))) {
     colnames(values) <- prototype_variable_names(values)
   }
-  data <- glyph_data(values, grid$pts[units, , drop = FALSE], units,
+  data <- glyph_data(
+    values, grid$pts[units, , drop = FALSE], units,
     grid$topology, glyph, global_scale
   )
   fill_label <- if (counts) options$values_label else "variable"

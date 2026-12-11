@@ -106,8 +106,10 @@ cell_polygons <- function(centres, topology, scale = 1) {
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' library(ggplot2)
 #' ggplot(edges, aes(x, y, xend = xend, yend = yend)) +
-#'   geom_point(data = as.data.frame(X), aes(V1, V2), inherit.aes = FALSE,
-#'     colour = "grey70") +
+#'   geom_point(
+#'     data = as.data.frame(X), aes(V1, V2), inherit.aes = FALSE,
+#'     colour = "grey70"
+#'   ) +
 #'   geom_segment() +
 #'   coord_equal()
 #' @export
@@ -294,13 +296,21 @@ distance_surface <- function(x, form = c("mean", "full"), nx = NULL,
     lattice_y <- sort(unique(values$y))
     if (is.null(nx) && is.null(ny) && !outer) {
       values <- values[order(values$y, values$x), ]
-      return(data.frame(x = values$x, y = values$y, distance = values$distance,
-                        row.names = NULL))
+      return(data.frame(
+        x = values$x, y = values$y, distance = values$distance,
+        row.names = NULL
+      ))
     }
-    xo <- if (is.null(nx)) lattice_x else
+    xo <- if (is.null(nx)) {
+      lattice_x
+    } else {
       seq(min(lattice_x), max(lattice_x), length.out = nx)
-    yo <- if (is.null(ny)) lattice_y else
+    }
+    yo <- if (is.null(ny)) {
+      lattice_y
+    } else {
       seq(min(lattice_y), max(lattice_y), length.out = ny)
+    }
   } else {
     refinement <- if (form == "mean") 2 else 4
     if (is.null(nx)) {
@@ -356,11 +366,11 @@ interpolate_surface <- function(points, values, xo, yo, delta, depth) {
 #'   about ten points each.
 #' @noRd
 choose.depth <- function(size) {
-    if(size>40) {
-        ceiling(log(size/10,base=4))
-    } else {
-        1
-    }
+  if (size > 40) {
+    ceiling(log(size / 10, base = 4))
+  } else {
+    1
+  }
 }
 
 #' Prior structure of a grid or a fitted map
@@ -469,7 +479,8 @@ check_positions <- function(positions, size,
     )
   }
   check_dimension(positions, size, "one row per unit", arg = arg, call = call)
-  check_dimension(positions, 2, "two columns", rows = FALSE, arg = arg,
+  check_dimension(positions, 2, "two columns",
+    rows = FALSE, arg = arg,
     call = call
   )
   positions

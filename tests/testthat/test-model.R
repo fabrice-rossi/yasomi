@@ -85,7 +85,8 @@ test_that("som_init_given() accepts a fitted map", {
   expect_equal(init$prototypes, map$prototypes)
   expect_equal(initial_prototypes(map, data$train, grid), map$prototypes)
   # resuming the training from the final prototypes
-  resumed <- fit(som_model(grid, steps = 2, max_radius = 1, init = map),
+  resumed <- fit(
+    som_model(grid, steps = 2, max_radius = 1, init = map),
     data$train
   )
   expect_lte(quantisation_error(resumed), quantisation_error(map) + 1e-10)

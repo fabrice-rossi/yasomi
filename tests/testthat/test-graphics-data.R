@@ -173,13 +173,16 @@ test_that("grid_edges() uses the given positions", {
   expect_equal(nrow(plain), 9)
   map <- fit_reference_map("numeric")
   expect_equal(grid_edges(map), grid_edges(map$model$grid))
-  expect_snapshot({
-    grid_edges(grid, positions = positions[, 1])
-    grid_edges(grid, positions = positions[-1, ])
-    grid_edges(grid, positions = cbind(positions, 1))
-    grid_edges(grid, positions = matrix("a", 6, 2))
-    grid_edges(list())
-  }, error = TRUE)
+  expect_snapshot(
+    {
+      grid_edges(grid, positions = positions[, 1])
+      grid_edges(grid, positions = positions[-1, ])
+      grid_edges(grid, positions = cbind(positions, 1))
+      grid_edges(grid, positions = matrix("a", 6, 2))
+      grid_edges(list())
+    },
+    error = TRUE
+  )
 })
 
 test_that("grid_cells() gives cells that tile the plane", {
@@ -197,8 +200,10 @@ test_that("grid_cells() gives cells that tile the plane", {
     keys <- paste(round(cells$x, 6), round(cells$y, 6))
     shared <- vapply(seq_len(nrow(grid_edges(grid))), function(i) {
       edge <- grid_edges(grid)[i, ]
-      length(intersect(keys[cells$unit == edge$from],
-                       keys[cells$unit == edge$to]))
+      length(intersect(
+        keys[cells$unit == edge$from],
+        keys[cells$unit == edge$to]
+      ))
     }, integer(1))
     expect_true(all(shared == 2L))
   }
@@ -212,11 +217,14 @@ test_that("grid_cells() scales the cells", {
   expect_equal(grid_cells(grid, scale = 0)$x, rep(1:3, each = 4))
   map <- fit_reference_map("numeric")
   expect_equal(grid_cells(map), grid_cells(map$model$grid))
-  expect_snapshot({
-    grid_cells(grid, scale = -1)
-    grid_cells(grid, scale = c(1, 2))
-    grid_cells(grid, scale = "a")
-  }, error = TRUE)
+  expect_snapshot(
+    {
+      grid_cells(grid, scale = -1)
+      grid_cells(grid, scale = c(1, 2))
+      grid_cells(grid, scale = "a")
+    },
+    error = TRUE
+  )
 })
 
 test_that("u_matrix() and distance_surface() handle small grids", {
@@ -226,9 +234,12 @@ test_that("u_matrix() and distance_surface() handle small grids", {
   pd <- new_som_prototype_dist(c(1, 2, 3), som_grid(3, 1))
   expect_equal(u_matrix(pd)$distance, c(1, 2, 3))
   expect_equal(u_matrix(pd, form = "full")$distance, c(1, 2, 3, 1, 3))
-  expect_snapshot({
-    distance_surface(pd, nx = 0)
-    distance_surface(pd, outer = NA)
-    distance_surface(pd, form = "other")
-  }, error = TRUE)
+  expect_snapshot(
+    {
+      distance_surface(pd, nx = 0)
+      distance_surface(pd, outer = NA)
+      distance_surface(pd, form = "other")
+    },
+    error = TRUE
+  )
 })

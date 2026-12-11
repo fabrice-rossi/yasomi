@@ -101,7 +101,8 @@ augment.som_fit <- function(x, data = NULL, ...) {
       class = "yasomi_error_unsupported"
     )
   }
-  check_dimension(data, length(x$unit),
+  check_dimension(
+    data, length(x$unit),
     "one row per observation used to fit the map"
   )
   data <- as.data.frame(data)

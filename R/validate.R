@@ -352,4 +352,3 @@ abort_not_numerical <- function(som, arg = rlang::caller_arg(som),
     call = call
   )
 }
-

@@ -123,7 +123,8 @@ som_tune <- function(model, data, ..., n_init = 1,
       }
     )
   })
-  random <- vapply(models, function(m) inherits(m$init, "som_init_random"),
+  random <- vapply(
+    models, function(m) inherits(m$init, "som_init_random"),
     logical(1)
   )
   if (n_init > 1 && !any(random)) {

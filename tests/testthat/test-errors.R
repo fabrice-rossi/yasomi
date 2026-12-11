@@ -109,8 +109,10 @@ test_that("kmeans_model() and its fit() check their arguments", {
     kmeans_model(3, init = som_init_pca())
     kmeans_model(3, init = "random")
     fit(kmeans_model(3, init = data$train[1:3, 1:2]), data$train)
-    fit(kmeans_model(3, init = data$train[1:3, ]),
-      reference_typed_data("kernel", data))
+    fit(
+      kmeans_model(3, init = data$train[1:3, ]),
+      reference_typed_data("kernel", data)
+    )
     fit(model, data$train, weights = 1)
     fit(model, data$train, verbose = NULL)
     fit(model, stats::dist(data$train))

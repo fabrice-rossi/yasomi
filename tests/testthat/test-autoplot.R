@@ -19,13 +19,16 @@ test_that("fortify() gives the cells of a grid", {
   expect_equal(cells$fill, values[cells$unit])
   cells <- ggplot2::fortify(grid, fill = rep(c("a", "b"), 6))
   expect_s3_class(cells$fill, "factor")
-  expect_snapshot({
-    ggplot2::autoplot(grid, fill = 1:3)
-    ggplot2::autoplot(grid, fill = matrix(1:12, 3))
-    ggplot2::autoplot(grid, labels = NA)
-    ggplot2::autoplot(grid, colour = "red")
-    ggplot2::autoplot(list())
-  }, error = TRUE)
+  expect_snapshot(
+    {
+      ggplot2::autoplot(grid, fill = 1:3)
+      ggplot2::autoplot(grid, fill = matrix(1:12, 3))
+      ggplot2::autoplot(grid, labels = NA)
+      ggplot2::autoplot(grid, colour = "red")
+      ggplot2::autoplot(list())
+    },
+    error = TRUE
+  )
 })
 
 test_that("the hit map gives areas proportional to the sizes", {
@@ -91,13 +94,16 @@ test_that("the component planes rescale each variable", {
   )
   data <- ggplot2::fortify(constant, type = "components", variables = 5)
   expect_equal(unique(data$relative), 0.5)
-  expect_snapshot({
-    ggplot2::autoplot(map, type = "components", variables = "petals")
-    ggplot2::autoplot(map, type = "components", variables = 5)
-    ggplot2::autoplot(map, type = "components", variables = list(1))
-    ggplot2::autoplot(map, type = "components", common_scale = "yes")
-    ggplot2::autoplot(fit_reference_map("relational"), type = "components")
-  }, error = TRUE)
+  expect_snapshot(
+    {
+      ggplot2::autoplot(map, type = "components", variables = "petals")
+      ggplot2::autoplot(map, type = "components", variables = 5)
+      ggplot2::autoplot(map, type = "components", variables = list(1))
+      ggplot2::autoplot(map, type = "components", common_scale = "yes")
+      ggplot2::autoplot(fit_reference_map("relational"), type = "components")
+    },
+    error = TRUE
+  )
 })
 
 test_that("the glyphs stay inside the cells", {
@@ -178,7 +184,8 @@ test_that("a factor gives the counts of its levels on a common scale", {
     ggplot2::fortify(map, type = "data", values = data.frame(classes)),
     bars
   )
-  lines <- ggplot2::fortify(map, type = "data", values = classes,
+  lines <- ggplot2::fortify(map,
+    type = "data", values = classes,
     glyph = "lines"
   )
   expect_equal(nrow(lines), nrow(bars))
@@ -197,20 +204,25 @@ test_that("the glyph displays check their data", {
   map <- fit_reference_map("numeric")
   kmap <- fit_reference_map("kernel")
   lean <- fit(map$model, reference_data()$train, keep_data = FALSE)
-  expect_snapshot({
-    ggplot2::autoplot(kmap, type = "prototypes")
-    ggplot2::autoplot(kmap, type = "data")
-    ggplot2::autoplot(lean, type = "data")
-    ggplot2::autoplot(map, type = "data", glyph = "bars")
-    ggplot2::autoplot(map, type = "data", values = 1:3)
-    ggplot2::autoplot(map, type = "data", values = factor(1:3))
-    ggplot2::autoplot(map, type = "data", values = list(1, 2))
-    ggplot2::autoplot(map, type = "prototypes", values = matrix(1, 3, 2))
-    ggplot2::autoplot(map, type = "prototypes",
-      values = data.frame(a = letters[1:12]))
-    ggplot2::autoplot(map, type = "prototypes", global_scale = 1)
-    ggplot2::autoplot(map, type = "prototypes", glyph = "pies")
-  }, error = TRUE)
+  expect_snapshot(
+    {
+      ggplot2::autoplot(kmap, type = "prototypes")
+      ggplot2::autoplot(kmap, type = "data")
+      ggplot2::autoplot(lean, type = "data")
+      ggplot2::autoplot(map, type = "data", glyph = "bars")
+      ggplot2::autoplot(map, type = "data", values = 1:3)
+      ggplot2::autoplot(map, type = "data", values = factor(1:3))
+      ggplot2::autoplot(map, type = "data", values = list(1, 2))
+      ggplot2::autoplot(map, type = "prototypes", values = matrix(1, 3, 2))
+      ggplot2::autoplot(map,
+        type = "prototypes",
+        values = data.frame(a = letters[1:12])
+      )
+      ggplot2::autoplot(map, type = "prototypes", global_scale = 1)
+      ggplot2::autoplot(map, type = "prototypes", glyph = "pies")
+    },
+    error = TRUE
+  )
 })
 
 test_that("the projection shows the map in the data space", {
@@ -237,20 +249,26 @@ test_that("the projection shows the map in the data space", {
   data <- ggplot2::fortify(two, type = "projection")
   expect_equal(
     as.matrix(data[data$kind == "prototype", c("x", "y")]),
-    two$prototypes, ignore_attr = TRUE
+    two$prototypes,
+    ignore_attr = TRUE
   )
   lean <- fit(map$model, reference_data()$train, keep_data = FALSE)
-  expect_equal(unique(ggplot2::fortify(lean, type = "projection")$kind),
-    "prototype")
+  expect_equal(
+    unique(ggplot2::fortify(lean, type = "projection")$kind),
+    "prototype"
+  )
   ## a random initialisation: the PCA one fails on one variable (#42)
   one <- withr::with_seed(1, fit(
     som_model(reference_grids()$rect, init = som_init_random()),
     reference_data()$train[, 1, drop = FALSE]
   ))
-  expect_snapshot({
-    ggplot2::autoplot(one, type = "projection")
-    ggplot2::autoplot(fit_reference_map("relational"), type = "projection")
-  }, error = TRUE)
+  expect_snapshot(
+    {
+      ggplot2::autoplot(one, type = "projection")
+      ggplot2::autoplot(fit_reference_map("relational"), type = "projection")
+    },
+    error = TRUE
+  )
 })
 
 test_that("the arguments of other displays are ignored with a warning", {
@@ -258,8 +276,10 @@ test_that("the arguments of other displays are ignored with a warning", {
   map <- fit_reference_map("numeric")
   expect_snapshot({
     plot <- ggplot2::autoplot(map, glyph = "stars")
-    plot <- ggplot2::autoplot(map, type = "projection", form = "full",
-      variables = 1)
+    plot <- ggplot2::autoplot(map,
+      type = "projection", form = "full",
+      variables = 1
+    )
     plot <- ggplot2::autoplot(map, type = "u_matrix", fill = 1:12)
   })
   expect_warning(ggplot2::autoplot(map, glyph = "stars"),
@@ -274,15 +294,20 @@ test_that("fortify() describes the tuning results", {
   grid <- reference_grids()$hex
   model <- som_model(grid, steps = 10)
   radii <- seq(2, 3, length.out = 3)
-  tune <- som_tune(model, data$train, max_radius = radii,
+  tune <- som_tune(model, data$train,
+    max_radius = radii,
     criterion = kaski_lagus_error
   )
   tuned <- ggplot2::fortify(tune)
-  expect_equal(levels(tuned$measure),
-    c("quantisation error", "kaski lagus error"))
+  expect_equal(
+    levels(tuned$measure),
+    c("quantisation error", "kaski lagus error")
+  )
   expect_equal(tuned$setting, rep(radii, 2))
-  expect_equal(tuned$error,
-    c(tune$results$quantisation_error, tune$results$criterion))
+  expect_equal(
+    tuned$error,
+    c(tune$results$quantisation_error, tune$results$criterion)
+  )
   expect_equal(which(tuned$best), tune$best_index + c(0, 3))
   two <- som_tune(model, data$train,
     max_radius = radii[1:2], steps = c(5, 10)
@@ -297,7 +322,8 @@ test_that("fortify() describes the tuning results", {
     ggplot2::fortify(kernels)$setting,
     factor(c("linear", "gaussian"), levels = c("linear", "gaussian"))
   )
-  runs <- som_tune(model, data$train, n_init = 2,
+  runs <- som_tune(model, data$train,
+    n_init = 2,
     init = som_init_random()
   )
   expect_equal(ggplot2::fortify(runs)$setting, 1:2)
@@ -327,32 +353,50 @@ test_that("the displays are drawn", {
     sg <- map$model$grid
     plot <- function(...) ggplot2::autoplot(...)
     vdiffr::expect_doppelganger(paste("grid", grid), plot(sg))
-    vdiffr::expect_doppelganger(paste("grid", grid, "fill labels"),
-      plot(sg, fill = seq_len(sg$size), labels = TRUE))
+    vdiffr::expect_doppelganger(
+      paste("grid", grid, "fill labels"),
+      plot(sg, fill = seq_len(sg$size), labels = TRUE)
+    )
     vdiffr::expect_doppelganger(paste("hits", grid), plot(map))
-    vdiffr::expect_doppelganger(paste("hits", grid, "fill"),
-      plot(map, fill = factor(rep(1:3, length.out = sg$size))))
+    vdiffr::expect_doppelganger(
+      paste("hits", grid, "fill"),
+      plot(map, fill = factor(rep(1:3, length.out = sg$size)))
+    )
     for (form in c("mean", "full")) {
-      vdiffr::expect_doppelganger(paste("u-matrix", grid, form),
-        plot(map, type = "u_matrix", form = form))
+      vdiffr::expect_doppelganger(
+        paste("u-matrix", grid, form),
+        plot(map, type = "u_matrix", form = form)
+      )
     }
-    vdiffr::expect_doppelganger(paste("components", grid),
-      plot(map, type = "components"))
-    vdiffr::expect_doppelganger(paste("components", grid, "common"),
-      plot(map, type = "components", common_scale = TRUE, variables = 1:2))
+    vdiffr::expect_doppelganger(
+      paste("components", grid),
+      plot(map, type = "components")
+    )
+    vdiffr::expect_doppelganger(
+      paste("components", grid, "common"),
+      plot(map, type = "components", common_scale = TRUE, variables = 1:2)
+    )
     for (glyph in c("lines", "stars", "bars")) {
-      vdiffr::expect_doppelganger(paste("prototypes", grid, glyph),
-        plot(map, type = "prototypes", glyph = glyph))
+      vdiffr::expect_doppelganger(
+        paste("prototypes", grid, glyph),
+        plot(map, type = "prototypes", glyph = glyph)
+      )
     }
     for (glyph in c("lines", "stars")) {
-      vdiffr::expect_doppelganger(paste("data", grid, glyph),
-        plot(map, type = "data", glyph = glyph))
+      vdiffr::expect_doppelganger(
+        paste("data", grid, glyph),
+        plot(map, type = "data", glyph = glyph)
+      )
     }
     classes <- factor(rep(c("a", "b", "c"), length.out = length(map$unit)))
-    vdiffr::expect_doppelganger(paste("data", grid, "factor"),
-      plot(map, type = "data", values = classes))
-    vdiffr::expect_doppelganger(paste("projection", grid),
-      plot(map, type = "projection"))
+    vdiffr::expect_doppelganger(
+      paste("data", grid, "factor"),
+      plot(map, type = "data", values = classes)
+    )
+    vdiffr::expect_doppelganger(
+      paste("projection", grid),
+      plot(map, type = "projection")
+    )
   }
   data <- reference_data()
   tune <- som_tune(som_model(reference_grids()$hex, steps = 10), data$train,
@@ -370,7 +414,9 @@ test_that("the smooth u-matrix is drawn", {
   skip_if_not_installed("vdiffr")
   for (grid in c("hex", "rect")) {
     map <- fit_reference_map("numeric", grid = grid)
-    vdiffr::expect_doppelganger(paste("u-matrix", grid, "smooth"),
-      ggplot2::autoplot(map, type = "u_matrix", form = "smooth"))
+    vdiffr::expect_doppelganger(
+      paste("u-matrix", grid, "smooth"),
+      ggplot2::autoplot(map, type = "u_matrix", form = "smooth")
+    )
   }
 })

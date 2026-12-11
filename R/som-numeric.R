@@ -11,15 +11,16 @@
 #'   squared distances between the observations and their closest
 #'   prototypes.
 #' @noRd
-bmu <- function(prototypes,data,weights,call=rlang::caller_env()) {
-    check_dimension(data,ncol(prototypes),"one column per variable of the map",
-                    rows=FALSE,call=call)
-    if(missing(weights)) {
-        weights <- rep(1,nrow(data))
-    } else {
-        check_weights(weights,nrow(data),call=call)
-    }
-    cpp_bmu(as.matrix(prototypes),as.matrix(data),as.double(weights))
+bmu <- function(prototypes, data, weights, call = rlang::caller_env()) {
+  check_dimension(data, ncol(prototypes), "one column per variable of the map",
+    rows = FALSE, call = call
+  )
+  if (missing(weights)) {
+    weights <- rep(1, nrow(data))
+  } else {
+    check_weights(weights, nrow(data), call = call)
+  }
+  cpp_bmu(as.matrix(prototypes), as.matrix(data), as.double(weights))
 }
 
 #' Best and second best matching units of vector data
@@ -30,10 +31,11 @@ bmu <- function(prototypes,data,weights,call=rlang::caller_env()) {
 #' @returns A two-column matrix with the indices of the closest and second
 #'   closest prototypes of each observation (indices starting at 1).
 #' @noRd
-secondBmu <- function(prototypes,data,call=rlang::caller_env()) {
-    check_dimension(data,ncol(prototypes),"one column per variable of the map",
-                    rows=FALSE,call=call)
-    cpp_second_bmu(as.matrix(prototypes),as.matrix(data))
+secondBmu <- function(prototypes, data, call = rlang::caller_env()) {
+  check_dimension(data, ncol(prototypes), "one column per variable of the map",
+    rows = FALSE, call = call
+  )
+  cpp_second_bmu(as.matrix(prototypes), as.matrix(data))
 }
 
 #' Best matching units of vector data with Heskes' rule
@@ -49,39 +51,45 @@ secondBmu <- function(prototypes,data,call=rlang::caller_env()) {
 #'   the weighted mean of the squared distances between the observations and
 #'   the prototypes of their best matching units.
 #' @noRd
-bmu.heskes <- function(prototypes,data,nv,weights) {
-    check_dimension(data,ncol(prototypes),"one column per variable of the map",
-                    rows=FALSE)
-    check_dimension(nv,nrow(prototypes),"one row per prototype")
-    check_dimension(nv,nrow(prototypes),"one column per prototype",rows=FALSE)
-    if(missing(weights)) {
-        weights <- rep(1,nrow(data))
-    } else {
-        check_weights(weights,nrow(data))
-    }
-    ## the compiled code reads the influences on a unit in a column
-    cpp_bmu_heskes(as.matrix(prototypes),t(nv),as.matrix(data),
-                   as.double(weights))
+bmu.heskes <- function(prototypes, data, nv, weights) {
+  check_dimension(data, ncol(prototypes), "one column per variable of the map",
+    rows = FALSE
+  )
+  check_dimension(nv, nrow(prototypes), "one row per prototype")
+  check_dimension(nv, nrow(prototypes), "one column per prototype", rows = FALSE)
+  if (missing(weights)) {
+    weights <- rep(1, nrow(data))
+  } else {
+    check_weights(weights, nrow(data))
+  }
+  ## the compiled code reads the influences on a unit in a column
+  cpp_bmu_heskes(
+    as.matrix(prototypes), t(nv), as.matrix(data),
+    as.double(weights)
+  )
 }
-
 
 
 #' @rdname fit_som
 #' @noRd
 #' @export
-fit_som.default <- function(data,model,weights,keep_data,verbose,call) {
-    control <- model_control(model)
-    prototypes <- compute_init(model$init,data,model$grid,weights,
-                               call=call)$prototypes
-    result <- batchsom_lowlevel(model$grid,data,prototypes,
-                                if(is.null(weights)) rep(1,nrow(data)) else weights,
-                                control)
-    if(verbose) {
-        report_training(result$trace,model)
-    }
-    new_som_fit(model,result$prototypes,result$unit,result$trace,
-                data=if(keep_data) data,weights=if(keep_data) weights,
-                class="som_numeric")
+fit_som.default <- function(data, model, weights, keep_data, verbose, call) {
+  control <- model_control(model)
+  prototypes <- compute_init(model$init, data, model$grid, weights,
+    call = call
+  )$prototypes
+  result <- batchsom_lowlevel(
+    model$grid, data, prototypes,
+    if (is.null(weights)) rep(1, nrow(data)) else weights,
+    control
+  )
+  if (verbose) {
+    report_training(result$trace, model)
+  }
+  new_som_fit(model, result$prototypes, result$unit, result$trace,
+    data = if (keep_data) data, weights = if (keep_data) weights,
+    class = "som_numeric"
+  )
 }
 
 
@@ -99,17 +107,19 @@ fit_som.default <- function(data,model,weights,keep_data,verbose,call) {
 #' @returns A list with components `prototypes`, `unit` (the best matching
 #'   units) and `trace` (the training trace, see `fit.som_model()`).
 #' @noRd
-batchsom_lowlevel <- function(somgrid,data,prototypes,weights,control) {
-    data <- as.matrix(data)
-    result <- cpp_batch_som(as.matrix(prototypes),data,as.double(weights),
-                            as.integer(control$assignment.int),
-                            somgrid$dist,as.double(control$radii),
-                            as.integer(control$max.iter),
-                            as.integer(control$kernel.int),
-                            as.logical(control$normalised),
-                            as.double(control$cut),
-                            control$mode=="continuous")
-    prototypes <- result$prototypes
-    dimnames(prototypes) <- list(NULL,dimnames(data)[[2]])
-    list(prototypes=prototypes,unit=result$classif,trace=result$trace)
+batchsom_lowlevel <- function(somgrid, data, prototypes, weights, control) {
+  data <- as.matrix(data)
+  result <- cpp_batch_som(
+    as.matrix(prototypes), data, as.double(weights),
+    as.integer(control$assignment.int),
+    somgrid$dist, as.double(control$radii),
+    as.integer(control$max.iter),
+    as.integer(control$kernel.int),
+    as.logical(control$normalised),
+    as.double(control$cut),
+    control$mode == "continuous"
+  )
+  prototypes <- result$prototypes
+  dimnames(prototypes) <- list(NULL, dimnames(data)[[2]])
+  list(prototypes = prototypes, unit = result$classif, trace = result$trace)
 }

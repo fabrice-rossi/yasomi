@@ -21,8 +21,8 @@
 #' code <- colour_code(X, 50)
 #' pairs(X, bg = rainbow(50)[code], pch = 21)
 #' @export
-colour_code <- function(data,n_colours) {
-    onedimgrid <- som_grid(xdim=n_colours,ydim=1,topology="rectangular")
-    colorsom <- fit(som_model(onedimgrid,steps=20),data)
-    colorsom$unit
+colour_code <- function(data, n_colours) {
+  onedimgrid <- som_grid(xdim = n_colours, ydim = 1, topology = "rectangular")
+  colorsom <- fit(som_model(onedimgrid, steps = 20), data)
+  colorsom$unit
 }

@@ -9,15 +9,18 @@
 #'   trace, a data frame with one row per assignment.
 #' @noRd
 trace_recorder <- function() {
-    rows <- list()
-    list(add = function(step, radius, iteration, error, stable,
-                        oscillating = FALSE) {
-             rows[[length(rows) + 1L]] <<- data.frame(
-                 step = step, radius = radius, iteration = iteration,
-                 error = error, stable = stable, oscillating = oscillating)
-             invisible(NULL)
-         },
-         get = function() do.call(rbind, rows))
+  rows <- list()
+  list(
+    add = function(step, radius, iteration, error, stable,
+                   oscillating = FALSE) {
+      rows[[length(rows) + 1L]] <<- data.frame(
+        step = step, radius = radius, iteration = iteration,
+        error = error, stable = stable, oscillating = oscillating
+      )
+      invisible(NULL)
+    },
+    get = function() do.call(rbind, rows)
+  )
 }
 
 #' Report the training of a self-organising map
