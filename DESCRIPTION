@@ -26,12 +26,21 @@ Imports:
     rlang,
     stats
 Suggests:
+    cluster,
     colorspace,
+    dials,
     ggplot2,
     MASS,
+    modelenv,
+    parsnip,
+    rsample,
     testthat (>= 3.0.0),
+    tibble,
+    tidyclust,
+    tune,
     vdiffr,
-    withr
+    withr,
+    workflows
 LinkingTo:
     Rcpp
 Config/testthat/edition: 3

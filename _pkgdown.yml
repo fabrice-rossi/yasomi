@@ -60,6 +60,13 @@ reference:
   - kmeans_model
   - fit.kmeans_model
   - format.kmeans_model
+- title: "Clustering with tidyclust"
+  desc: >
+    A self-organising map as a tidyclust model, fitted, predicted and tuned
+    with tidymodels.
+  contents:
+  - som_clust
+  - xdim
 - title: "Re-exported functions"
   contents:
   - reexports
