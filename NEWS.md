@@ -165,6 +165,10 @@ given by `fortify()` methods and by functions returning data frames.
   observations of `new_data`, and `colour_code()` the weights of the data
   (#13).
 
+* Fitted maps and k-means clusterings keep the weights of the observations
+  even with `keep_data = FALSE`: the quality measures of a relational map
+  computed without the data ignored them (#13).
+
 ## Data
 
 * `countries`, a new dataset of 172 countries described by 19 development

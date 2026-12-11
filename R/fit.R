@@ -39,8 +39,8 @@ generics::fit
 #'   a kernel matrix (see Details).
 #' @param ... not used.
 #' @param weights optional weights of the observations (see Details).
-#' @param keep_data whether the data (and their weights) are stored in the
-#'   fitted map, which some functions need (e.g. [kaski_lagus_error()] without
+#' @param keep_data whether the data are stored in the fitted map, which
+#'   some functions need (e.g. [kaski_lagus_error()] without
 #'   new data, the `"data"` and `"projection"` displays of
 #'   [autoplot()][autoplot.som_fit()]).
 #' @param verbose whether to report the training at its end, in messages of
@@ -62,8 +62,9 @@ generics::fit
 #'     assignment), `stable` (whether the assignment did not change) and,
 #'     for dissimilarities and kernels, `oscillating` (whether it came back
 #'     to the previous one);
-#'   - `data` and `weights`: the data (a numeric matrix for vector data) and
-#'     their weights (`NULL` without weights), when `keep_data` is `TRUE`;
+#'   - `data`: the data (a numeric matrix for vector data), when
+#'     `keep_data` is `TRUE`;
+#'   - `weights`: the weights of the observations (`NULL` without weights);
 #'   - `cache`: intermediate results reused by the computations of
 #'     distances to the prototypes of relational and kernel maps.
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,

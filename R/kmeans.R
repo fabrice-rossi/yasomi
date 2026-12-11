@@ -93,8 +93,7 @@ kmeans_model <- function(k, init = som_init_random(), max_iter = 75) {
 #' @param ... not used.
 #' @param weights optional weights of the observations, which act as
 #'   replication counts.
-#' @param keep_data whether the data (and their weights) are kept in the
-#'   result.
+#' @param keep_data whether the data are kept in the result.
 #' @param verbose whether to report the quantisation error of each iteration
 #'   at the end of the clustering, in a message of class
 #'   `"yasomi_message_training"`.
@@ -108,8 +107,8 @@ kmeans_model <- function(k, init = som_init_random(), max_iter = 75) {
 #'   - `trace`: the training trace, a data frame with one row per
 #'     assignment of the observations, whose `error` column holds the
 #'     quantisation error (see [quantisation_error()]);
-#'   - `data`, `weights`: the data and the weights (`NULL` without weights),
-#'     when `keep_data` is `TRUE`;
+#'   - `data`: the data, when `keep_data` is `TRUE`;
+#'   - `weights`: the weights of the observations (`NULL` without weights);
 #'   - `cache`: for the kernel k-means, intermediate results (`Kp`, the
 #'     kernel products between the observations and the prototypes, and
 #'     `pnorms`, the squared norms of the prototypes).
@@ -156,7 +155,7 @@ fit.kmeans_model <- function(object, data, ..., weights = NULL,
     list(
       model = object, prototypes = result$prototypes,
       cluster = as.integer(result$cluster), trace = result$trace,
-      data = if (keep_data) data, weights = if (keep_data) weights,
+      data = if (keep_data) data, weights = weights,
       cache = result$cache
     ),
     class = c(if (kernel) "kmeans_kernel" else "kmeans_numeric", "kmeans_fit")

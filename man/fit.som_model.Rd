@@ -16,8 +16,8 @@ a kernel matrix (see Details).}
 
 \item{weights}{optional weights of the observations (see Details).}
 
-\item{keep_data}{whether the data (and their weights) are stored in the
-fitted map, which some functions need (e.g. \code{\link[=kaski_lagus_error]{kaski_lagus_error()}} without
+\item{keep_data}{whether the data are stored in the fitted map, which
+some functions need (e.g. \code{\link[=kaski_lagus_error]{kaski_lagus_error()}} without
 new data, the \code{"data"} and \code{"projection"} displays of
 \link[=autoplot.som_fit]{autoplot()}).}
 
@@ -42,8 +42,9 @@ for the final assignment), \code{error} (the quantisation error of the
 assignment), \code{stable} (whether the assignment did not change) and,
 for dissimilarities and kernels, \code{oscillating} (whether it came back
 to the previous one);
-\item \code{data} and \code{weights}: the data (a numeric matrix for vector data) and
-their weights (\code{NULL} without weights), when \code{keep_data} is \code{TRUE};
+\item \code{data}: the data (a numeric matrix for vector data), when
+\code{keep_data} is \code{TRUE};
+\item \code{weights}: the weights of the observations (\code{NULL} without weights);
 \item \code{cache}: intermediate results reused by the computations of
 distances to the prototypes of relational and kernel maps.
 }

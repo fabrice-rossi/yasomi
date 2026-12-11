@@ -90,7 +90,7 @@ fit_som.default <- function(data, model, weights, keep_data, verbose, call) {
     report_training(result$trace, model)
   }
   new_som_fit(model, result$prototypes, result$unit, result$trace,
-    data = if (keep_data) data, weights = if (keep_data) weights,
+    data = if (keep_data) data, weights = weights,
     class = "som_numeric"
   )
 }

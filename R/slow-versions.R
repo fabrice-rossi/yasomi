@@ -120,7 +120,7 @@ fit_som_r <- function(object, data, weights = NULL, keep_data = TRUE,
     report_training(result$trace, object)
   }
   new_som_fit(object, result$prototypes, result$unit, result$trace,
-    data = if (keep_data) data, weights = if (keep_data) weights,
+    data = if (keep_data) data, weights = weights,
     class = "som_numeric"
   )
 }

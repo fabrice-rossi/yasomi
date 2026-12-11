@@ -458,7 +458,7 @@ fit_som.dist <- function(data, model, weights, keep_data, verbose, call) {
     report_training(result$trace, model)
   }
   new_som_fit(model, result$prototypes, result$unit, result$trace,
-    data = if (keep_data) data, weights = if (keep_data) weights,
+    data = if (keep_data) data, weights = weights,
     cache = result$cache, class = "som_relational"
   )
 }
