@@ -56,7 +56,9 @@ som_model(
 
 - min_radius:
 
-  the final neighbourhood radius (0 by default).
+  the final neighbourhood radius (0 by default), at most
+  `max_radius - 1` with the `"power"` decrease (see the section
+  "Annealing and radii").
 
 - steps:
 
@@ -117,7 +119,8 @@ through \\S\\ = `steps` values \\r_1, \ldots, r_S\\, stored in the
 `max_radius`, \\R\_{min}\\ = `min_radius` and `decrease = "power"`
 (default), \$\$r_k = R\_{max}\left(\frac{R\_{min} +
 1}{R\_{max}}\right)^{(k - 1)/(S - 1)} - 1,\$\$ which decreases
-geometrically from \\R\_{max} - 1\\ to \\R\_{min}\\; with
+geometrically from \\R\_{max} - 1\\ to \\R\_{min}\\, so that
+`min_radius` must not exceed `max_radius - 1`; with
 `decrease = "linear"`, the radii are evenly spaced from \\R\_{max}\\ to
 \\R\_{min}\\.
 
@@ -144,7 +147,8 @@ structure, for a radius \\r\\, is given by the neighbourhood kernel:
 
 When `normalised` is `TRUE`, the influences of the units on a given unit
 are divided by their sum. The vignette on grids
-(`vignette("grids", package = "yasomi")`) illustrates the three kernels.
+([`vignette("grids", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/grids.md))
+illustrates the three kernels.
 
 ## Assignment rules
 

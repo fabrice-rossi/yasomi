@@ -27,7 +27,15 @@ fits the map to data; update() changes some of its arguments."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/yasomi.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
+  </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -102,7 +110,9 @@ diameter of the prior structure plus one by default).</p></dd>
 
 
 <dt id="arg-min-radius">min_radius<a class="anchor" aria-label="anchor" href="#arg-min-radius"></a></dt>
-<dd><p>the final neighbourhood radius (0 by default).</p></dd>
+<dd><p>the final neighbourhood radius (0 by default), at most
+<code>max_radius - 1</code> with the <code>"power"</code> decrease (see the section "Annealing
+and radii").</p></dd>
 
 
 <dt id="arg-steps">steps<a class="anchor" aria-label="anchor" href="#arg-steps"></a></dt>
@@ -159,7 +169,8 @@ stored in the <code>radii</code> component of the specification. With
 and <code>decrease = "power"</code> (default),
 $$r_k = R_{max}\left(\frac{R_{min} + 1}{R_{max}}\right)^{(k - 1)/(S - 1)} - 1,$$
 which decreases geometrically from \(R_{max} - 1\) to
-\(R_{min}\); with <code>decrease = "linear"</code>, the radii are evenly
+\(R_{min}\), so that <code>min_radius</code> must not exceed
+<code>max_radius - 1</code>; with <code>decrease = "linear"</code>, the radii are evenly
 spaced from \(R_{max}\) to \(R_{min}\).</p>
 <p>The default <code>max_radius</code> is two thirds of the diameter of the prior
 structure plus one (see <code><a href="som_grid.html">som_grid()</a></code>), the default <code>min_radius</code> is 0. The
@@ -176,7 +187,7 @@ which equals 0.01 at \(d = r + 1\);</p></li>
 <li><p><code>"linear"</code>: \(1 - d / (r + 1)\) when \(d &lt; r + 1\), 0 otherwise;</p></li>
 <li><p><code>"zero_one"</code>: 1 when \(d \le r\), 0 otherwise.</p></li>
 </ul><p>When <code>normalised</code> is <code>TRUE</code>, the influences of the units on a given unit
-are divided by their sum. The vignette on grids (<code>vignette("grids", package = "yasomi")</code>) illustrates the three kernels.</p>
+are divided by their sum. The vignette on grids (<code><a href="../articles/grids.html">vignette("grids", package = "yasomi")</a></code>) illustrates the three kernels.</p>
     </div>
     <div class="section level2">
     <h2 id="assignment-rules">Assignment rules<a class="anchor" aria-label="anchor" href="#assignment-rules"></a></h2>

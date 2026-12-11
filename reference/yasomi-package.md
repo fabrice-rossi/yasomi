@@ -70,11 +70,15 @@ hit maps, colour coding of the prior structure).
 
 ## Vignettes
 
-- `vignette("introduction", package = "yasomi")`: an introduction to the
-  package;
+- [`vignette("yasomi", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/yasomi.md):
+  getting started with the package;
 
-- `vignette("grids", package = "yasomi")`: the prior structures and the
-  neighbourhood kernels, with their mathematical definitions.
+- [`vignette("grids", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/grids.md):
+  the prior structures, the neighbourhood kernels and the annealing of
+  the radii, with their mathematical definitions;
+
+- [`vignette("dissimilarities", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.md):
+  the maps of dissimilarity and kernel data.
 
 ## See also
 

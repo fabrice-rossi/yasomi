@@ -21,7 +21,15 @@
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/yasomi.html">Get started</a></li>
+<li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
+  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -101,6 +109,7 @@
 <li>The surface of the distances between neighbouring units (<code>distance_surface(form = "full")</code>, was <code>distance.grid(mode = "full")</code>) is computed on hexagonal grids with an even number of rows, where <code>distance.grid()</code> duplicated points and failed on a singular interpolation system, and on hexagonal grids of one row, where it failed (<a href="https://github.com/fabrice-rossi/yasomi/issues/24" class="external-link">#24</a>).</li>
 <li>The interpolation of the surfaces of rectangular grids adapts its depth to the number of interpolated points, as on hexagonal grids: <code>distance.grid()</code> used the number of columns of the grid (<a href="https://github.com/fabrice-rossi/yasomi/issues/24" class="external-link">#24</a>).</li>
 <li>The k-means records the error of its final partition when it is not stable after <code>max_iter</code> iterations (<code>batchkmeans()</code> dropped it from <code>errors</code>), and the kernel k-means with <code>max_iter = 1</code> no longer runs two extra iterations (<a href="https://github.com/fabrice-rossi/yasomi/issues/38" class="external-link">#38</a>).</li>
+<li>With the power decrease of the radii, which starts at <code>max_radius - 1</code>, <code><a href="../reference/som_model.html">som_model()</a></code> and <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> reject a <code>min_radius</code> larger than <code>max_radius - 1</code> with an explicit message; such a specification was accepted, and <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> failed with an unclear error on its increasing radii (<a href="https://github.com/fabrice-rossi/yasomi/issues/51" class="external-link">#51</a>).</li>
 </ul></div>
 <div class="section level3">
 <h3 id="breaking-changes-development-version">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-development-version"></a></h3>
@@ -116,6 +125,7 @@
 <li>The arguments of <code><a href="../reference/som_model.html">som_model()</a></code>, <code><a href="../reference/kmeans_model.html">kmeans_model()</a></code> and <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> are checked before the training: the prior structure, the flags, the number of radii and of iterations, the radii, the weights (finite, non-negative, one per observation, with a positive sum) and the dimensions of the initial prototypes. The relational and kernel SOMs reject Heskes’ assignment rule before the training rather than during it (<a href="https://github.com/fabrice-rossi/yasomi/issues/7" class="external-link">#7</a>).</li>
 <li>With <code>verbose = TRUE</code>, all the SOM variants report their training after it in the same format, in messages of class <code>yasomi_message_training</code>: the error reached with each radius and, in the stepwise annealing mode, the number of epochs and whether the partition was stable (or oscillating, for the relational and kernel SOMs). The k-means reports the error of each iteration, and <code><a href="../reference/som_tune.html">som_tune()</a></code> shows a progress bar and reports the best configuration (<a href="https://github.com/fabrice-rossi/yasomi/issues/6" class="external-link">#6</a>, <a href="https://github.com/fabrice-rossi/yasomi/issues/7" class="external-link">#7</a>).</li>
 <li>The k-means gives a warning when the partition is not stable after <code>max_iter</code> iterations. It printed a notice, even without <code>verbose</code> (<a href="https://github.com/fabrice-rossi/yasomi/issues/7" class="external-link">#7</a>).</li>
+<li>When the dissimilarities are not Euclidean, the relational SOM warns once per fit that negative squared dissimilarities were replaced by zero, with the smallest value met during the training (in the <code>value</code> field of the warning), instead of once per epoch (<a href="https://github.com/fabrice-rossi/yasomi/issues/9" class="external-link">#9</a>).</li>
 <li>
 <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> on fitted maps, prior structures and tuning results are rewritten with cli. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> on a fitted map now shows its neighbourhood kernel, which was missing (<a href="https://github.com/fabrice-rossi/yasomi/issues/7" class="external-link">#7</a>).</li>
 <li>New <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> methods for the k-means specifications and results (<a href="https://github.com/fabrice-rossi/yasomi/issues/7" class="external-link">#7</a>).</li>
@@ -140,6 +150,16 @@
 <li>Corrections: the quantisation error is the mean of the <em>squared</em> distances between the observations and their prototypes; the default <code>min.radius</code> is 0, not 1 (<a href="https://github.com/fabrice-rossi/yasomi/issues/1" class="external-link">#1</a>).</li>
 <li>yasomi has a website, <a href="https://fabrice-rossi.github.io/yasomi/" class="uri">https://fabrice-rossi.github.io/yasomi/</a>, built with pkgdown (<a href="https://github.com/fabrice-rossi/yasomi/issues/10" class="external-link">#10</a>).</li>
 <li>The README presents the package, its installation and an example of use, with the main displays (<a href="https://github.com/fabrice-rossi/yasomi/issues/37" class="external-link">#37</a>).</li>
+<li>The vignettes are written in R Markdown (<a href="https://github.com/fabrice-rossi/yasomi/issues/9" class="external-link">#9</a>):
+<ul><li>
+<code><a href="../articles/yasomi.html">vignette("yasomi")</a></code> (formerly <code>vignette("introduction")</code>) gets started with the package, with the new API and the ggplot2 displays, and includes the colour coding of the former demo on the <code>iris</code> data;</li>
+<li>
+<code><a href="../articles/grids.html">vignette("grids")</a></code> defines the prior structures (a section that was empty), the batch algorithm, the neighbourhood kernels, the annealing schedules of the radii and Heskes’ assignment rule;</li>
+<li>
+<code><a href="../articles/dissimilarities.html">vignette("dissimilarities")</a></code>, new, presents the relational and kernel SOMs, on the road distances between European cities and on a Gaussian kernel.</li>
+</ul></li>
+<li>The website has two articles, on a map of two-dimensional data (the former demo <code>som-two-dim</code>) and on the use of yasomi with tidyclust (<a href="https://github.com/fabrice-rossi/yasomi/issues/9" class="external-link">#9</a>).</li>
+<li>The demos are removed: their content is in the vignettes and the articles (<a href="https://github.com/fabrice-rossi/yasomi/issues/9" class="external-link">#9</a>).</li>
 </ul></div>
 </div>
     <div class="section level2">

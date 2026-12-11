@@ -262,6 +262,15 @@ methods and by functions returning data frames.
   `errors`), and the kernel k-means with `max_iter = 1` no longer runs
   two extra iterations
   ([\#38](https://github.com/fabrice-rossi/yasomi/issues/38)).
+- With the power decrease of the radii, which starts at
+  `max_radius - 1`,
+  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
+  and [`update()`](https://rdrr.io/r/stats/update.html) reject a
+  `min_radius` larger than `max_radius - 1` with an explicit message;
+  such a specification was accepted, and
+  [`fit()`](https://generics.r-lib.org/reference/fit.html) failed with
+  an unclear error on its increasing radii
+  ([\#51](https://github.com/fabrice-rossi/yasomi/issues/51)).
 
 ### Breaking changes
 
@@ -322,6 +331,11 @@ methods and by functions returning data frames.
 - The k-means gives a warning when the partition is not stable after
   `max_iter` iterations. It printed a notice, even without `verbose`
   ([\#7](https://github.com/fabrice-rossi/yasomi/issues/7)).
+- When the dissimilarities are not Euclidean, the relational SOM warns
+  once per fit that negative squared dissimilarities were replaced by
+  zero, with the smallest value met during the training (in the `value`
+  field of the warning), instead of once per epoch
+  ([\#9](https://github.com/fabrice-rossi/yasomi/issues/9)).
 - [`print()`](https://rdrr.io/r/base/print.html) and
   [`summary()`](https://rdrr.io/r/base/summary.html) on fitted maps,
   prior structures and tuning results are rewritten with cli.
@@ -384,6 +398,24 @@ methods and by functions returning data frames.
 - The README presents the package, its installation and an example of
   use, with the main displays
   ([\#37](https://github.com/fabrice-rossi/yasomi/issues/37)).
+- The vignettes are written in R Markdown
+  ([\#9](https://github.com/fabrice-rossi/yasomi/issues/9)):
+  - [`vignette("yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/yasomi.md)
+    (formerly `vignette("introduction")`) gets started with the package,
+    with the new API and the ggplot2 displays, and includes the colour
+    coding of the former demo on the `iris` data;
+  - [`vignette("grids")`](https://fabrice-rossi.github.io/yasomi/articles/grids.md)
+    defines the prior structures (a section that was empty), the batch
+    algorithm, the neighbourhood kernels, the annealing schedules of the
+    radii and Heskes’ assignment rule;
+  - [`vignette("dissimilarities")`](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.md),
+    new, presents the relational and kernel SOMs, on the road distances
+    between European cities and on a Gaussian kernel.
+- The website has two articles, on a map of two-dimensional data (the
+  former demo `som-two-dim`) and on the use of yasomi with tidyclust
+  ([\#9](https://github.com/fabrice-rossi/yasomi/issues/9)).
+- The demos are removed: their content is in the vignettes and the
+  articles ([\#9](https://github.com/fabrice-rossi/yasomi/issues/9)).
 
 ## yasomi 0.3
 

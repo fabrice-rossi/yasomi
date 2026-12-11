@@ -36,7 +36,17 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
+<li class="nav-item"><a class="nav-link" href="articles/yasomi.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
+<li><a class="dropdown-item" href="articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item" href="articles/index.html">More articles...</a></li>
+  </ul>
+</li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
       </ul>
 <ul class="navbar-nav">
@@ -65,7 +75,8 @@
 <li>initialisations on the principal plane or at random;</li>
 <li>quality measures, the quantisation error and the topographic error of Kaski and Lagus (1996), and a grid search over the parameters of a map;</li>
 <li>displays of the maps with ggplot2 (Vesanto, 2002): hit maps, u-matrix (Ultsch and Siemon, 1990), component planes, glyphs of the prototypes and of the data, projection in the data space, and their data as data frames for custom displays; colour coding of the data;</li>
-<li>the batch k-means and its kernel version.</li>
+<li>the batch k-means and its kernel version;</li>
+<li>a <a href="https://tidyclust.tidymodels.org/" class="external-link">tidyclust</a> model, <code><a href="reference/som_clust.html">som_clust()</a></code>, to fit, predict and tune maps in tidymodels workflows.</li>
 </ul>
 <p><code>yasomi</code> dates back to 2007 and is being modernised. Its development version has a new API, in which a map is specified and then fitted to the data, replacing <code>batchsom()</code> and the related functions: the <a href="https://fabrice-rossi.github.io/yasomi/news/index.html">changelog</a> lists the changes.</p>
 <div class="section level2">
@@ -143,7 +154,7 @@
 <div class="section level3">
 <h3 id="dissimilarities-and-kernels">Dissimilarities and kernels<a class="anchor" aria-label="anchor" href="#dissimilarities-and-kernels"></a>
 </h3>
-<p>The same specification fits a dissimilarity matrix, with the relational SOM, or a kernel matrix, with the kernel SOM. With Euclidean distances and the linear kernel, both give the same map as the vector data.</p>
+<p>The same specification fits a dissimilarity matrix, with the relational SOM, or a kernel matrix, with the kernel SOM. With Euclidean distances and the linear kernel, both give the same map as the vector data (up to a symmetry of the grid).</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">relational_som</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">kernel_som</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="fu"><a href="reference/as_kernel_matrix.html">as_kernel_matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/crossprod.html" class="external-link">tcrossprod</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
@@ -163,7 +174,8 @@
 </h2>
 <ul>
 <li>The reference index of the <a href="https://fabrice-rossi.github.io/yasomi/">package website</a> groups the functions by task, with examples.</li>
-<li>The two vignettes of the package introduce its use (<code>vignette("introduction", package = "yasomi")</code>) and define the grids and the neighbourhood kernels (<code>vignette("grids", package = "yasomi")</code>).</li>
+<li>The vignettes of the package introduce its use (<code><a href="articles/yasomi.html">vignette("yasomi", package = "yasomi")</a></code>), define the grids, the neighbourhood kernels and the annealing of the radii (<code><a href="articles/grids.html">vignette("grids", package = "yasomi")</a></code>), and present the maps of dissimilarity and kernel data (<code><a href="articles/dissimilarities.html">vignette("dissimilarities", package = "yasomi")</a></code>).</li>
+<li>The articles of the website show a map of two-dimensional data and the use of yasomi with tidyclust.</li>
 <li>Other packages implement self-organising maps: <a href="https://CRAN.R-project.org/package=kohonen" class="external-link">kohonen</a> (supervised and multi-layer maps), <a href="https://CRAN.R-project.org/package=SOMbrero" class="external-link">SOMbrero</a> (the stochastic SOM for numerical data, contingency tables and dissimilarities) and <a href="https://CRAN.R-project.org/package=aweSOM" class="external-link">aweSOM</a> (interactive displays).</li>
 </ul>
 </div>
