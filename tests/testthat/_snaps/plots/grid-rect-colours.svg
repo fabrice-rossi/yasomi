@@ -26,14 +26,14 @@
   </clipPath>
 </defs>
 <g clip-path='url(#cpNy4yMHw3MTIuODB8NTcuNjB8NTY4Ljgw)'>
-<rect x='33.33' y='76.53' width='217.78' height='157.78' style='stroke-width: 0.75; fill: #FF0000;' />
-<rect x='251.11' y='76.53' width='217.78' height='157.78' style='stroke-width: 0.75; fill: #FF2900;' />
-<rect x='468.89' y='76.53' width='217.78' height='157.78' style='stroke-width: 0.75; fill: #FF5300;' />
-<rect x='33.33' y='234.31' width='217.78' height='157.78' style='stroke-width: 0.75; fill: #FF7C00;' />
-<rect x='251.11' y='234.31' width='217.78' height='157.78' style='stroke-width: 0.75; fill: #FFA500;' />
-<rect x='468.89' y='234.31' width='217.78' height='157.78' style='stroke-width: 0.75; fill: #FFD600;' />
-<rect x='33.33' y='392.09' width='217.78' height='157.78' style='stroke-width: 0.75; fill: #FFFF00;' />
-<rect x='251.11' y='392.09' width='217.78' height='157.78' style='stroke-width: 0.75; fill: #FFFF75;' />
-<rect x='468.89' y='392.09' width='217.78' height='157.78' style='stroke-width: 0.75; fill: #FFFFF4;' />
+<rect x='123.33' y='76.53' width='157.78' height='157.78' style='stroke-width: 0.75; fill: #FF0000;' />
+<rect x='281.11' y='76.53' width='157.78' height='157.78' style='stroke-width: 0.75; fill: #FF2900;' />
+<rect x='438.89' y='76.53' width='157.78' height='157.78' style='stroke-width: 0.75; fill: #FF5300;' />
+<rect x='123.33' y='234.31' width='157.78' height='157.78' style='stroke-width: 0.75; fill: #FF7C00;' />
+<rect x='281.11' y='234.31' width='157.78' height='157.78' style='stroke-width: 0.75; fill: #FFA500;' />
+<rect x='438.89' y='234.31' width='157.78' height='157.78' style='stroke-width: 0.75; fill: #FFD600;' />
+<rect x='123.33' y='392.09' width='157.78' height='157.78' style='stroke-width: 0.75; fill: #FFFF00;' />
+<rect x='281.11' y='392.09' width='157.78' height='157.78' style='stroke-width: 0.75; fill: #FFFF75;' />
+<rect x='438.89' y='392.09' width='157.78' height='157.78' style='stroke-width: 0.75; fill: #FFFFF4;' />
 </g>
 </svg>

@@ -25,23 +25,23 @@
   </clipPath>
 </defs>
 <g clip-path='url(#cpNy4yMHw3MTIuODB8Ny4yMHw1NjguODA=)'>
-<rect x='33.33' y='28.00' width='217.78' height='173.33' style='stroke-width: 0.75; stroke: #BEBEBE;' />
-<rect x='251.11' y='28.00' width='217.78' height='173.33' style='stroke-width: 0.75; stroke: #BEBEBE;' />
-<rect x='468.89' y='28.00' width='217.78' height='173.33' style='stroke-width: 0.75; stroke: #BEBEBE;' />
-<rect x='33.33' y='201.33' width='217.78' height='173.33' style='stroke-width: 0.75; stroke: #BEBEBE;' />
-<rect x='251.11' y='201.33' width='217.78' height='173.33' style='stroke-width: 0.75; stroke: #BEBEBE;' />
-<rect x='468.89' y='201.33' width='217.78' height='173.33' style='stroke-width: 0.75; stroke: #BEBEBE;' />
-<rect x='33.33' y='374.67' width='217.78' height='173.33' style='stroke-width: 0.75; stroke: #BEBEBE;' />
-<rect x='251.11' y='374.67' width='217.78' height='173.33' style='stroke-width: 0.75; stroke: #BEBEBE;' />
-<rect x='468.89' y='374.67' width='217.78' height='173.33' style='stroke-width: 0.75; stroke: #BEBEBE;' />
-<polyline points='55.11,147.87 113.19,38.93 171.26,186.16 229.33,181.10 ' style='stroke-width: 0.75;' />
-<polyline points='272.89,184.85 330.96,104.18 389.04,184.45 447.11,184.28 ' style='stroke-width: 0.75;' />
-<polyline points='490.67,155.44 548.74,192.67 606.81,121.36 664.89,128.92 ' style='stroke-width: 0.75;' />
-<polyline points='55.11,303.14 113.19,259.46 171.26,312.78 229.33,311.98 ' style='stroke-width: 0.75;' />
-<polyline points='272.89,299.09 330.96,307.16 389.04,273.44 447.11,278.19 ' style='stroke-width: 0.75;' />
-<polyline points='490.67,260.58 548.74,339.68 606.81,256.63 664.89,261.50 ' style='stroke-width: 0.75;' />
-<polyline points='55.11,436.81 113.19,464.28 171.26,441.17 229.33,440.35 ' style='stroke-width: 0.75;' />
-<polyline points='272.89,441.79 330.96,484.87 389.04,419.91 447.11,399.98 ' style='stroke-width: 0.75;' />
-<polyline points='490.67,383.33 548.74,452.82 606.81,400.79 664.89,400.50 ' style='stroke-width: 0.75;' />
+<rect x='100.00' y='28.00' width='173.33' height='173.33' style='stroke-width: 0.75; stroke: #BEBEBE;' />
+<rect x='273.33' y='28.00' width='173.33' height='173.33' style='stroke-width: 0.75; stroke: #BEBEBE;' />
+<rect x='446.67' y='28.00' width='173.33' height='173.33' style='stroke-width: 0.75; stroke: #BEBEBE;' />
+<rect x='100.00' y='201.33' width='173.33' height='173.33' style='stroke-width: 0.75; stroke: #BEBEBE;' />
+<rect x='273.33' y='201.33' width='173.33' height='173.33' style='stroke-width: 0.75; stroke: #BEBEBE;' />
+<rect x='446.67' y='201.33' width='173.33' height='173.33' style='stroke-width: 0.75; stroke: #BEBEBE;' />
+<rect x='100.00' y='374.67' width='173.33' height='173.33' style='stroke-width: 0.75; stroke: #BEBEBE;' />
+<rect x='273.33' y='374.67' width='173.33' height='173.33' style='stroke-width: 0.75; stroke: #BEBEBE;' />
+<rect x='446.67' y='374.67' width='173.33' height='173.33' style='stroke-width: 0.75; stroke: #BEBEBE;' />
+<polyline points='117.33,147.87 163.56,38.93 209.78,186.16 256.00,181.10 ' style='stroke-width: 0.75;' />
+<polyline points='290.67,184.85 336.89,104.18 383.11,184.45 429.33,184.28 ' style='stroke-width: 0.75;' />
+<polyline points='464.00,155.44 510.22,192.67 556.44,121.36 602.67,128.92 ' style='stroke-width: 0.75;' />
+<polyline points='117.33,303.14 163.56,259.46 209.78,312.78 256.00,311.98 ' style='stroke-width: 0.75;' />
+<polyline points='290.67,299.09 336.89,307.16 383.11,273.44 429.33,278.19 ' style='stroke-width: 0.75;' />
+<polyline points='464.00,260.58 510.22,339.68 556.44,256.63 602.67,261.50 ' style='stroke-width: 0.75;' />
+<polyline points='117.33,436.81 163.56,464.28 209.78,441.17 256.00,440.35 ' style='stroke-width: 0.75;' />
+<polyline points='290.67,441.79 336.89,484.87 383.11,419.91 429.33,399.98 ' style='stroke-width: 0.75;' />
+<polyline points='464.00,383.33 510.22,452.82 556.44,400.79 602.67,400.50 ' style='stroke-width: 0.75;' />
 </g>
 </svg>

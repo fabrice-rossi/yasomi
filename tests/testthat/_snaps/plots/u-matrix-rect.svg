@@ -25,14 +25,14 @@
   </clipPath>
 </defs>
 <g clip-path='url(#cpNy4yMHw3MTIuODB8Ny4yMHw1NjguODA=)'>
-<rect x='33.33' y='28.00' width='217.78' height='173.33' style='stroke-width: 0.75; stroke: none; fill: #FFF100;' />
-<rect x='251.11' y='28.00' width='217.78' height='173.33' style='stroke-width: 0.75; stroke: none; fill: #FFFFF4;' />
-<rect x='468.89' y='28.00' width='217.78' height='173.33' style='stroke-width: 0.75; stroke: none; fill: #FFD600;' />
-<rect x='33.33' y='201.33' width='217.78' height='173.33' style='stroke-width: 0.75; stroke: none; fill: #FFA500;' />
-<rect x='251.11' y='201.33' width='217.78' height='173.33' style='stroke-width: 0.75; stroke: none; fill: #FFA500;' />
-<rect x='468.89' y='201.33' width='217.78' height='173.33' style='stroke-width: 0.75; stroke: none; fill: #FFC100;' />
-<rect x='33.33' y='374.67' width='217.78' height='173.33' style='stroke-width: 0.75; stroke: none; fill: #FF0000;' />
-<rect x='251.11' y='374.67' width='217.78' height='173.33' style='stroke-width: 0.75; stroke: none; fill: #FF4C00;' />
-<rect x='468.89' y='374.67' width='217.78' height='173.33' style='stroke-width: 0.75; stroke: none; fill: #FFBA00;' />
+<rect x='100.00' y='28.00' width='173.33' height='173.33' style='stroke-width: 0.75; stroke: none; fill: #FFF100;' />
+<rect x='273.33' y='28.00' width='173.33' height='173.33' style='stroke-width: 0.75; stroke: none; fill: #FFFFF4;' />
+<rect x='446.67' y='28.00' width='173.33' height='173.33' style='stroke-width: 0.75; stroke: none; fill: #FFD600;' />
+<rect x='100.00' y='201.33' width='173.33' height='173.33' style='stroke-width: 0.75; stroke: none; fill: #FFA500;' />
+<rect x='273.33' y='201.33' width='173.33' height='173.33' style='stroke-width: 0.75; stroke: none; fill: #FFA500;' />
+<rect x='446.67' y='201.33' width='173.33' height='173.33' style='stroke-width: 0.75; stroke: none; fill: #FFC100;' />
+<rect x='100.00' y='374.67' width='173.33' height='173.33' style='stroke-width: 0.75; stroke: none; fill: #FF0000;' />
+<rect x='273.33' y='374.67' width='173.33' height='173.33' style='stroke-width: 0.75; stroke: none; fill: #FF4C00;' />
+<rect x='446.67' y='374.67' width='173.33' height='173.33' style='stroke-width: 0.75; stroke: none; fill: #FFBA00;' />
 </g>
 </svg>

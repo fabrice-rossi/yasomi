@@ -174,9 +174,9 @@ grid_description <- function(somgrid) {
 #'   `add = TRUE`, see Details).
 #' @param colour_palette the palette function that generates the colours
 #'   ([grDevices::heat.colors()] by default).
-#' @param ... additional arguments passed to the low-level drawing function,
-#'   [graphics::polygon()] for hexagonal grids and [graphics::rect()] for
-#'   rectangular ones.
+#' @param ... additional arguments passed to [plot()] when a new plot is
+#'   created, e.g. `main`, or `asp` to change the aspect ratio of the cells
+#'   (1 by default, so that hexagons are regular and squares square).
 #' @returns `NULL`; the function is called for the plot it draws.
 #' @references Vesanto, J. (2002) *Data Exploration Process Based on the
 #'   Self-Organizing Map*, PhD thesis, Helsinki University of Technology,
@@ -295,6 +295,10 @@ plot.som_grid <- function(x,col=NA,size=NA,add=FALSE,border=NULL,
             plot.args <- c(list(x=NA,xlim=range(xleft,xright),
                                 ylim=range(ybottom,ytop),xlab="",
                                 ylab="",axes=FALSE),args)
+            ## regular cells by default (#45)
+            if(is.null(plot.args$asp)) {
+                plot.args$asp <- 1
+            }
             if(!identical(args$type,"n")) {
                 plot.args$type <- "n"
             }
@@ -325,6 +329,10 @@ plot.som_grid <- function(x,col=NA,size=NA,add=FALSE,border=NULL,
             plot.args <- c(list(x=NA,xlim=range(xpos,na.rm=TRUE),
                                 ylim=range(ypos,na.rm=TRUE),xlab="",
                                 ylab="",axes=FALSE),args)
+            ## regular hexagons by default (#45)
+            if(is.null(plot.args$asp)) {
+                plot.args$asp <- 1
+            }
             if(!identical(args$type,"n")) {
                 plot.args$type <- "n"
             }
