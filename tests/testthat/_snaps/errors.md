@@ -19,6 +19,20 @@
       ! `max_radius` must be larger than `min_radius`
       x `max_radius` is 2 and `min_radius` is 3.
     Code
+      som_model(grid, min_radius = 3, max_radius = 3.5)
+    Condition
+      Error in `som_model()`:
+      ! With the power decrease, `min_radius` must be at most `max_radius` - 1
+      x `max_radius` is 3.5 and `min_radius` is 3.
+      i The radii decrease from `max_radius` - 1 to `min_radius`: increase `max_radius`, decrease `min_radius` or use `decrease = "linear"`.
+    Code
+      update(som_model(grid), max_radius = 3.01, min_radius = 3)
+    Condition
+      Error:
+      ! With the power decrease, `min_radius` must be at most `max_radius` - 1
+      x `max_radius` is 3.01 and `min_radius` is 3.
+      i The radii decrease from `max_radius` - 1 to `min_radius`: increase `max_radius`, decrease `min_radius` or use `decrease = "linear"`.
+    Code
       som_model(grid, min_radius = -1)
     Condition
       Error in `som_model()`:

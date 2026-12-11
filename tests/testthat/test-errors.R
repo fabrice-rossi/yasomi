@@ -4,6 +4,8 @@ test_that("som_model() and som_batch() check their arguments", {
     som_model(list(size = 12))
     som_model(grid, max_radius = 0)
     som_model(grid, min_radius = 3, max_radius = 2)
+    som_model(grid, min_radius = 3, max_radius = 3.5)
+    update(som_model(grid), max_radius = 3.01, min_radius = 3)
     som_model(grid, min_radius = -1)
     som_model(grid, steps = 2.5)
     som_model(grid, normalised = NA)
@@ -17,6 +19,20 @@ test_that("som_model() and som_batch() check their arguments", {
     som_init_given(list())
     som_init_given(matrix(NA_real_, 12, 4))
   })
+})
+
+test_that("the power schedule needs min_radius <= max_radius - 1 (#51)", {
+  grid <- reference_grids()$hex
+  expect_error(som_model(grid, min_radius = 3, max_radius = 3.5), "at most")
+  # the radii are then constant, which is valid
+  constant <- som_model(grid, min_radius = 3, max_radius = 4, steps = 5)
+  expect_equal(constant$radii, rep(3, 5))
+  # the linear schedule starts at max_radius
+  linear <- som_model(grid,
+    min_radius = 3, max_radius = 3.5, steps = 2, decrease = "linear"
+  )
+  expect_equal(linear$radii, c(3.5, 3))
+  expect_no_error(fit(linear, reference_data()$train))
 })
 
 test_that("update() changes only arguments of som_model()", {

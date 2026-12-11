@@ -188,6 +188,11 @@ given by `fortify()` methods and by functions returning data frames.
   stable after `max_iter` iterations (`batchkmeans()` dropped it from
   `errors`), and the kernel k-means with `max_iter = 1` no longer runs two
   extra iterations (#38).
+* With the power decrease of the radii, which starts at `max_radius - 1`,
+  `som_model()` and `update()` reject a `min_radius` larger than
+  `max_radius - 1` with an explicit message; such a specification was
+  accepted, and `fit()` failed with an unclear error on its increasing
+  radii (#51).
 
 ## Breaking changes
 

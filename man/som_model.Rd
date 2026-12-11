@@ -37,7 +37,9 @@ section "Assignment rules").}
 \item{max_radius}{the initial neighbourhood radius (two thirds of the
 diameter of the prior structure plus one by default).}
 
-\item{min_radius}{the final neighbourhood radius (0 by default).}
+\item{min_radius}{the final neighbourhood radius (0 by default), at most
+\code{max_radius - 1} with the \code{"power"} decrease (see the section "Annealing
+and radii").}
 
 \item{steps}{the number of radii used during the annealing (by default,
 it depends on the algorithm, see the section "Annealing and radii").}
@@ -88,7 +90,8 @@ stored in the \code{radii} component of the specification. With
 and \code{decrease = "power"} (default),
 \deqn{r_k = R_{max}\left(\frac{R_{min} + 1}{R_{max}}\right)^{(k - 1)/(S - 1)} - 1,}{r[k] = Rmax * ((Rmin + 1) / Rmax)^((k - 1) / (S - 1)) - 1,}
 which decreases geometrically from \eqn{R_{max} - 1}{Rmax - 1} to
-\eqn{R_{min}}{Rmin}; with \code{decrease = "linear"}, the radii are evenly
+\eqn{R_{min}}{Rmin}, so that \code{min_radius} must not exceed
+\code{max_radius - 1}; with \code{decrease = "linear"}, the radii are evenly
 spaced from \eqn{R_{max}}{Rmax} to \eqn{R_{min}}{Rmin}.
 
 The default \code{max_radius} is two thirds of the diameter of the prior
