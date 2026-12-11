@@ -42,10 +42,13 @@ vector data or to a kernel matrix.
 \section{Vignettes}{
 
 \itemize{
-\item \code{vignette("introduction", package = "yasomi")}: an introduction to the
+\item \code{vignette("yasomi", package = "yasomi")}: getting started with the
 package;
-\item \code{vignette("grids", package = "yasomi")}: the prior structures and the
-neighbourhood kernels, with their mathematical definitions.
+\item \code{vignette("grids", package = "yasomi")}: the prior structures, the
+neighbourhood kernels and the annealing of the radii, with their
+mathematical definitions;
+\item \code{vignette("dissimilarities", package = "yasomi")}: the maps of
+dissimilarity and kernel data.
 }
 }
 
