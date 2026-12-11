@@ -86,7 +86,7 @@ tuning
 #> 
 #> • 20 fits, tuning `max_radius`.
 #> • Best fit: 7, with kaski_lagus_error 0.636675 and quantisation error
-#> 0.0482325.
+#> 0.0478448.
 #> • Best setting: `max_radius = 5.248907`.
 #> Best map:
 #>   • Grid: hexagonal grid of 10 x 10 units, diameter 12.29.
@@ -421,7 +421,7 @@ predict(som, X[c(1, 51, 101), ])
 #> 3    97 0.27783663
 glance(som)
 #>   units observations empty_units quantisation_error kaski_lagus_error
-#> 1   100          150          24         0.04823246         0.6366748
+#> 1   100          150          24         0.04784483         0.6366748
 head(tidy(som))
 #>   unit grid_x   grid_y size Sepal.Length Sepal.Width Petal.Length Petal.Width
 #> 1    1      1 8.794229    2   -1.8016047  -0.1315384   -1.4476446 -1.37599899

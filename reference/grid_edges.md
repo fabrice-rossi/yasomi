@@ -68,8 +68,10 @@ map <- fit(som_model(som_grid(7, 7)), X)
 edges <- grid_edges(map, positions = map$prototypes)
 library(ggplot2)
 ggplot(edges, aes(x, y, xend = xend, yend = yend)) +
-  geom_point(data = as.data.frame(X), aes(V1, V2), inherit.aes = FALSE,
-    colour = "grey70") +
+  geom_point(
+    data = as.data.frame(X), aes(V1, V2), inherit.aes = FALSE,
+    colour = "grey70"
+  ) +
   geom_segment() +
   coord_equal()
 ```

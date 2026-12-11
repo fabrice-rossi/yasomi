@@ -5,6 +5,11 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Prior structures and neighbourhoods • yasomi</title>
+<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
+<link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="icon" sizes="any" href="../favicon.ico">
+<link rel="manifest" href="../site.webmanifest">
 <!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
   window.MathJax = {
     chtml: {
@@ -64,8 +69,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-
-      <h1>Prior structures and neighbourhoods</h1>
+      <img src="../logo.svg" class="logo" alt=""><h1>Prior structures and neighbourhoods</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/fabrice-rossi/yasomi/blob/master/vignettes/grids.Rmd" class="external-link"><code>vignettes/grids.Rmd</code></a></small>
@@ -225,7 +229,7 @@ K_r(d) = \exp\left(\ln(0.01) \frac{d^2}{(r + 1)^2}\right),
 <span>  influence <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.01</span><span class="op">)</span> <span class="op">*</span> <span class="va">distance</span><span class="op">^</span><span class="fl">2</span> <span class="op">/</span> <span class="op">(</span><span class="va">r</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span>,</span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">distance</span> <span class="op">&lt;</span> <span class="va">r</span> <span class="op">+</span> <span class="fl">1</span>, <span class="fl">1</span> <span class="op">-</span> <span class="va">distance</span> <span class="op">/</span> <span class="op">(</span><span class="va">r</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span>, <span class="fl">0</span><span class="op">)</span>,</span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">distance</span> <span class="op">&lt;=</span> <span class="va">r</span>, <span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">distance</span> <span class="op">&lt;=</span> <span class="va">r</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">kernels</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">distance</span>, <span class="va">influence</span>, colour <span class="op">=</span> <span class="va">kernel</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>

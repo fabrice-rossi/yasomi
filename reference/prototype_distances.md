@@ -2,12 +2,13 @@
 
 `prototype_distances()` computes the distances between all the
 prototypes of a fitted self-organising map, in the data space. They are
-the basis of the u-matrix
-([`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md),
+the basis of the u-matrix (see
+[`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)
+and
 [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md))
 and of Kaski and Lagus' error measure
 ([`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)),
-and can be used to display the prototypes with a nonlinear projection
+and can be used to display the prototypes with a non-linear projection
 method such as Sammon's mapping
 ([`MASS::sammon()`](https://rdrr.io/pkg/MASS/man/sammon.html)) or to
 cluster them ([`stats::hclust()`](https://rdrr.io/r/stats/hclust.html)).

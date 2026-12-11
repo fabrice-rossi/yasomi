@@ -90,7 +90,7 @@ its units, and the units of new observations.
 ``` r
 
 quantisation_error(som)
-#> [1] 0.07120028
+#> [1] 0.07061093
 kaski_lagus_error(som)
 #> [1] 0.7846462
 head(tidy(som))
@@ -195,9 +195,9 @@ rbind(
   kernel = glance(kernel_som)
 )
 #>            units observations empty_units quantisation_error kaski_lagus_error
-#> vector        70          150          13         0.07120028         0.7846462
-#> relational    70          150          13         0.07120028         0.7846462
-#> kernel        70          150          13         0.07120028         0.7846462
+#> vector        70          150          13         0.07061093         0.7846462
+#> relational    70          150          13         0.07061093         0.7846462
+#> kernel        70          150          13         0.07061093         0.7846462
 ```
 
 ## Where to go next

@@ -271,6 +271,28 @@ methods and by functions returning data frames.
   [`fit()`](https://generics.r-lib.org/reference/fit.html) failed with
   an unclear error on its increasing radii
   ([\#51](https://github.com/fabrice-rossi/yasomi/issues/51)).
+- The relational and kernel SOMs end their training as the numerical
+  SOM: the fitted map holds the prototypes to which the observations
+  were last assigned. When the last radius ended with an unstable
+  partition, they updated the prototypes after the last assignment, so
+  that the units of the observations were not the best matching units of
+  the prototypes. In the stepwise annealing mode, `max_iter = 1` no
+  longer runs three epochs with the first radius, and a schedule of a
+  single radius no longer fails in the continuous mode
+  ([\#53](https://github.com/fabrice-rossi/yasomi/issues/53)).
+- Maps with a single unit can be fitted to dissimilarities and kernel
+  matrices (the training failed), and `predict(second_unit = TRUE)`
+  gives `NA` as their second best matching unit (it was 0 for vector
+  data) ([\#54](https://github.com/fabrice-rossi/yasomi/issues/54)).
+- The training always ends with an assignment of the observations to the
+  final prototypes, as in the other SOM packages: the unit of each
+  observation in a fitted map is its best matching unit, as given by
+  [`predict()`](https://rdrr.io/r/stats/predict.html). In the continuous
+  annealing, when the last epoch did not change the partition, the
+  prototypes were updated without a final assignment, so that some
+  observations were not assigned to their best matching unit; the units
+  and the quantisation error of such maps change
+  ([\#55](https://github.com/fabrice-rossi/yasomi/issues/55)).
 
 ### Breaking changes
 
@@ -394,7 +416,9 @@ methods and by functions returning data frames.
   ([\#1](https://github.com/fabrice-rossi/yasomi/issues/1)).
 - yasomi has a website, <https://fabrice-rossi.github.io/yasomi/>, built
   with pkgdown
-  ([\#10](https://github.com/fabrice-rossi/yasomi/issues/10)).
+  ([\#10](https://github.com/fabrice-rossi/yasomi/issues/10)), and a hex
+  logo, also used for the favicons of the website
+  ([\#37](https://github.com/fabrice-rossi/yasomi/issues/37)).
 - The README presents the package, its installation and an example of
   use, with the main displays
   ([\#37](https://github.com/fabrice-rossi/yasomi/issues/37)).
@@ -416,6 +440,11 @@ methods and by functions returning data frames.
   ([\#9](https://github.com/fabrice-rossi/yasomi/issues/9)).
 - The demos are removed: their content is in the vignettes and the
   articles ([\#9](https://github.com/fabrice-rossi/yasomi/issues/9)).
+- `citation("yasomi")` gives a complete citation of the package (its
+  year was missing), and a contributing guide explains how to report a
+  problem and propose a change
+  ([\#11](https://github.com/fabrice-rossi/yasomi/issues/11),
+  [\#37](https://github.com/fabrice-rossi/yasomi/issues/37)).
 
 ## yasomi 0.3
 

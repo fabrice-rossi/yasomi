@@ -117,12 +117,11 @@ The neighbourhood radius decreases from `max_radius` to `min_radius`
 through \\S\\ = `steps` values \\r_1, \ldots, r_S\\, stored in the
 `radii` component of the specification. With \\R\_{max}\\ =
 `max_radius`, \\R\_{min}\\ = `min_radius` and `decrease = "power"`
-(default), \$\$r_k = R\_{max}\left(\frac{R\_{min} +
-1}{R\_{max}}\right)^{(k - 1)/(S - 1)} - 1,\$\$ which decreases
-geometrically from \\R\_{max} - 1\\ to \\R\_{min}\\, so that
-`min_radius` must not exceed `max_radius - 1`; with
-`decrease = "linear"`, the radii are evenly spaced from \\R\_{max}\\ to
-\\R\_{min}\\.
+(default), \$\$r_k = R\_{max}\left(\frac{R\_{min} + 1}{R\_{max}}
+\right)^{(k - 1)/(S - 1)} - 1,\$\$ which decreases geometrically from
+\\R\_{max} - 1\\ to \\R\_{min}\\, so that `min_radius` must not exceed
+`max_radius - 1`; with `decrease = "linear"`, the radii are evenly
+spaced from \\R\_{max}\\ to \\R\_{min}\\.
 
 The default `max_radius` is two thirds of the diameter of the prior
 structure plus one (see

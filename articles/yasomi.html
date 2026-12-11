@@ -5,6 +5,11 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Getting started with yasomi • yasomi</title>
+<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
+<link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="icon" sizes="any" href="../favicon.ico">
+<link rel="manifest" href="../site.webmanifest">
 <!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
   window.MathJax = {
     chtml: {
@@ -64,8 +69,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-
-      <h1>Getting started with yasomi</h1>
+      <img src="../logo.svg" class="logo" alt=""><h1>Getting started with yasomi</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/fabrice-rossi/yasomi/blob/master/vignettes/yasomi.Rmd" class="external-link"><code>vignettes/yasomi.Rmd</code></a></small>
@@ -146,7 +150,7 @@ topology.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; • <span style="color: #0000BB;">20</span> fits, tuning `max_radius`.</span></span>
 <span><span class="co">#&gt; • Best fit: <span style="color: #0000BB;">7</span>, with kaski_lagus_error <span style="color: #0000BB;">0.636675</span> and quantisation error</span></span>
-<span><span class="co">#&gt; <span style="color: #0000BB;">0.0482325</span>.</span></span>
+<span><span class="co">#&gt; <span style="color: #0000BB;">0.0478448</span>.</span></span>
 <span><span class="co">#&gt; • Best setting: `max_radius = 5.248907`.</span></span>
 <span><span class="co">#&gt; Best map:</span></span>
 <span><span class="co">#&gt;   • Grid: hexagonal grid of 10 x 10 units, diameter 12.29.</span></span>
@@ -347,7 +351,7 @@ describe the units (<code><a href="https://generics.r-lib.org/reference/tidy.htm
 <span><span class="co">#&gt; 3    97 0.27783663</span></span>
 <span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">som</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   units observations empty_units quantisation_error kaski_lagus_error</span></span>
-<span><span class="co">#&gt; 1   100          150          24         0.04823246         0.6366748</span></span>
+<span><span class="co">#&gt; 1   100          150          24         0.04784483         0.6366748</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">som</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   unit grid_x   grid_y size Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
 <span><span class="co">#&gt; 1    1      1 8.794229    2   -1.8016047  -0.1315384   -1.4476446 -1.37599899</span></span>

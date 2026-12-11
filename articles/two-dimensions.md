@@ -23,9 +23,16 @@ degrees. The two variables are scaled.
 ``` r
 
 set.seed(42)
-gaussian <- cbind(rnorm(200, mean = 2, sd = 0.35), rnorm(200, mean = -1, sd = 0.35))
-uniform <- cbind(runif(200, min = -1.5, max = -0.75), runif(200, min = 0, max = 0.5))
-rotation <- matrix(c(sin(pi / 4), cos(pi / 4), -cos(pi / 4), sin(pi / 4)), ncol = 2)
+gaussian <- cbind(
+  rnorm(200, mean = 2, sd = 0.35), rnorm(200, mean = -1, sd = 0.35)
+)
+uniform <- cbind(
+  runif(200, min = -1.5, max = -0.75), runif(200, min = 0, max = 0.5)
+)
+rotation <- matrix(
+  c(sin(pi / 4), cos(pi / 4), -cos(pi / 4), sin(pi / 4)),
+  ncol = 2
+)
 rotated <- cbind(rnorm(200, sd = 0.15), rnorm(200, sd = 0.5)) %*% rotation +
   rep(c(0.25, -0.5), each = 200)
 X <- scale(rbind(gaussian, uniform, rotated))

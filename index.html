@@ -5,6 +5,11 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Yet Another Self-Organising Map Implementation • yasomi</title>
+<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png">
+<link rel="icon" type="”image/svg+xml”" href="favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" sizes="any" href="favicon.ico">
+<link rel="manifest" href="site.webmanifest">
 <!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
   window.MathJax = {
     chtml: {
@@ -18,6 +23,7 @@
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Yet Another Self-Organising Map Implementation">
 <meta name="description" content="Implements Kohonens Self-Organising Map (SOM) with a batch training algorithm, for numerical data, for dissimilarity data (relational SOM) and for kernel data (kernel SOM), with data weights, Heskes assignment rule and automated parameter tuning. Also provides batch k-means variants and visualisations of fitted maps (u-matrix, component planes, hit maps, colour coding of the prior structure).">
 <meta property="og:description" content="Implements Kohonens Self-Organising Map (SOM) with a batch training algorithm, for numerical data, for dissimilarity data (relational SOM) and for kernel data (kernel SOM), with data weights, Heskes assignment rule and automated parameter tuning. Also provides batch k-means variants and visualisations of fitted maps (u-matrix, component planes, hit maps, colour coding of the prior structure).">
+<meta property="og:image" content="https://fabrice-rossi.github.io/yasomi/logo.svg">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -62,8 +68,11 @@
 </nav><div class="container template-home">
 <div class="row">
   <main id="main" class="col-md-9"><div class="section level1">
-<div class="page-header"><h1 id="yasomi-yet-another-self-organising-map-implementation">yasomi: Yet Another Self-Organising Map Implementation<a class="anchor" aria-label="anchor" href="#yasomi-yet-another-self-organising-map-implementation"></a>
-</h1></div>
+<div class="page-header">
+<img src="logo.svg" class="logo" alt=""><h1 id="yasomi-yet-another-self-organising-map-implementation-">yasomi: Yet Another Self-Organising Map Implementation 
+<a class="anchor" aria-label="anchor" href="#yasomi-yet-another-self-organising-map-implementation-"></a>
+</h1>
+</div>
 <!-- badges: start -->
 
 <p><code>yasomi</code> implements Kohonen’s <strong>self-organising map</strong> (SOM) in its batch version, for vector data, for dissimilarity data and for kernel matrices, together with tools to assess and display the fitted maps.</p>
@@ -112,7 +121,7 @@
 <p>The fitted map gives the quality measures of the map, a description of its units, and the units of new observations.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/quantisation_error.html">quantisation_error</a></span><span class="op">(</span><span class="va">som</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.07120028</span></span>
+<span><span class="co">#&gt; [1] 0.07061093</span></span>
 <span><span class="fu"><a href="reference/kaski_lagus_error.html">kaski_lagus_error</a></span><span class="op">(</span><span class="va">som</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 0.7846462</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">som</span><span class="op">)</span><span class="op">)</span></span>
@@ -164,9 +173,9 @@
 <span>  kernel <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">kernel_som</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;            units observations empty_units quantisation_error kaski_lagus_error</span></span>
-<span><span class="co">#&gt; vector        70          150          13         0.07120028         0.7846462</span></span>
-<span><span class="co">#&gt; relational    70          150          13         0.07120028         0.7846462</span></span>
-<span><span class="co">#&gt; kernel        70          150          13         0.07120028         0.7846462</span></span></code></pre></div>
+<span><span class="co">#&gt; vector        70          150          13         0.07061093         0.7846462</span></span>
+<span><span class="co">#&gt; relational    70          150          13         0.07061093         0.7846462</span></span>
+<span><span class="co">#&gt; kernel        70          150          13         0.07061093         0.7846462</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
@@ -207,6 +216,12 @@
 </ul>
 </div>
 
+<div class="community">
+<h2 data-toc-skip>Community</h2>
+<ul class="list-unstyled">
+<li><a href="CONTRIBUTING.html">Contributing guide</a></li>
+</ul>
+</div>
 
 <div class="citation">
 <h2 data-toc-skip>Citation</h2>

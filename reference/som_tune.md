@@ -162,7 +162,7 @@ tuned
 #> 
 #> • 5 fits, tuning `max_radius`.
 #> • Best fit: 1, with kaski_lagus_error 0.792522 and quantisation error
-#> 0.0673508.
+#> 0.0669278.
 #> • Best setting: `max_radius = 2`.
 #> Best map:
 #>   • Grid: hexagonal grid of 8 x 8 units, diameter 9.644.
@@ -171,9 +171,9 @@ tuned
 #>   • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
 tuned$results
 #>   max_radius run criterion quantisation_error
-#> 1          2   1 0.7925219         0.06735081
+#> 1          2   1 0.7925219         0.06692778
 #> 2          3   1 0.8867277         0.06220104
-#> 3          4   1 0.8803966         0.06489416
+#> 3          4   1 0.8803966         0.06386663
 #> 4          5   1 0.8442690         0.06807013
 #> 5          6   1 0.8507624         0.06392244
 head(u_matrix(tuned$best))
