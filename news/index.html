@@ -82,6 +82,14 @@
 <li>graphics and grDevices are no longer imported.</li>
 </ul></div>
 <div class="section level3">
+<h3 id="clustering-with-tidyclust-development-version">Clustering with tidyclust<a class="anchor" aria-label="anchor" href="#clustering-with-tidyclust-development-version"></a></h3>
+<ul><li>
+<code><a href="../reference/som_clust.html">som_clust()</a></code> specifies a self-organising map as a tidyclust model, with the <code>"yasomi"</code> engine, registered when yasomi is loaded if tidyclust is installed (<a href="https://github.com/fabrice-rossi/yasomi/issues/41" class="external-link">#41</a>). The map can be fitted on a formula, a recipe or in a workflow, predicted, extracted and tuned with <code><a href="https://tidyclust.tidymodels.org/reference/tune_cluster.html" class="external-link">tune_cluster()</a></code>, and the metrics of tidyclust apply to it; <code><a href="https://hardhat.tidymodels.org/reference/hardhat-extract.html" class="external-link">extract_fit_engine()</a></code> gives the fitted map of yasomi. The main arguments of <code><a href="../reference/som_clust.html">som_clust()</a></code> are the dimensions and the topology of the grid, the neighbourhood kernel and the initial radius; the other arguments of <code><a href="../reference/som_model.html">som_model()</a></code> are engine arguments.</li>
+<li>The clusters are the units of the map, labelled <code>Cluster_1</code>, <code>Cluster_2</code>, … in the order of the units on the grid (not by order of first appearance, as in the other tidyclust models), the empty units being kept as levels.</li>
+<li>
+<code><a href="../reference/xdim.html">xdim()</a></code>, <code><a href="../reference/xdim.html">ydim()</a></code>, <code><a href="../reference/xdim.html">topology()</a></code>, <code><a href="../reference/xdim.html">neighbourhood()</a></code> and <code><a href="../reference/xdim.html">max_radius()</a></code> are the dials parameters of the main arguments, for tuning.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
 <ul><li>
 <code><a href="../reference/kaski_lagus_error.html">kaski_lagus_error()</a></code> (was <code>error.kaskilagus()</code>) on new data is correct for relational and kernel maps: it used the quantisation error of all the new data instead of the distance of each new observation to its prototype (<a href="https://github.com/fabrice-rossi/yasomi/issues/28" class="external-link">#28</a>).</li>

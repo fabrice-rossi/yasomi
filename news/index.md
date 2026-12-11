@@ -194,6 +194,35 @@ methods and by functions returning data frames.
   ([\#45](https://github.com/fabrice-rossi/yasomi/issues/45)).
 - graphics and grDevices are no longer imported.
 
+### Clustering with tidyclust
+
+- [`som_clust()`](https://fabrice-rossi.github.io/yasomi/reference/som_clust.md)
+  specifies a self-organising map as a tidyclust model, with the
+  `"yasomi"` engine, registered when yasomi is loaded if tidyclust is
+  installed ([\#41](https://github.com/fabrice-rossi/yasomi/issues/41)).
+  The map can be fitted on a formula, a recipe or in a workflow,
+  predicted, extracted and tuned with
+  [`tune_cluster()`](https://tidyclust.tidymodels.org/reference/tune_cluster.html),
+  and the metrics of tidyclust apply to it;
+  [`extract_fit_engine()`](https://hardhat.tidymodels.org/reference/hardhat-extract.html)
+  gives the fitted map of yasomi. The main arguments of
+  [`som_clust()`](https://fabrice-rossi.github.io/yasomi/reference/som_clust.md)
+  are the dimensions and the topology of the grid, the neighbourhood
+  kernel and the initial radius; the other arguments of
+  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
+  are engine arguments.
+- The clusters are the units of the map, labelled `Cluster_1`,
+  `Cluster_2`, … in the order of the units on the grid (not by order of
+  first appearance, as in the other tidyclust models), the empty units
+  being kept as levels.
+- [`xdim()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md),
+  [`ydim()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md),
+  [`topology()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md),
+  [`neighbourhood()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)
+  and
+  [`max_radius()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)
+  are the dials parameters of the main arguments, for tuning.
+
 ### Bug fixes
 
 - [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)

@@ -370,6 +370,23 @@ Functions for the batch k-means and the kernel k-means.
   [`print(`*`<kmeans_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.kmeans_model.md)
   : Describe a batch k-means specification or clustering
 
+## Clustering with tidyclust
+
+A self-organising map as a tidyclust model, fitted, predicted and tuned
+with tidymodels.
+
+- [`som_clust()`](https://fabrice-rossi.github.io/yasomi/reference/som_clust.md)
+  [`update(`*`<som_clust>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_clust.md)
+  [`format(`*`<som_clust>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_clust.md)
+  [`print(`*`<som_clust>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_clust.md)
+  : Self-organising maps in tidyclust
+- [`xdim()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)
+  [`ydim()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)
+  [`topology()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)
+  [`neighbourhood()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)
+  [`max_radius()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)
+  : Tuning parameters of a self-organising map
+
 ## Re-exported functions
 
 - [`reexports`](https://fabrice-rossi.github.io/yasomi/reference/reexports.md)

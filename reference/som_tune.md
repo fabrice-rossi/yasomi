@@ -127,7 +127,9 @@ quantisation-related criteria decrease with the size of the grid.
 
 ## Note
 
-This function is modelled after `tune()` of the e1071 package.
+This function is modelled after
+[`tune()`](https://hardhat.tidymodels.org/reference/tune.html) of the
+e1071 package.
 
 ## See also
 
