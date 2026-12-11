@@ -295,6 +295,9 @@ given by `fortify()` methods and by functions returning data frames.
   demo `som-two-dim`) and on the use of yasomi with tidyclust (#9).
 * The demos are removed: their content is in the vignettes and the
   articles (#9).
+* `citation("yasomi")` gives a complete citation of the package (its year
+  was missing), and a contributing guide explains how to report a problem
+  and propose a change (#11, #37).
 
 # yasomi 0.3
 
