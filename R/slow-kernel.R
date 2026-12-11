@@ -31,7 +31,7 @@ kernel_som_r <- function(somgrid, K, prototypes,
     for (j in 1:maxiter) {
       ## assignment
       if (assignment == "single") {
-        bmus <- kernelsombmu(prototypes, K, weights)
+        bmus <- kernel_bmu(prototypes, K, weights)
       } else {
         abort_assignment(assignment, "kernel data")
       }
@@ -66,7 +66,7 @@ kernel_som_r <- function(somgrid, K, prototypes,
   }
   if (!no_change) {
     ## final assignment
-    bmus <- kernelsombmu(prototypes, K, weights)
+    bmus <- kernel_bmu(prototypes, K, weights)
     classif <- bmus$clusters
     tr$add(length(radii), radii[length(radii)], NA, bmus$error, FALSE)
   }

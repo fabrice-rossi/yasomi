@@ -84,7 +84,7 @@ double_centering <- function(D) {
 #' @rdname double_centering
 #' @noRd
 weighted_double_centering <- function(D, weights) {
-  d_rowmean <- apply(sweep(D, 1, weights, "*"), 2, sum) / sum(weights)
+  d_rowmean <- colSums(sweep(D, 1, weights, "*")) / sum(weights)
   d_mean <- sum(weights * d_rowmean) / sum(weights)
   sweep(sweep(D, 1, d_rowmean, "-"), 2, d_rowmean, "-") + d_mean
 }
@@ -493,15 +493,15 @@ fit_som.dist <- function(data, model, weights, keep_data, verbose, call) {
     ## PCA initialisation
     extended <- TRUE
     data_norms <- init$data_norms
-  } else if (!sums_to_one) {
+  } else if (sums_to_one) {
+    extended <- FALSE
+  } else {
     if (verbose) {
       cli::cli_inform("The initial prototypes do not sum to one: using
                              the extended relational formula.")
     }
     extended <- TRUE
     data_norms <- norms_from_dist(diss)
-  } else {
-    extended <- FALSE
   }
   result <- with_negative_summary(
     switch(control$mode,

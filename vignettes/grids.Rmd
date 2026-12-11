@@ -164,7 +164,7 @@ kernels <- data.frame(
   influence = c(
     exp(log(0.01) * distance^2 / (r + 1)^2),
     ifelse(distance < r + 1, 1 - distance / (r + 1), 0),
-    ifelse(distance <= r, 1, 0)
+    as.numeric(distance <= r)
   )
 )
 ggplot(kernels, aes(distance, influence, colour = kernel)) +

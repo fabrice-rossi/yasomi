@@ -220,7 +220,7 @@ map_factor_to_unit <- function(som, values) {
   lv <- levels(values)
   result <- matrix(0,
     nrow = nrow(som$prototypes), ncol = length(lv),
-    dimnames = list(c(), lv)
+    dimnames = list(NULL, lv)
   )
   coded <- unclass(values)
   for (i in seq_along(som$unit)) {

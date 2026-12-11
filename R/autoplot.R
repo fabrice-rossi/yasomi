@@ -874,7 +874,7 @@ tune_display <- function(x) {
   measures <- "quantisation error"
   errors <- results$quantisation_error
   if (!x$is_quantisation) {
-    measures <- c(measures, gsub("_", " ", x$criterion))
+    measures <- c(measures, gsub("_", " ", x$criterion, fixed = TRUE))
     errors <- c(errors, results$criterion)
   }
   data <- data.frame(

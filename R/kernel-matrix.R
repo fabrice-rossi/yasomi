@@ -73,6 +73,6 @@ as_kernel_matrix.dist <- function(data, ...) {
 as.dist.kernel_matrix <- function(m, diag = FALSE, upper = FALSE) {
   predist <- sweep(-2 * m, 1, base::diag(m), "+")
   predist <- sweep(predist, 2, base::diag(m), "+")
-  class(predist) <- c("matrix")
+  class(predist) <- "matrix"
   as.dist(sqrt(predist), diag = diag, upper = upper)
 }

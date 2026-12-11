@@ -182,7 +182,7 @@ check_weights <- function(weights, n, data_arg = "data",
                           arg = rlang::caller_arg(weights),
                           call = rlang::caller_env()) {
   invalid <- !is.numeric(weights) || anyNA(weights) ||
-    any(!is.finite(weights)) || any(weights < 0)
+    !all(is.finite(weights)) || any(weights < 0)
   if (invalid) {
     cli::cli_abort(
       c("{.arg {arg}} must be a vector of finite non-negative numbers",

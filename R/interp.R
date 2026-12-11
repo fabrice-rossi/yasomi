@@ -1,13 +1,3 @@
-#' Hardy's multiquadric radial basis function
-#'
-#' @param r distances.
-#' @param alpha the shape parameter.
-#' @returns \eqn{\sqrt{r^2 + \alpha^2}}{sqrt(r^2 + alpha^2)}.
-#' @noRd
-rbf_hardy <- function(r, alpha) {
-  sqrt(r^2 + alpha^2)
-}
-
 #' Gaussian radial basis function
 #'
 #' @param r distances.
@@ -18,27 +8,13 @@ rbf_gaussian <- function(r, sigma) {
   exp(-((r / sigma)^2) / 2)
 }
 
-#' Blending functions of the partition of unity
+#' Blending function of the partition of unity
 #'
-#' Polynomials decreasing from 1 at 0 to 0 at 1, with \eqn{C^0}, \eqn{C^1}
-#' and \eqn{C^2} smoothness for `v_zero()`, `v_one()` and `v_two()`
-#' respectively; `predict.terrainInterp()` uses `v_two()` (Pouderoux et al.,
-#' 2004).
+#' The polynomial of \eqn{C^2} smoothness decreasing from 1 at 0 to 0 at 1,
+#' used by `predict.terrain_interp()` (Pouderoux et al., 2004).
 #'
 #' @param d values in \eqn{[0, 1]}.
 #' @returns The values of the polynomial at `d`.
-#' @noRd
-v_zero <- function(d) {
-  1 - d
-}
-
-#' @rdname v_zero
-#' @noRd
-v_one <- function(d) {
-  1 + d^2 * (2 * d - 3)
-}
-
-#' @rdname v_zero
 #' @noRd
 v_two <- function(d) {
   1 + d^3 * (-10 + d * (15 - 6 * d))
@@ -59,7 +35,7 @@ inbox <- function(box, pts) {
 #'
 #' @inheritParams inbox
 #' @returns For each point, 0 at the centre of the box and 1 on its border,
-#'   the argument of the blending functions (see `v_zero()`).
+#'   the argument of the blending function (see `v_two()`).
 #' @noRd
 dbox <- function(box, pts) {
   l_x <- pts[, 1] - box[1]
@@ -104,7 +80,7 @@ boxes <- function(pts, depth, delta) {
 #' @param sigma the width of the radial basis functions.
 #' @returns An object of class `"gaussian_rbf_interp"`, a list with the
 #'   coefficients of the interpolant (`coeffs`), `pts` (as `points`) and
-#'   `sigma`, for `predict.gaussianRbfInterp()`.
+#'   `sigma`, for `predict.gaussian_rbf_interp()`.
 #' @noRd
 gaussian_rbf_interp <- function(pts, z, sigma = 0.5) {
   ptdist <- as.matrix(dist(pts), diag = 0)
@@ -147,7 +123,7 @@ predict.gaussian_rbf_interp <- function(object, newdata, ...) {
 #' A simplified version of the algorithm of Pouderoux et al. (2004): the
 #' points are split into overlapping boxes (see `boxes()`), with a Gaussian
 #' radial basis function interpolant (`gaussian_rbf_interp()`) in each box,
-#' blended by `predict.terrainInterp()`. Used by `distance_surface()`.
+#' blended by `predict.terrain_interp()`. Used by `distance_surface()`.
 #'
 #' @inheritParams gaussian_rbf_interp
 #' @inheritParams boxes

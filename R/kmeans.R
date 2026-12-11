@@ -310,7 +310,7 @@ kmeans_numeric_lowlevel <- function(data, prototypes, weights, max_iter,
     for (j in 1:ncenters) {
       theclass <- classif == j
       weighted <- sweep(data[theclass, ], 1, weights[theclass], "*")
-      prototypes[j, ] <- apply(weighted, 2, sum) / sum(weights[theclass])
+      prototypes[j, ] <- colSums(weighted) / sum(weights[theclass])
     }
   }
   if (!no_change) {
@@ -341,7 +341,7 @@ quantisation_error.kmeans_fit <- function(object, new_data = NULL, ...) {
 
 #' Best matching units of the next kernel k-means prototypes
 #'
-#' The k-means version of `kernel_som_bmu()`: the prototypes are the
+#' The k-means version of `fast_kernel_bmu()`: the prototypes are the
 #' centres of mass of the clusters in the feature space.
 #' `weighted_kernel_kmeans_bmu()` weights the observations.
 #'
@@ -349,7 +349,7 @@ quantisation_error.kmeans_fit <- function(object, new_data = NULL, ...) {
 #' @param nclust the number of clusters.
 #' @param K the kernel matrix.
 #' @param weights the weights of the observations.
-#' @returns As `kernel_som_bmu()`.
+#' @returns As `fast_kernel_bmu()`.
 #' @noRd
 kernel_kmeans_bmu <- function(cluster, nclust, K) {
   ### FIXME: could be faster (e.g., only diag(ps$bips) is needed)
@@ -387,7 +387,7 @@ kmeans_kernel_lowlevel <- function(data, prototypes, weights, max_iter,
   classif <- rep(NA, nrow(data))
   tr <- trace_recorder()
   ## initialisation round
-  bmus <- kernelsombmu(prototypes, data, weights)
+  bmus <- kernel_bmu(prototypes, data, weights)
   classif <- bmus$clusters
   tr$add(1, NA, 1, bmus$error, FALSE)
   no_change <- FALSE

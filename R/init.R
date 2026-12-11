@@ -548,7 +548,7 @@ prototypes_random <- function(data, nb,
         the_subset <- subsets[sums > breaks[i] & sums <= breaks[i + 1]]
         subset_data <- matrix(data[the_subset, ], ncol = ncol(data))
         weighted <- sweep(subset_data, 1, weights[the_subset], "*")
-        result[i, ] <- apply(weighted, 2, sum) / sum(weights[the_subset])
+        result[i, ] <- colSums(weighted) / sum(weights[the_subset])
       }
     }
     result

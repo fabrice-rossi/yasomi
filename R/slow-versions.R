@@ -46,7 +46,7 @@ kernel_linear <- function(R, x) {
 #' @rdname kernel_gaussian
 #' @noRd
 kernel_zero_one <- function(R, x) {
-  ifelse(x <= R, 1, 0)
+  1 * (x <= R)
 }
 
 #' Best matching units of vector data (R version)
