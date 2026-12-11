@@ -467,6 +467,103 @@ reference_kmeans <- function() {
   res
 }
 
+#' Correct the recorded k-means outputs of the bugs fixed since yasomi 0.3
+#'
+#' The outputs recorded by yasomi 0.3 are never changed: a deliberate change
+#' of behaviour is applied here to the expected outputs of the affected
+#' cases.
+#'
+#' - #27: the numerical k-means failed on clusters with a single point (the
+#'   `numeric-random` case recorded a failure), and the kernel k-means gave
+#'   `NaN` prototypes to the empty clusters and never used them again (the
+#'   `kernel-random` case has an empty cluster). An empty cluster now keeps
+#'   its prototype, which can attract observations again later, so that the
+#'   recorded outputs do not give the expected ones: they are computed by
+#'   `reference_lloyd()` from the same initial prototypes (the kernel matrix
+#'   of the reference is the linear kernel of the data, so that the kernel
+#'   k-means is the k-means of the data).
+#'
+#' @param expected the recorded k-means outputs (`reference$kmeans`).
+#' @returns `expected`, corrected.
+#' @noRd
+reference_kmeans_corrections <- function(expected) {
+  data <- reference_data()
+  model <- kmeans_model(5, init = som_init_random("uniform"))
+  outputs <- function(lloyd, prototypes, classif) {
+    list(
+      prototypes = prototypes, classif = classif, errors = lloyd$errors,
+      quantisation = lloyd$errors[length(lloyd$errors)]
+    )
+  }
+  set.seed(42)
+  centres <- kmeans_init(model, data$train, NULL)
+  lloyd <- reference_lloyd(data$train, centres)
+  expected[["numeric-random"]] <- outputs(
+    lloyd, lloyd$centres, as.double(lloyd$cluster)
+  )
+  set.seed(42)
+  coefs <- kmeans_init(model, reference_typed_data("kernel", data), NULL)
+  lloyd <- reference_lloyd(data$train, coefs %*% data$train, coefs)
+  expected[["kernel-random"]] <- outputs(lloyd, lloyd$coefs, lloyd$cluster)
+  expected
+}
+
+#' Batch k-means written for the reference corrections
+#'
+#' Lloyd's algorithm in its plainest form, independent of the package code:
+#' each observation is assigned to its nearest centre (the first one in
+#' case of tie), then each centre becomes the mean of its cluster, until the
+#' assignment no longer changes, or for `max_iter` assignments followed by
+#' a final one. An empty cluster keeps its centre (#27). The centres can
+#' also be followed as coefficients over the observations, for the kernel
+#' k-means.
+#'
+#' @param X a matrix of observations.
+#' @param centres the initial centres, one per row.
+#' @param coefs optional coefficients of the initial centres over the
+#'   observations.
+#' @param max_iter the maximum number of assignments.
+#' @returns A list with components `centres`, `coefs` (or `NULL`),
+#'   `cluster` and `errors`, the mean squared distance of the observations
+#'   to their centres after each assignment.
+#' @noRd
+reference_lloyd <- function(X, centres, coefs = NULL, max_iter = 75) {
+  assign <- function(centres) {
+    distances <- vapply(seq_len(nrow(centres)), function(k) {
+      colSums((t(X) - centres[k, ])^2)
+    }, numeric(nrow(X)))
+    unit <- unname(apply(distances, 1, which.min))
+    list(unit = unit, error = mean(distances[cbind(seq_along(unit), unit)]))
+  }
+  cluster <- rep(NA_integer_, nrow(X))
+  errors <- numeric(0)
+  stable <- FALSE
+  for (i in seq_len(max_iter)) {
+    assigned <- assign(centres)
+    errors <- c(errors, assigned$error)
+    stable <- identical(assigned$unit, cluster)
+    cluster <- assigned$unit
+    if (stable) {
+      break
+    }
+    for (k in seq_len(nrow(centres))) {
+      members <- cluster == k
+      if (any(members)) {
+        centres[k, ] <- colMeans(X[members, , drop = FALSE])
+        if (!is.null(coefs)) {
+          coefs[k, ] <- members / sum(members)
+        }
+      }
+    }
+  }
+  if (!stable) {
+    assigned <- assign(centres)
+    errors <- c(errors, assigned$error)
+    cluster <- assigned$unit
+  }
+  list(centres = centres, coefs = coefs, cluster = cluster, errors = errors)
+}
+
 #' Select a reference case
 #'
 #' @param type,mode,kernel,assignment,weighted,grid,init the settings of the

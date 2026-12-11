@@ -147,9 +147,34 @@ test_that("relational and kernel SOMs keep the prototypes of empty units", {
   expect_false(anyNA(as.matrix(prototype_distances(fit))))
 })
 
-test_that("the k-means accepts clusters with a single point", {
-  skip("the k-means fails on clusters with one point (#27)")
+test_that("the k-means accepts clusters with a single point (#27)", {
   X <- rbind(matrix(0, nrow = 5, ncol = 2), c(10, 10))
   km <- fit(kmeans_model(2, init = X[c(1, 6), ]), X)
   expect_equal(km$prototypes, rbind(c(0, 0), c(10, 10)))
+})
+
+test_that("the k-means keep the prototypes of empty clusters (#27)", {
+  X <- rbind(matrix(0, nrow = 5, ncol = 2), c(10, 10), c(10, 12))
+  far <- c(100, -100)
+  for (weights in list(NULL, seq_len(nrow(X)))) {
+    km <- fit(
+      kmeans_model(3, init = rbind(X[1, ], X[6, ], far)), X,
+      weights = weights
+    )
+    expect_equal(km$prototypes[3, ], far)
+    expect_equal(tabulate(km$cluster, 3), c(5, 2, 0))
+    # the kernel k-means with the coefficients of the same prototypes
+    coefs <- rbind(
+      replace(numeric(7), 1, 1), replace(numeric(7), 6, 1),
+      c(MASS::ginv(t(X)) %*% far)
+    )
+    expect_equal(coefs %*% X, rbind(X[1, ], X[6, ], far), ignore_attr = TRUE)
+    kkm <- fit(
+      kmeans_model(3, init = coefs), as_kernel_matrix(tcrossprod(X)),
+      weights = weights
+    )
+    expect_identical(kkm$cluster, km$cluster)
+    expect_equal(kkm$prototypes[3, ], coefs[3, ])
+    expect_equal(kkm$prototypes %*% X, km$prototypes, ignore_attr = TRUE)
+  }
 })

@@ -218,6 +218,10 @@ given by `fortify()` methods and by functions returning data frames.
   centres a grid with a single row or column on the second axis (it was
   shifted by two standard deviations along it). The prototypes of
   `colour_code()`, fitted on a single row, change accordingly (#42).
+* The k-means accepts clusters with a single observation (it failed on vector
+  data), and an empty cluster keeps its prototype, which can attract
+  observations again later: the kernel k-means gave it `NaN` coefficients
+  and never used it again (#27).
 
 ## Breaking changes
 
