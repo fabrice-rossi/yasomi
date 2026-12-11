@@ -141,14 +141,22 @@ for (weighted in c(FALSE, TRUE)) {
   })
 }
 
-# Known bugs: these tests describe the expected behaviour and are skipped
-# until the bugs are fixed.
+# Empty and singleton units and clusters (#26, #27).
 
-test_that("relational and kernel SOMs keep the prototypes of empty units", {
-  skip("empty units get NaN prototypes (#26)")
-  fit <- fit_reference_map("relational", kernel = "zeroone")
-  expect_false(anyNA(fit$prototypes))
-  expect_false(anyNA(as.matrix(prototype_distances(fit))))
+test_that("relational and kernel SOMs keep the prototypes of empty units (#26)", {
+  # the zero-one neighbourhood empties units of these maps during the
+  # training (see also reference_empty_units(), which compares such maps
+  # with the numerical SOM)
+  for (type in c("relational", "kernel")) {
+    for (weighted in c(FALSE, TRUE)) {
+      fit <- fit_reference_map(type, kernel = "zeroone", weighted = weighted)
+      expect_false(anyNA(fit$prototypes))
+      expect_equal(rowSums(fit$prototypes), rep(1, nrow(fit$prototypes)),
+        ignore_attr = TRUE
+      )
+      expect_false(anyNA(as.matrix(prototype_distances(fit))))
+    }
+  }
 })
 
 test_that("the k-means accepts clusters with a single point (#27)", {

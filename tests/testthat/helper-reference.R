@@ -313,6 +313,60 @@ reference_corrections <- function(expected, fit, case) {
   expected
 }
 
+#' Reference cases with emptied units (#26)
+#'
+#' yasomi 0.3 gave NaN coefficients to the prototype of a relational or
+#' kernel unit whose neighbourhood held no observation (with a compactly
+#' supported neighbourhood kernel), and this unit never won an observation
+#' again. Such a unit now keeps its prototype, as in the numerical SOM. The
+#' recorded outputs of the affected cases, those whose recorded prototypes
+#' contain NaN, are invalid from the update that emptied a unit, which the
+#' record does not tell: these cases are checked instead against the
+#' numerical SOM fitted from the same initial prototypes, whose compiled
+#' loop keeps such prototypes and reproduces its own record (see
+#' `expect_reference_equivalent()`).
+#'
+#' When this exception was made, there were 24 such cases (given initial
+#' prototypes, linear or zero-one neighbourhood). The fixed code reproduced
+#' all the recorded errors of 20 of them, and the first 81 of the 4 others
+#' (stepwise annealing, zero-one neighbourhood, hexagonal grid), where an
+#' emptied unit wins observations back at epoch 82.
+#'
+#' @param reference the recorded reference (`fixtures/reference.rds`).
+#' @returns The identifiers of the affected cases.
+#' @noRd
+reference_empty_units <- function(reference) {
+  affected <- vapply(reference$results, function(result) {
+    !inherits(result, "reference_error") && anyNA(result$prototypes)
+  }, logical(1))
+  names(reference$results)[affected]
+}
+
+#' Numerical map equivalent to a relational or kernel reference case
+#'
+#' The numerical SOM fitted with the settings of a reference case with given
+#' initial prototypes, from the same initial prototypes in input space, and
+#' with `cut = 0`, as the relational and kernel SOMs do not cut small
+#' updates.
+#'
+#' @param case a row of `reference_cases()`, with `init == "given"`.
+#' @returns The fitted numerical map.
+#' @noRd
+reference_numeric_equivalent <- function(case) {
+  stopifnot(case$init == "given")
+  data <- reference_data()
+  grid <- reference_grids()[[case$grid]]
+  model <- som_model(grid,
+    neighbourhood = reference_neighbourhood(case$kernel),
+    assignment = case$assignment,
+    normalised = case$normalised,
+    decrease = case$decrease,
+    algorithm = som_batch(case$mode, cut = 0),
+    init = reference_prototypes("numeric", grid, data)
+  )
+  fit(model, data$train, weights = if (case$weighted) data$weights)
+}
+
 #' Final assignment of the training data of a reference case
 #'
 #' Computes, independently of the training code, the best matching unit of

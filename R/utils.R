@@ -26,17 +26,63 @@ cross_distances <- function(x, y) {
 #' influence of their units on its unit (and by the weights of the
 #' observations).
 #'
+#' A unit whose neighbourhood holds no observation (zero total influence,
+#' with a neighbourhood kernel of compact support) keeps its previous
+#' prototype, as in the numerical SOM (#26).
+#'
 #' @param nv the matrix of the influences between the units.
 #' @param unit the unit of each observation.
 #' @param weights optional weights of the observations.
+#' @param previous the previous prototypes, one row of coefficients per
+#'   unit.
 #' @returns The matrix of the coefficients of the prototypes, one row per
-#'   unit, each a convex combination of the observations.
+#'   unit, each a convex combination of the observations (except kept
+#'   initial prototypes, whose coefficients sum to one).
 #' @noRd
-assignment_prototypes <- function(nv, unit, weights) {
+assignment_prototypes <- function(nv, unit, weights, previous) {
   nvcl <- nv[, unit, drop = FALSE]
   if (!is.null(weights)) {
     nvcl <- sweep(nvcl, 2, weights, "*")
   }
   normed <- rowSums(nvcl)
-  sweep(nvcl, 1, normed, "/")
+  prototypes <- sweep(nvcl, 1, normed, "/")
+  empty <- normed == 0
+  prototypes[empty, ] <- previous[empty, ]
+  prototypes
+}
+
+#' State of the training of a relational or kernel SOM
+#'
+#' The prototypes used by an assignment, with the quantities from which the
+#' assignment computed the distances: `prototype_state()` builds it,
+#' `keep_empty_prototypes()` gives the units whose neighbourhood holds no
+#' observation, which keep their previous prototype (see
+#' `assignment_prototypes()`), their previous quantities. They are kept as
+#' they are, not recomputed from the coefficients, so that a kept prototype
+#' is at exactly the same distances from the observations as before, as in
+#' the numerical SOM: this matters when units collapse and their distances
+#' tie.
+#'
+#' @param prototypes the coefficients of the prototypes, one row per unit.
+#' @param inner the products of the prototypes (rows) with the observations
+#'   (columns): `alpha %*% D` for dissimilarities, `alpha %*% K` for a
+#'   kernel.
+#' @param norms the norms of the prototypes: half of `alpha %*% D %*% alpha`
+#'   for dissimilarities, `alpha %*% K %*% alpha` for a kernel.
+#' @param empty whether the neighbourhood of each unit is empty.
+#' @param previous the previous state, a result of `prototype_state()`.
+#' @returns `prototype_state()` returns a list with components `prototypes`,
+#'   `inner` and `norms`; `keep_empty_prototypes()` returns a list with
+#'   components `inner` and `norms`, corrected.
+#' @noRd
+prototype_state <- function(prototypes, inner, norms) {
+  list(prototypes = prototypes, inner = inner, norms = norms)
+}
+
+#' @rdname prototype_state
+#' @noRd
+keep_empty_prototypes <- function(inner, norms, empty, previous) {
+  inner[empty, ] <- previous$inner[empty, ]
+  norms[empty] <- previous$norms[empty]
+  list(inner = inner, norms = norms)
 }

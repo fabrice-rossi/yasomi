@@ -54,7 +54,11 @@ kernel_som_r <- function(somgrid, K, prototypes,
       ## representation
       nvcl <- sweep(nv[, classif], 2, weights, "*")
       normed <- rowSums(nvcl)
-      prototypes <- sweep(nvcl, 1, normed, "/")
+      ## a unit whose neighbourhood holds no observation keeps its prototype
+      empty <- normed == 0
+      updated <- sweep(nvcl, 1, normed, "/")
+      updated[empty, ] <- prototypes[empty, ]
+      prototypes <- updated
       if (no_change || has_loop) {
         break
       }

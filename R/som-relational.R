@@ -119,51 +119,76 @@ complete_coefficients <- function(coefficients, weights) {
 #' @param nv the square matrix of the neighbourhood influences (see
 #'   `neighborhood()`).
 #' @param weights the weights of the observations.
+#' @param previous the state of the previous assignment (see
+#'   `prototype_state()`), whose prototypes are kept by the units whose
+#'   neighbourhood holds no observation.
 #' @returns A list with components `clusters`, the new best matching units,
 #'   `error`, the (weighted) mean of the squared dissimilarities between the
-#'   observations and the prototypes of their best matching units, `Dalpha`,
-#'   the matrix of the products of the prototype coefficients with the
-#'   dissimilarities (one row per unit), and `nf`, half the squared norms of
+#'   observations and the prototypes of their best matching units, and
+#'   `state`, the state of this assignment (see `prototype_state()`): the
+#'   coefficients of the prototypes, the products of the coefficients with
+#'   the dissimilarities (one row per unit) and half the squared norms of
 #'   the prototypes.
 #' @noRd
-fast_relational_bmu <- function(cluster, nclust, diss, nv) {
+fast_relational_bmu <- function(cluster, nclust, diss, nv, previous) {
   ps <- partial_sums(cluster, nclust, diss)
   csize <- table(factor(cluster, levels = 1:nclust))
   normed <- nv %*% csize
+  empty <- c(normed) == 0
   nvnormed <- sweep(nv, 1, normed, "/")
+  nvnormed[empty, ] <- 0
   d_alpha <- nvnormed %*% ps$ps
   interm <- tcrossprod(ps$bips, nvnormed)
   nf <- double(nclust)
   for (i in 1:nclust) {
     nf[i] <- 0.5 * c(nvnormed[i, ] %*% interm[, i])
   }
+  kept <- keep_empty_prototypes(d_alpha, nf, empty, previous)
+  d_alpha <- kept$inner
+  nf <- kept$norms
   distances <- sweep(d_alpha, 1, nf, "-")
   bmu <- apply(distances, 2, which.min)
   error <- mean(relational_keep_positive(distances[cbind(bmu, seq_along(bmu))]))
-  list(clusters = bmu, error = error, Dalpha = d_alpha, nf = nf)
+  list(
+    clusters = bmu, error = error, state = prototype_state(
+      assignment_prototypes(nv, cluster, NULL, previous$prototypes),
+      d_alpha, nf
+    )
+  )
 }
 
 #' @rdname fast_relational_bmu
 #' @noRd
-weighted_fast_relational_bmu <- function(cluster, nclust, diss, nv, weights) {
+weighted_fast_relational_bmu <- function(cluster, nclust, diss, nv, weights,
+                                         previous) {
   ps <- weighted_partial_sums(cluster, nclust, diss, weights)
   csize <- tapply(weights, factor(cluster, levels = 1:nclust), sum)
   csize[is.na(csize)] <- 0
   normed <- nv %*% csize
+  empty <- c(normed) == 0
   nvnormed <- sweep(nv, 1, normed, "/")
+  nvnormed[empty, ] <- 0
   d_alpha <- nvnormed %*% ps$ps
   interm <- tcrossprod(ps$bips, nvnormed)
   nf <- double(nclust)
   for (i in 1:nclust) {
     nf[i] <- 0.5 * c(nvnormed[i, ] %*% interm[, i])
   }
+  kept <- keep_empty_prototypes(d_alpha, nf, empty, previous)
+  d_alpha <- kept$inner
+  nf <- kept$norms
   distances <- sweep(d_alpha, 1, nf, "-")
   bmu <- apply(distances, 2, which.min)
   bmu_distances <- relational_keep_positive(
     distances[cbind(bmu, seq_along(bmu))]
   )
   error <- sum(weights * bmu_distances) / sum(weights)
-  list(clusters = bmu, error = error, Dalpha = d_alpha, nf = nf)
+  list(
+    clusters = bmu, error = error, state = prototype_state(
+      assignment_prototypes(nv, cluster, weights, previous$prototypes),
+      d_alpha, nf
+    )
+  )
 }
 
 #' Partial sums of a dissimilarity matrix over clusters
@@ -259,6 +284,7 @@ relational_som_continuous <- function(somgrid, diss, prototypes,
   tr <- trace_recorder()
   ## a round of initialisation is needed
   bmus <- relational_bmu(prototypes, diss, weights)
+  state <- prototype_state(prototypes, t(bmus$Dalpha), bmus$nf)
   classif <- bmus$clusters
   tr$add(1, control$radii[1], 1, bmus$error, FALSE)
   nv <- neighborhood(somgrid, control$radii[1], control$kernel.fun,
@@ -267,12 +293,13 @@ relational_som_continuous <- function(somgrid, diss, prototypes,
   for (i in seq_along(control$radii)[-1]) {
     ## assignment
     if (is.null(weights)) {
-      bmus <- fast_relational_bmu(classif, somgrid$size, diss, nv)
+      bmus <- fast_relational_bmu(classif, somgrid$size, diss, nv, state)
     } else {
       bmus <- weighted_fast_relational_bmu(
-        classif, somgrid$size, diss, nv, weights
+        classif, somgrid$size, diss, nv, weights, state
       )
     }
+    state <- bmus$state
     nclassif <- bmus$clusters
     no_change <- identical(classif, nclassif)
     classif <- nclassif
@@ -282,17 +309,12 @@ relational_som_continuous <- function(somgrid, diss, prototypes,
       normalised = control$normalised
     )
   }
-  ## for latter use
-  prototypes <- assignment_prototypes(nv, classif, weights)
-  d_alpha <- tcrossprod(diss, prototypes)
-  ## this is slow
-  nf <- 0.5 * diag(prototypes %*% d_alpha)
   ## final assignment to the updated prototypes (#55)
   if (is.null(weights)) {
-    bmus <- fast_relational_bmu(classif, somgrid$size, diss, nv)
+    bmus <- fast_relational_bmu(classif, somgrid$size, diss, nv, state)
   } else {
     bmus <- weighted_fast_relational_bmu(
-      classif, somgrid$size, diss, nv, weights
+      classif, somgrid$size, diss, nv, weights, state
     )
   }
   tr$add(
@@ -300,6 +322,10 @@ relational_som_continuous <- function(somgrid, diss, prototypes,
     bmus$error, identical(classif, bmus$clusters)
   )
   classif <- bmus$clusters
+  prototypes <- bmus$state$prototypes
+  d_alpha <- tcrossprod(diss, prototypes)
+  ## this is slow
+  nf <- 0.5 * diag(prototypes %*% d_alpha)
   list(
     prototypes = prototypes, unit = classif, trace = tr$get(),
     cache = list(Dalpha = d_alpha, nf = nf)
@@ -343,12 +369,16 @@ relational_som_stepwise <- function(somgrid, diss, prototypes, weights,
       ## representation phase)
       if (i == 1 && j == 1) {
         bmus <- relational_bmu(prototypes, diss, weights)
-      } else if (is.null(weights)) {
-        bmus <- fast_relational_bmu(classif, somgrid$size, diss, nv)
+        state <- prototype_state(prototypes, t(bmus$Dalpha), bmus$nf)
       } else {
-        bmus <- weighted_fast_relational_bmu(
-          classif, somgrid$size, diss, nv, weights
-        )
+        if (is.null(weights)) {
+          bmus <- fast_relational_bmu(classif, somgrid$size, diss, nv, state)
+        } else {
+          bmus <- weighted_fast_relational_bmu(
+            classif, somgrid$size, diss, nv, weights, state
+          )
+        }
+        state <- bmus$state
       }
       nclassif <- bmus$clusters
       no_change <- identical(classif, nclassif)
@@ -369,11 +399,9 @@ relational_som_stepwise <- function(somgrid, diss, prototypes, weights,
       }
     }
   }
-  if (!anyNA(old_classif)) {
-    ## the last assignment used the prototypes defined by the previous one
-    ## (otherwise, a single epoch: the initial prototypes)
-    prototypes <- assignment_prototypes(nv, old_classif, weights)
-  }
+  ## the prototypes of the last assignment, defined by the previous one (or
+  ## the initial ones after a single epoch)
+  prototypes <- state$prototypes
   if (!no_change) {
     ## the compiled code assigns the observations once more when the last
     ## epoch changed the partition: the prototypes have not changed since,

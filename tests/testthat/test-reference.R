@@ -6,6 +6,9 @@
 # affected cases by reference_corrections() and, for the initialisations and
 # the k-means, reference_init_corrections() and
 # reference_kmeans_corrections() (in helper-reference.R), which list them.
+# The cases whose recorded prototypes contain NaN (#26), invalid from an
+# unrecorded epoch, are compared instead with the equivalent numerical SOM
+# (see reference_empty_units()).
 #
 # The outputs of the tie-sensitive cases (fixtures/tie-sensitive.txt, see
 # fixtures/find-tie-sensitive.R) depend on how the platform rounds: they are
@@ -16,17 +19,21 @@
 
 reference <- readRDS(test_path("fixtures", "reference.rds"))
 tie_sensitive <- readLines(test_path("fixtures", "tie-sensitive.txt"))
+empty_units <- reference_empty_units(reference)
 
 for (i in seq_len(nrow(reference$cases))) {
   case <- reference$cases[i, ]
   expected <- reference$results[[case$id]]
   sensitive <- case$id %in% tie_sensitive
+  emptied <- case$id %in% empty_units
   test_that(paste("fit() reproduces the reference:", case$id), {
     fit <- reference_try(reference_fit(case))
     if (inherits(expected, "reference_error")) {
       expect_reference(fit, expected, case$id)
     } else if (inherits(fit, "reference_error")) {
       fail(sprintf("%s: the current code fails (%s)", case$id, fit$message))
+    } else if (emptied && !sensitive) {
+      expect_reference_equivalent(fit, case)
     } else {
       expected <- reference_corrections(expected, fit, case)
       actual <- reference_outputs(fit, case)
@@ -48,13 +55,17 @@ for (i in seq_len(nrow(reference$cases))) {
       skip_on_cran()
       skip_on_ci()
       fit <- reference_fit(case)
-      expected <- reference_corrections(expected, fit, case)
-      actual <- reference_outputs(fit, case)
-      for (output in names(expected)) {
-        expect_reference(
-          actual[[output]], expected[[output]],
-          paste(case$id, output, sep = ": ")
-        )
+      if (emptied) {
+        expect_reference_equivalent(fit, case)
+      } else {
+        expected <- reference_corrections(expected, fit, case)
+        actual <- reference_outputs(fit, case)
+        for (output in names(expected)) {
+          expect_reference(
+            actual[[output]], expected[[output]],
+            paste(case$id, output, sep = ": ")
+          )
+        }
       }
     })
   }

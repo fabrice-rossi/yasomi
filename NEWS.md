@@ -228,6 +228,11 @@ given by `fortify()` methods and by functions returning data frames.
   do not sum to one are completed in the same way. A relational map trained
   for a single epoch therefore keeps its initial prototypes, as the
   numerical SOM does, instead of updating them once (#26).
+* In relational and kernel SOMs, a unit whose neighbourhood holds no
+  observation (with a compactly supported neighbourhood, linear or
+  zero-one) keeps its prototype, as in the numerical SOM, and can attract
+  observations again later: it got `NaN` coefficients and was never used
+  again, and its prototype distances were missing (#26).
 
 ## Breaking changes
 
