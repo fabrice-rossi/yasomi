@@ -302,6 +302,9 @@ given by `fortify()` methods and by functions returning data frames.
   (#37).
 * The README presents the package, its installation and an example of use,
   with the main displays (#37).
+* The development version is available from R-universe,
+  <https://fabrice-rossi.r-universe.dev/yasomi>, with binary packages for
+  Windows and macOS (#37).
 * The vignettes are written in R Markdown (#9):
   - `vignette("yasomi")` (formerly `vignette("introduction")`) gets started
     with the package, with the new API and the ggplot2 displays, and

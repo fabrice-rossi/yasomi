@@ -10,6 +10,10 @@
 coverage](https://codecov.io/gh/fabrice-rossi/yasomi/graph/badge.svg)](https://app.codecov.io/gh/fabrice-rossi/yasomi)
 [![Lifecycle:
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+[![yasomi
+version](https://fabrice-rossi.r-universe.dev/yasomi/badges/version)](https://fabrice-rossi.r-universe.dev/yasomi)
+[![yasomi
+status](https://fabrice-rossi.r-universe.dev/yasomi/badges/checks)](https://fabrice-rossi.r-universe.dev/yasomi)
 <!-- badges: end -->
 
 `yasomi` implements Kohonen’s **self-organising map** (SOM) in its batch
@@ -51,7 +55,16 @@ lists the changes.
 ## Installation
 
 `yasomi` is not on CRAN yet. You can install the development version
-from GitHub with:
+from [R-universe](https://r-universe.dev/), which provides binary
+packages for Windows and macOS, with:
+
+``` r
+install.packages("yasomi",
+  repos = c("https://fabrice-rossi.r-universe.dev", "https://cloud.r-project.org")
+)
+```
+
+or from GitHub with:
 
 ``` r
 # install.packages("pak")
