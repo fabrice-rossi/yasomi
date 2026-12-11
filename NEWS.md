@@ -281,6 +281,20 @@ given by `fortify()` methods and by functions returning data frames.
   pkgdown (#10).
 * The README presents the package, its installation and an example of use,
   with the main displays (#37).
+* The vignettes are written in R Markdown (#9):
+  - `vignette("yasomi")` (formerly `vignette("introduction")`) gets started
+    with the package, with the new API and the ggplot2 displays, and
+    includes the colour coding of the former demo on the `iris` data;
+  - `vignette("grids")` defines the prior structures (a section that was
+    empty), the batch algorithm, the neighbourhood kernels, the annealing
+    schedules of the radii and Heskes' assignment rule;
+  - `vignette("dissimilarities")`, new, presents the relational and kernel
+    SOMs, on the road distances between European cities and on a Gaussian
+    kernel.
+* The website has two articles, on a map of two-dimensional data (the former
+  demo `som-two-dim`) and on the use of yasomi with tidyclust (#9).
+* The demos are removed: their content is in the vignettes and the
+  articles (#9).
 
 # yasomi 0.3
 
