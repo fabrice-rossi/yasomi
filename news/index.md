@@ -172,6 +172,18 @@ aliases.
   bars within the axes, and draws the axis labels given by `xlab` and
   `ylab` (they were ignored)
   ([\#32](https://github.com/fabrice-rossi/yasomi/issues/32)).
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) on prior
+  structures, and the displays built on it
+  ([`plot()`](https://rdrr.io/r/graphics/plot.default.html) on fitted
+  maps and on prototype distances,
+  [`component_plane()`](https://fabrice-rossi.github.io/yasomi/reference/component_plane.md),
+  [`hit_map()`](https://fabrice-rossi.github.io/yasomi/reference/hit_map.md)
+  and
+  [`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)),
+  use an aspect ratio of 1 by default, so that hexagons are regular and
+  squares square; they were stretched to the shape of the device. The
+  `asp` argument changes it
+  ([\#45](https://github.com/fabrice-rossi/yasomi/issues/45)).
 - The k-means records the error of its final partition when it is not
   stable after `max_iter` iterations (`batchkmeans()` dropped it from
   `errors`), and the kernel k-means with `max_iter = 1` no longer runs
@@ -293,6 +305,12 @@ aliases.
   distances between the observations and their prototypes; the default
   `min.radius` is 0, not 1
   ([\#1](https://github.com/fabrice-rossi/yasomi/issues/1)).
+- yasomi has a website, <https://fabrice-rossi.github.io/yasomi/>, built
+  with pkgdown
+  ([\#10](https://github.com/fabrice-rossi/yasomi/issues/10)).
+- The README presents the package, its installation and an example of
+  use, with the main displays
+  ([\#37](https://github.com/fabrice-rossi/yasomi/issues/37)).
 
 ## yasomi 0.3
 

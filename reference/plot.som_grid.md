@@ -77,11 +77,11 @@ plot(
 
 - ...:
 
-  additional arguments passed to the low-level drawing function,
-  [`graphics::polygon()`](https://rdrr.io/r/graphics/polygon.html) for
-  hexagonal grids and
-  [`graphics::rect()`](https://rdrr.io/r/graphics/rect.html) for
-  rectangular ones.
+  additional arguments passed to
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) when a new
+  plot is created, e.g. `main`, or `asp` to change the aspect ratio of
+  the cells (1 by default, so that hexagons are regular and squares
+  square).
 
 ## Value
 

@@ -71,6 +71,8 @@ hit maps, colour coding of the prior structure).
 
 Useful links:
 
+- <https://fabrice-rossi.github.io/yasomi/>
+
 - <https://github.com/fabrice-rossi/yasomi>
 
 - Report bugs at <https://github.com/fabrice-rossi/yasomi/issues>
