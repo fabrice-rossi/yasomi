@@ -1,16 +1,16 @@
 # The pure R versions of the algorithms are readable references for the
 # compiled code: they must give the same results.
 
-test_that("bmu.R() matches the compiled bmu()", {
+test_that("bmu_r() matches the compiled bmu()", {
   withr::local_seed(30)
   X <- matrix(stats::runif(200), ncol = 4)
   prototypes <- matrix(stats::runif(24), ncol = 4)
   weights <- sample(3, nrow(X), replace = TRUE)
-  expect_equal(bmu.R(prototypes, X), bmu(prototypes, X))
-  expect_equal(bmu.R(prototypes, X, weights), bmu(prototypes, X, weights))
+  expect_equal(bmu_r(prototypes, X), bmu(prototypes, X))
+  expect_equal(bmu_r(prototypes, X, weights), bmu(prototypes, X, weights))
 })
 
-test_that("bmu.heskes.R() matches the compiled bmu.heskes()", {
+test_that("bmu_heskes_r() matches the compiled bmu_heskes()", {
   withr::local_seed(31)
   X <- matrix(stats::runif(200), ncol = 4)
   sg <- som_grid(3, 2)
@@ -19,17 +19,17 @@ test_that("bmu.heskes.R() matches the compiled bmu.heskes()", {
   for (kernel in c("gaussian", "linear", "zeroone")) {
     for (normalised in c(FALSE, TRUE)) {
       nv <- neighborhood(sg, 1.5, switch(kernel,
-        gaussian = kernel.gaussian,
-        linear = kernel.linear,
-        zeroone = kernel.zeroone
+        gaussian = kernel_gaussian,
+        linear = kernel_linear,
+        zeroone = kernel_zero_one
       ), normalised = normalised)
       expect_equal(
-        bmu.heskes.R(prototypes, X, nv),
-        bmu.heskes(prototypes, X, nv)
+        bmu_heskes_r(prototypes, X, nv),
+        bmu_heskes(prototypes, X, nv)
       )
       expect_equal(
-        bmu.heskes.R(prototypes, X, nv, weights),
-        bmu.heskes(prototypes, X, nv, weights)
+        bmu_heskes_r(prototypes, X, nv, weights),
+        bmu_heskes(prototypes, X, nv, weights)
       )
     }
   }
@@ -41,10 +41,10 @@ test_that("the R partial sums match the compiled ones", {
   diss <- as.matrix(stats::dist(X))^2
   cluster <- sample(5, nrow(X), replace = TRUE)
   weights <- sample(3, nrow(X), replace = TRUE)
-  expect_equal(partialSums.R(cluster, 6, diss), partialSums(cluster, 6, diss))
+  expect_equal(partial_sums_r(cluster, 6, diss), partial_sums(cluster, 6, diss))
   expect_equal(
-    weightedPartialSums.R(cluster, 6, diss, weights),
-    weightedPartialSums(cluster, 6, diss, weights)
+    weighted_partial_sums_r(cluster, 6, diss, weights),
+    weighted_partial_sums(cluster, 6, diss, weights)
   )
 })
 
@@ -63,7 +63,7 @@ slow_cases <- data.frame(
 for (i in seq_len(nrow(slow_cases))) {
   kernel <- slow_cases$kernel[i]
   assignment <- slow_cases$assignment[i]
-  test_that(paste("fit_som_R() matches fit():", kernel, assignment), {
+  test_that(paste("fit_som_r() matches fit():", kernel, assignment), {
     data <- reference_data()
     grid <- reference_grids()$hex
     model <- som_model(grid,
@@ -71,7 +71,7 @@ for (i in seq_len(nrow(slow_cases))) {
       algorithm = som_batch("stepwise"),
       init = reference_prototypes("numeric", grid, data)
     )
-    slow <- fit_som_R(model, data$train, weights = data$weights)
+    slow <- fit_som_r(model, data$train, weights = data$weights)
     fast <- fit(model, data$train, weights = data$weights)
     expect_equal(slow$prototypes, fast$prototypes, ignore_attr = TRUE)
     expect_equal(slow$unit, fast$unit)
@@ -80,25 +80,25 @@ for (i in seq_len(nrow(slow_cases))) {
   })
 }
 
-test_that("fit_som_R() does not support the continuous mode", {
+test_that("fit_som_r() does not support the continuous mode", {
   data <- reference_data()
   expect_error(
-    fit_som_R(som_model(reference_grids()$hex), data$train),
+    fit_som_r(som_model(reference_grids()$hex), data$train),
     class = "yasomi_error_unsupported"
   )
 })
 
-test_that("relationalsom.lowlevel.R() matches fit()", {
+test_that("relational_som_r() matches fit()", {
   data <- reference_data()
   grid <- reference_grids()$hex
   coefs <- reference_prototypes("relational", grid, data)
   model <- som_model(grid, algorithm = som_batch("stepwise"), init = coefs)
   fast <- fit(model, stats::dist(data$train), weights = data$weights)
-  slow <- relationalsom.lowlevel.R(grid, as.matrix(stats::dist(data$train))^2,
+  slow <- relational_som_r(grid, as.matrix(stats::dist(data$train))^2,
     coefs,
     assignment = model$assignment, radii = model$radii,
     weights = data$weights, maxiter = model$algorithm$max_iter,
-    kernel = kernel.gaussian, normalised = model$normalised,
+    kernel = kernel_gaussian, normalised = model$normalised,
     cut = model$algorithm$cut, extended = FALSE
   )
   expect_equal(slow$prototypes, fast$prototypes)

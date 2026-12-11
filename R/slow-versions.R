@@ -4,8 +4,8 @@
 #'
 #' @param somgrid the prior structure, with its `dist` component.
 #' @param R the radius.
-#' @param kernel the neighbourhood kernel, one of `kernel.gaussian()`,
-#'   `kernel.linear()` and `kernel.zeroone()`.
+#' @param kernel the neighbourhood kernel, one of `kernel_gaussian()`,
+#'   `kernel_linear()` and `kernel_zero_one()`.
 #' @param normalised whether each row is divided by its sum.
 #' @returns The square matrix of the influences between the units (see the
 #'   section "Neighbourhood kernels" of `som_model()`).
@@ -28,13 +28,13 @@ neighborhood <- function(somgrid, R, kernel, normalised = TRUE) {
 #' @param x distances in the prior structure.
 #' @returns The influences, with the shape of `x`.
 #' @noRd
-kernel.gaussian <- function(R, x) {
+kernel_gaussian <- function(R, x) {
   exp(-4.605170185988090914009 * (x / (R + 1))^2)
 }
 
-#' @rdname kernel.gaussian
+#' @rdname kernel_gaussian
 #' @noRd
-kernel.linear <- function(R, x) {
+kernel_linear <- function(R, x) {
   pre <- ifelse(x < R + 1, 1 - x / (R + 1), 0)
   if (is.matrix(x)) {
     matrix(pre, ncol = ncol(x), nrow = nrow(x))
@@ -43,9 +43,9 @@ kernel.linear <- function(R, x) {
   }
 }
 
-#' @rdname kernel.gaussian
+#' @rdname kernel_gaussian
 #' @noRd
-kernel.zeroone <- function(R, x) {
+kernel_zero_one <- function(R, x) {
   ifelse(x <= R, 1, 0)
 }
 
@@ -56,7 +56,7 @@ kernel.zeroone <- function(R, x) {
 #' @inheritParams bmu
 #' @returns As `bmu()`.
 #' @noRd
-bmu.R <- function(prototypes, data, weights) {
+bmu_r <- function(prototypes, data, weights) {
   distances <- cross_distances(prototypes, data)
   clusters <- apply(distances, 2, which.min)
   if (missing(weights) || is.null(weights)) {
@@ -69,12 +69,12 @@ bmu.R <- function(prototypes, data, weights) {
 
 #' Best matching units with Heskes' rule (R version)
 #'
-#' R reference version of `bmu.heskes()`.
+#' R reference version of `bmu_heskes()`.
 #'
-#' @inheritParams bmu.heskes
-#' @returns As `bmu.heskes()`.
+#' @inheritParams bmu_heskes
+#' @returns As `bmu_heskes()`.
 #' @noRd
-bmu.heskes.R <- function(prototypes, data, nv, weights) {
+bmu_heskes_r <- function(prototypes, data, nv, weights) {
   distances <- cross_distances(prototypes, data)
   dnv <- nv %*% (distances^2)
   clusters <- apply(dnv, 2, which.min)
@@ -94,14 +94,14 @@ bmu.heskes.R <- function(prototypes, data, nv, weights) {
 #' @inheritParams fit.som_model
 #' @returns As `fit()`.
 #' @noRd
-fit_som_R <- function(object, data, weights = NULL, keep_data = TRUE,
+fit_som_r <- function(object, data, weights = NULL, keep_data = TRUE,
                       verbose = FALSE) {
   validate_som_model(object)
   check_flag(keep_data)
   check_flag(verbose)
   if (object$algorithm$annealing == "continuous") {
     cli::cli_abort("The {.val continuous} annealing mode is not implemented
-                        in {.fn fit_som_R}",
+                        in {.fn fit_som_r}",
       class = "yasomi_error_unsupported"
     )
   }
@@ -110,7 +110,7 @@ fit_som_R <- function(object, data, weights = NULL, keep_data = TRUE,
     check_weights(weights, nrow(data))
   }
   prototypes <- compute_init(object$init, data, object$grid, weights)$prototypes
-  result <- batchsom_lowlevel_R(
+  result <- batch_som_r(
     object$grid, data, prototypes, weights,
     model_control(object)
   )
@@ -133,7 +133,7 @@ fit_som_R <- function(object, data, weights = NULL, keep_data = TRUE,
 #' @param control the training parameters given by `model_control()`.
 #' @returns As `batchsom_lowlevel()`.
 #' @noRd
-batchsom_lowlevel_R <- function(somgrid, data, prototypes, weights, control) {
+batch_som_r <- function(somgrid, data, prototypes, weights, control) {
   data <- as.matrix(data)
   classif <- rep(NA, nrow(data))
   tr <- trace_recorder()
@@ -141,18 +141,18 @@ batchsom_lowlevel_R <- function(somgrid, data, prototypes, weights, control) {
   for (i in 1:length(control$radii)) {
     for (j in 1:control$max.iter) {
       if (control$assignment == "single") {
-        bmus <- bmu.R(prototypes, data, weights)
+        bmus <- bmu_r(prototypes, data, weights)
       } else {
-        bmus <- bmu.heskes.R(prototypes, data, nv, weights)
+        bmus <- bmu_heskes_r(prototypes, data, nv, weights)
       }
       nclassif <- bmus$clusters
-      noChange <- identical(classif, nclassif)
+      no_change <- identical(classif, nclassif)
       classif <- nclassif
       error <- bmus$error
-      tr$add(i, control$radii[i], j, error, noChange)
+      tr$add(i, control$radii[i], j, error, no_change)
       ## prepare next iteration when the partition is stable or when
       ## the last iteration is reached (as in the compiled code)
-      if (noChange || j == control$max.iter) {
+      if (no_change || j == control$max.iter) {
         ## update the weights
         if (i < length(control$radii)) {
           nv <- neighborhood(somgrid, control$radii[i + 1], control$kernel.fun, normalised = control$normalised)
@@ -168,14 +168,14 @@ batchsom_lowlevel_R <- function(somgrid, data, prototypes, weights, control) {
       normed <- rowSums(nvcl)
       mask <- (1:length(normed))[normed > control$cut]
       prototypes[mask, ] <- sweep(nvcl %*% data, 1, normed, "/")[mask, ]
-      if (noChange) {
+      if (no_change) {
         break
       }
     }
   }
-  if (!noChange) {
+  if (!no_change) {
     ## final assignment (always in standard mode)
-    bmus <- bmu.R(prototypes, data, weights)
+    bmus <- bmu_r(prototypes, data, weights)
     classif <- bmus$clusters
     tr$add(length(control$radii), control$radii[length(control$radii)], NA, bmus$error, FALSE)
   }

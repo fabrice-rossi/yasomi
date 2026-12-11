@@ -385,7 +385,7 @@
 # negative squared dissimilarities give a warning
 
     Code
-      relational.keeppositive(c(-1, 0, 2))
+      relational_keep_positive(c(-1, 0, 2))
     Condition
       Warning:
       Negative squared dissimilarities replaced by zero

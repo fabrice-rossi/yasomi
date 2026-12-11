@@ -63,7 +63,7 @@ as_kernel_matrix.matrix <- function(data, ...) {
 #' @export
 as_kernel_matrix.dist <- function(data, ...) {
   ### FIXME: check for positivity
-  result <- -0.5 * double.centering(as.matrix(data^2, diag = 0))
+  result <- -0.5 * double_centering(as.matrix(data^2, diag = 0))
   class(result) <- c("kernel_matrix", class(result))
   result
 }

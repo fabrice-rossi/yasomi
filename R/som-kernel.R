@@ -10,12 +10,12 @@
 #'   with the best and second best matching units of each observation.
 #' @noRd
 kernelsomsecondbmu <- function(prototypes, K) {
-  Kp <- tcrossprod(K, prototypes)
+  kp <- tcrossprod(K, prototypes)
   pnorms <- double(nrow(prototypes))
   for (i in 1:length(pnorms)) {
-    pnorms[i] <- c(prototypes[i, ] %*% Kp[, i])
+    pnorms[i] <- c(prototypes[i, ] %*% kp[, i])
   }
-  predistances <- sweep(-2 * Kp, 2, pnorms, "+")
+  predistances <- sweep(-2 * kp, 2, pnorms, "+")
   ### FIXME: very suboptimal
   ordered <- apply(predistances, 1, order)
   winners <- t(ordered[1:2, ])
@@ -26,10 +26,10 @@ kernelsomsecondbmu <- function(prototypes, K) {
 
 #' Best matching units of the next kernel prototypes
 #'
-#' The kernel version of `fastRelationalBMU.R()`: computes the best matching
+#' The kernel version of `fast_relational_bmu()`: computes the best matching
 #' units of the observations for the prototypes defined by the batch update
 #' of a kernel SOM from a cluster assignment, from partial sums of the kernel
-#' matrix over the clusters. `weightedFastKernelsombmu()` weights the
+#' matrix over the clusters. `weighted_kernel_som_bmu()` weights the
 #' observations.
 #'
 #' @param cluster the current cluster of each observation.
@@ -44,49 +44,49 @@ kernelsomsecondbmu <- function(prototypes, K) {
 #'   units, `Kp`, the inner products between the observations (rows) and the
 #'   prototypes (columns), and `pnorms`, the squared norms of the prototypes.
 #' @noRd
-fastKernelsombmu <- function(cluster, nclust, K, nv) {
-  ps <- partialSums(cluster, nclust, K)
+kernel_som_bmu <- function(cluster, nclust, K, nv) {
+  ps <- partial_sums(cluster, nclust, K)
   csize <- table(factor(cluster, levels = 1:nclust))
   normed <- nv %*% csize
   nvnormed <- sweep(nv, 1, normed, "/")
-  innerProducts <- nvnormed %*% ps$ps
+  inner_products <- nvnormed %*% ps$ps
   interm <- tcrossprod(ps$bips, nvnormed)
   pnorms <- double(nclust)
   for (i in 1:nclust) {
     pnorms[i] <- c(nvnormed[i, ] %*% interm[, i])
   }
-  predistances <- sweep(-2 * innerProducts, 1, pnorms, "+")
+  predistances <- sweep(-2 * inner_products, 1, pnorms, "+")
   bmu <- apply(predistances, 2, which.min)
   error <- mean(predistances[cbind(bmu, 1:length(bmu))] + diag(K))
-  list(clusters = bmu, error = error, Kp = t(innerProducts), pnorms = pnorms)
+  list(clusters = bmu, error = error, Kp = t(inner_products), pnorms = pnorms)
 }
 
-#' @rdname fastKernelsombmu
+#' @rdname kernel_som_bmu
 #' @noRd
-weightedFastKernelsombmu <- function(cluster, nclust, K, nv, weights) {
-  ps <- weightedPartialSums(cluster, nclust, K, weights)
+weighted_kernel_som_bmu <- function(cluster, nclust, K, nv, weights) {
+  ps <- weighted_partial_sums(cluster, nclust, K, weights)
   csize <- tapply(weights, factor(cluster, levels = 1:nclust), sum)
   csize[is.na(csize)] <- 0
   normed <- nv %*% csize
   nvnormed <- sweep(nv, 1, normed, "/")
-  innerProducts <- nvnormed %*% ps$ps
+  inner_products <- nvnormed %*% ps$ps
   interm <- tcrossprod(ps$bips, nvnormed)
   pnorms <- double(nclust)
   for (i in 1:nclust) {
     pnorms[i] <- c(nvnormed[i, ] %*% interm[, i])
   }
-  predistances <- sweep(-2 * innerProducts, 1, pnorms, "+")
+  predistances <- sweep(-2 * inner_products, 1, pnorms, "+")
   bmu <- apply(predistances, 2, which.min)
   error <- sum(weights * (predistances[cbind(bmu, 1:length(bmu))] + diag(K))) / sum(weights)
-  list(clusters = bmu, error = error, Kp = t(innerProducts), pnorms = pnorms)
+  list(clusters = bmu, error = error, Kp = t(inner_products), pnorms = pnorms)
 }
 
 
 #' Kernel SOM training loops
 #'
-#' `fastKernelsom.lowlevel.R()` runs the `"stepwise"` annealing mode and
-#' `fastKernelsom.lowlevelcontinuous.R()` the `"continuous"` mode, with the
-#' partial sums of `fastKernelsombmu()`.
+#' `kernel_som_stepwise()` runs the `"stepwise"` annealing mode and
+#' `kernel_som_continuous()` the `"continuous"` mode, with the
+#' partial sums of `kernel_som_bmu()`.
 #'
 #' @param somgrid the prior structure, with its `dist` component.
 #' @param K the kernel matrix.
@@ -99,9 +99,9 @@ weightedFastKernelsombmu <- function(cluster, nclust, K, nv, weights) {
 #'   between the observations and the prototypes, and `pnorms`, the squared
 #'   norms of the prototypes.
 #' @noRd
-fastKernelsom.lowlevel.R <- function(somgrid, K, prototypes, weights, control) {
+kernel_som_stepwise <- function(somgrid, K, prototypes, weights, control) {
   tr <- trace_recorder()
-  oldClassif <- rep(NA, nrow(K))
+  old_classif <- rep(NA, nrow(K))
   ## a round of initialisation is needed
   nv <- neighborhood(somgrid, control$radii[1], control$kernel.fun, normalised = control$normalised)
   bmus <- kernelsombmu(prototypes, K, weights)
@@ -117,22 +117,22 @@ fastKernelsom.lowlevel.R <- function(somgrid, K, prototypes, weights, control) {
       ## assignment
       if (control$assignment == "single") {
         if (is.null(weights)) {
-          bmus <- fastKernelsombmu(classif, somgrid$size, K, nv)
+          bmus <- kernel_som_bmu(classif, somgrid$size, K, nv)
         } else {
-          bmus <- weightedFastKernelsombmu(classif, somgrid$size, K, nv, weights)
+          bmus <- weighted_kernel_som_bmu(classif, somgrid$size, K, nv, weights)
         }
       } else {
         abort_assignment(control$assignment, "kernel data")
       }
       nclassif <- bmus$clusters
-      noChange <- identical(classif, nclassif)
-      hasLoop <- identical(oldClassif, nclassif)
-      oldClassif <- classif
+      no_change <- identical(classif, nclassif)
+      has_loop <- identical(old_classif, nclassif)
+      old_classif <- classif
       classif <- nclassif
       error <- bmus$error
-      tr$add(i, control$radii[i], j, error, noChange, hasLoop)
+      tr$add(i, control$radii[i], j, error, no_change, has_loop)
       ## there is no representation phase!
-      if (noChange | hasLoop | j == control$max.iter) {
+      if (no_change | has_loop | j == control$max.iter) {
         if (i == length(control$radii)) {
           ## the fitting is done
           break
@@ -145,17 +145,17 @@ fastKernelsom.lowlevel.R <- function(somgrid, K, prototypes, weights, control) {
       }
       ## break the loop if the partition is stable or when we have
       ## an oscillating behaviour
-      if (noChange || hasLoop) {
+      if (no_change || has_loop) {
         break
       }
     }
   }
-  if (!noChange) {
+  if (!no_change) {
     ## final assignment
     if (is.null(weights)) {
-      bmus <- fastKernelsombmu(classif, somgrid$size, K, nv)
+      bmus <- kernel_som_bmu(classif, somgrid$size, K, nv)
     } else {
-      bmus <- weightedFastKernelsombmu(classif, somgrid$size, K, nv, weights)
+      bmus <- weighted_kernel_som_bmu(classif, somgrid$size, K, nv, weights)
     }
     classif <- bmus$clusters
     tr$add(length(control$radii), control$radii[length(control$radii)], NA, bmus$error, FALSE)
@@ -169,23 +169,23 @@ fastKernelsom.lowlevel.R <- function(somgrid, K, prototypes, weights, control) {
   }
   normed <- rowSums(nvcl)
   prototypes <- sweep(nvcl, 1, normed, "/")
-  Kp <- tcrossprod(K, prototypes)
+  kp <- tcrossprod(K, prototypes)
   pnorms <- double(nrow(prototypes))
   for (i in 1:length(pnorms)) {
-    pnorms[i] <- c(prototypes[i, ] %*% Kp[, i])
+    pnorms[i] <- c(prototypes[i, ] %*% kp[, i])
   }
   list(
     prototypes = prototypes, unit = classif, trace = tr$get(),
-    cache = list(Kp = Kp, pnorms = pnorms)
+    cache = list(Kp = kp, pnorms = pnorms)
   )
 }
 
-#' @rdname fastKernelsom.lowlevel.R
+#' @rdname kernel_som_stepwise
 #' @noRd
-fastKernelsom.lowlevelcontinuous.R <-
+kernel_som_continuous <-
   function(somgrid, K, prototypes, weights, control) {
     tr <- trace_recorder()
-    oldClassif <- rep(NA, nrow(K))
+    old_classif <- rep(NA, nrow(K))
     ## a round of initialisation is needed
     bmus <- kernelsombmu(prototypes, K, weights)
     classif <- bmus$clusters
@@ -196,17 +196,17 @@ fastKernelsom.lowlevelcontinuous.R <-
       ## assignment
       if (control$assignment == "single") {
         if (is.null(weights)) {
-          bmus <- fastKernelsombmu(classif, somgrid$size, K, nv)
+          bmus <- kernel_som_bmu(classif, somgrid$size, K, nv)
         } else {
-          bmus <- weightedFastKernelsombmu(classif, somgrid$size, K, nv, weights)
+          bmus <- weighted_kernel_som_bmu(classif, somgrid$size, K, nv, weights)
         }
       } else {
         abort_assignment(control$assignment, "kernel data")
       }
       nclassif <- bmus$clusters
-      noChange <- identical(classif, nclassif)
+      no_change <- identical(classif, nclassif)
       classif <- nclassif
-      tr$add(i, control$radii[i], 1, bmus$error, noChange)
+      tr$add(i, control$radii[i], 1, bmus$error, no_change)
       nv <- neighborhood(somgrid, control$radii[i],
         control$kernel.fun,
         normalised = control$normalised
@@ -220,24 +220,24 @@ fastKernelsom.lowlevelcontinuous.R <-
     }
     normed <- rowSums(nvcl)
     prototypes <- sweep(nvcl, 1, normed, "/")
-    Kp <- tcrossprod(K, prototypes)
+    kp <- tcrossprod(K, prototypes)
     pnorms <- double(nrow(prototypes))
     for (i in 1:length(pnorms)) {
-      pnorms[i] <- c(prototypes[i, ] %*% Kp[, i])
+      pnorms[i] <- c(prototypes[i, ] %*% kp[, i])
     }
-    if (!noChange) {
+    if (!no_change) {
       ## final assignment
       if (is.null(weights)) {
-        bmus <- fastKernelsombmu(classif, somgrid$size, K, nv)
+        bmus <- kernel_som_bmu(classif, somgrid$size, K, nv)
       } else {
-        bmus <- weightedFastKernelsombmu(classif, somgrid$size, K, nv, weights)
+        bmus <- weighted_kernel_som_bmu(classif, somgrid$size, K, nv, weights)
       }
       classif <- bmus$clusters
       tr$add(length(control$radii), control$radii[length(control$radii)], NA, bmus$error, FALSE)
     }
     list(
       prototypes = prototypes, unit = classif, trace = tr$get(),
-      cache = list(Kp = Kp, pnorms = pnorms)
+      cache = list(Kp = kp, pnorms = pnorms)
     )
   }
 
@@ -255,19 +255,19 @@ fastKernelsom.lowlevelcontinuous.R <-
 #' @noRd
 kernelsombmu <- function(prototypes, K, weights) {
   ### FIXME: rename and share with kmeans
-  Kp <- tcrossprod(K, prototypes)
+  kp <- tcrossprod(K, prototypes)
   pnorms <- double(nrow(prototypes))
   for (i in 1:length(pnorms)) {
-    pnorms[i] <- c(prototypes[i, ] %*% Kp[, i])
+    pnorms[i] <- c(prototypes[i, ] %*% kp[, i])
   }
-  predistances <- sweep(-2 * Kp, 2, pnorms, "+")
+  predistances <- sweep(-2 * kp, 2, pnorms, "+")
   bmu <- apply(predistances, 1, which.min)
   if (missing(weights) || is.null(weights)) {
     error <- mean(predistances[cbind(1:length(bmu), bmu)] + diag(K))
   } else {
     error <- sum(weights * (predistances[cbind(1:length(bmu), bmu)] + diag(K))) / sum(weights)
   }
-  list(clusters = bmu, error = error, Kp = Kp, pnorms = pnorms)
+  list(clusters = bmu, error = error, Kp = kp, pnorms = pnorms)
 }
 
 #' @rdname fit_som
@@ -282,11 +282,11 @@ fit_som.kernel_matrix <- function(data, model, weights, keep_data, verbose, call
     call = call
   )$prototypes
   result <- switch(control$mode,
-    "stepwise" = fastKernelsom.lowlevel.R(
+    "stepwise" = kernel_som_stepwise(
       model$grid, data,
       prototypes, weights, control
     ),
-    "continuous" = fastKernelsom.lowlevelcontinuous.R(
+    "continuous" = kernel_som_continuous(
       model$grid, data, prototypes, weights, control
     )
   )

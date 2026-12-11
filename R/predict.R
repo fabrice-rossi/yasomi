@@ -124,7 +124,7 @@ new_data_units <- function(object, new_data, ..., second_unit = FALSE,
   }
   new_data <- prepare_new_vectors(object, new_data, call = call)
   if (second_unit) {
-    winners <- secondBmu(object$prototypes, new_data)
+    winners <- second_bmu(object$prototypes, new_data)
     unit <- winners[, 1]
   } else {
     unit <- bmu(object$prototypes, new_data)$clusters
@@ -188,7 +188,7 @@ assignment_frame <- function(distances, second_unit) {
       second <- rep(NA_integer_, n)
     }
   }
-  squared <- relational.keeppositive(distances[cbind(seq_len(n), unit)])
+  squared <- relational_keep_positive(distances[cbind(seq_len(n), unit)])
   unit_frame(unit, sqrt(squared), second)
 }
 
@@ -270,8 +270,8 @@ kernel_cross_distances <- function(object, new_data, new_data_norms,
       call = call
     )
   }
-  nKp <- object$prototypes %*% new_data
-  t(sweep(sweep(-2 * nKp, 1, object$cache$pnorms, "+"), 2, new_data_norms, "+"))
+  n_kp <- object$prototypes %*% new_data
+  t(sweep(sweep(-2 * n_kp, 1, object$cache$pnorms, "+"), 2, new_data_norms, "+"))
 }
 
 #' Check a matrix between the training and the new observations
@@ -333,5 +333,5 @@ training_distances <- function(object, call = rlang::caller_env()) {
       )
     }
   }
-  sqrt(relational.keeppositive(squared))
+  sqrt(relational_keep_positive(squared))
 }

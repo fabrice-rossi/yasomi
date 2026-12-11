@@ -152,7 +152,7 @@ kaski_lagus_error.som_fit <- function(object, new_data = NULL, ...) {
 kaski_lagus_training_terms <- function(object, call = rlang::caller_env()) {
   if (inherits(object, "som_relational")) {
     ## the relational formula with the cached products
-    second <- relationalsecondbmu.R(object$cache$Dalpha, object$cache$nf)
+    second <- relational_second_bmu(object$cache$Dalpha, object$cache$nf)
     return(list(quant = sqrt(second$error), winners = second$winners))
   }
   if (is.null(object$data)) {

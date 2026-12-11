@@ -168,8 +168,8 @@ som_model <- function(grid,
     )
   }
   radii <- switch(decrease,
-    linear = radius.lin(min_radius, max_radius, steps),
-    power = radius.exp(min_radius, max_radius, steps)
+    linear = radius_linear(min_radius, max_radius, steps),
+    power = radius_power(min_radius, max_radius, steps)
   )
   new_som_model(
     grid = grid, neighbourhood = neighbourhood, normalised = normalised,
@@ -455,9 +455,9 @@ model_control <- function(model) {
       zeroone = 2
     ),
     kernel.fun = switch(kernel,
-      gaussian = kernel.gaussian,
-      linear = kernel.linear,
-      zeroone = kernel.zeroone
+      gaussian = kernel_gaussian,
+      linear = kernel_linear,
+      zeroone = kernel_zero_one
     ),
     assignment.int = switch(model$assignment,
       single = 0,
@@ -473,15 +473,15 @@ model_control <- function(model) {
 #' @returns The radii, decreasing geometrically from `max - 1` to `min` (see
 #'   the section "Annealing and radii" of `som_model()`).
 #' @noRd
-radius.exp <- function(min, max, steps) {
+radius_power <- function(min, max, steps) {
   max * ((min + 1) / max)^(seq(0, 1, length.out = steps)) - 1
 }
 
 #' Radii of the linear annealing schedule
 #'
-#' @inheritParams radius.exp
+#' @inheritParams radius_power
 #' @returns The radii, evenly spaced from `max` to `min`.
 #' @noRd
-radius.lin <- function(min, max, steps) {
+radius_linear <- function(min, max, steps) {
   seq(max, min, length.out = steps)
 }

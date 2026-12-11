@@ -1,6 +1,6 @@
 #' Kernel SOM training loop (R version)
 #'
-#' Direct R version of `fastKernelsom.lowlevel.R()`, which computes the
+#' Direct R version of `kernel_som_stepwise()`, which computes the
 #' distances between the observations and the prototypes from the
 #' prototypes rather than from partial sums. Currently unused and untested.
 #'
@@ -12,16 +12,16 @@
 #' @param radii the radii of the annealing schedule.
 #' @param weights optional weights of the observations.
 #' @param maxiter the maximum number of epochs for one radius.
-#' @param kernel the neighbourhood kernel function (see `kernel.gaussian()`).
+#' @param kernel the neighbourhood kernel function (see `kernel_gaussian()`).
 #' @param normalised whether the influences are normalised.
 #' @param cut the minimal influence taken into account.
-#' @returns As `fastKernelsom.lowlevel.R()`.
+#' @returns As `kernel_som_stepwise()`.
 #' @noRd
-kernelsom.lowlevel.R <- function(somgrid, K, prototypes,
+kernel_som_r <- function(somgrid, K, prototypes,
                                  assignment, radii, weights, maxiter,
                                  kernel, normalised, cut) {
   tr <- trace_recorder()
-  oldClassif <- rep(NA, nrow(K))
+  old_classif <- rep(NA, nrow(K))
   classif <- rep(NA, nrow(K))
   if (missing(weights) || is.null(weights)) {
     weights <- rep(1, nrow(K))
@@ -36,14 +36,14 @@ kernelsom.lowlevel.R <- function(somgrid, K, prototypes,
         abort_assignment(assignment, "kernel data")
       }
       nclassif <- bmus$clusters
-      noChange <- identical(classif, nclassif)
-      hasLoop <- identical(oldClassif, nclassif)
-      oldClassif <- classif
+      no_change <- identical(classif, nclassif)
+      has_loop <- identical(old_classif, nclassif)
+      old_classif <- classif
       classif <- nclassif
       error <- bmus$error
-      tr$add(i, radii[i], j, error, noChange, hasLoop)
+      tr$add(i, radii[i], j, error, no_change, has_loop)
       ## there is no representation phase!
-      if (noChange | hasLoop | j == maxiter) {
+      if (no_change | has_loop | j == maxiter) {
         if (i == length(radii)) {
           ## the fitting is done
           break
@@ -59,12 +59,12 @@ kernelsom.lowlevel.R <- function(somgrid, K, prototypes,
       prototypes <- sweep(nvcl, 1, normed, "/")
       ## break the loop if the partition is stable or when we have
       ## an oscillating behaviour
-      if (noChange || hasLoop) {
+      if (no_change || has_loop) {
         break
       }
     }
   }
-  if (!noChange) {
+  if (!no_change) {
     ## final assignment
     bmus <- kernelsombmu(prototypes, K, weights)
     classif <- bmus$clusters

@@ -1,6 +1,6 @@
 #' Best matching units of vector data
 #'
-#' Calls the compiled `cpp_bmu()` (`src/bmu.cpp`); `bmu.R()` is the R
+#' Calls the compiled `cpp_bmu()` (`src/bmu.cpp`); `bmu_r()` is the R
 #' reference version.
 #'
 #' @param prototypes a matrix of prototypes, one per row.
@@ -31,7 +31,7 @@ bmu <- function(prototypes, data, weights, call = rlang::caller_env()) {
 #' @returns A two-column matrix with the indices of the closest and second
 #'   closest prototypes of each observation (indices starting at 1).
 #' @noRd
-secondBmu <- function(prototypes, data, call = rlang::caller_env()) {
+second_bmu <- function(prototypes, data, call = rlang::caller_env()) {
   check_dimension(data, ncol(prototypes), "one column per variable of the map",
     rows = FALSE, call = call
   )
@@ -40,7 +40,7 @@ secondBmu <- function(prototypes, data, call = rlang::caller_env()) {
 
 #' Best matching units of vector data with Heskes' rule
 #'
-#' Calls the compiled `cpp_bmu_heskes()` (`src/bmu.cpp`); `bmu.heskes.R()` is
+#' Calls the compiled `cpp_bmu_heskes()` (`src/bmu.cpp`); `bmu_heskes_r()` is
 #' the R reference version.
 #'
 #' @inheritParams bmu
@@ -51,7 +51,7 @@ secondBmu <- function(prototypes, data, call = rlang::caller_env()) {
 #'   the weighted mean of the squared distances between the observations and
 #'   the prototypes of their best matching units.
 #' @noRd
-bmu.heskes <- function(prototypes, data, nv, weights) {
+bmu_heskes <- function(prototypes, data, nv, weights) {
   check_dimension(data, ncol(prototypes), "one column per variable of the map",
     rows = FALSE
   )
@@ -96,7 +96,7 @@ fit_som.default <- function(data, model, weights, keep_data, verbose, call) {
 #' Batch SOM training loop for vector data
 #'
 #' Calls the compiled `cpp_batch_som()` (`src/som.cpp`), in the annealing
-#' mode given by `control$mode`; `batchsom_lowlevel_R()` is the R reference
+#' mode given by `control$mode`; `batch_som_r()` is the R reference
 #' version of the `"stepwise"` mode.
 #'
 #' @param somgrid the prior structure, with its `dist` component.

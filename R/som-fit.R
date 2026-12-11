@@ -200,7 +200,7 @@ split_by_unit <- function(som, values) {
 #' @returns A matrix with one row per unit and one column per level, giving
 #'   the number of observations of each level assigned to each unit.
 #' @noRd
-mapFactorToUnit <- function(som, values) {
+map_factor_to_unit <- function(som, values) {
   if (!is.factor(values)) {
     cli::cli_abort(c("{.arg values} must be a factor",
       "x" = "{.arg values} is {.obj_type_friendly {values}}."

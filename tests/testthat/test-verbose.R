@@ -61,7 +61,7 @@ test_that("the R reference version reports its training", {
   data <- reference_data()
   model <- som_model(reference_grids()$hex, algorithm = som_batch("stepwise"))
   expect_equal(
-    training_report(fit_som_R(model, data$train, verbose = TRUE)),
+    training_report(fit_som_r(model, data$train, verbose = TRUE)),
     training_report(fit(model, data$train, verbose = TRUE))
   )
 })

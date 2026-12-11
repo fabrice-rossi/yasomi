@@ -106,7 +106,7 @@ List cpp_bmu(NumericMatrix prototypes, NumericMatrix data,
 //'
 //' @inheritParams cpp_bmu
 //' @param neigh the transposed matrix of the neighbourhood influences.
-//' @returns As `bmu.heskes()`.
+//' @returns As `bmu_heskes()`.
 //' @noRd
 // [[Rcpp::export]]
 List cpp_bmu_heskes(NumericMatrix prototypes, NumericMatrix neigh,
@@ -124,7 +124,7 @@ List cpp_bmu_heskes(NumericMatrix prototypes, NumericMatrix neigh,
 //' Best and second best matching units of vector data (compiled version)
 //'
 //' @inheritParams cpp_bmu
-//' @returns As `secondBmu()`.
+//' @returns As `second_bmu()`.
 //' @noRd
 // [[Rcpp::export]]
 IntegerMatrix cpp_second_bmu(NumericMatrix prototypes, NumericMatrix data) {

@@ -179,9 +179,9 @@ kmeans_init <- function(model, data, weights, call = rlang::caller_env()) {
       uniform = "random"
     )
     if (kernel) {
-      convex.prototypes.random(data, model$k, method, weights)
+      convex_prototypes_random(data, model$k, method, weights)
     } else {
-      prototypes.random(data, model$k, method, weights)
+      prototypes_random(data, model$k, method, weights)
     }
   } else {
     type <- data_type(data)
@@ -296,10 +296,10 @@ kmeans_numeric_lowlevel <- function(data, prototypes, weights, max_iter,
   for (i in 1:max_iter) {
     bmus <- bmu(prototypes, data, weights)
     nclassif <- bmus$clusters
-    noChange <- identical(classif, nclassif)
+    no_change <- identical(classif, nclassif)
     classif <- nclassif
-    tr$add(1, NA, i, bmus$error, noChange)
-    if (noChange) {
+    tr$add(1, NA, i, bmus$error, no_change)
+    if (no_change) {
       break
     }
     ## prototypes update (this is slow)
@@ -308,7 +308,7 @@ kmeans_numeric_lowlevel <- function(data, prototypes, weights, max_iter,
       prototypes[j, ] <- apply(sweep(data[theclass, ], 1, weights[theclass], "*"), 2, sum) / sum(weights[theclass])
     }
   }
-  if (!noChange) {
+  if (!no_change) {
     bmus <- bmu(prototypes, data, weights)
     classif <- bmus$clusters
     warn_kmeans_not_stable(max_iter, call = call)
@@ -316,7 +316,7 @@ kmeans_numeric_lowlevel <- function(data, prototypes, weights, max_iter,
   }
   list(
     prototypes = prototypes, cluster = classif, trace = tr$get(),
-    stable = noChange, cache = NULL
+    stable = no_change, cache = NULL
   )
 }
 
@@ -336,40 +336,40 @@ quantisation_error.kmeans_fit <- function(object, new_data = NULL, ...) {
 
 #' Best matching units of the next kernel k-means prototypes
 #'
-#' The k-means version of `fastKernelsombmu()`: the prototypes are the
+#' The k-means version of `kernel_som_bmu()`: the prototypes are the
 #' centres of mass of the clusters in the feature space.
-#' `weightedFastKernelKmeansbmu()` weights the observations.
+#' `weighted_kernel_kmeans_bmu()` weights the observations.
 #'
 #' @param cluster the current cluster of each observation.
 #' @param nclust the number of clusters.
 #' @param K the kernel matrix.
 #' @param weights the weights of the observations.
-#' @returns As `fastKernelsombmu()`.
+#' @returns As `kernel_som_bmu()`.
 #' @noRd
-fastKernelKmeansbmu <- function(cluster, nclust, K) {
+kernel_kmeans_bmu <- function(cluster, nclust, K) {
   ### FIXME: could be faster (e.g., only diag(ps$bips) is needed)
-  ps <- partialSums(cluster, nclust, K)
+  ps <- partial_sums(cluster, nclust, K)
   csize <- table(factor(cluster, levels = 1:nclust))
-  Kp <- sweep(ps$ps, 1, csize, "/")
+  kp <- sweep(ps$ps, 1, csize, "/")
   pnorms <- diag(ps$bips) / (csize^2)
-  predistances <- sweep(-2 * Kp, 1, pnorms, "+")
+  predistances <- sweep(-2 * kp, 1, pnorms, "+")
   bmu <- apply(predistances, 2, which.min)
   error <- mean(predistances[cbind(bmu, 1:length(bmu))] + diag(K))
-  list(clusters = bmu, error = error, Kp = t(Kp), pnorms = pnorms)
+  list(clusters = bmu, error = error, Kp = t(kp), pnorms = pnorms)
 }
 
-#' @rdname fastKernelKmeansbmu
+#' @rdname kernel_kmeans_bmu
 #' @noRd
-weightedFastKernelKmeansbmu <- function(cluster, nclust, K, weights) {
+weighted_kernel_kmeans_bmu <- function(cluster, nclust, K, weights) {
   ### FIXME: could be faster (e.g., only diag(ps$bips) is needed)
-  ps <- weightedPartialSums(cluster, nclust, K, weights)
+  ps <- weighted_partial_sums(cluster, nclust, K, weights)
   csize <- tapply(weights, factor(cluster, levels = 1:nclust), sum)
-  Kp <- sweep(ps$ps, 1, csize, "/")
+  kp <- sweep(ps$ps, 1, csize, "/")
   pnorms <- diag(ps$bips) / (csize^2)
-  predistances <- sweep(-2 * Kp, 1, pnorms, "+")
+  predistances <- sweep(-2 * kp, 1, pnorms, "+")
   bmu <- apply(predistances, 2, which.min)
   error <- sum(weights * (predistances[cbind(bmu, 1:length(bmu))] + diag(K))) / sum(weights)
-  list(clusters = bmu, error = error, Kp = t(Kp), pnorms = pnorms)
+  list(clusters = bmu, error = error, Kp = t(kp), pnorms = pnorms)
 }
 
 
@@ -384,18 +384,18 @@ kmeans_kernel_lowlevel <- function(data, prototypes, weights, max_iter,
   bmus <- kernelsombmu(prototypes, data, weights)
   classif <- bmus$clusters
   tr$add(1, NA, 1, bmus$error, FALSE)
-  noChange <- FALSE
+  no_change <- FALSE
   for (i in seq_len(max_iter - 1L) + 1L) {
     if (is.null(weights)) {
-      bmus <- fastKernelKmeansbmu(classif, ncenters, data)
+      bmus <- kernel_kmeans_bmu(classif, ncenters, data)
     } else {
-      bmus <- weightedFastKernelKmeansbmu(classif, ncenters, data, weights)
+      bmus <- weighted_kernel_kmeans_bmu(classif, ncenters, data, weights)
     }
     nclassif <- bmus$clusters
-    noChange <- identical(classif, nclassif)
+    no_change <- identical(classif, nclassif)
     classif <- nclassif
-    tr$add(1, NA, i, bmus$error, noChange)
-    if (noChange) {
+    tr$add(1, NA, i, bmus$error, no_change)
+    if (no_change) {
       break
     }
   }
@@ -414,16 +414,16 @@ kmeans_kernel_lowlevel <- function(data, prototypes, weights, max_iter,
     }
   }
   ### FIXME: this is slow
-  Kp <- tcrossprod(data, prototypes)
+  kp <- tcrossprod(data, prototypes)
   pnorms <- double(nrow(prototypes))
   for (i in 1:length(pnorms)) {
-    pnorms[i] <- c(prototypes[i, ] %*% Kp[, i])
+    pnorms[i] <- c(prototypes[i, ] %*% kp[, i])
   }
-  if (!noChange) {
+  if (!no_change) {
     if (is.null(weights)) {
-      bmus <- fastKernelKmeansbmu(classif, ncenters, data)
+      bmus <- kernel_kmeans_bmu(classif, ncenters, data)
     } else {
-      bmus <- weightedFastKernelKmeansbmu(classif, ncenters, data, weights)
+      bmus <- weighted_kernel_kmeans_bmu(classif, ncenters, data, weights)
     }
     classif <- bmus$clusters
     warn_kmeans_not_stable(max_iter, call = call)
@@ -431,7 +431,7 @@ kmeans_kernel_lowlevel <- function(data, prototypes, weights, max_iter,
   }
   list(
     prototypes = prototypes, cluster = classif, trace = tr$get(),
-    stable = noChange, cache = list(Kp = Kp, pnorms = pnorms)
+    stable = no_change, cache = list(Kp = kp, pnorms = pnorms)
   )
 }
 

@@ -141,10 +141,10 @@ test_that("the depth of the interpolation follows the number of points", {
   um <- u_matrix(pd, form = "full")
   old_depth <- interpolate_surface(cbind(um$x, um$y), um$distance,
     unique(expected$x), unique(expected$y),
-    delta = 0.6, depth = choose.depth(9)
+    delta = 0.6, depth = choose_depth(9)
   )
   expect_equal(old_depth, expected$distance, tolerance = 1e-10)
-  expect_equal(choose.depth(63), 2)
+  expect_equal(choose_depth(63), 2)
   actual <- distance_surface(pd, form = "full", nx = 11)
   expect_equal(actual[c("x", "y")], expected[c("x", "y")])
   expect_false(isTRUE(all.equal(actual$distance, expected$distance)))

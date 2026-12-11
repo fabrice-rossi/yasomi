@@ -1,6 +1,6 @@
 #' Partial sums of a dissimilarity matrix over clusters (R version)
 #'
-#' R reference version of `partialSums()`; `weightedPartialSums.R()` weights
+#' R reference version of `partial_sums()`; `weighted_partial_sums_r()` weights
 #' each observation.
 #'
 #' @param cluster the cluster of each observation, between 1 and `nclust`.
@@ -12,7 +12,7 @@
 #'   `k`, and `bips`, the matrix whose entry `(k, l)` is the (weighted) sum of
 #'   `ps[k, j]` over the observations `j` of cluster `l`.
 #' @noRd
-partialSums.R <- function(cluster, nclust, diss) {
+partial_sums_r <- function(cluster, nclust, diss) {
   fcluster <- factor(cluster, levels = 1:nclust)
   pre <- apply(diss, 2, tapply, fcluster, sum)
   pre[is.na(pre)] <- 0
@@ -23,9 +23,9 @@ partialSums.R <- function(cluster, nclust, diss) {
   list(ps = pre, bips = bipre)
 }
 
-#' @rdname partialSums.R
+#' @rdname partial_sums_r
 #' @noRd
-weightedPartialSums.R <- function(cluster, nclust, diss, weights) {
+weighted_partial_sums_r <- function(cluster, nclust, diss, weights) {
   fcluster <- factor(cluster, levels = 1:nclust)
   pre <- apply(diss, 2, function(x) {
     tapply(x * weights, fcluster, sum)
@@ -43,7 +43,7 @@ weightedPartialSums.R <- function(cluster, nclust, diss, weights) {
 
 #' Relational SOM training loop (R version)
 #'
-#' R reference version of `fastRelationalsom.lowlevel.R()`, which computes
+#' R reference version of `relational_som_stepwise()`, which computes
 #' the dissimilarities between the observations and the prototypes directly
 #' rather than from partial sums. The `"single"` assignment rule only.
 #'
@@ -55,26 +55,26 @@ weightedPartialSums.R <- function(cluster, nclust, diss, weights) {
 #' @param radii the radii of the annealing schedule.
 #' @param weights optional weights of the observations.
 #' @param maxiter the maximum number of epochs for one radius.
-#' @param kernel the neighbourhood kernel function (see `kernel.gaussian()`).
+#' @param kernel the neighbourhood kernel function (see `kernel_gaussian()`).
 #' @param normalised whether the influences are normalised.
 #' @param cut the minimal influence taken into account.
 #' @param extended whether the first assignment uses
-#'   `extended.relationalbmu.R()` (needed when the initial prototypes are not
+#'   `extended_relational_bmu()` (needed when the initial prototypes are not
 #'   convex combinations of the observations).
-#' @param data.norms the norms used by `extended.relationalbmu.R()`.
+#' @param data_norms the norms used by `extended_relational_bmu()`.
 #' @returns A list with components `prototypes`, `unit`, `trace` (see
 #'   `fit.som_model()`) and `cache`, a list with `Dalpha`, the matrix `diss
 #'   %*% t(prototypes)`, and `nf`, half the squared norms of the prototypes,
 #'   `diag(prototypes %*% Dalpha) / 2`, both reused by the relational
 #'   formula.
 #' @noRd
-relationalsom.lowlevel.R <- function(somgrid, diss, prototypes,
+relational_som_r <- function(somgrid, diss, prototypes,
                                      assignment, radii, weights, maxiter, kernel,
                                      normalised, cut, extended,
-                                     data.norms) {
+                                     data_norms) {
   classif <- rep(NA, nrow(diss))
   tr <- trace_recorder()
-  oldClassif <- rep(NA, nrow(diss))
+  old_classif <- rep(NA, nrow(diss))
   if (missing(weights) || is.null(weights)) {
     weights <- rep(1, nrow(diss))
   }
@@ -84,7 +84,7 @@ relationalsom.lowlevel.R <- function(somgrid, diss, prototypes,
       ## assignment
       if (extended) {
         if (assignment == "single") {
-          bmus <- extended.relationalbmu.R(prototypes, diss, data.norms, weights)
+          bmus <- extended_relational_bmu(prototypes, diss, data_norms, weights)
         } else {
           abort_assignment(assignment, "dissimilarity data")
         }
@@ -92,20 +92,20 @@ relationalsom.lowlevel.R <- function(somgrid, diss, prototypes,
         extended <- FALSE
       } else {
         if (assignment == "single") {
-          bmus <- relationalbmu.R(prototypes, diss, weights)
+          bmus <- relational_bmu(prototypes, diss, weights)
         } else {
           abort_assignment(assignment, "dissimilarity data")
         }
       }
       nclassif <- bmus$clusters
-      noChange <- identical(classif, nclassif)
-      hasLoop <- identical(oldClassif, nclassif)
-      oldClassif <- classif
+      no_change <- identical(classif, nclassif)
+      has_loop <- identical(old_classif, nclassif)
+      old_classif <- classif
       classif <- nclassif
       error <- bmus$error
-      tr$add(i, radii[i], j, error, noChange, hasLoop)
+      tr$add(i, radii[i], j, error, no_change, has_loop)
       ## prepare next iteration
-      if (noChange || hasLoop) {
+      if (no_change || has_loop) {
         if (i == length(radii)) {
           ## the fitting is done
           break
@@ -121,21 +121,21 @@ relationalsom.lowlevel.R <- function(somgrid, diss, prototypes,
       prototypes <- sweep(nvcl, 1, normed, "/")
       ## break the loop if the partition is stable or when we have
       ## an oscillating behaviour
-      if (noChange || hasLoop) {
+      if (no_change || has_loop) {
         break
       }
     }
   }
-  if (!noChange) {
+  if (!no_change) {
     ## final assignment
-    bmus <- relationalbmu.R(prototypes, diss, weights)
+    bmus <- relational_bmu(prototypes, diss, weights)
     classif <- bmus$clusters
     tr$add(length(radii), radii[length(radii)], NA, bmus$error, FALSE)
   }
-  Dalpha <- tcrossprod(diss, prototypes)
-  nf <- 0.5 * diag(prototypes %*% Dalpha)
+  d_alpha <- tcrossprod(diss, prototypes)
+  nf <- 0.5 * diag(prototypes %*% d_alpha)
   list(
     prototypes = prototypes, unit = classif, trace = tr$get(),
-    cache = list(Dalpha = Dalpha, nf = nf)
+    cache = list(Dalpha = d_alpha, nf = nf)
   )
 }

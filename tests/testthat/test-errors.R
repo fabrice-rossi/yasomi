@@ -166,12 +166,12 @@ test_that("negative squared dissimilarities give a warning", {
     1, 1, 0, 1,
     3, 1, 1, 0
   ), 4))
-  expect_snapshot(relational.keeppositive(c(-1, 0, 2)))
+  expect_snapshot(relational_keep_positive(c(-1, 0, 2)))
   expect_warning(
-    relational.keeppositive(c(-1, 0, 2)),
+    relational_keep_positive(c(-1, 0, 2)),
     class = "yasomi_warning_negative"
   )
-  expect_silent(relational.keeppositive(c(-1, 0, 2), with.warning = FALSE))
+  expect_silent(relational_keep_positive(c(-1, 0, 2), with.warning = FALSE))
   K <- as_kernel_matrix(d)
   expect_snapshot(init <- initial_prototypes(som_init_pca(), K, som_grid(2, 2)))
   expect_warning(
@@ -201,7 +201,7 @@ test_that("the training of a relational map warns once about negative values", {
   values <- double()
   withCallingHandlers(
     with_negative_summary(
-      for (v in c(-1, -3, -2)) relational.keeppositive(v),
+      for (v in c(-1, -3, -2)) relational_keep_positive(v),
       call = NULL
     ),
     yasomi_warning_negative = function(cnd) {
@@ -210,5 +210,5 @@ test_that("the training of a relational map warns once about negative values", {
     }
   )
   expect_equal(values, -3)
-  expect_silent(with_negative_summary(relational.keeppositive(1), call = NULL))
+  expect_silent(with_negative_summary(relational_keep_positive(1), call = NULL))
 })

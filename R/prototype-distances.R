@@ -78,7 +78,7 @@ prototype_distances <- function(object, ...) {
   } else {
     ## the distance between units i < j is computed from row i, as the
     ## distances between neighbouring units of yasomi 0.3
-    distances <- relational.sqrt(t(squared)[lower.tri(squared)])
+    distances <- relational_sqrt(t(squared)[lower.tri(squared)])
   }
   new_som_prototype_dist(distances, object$model$grid)
 }

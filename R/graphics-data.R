@@ -331,7 +331,7 @@ distance_surface <- function(x, form = c("mean", "full"), nx = NULL,
   points <- cbind(values$x, values$y)
   surface <- interpolate_surface(points, values$distance, xo, yo,
     delta = if (form == "mean") 1.1 else 0.6,
-    depth = choose.depth(nrow(points))
+    depth = choose_depth(nrow(points))
   )
   data.frame(
     x = rep(xo, times = length(yo)),
@@ -347,13 +347,13 @@ distance_surface <- function(x, form = c("mean", "full"), nx = NULL,
 #' @param values the values of the surface at `points`.
 #' @param xo,yo the positions of the vertical and horizontal lines of the
 #'   regular grid.
-#' @param delta the overlap of the boxes of `terrainInterp()`.
-#' @param depth the subdivision depth of `terrainInterp()`.
+#' @param delta the overlap of the boxes of `terrain_interp()`.
+#' @param depth the subdivision depth of `terrain_interp()`.
 #' @returns The interpolated values at the nodes of the regular grid, `x`
 #'   varying fastest.
 #' @noRd
 interpolate_surface <- function(points, values, xo, yo, delta, depth) {
-  model <- terrainInterp(points, values, depth, delta)
+  model <- terrain_interp(points, values, depth, delta)
   nodes <- as.matrix(expand.grid(xo, yo))
   as.vector(stats::predict(model, nodes))
 }
@@ -361,11 +361,11 @@ interpolate_surface <- function(points, values, xo, yo, delta, depth) {
 #' Subdivision depth of the interpolation of a surface
 #'
 #' @param size the number of points to interpolate.
-#' @returns The depth used by `terrainInterp()`, 1 up to 40 points, then
+#' @returns The depth used by `terrain_interp()`, 1 up to 40 points, then
 #'   about \eqn{\log_4(size / 10)}{log4(size / 10)}, so that the boxes hold
 #'   about ten points each.
 #' @noRd
-choose.depth <- function(size) {
+choose_depth <- function(size) {
   if (size > 40) {
     ceiling(log(size / 10, base = 4))
   } else {
