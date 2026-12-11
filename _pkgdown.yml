@@ -35,20 +35,25 @@ reference:
   desc: "Functions for choosing the parameters of a map by a grid search."
   contents:
   - som_tune
-  - plot.som_tune
-- title: "Graphical representations"
-  desc: "Functions that display the prior structure, the prototypes and the data of a map."
+  - autoplot.som_tune
+- title: "Displaying a map"
+  desc: >
+    Methods of the `autoplot()` generic of ggplot2 that display a fitted map
+    (hit map, u-matrix, component planes, glyphs, projection), its prior
+    structure and the distances between its prototypes, and colour coding
+    of the data with a map.
   contents:
-  - plot.som_grid
-  - identify.som_grid
-  - plot.som_fit
-  - component_plane
-  - hit_map
-  - u_matrix
-  - plot.som_prototype_dist
-  - distance.grid
-  - grid2lines
+  - autoplot.som_fit
+  - autoplot.som_grid
+  - autoplot.som_prototype_dist
   - colour_code
+- title: "Data of the displays"
+  desc: "Functions that give the data of the displays as data frames, for custom displays."
+  contents:
+  - grid_cells
+  - grid_edges
+  - u_matrix
+  - distance_surface
 - title: "Batch k-means"
   desc: "Functions for the batch k-means and the kernel k-means."
   contents:
