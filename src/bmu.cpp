@@ -153,7 +153,8 @@ IntegerMatrix cpp_second_bmu(NumericMatrix prototypes, NumericMatrix data) {
       }
     }
     winners(i, 0) = best_so_far + 1;
-    winners(i, 1) = second_best_so_far + 1;
+    // no second best matching unit in a map with a single unit
+    winners(i, 1) = second_best_so_far < 0 ? NA_INTEGER : second_best_so_far + 1;
   }
   return winners;
 }

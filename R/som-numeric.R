@@ -29,7 +29,8 @@ bmu <- function(prototypes, data, weights, call = rlang::caller_env()) {
 #'
 #' @inheritParams bmu
 #' @returns A two-column matrix with the indices of the closest and second
-#'   closest prototypes of each observation (indices starting at 1).
+#'   closest prototypes of each observation (indices starting at 1; `NA` for
+#'   the second one when there is a single prototype).
 #' @noRd
 second_bmu <- function(prototypes, data, call = rlang::caller_env()) {
   check_dimension(data, ncol(prototypes), "one column per variable of the map",

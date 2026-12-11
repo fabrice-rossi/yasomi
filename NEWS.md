@@ -201,6 +201,10 @@ given by `fortify()` methods and by functions returning data frames.
   the stepwise annealing mode, `max_iter = 1` no longer runs three epochs
   with the first radius, and a schedule of a single radius no longer fails
   in the continuous mode (#53).
+* Maps with a single unit can be fitted to dissimilarities and kernel
+  matrices (the training failed), and `predict(second_unit = TRUE)` gives
+  `NA` as their second best matching unit (it was 0 for vector data)
+  (#54).
 
 ## Breaking changes
 
