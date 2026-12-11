@@ -168,6 +168,12 @@ given by `fortify()` methods and by functions returning data frames.
   types of data, on the training data or on new data; `glance()` reports
   both (#21).
 
+* `fit()` keeps the prototypes used by each assignment of the training with
+  `keep_history = TRUE`; `training_quality()` then gives the quantisation,
+  topographic and Kaski-Lagus errors and the energy along the training, and
+  its `autoplot()` method, or `autoplot(map, type = "training")`, displays
+  them with the radius (#21).
+
 * `quantisation_error()` and `kaski_lagus_error()` take the `weights` of the
   observations of `new_data`, and `colour_code()` the weights of the data
   (#13).

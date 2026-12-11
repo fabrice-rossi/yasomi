@@ -44,8 +44,9 @@ accounts both for the quantisation and for the organisation of the map.
 \details{
 The unit \code{j} that minimises the sum is the best matching unit of Heskes'
 assignment rule (\code{assignment = "heskes"} in \code{\link[=som_model]{som_model()}}): with this
-rule, the batch algorithm minimises the energy at a fixed radius, which
-decreases from an assignment to the next (Heskes, 1999). The energy
+rule and unnormalised influences (\code{normalised = FALSE}), the batch
+algorithm minimises the energy at a fixed radius, which decreases from
+an assignment to the next (Heskes, 1999). The energy
 depends on the radius: when the neighbourhood of each unit reduces to the
 unit itself (radius 0 with the \code{"linear"} and \code{"zero_one"} kernels), it
 is the quantisation error of the best matching units (that of
@@ -74,6 +75,7 @@ in: E. Oja and S. Kaski (eds.), \emph{Kohonen Maps}, Elsevier, pp. 303--315.
 Other quality measures:
 \code{\link[=kaski_lagus_error]{kaski_lagus_error()}},
 \code{\link[=quantisation_error.kmeans_fit]{quantisation_error.kmeans_fit()}},
-\code{\link[=topographic_error]{topographic_error()}}
+\code{\link[=topographic_error]{topographic_error()}},
+\code{\link[=training_quality]{training_quality()}}
 }
 \concept{quality measures}

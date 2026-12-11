@@ -92,15 +92,23 @@ test_that("Heskes' rule decreases the energy at a fixed radius", {
   grid <- reference_grids()$hex
   rows <- sample(nrow(data$train), grid$size)
   model <- som_model(grid,
-    assignment = "heskes", max_radius = 2.5, min_radius = 1.5, steps = 1,
+    assignment = "heskes", normalised = FALSE, steps = 4,
     init = som_init_given(data$train[rows, ]),
     algorithm = som_batch("stepwise")
   )
-  map <- fit(model, data$train)
+  map <- fit(model, data$train, keep_history = TRUE)
+  energy <- training_quality(map, "energy")
+  same_radius <- diff(energy$step) == 0
+  expect_gt(sum(same_radius), 4)
+  expect_true(all(diff(energy$energy)[same_radius] <= 1e-12))
+  # the first energy is that of the initial prototypes
   initial <- map
   initial$prototypes <- data$train[rows, ]
-  expect_equal(map$model$radii, 1.5)
-  expect_lt(som_energy(map), som_energy(initial, data$train))
+  expect_equal(
+    energy$energy[1],
+    som_energy(initial, data$train, radius = map$model$radii[1])
+  )
+  # with normalised influences, the update ignores the normalisation (#68)
 })
 
 test_that("the topographic error and the energy agree on the three types of data", {

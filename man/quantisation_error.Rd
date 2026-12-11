@@ -69,6 +69,7 @@ quantisation_error(rmap, as.matrix(dist(X))[train, -train])
 Other quality measures:
 \code{\link[=kaski_lagus_error]{kaski_lagus_error()}},
 \code{\link[=som_energy]{som_energy()}},
-\code{\link[=topographic_error]{topographic_error()}}
+\code{\link[=topographic_error]{topographic_error()}},
+\code{\link[=training_quality]{training_quality()}}
 }
 \concept{quality measures}

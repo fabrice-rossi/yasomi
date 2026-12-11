@@ -72,6 +72,7 @@ International Neural Network Conference (INNC'90)}.
 Other graphical tools:
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}},
 \code{\link[=autoplot.som_grid]{autoplot.som_grid()}},
+\code{\link[=autoplot.som_training]{autoplot.som_training()}},
 \code{\link[=autoplot.som_tune]{autoplot.som_tune()}},
 \code{\link[=colour_code]{colour_code()}}
 }

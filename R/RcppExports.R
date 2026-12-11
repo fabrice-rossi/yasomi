@@ -74,15 +74,19 @@ cpp_shortest_paths <- function(x) {
 #' @param continuous whether to use the continuous annealing mode (one epoch
 #'   per radius) rather than the stepwise one (epochs with the same radius
 #'   until the assignment is stable, for at most `max_iter` epochs).
+#' @param keep_history whether to keep the prototypes used by each
+#'   assignment.
 #' @returns A list with components `prototypes`, `classif` (from 1),
 #'   `errors`, the quantisation error after each assignment, and `trace`, a
 #'   data frame with one row per assignment: `step` (index of the radius),
 #'   `radius`, `iteration` (within the step, `NA` for the final assignment,
 #'   always made in the continuous mode),
 #'   `error` and `stable` (whether the assignment left every best matching
-#'   unit unchanged).
+#'   unit unchanged), and with `keep_history`, `history`, an array with
+#'   the prototypes used by each assignment (units x variables x
+#'   assignments).
 #' @noRd
-cpp_batch_som <- function(prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous) {
-    .Call(`_yasomi_cpp_batch_som`, prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous)
+cpp_batch_som <- function(prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous, keep_history) {
+    .Call(`_yasomi_cpp_batch_som`, prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous, keep_history)
 }
 

@@ -7,7 +7,8 @@
 \usage{
 \method{autoplot}{som_fit}(
   object,
-  type = c("hits", "u_matrix", "components", "prototypes", "data", "projection"),
+  type = c("hits", "u_matrix", "components", "prototypes", "data", "projection",
+    "training"),
   fill = NULL,
   form = c("mean", "full", "smooth"),
   variables = NULL,
@@ -21,7 +22,8 @@
 \method{fortify}{som_fit}(
   model,
   data,
-  type = c("hits", "u_matrix", "components", "prototypes", "data", "projection"),
+  type = c("hits", "u_matrix", "components", "prototypes", "data", "projection",
+    "training"),
   fill = NULL,
   form = c("mean", "full", "smooth"),
   variables = NULL,
@@ -84,7 +86,8 @@ columns \code{group} (the glyph), \code{unit}, \code{variable} and \code{x} and 
 lines and stars, or \code{xmin}, \code{xmax}, \code{ymin} and \code{ymax} for bars;
 \item \code{"projection"}: one row per observation and per prototype, with
 columns \code{kind} (\code{"observation"} or \code{"prototype"}), \code{unit}, \code{x} and
-\code{y}.
+\code{y};
+\item \code{"training"}: see \code{\link[=fortify.som_training]{fortify.som_training()}}.
 }
 }
 \description{
@@ -127,6 +130,11 @@ prototypes, and segments joining the prototypes of neighbouring units
 data are projected on their first two principal components. Maps fitted
 to vector data, with at least two variables (the observations are shown
 when they were kept).
+\item \code{"training"}: the radius and the quantisation error at each assignment
+of the observations during the training, and the other quality
+measures of \code{\link[=training_quality]{training_quality()}} when the map was fitted with
+\code{keep_history = TRUE} (see \code{\link[=autoplot.som_training]{autoplot.som_training()}}). Available for
+every map.
 }
 
 The glyphs are chosen by \code{glyph}: parallel coordinates (\code{"lines"}, the
@@ -174,6 +182,7 @@ Computing Series No. 115.
 Other graphical tools:
 \code{\link[=autoplot.som_grid]{autoplot.som_grid()}},
 \code{\link[=autoplot.som_prototype_dist]{autoplot.som_prototype_dist()}},
+\code{\link[=autoplot.som_training]{autoplot.som_training()}},
 \code{\link[=autoplot.som_tune]{autoplot.som_tune()}},
 \code{\link[=colour_code]{colour_code()}}
 }

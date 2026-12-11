@@ -267,8 +267,9 @@ topographic_error.som_fit <- function(object, new_data = NULL, weights = NULL,
 #'
 #' The unit `j` that minimises the sum is the best matching unit of Heskes'
 #' assignment rule (`assignment = "heskes"` in [som_model()]): with this
-#' rule, the batch algorithm minimises the energy at a fixed radius, which
-#' decreases from an assignment to the next (Heskes, 1999). The energy
+#' rule and unnormalised influences (`normalised = FALSE`), the batch
+#' algorithm minimises the energy at a fixed radius, which decreases from
+#' an assignment to the next (Heskes, 1999). The energy
 #' depends on the radius: when the neighbourhood of each unit reduces to the
 #' unit itself (radius 0 with the `"linear"` and `"zero_one"` kernels), it
 #' is the quantisation error of the best matching units (that of

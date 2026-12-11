@@ -43,6 +43,9 @@ generics::fit
 #'   some functions need (e.g. [kaski_lagus_error()] without
 #'   new data, the `"data"` and `"projection"` displays of
 #'   [autoplot()][autoplot.som_fit()]).
+#' @param keep_history whether the prototypes used by each assignment of
+#'   the observations during the training are stored in the fitted map, for
+#'   [training_quality()].
 #' @param verbose whether to report the training at its end, in messages of
 #'   class `"yasomi_message_training"`: the quantisation error reached with
 #'   each radius and, with the stepwise annealing, the number of epochs and
@@ -65,6 +68,10 @@ generics::fit
 #'   - `data`: the data (a numeric matrix for vector data), when
 #'     `keep_data` is `TRUE`;
 #'   - `weights`: the weights of the observations (`NULL` without weights);
+#'   - `history`: when `keep_history` is `TRUE`, the prototypes used by each
+#'     assignment, an array with one slice per row of `trace` (units x
+#'     variables x assignments for vector data, units x observations x
+#'     assignments for dissimilarities and kernels);
 #'   - `cache`: intermediate results reused by the computations of
 #'     distances to the prototypes of relational and kernel maps.
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,
@@ -95,17 +102,18 @@ generics::fit
 #' ggplot2::autoplot(rmap, type = "u_matrix")
 #' @export
 fit.som_model <- function(object, data, ..., weights = NULL, keep_data = TRUE,
-                          verbose = FALSE) {
+                          keep_history = FALSE, verbose = FALSE) {
   rlang::check_dots_empty()
   validate_som_model(object)
   check_flag(keep_data)
+  check_flag(keep_history)
   check_flag(verbose)
   data <- prepare_data(data)
   if (!is.null(weights)) {
     check_weights(weights, data_size(data))
   }
   fit_som(
-    data, object, weights, keep_data, verbose,
+    data, object, weights, keep_data, keep_history, verbose,
     call = rlang::current_env()
   )
 }
@@ -118,12 +126,15 @@ fit.som_model <- function(object, data, ..., weights = NULL, keep_data = TRUE,
 #' @param data the data, prepared by `prepare_data()`.
 #' @param model the SOM specification.
 #' @param weights the weights of the observations, or `NULL`.
-#' @param keep_data whether to store the data and the weights.
+#' @param keep_data whether to store the data.
+#' @param keep_history whether to store the prototypes used by each
+#'   assignment.
 #' @param verbose whether to report the training.
 #' @param call the environment of the call, for the error messages.
 #' @returns A fitted map (see `fit.som_model()`).
 #' @noRd
-fit_som <- function(data, model, weights, keep_data, verbose, call) {
+fit_som <- function(data, model, weights, keep_data, keep_history, verbose,
+                    call) {
   UseMethod("fit_som")
 }
 
@@ -135,15 +146,18 @@ fit_som <- function(data, model, weights, keep_data, verbose, call) {
 #' @param trace the training trace.
 #' @param data,weights the data and their weights, or `NULL`.
 #' @param cache intermediate results of the variant.
+#' @param history the prototypes used by each assignment, or `NULL`.
 #' @param class the class specific to the type of data.
 #' @returns An object of class `class` and `"som_fit"`.
 #' @noRd
 new_som_fit <- function(model, prototypes, unit, trace, data = NULL,
-                        weights = NULL, cache = list(), class) {
+                        weights = NULL, cache = list(), history = NULL,
+                        class) {
   structure(
     list(
       model = model, prototypes = prototypes, unit = as.integer(unit),
-      trace = trace, data = data, weights = weights, cache = cache
+      trace = trace, data = data, weights = weights, cache = cache,
+      history = history
     ),
     class = c(class, "som_fit")
   )

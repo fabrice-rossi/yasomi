@@ -75,8 +75,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // cpp_batch_som
-List cpp_batch_som(NumericMatrix prototypes, NumericMatrix data, NumericVector weights, int assignment, NumericMatrix grid_dist, NumericVector radii, int max_iter, int kernel, bool normalised, double cut, bool continuous);
-RcppExport SEXP _yasomi_cpp_batch_som(SEXP prototypesSEXP, SEXP dataSEXP, SEXP weightsSEXP, SEXP assignmentSEXP, SEXP grid_distSEXP, SEXP radiiSEXP, SEXP max_iterSEXP, SEXP kernelSEXP, SEXP normalisedSEXP, SEXP cutSEXP, SEXP continuousSEXP) {
+List cpp_batch_som(NumericMatrix prototypes, NumericMatrix data, NumericVector weights, int assignment, NumericMatrix grid_dist, NumericVector radii, int max_iter, int kernel, bool normalised, double cut, bool continuous, bool keep_history);
+RcppExport SEXP _yasomi_cpp_batch_som(SEXP prototypesSEXP, SEXP dataSEXP, SEXP weightsSEXP, SEXP assignmentSEXP, SEXP grid_distSEXP, SEXP radiiSEXP, SEXP max_iterSEXP, SEXP kernelSEXP, SEXP normalisedSEXP, SEXP cutSEXP, SEXP continuousSEXP, SEXP keep_historySEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -91,7 +91,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< bool >::type normalised(normalisedSEXP);
     Rcpp::traits::input_parameter< double >::type cut(cutSEXP);
     Rcpp::traits::input_parameter< bool >::type continuous(continuousSEXP);
-    rcpp_result_gen = Rcpp::wrap(cpp_batch_som(prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous));
+    Rcpp::traits::input_parameter< bool >::type keep_history(keep_historySEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_batch_som(prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous, keep_history));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -102,7 +103,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_yasomi_cpp_second_bmu", (DL_FUNC) &_yasomi_cpp_second_bmu, 2},
     {"_yasomi_cpp_partial_sums", (DL_FUNC) &_yasomi_cpp_partial_sums, 4},
     {"_yasomi_cpp_shortest_paths", (DL_FUNC) &_yasomi_cpp_shortest_paths, 1},
-    {"_yasomi_cpp_batch_som", (DL_FUNC) &_yasomi_cpp_batch_som, 11},
+    {"_yasomi_cpp_batch_som", (DL_FUNC) &_yasomi_cpp_batch_som, 12},
     {NULL, NULL, 0}
 };
 

@@ -144,6 +144,11 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   data are projected on their first two principal components. Maps fitted
 #'   to vector data, with at least two variables (the observations are shown
 #'   when they were kept).
+#' - `"training"`: the radius and the quantisation error at each assignment
+#'   of the observations during the training, and the other quality
+#'   measures of [training_quality()] when the map was fitted with
+#'   `keep_history = TRUE` (see [autoplot.som_training()]). Available for
+#'   every map.
 #'
 #' The glyphs are chosen by `glyph`: parallel coordinates (`"lines"`, the
 #' default), star plots (`"stars"`) or bar plots (`"bars"`, not available for
@@ -195,7 +200,8 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'     lines and stars, or `xmin`, `xmax`, `ymin` and `ymax` for bars;
 #'   - `"projection"`: one row per observation and per prototype, with
 #'     columns `kind` (`"observation"` or `"prototype"`), `unit`, `x` and
-#'     `y`.
+#'     `y`;
+#'   - `"training"`: see [fortify.som_training()].
 #' @references Vesanto, J. (2002) *Data Exploration Process Based on the
 #'   Self-Organizing Map*, PhD thesis, Helsinki University of Technology,
 #'   Espoo (Finland), Acta Polytechnica Scandinavica, Mathematics and
@@ -226,7 +232,8 @@ grid_display <- function(grid, fill, labels, fill_label,
 autoplot.som_fit <- function(object,
                              type = c(
                                "hits", "u_matrix", "components",
-                               "prototypes", "data", "projection"
+                               "prototypes", "data", "projection",
+                               "training"
                              ),
                              fill = NULL,
                              form = c("mean", "full", "smooth"),
@@ -256,7 +263,8 @@ autoplot.som_fit <- function(object,
 fortify.som_fit <- function(model, data,
                             type = c(
                               "hits", "u_matrix", "components",
-                              "prototypes", "data", "projection"
+                              "prototypes", "data", "projection",
+                              "training"
                             ),
                             fill = NULL,
                             form = c("mean", "full", "smooth"),
@@ -321,7 +329,8 @@ som_fit_display <- function(object, type, options, given,
     components = c("variables", "common_scale"),
     prototypes = ,
     data = c("values", "glyph", "global_scale"),
-    projection = character()
+    projection = ,
+    training = character()
   )
   unused <- setdiff(given, used)
   if (length(unused) > 0L) {
@@ -352,7 +361,8 @@ som_fit_display <- function(object, type, options, given,
       object, type, options, "glyph" %in% given,
       "global_scale" %in% given, call
     ),
-    projection = projection_display(object, call)
+    projection = projection_display(object, call),
+    training = training_display(training_quality(object))
   )
 }
 

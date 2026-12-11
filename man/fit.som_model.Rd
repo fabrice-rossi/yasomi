@@ -4,7 +4,15 @@
 \alias{fit.som_model}
 \title{Fit a self-organising map to data}
 \usage{
-\method{fit}{som_model}(object, data, ..., weights = NULL, keep_data = TRUE, verbose = FALSE)
+\method{fit}{som_model}(
+  object,
+  data,
+  ...,
+  weights = NULL,
+  keep_data = TRUE,
+  keep_history = FALSE,
+  verbose = FALSE
+)
 }
 \arguments{
 \item{object}{a SOM specification, created by \code{\link[=som_model]{som_model()}}.}
@@ -20,6 +28,10 @@ a kernel matrix (see Details).}
 some functions need (e.g. \code{\link[=kaski_lagus_error]{kaski_lagus_error()}} without
 new data, the \code{"data"} and \code{"projection"} displays of
 \link[=autoplot.som_fit]{autoplot()}).}
+
+\item{keep_history}{whether the prototypes used by each assignment of
+the observations during the training are stored in the fitted map, for
+\code{\link[=training_quality]{training_quality()}}.}
 
 \item{verbose}{whether to report the training at its end, in messages of
 class \code{"yasomi_message_training"}: the quantisation error reached with
@@ -45,6 +57,10 @@ to the previous one);
 \item \code{data}: the data (a numeric matrix for vector data), when
 \code{keep_data} is \code{TRUE};
 \item \code{weights}: the weights of the observations (\code{NULL} without weights);
+\item \code{history}: when \code{keep_history} is \code{TRUE}, the prototypes used by each
+assignment, an array with one slice per row of \code{trace} (units x
+variables x assignments for vector data, units x observations x
+assignments for dissimilarities and kernels);
 \item \code{cache}: intermediate results reused by the computations of
 distances to the prototypes of relational and kernel maps.
 }

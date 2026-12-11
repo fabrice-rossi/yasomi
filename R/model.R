@@ -443,13 +443,15 @@ algorithm_description <- function(algorithm) {
 #' kernel SOMs).
 #'
 #' @param model a SOM specification.
+#' @param keep_history whether the loops keep the prototypes used by each
+#'   assignment.
 #' @returns A list with components `mode`, `radii`, `max.iter`, `kernel`
 #'   (the names of the neighbourhood kernels used by the loops, `"zeroone"`
 #'   for `"zero_one"`), `normalised`, `assignment`, `cut`, `kernel.int` (the
 #'   code of the kernel in the compiled code), `kernel.fun` (the R function
-#'   of the kernel) and `assignment.int`.
+#'   of the kernel), `assignment.int` and `keep_history`.
 #' @noRd
-model_control <- function(model) {
+model_control <- function(model, keep_history = FALSE) {
   kernel <- switch(model$neighbourhood,
     zero_one = "zeroone",
     model$neighbourhood
@@ -472,7 +474,8 @@ model_control <- function(model) {
     assignment.int = switch(model$assignment,
       single = 0,
       heskes = 1
-    )
+    ),
+    keep_history = keep_history
   )
 }
 

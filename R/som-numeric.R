@@ -76,8 +76,9 @@ bmu_heskes <- function(prototypes, data, nv, weights) {
 #' @rdname fit_som
 #' @noRd
 #' @export
-fit_som.default <- function(data, model, weights, keep_data, verbose, call) {
-  control <- model_control(model)
+fit_som.default <- function(data, model, weights, keep_data, keep_history,
+                            verbose, call) {
+  control <- model_control(model, keep_history)
   prototypes <- compute_init(model$init, data, model$grid, weights,
     call = call
   )$prototypes
@@ -91,7 +92,7 @@ fit_som.default <- function(data, model, weights, keep_data, verbose, call) {
   }
   new_som_fit(model, result$prototypes, result$unit, result$trace,
     data = if (keep_data) data, weights = weights,
-    class = "som_numeric"
+    history = result$history, class = "som_numeric"
   )
 }
 
@@ -108,7 +109,9 @@ fit_som.default <- function(data, model, weights, keep_data, verbose, call) {
 #' @param weights the weights of the observations.
 #' @param control the training parameters given by `model_control()`.
 #' @returns A list with components `prototypes`, `unit` (the best matching
-#'   units) and `trace` (the training trace, see `fit.som_model()`).
+#'   units), `trace` (the training trace, see `fit.som_model()`) and
+#'   `history` (the prototypes used by each assignment, when
+#'   `control$keep_history` is `TRUE`, `NULL` otherwise).
 #' @noRd
 batchsom_lowlevel <- function(somgrid, data, prototypes, weights, control) {
   data <- as.matrix(data)
@@ -120,9 +123,17 @@ batchsom_lowlevel <- function(somgrid, data, prototypes, weights, control) {
     as.integer(control$kernel.int),
     as.logical(control$normalised),
     as.double(control$cut),
-    control$mode == "continuous"
+    control$mode == "continuous",
+    isTRUE(control$keep_history)
   )
   prototypes <- result$prototypes
   dimnames(prototypes) <- list(NULL, dimnames(data)[[2]])
-  list(prototypes = prototypes, unit = result$classif, trace = result$trace)
+  history <- result$history
+  if (!is.null(history)) {
+    dimnames(history) <- list(NULL, dimnames(data)[[2]], NULL)
+  }
+  list(
+    prototypes = prototypes, unit = result$classif, trace = result$trace,
+    history = history
+  )
 }

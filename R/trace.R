@@ -3,23 +3,35 @@
 #' Creates a recorder for the trace of the R training loops, in the format of
 #' the trace returned by `cpp_batch_som()`.
 #'
-#' @returns A list of two functions: `add(step, radius, iteration, error,
-#'   stable, oscillating = FALSE)` records one assignment of the observations
-#'   (`iteration` is `NA` for the final assignment) and `get()` returns the
-#'   trace, a data frame with one row per assignment.
+#' @param keep_history whether to keep the prototypes used by each
+#'   assignment.
+#' @returns A list of three functions: `add(step, radius, iteration, error,
+#'   stable, oscillating = FALSE, prototypes = NULL)` records one assignment
+#'   of the observations (`iteration` is `NA` for the final assignment) to
+#'   `prototypes`, `get()` returns the trace, a data frame with one row per
+#'   assignment, and `history()` the prototypes used by the assignments, an
+#'   array (units x columns x assignments), or `NULL` when they are not
+#'   kept.
 #' @noRd
-trace_recorder <- function() {
+trace_recorder <- function(keep_history = FALSE) {
   rows <- list()
+  kept <- list()
   list(
     add = function(step, radius, iteration, error, stable,
-                   oscillating = FALSE) {
+                   oscillating = FALSE, prototypes = NULL) {
       rows[[length(rows) + 1L]] <<- data.frame(
         step = step, radius = radius, iteration = iteration,
         error = error, stable = stable, oscillating = oscillating
       )
+      if (keep_history) {
+        kept[[length(kept) + 1L]] <<- unname(prototypes)
+      }
       invisible(NULL)
     },
-    get = function() do.call(rbind, rows)
+    get = function() do.call(rbind, rows),
+    history = function() {
+      if (keep_history) simplify2array(kept, higher = TRUE)
+    }
   )
 }
 

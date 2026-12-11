@@ -281,12 +281,14 @@ relational_second_bmu <- function(d_alpha, nf) {
 #' @noRd
 relational_som_continuous <- function(somgrid, diss, prototypes,
                                       weights, control) {
-  tr <- trace_recorder()
+  tr <- trace_recorder(control$keep_history)
   ## a round of initialisation is needed
   bmus <- relational_bmu(prototypes, diss, weights)
   state <- prototype_state(prototypes, t(bmus$Dalpha), bmus$nf)
   classif <- bmus$clusters
-  tr$add(1, control$radii[1], 1, bmus$error, FALSE)
+  tr$add(1, control$radii[1], 1, bmus$error, FALSE,
+    prototypes = state$prototypes
+  )
   nv <- neighborhood(somgrid, control$radii[1], control$kernel.fun,
     normalised = control$normalised
   )
@@ -303,7 +305,9 @@ relational_som_continuous <- function(somgrid, diss, prototypes,
     nclassif <- bmus$clusters
     no_change <- identical(classif, nclassif)
     classif <- nclassif
-    tr$add(i, control$radii[i], 1, bmus$error, no_change)
+    tr$add(i, control$radii[i], 1, bmus$error, no_change,
+      prototypes = state$prototypes
+    )
     nv <- neighborhood(somgrid, control$radii[i],
       control$kernel.fun,
       normalised = control$normalised
@@ -319,7 +323,8 @@ relational_som_continuous <- function(somgrid, diss, prototypes,
   }
   tr$add(
     length(control$radii), control$radii[length(control$radii)], NA,
-    bmus$error, identical(classif, bmus$clusters)
+    bmus$error, identical(classif, bmus$clusters),
+    prototypes = bmus$state$prototypes
   )
   classif <- bmus$clusters
   prototypes <- bmus$state$prototypes
@@ -328,6 +333,7 @@ relational_som_continuous <- function(somgrid, diss, prototypes,
   nf <- 0.5 * diag(prototypes %*% d_alpha)
   list(
     prototypes = prototypes, unit = classif, trace = tr$get(),
+    history = tr$history(),
     cache = list(Dalpha = d_alpha, nf = nf)
   )
 }
@@ -355,7 +361,7 @@ relational_som_continuous <- function(somgrid, diss, prototypes,
 #' @noRd
 relational_som_stepwise <- function(somgrid, diss, prototypes, weights,
                                     control) {
-  tr <- trace_recorder()
+  tr <- trace_recorder(control$keep_history)
   nradii <- length(control$radii)
   classif <- rep(NA, nrow(diss))
   old_classif <- classif
@@ -385,7 +391,9 @@ relational_som_stepwise <- function(somgrid, diss, prototypes, weights,
       has_loop <- identical(old_classif, nclassif)
       old_classif <- classif
       classif <- nclassif
-      tr$add(i, control$radii[i], j, bmus$error, no_change, has_loop)
+      tr$add(i, control$radii[i], j, bmus$error, no_change, has_loop,
+        prototypes = state$prototypes
+      )
       ## next radius when the partition is stable or oscillates, or after
       ## max.iter epochs
       if (no_change || has_loop || j == control$max.iter) {
@@ -406,13 +414,16 @@ relational_som_stepwise <- function(somgrid, diss, prototypes, weights,
     ## the compiled code assigns the observations once more when the last
     ## epoch changed the partition: the prototypes have not changed since,
     ## so this final assignment is stable
-    tr$add(nradii, control$radii[nradii], NA, bmus$error, TRUE)
+    tr$add(nradii, control$radii[nradii], NA, bmus$error, TRUE,
+      prototypes = state$prototypes
+    )
   }
   d_alpha <- tcrossprod(diss, prototypes)
   ## this is slow
   nf <- 0.5 * diag(prototypes %*% d_alpha)
   list(
     prototypes = prototypes, unit = classif, trace = tr$get(),
+    history = tr$history(),
     cache = list(Dalpha = d_alpha, nf = nf)
   )
 }
@@ -421,11 +432,12 @@ relational_som_stepwise <- function(somgrid, diss, prototypes, weights,
 #' @rdname fit_som
 #' @noRd
 #' @export
-fit_som.dist <- function(data, model, weights, keep_data, verbose, call) {
+fit_som.dist <- function(data, model, weights, keep_data, keep_history,
+                         verbose, call) {
   if (model$assignment != "single") {
     abort_assignment(model$assignment, "dissimilarity data", call = call)
   }
-  control <- model_control(model)
+  control <- model_control(model, keep_history)
   init <- compute_init(model$init, data, model$grid, weights, call = call)
   prototypes <- init$prototypes
   if (is.null(init$D)) {
@@ -459,6 +471,6 @@ fit_som.dist <- function(data, model, weights, keep_data, verbose, call) {
   }
   new_som_fit(model, result$prototypes, result$unit, result$trace,
     data = if (keep_data) data, weights = weights,
-    cache = result$cache, class = "som_relational"
+    cache = result$cache, history = result$history, class = "som_relational"
   )
 }

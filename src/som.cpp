@@ -29,14 +29,17 @@ struct BatchSom {
   std::vector<int> step, iteration;
   std::vector<double> radius, error;
   std::vector<int> stable;
+  // the prototypes used by each assignment, when they are kept
+  bool keep_history;
+  std::vector<double> history;
 
   BatchSom(NumericMatrix &prototypes, const NumericMatrix &x,
            const NumericVector &w, int assignment, const NumericMatrix &g,
-           int kernel_, bool normalised_, double cut_)
+           int kernel_, bool normalised_, double cut_, bool keep_history_)
       : proto(prototypes.begin()), nproto(prototypes.nrow()),
         data(x.begin()), ndata(x.nrow()), dim(x.ncol()), weights(w.begin()),
         heskes(assignment == 1), grid(g.begin()), kernel(kernel_),
-        normalised(normalised_), cut(cut_),
+        normalised(normalised_), cut(cut_), keep_history(keep_history_),
         // as in the original .C() interface, every observation starts
         // assigned to the first unit
         classif(ndata, 0), nv(nproto * nproto), distances(nproto),
@@ -76,6 +79,9 @@ struct BatchSom {
     iteration.push_back(iter == NA_INTEGER ? NA_INTEGER : iter + 1);
     error.push_back(e);
     stable.push_back(!changed);
+    if (keep_history) {
+      history.insert(history.end(), proto, proto + nproto * dim);
+    }
   }
 
   // replaces each prototype by the mean of the centres of mass of the
@@ -126,9 +132,18 @@ struct BatchSom {
         _["iteration"] = IntegerVector(iteration.begin(), iteration.end()),
         _["error"] = NumericVector(error.begin(), error.end()),
         _["stable"] = LogicalVector(stable.begin(), stable.end()));
-    return List::create(_["prototypes"] = prototypes, _["classif"] = one_based(classif.data(), classif.data() + classif.size()),
-                        _["errors"] = NumericVector(error.begin(), error.end()),
-                        _["trace"] = trace);
+    List res = List::create(
+        _["prototypes"] = prototypes,
+        _["classif"] = one_based(classif.data(), classif.data() + classif.size()),
+        _["errors"] = NumericVector(error.begin(), error.end()),
+        _["trace"] = trace);
+    if (keep_history) {
+      NumericVector kept(history.begin(), history.end());
+      kept.attr("dim") = IntegerVector::create(
+          nproto, dim, static_cast<int>(error.size()));
+      res["history"] = kept;
+    }
+    return res;
   }
 };
 
@@ -151,26 +166,31 @@ struct BatchSom {
 //' @param continuous whether to use the continuous annealing mode (one epoch
 //'   per radius) rather than the stepwise one (epochs with the same radius
 //'   until the assignment is stable, for at most `max_iter` epochs).
+//' @param keep_history whether to keep the prototypes used by each
+//'   assignment.
 //' @returns A list with components `prototypes`, `classif` (from 1),
 //'   `errors`, the quantisation error after each assignment, and `trace`, a
 //'   data frame with one row per assignment: `step` (index of the radius),
 //'   `radius`, `iteration` (within the step, `NA` for the final assignment,
 //'   always made in the continuous mode),
 //'   `error` and `stable` (whether the assignment left every best matching
-//'   unit unchanged).
+//'   unit unchanged), and with `keep_history`, `history`, an array with
+//'   the prototypes used by each assignment (units x variables x
+//'   assignments).
 //' @noRd
 // [[Rcpp::export]]
 List cpp_batch_som(NumericMatrix prototypes, NumericMatrix data,
                    NumericVector weights, int assignment,
                    NumericMatrix grid_dist, NumericVector radii, int max_iter,
-                   int kernel, bool normalised, double cut, bool continuous) {
+                   int kernel, bool normalised, double cut, bool continuous,
+                   bool keep_history) {
   const int nradii = radii.size();
   if (nradii == 0) {
     stop("the annealing schedule has no radius");
   }
   NumericMatrix proto = clone(prototypes);
   BatchSom som(proto, data, weights, assignment, grid_dist, kernel,
-               normalised, cut);
+               normalised, cut, keep_history);
   bool changed = true;
   if (continuous) {
     for (int r = 0; r < nradii; r++) {

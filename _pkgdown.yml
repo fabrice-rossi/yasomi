@@ -32,6 +32,8 @@ reference:
   - kaski_lagus_error
   - topographic_error
   - som_energy
+  - training_quality
+  - autoplot.som_training
   - prototype_distances
 - title: "Tuning a map"
   desc: "Functions for choosing the parameters of a map by a grid search."
