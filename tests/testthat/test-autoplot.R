@@ -332,7 +332,7 @@ test_that("the displays are drawn", {
     vdiffr::expect_doppelganger(paste("hits", grid), plot(map))
     vdiffr::expect_doppelganger(paste("hits", grid, "fill"),
       plot(map, fill = factor(rep(1:3, length.out = sg$size))))
-    for (form in c("mean", "full", "smooth")) {
+    for (form in c("mean", "full")) {
       vdiffr::expect_doppelganger(paste("u-matrix", grid, form),
         plot(map, type = "u_matrix", form = form))
     }
@@ -359,4 +359,18 @@ test_that("the displays are drawn", {
     max_radius = seq(2, 3, length.out = 3), criterion = kaski_lagus_error
   )
   vdiffr::expect_doppelganger("tuning", ggplot2::autoplot(tune))
+})
+
+test_that("the smooth u-matrix is drawn", {
+  # isoband starts each contour polygon at the first point it meets in a
+  # std::unordered_map, whose order depends on the C++ standard library: the
+  # same polygons start elsewhere with libc++ (macOS) than with libstdc++
+  skip_on_os("mac")
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("vdiffr")
+  for (grid in c("hex", "rect")) {
+    map <- fit_reference_map("numeric", grid = grid)
+    vdiffr::expect_doppelganger(paste("u-matrix", grid, "smooth"),
+      ggplot2::autoplot(map, type = "u_matrix", form = "smooth"))
+  }
 })
