@@ -169,7 +169,7 @@ initial_prototypes <- function(init, data, grid, weights = NULL) {
 compute_init <- function(init, data, grid, weights,
                          call = rlang::caller_env()) {
   if (inherits(init, "som_init_pca")) {
-    init_pca(data, grid, weights)
+    init_pca(data, grid, weights, call = call)
   } else if (inherits(init, "som_init_random")) {
     method <- switch(init$method,
       observations = "prototypes",
@@ -241,12 +241,14 @@ print.som_init <- function(x, ...) {
 #' @param weights the weights of the observations, or `NULL`.
 #' @param method the random method, in the names of yasomi 0.3:
 #'   `"prototypes"`, `"random"` or `"cluster"`.
+#' @param call the environment of the call, for the error messages of
+#'   `init_pca()`.
 #' @returns `init_pca()` returns a list with a component `prototypes` (and,
 #'   for dissimilarities, components `D` and `data_norms`, see
 #'   `compute_init()`); `init_random()` returns the matrix of the
 #'   prototypes.
 #' @noRd
-init_pca <- function(data, grid, weights) {
+init_pca <- function(data, grid, weights, call = rlang::caller_env()) {
   UseMethod("init_pca")
 }
 
@@ -267,7 +269,8 @@ init_random <- function(data, grid, method, weights) {
 #'   of [stats::prcomp()] or [stats::princomp()].
 #' @noRd
 #' @export
-init_pca.default <- function(data, grid, weights) {
+init_pca.default <- function(data, grid, weights,
+                             call = rlang::caller_env()) {
   ## we don't scale the data
   if (is.null(weights)) {
     data_pca <- prcomp(data)
@@ -342,7 +345,8 @@ init_random.default <- function(data, grid, method, weights) {
 #'   the doubly centred matrix, for the extended relational formula.
 #' @noRd
 #' @export
-init_pca.dist <- function(data, grid, weights) {
+init_pca.dist <- function(data, grid, weights,
+                          call = rlang::caller_env()) {
   D <- as.matrix(data^2, diag = 0)
   ## we do something very close to MDS and kernel PCA
   ## first double centering
@@ -418,7 +422,8 @@ init_random.dist <- function(data, grid, method, weights) {
 #'   prototypes over the observations.
 #' @noRd
 #' @export
-init_pca.kernel_matrix <- function(data, grid, weights) {
+init_pca.kernel_matrix <- function(data, grid, weights,
+                                   call = rlang::caller_env()) {
   ## we do something very close to MDS and kernel PCA
   ## first double centering
   d_centred <- double_centering(data)
@@ -430,7 +435,8 @@ init_pca.kernel_matrix <- function(data, grid, weights) {
       c("The centred kernel matrix is not positive semi-definite",
         "i" = "Its smallest eigenvalue is {.val {min.eigenvalue}}."
       ),
-      class = "yasomi_warning_negative"
+      class = "yasomi_warning_negative",
+      call = call
     )
   }
   ## normalize (positive eigen values only)
@@ -440,7 +446,8 @@ init_pca.kernel_matrix <- function(data, grid, weights) {
       c("The centred kernel matrix must have at least two positive
                eigenvalues",
         "x" = "It has {.val {sum(positive)}}."
-      )
+      ),
+      call = call
     )
   }
   d_eigen$vectors[, positive] <- sweep(

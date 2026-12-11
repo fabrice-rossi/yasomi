@@ -398,7 +398,22 @@
     Code
       init <- initial_prototypes(som_init_pca(), K, som_grid(2, 2))
     Condition
-      Warning:
+      Warning in `initial_prototypes()`:
       The centred kernel matrix is not positive semi-definite
       i Its smallest eigenvalue is -1.5.
+
+# kernel matrices must be numeric and have a second axis
+
+    Code
+      as_kernel_matrix(matrix("a", 2, 2))
+    Condition
+      Error in `as_kernel_matrix()`:
+      ! `data` must be a numeric matrix
+      x `data` is a character matrix.
+    Code
+      fit(som_model(som_grid(3, 2)), as_kernel_matrix(matrix(1, 6, 6)))
+    Condition
+      Error in `fit()`:
+      ! The centred kernel matrix must have at least two positive eigenvalues
+      x It has 0.
 

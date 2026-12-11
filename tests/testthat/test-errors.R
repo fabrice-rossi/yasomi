@@ -212,3 +212,11 @@ test_that("the training of a relational map warns once about negative values", {
   expect_equal(values, -3)
   expect_silent(with_negative_summary(relational_keep_positive(1), call = NULL))
 })
+
+test_that("kernel matrices must be numeric and have a second axis", {
+  expect_snapshot(error = TRUE, {
+    as_kernel_matrix(matrix("a", 2, 2))
+    # the centred kernel matrix is zero
+    fit(som_model(som_grid(3, 2)), as_kernel_matrix(matrix(1, 6, 6)))
+  })
+})
