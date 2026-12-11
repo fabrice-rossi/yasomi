@@ -118,7 +118,22 @@ test_that("the metrics of tidyclust work, with empty units", {
     tidyclust::sse_within_total_vec(fitted, new_data = data$test),
     sum(stats::predict(map, data$test)$.distance^2)
   )
-  silhouette <- tidyclust::silhouette_avg_vec(fitted, new_data = data$train)
+})
+
+test_that("the silhouette of tidyclust works, with empty units", {
+  # tidyclust computes it with cluster, which it only suggests
+  skip_if_not_installed("cluster")
+  data <- tidyclust_data()
+  fitted <- generics::fit(som_clust(xdim = 6, ydim = 6), ~., data = data$train)
+  map <- tidyclust::extract_fit_engine(fitted)
+  expect_gt(sum(tabulate(map$unit, 36) == 0), 0)
+  # the silhouette parses the labels Cluster_k back into the units k
+  distances <- stats::dist(data$train)
+  expect_equal(
+    tidyclust::silhouette_avg_vec(fitted, dists = distances),
+    mean(cluster::silhouette(map$unit, distances)[, "sil_width"])
+  )
+  silhouette <- tidyclust::silhouette_avg_vec(fitted, new_data = data$test)
   expect_true(is.finite(silhouette))
 })
 
