@@ -142,6 +142,23 @@ given by `fortify()` methods and by functions returning data frames.
   square (#45).
 * graphics and grDevices are no longer imported.
 
+## Clustering with tidyclust
+
+* `som_clust()` specifies a self-organising map as a tidyclust model, with
+  the `"yasomi"` engine, registered when yasomi is loaded if tidyclust is
+  installed (#41). The map can be fitted on a formula, a recipe or in a
+  workflow, predicted, extracted and tuned with `tune_cluster()`, and the
+  metrics of tidyclust apply to it; `extract_fit_engine()` gives the fitted
+  map of yasomi. The main arguments of `som_clust()` are the dimensions and
+  the topology of the grid, the neighbourhood kernel and the initial
+  radius; the other arguments of `som_model()` are engine arguments.
+* The clusters are the units of the map, labelled `Cluster_1`,
+  `Cluster_2`, ... in the order of the units on the grid (not by order of
+  first appearance, as in the other tidyclust models), the empty units
+  being kept as levels.
+* `xdim()`, `ydim()`, `topology()`, `neighbourhood()` and `max_radius()` are
+  the dials parameters of the main arguments, for tuning.
+
 ## Bug fixes
 
 * `kaski_lagus_error()` (was `error.kaskilagus()`) on new data is correct
