@@ -226,9 +226,11 @@ values given for each unit or for each observation (the `values` argument of
 `autoplot()`). The component planes and the projection of the map need
 vector data. The distances between the prototypes (`prototype_distances()`)
 are computed by the relational formula or with the kernel, and the quality
-measures, `quantisation_error()` and `kaski_lagus_error()`, are available for
-all the maps; like the training, they replace negative squared distances by
-zero with a warning.
+measures (`quantisation_error()`, `topographic_error()`,
+`kaski_lagus_error()`, `som_energy()`, and those of the topology
+preservation, see `vignette("quality", package = "yasomi")`) are available
+for all the maps; like the training, they replace negative squared
+distances by zero with a warning.
 
 ## References
 

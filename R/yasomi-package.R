@@ -11,10 +11,13 @@
 #'   parameters.
 #' - [fit()] fits a map to vector data, to dissimilarities or to a kernel
 #'   matrix (see [as_kernel_matrix()]).
-#' - [quantisation_error()] and [kaski_lagus_error()] measure the quality of a
-#'   fitted map; [predict()] (e.g. [predict.som_numeric()]) maps new
-#'   observations to its units and [split_by_unit()] maps additional
-#'   variables.
+#' - [quantisation_error()], [topographic_error()], [kaski_lagus_error()]
+#'   and [som_energy()] measure the quality of a fitted map,
+#'   [training_quality()] along its training; [connectivity()],
+#'   [topographic_function()], [trustworthiness()] and
+#'   [topographic_product()] measure its topology preservation;
+#'   [predict()] (e.g. [predict.som_numeric()]) maps new observations to its
+#'   units and [split_by_unit()] maps additional variables.
 #' - The [autoplot()][autoplot.som_fit()] methods of ggplot2 display a fitted
 #'   map (hit map, u-matrix, component planes, glyphs of the prototypes or of
 #'   the data, projection in the data space), its prior structure
@@ -34,6 +37,9 @@
 #' - `vignette("grids", package = "yasomi")`: the prior structures, the
 #'   neighbourhood kernels and the annealing of the radii, with their
 #'   mathematical definitions;
+#' - `vignette("quality", package = "yasomi")`: the measures of the quality
+#'   and of the topology preservation of a map, and the diagnostics of its
+#'   training;
 #' - `vignette("dissimilarities", package = "yasomi")`: the maps of
 #'   dissimilarity and kernel data.
 #'

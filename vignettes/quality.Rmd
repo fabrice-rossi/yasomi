@@ -1,0 +1,350 @@
+---
+title: "Quality of a map"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Quality of a map}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 5,
+  out.width = "100%",
+  # the displays need ggplot2, which yasomi only suggests
+  eval = requireNamespace("ggplot2", quietly = TRUE)
+)
+```
+
+A self-organising map (SOM) is good when its prototypes represent the data
+well, as the centres of a clustering would, and when its grid reflects the
+organisation of the data: observations close in the data space should be
+mapped to close units, and close units should have similar prototypes. The
+first quality is measured by the *quantisation* of the data, the second by
+the *topology preservation* of the map. The two conflict: the radius of the
+neighbourhoods, which ties the prototypes of neighbouring units together,
+improves the organisation of the map at the expense of its quantisation.
+This vignette presents the measures of yasomi on the `countries` data, and
+how they help to choose the parameters of a map.
+
+```{r setup}
+library(yasomi)
+library(ggplot2)
+```
+
+## Development indicators of countries
+
+The `countries` data give 19 development indicators of the World Bank for
+172 countries (demography, health, economy, education, environment; see
+`?countries`). yasomi needs complete data: we keep the 121 countries without
+missing values. Four positive indicators are very skewed (a few countries
+have very large values): we take their logarithms, then standardise all the
+indicators, so that each one counts equally in the distances.
+
+```{r data}
+indicators <- names(countries)[8:26]
+complete <- countries[complete.cases(countries[indicators]), ]
+skewed <- c("gdp_per_capita", "co2_per_capita", "trade", "infant_mortality")
+complete[skewed] <- log(complete[skewed])
+X <- scale(complete[indicators])
+dim(X)
+```
+
+## Two maps
+
+We fit two maps with 48 units on a hexagonal grid, about 2.5 countries per
+unit. Both are initialised by a principal component analysis and trained
+with the batch algorithm; they differ by the final radius of the
+neighbourhoods: 0 (the default) for the first one, 1 for the second one.
+
+```{r maps}
+grid <- som_grid(8, 6, topology = "hexagonal")
+sharp <- fit(som_model(grid), X)
+smooth <- fit(som_model(grid, min_radius = 1), X)
+rbind(sharp = glance(sharp), smooth = glance(smooth))
+```
+
+`glance()` gathers the main measures of a map:
+
+- the *quantisation error*, `quantisation_error()`, the mean squared
+  distance between the observations and the prototypes of their units;
+- the *topographic error*, `topographic_error()`, the proportion of the
+  observations whose two closest prototypes belong to units that are not
+  neighbours on the grid;
+- *Kaski and Lagus' error*, `kaski_lagus_error()`, which adds to the
+  distance between an observation and its closest prototype the length of
+  the shortest path to its second closest prototype along the grid, the
+  edges of the path being weighted by the distances between the prototypes
+  they join;
+- the *energy* of the map, `som_energy()`, Heskes' criterion, a
+  quantisation error in which each observation is represented by the
+  neighbourhood of a unit rather than by a single prototype; it depends on
+  the radius of the neighbourhoods, by default the final radius of the
+  training, so that the energies of the two maps are not comparable.
+
+With a final radius of 0, the last steps of the training ignore the
+neighbours of the units: the batch SOM becomes a k-means, which lowers the
+quantisation error but disorganises the map: the topographic error of the
+first map is more than ten times that of the second one. Kaski and Lagus'
+error, which balances the two qualities, prefers the second map.
+
+All the measures apply to new data, with `new_data`, and use the weights of
+the observations: those of the training data, or `weights` with new data.
+For maps fitted to dissimilarities or kernels, the distances between the
+observations and the prototypes are computed by the relational formula or
+in the feature space, and the measures agree with those of the numerical
+map when the dissimilarities are Euclidean distances (see
+`vignette("dissimilarities", package = "yasomi")`).
+
+## Topology preservation
+
+### Connectivity
+
+The topographic error is a single number. `connectivity()` shows where the
+map is folded: it connects the two units of the closest prototypes of each
+observation. In a well organised map, connected units are neighbours on the
+grid; a connection between units that are not neighbours is a *topology
+violation*, a fold of the map in the data space. The display of the
+connectivity draws the connections on the grid, with widths that grow with
+the numbers of observations behind them, and the violations in orange.
+
+```{r connectivity-sharp}
+#| fig.alt: >
+#|   The connections between the units of the map with a final radius of 0,
+#|   drawn as segments between the centres of the hexagonal cells of a grid
+#|   of 6 rows of 8 units. Most segments join neighbouring cells; about a
+#|   dozen orange segments join units that are not neighbours, some of them
+#|   across a third of the map.
+sharp_links <- connectivity(sharp)
+sharp_links
+autoplot(sharp_links)
+```
+
+```{r connectivity-smooth}
+#| fig.alt: >
+#|   The connections between the units of the map with a final radius of 1.
+#|   All the segments but one join neighbouring cells, forming a mesh that
+#|   covers most of the grid; a single short orange segment joins two units
+#|   two steps apart.
+smooth_links <- connectivity(smooth)
+smooth_links
+autoplot(smooth_links)
+```
+
+The proportion of the strength of the connections that the violations
+represent is the topographic error: both count the observations whose two
+closest prototypes belong to units that are not neighbours. The
+connectivity also gives the violations of each unit (`units`) and the
+connected pairs (`edges`), from which the connectivity matrix `conn` can be
+used as a graph of the prototypes, for instance to cluster them.
+
+### Topographic function
+
+The topographic function of Villmann et al. (1997) summarises the
+violations by their lengths. For a positive `k`, it gives the mean number
+per unit of the units connected to it but more than `k` steps away on the
+grid: long range folds give large values at large `k`. For a negative `k`,
+it gives the mean number per unit of its neighbours on the grid that are
+more than `|k|` connections away in the graph of the connections.
+`fortify()` gives the data of the displays: the two topographic functions
+can be drawn together.
+
+```{r topographic-function}
+#| fig.alt: >
+#|   Bar charts of the topographic functions of the two maps, one panel per
+#|   map, for k from -13 to 10. For positive k, the map with a final radius
+#|   of 0 has a bar of 0.5 at k = 1 and a small one at k = 2, the map with a
+#|   final radius of 1 a tiny bar at k = 1. For negative k, both maps have
+#|   large bars, decreasing with the absolute value of k, down to k = -8 and
+#|   k = -6.
+profiles <- rbind(
+  cbind(fortify(topographic_function(sharp)), map = "final radius 0"),
+  cbind(fortify(topographic_function(smooth)), map = "final radius 1")
+)
+ggplot(profiles, aes(k, value)) +
+  geom_col() +
+  facet_wrap(vars(map), ncol = 1) +
+  labs(y = "topographic function")
+```
+
+The folds of the first map connect units up to three steps apart, while
+the second map has a single violation, between units two steps apart. The
+negative side is large for both maps: with 121 countries for 48 units, many neighbouring
+units have no observation between them, and the graph of the connections
+misses many edges of the grid. The negative side of the topographic
+function needs much more observations than units to be interpreted.
+
+### Trustworthiness and continuity
+
+A map can also be seen as a projection of the data onto its grid, each
+observation being placed at its unit. `trustworthiness()` measures two
+qualities of this projection, for neighbourhoods of `k` observations
+(Venna and Kaski, 2001): its *trustworthiness*, low when observations far
+apart in the data space are brought together on the map, and its
+*continuity*, low when close observations are torn apart.
+
+```{r trustworthiness}
+#| fig.alt: >
+#|   Trustworthiness and continuity of the two maps against the size of the
+#|   neighbourhoods, from 1 to 20, in two panels. All the values lie between
+#|   0.915 and 0.945. The map with a final radius of 0 is more trustworthy
+#|   for neighbourhoods of up to 4 observations, the map with a final radius
+#|   of 1 for those of 7 observations or more; their continuities are almost
+#|   equal.
+projections <- rbind(
+  cbind(fortify(trustworthiness(sharp)), map = "final radius 0"),
+  cbind(fortify(trustworthiness(smooth)), map = "final radius 1")
+)
+ggplot(projections, aes(k, value, colour = map)) +
+  geom_line() +
+  facet_wrap(vars(measure)) +
+  labs(x = "size of the neighbourhoods", y = NULL, colour = NULL)
+```
+
+The two maps project the countries in much the same way: all the values
+are close to 0.93. The map with a final radius of 0, whose prototypes
+follow the data more closely, is more trustworthy for the smallest
+neighbourhoods; the better organised map with a final radius of 1 for the
+larger ones, which its folds would otherwise mix up. Their continuities are
+almost equal: neither map tears apart the neighbourhoods of the countries
+much.
+
+### Topographic product and the shape of the grid
+
+The topographic product of Bauer and Pawelzik (1992) compares, for each
+unit, the order of the other units on the grid and by the distances
+between their prototypes. It needs only the prototypes. It is negative when
+the grid has too few dimensions for the data, which then fold it, positive
+when it has too many. It helps to choose the shape of the grid: we compare
+grids of 48 units.
+
+```{r topographic-product}
+shapes <- list(
+  "chain of 48" = som_grid(48, 1),
+  "16 x 3" = som_grid(16, 3, topology = "hexagonal"),
+  "8 x 6" = grid,
+  "12 x 4" = som_grid(12, 4, topology = "hexagonal")
+)
+sapply(shapes, function(shape) {
+  topographic_product(fit(som_model(shape, min_radius = 1), X))
+})
+```
+
+The chain is much too short for the data, which fold it. The
+two-dimensional grids are much closer to 0, the elongated 16 x 3 grid being
+the farthest. The indicators are strongly correlated: their first two
+principal components explain about two thirds of their variance, which a
+two-dimensional grid can represent.
+
+```{r components}
+summary(prcomp(X))$importance["Cumulative Proportion", 1:4]
+```
+
+## Following the training
+
+The quantisation error of each assignment of the observations to the units
+during the training is recorded in the `trace` of every map. With
+`keep_history = TRUE`, `fit()` keeps the prototypes of each assignment as
+well, and `training_quality()` computes the other measures along the
+training. We train the second map with the stepwise annealing, which
+repeats the epochs with the same radius until the assignment is stable.
+
+```{r training}
+#| fig.height: 7
+#| fig.alt: >
+#|   Five panels against the index of the assignment, from 1 to 60: the
+#|   radius, which decreases by steps from about 6 to 1; the quantisation
+#|   error, which jumps at the second assignment then decreases with the
+#|   radius; the topographic error, which jumps from 0.02 to about 0.26 at
+#|   the second assignment, stays around 0.1 for twenty assignments, then
+#|   decreases to about 0.01; Kaski and Lagus' error, which falls quickly
+#|   then slowly, and rises slightly at the end; and the energy, which
+#|   decreases with the radius.
+stepwise <- som_model(grid, min_radius = 1, algorithm = som_batch("stepwise"))
+history <- fit(stepwise, X, keep_history = TRUE)
+autoplot(training_quality(history))
+```
+
+The PCA initialisation lays the prototypes on the plane of the first two
+principal components: the initial map is well organised, but it represents
+the data poorly. The first update, with a large radius, draws all the
+prototypes towards the centre of the data: the quantisation error and the
+topographic error jump, as the units of the compressed map are hard to
+tell apart. The map then unfolds while the radius decreases: the
+topographic error falls, slowly at first, and the quantisation error
+decreases with the radius. With a final radius of 0, the last steps would raise the
+topographic error again, as the first map shows. Open points mark the
+assignments that did not change the partition of the observations, after
+which the annealing moves to the next radius.
+
+## Choosing the final radius
+
+The measures quantify the trade-off between the quantisation and the
+organisation of a map, controlled by the final radius of the
+neighbourhoods:
+
+```{r radius}
+#| fig.height: 4
+#| fig.alt: >
+#|   Two panels against the final radius, from 0 to 3: the quantisation
+#|   error increases steadily from about 2.5 to 5.4; the topographic error
+#|   falls from about 0.13 at radius 0 to 0.03 at radius 0.5 and about 0.01
+#|   at radius 1, then stays below 0.02.
+radii <- seq(0, 3, by = 0.5)
+tradeoff <- do.call(rbind, lapply(radii, function(radius) {
+  map <- fit(som_model(grid, min_radius = radius), X)
+  data.frame(
+    radius = radius,
+    measure = c("quantisation error", "topographic error"),
+    value = c(quantisation_error(map), topographic_error(map))
+  )
+}))
+ggplot(tradeoff, aes(radius, value)) +
+  geom_line() +
+  geom_point() +
+  facet_wrap(vars(measure), scales = "free_y") +
+  labs(x = "final radius", y = NULL)
+```
+
+A final radius between 0.5 and 1 keeps the map organised at a moderate
+cost in quantisation. `som_tune()` automates such searches with any
+criterion, for instance Kaski and Lagus' error, or a combination of the
+quantisation and topographic errors.
+
+## References
+
+Bauer, H.-U. and Pawelzik, K. R. (1992) Quantifying the neighborhood
+preservation of self-organizing feature maps, *IEEE Transactions on Neural
+Networks*, 3(4), 570–579.
+
+Heskes, T. (1999) Energy functions for self-organizing maps, in: E. Oja and
+S. Kaski (eds.), *Kohonen Maps*, Elsevier, pp. 303–315.
+
+Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps, in:
+*Proceedings of the International Conference on Artificial Neural Networks
+(ICANN'96)*, vol. 1112 of Lecture Notes in Computer Science, Springer, pp.
+809–814.
+
+Kiviluoto, K. (1996) Topology preservation in self-organizing maps, in:
+*Proceedings of the International Conference on Neural Networks (ICNN'96)*,
+IEEE, vol. 1, pp. 294–299.
+
+Pölzlbauer, G. (2004) Survey and comparison of quality measures for
+self-organizing maps, in: *Proceedings of the Fifth Workshop on Data
+Analysis (WDA'04)*, Elfa Academic Press, pp. 67–82.
+
+Taşdemir, K. and Merényi, E. (2009) Exploiting data topology in
+visualization and clustering of self-organizing maps, *IEEE Transactions
+on Neural Networks*, 20(4), 549–562.
+
+Venna, J. and Kaski, S. (2001) Neighborhood preservation in nonlinear
+projection methods: an experimental study, in: *Artificial Neural Networks
+— ICANN 2001*, vol. 2130 of Lecture Notes in Computer Science, Springer,
+pp. 485–491.
+
+Villmann, T., Der, R., Herrmann, M. and Martinetz, T. M. (1997) Topology
+preservation in self-organizing feature maps: exact definition and
+measurement, *IEEE Transactions on Neural Networks*, 8(2), 256–266.

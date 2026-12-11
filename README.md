@@ -35,8 +35,11 @@ two-dimensional view of their structure.
   neighbourhood kernels, annealing schedules of the radius, Heskes’
   assignment rule (Heskes, 1999) and weighted observations;
 - initialisations on the principal plane or at random;
-- quality measures, the quantisation error and the topographic error of
-  Kaski and Lagus (1996), and a grid search over the parameters of a
+- quality measures (quantisation and topographic errors, the error of
+  Kaski and Lagus (1996), Heskes’ energy), measures of the topology
+  preservation (connectivity of the units, topographic function,
+  trustworthiness and continuity, topographic product), the quality of a
+  map along its training, and a grid search over the parameters of a
   map;
 - displays of the maps with ggplot2 (Vesanto, 2002): hit maps, u-matrix
   (Ultsch and Siemon, 1990), component planes, glyphs of the prototypes
@@ -184,10 +187,14 @@ rbind(
   relational = glance(relational_som),
   kernel = glance(kernel_som)
 )
-#>            units observations empty_units quantisation_error kaski_lagus_error
-#> vector        70          150          13         0.07061093         0.7846462
-#> relational    70          150          13         0.07061093         0.7846462
-#> kernel        70          150          13         0.07061093         0.7846462
+#>            units observations empty_units quantisation_error topographic_error
+#> vector        70          150          13         0.07061093               0.1
+#> relational    70          150          13         0.07061093               0.1
+#> kernel        70          150          13         0.07061093               0.1
+#>            kaski_lagus_error     energy
+#> vector             0.7846462 0.09941532
+#> relational         0.7846462 0.09941532
+#> kernel             0.7846462 0.09941532
 ```
 
 ## Where to go next
@@ -198,8 +205,9 @@ rbind(
 - The vignettes of the package introduce its use
   (`vignette("yasomi", package = "yasomi")`), define the grids, the
   neighbourhood kernels and the annealing of the radii
-  (`vignette("grids", package = "yasomi")`), and present the maps of
-  dissimilarity and kernel data
+  (`vignette("grids", package = "yasomi")`), measure the quality of a
+  map (`vignette("quality", package = "yasomi")`), and present the maps
+  of dissimilarity and kernel data
   (`vignette("dissimilarities", package = "yasomi")`).
 - The articles of the website show a map of two-dimensional data and the
   use of yasomi with tidyclust.
