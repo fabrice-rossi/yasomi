@@ -45,7 +45,11 @@ weighted_partial_sums_r <- function(cluster, nclust, diss, weights) {
 #'
 #' R reference version of `relational_som_stepwise()`, which computes
 #' the dissimilarities between the observations and the prototypes directly
-#' rather than from partial sums. The `"single"` assignment rule only.
+#' rather than from partial sums, with an explicit representation phase.
+#' The `"single"` assignment rule only. When no update is made (one radius
+#' and `maxiter = 1`), the initial prototypes are kept even if they are not
+#' convex combinations of the observations, unlike in
+#' `relational_som_stepwise()`.
 #'
 #' @param somgrid the prior structure, with its `dist` component.
 #' @param diss the square matrix of the squared dissimilarities.
@@ -72,6 +76,9 @@ relational_som_r <- function(somgrid, diss, prototypes,
                              assignment, radii, weights, maxiter, kernel,
                              normalised, cut, extended,
                              data_norms) {
+  if (assignment != "single") {
+    abort_assignment(assignment, "dissimilarity data")
+  }
   classif <- rep(NA, nrow(diss))
   tr <- trace_recorder()
   old_classif <- rep(NA, nrow(diss))
@@ -80,47 +87,35 @@ relational_som_r <- function(somgrid, diss, prototypes,
   }
   nv <- neighborhood(somgrid, radii[1], kernel, normalised = normalised)
   for (i in seq_along(radii)) {
-    for (j in 1:maxiter) {
-      ## assignment
+    for (j in seq_len(maxiter)) {
+      ## assignment, with the extended formula in the first epoch only
       if (extended) {
-        if (assignment == "single") {
-          bmus <- extended_relational_bmu(prototypes, diss, data_norms, weights)
-        } else {
-          abort_assignment(assignment, "dissimilarity data")
-        }
-        ## no more extended after the first iteration
+        bmus <- extended_relational_bmu(prototypes, diss, data_norms, weights)
         extended <- FALSE
       } else {
-        if (assignment == "single") {
-          bmus <- relational_bmu(prototypes, diss, weights)
-        } else {
-          abort_assignment(assignment, "dissimilarity data")
-        }
+        bmus <- relational_bmu(prototypes, diss, weights)
       }
       nclassif <- bmus$clusters
       no_change <- identical(classif, nclassif)
       has_loop <- identical(old_classif, nclassif)
       old_classif <- classif
       classif <- nclassif
-      error <- bmus$error
-      tr$add(i, radii[i], j, error, no_change, has_loop)
-      ## prepare next iteration
-      if (no_change || has_loop) {
+      tr$add(i, radii[i], j, bmus$error, no_change, has_loop)
+      ## next radius when the partition is stable or oscillates, or after
+      ## maxiter epochs; as in the compiled code, no update after the last
+      ## assignment
+      if (no_change || has_loop || j == maxiter) {
         if (i == length(radii)) {
-          ## the fitting is done
           break
         }
-        ## preparing the loop with the next radius
         nv <- neighborhood(somgrid, radii[i + 1], kernel,
           normalised = normalised
         )
       }
-      ## always update the weights
+      ## representation
       nvcl <- sweep(nv[, classif], 2, weights, "*")
       normed <- rowSums(nvcl)
       prototypes <- sweep(nvcl, 1, normed, "/")
-      ## break the loop if the partition is stable or when we have
-      ## an oscillating behaviour
       if (no_change || has_loop) {
         break
       }
@@ -129,8 +124,11 @@ relational_som_r <- function(somgrid, diss, prototypes,
   if (!no_change) {
     ## final assignment
     bmus <- relational_bmu(prototypes, diss, weights)
+    tr$add(
+      length(radii), radii[length(radii)], NA, bmus$error,
+      identical(classif, bmus$clusters)
+    )
     classif <- bmus$clusters
-    tr$add(length(radii), radii[length(radii)], NA, bmus$error, FALSE)
   }
   d_alpha <- tcrossprod(diss, prototypes)
   nf <- 0.5 * diag(prototypes %*% d_alpha)

@@ -18,3 +18,25 @@ cross_distances <- function(x, y) {
   }
   sqrt(squared)
 }
+
+#' Prototypes defined by an assignment
+#'
+#' The prototypes of the representation phase of the relational and kernel
+#' SOMs: each prototype is the mean of the observations weighted by the
+#' influence of their units on its unit (and by the weights of the
+#' observations).
+#'
+#' @param nv the matrix of the influences between the units.
+#' @param unit the unit of each observation.
+#' @param weights optional weights of the observations.
+#' @returns The matrix of the coefficients of the prototypes, one row per
+#'   unit, each a convex combination of the observations.
+#' @noRd
+assignment_prototypes <- function(nv, unit, weights) {
+  nvcl <- nv[, unit, drop = FALSE]
+  if (!is.null(weights)) {
+    nvcl <- sweep(nvcl, 2, weights, "*")
+  }
+  normed <- rowSums(nvcl)
+  sweep(nvcl, 1, normed, "/")
+}

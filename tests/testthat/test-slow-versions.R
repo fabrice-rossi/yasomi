@@ -88,20 +88,113 @@ test_that("fit_som_r() does not support the continuous mode", {
   )
 })
 
-test_that("relational_som_r() matches fit()", {
+test_that("fit_som_r() matches fit() when the last radius ends unstable", {
   data <- reference_data()
   grid <- reference_grids()$hex
-  coefs <- reference_prototypes("relational", grid, data)
-  model <- som_model(grid, algorithm = som_batch("stepwise"), init = coefs)
-  fast <- fit(model, stats::dist(data$train), weights = data$weights)
-  slow <- relational_som_r(grid, as.matrix(stats::dist(data$train))^2,
-    coefs,
-    assignment = model$assignment, radii = model$radii,
-    weights = data$weights, maxiter = model$algorithm$max_iter,
-    kernel = kernel_gaussian, normalised = model$normalised,
-    cut = model$algorithm$cut, extended = FALSE
+  model <- som_model(grid,
+    steps = 4, algorithm = som_batch("stepwise", max_iter = 2),
+    init = reference_prototypes("numeric", grid, data)
+  )
+  slow <- fit_som_r(model, data$train)
+  fast <- fit(model, data$train)
+  # the final assignment
+  expect_true(is.na(fast$trace$iteration[nrow(fast$trace)]))
+  expect_equal(slow$prototypes, fast$prototypes, ignore_attr = TRUE)
+  expect_equal(slow$unit, fast$unit)
+  expect_equal(slow$trace[names(fast$trace)], fast$trace, ignore_attr = TRUE)
+})
+
+#' Run the R reference loop of the relational or kernel SOM
+#'
+#' @param type `"relational"` or `"kernel"`.
+#' @param model a SOM specification.
+#' @param data the data, as given to `fit()`.
+#' @param prototypes the initial prototypes.
+#' @param weights the weights of the observations, or `NULL`.
+#' @param extended,data_norms the extended relational formula (for
+#'   relational data only).
+#' @returns The result of `relational_som_r()` or `kernel_som_r()`.
+#' @noRd
+slow_loop <- function(type, model, data, prototypes, weights,
+                      extended = FALSE, data_norms = NULL) {
+  args <- list(model$grid,
+    if (type == "relational") as.matrix(data)^2 else data,
+    prototypes,
+    assignment = model$assignment, radii = model$radii, weights = weights,
+    maxiter = model$algorithm$max_iter, kernel = kernel_gaussian,
+    normalised = model$normalised, cut = model$algorithm$cut
+  )
+  if (type == "relational") {
+    do.call(relational_som_r, c(args,
+      extended = extended,
+      data_norms = list(data_norms)
+    ))
+  } else {
+    do.call(kernel_som_r, args)
+  }
+}
+
+# the short annealing ends with an unstable partition (a final assignment)
+slow_annealings <- list(
+  default = list(steps = NULL, max_iter = NULL),
+  short = list(steps = 4, max_iter = 2)
+)
+
+for (type in c("relational", "kernel")) {
+  for (annealing in names(slow_annealings)) {
+    for (weighted in c(FALSE, TRUE)) {
+      test_that(paste(
+        "the R reference loop matches fit():", type, annealing,
+        ifelse(weighted, "weighted", "unweighted")
+      ), {
+        data <- reference_data()
+        grid <- reference_grids()$hex
+        typed <- reference_typed_data(type, data)
+        coefs <- reference_prototypes(type, grid, data)
+        schedule <- slow_annealings[[annealing]]
+        model <- som_model(grid,
+          steps = schedule$steps,
+          algorithm = som_batch("stepwise", max_iter = schedule$max_iter),
+          init = coefs
+        )
+        weights <- if (weighted) data$weights
+        fast <- fit(model, typed, weights = weights)
+        slow <- slow_loop(type, model, typed, coefs, weights)
+        expect_equal(slow$prototypes, fast$prototypes)
+        expect_equal(slow$unit, fast$unit, ignore_attr = TRUE)
+        expect_equal(slow$trace, fast$trace)
+      })
+    }
+  }
+}
+
+test_that("relational_som_r() matches fit() from a PCA initialisation", {
+  data <- reference_data()
+  grid <- reference_grids()$hex
+  D <- stats::dist(data$train)
+  model <- som_model(grid, algorithm = som_batch("stepwise"))
+  # not convex combinations: the first assignment uses the extended formula
+  init <- compute_init(som_init_pca(), D, grid, NULL)
+  fast <- fit(model, D)
+  slow <- slow_loop("relational", model, D, init$prototypes, NULL,
+    extended = TRUE, data_norms = init$data_norms
   )
   expect_equal(slow$prototypes, fast$prototypes)
   expect_equal(slow$unit, fast$unit, ignore_attr = TRUE)
   expect_equal(slow$trace, fast$trace)
+})
+
+test_that("the R reference loops support the single assignment only", {
+  data <- reference_data()
+  grid <- reference_grids()$hex
+  model <- som_model(grid, assignment = "heskes")
+  for (type in c("relational", "kernel")) {
+    expect_error(
+      slow_loop(
+        type, model, reference_typed_data(type, data),
+        reference_prototypes(type, grid, data), NULL
+      ),
+      class = "yasomi_error_unsupported"
+    )
+  }
 })

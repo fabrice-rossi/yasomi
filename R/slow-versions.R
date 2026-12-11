@@ -182,11 +182,11 @@ batch_som_r <- function(somgrid, data, prototypes, weights, control) {
   if (!no_change) {
     ## final assignment (always in standard mode)
     bmus <- bmu_r(prototypes, data, weights)
-    classif <- bmus$clusters
     tr$add(
       length(control$radii), control$radii[length(control$radii)], NA,
-      bmus$error, FALSE
+      bmus$error, identical(classif, bmus$clusters)
     )
+    classif <- bmus$clusters
   }
   list(prototypes = prototypes, unit = classif, trace = tr$get())
 }

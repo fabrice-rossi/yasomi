@@ -193,6 +193,14 @@ given by `fortify()` methods and by functions returning data frames.
   `max_radius - 1` with an explicit message; such a specification was
   accepted, and `fit()` failed with an unclear error on its increasing
   radii (#51).
+* The relational and kernel SOMs end their training as the numerical SOM:
+  the fitted map holds the prototypes to which the observations were last
+  assigned. When the last radius ended with an unstable partition, they
+  updated the prototypes after the last assignment, so that the units of
+  the observations were not the best matching units of the prototypes. In
+  the stepwise annealing mode, `max_iter = 1` no longer runs three epochs
+  with the first radius, and a schedule of a single radius no longer fails
+  in the continuous mode (#53).
 
 ## Breaking changes
 

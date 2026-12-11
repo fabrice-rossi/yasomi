@@ -1,8 +1,9 @@
 #' Kernel SOM training loop (R version)
 #'
-#' Direct R version of `kernel_som_stepwise()`, which computes the
+#' R reference version of `kernel_som_stepwise()`, which computes the
 #' distances between the observations and the prototypes from the
-#' prototypes rather than from partial sums. Currently unused and untested.
+#' prototypes rather than from partial sums, with an explicit
+#' representation phase.
 #'
 #' @param somgrid the prior structure, with its `dist` component.
 #' @param K the kernel matrix.
@@ -20,6 +21,9 @@
 kernel_som_r <- function(somgrid, K, prototypes,
                          assignment, radii, weights, maxiter,
                          kernel, normalised, cut) {
+  if (assignment != "single") {
+    abort_assignment(assignment, "kernel data")
+  }
   tr <- trace_recorder()
   old_classif <- rep(NA, nrow(K))
   classif <- rep(NA, nrow(K))
@@ -28,37 +32,29 @@ kernel_som_r <- function(somgrid, K, prototypes,
   }
   nv <- neighborhood(somgrid, radii[1], kernel, normalised = normalised)
   for (i in seq_along(radii)) {
-    for (j in 1:maxiter) {
-      ## assignment
-      if (assignment == "single") {
-        bmus <- kernel_bmu(prototypes, K, weights)
-      } else {
-        abort_assignment(assignment, "kernel data")
-      }
+    for (j in seq_len(maxiter)) {
+      bmus <- kernel_bmu(prototypes, K, weights)
       nclassif <- bmus$clusters
       no_change <- identical(classif, nclassif)
       has_loop <- identical(old_classif, nclassif)
       old_classif <- classif
       classif <- nclassif
-      error <- bmus$error
-      tr$add(i, radii[i], j, error, no_change, has_loop)
-      ## there is no representation phase!
+      tr$add(i, radii[i], j, bmus$error, no_change, has_loop)
+      ## next radius when the partition is stable or oscillates, or after
+      ## maxiter epochs; as in the compiled code, no update after the last
+      ## assignment
       if (no_change || has_loop || j == maxiter) {
         if (i == length(radii)) {
-          ## the fitting is done
           break
         }
-        ## preparing the loop with the next radius
         nv <- neighborhood(somgrid, radii[i + 1], kernel,
           normalised = normalised
         )
       }
-      ## always update the weights
+      ## representation
       nvcl <- sweep(nv[, classif], 2, weights, "*")
       normed <- rowSums(nvcl)
       prototypes <- sweep(nvcl, 1, normed, "/")
-      ## break the loop if the partition is stable or when we have
-      ## an oscillating behaviour
       if (no_change || has_loop) {
         break
       }
@@ -67,8 +63,11 @@ kernel_som_r <- function(somgrid, K, prototypes,
   if (!no_change) {
     ## final assignment
     bmus <- kernel_bmu(prototypes, K, weights)
+    tr$add(
+      length(radii), radii[length(radii)], NA, bmus$error,
+      identical(classif, bmus$clusters)
+    )
     classif <- bmus$clusters
-    tr$add(length(radii), radii[length(radii)], NA, bmus$error, FALSE)
   }
   list(
     prototypes = prototypes, unit = classif, trace = tr$get(),
