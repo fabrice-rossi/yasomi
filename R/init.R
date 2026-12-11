@@ -15,7 +15,14 @@
 #' kernel, by a kernel principal component analysis (which ignores the
 #' weights). These methods are equivalent when the dissimilarities are the
 #' Euclidean distances between the vectors and the kernel is their inner
-#' product, without weights.
+#' product, without weights, up to the direction of the axes and to the
+#' size of the grid ([stats::prcomp()] divides the variances by \eqn{n - 1},
+#' the other methods by \eqn{n}). The first principal axis goes along the
+#' longest side of the grid, within two standard deviations of the centre
+#' of the data, and the second one along the other side. A grid with a
+#' single row or column is centred on the second axis, and the grid of
+#' data with a single principal axis (such as data of one variable) is laid
+#' along this axis.
 #'
 #' `som_init_random()` draws the prototypes at random, with one of three
 #' methods:
@@ -258,6 +265,68 @@ init_random <- function(data, grid, method, weights) {
   UseMethod("init_random")
 }
 
+#' Regular grid in a principal plane
+#'
+#' Lays the units of a grid regularly in the plane of two principal axes of
+#' the data, within two standard deviations of the centre along each axis
+#' (see `som_init_pca()`). The first principal axis goes along the longest
+#' side of the grid. A grid with a single row or a single column is centred
+#' along the corresponding axis, and a missing principal axis (data of one
+#' variable) has a zero standard deviation, so that the grid is laid along
+#' the only axis.
+#'
+#' @param sdev the standard deviations along the principal axes, in
+#'   decreasing order (at least the first two when they exist).
+#' @param grid a `"som_grid"` object.
+#' @returns A list with components `coordinates`, a matrix with one row per
+#'   unit and two columns, the coordinates of the units along the two axes,
+#'   and `axes`, the indices of these two principal axes.
+#' @noRd
+pca_grid_layout <- function(sdev, grid) {
+  sdev <- c(sdev, 0, 0)[1:2]
+  ## the more detailled axis is assigned to the first principal axis
+  axes <- if (grid$xdim >= grid$ydim) 1:2 else 2:1
+  x_sd <- sdev[axes[1]]
+  y_sd <- sdev[axes[2]]
+  hexagonal <- grid$topology == "hexagonal" && grid$xdim > 1
+  if (grid$xdim == 1) {
+    x <- 0
+  } else if (hexagonal) {
+    xspan <- grid$xdim - 1
+    if (grid$ydim > 1) {
+      xspan <- xspan + 0.5
+    }
+    x <- seq(from = -2 * x_sd, by = 4 * x_sd / xspan, length.out = grid$xdim)
+  } else {
+    x <- seq(from = -2 * x_sd, to = 2 * x_sd, length.out = grid$xdim)
+  }
+  y <- if (grid$ydim == 1) {
+    0
+  } else {
+    seq(from = 2 * y_sd, to = -2 * y_sd, length.out = grid$ydim)
+  }
+  coordinates <- as.matrix(expand.grid(x = x, y = y))
+  ## correction for hexagonal grids
+  if (hexagonal) {
+    coordinates[, 1] <- coordinates[, 1] + rep(c(0, 2 * x_sd / xspan),
+      each = grid$xdim, length.out = nrow(coordinates)
+    )
+  }
+  list(coordinates = coordinates, axes = axes)
+}
+
+#' Pad a matrix of principal axes to two columns
+#'
+#' @param axes a matrix with one principal axis per column.
+#' @returns `axes`, with zero columns added when it has fewer than two.
+#' @noRd
+pad_axes <- function(axes) {
+  if (ncol(axes) < 2L) {
+    axes <- cbind(axes, matrix(0, nrow(axes), 2L - ncol(axes)))
+  }
+  axes
+}
+
 #' PCA initialisation of vector data
 #'
 #' Without weights, the principal components are computed by
@@ -277,46 +346,16 @@ init_pca.default <- function(data, grid, weights,
   } else {
     data_pca <- princomp(covmat = cov.wt(data, weights))
   }
-  ## the more detailled axis is assigned to the first eigenvector
-  if (grid$xdim >= grid$ydim) {
-    x_ev <- 1
-    y_ev <- 2
-  } else {
-    x_ev <- 2
-    y_ev <- 1
-  }
-  if (grid$topology == "hexagonal") {
-    xspan <- grid$xdim - 1
-    if (grid$ydim > 1) {
-      xspan <- xspan + 0.5
-    }
-    x <- seq(
-      from = -2 * data_pca$sdev[x_ev], by = 4 * data_pca$sdev[x_ev] / xspan,
-      length.out = grid$xdim
-    )
-  } else {
-    x <- seq(
-      from = -2 * data_pca$sdev[x_ev], to = 2 * data_pca$sdev[x_ev],
-      length.out = grid$xdim
-    )
-  }
-  y <- seq(
-    from = 2 * data_pca$sdev[y_ev], to = -2 * data_pca$sdev[y_ev],
-    length.out = grid$ydim
-  )
-  base <- as.matrix(expand.grid(x = x, y = y))
-  ## correction for hexagonal grids
-  if (grid$topology == "hexagonal") {
-    base[, 1] <- base[, 1] + rep(c(0, 2 * data_pca$sdev[x_ev] / xspan),
-      each = grid$xdim, length.out = nrow(base)
-    )
-  }
+  layout <- pca_grid_layout(data_pca$sdev, grid)
   ## map back the grid to the original space
-  if (inherits(data_pca, "prcomp")) {
-    mapped <- tcrossprod(base, data_pca$rotation[, c(x_ev, y_ev)])
+  axes <- if (inherits(data_pca, "prcomp")) {
+    data_pca$rotation
   } else {
-    mapped <- tcrossprod(base, data_pca$loadings[, c(x_ev, y_ev)])
+    unclass(data_pca$loadings)
   }
+  mapped <- tcrossprod(
+    layout$coordinates, pad_axes(axes)[, layout$axes, drop = FALSE]
+  )
   ## decentering
   prototypes <- sweep(mapped, 2, data_pca$center, "+")
   list(prototypes = prototypes, data_pca = data_pca)
@@ -365,39 +404,11 @@ init_pca.dist <- function(data, grid, weights,
   ## compute standard deviations
   sdev <- sqrt(d_eigen$values[positive] / nrow(D))
 
-  ## the more detailled axis is assigned to the axis with the largest
-  ## standard deviation
-  if (grid$xdim >= grid$ydim) {
-    x_ev <- 1
-    y_ev <- 2
-  } else {
-    x_ev <- 2
-    y_ev <- 1
-  }
-  if (grid$topology == "hexagonal") {
-    xspan <- grid$xdim - 1
-    if (grid$ydim > 1) {
-      xspan <- xspan + 0.5
-    }
-    x <- seq(
-      from = -2 * sdev[x_ev], by = 4 * sdev[x_ev] / xspan,
-      length.out = grid$xdim
-    )
-  } else {
-    x <- seq(
-      from = -2 * sdev[x_ev], to = 2 * sdev[x_ev], length.out = grid$xdim
-    )
-  }
-  y <- seq(from = 2 * sdev[y_ev], to = -2 * sdev[y_ev], length.out = grid$ydim)
-  base <- as.matrix(expand.grid(x = x, y = y))
-  ## correction for hexagonal grids
-  if (grid$topology == "hexagonal") {
-    base[, 1] <- base[, 1] + rep(c(0, 2 * sdev[x_ev] / xspan),
-      each = grid$xdim, length.out = nrow(base)
-    )
-  }
+  layout <- pca_grid_layout(sdev, grid)
   ## map back the grid to the dissimilarity space
-  prototypes <- tcrossprod(base, d_eigen$vectors[, c(x_ev, y_ev)])
+  prototypes <- tcrossprod(
+    layout$coordinates, d_eigen$vectors[, layout$axes, drop = FALSE]
+  )
   list(prototypes = prototypes, D = D, data_norms = diag(d_centred))
 }
 
@@ -441,15 +452,6 @@ init_pca.kernel_matrix <- function(data, grid, weights,
   }
   ## normalize (positive eigen values only)
   positive <- d_eigen$values > 0
-  if (sum(positive) < 2) {
-    cli::cli_abort(
-      c("The centred kernel matrix must have at least two positive
-               eigenvalues",
-        "x" = "It has {.val {sum(positive)}}."
-      ),
-      call = call
-    )
-  }
   d_eigen$vectors[, positive] <- sweep(
     d_eigen$vectors[, positive], 2, sqrt(d_eigen$values[positive]), "/"
   )
@@ -458,41 +460,12 @@ init_pca.kernel_matrix <- function(data, grid, weights,
   ## compute standard deviations
   sdev <- sqrt(d_eigen$values[positive] / nrow(data))
 
-  ## the more detailled axis is assigned to the axis with the largest
-  ## standard deviation
-  if (grid$xdim >= grid$ydim) {
-    x_ev <- 1
-    y_ev <- 2
-  } else {
-    x_ev <- 2
-    y_ev <- 1
-  }
-  if (grid$topology == "hexagonal") {
-    xspan <- grid$xdim - 1
-    if (grid$ydim > 1) {
-      xspan <- xspan + 0.5
-    }
-    x <- seq(
-      from = -2 * sdev[x_ev], by = 4 * sdev[x_ev] / xspan,
-      length.out = grid$xdim
-    )
-  } else {
-    x <- seq(
-      from = -2 * sdev[x_ev], to = 2 * sdev[x_ev], length.out = grid$xdim
-    )
-  }
-  y <- seq(from = 2 * sdev[y_ev], to = -2 * sdev[y_ev], length.out = grid$ydim)
-  base <- as.matrix(expand.grid(x = x, y = y))
-  ## correction for hexagonal grids
-  if (grid$topology == "hexagonal") {
-    base[, 1] <- base[, 1] + rep(c(0, 2 * sdev[x_ev] / xspan),
-      each = grid$xdim, length.out = nrow(base)
-    )
-  }
+  layout <- pca_grid_layout(sdev, grid)
   ## map back the grid to the dissimilarity space
   ## and centers at the same time
-  prototypes <- tcrossprod(base, d_eigen$vectors[, c(x_ev, y_ev)]) +
-    1 / nrow(data)
+  prototypes <- tcrossprod(
+    layout$coordinates, d_eigen$vectors[, layout$axes, drop = FALSE]
+  ) + 1 / nrow(data)
   list(prototypes = prototypes)
 }
 

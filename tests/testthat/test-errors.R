@@ -223,12 +223,15 @@ test_that("the k-means needs prototypes fitted to the same type of data", {
   expect_error(fit(model, data$train), class = "yasomi_error_unsupported")
 })
 
-test_that("kernel matrices must be numeric and have a second axis", {
+test_that("kernel matrices must be numeric", {
   expect_snapshot(error = TRUE, {
     as_kernel_matrix(matrix("a", 2, 2))
-    # the centred kernel matrix is zero
-    fit(som_model(som_grid(3, 2)), as_kernel_matrix(matrix(1, 6, 6)))
   })
+  # a zero centred kernel matrix puts every prototype at the centre (#42)
+  init <- initial_prototypes(
+    som_init_pca(), as_kernel_matrix(matrix(1, 6, 6)), som_grid(3, 2)
+  )
+  expect_equal(init, matrix(1 / 6, 6, 6))
 })
 
 test_that("the compiled training loop needs a radius", {

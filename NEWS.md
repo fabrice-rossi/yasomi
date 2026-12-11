@@ -213,6 +213,11 @@ given by `fortify()` methods and by functions returning data frames.
   assignment, so that some observations were not assigned to their best
   matching unit; the units and the quantisation error of such maps change
   (#55).
+* The PCA initialisation handles data with a single principal axis, such as
+  data of one variable, by laying the grid along this axis (it failed), and
+  centres a grid with a single row or column on the second axis (it was
+  shifted by two standard deviations along it). The prototypes of
+  `colour_code()`, fitted on a single row, change accordingly (#42).
 
 ## Breaking changes
 
