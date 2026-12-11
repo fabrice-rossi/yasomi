@@ -35,6 +35,17 @@ reference:
   - training_quality
   - autoplot.som_training
   - prototype_distances
+- title: "Topology preservation"
+  desc: >
+    Functions that measure how a map preserves the topology of the data: the
+    connectivity of its units, the topographic function, the trustworthiness
+    and continuity of the map as a projection, the topographic product.
+  contents:
+  - connectivity
+  - topographic_function
+  - trustworthiness
+  - autoplot.som_trustworthiness
+  - topographic_product
 - title: "Tuning a map"
   desc: "Functions for choosing the parameters of a map by a grid search."
   contents:

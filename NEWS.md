@@ -174,6 +174,16 @@ given by `fortify()` methods and by functions returning data frames.
   its `autoplot()` method, or `autoplot(map, type = "training")`, displays
   them with the radius (#21).
 
+* New measures of the topology preservation of a map, for the three types
+  of data (#61): `connectivity()` gives the connectivity matrix of the units
+  (the strengths of the pairs of best and second best matching units of the
+  observations) and the topology violations, which its `autoplot()` method
+  draws on the grid (CONNvis); `topographic_function()` gives the profile
+  of the violations by their lengths; `trustworthiness()` gives the
+  trustworthiness and the continuity of the map as a projection, against
+  the size of the neighbourhoods; `topographic_product()` compares the
+  orders of the units in the data space and in the prior structure.
+
 * `quantisation_error()` and `kaski_lagus_error()` take the `weights` of the
   observations of `new_data`, and `colour_code()` the weights of the data
   (#13).
