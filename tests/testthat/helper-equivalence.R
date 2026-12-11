@@ -49,6 +49,8 @@ expect_equivalent_maps <- function(fit, ref, X) {
   }
   expect_equal(quantisation_error(fit), quantisation_error(ref))
   expect_equal(kaski_lagus_error(fit), kaski_lagus_error(ref))
+  expect_equal(topographic_error(fit), topographic_error(ref))
+  expect_equal(som_energy(fit), som_energy(ref))
   expect_equal(fit$trace$error, ref$trace$error)
   expect_identical(fit$trace$stable, ref$trace$stable)
   expect_equal(fit$unit, ref$unit)
@@ -86,3 +88,14 @@ equivalence_model <- function(d, annealing, init, cut = 1e-7,
     init = init
   )
 }
+
+#' Replicate the rows of a matrix
+#'
+#' Integer weights act as replication counts: the tests of the weights
+#' compare weighted computations with unweighted ones on replicated data.
+#'
+#' @param X a matrix.
+#' @param weights integer weights, one per row.
+#' @returns `X` with each row repeated as many times as its weight.
+#' @noRd
+replicate_rows <- function(X, weights) X[rep(seq_len(nrow(X)), times = weights), ]

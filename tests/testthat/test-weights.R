@@ -1,8 +1,6 @@
 # Integer data weights must give the same results as replicating the data
 # points.
 
-replicate_rows <- function(X, weights) X[rep(seq_len(nrow(X)), times = weights), ]
-
 for (mode in c("continuous", "stepwise")) {
   test_that(paste("weights in fit() act as replications:", mode), {
     withr::local_seed(10)

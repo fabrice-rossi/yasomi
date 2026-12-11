@@ -34,10 +34,11 @@ column per variable with the prototype of the unit (made unique if
 they clash with the other names);
 \item \code{glance()}: one row with columns \code{units} (the number of units),
 \code{observations} (the number of training observations), \code{empty_units}
-(the number of units without observations), \code{quantisation_error} and
-\code{kaski_lagus_error} (see \code{\link[=quantisation_error]{quantisation_error()}} and
-\code{\link[=kaski_lagus_error]{kaski_lagus_error()}}; \code{NA} when the training observations needed to
-compute the latter were not kept).
+(the number of units without observations), \code{quantisation_error},
+\code{topographic_error}, \code{kaski_lagus_error} and \code{energy} (see
+\code{\link[=quantisation_error]{quantisation_error()}}, \code{\link[=topographic_error]{topographic_error()}}, \code{\link[=kaski_lagus_error]{kaski_lagus_error()}}
+and \code{\link[=som_energy]{som_energy()}}; the last three are \code{NA} when the training
+observations needed to compute them were not kept).
 }
 }
 \description{

@@ -68,7 +68,7 @@ test_that("glance() gives the quality of the map", {
   glanced <- glance(fit)
   expect_named(glanced, c(
     "units", "observations", "empty_units", "quantisation_error",
-    "kaski_lagus_error"
+    "topographic_error", "kaski_lagus_error", "energy"
   ))
   expect_identical(nrow(glanced), 1L)
   expect_identical(glanced$units, fit$model$grid$size)
@@ -79,9 +79,14 @@ test_that("glance() gives the quality of the map", {
   )
   expect_identical(glanced$quantisation_error, quantisation_error(fit))
   expect_identical(glanced$kaski_lagus_error, kaski_lagus_error(fit))
+  expect_identical(glanced$topographic_error, topographic_error(fit))
+  expect_identical(glanced$energy, som_energy(fit))
   expect_equal(glance(fit_reference_map("relational")), glanced)
   nfit <- fit(som_model(reference_grids()$hex), reference_data()$train,
     keep_data = FALSE
   )
-  expect_identical(glance(nfit)$kaski_lagus_error, NA_real_)
+  glanced <- glance(nfit)
+  expect_identical(glanced$kaski_lagus_error, NA_real_)
+  expect_identical(glanced$topographic_error, NA_real_)
+  expect_identical(glanced$energy, NA_real_)
 })

@@ -174,3 +174,173 @@ kaski_lagus_training_terms <- function(object, call = rlang::caller_env()) {
     list(quant = pred$.distance, winners = cbind(pred$.unit, pred$.second_unit))
   }
 }
+
+#' Topographic error of a self-organising map
+#'
+#' `topographic_error()` computes the topographic error of a fitted
+#' self-organising map (Kiviluoto, 1996): the proportion of the observations
+#' whose best and second best matching units are not neighbours in the prior
+#' structure. It measures the continuity of the mapping from the data to the
+#' grid: a well organised map, whose neighbouring units have close
+#' prototypes, has a low topographic error; a folded or twisted map a high
+#' one.
+#'
+#' Two units are neighbours when they are at distance 1 in the prior
+#' structure (see [som_grid()]): a unit has four neighbours in a rectangular
+#' grid (the diagonal units are not neighbours) and six in a hexagonal one,
+#' fewer on the border of the grid, as in the SOM Toolbox (Vesanto et al.,
+#' 2000). The best and second best matching units are those of the
+#' distances between the observations and all the prototypes, as for
+#' [kaski_lagus_error()]. The proportion is weighted by the weights of the
+#' observations (those of the training data, or `weights` with `new_data`).
+#' A map with a single unit has no topographic error.
+#'
+#' @inheritParams quantisation_error
+#' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
+#' @returns The topographic error, a proportion between 0 and 1, of the map
+#'   on the data used to fit it if `new_data` is `NULL` (those data must have
+#'   been kept in the fitted map, with `keep_data = TRUE` in [fit()], except
+#'   for a relational map), on `new_data` otherwise.
+#' @references Kiviluoto, K. (1996) Topology preservation in self-organizing
+#'   maps, in: *Proceedings of the International Conference on Neural
+#'   Networks (ICNN'96)*, IEEE, vol. 1, pp. 294--299.
+#'
+#'   Pölzlbauer, G. (2004) Survey and comparison of quality measures for
+#'   self-organizing maps, in: J. Paralič, G. Pölzlbauer and A. Rauber
+#'   (eds.), *Proceedings of the Fifth Workshop on Data Analysis (WDA'04)*,
+#'   Elfa Academic Press, pp. 67--82.
+#'
+#'   Vesanto, J., Himberg, J., Alhoniemi, E. and Parhankangas, J. (2000) *SOM
+#'   Toolbox for Matlab 5*, Report A57, Helsinki University of Technology.
+#' @family quality measures
+#' @examples
+#' X <- scale(na.omit(countries[, 8:26]))
+#' grid <- som_grid(8, 6, topology = "hexagonal")
+#'
+#' # with a final radius of 0, the last steps of the training ignore the
+#' # neighbourhoods: the quantisation error is low, the topographic error high
+#' map <- fit(som_model(grid), X)
+#' c(quantisation_error(map), topographic_error(map))
+#'
+#' # a larger final radius keeps the map organised
+#' map <- fit(som_model(grid, min_radius = 1), X)
+#' c(quantisation_error(map), topographic_error(map))
+#' @export
+topographic_error <- function(object, new_data = NULL, weights = NULL, ...) {
+  UseMethod("topographic_error")
+}
+
+#' @export
+topographic_error.som_fit <- function(object, new_data = NULL, weights = NULL,
+                                      ...) {
+  call <- rlang::current_env()
+  if (is.null(new_data)) {
+    check_new_data_weights(weights, new_data)
+    weights <- object$weights
+  }
+  distances <- observation_distances(object, new_data, ...,
+    what = "The topographic error", call = call
+  )
+  if (!is.null(new_data)) {
+    check_new_data_weights(weights, new_data, nrow(distances))
+  }
+  winners <- winning_units(distances)
+  if (anyNA(winners[, 2])) {
+    return(0)
+  }
+  separated <- abs(object$model$grid$dist[winners] - 1) > 1e-8
+  weighted_average(separated, weights)
+}
+
+#' Energy of a self-organising map
+#'
+#' `som_energy()` computes the energy of a fitted self-organising map,
+#' Heskes' (1999) criterion: the weighted mean over the observations of
+#' \deqn{\min_j \sum_k h_{jk} \|x_i - m_k\|^2,}{min_j sum_k h_jk ||x_i -
+#' m_k||^2,} where \eqn{m_k}{m_k} is the prototype of unit `k` and
+#' \eqn{h_{jk}}{h_jk} the influence of unit `k` on unit `j` at the given
+#' radius, computed with the neighbourhood kernel and the normalisation of
+#' the map (see the section "Neighbourhood kernels" of [som_model()]). The
+#' energy is a quantisation error in which each observation is represented
+#' by the neighbourhood of a unit rather than by a single prototype: it
+#' accounts both for the quantisation and for the organisation of the map.
+#'
+#' The unit `j` that minimises the sum is the best matching unit of Heskes'
+#' assignment rule (`assignment = "heskes"` in [som_model()]): with this
+#' rule, the batch algorithm minimises the energy at a fixed radius, which
+#' decreases from an assignment to the next (Heskes, 1999). The energy
+#' depends on the radius: when the neighbourhood of each unit reduces to the
+#' unit itself (radius 0 with the `"linear"` and `"zero_one"` kernels), it
+#' is the quantisation error of the best matching units (that of
+#' [quantisation_error()] with `new_data`). The distances are computed as for
+#' [quantisation_error()]; negative squared distances given by the
+#' relational formula (or by a kernel that is not positive semi-definite)
+#' are replaced by zero, with a warning.
+#'
+#' @inheritParams quantisation_error
+#' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
+#' @param radius the radius of the neighbourhood (by default, the last
+#'   radius of the training).
+#' @returns The energy (a single number) of the map on the data used to fit
+#'   it if `new_data` is `NULL` (those data must have been kept in the fitted
+#'   map, with `keep_data = TRUE` in [fit()], except for a relational map),
+#'   on `new_data` otherwise.
+#' @references Heskes, T. (1999) Energy functions for self-organizing maps,
+#'   in: E. Oja and S. Kaski (eds.), *Kohonen Maps*, Elsevier, pp. 303--315.
+#' @family quality measures
+#' @examples
+#' X <- scale(na.omit(countries[, 8:26]))
+#' model <- som_model(som_grid(8, 6, topology = "hexagonal"),
+#'   neighbourhood = "linear", assignment = "heskes", min_radius = 1
+#' )
+#' map <- fit(model, X)
+#' som_energy(map)
+#'
+#' # the energy decreases with the radius, down to the quantisation error
+#' sapply(c(3, 2, 1, 0), function(radius) som_energy(map, radius = radius))
+#' quantisation_error(map, X)
+#' @export
+som_energy <- function(object, new_data = NULL, weights = NULL,
+                       radius = NULL, ...) {
+  UseMethod("som_energy")
+}
+
+#' @export
+som_energy.som_fit <- function(object, new_data = NULL, weights = NULL,
+                               radius = NULL, ...) {
+  call <- rlang::current_env()
+  if (is.null(radius)) {
+    radius <- object$model$radii[length(object$model$radii)]
+  } else {
+    check_number(radius)
+  }
+  if (is.null(new_data)) {
+    check_new_data_weights(weights, new_data)
+    weights <- object$weights
+  }
+  distances <- observation_distances(object, new_data, ...,
+    what = "The energy", call = call
+  )
+  if (!is.null(new_data)) {
+    check_new_data_weights(weights, new_data, nrow(distances))
+  }
+  weighted_average(local_energies(object$model, distances, radius), weights)
+}
+
+#' Contributions of the observations to the energy of a map
+#'
+#' @param model the specification of the map.
+#' @param distances the squared distances between the observations and the
+#'   prototypes (see `observation_distances()`).
+#' @param radius the radius of the neighbourhood.
+#' @returns The contribution of each observation to the energy (see
+#'   `som_energy()`): its smallest sum of squared distances weighted by the
+#'   influences of a unit.
+#' @noRd
+local_energies <- function(model, distances, radius) {
+  nv <- neighborhood(model$grid, radius, model_control(model)$kernel.fun,
+    normalised = model$normalised
+  )
+  sums <- relational_keep_positive(distances) %*% t(nv)
+  sums[cbind(seq_len(nrow(sums)), max.col(-sums, ties.method = "first"))]
+}

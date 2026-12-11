@@ -30,6 +30,8 @@ reference:
   contents:
   - quantisation_error
   - kaski_lagus_error
+  - topographic_error
+  - som_energy
   - prototype_distances
 - title: "Tuning a map"
   desc: "Functions for choosing the parameters of a map by a grid search."

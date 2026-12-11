@@ -161,6 +161,13 @@ given by `fortify()` methods and by functions returning data frames.
 
 ## Quality and diagnostics of a map
 
+* `topographic_error()` computes the topographic error of a map (the
+  proportion of the observations whose best and second best matching units
+  are not neighbours) and `som_energy()` its energy (Heskes' criterion, the
+  error minimised by the batch algorithm with Heskes' rule), for the three
+  types of data, on the training data or on new data; `glance()` reports
+  both (#21).
+
 * `quantisation_error()` and `kaski_lagus_error()` take the `weights` of the
   observations of `new_data`, and `colour_code()` the weights of the data
   (#13).

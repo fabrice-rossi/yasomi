@@ -67,6 +67,8 @@ quantisation_error(rmap, as.matrix(dist(X))[train, -train])
 \code{\link[=som_tune]{som_tune()}} to use it as a tuning criterion.
 
 Other quality measures:
-\code{\link[=kaski_lagus_error]{kaski_lagus_error()}}
+\code{\link[=kaski_lagus_error]{kaski_lagus_error()}},
+\code{\link[=som_energy]{som_energy()}},
+\code{\link[=topographic_error]{topographic_error()}}
 }
 \concept{quality measures}

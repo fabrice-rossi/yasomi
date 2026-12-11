@@ -22,7 +22,8 @@
 #'
 #' The criterion is a function that takes a fitted map and returns a number:
 #' `som_tune()` selects the map with the lowest value. It must not need new
-#' data, e.g. [quantisation_error()] (default) or [kaski_lagus_error()].
+#' data, e.g. [quantisation_error()] (default), [kaski_lagus_error()],
+#' [topographic_error()] or a combination of them.
 #' The prior structure can be tuned (with `grid = list(...)`), but most
 #' quantisation-related criteria decrease with the size of the grid.
 #'

@@ -148,6 +148,84 @@ kernel_units <- function(object, new_data, new_data_norms, ..., second_unit,
   )
 }
 
+#' Squared distances between observations and the prototypes of a map
+#'
+#' The distances of the quality measures that need every unit (topographic
+#' error, energy): Euclidean distances for vector data, the relational
+#' formula for dissimilarities, distances in the feature space for kernels.
+#'
+#' @param object a fitted map.
+#' @param new_data new observations, represented as for `predict()`, or
+#'   `NULL` for the training data (which must have been kept in the map,
+#'   except for a relational map).
+#' @param ... `new_data_norms` for a kernel map with new data, nothing
+#'   otherwise.
+#' @param what the name of the measure, for the error messages.
+#' @param call the environment of the call, for the error messages.
+#' @returns A matrix with one row per observation and one column per unit;
+#'   the negative squared distances that non-Euclidean dissimilarities or
+#'   non positive semi-definite kernels can give are kept.
+#' @noRd
+observation_distances <- function(object, new_data = NULL, ..., what,
+                                  call = rlang::caller_env()) {
+  if (!is.null(new_data)) {
+    if (inherits(object, "som_kernel")) {
+      return(kernel_new_distances(object, new_data, ..., call = call))
+    }
+    rlang::check_dots_empty(call = call)
+    if (inherits(object, "som_relational")) {
+      return(relational_cross_distances(object, new_data, call = call))
+    }
+    new_data <- prepare_new_vectors(object, new_data,
+      arg = "new_data", call = call
+    )
+    return(t(cross_distances(object$prototypes, new_data))^2)
+  }
+  rlang::check_dots_empty(call = call)
+  if (inherits(object, "som_relational")) {
+    return(sweep(object$cache$Dalpha, 2, object$cache$nf, "-"))
+  }
+  if (is.null(object$data)) {
+    abort_missing_data(paste(what, "without {.arg new_data}"), call = call)
+  }
+  if (inherits(object, "som_kernel")) {
+    sweep(-2 * object$cache$Kp, 2, object$cache$pnorms, "+") +
+      diag(object$data)
+  } else {
+    t(cross_distances(object$prototypes, object$data))^2
+  }
+}
+
+#' @rdname observation_distances
+#' @param new_data_norms the squared norms of the new observations in the
+#'   feature space of the kernel.
+#' @noRd
+kernel_new_distances <- function(object, new_data, new_data_norms, ...,
+                                 call) {
+  rlang::check_dots_empty(call = call)
+  kernel_cross_distances(object, new_data, new_data_norms, call = call)
+}
+
+#' Best and second best matching units from squared distances
+#'
+#' Ties are broken in favour of the first unit.
+#'
+#' @param distances the squared distances, one row per observation and one
+#'   column per unit (see `observation_distances()`).
+#' @returns A two-column integer matrix with the best and second best
+#'   matching unit of each observation (`NA` for the second one when there
+#'   is a single unit).
+#' @noRd
+winning_units <- function(distances) {
+  n <- nrow(distances)
+  first <- max.col(-distances, ties.method = "first")
+  if (ncol(distances) < 2L) {
+    return(cbind(first, NA_integer_, deparse.level = 0))
+  }
+  distances[cbind(seq_len(n), first)] <- Inf
+  cbind(first, max.col(-distances, ties.method = "first"), deparse.level = 0)
+}
+
 #' Data frame of the units assigned to observations
 #'
 #' @param unit the best matching units.
