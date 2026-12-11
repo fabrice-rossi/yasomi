@@ -11,7 +11,29 @@ name: R-CMD-check.yaml
 permissions: read-all
 
 jobs:
+  # A push whose files were already checked successfully, typically the
+  # merge of a pull request that was up to date with master, is not
+  # checked again: the run links to the earlier one. Pull requests and
+  # manual runs are always checked.
+  skip-duplicate:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      should_skip: ${{ steps.skip_check.outputs.should_skip }}
+    steps:
+      - id: skip_check
+        # on any error, should_skip is empty and the checks run
+        continue-on-error: true
+        uses: fkirc/skip-duplicate-actions@68d9818f695f5790eaca026a4c1531c4985ccc4b # v5.3.3
+        with:
+          skip_after_successful_duplicate: 'true'
+          do_not_skip: '["pull_request", "workflow_dispatch", "schedule", "merge_group"]'
+
   R-CMD-check:
+    needs: skip-duplicate
+    if: needs.skip-duplicate.outputs.should_skip != 'true'
     runs-on: ${{ matrix.config.os }}
 
     name: ${{ matrix.config.os }} (${{ matrix.config.r }})
