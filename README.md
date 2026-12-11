@@ -32,9 +32,10 @@ two-dimensional view of their structure.
 - quality measures, the quantisation error and the topographic error of
   Kaski and Lagus (1996), and a grid search over the parameters of a
   map;
-- displays of the maps (Vesanto, 2002): u-matrix (Ultsch and Siemon,
-  1990), component planes, hit maps, glyphs of the prototypes and of the
-  data, colour coding of the data;
+- displays of the maps with ggplot2 (Vesanto, 2002): hit maps, u-matrix
+  (Ultsch and Siemon, 1990), component planes, glyphs of the prototypes
+  and of the data, projection in the data space, and their data as data
+  frames for custom displays; colour coding of the data;
 - the batch k-means and its kernel version.
 
 `yasomi` dates back to 2007 and is being modernised. Its development
@@ -108,48 +109,45 @@ predict(som, X[c(1, 51, 101), ])
 
 ### Displays
 
-The u-matrix shows, for each unit, the mean distance between its
-prototype and those of its neighbours on the grid: red cells lie in
-homogeneous regions, yellow and white cells separate groups of units.
-Here a band of light cells in the third and fourth columns separates the
-units of the setosa irises from the others (see the species below).
+The `autoplot()` methods of ggplot2 display the fitted maps. The default
+display is the hit map, which shows the number of observations assigned
+to each unit by the area of its cell.
 
 ``` r
-u_matrix(som, with_key = TRUE)
+library(ggplot2)
+autoplot(som)
 ```
 
-<img src="man/figures/README-u-matrix-1.png" alt="A hexagonal grid of 10 by 7 cells coloured from red, for small mean distances between neighbouring prototypes, to white, for large ones, with a colour key on the right going from 0.4 to 1.6. Most cells are red or orange. A band of yellow cells in the third and fourth columns crosses the grid from top to bottom, and a white cell stands in the bottom right corner." width="100%" />
+<img src="man/figures/README-hit-map-1.png" alt="A hexagonal grid of 10 by 7 cells, each with a dark grey hexagon whose area is proportional to the number of observations assigned to the unit. The sizes vary across the grid, the largest hexagon being in the second row, and thirteen cells are empty." width="100%" />
+
+The u-matrix shows, for each unit, the mean distance between its
+prototype and those of its neighbours on the grid: dark cells lie in
+homogeneous regions, light cells separate groups of units. Here a band
+of light cells in the third and fourth columns separates the units of
+the setosa irises from the others (see the species below).
+
+``` r
+autoplot(som, type = "u_matrix")
+```
+
+<img src="man/figures/README-u-matrix-1.png" alt="A hexagonal grid of 10 by 7 cells coloured from dark purple, for small mean distances between neighbouring prototypes, to yellow, for large ones, with a colour key on the right going from 0.4 to 1.6. Most cells are dark blue or purple. A band of green cells in the third and fourth columns crosses the grid from top to bottom, and a yellow cell stands in the bottom right corner." width="100%" />
 
 The component planes show one variable of the prototypes on the grid,
-from red for low values to white for high values. The petals are small
+from dark for low values to light for high values. The petals are small
 in the three leftmost columns, where the setosa irises are.
 
 ``` r
-par(mfrow = c(2, 2))
-for (i in seq_len(ncol(X))) {
-  component_plane(som, i)
-}
+autoplot(som, type = "components")
 ```
 
-<img src="man/figures/README-component-planes-1.png" alt="Four hexagonal grids, one per variable, coloured from red for low values to white for high values. Sepal length increases from the top left to the bottom right corner. Sepal width is low in the top middle of the grid and high in the bottom left corner. Petal length and petal width are low in the three leftmost columns and increase towards the right of the grid." width="100%" />
-
-The hit map shows the number of observations assigned to each unit by
-the area of its cell.
-
-``` r
-hit_map(som)
-```
-
-<img src="man/figures/README-hit-map-1.png" alt="A hexagonal grid of 10 by 7 cells, each with a red hexagon whose area is proportional to the number of observations assigned to the unit. The sizes vary across the grid, the largest hexagon being in the second row, and thirteen cells are empty." width="100%" />
+<img src="man/figures/README-component-planes-1.png" alt="Four hexagonal grids, one per variable, coloured from dark purple for low values to yellow for high values. Sepal length increases from the top left to the bottom right corner. Sepal width is low in the top middle of the grid and high in the bottom left corner. Petal length and petal width are low in the three leftmost columns and increase towards the right of the grid." width="100%" />
 
 Additional variables can be displayed on the grid, here the numbers of
-setosa (red), versicolor (green) and virginica (blue) irises assigned to
-each unit, on a common scale.
+irises of each species assigned to each unit, on a common scale.
 
 ``` r
-plot(som, split_by_unit(som, iris$Species),
-  mode = "data", type = "barplot", global_scale = TRUE
-)
+autoplot(som, type = "data", values = iris$Species) +
+  labs(fill = "Species")
 ```
 
 <img src="man/figures/README-species-1.png" alt="Bar plots on a hexagonal grid of 10 by 7 units, with three bars per unit giving the numbers of setosa (red), versicolor (green) and virginica (blue) observations assigned to the unit. Setosa observations occupy the three leftmost columns, versicolor the middle of the grid and virginica its right part, with a few units mixing versicolor and virginica." width="100%" />
