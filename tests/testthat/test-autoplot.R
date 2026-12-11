@@ -271,6 +271,13 @@ test_that("the projection shows the map in the data space", {
     unique(ggplot2::fortify(lean, type = "projection")$kind),
     "prototype"
   )
+  lean_two <- fit(two$model, reference_data()$train[, 1:2], keep_data = FALSE)
+  data <- ggplot2::fortify(lean_two, type = "projection")
+  expect_equal(unique(data$kind), "prototype")
+  expect_equal(
+    as.matrix(data[, c("x", "y")]), lean_two$prototypes,
+    ignore_attr = TRUE
+  )
   ## a random initialisation: the PCA one fails on one variable (#42)
   one <- withr::with_seed(1, fit(
     som_model(reference_grids()$rect, init = som_init_random()),

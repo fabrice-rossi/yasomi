@@ -29,6 +29,10 @@
     Output
       Batch algorithm, continuous annealing (one epoch per radius).
     Code
+      som_batch("stepwise")
+    Output
+      Batch algorithm, stepwise annealing (at most 75 epochs per radius).
+    Code
       som_batch("stepwise", max_iter = 1)
     Output
       Batch algorithm, stepwise annealing (at most 1 epoch per radius).

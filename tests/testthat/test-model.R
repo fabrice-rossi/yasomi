@@ -52,6 +52,7 @@ test_that("the building blocks describe themselves", {
       init = som_init_random("partition")
     )
     som_batch()
+    som_batch("stepwise")
     som_batch("stepwise", max_iter = 1)
     som_init_pca()
     som_init_random()
