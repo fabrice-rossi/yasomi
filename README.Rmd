@@ -13,7 +13,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-# yasomi: Yet Another Self-Organising Map Implementation
+# yasomi: Yet Another Self-Organising Map Implementation <a href="https://fabrice-rossi.github.io/yasomi/"><img src="man/figures/logo.svg" align="right" height="139" alt="yasomi website" /></a>
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/fabrice-rossi/yasomi/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/fabrice-rossi/yasomi/actions/workflows/R-CMD-check.yaml)

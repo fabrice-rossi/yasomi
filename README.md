@@ -1,7 +1,7 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# yasomi: Yet Another Self-Organising Map Implementation
+# yasomi: Yet Another Self-Organising Map Implementation <a href="https://fabrice-rossi.github.io/yasomi/"><img src="man/figures/logo.svg" align="right" height="139" alt="yasomi website" /></a>
 
 <!-- badges: start -->
 

@@ -290,7 +290,8 @@ given by `fortify()` methods and by functions returning data frames.
   between the observations and their prototypes; the default `min.radius` is
   0, not 1 (#1).
 * yasomi has a website, <https://fabrice-rossi.github.io/yasomi/>, built with
-  pkgdown (#10).
+  pkgdown (#10), and a hex logo, also used for the favicons of the website
+  (#37).
 * The README presents the package, its installation and an example of use,
   with the main displays (#37).
 * The vignettes are written in R Markdown (#9):
