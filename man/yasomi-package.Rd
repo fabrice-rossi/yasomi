@@ -25,11 +25,15 @@ matrix (see \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}).
 \item \code{\link[=quantisation_error]{quantisation_error()}} and \code{\link[=kaski_lagus_error]{kaski_lagus_error()}} measure the quality of a
 fitted map; \code{\link[=predict]{predict()}} (e.g. \code{\link[=predict.som_numeric]{predict.som_numeric()}}) maps new observations
 to its units and \code{\link[=split_by_unit]{split_by_unit()}} maps additional variables.
-\item \code{\link[=plot.som_fit]{plot.som_fit()}}, \code{\link[=u_matrix]{u_matrix()}}, \code{\link[=component_plane]{component_plane()}}, \code{\link[=hit_map]{hit_map()}},
-\code{\link[=plot.som_grid]{plot.som_grid()}} and \code{\link[=distance.grid]{distance.grid()}} display a fitted map, based on
-\code{\link[=prototype_distances]{prototype_distances()}} for the distances between the prototypes of
-neighbouring units; \code{\link[=colour_code]{colour_code()}} colours data with a one-dimensional
-map.
+\item The \link[=autoplot.som_fit]{autoplot()} methods of ggplot2 display a fitted
+map (hit map, u-matrix, component planes, glyphs of the prototypes or of
+the data, projection in the data space), its prior structure
+(\code{\link[=autoplot.som_grid]{autoplot.som_grid()}}), the distances between its prototypes
+(\code{\link[=autoplot.som_prototype_dist]{autoplot.som_prototype_dist()}}, based on \code{\link[=prototype_distances]{prototype_distances()}}) and
+the results of \code{\link[=som_tune]{som_tune()}} (\code{\link[=autoplot.som_tune]{autoplot.som_tune()}}). \code{\link[=grid_cells]{grid_cells()}},
+\code{\link[=grid_edges]{grid_edges()}}, \code{\link[=u_matrix]{u_matrix()}} and \code{\link[=distance_surface]{distance_surface()}} give their data as
+data frames, for custom displays. \code{\link[=colour_code]{colour_code()}} colours data with a
+one-dimensional map.
 \item \code{\link[=kmeans_model]{kmeans_model()}} specifies a batch k-means, which \code{\link[=fit]{fit()}} applies to
 vector data or to a kernel matrix.
 }

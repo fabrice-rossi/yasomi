@@ -18,7 +18,8 @@ a kernel matrix (see Details).}
 
 \item{keep_data}{whether the data (and their weights) are stored in the
 fitted map, which some functions need (e.g. \code{\link[=kaski_lagus_error]{kaski_lagus_error()}} without
-new data, \code{\link[=plot.som_fit]{plot.som_fit()}} with \code{mode = "data"}).}
+new data, the \code{"data"} and \code{"projection"} displays of
+\link[=autoplot.som_fit]{autoplot()}).}
 
 \item{verbose}{whether to report the training at its end, in messages of
 class \code{"yasomi_message_training"}: the quantisation error reached with
@@ -90,7 +91,11 @@ summary(map)
 
 # the relational SOM on the Euclidean distances
 rmap <- fit(update(model, init = som_init_random("partition")), dist(X))
-u_matrix(rmap)
+head(u_matrix(rmap))
+\dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+ggplot2::autoplot(map)
+ggplot2::autoplot(rmap, type = "u_matrix")
+\dontshow{\}) # examplesIf}
 }
 \references{
 Kohonen, T. (2001) \emph{Self-Organizing Maps}, 3rd edition,
@@ -104,9 +109,9 @@ and related Laplacian methods for social network analysis,
 \emph{Neurocomputing}, 71(7--9), 1257--1273.
 }
 \seealso{
-\code{\link[=som_model]{som_model()}} for the specification of the map, \code{\link[=u_matrix]{u_matrix()}} and
-\code{\link[=plot.som_fit]{plot.som_fit()}} to display a fitted map, \code{\link[=quantisation_error]{quantisation_error()}} for its
-quality.
+\code{\link[=som_model]{som_model()}} for the specification of the map,
+\link[=autoplot.som_fit]{autoplot()} to display a fitted map,
+\code{\link[=quantisation_error]{quantisation_error()}} for its quality.
 
 Other SOM fitting:
 \code{\link[=as_kernel_matrix]{as_kernel_matrix()}},

@@ -22,13 +22,12 @@ Depends:
 Imports:
     cli,
     generics,
-    graphics,
-    grDevices,
     Rcpp,
     rlang,
     stats
 Suggests:
     colorspace,
+    ggplot2,
     MASS,
     testthat (>= 3.0.0),
     vdiffr,

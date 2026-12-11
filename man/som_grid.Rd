@@ -61,17 +61,19 @@ is \eqn{\sqrt{xdim^2 + ydim^2}}{sqrt(xdim^2 + ydim^2)} for a rectangular
 grid and the distance between the first and the last unit for a hexagonal
 one.
 
-The print and summary methods describe the grid; \code{\link[=plot.som_grid]{plot.som_grid()}} draws
-it.
+The print and summary methods describe the grid;
+\link[=autoplot.som_grid]{autoplot()} draws it with ggplot2.
 }
 \examples{
 # a rectangular grid
 sg <- som_grid(10, 7)
 sg
-plot(sg)
 
 # a hexagonal one
-plot(som_grid(9, 11, topology = "hexagonal"))
+som_grid(9, 11, topology = "hexagonal")
+\dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+ggplot2::autoplot(som_grid(9, 11, topology = "hexagonal"))
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 Other SOM fitting:

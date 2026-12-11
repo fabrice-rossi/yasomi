@@ -30,25 +30,6 @@ test_that("colour_code() assigns data to a one dimensional map", {
   expect_true(all(codes %in% 1:4))
 })
 
-test_that("grid2lines() lays the prototypes along the grid lines", {
-  for (grid in names(reference_grids())) {
-    fit <- fit_reference_map("numeric", grid = grid)
-    lines <- grid2lines(fit)
-    expect_equal(ncol(lines), ncol(fit$prototypes))
-    # every prototype appears on the lines, separated by NA rows
-    kept <- lines[stats::complete.cases(lines), ]
-    expect_true(all(apply(fit$prototypes, 1, function(p) {
-      any(apply(kept, 1, function(q) isTRUE(all.equal(p, q, check.attributes = FALSE))))
-    })))
-    expect_true(anyNA(lines))
-  }
-  fit <- fit_reference_map("numeric")
-  expect_error(grid2lines(fit, fit$prototypes[-1, ]), class = "yasomi_error_dimension")
-  expect_warning(grid2lines(fit_reference_map("relational")),
-    class = "yasomi_warning_not_coordinates"
-  )
-})
-
 test_that("as_kernel_matrix() converts Gram matrices and distances", {
   data <- reference_data()
   K <- as_kernel_matrix(tcrossprod(data$train))
@@ -83,20 +64,5 @@ test_that("cross_distances() computes the distances between two sets", {
     cross_distances(data$train, data$test),
     full[seq_len(n), n + seq_len(nrow(data$test))],
     ignore_attr = TRUE
-  )
-})
-
-test_that("split_on_prefix() splits the arguments on their prefix", {
-  args <- list(grid_border = "red", lwd = 2, gridlines = 1, my_grid_col = 3)
-  expect_identical(
-    split_on_prefix("grid", args),
-    list(
-      with.prefix = list(border = "red"),
-      others = list(lwd = 2, gridlines = 1, my_grid_col = 3)
-    )
-  )
-  expect_identical(
-    split_on_prefix("grid", list(lwd = 2)),
-    list(with.prefix = NULL, others = list(lwd = 2))
   )
 })

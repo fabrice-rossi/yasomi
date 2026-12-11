@@ -1,0 +1,234 @@
+## The data layer of the graphics against the values of the base graphics of
+## yasomi 0.3.0.9000, recorded in fixtures/graphics-reference.rds by
+## fixtures/make-graphics-reference.R (never regenerated).
+
+graphics_reference <- function() {
+  readRDS(test_path("fixtures", "graphics-reference.rds"))$results
+}
+
+## the distances between the prototypes of a recorded case
+graphics_reference_distances <- function(case) {
+  grid <- som_grid(case$spec$xdim, case$spec$ydim,
+    topology = case$spec$topology
+  )
+  new_som_prototype_dist(c(stats::dist(case$prototypes)), grid)
+}
+
+## a surface recorded as list(x, y, z) in the long form of distance_surface()
+surface_as_long <- function(surface) {
+  data.frame(
+    x = rep(surface$x, times = length(surface$y)),
+    y = rep(surface$y, each = length(surface$x)),
+    distance = as.vector(surface$z)
+  )
+}
+
+## values at positions, keyed by the rounded positions
+values_by_position <- function(x, y, values) {
+  keep <- !is.na(values)
+  key <- paste(round(x[keep], 6), round(y[keep], 6))
+  stats::setNames(values[keep], key)[order(key)]
+}
+
+## the segments of a polyline with NA separators, as sorted point pairs
+polyline_segments <- function(lines) {
+  n <- nrow(lines)
+  starts <- seq_len(n - 1)
+  starts <- starts[!is.na(lines[starts, 1]) & !is.na(lines[starts + 1, 1])]
+  segment_keys(
+    lines[starts, 1], lines[starts, 2],
+    lines[starts + 1, 1], lines[starts + 1, 2]
+  )
+}
+
+segment_keys <- function(x, y, xend, yend) {
+  first <- paste(round(x, 6), round(y, 6))
+  second <- paste(round(xend, 6), round(yend, 6))
+  sort(ifelse(first < second, paste(first, second), paste(second, first)))
+}
+
+test_that("the recorded grids are the current grids", {
+  for (case in graphics_reference()) {
+    pd <- graphics_reference_distances(case)
+    expect_equal(attr(pd, "grid")$pts, case$pts)
+  }
+})
+
+test_that("u_matrix() reproduces the mean distances of the u-matrix", {
+  for (case in graphics_reference()) {
+    um <- u_matrix(graphics_reference_distances(case))
+    expected <- case$plotted$mean
+    expect_equal(um$unit, seq_len(nrow(case$pts)))
+    expect_equal(cbind(um$x, um$y), unname(case$pts))
+    expect_equal(um$distance, expected$values)
+  }
+})
+
+test_that("u_matrix() reproduces the full u-matrix at half scale", {
+  for (case in graphics_reference()) {
+    um <- u_matrix(graphics_reference_distances(case), form = "full")
+    plotted <- case$plotted$full
+    ## the base graphics drew the full u-matrix on a separate grid with
+    ## twice as many lines, in which units are one apart
+    expected <- values_by_position(
+      1 + (plotted$pts[, 1] - 1) / 2, 1 + (plotted$pts[, 2] - 1) / 2,
+      plotted$values
+    )
+    actual <- values_by_position(um$x, um$y, um$distance)
+    expect_equal(actual, expected)
+    expect_equal(sum(!is.na(um$unit)), nrow(case$pts))
+  }
+})
+
+test_that("u_matrix() accepts fitted maps", {
+  map <- fit_reference_map("numeric")
+  expect_equal(u_matrix(map), u_matrix(prototype_distances(map)))
+  expect_snapshot(u_matrix(map$model$grid), error = TRUE)
+})
+
+test_that("distance_surface() reproduces distance.grid()", {
+  calls <- list(
+    mean = list(form = "mean"),
+    full = list(form = "full"),
+    mean_interp = list(form = "mean", nx = 9, ny = 7),
+    full_interp = list(form = "full", nx = 11),
+    mean_outer = list(form = "mean", outer = TRUE)
+  )
+  ## deliberate changes, tested below: the full surface of hexagonal grids
+  ## with an even number of rows or a single one failed; the subdivision
+  ## depth of rectangular grids depended on their number of columns
+  changed <- c(
+    "hex_5x4/full", "hex_5x4/full_interp", "hex_1x5/full",
+    "hex_1x5/full_interp", "rect_5x4/full_interp"
+  )
+  reference <- graphics_reference()
+  for (name in names(reference)) {
+    case <- reference[[name]]
+    pd <- graphics_reference_distances(case)
+    for (call in names(calls)) {
+      if (paste0(name, "/", call) %in% changed) {
+        next
+      }
+      expected <- case$surfaces[[call]]
+      expect_false(inherits(expected, "reference_error"))
+      actual <- do.call(distance_surface, c(list(pd), calls[[call]]))
+      expect_equal(actual, surface_as_long(expected),
+        tolerance = 1e-10, label = paste0(name, "/", call)
+      )
+    }
+  }
+})
+
+test_that("the recorded failures of distance.grid() are fixed", {
+  reference <- graphics_reference()
+  for (name in c("hex_5x4", "hex_1x5")) {
+    case <- reference[[name]]
+    expect_s3_class(case$surfaces$full, "reference_error")
+    pd <- graphics_reference_distances(case)
+    surface <- distance_surface(pd, form = "full")
+    grid <- attr(pd, "grid")
+    expect_equal(nrow(surface), (4 * grid$xdim + 1) * (4 * grid$ydim + 1))
+    expect_true(all(is.finite(surface$distance)))
+  }
+})
+
+test_that("the depth of the interpolation follows the number of points", {
+  case <- graphics_reference()$rect_5x4
+  pd <- graphics_reference_distances(case)
+  expected <- surface_as_long(case$surfaces$full_interp)
+  ## 63 points: the base graphics used the depth of 9 points, the number of
+  ## columns of the full u-matrix
+  um <- u_matrix(pd, form = "full")
+  old_depth <- interpolate_surface(cbind(um$x, um$y), um$distance,
+    unique(expected$x), unique(expected$y),
+    delta = 0.6, depth = choose.depth(9)
+  )
+  expect_equal(old_depth, expected$distance, tolerance = 1e-10)
+  expect_equal(choose.depth(63), 2)
+  actual <- distance_surface(pd, form = "full", nx = 11)
+  expect_equal(actual[c("x", "y")], expected[c("x", "y")])
+  expect_false(isTRUE(all.equal(actual$distance, expected$distance)))
+})
+
+test_that("grid_edges() gives the segments of grid2lines()", {
+  for (case in graphics_reference()) {
+    pd <- graphics_reference_distances(case)
+    edges <- grid_edges(attr(pd, "grid"))
+    expect_equal(
+      segment_keys(edges$x, edges$y, edges$xend, edges$yend),
+      polyline_segments(case$lines)
+    )
+    expect_true(all(edges$from < edges$to))
+  }
+})
+
+test_that("grid_edges() uses the given positions", {
+  grid <- som_grid(3, 2, topology = "hexagonal")
+  positions <- grid$pts * 2
+  edges <- grid_edges(grid, positions = as.data.frame(positions))
+  plain <- grid_edges(grid)
+  expect_equal(edges[c("from", "to")], plain[c("from", "to")])
+  expect_equal(edges$x, 2 * plain$x)
+  expect_equal(edges$yend, 2 * plain$yend)
+  expect_equal(nrow(plain), 9)
+  map <- fit_reference_map("numeric")
+  expect_equal(grid_edges(map), grid_edges(map$model$grid))
+  expect_snapshot({
+    grid_edges(grid, positions = positions[, 1])
+    grid_edges(grid, positions = positions[-1, ])
+    grid_edges(grid, positions = cbind(positions, 1))
+    grid_edges(grid, positions = matrix("a", 6, 2))
+    grid_edges(list())
+  }, error = TRUE)
+})
+
+test_that("grid_cells() gives cells that tile the plane", {
+  for (topology in c("rectangular", "hexagonal")) {
+    grid <- som_grid(4, 3, topology = topology)
+    cells <- grid_cells(grid)
+    n_vertices <- if (topology == "rectangular") 4 else 6
+    expect_named(cells, c("unit", "x", "y"))
+    expect_equal(cells$unit, rep(seq_len(grid$size), each = n_vertices))
+    centres <- grid$pts[cells$unit, ]
+    radius <- sqrt((cells$x - centres[, 1])^2 + (cells$y - centres[, 2])^2)
+    expected <- if (topology == "rectangular") sqrt(2) / 2 else 1 / sqrt(3)
+    expect_equal(radius, rep(expected, nrow(cells)))
+    ## neighbouring cells share two vertices
+    keys <- paste(round(cells$x, 6), round(cells$y, 6))
+    shared <- vapply(seq_len(nrow(grid_edges(grid))), function(i) {
+      edge <- grid_edges(grid)[i, ]
+      length(intersect(keys[cells$unit == edge$from],
+                       keys[cells$unit == edge$to]))
+    }, integer(1))
+    expect_true(all(shared == 2L))
+  }
+})
+
+test_that("grid_cells() scales the cells", {
+  grid <- som_grid(3, 1)
+  cells <- grid_cells(grid, scale = c(1, 0.5, NA))
+  expect_equal(unique(cells$unit), 1:2)
+  expect_equal(diff(range(cells$x[cells$unit == 2])), 0.5)
+  expect_equal(grid_cells(grid, scale = 0)$x, rep(1:3, each = 4))
+  map <- fit_reference_map("numeric")
+  expect_equal(grid_cells(map), grid_cells(map$model$grid))
+  expect_snapshot({
+    grid_cells(grid, scale = -1)
+    grid_cells(grid, scale = c(1, 2))
+    grid_cells(grid, scale = "a")
+  }, error = TRUE)
+})
+
+test_that("u_matrix() and distance_surface() handle small grids", {
+  pd <- new_som_prototype_dist(numeric(0), som_grid(1, 1))
+  expect_equal(nrow(u_matrix(pd, form = "full")), 1)
+  expect_true(is.nan(u_matrix(pd)$distance))
+  pd <- new_som_prototype_dist(c(1, 2, 3), som_grid(3, 1))
+  expect_equal(u_matrix(pd)$distance, c(1, 2, 3))
+  expect_equal(u_matrix(pd, form = "full")$distance, c(1, 2, 3, 1, 3))
+  expect_snapshot({
+    distance_surface(pd, nx = 0)
+    distance_surface(pd, outer = NA)
+    distance_surface(pd, form = "other")
+  }, error = TRUE)
+})

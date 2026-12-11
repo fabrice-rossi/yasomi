@@ -58,7 +58,7 @@
 #'
 #'   `print()` returns `x` invisibly and `format()` a character vector.
 #' @note This function is modelled after `tune()` of the e1071 package.
-#' @seealso [plot.som_tune()] to display the results.
+#' @seealso [autoplot()][autoplot.som_tune()] to display the results.
 #' @family SOM fitting
 #' @examples
 #' X <- scale(iris[1:4])
@@ -71,7 +71,7 @@
 #' )
 #' tuned
 #' tuned$results
-#' u_matrix(tuned$best)
+#' head(u_matrix(tuned$best))
 #'
 #' # compare neighbourhood kernels and initialisations, with weights
 #' tuned <- som_tune(model, X,
@@ -298,140 +298,6 @@ tune_label <- function(value) {
   } else {
     class(value)[1]
   }
-}
-
-#' Plot the results of the tuning of a self-organising map
-#'
-#' Displays the results of [som_tune()] as a bar plot of the quantisation
-#' errors of the fitted maps, with a second bar for each map giving the
-#' value of the error criterion when it is not the quantisation error. Most
-#' arguments have reasonable default values computed from `x`; the legend is
-#' placed so as to avoid the bars.
-#'
-#' The function works only when the maps differ by a single parameter: one
-#' tuned argument, or the runs of a random initialisation.
-#'
-#' @param x an object of class `"som_tune"`.
-#' @param relative whether the lowest value of the criterion is used as the
-#'   baseline of the bars (default) or not.
-#' @param sqrt_quant whether the bars give the square root of the
-#'   quantisation errors rather than the errors themselves; by default, the
-#'   errors are shown when they are the criterion of [som_tune()], their
-#'   square roots otherwise.
-#' @param best_colour the colour of the border of the bar of the best map;
-#'   `NA` gives the same border as the other bars.
-#' @param xlab,ylab the labels of the axes (see [graphics::barplot()]).
-#' @param yaxs the style of the interval of the y axis
-#'   (see [graphics::par()]).
-#' @param legend_text the text of the legend (see [graphics::barplot()]).
-#' @param ... not used.
-#' @returns The midpoints of the bars, as returned by [graphics::barplot()],
-#'   invisibly.
-#' @family graphical tools
-#' @examples
-#' X <- scale(iris[1:4])
-#' model <- som_model(som_grid(8, 8, topology = "hexagonal"))
-#' tuned <- som_tune(model, X,
-#'   max_radius = seq(2, 6, length.out = 5),
-#'   criterion = kaski_lagus_error
-#' )
-#' plot(tuned)
-#' @export
-plot.som_tune <- function(x, relative = TRUE, sqrt_quant = !x$is_quantisation,
-                          best_colour = "red", xlab, ylab, yaxs,
-                          legend_text = NULL, ...) {
-  results <- x$results
-  varying <- x$parameters[vapply(x$parameters, function(name) {
-    length(unique(results[[name]])) > 1L
-  }, logical(1))]
-  if (any(results$run > 1L)) {
-    varying <- c(varying, "run")
-  }
-  if (length(varying) > 1L) {
-    cli::cli_abort(
-      c("Cannot plot a tuning in which several parameters vary",
-        "x" = "{.arg x} varies {.field {varying}}."
-      ),
-      class = "yasomi_error_unsupported"
-    )
-  }
-  if (missing(xlab)) {
-    xlab <- if (length(varying) == 1L) tune_axis_label(varying) else ""
-  }
-  if (missing(ylab)) {
-    if (x$is_quantisation) {
-      if (sqrt_quant) {
-        ylab <- "Square root of quantisation error"
-      } else {
-        ylab <- "Quantisation error"
-      }
-    } else {
-      ylab <- "Error measures"
-    }
-  }
-  if (missing(yaxs)) {
-    yaxs <- "r"
-  }
-  quantisation <- results$quantisation_error
-  if (sqrt_quant) {
-    quantisation <- sqrt(quantisation)
-  }
-  if (x$is_quantisation) {
-    ## the bars of barplot() span [0.2, 1.2 n]
-    xlim <- c(0, 1.2 * nrow(results) + 0.2)
-    values <- quantisation
-    beside <- FALSE
-  } else {
-    xlim <- c(0.5, 3 * nrow(results) + 0.5)
-    values <- rbind(quantisation, results$criterion)
-    beside <- TRUE
-    if (is.null(legend_text)) {
-      if (sqrt_quant) {
-        legend_text <- c("Sqrt quantisation", "Error")
-      } else {
-        legend_text <- c("Quantisation", "Error")
-      }
-    }
-  }
-  ylim <- c(0, max(values))
-  offset <- 0
-  if (relative) {
-    baseline <- 0.9 * min(values)
-    values <- values - baseline
-    offset <- baseline
-    ylim[1] <- baseline
-  }
-  border <- rep(graphics::par("fg"), length(values))
-  if (!is.na(best_colour)) {
-    if (x$is_quantisation) {
-      border[x$best_index] <- best_colour
-    } else {
-      border[2 * x$best_index] <- best_colour
-    }
-  }
-  if (length(varying) == 0L) {
-    config_names <- seq_len(nrow(results))
-  } else {
-    config_names <- results[[varying]]
-    if (is.numeric(config_names)) {
-      config_names <- round(config_names, digits = 2)
-    }
-  }
-  graphics::plot.new()
-  if (!is.null(legend_text)) {
-    the_range <- graphics::par()$"pin"[2]
-    the_height <- 6 * graphics::strheight(legend_text, units = "inches")[1]
-    ylim[2] <- ylim[2] + 1.08 * ylim[2] * the_height / the_range
-  }
-  graphics::plot.window(xlim = xlim, ylim = ylim, yaxs = yaxs)
-  midpoints <- graphics::barplot(
-    height = values, names.arg = config_names, axis.lty = 1, add = TRUE,
-    legend.text = legend_text, beside = beside, offset = offset,
-    border = border
-  )
-  ## barplot() does not draw the titles when it adds to a plot
-  graphics::title(xlab = xlab, ylab = ylab)
-  invisible(midpoints)
 }
 
 #' Axis label of a tuned parameter

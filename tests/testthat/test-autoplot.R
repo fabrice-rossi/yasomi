@@ -1,0 +1,362 @@
+## The ggplot2 displays: their data (fortify(), no images), their argument
+## checks, and vdiffr snapshots of the plots.
+
+## areas of the polygons of a data frame, one per group
+polygon_areas <- function(data, group) {
+  vapply(split(data, data[[group]]), function(polygon) {
+    x <- polygon$x
+    y <- polygon$y
+    abs(sum(x * c(y[-1], y[1]) - c(x[-1], x[1]) * y)) / 2
+  }, numeric(1))
+}
+
+test_that("fortify() gives the cells of a grid", {
+  skip_if_not_installed("ggplot2")
+  grid <- reference_grids()$hex
+  expect_equal(ggplot2::fortify(grid), grid_cells(grid))
+  values <- seq_len(grid$size)
+  cells <- ggplot2::fortify(grid, fill = values)
+  expect_equal(cells$fill, values[cells$unit])
+  cells <- ggplot2::fortify(grid, fill = rep(c("a", "b"), 6))
+  expect_s3_class(cells$fill, "factor")
+  expect_snapshot({
+    ggplot2::autoplot(grid, fill = 1:3)
+    ggplot2::autoplot(grid, fill = matrix(1:12, 3))
+    ggplot2::autoplot(grid, labels = NA)
+    ggplot2::autoplot(grid, colour = "red")
+    ggplot2::autoplot(list())
+  }, error = TRUE)
+})
+
+test_that("the hit map gives areas proportional to the sizes", {
+  skip_if_not_installed("ggplot2")
+  map <- fit_reference_map("numeric")
+  cells <- ggplot2::fortify(map)
+  sizes <- tabulate(map$unit, map$model$grid$size)
+  expect_setequal(unique(cells$unit), which(sizes > 0))
+  areas <- polygon_areas(cells, "unit")
+  full_area <- sqrt(3) / 2
+  expect_equal(unname(areas), full_area * sizes[sizes > 0] / max(sizes))
+  expect_equal(cells$size, sizes[cells$unit])
+  fill <- factor(rep(1:3, 4))
+  expect_equal(ggplot2::fortify(map, fill = fill)$fill, fill[cells$unit])
+  expect_equal(ggplot2::fortify(map), ggplot2::fortify(map, type = "hits"))
+})
+
+test_that("the u-matrix display uses the prototype distances", {
+  skip_if_not_installed("ggplot2")
+  map <- fit_reference_map("numeric", grid = "rect")
+  pd <- prototype_distances(map)
+  for (form in c("mean", "full", "smooth")) {
+    expect_equal(
+      ggplot2::fortify(map, type = "u_matrix", form = form),
+      ggplot2::fortify(pd, form = form)
+    )
+  }
+  cells <- ggplot2::fortify(pd)
+  um <- u_matrix(pd)
+  expect_equal(unique(cells$distance), um$distance)
+  full <- ggplot2::fortify(pd, form = "full")
+  expect_equal(
+    unname(polygon_areas(full, "cell")),
+    rep(0.25, nrow(u_matrix(pd, form = "full")))
+  )
+  expect_equal(sum(!is.na(unique(full[c("cell", "unit")])$unit)), 9)
+  smooth <- ggplot2::fortify(pd, form = "smooth")
+  expect_equal(smooth, distance_surface(pd, nx = 31, ny = 31))
+  for (form in c("mean", "full", "smooth")) {
+    expect_s3_class(ggplot2::autoplot(pd, form = form), "ggplot")
+  }
+  expect_error(ggplot2::autoplot(pd, colour = "red"), class = "rlib_error_dots")
+})
+
+test_that("the component planes rescale each variable", {
+  skip_if_not_installed("ggplot2")
+  map <- fit_reference_map("numeric")
+  data <- ggplot2::fortify(map, type = "components")
+  expect_equal(levels(data$variable), paste0("V", 1:4))
+  first <- data[data$variable == "V2" & !duplicated(data[c("unit", "variable")]), ]
+  expect_equal(first$value, unname(map$prototypes[, 2]))
+  expect_equal(range(first$relative), c(0, 1))
+  selected <- ggplot2::fortify(map, type = "components", variables = c(3, 1))
+  expect_equal(levels(selected$variable), c("V3", "V1"))
+  expect_equal(
+    ggplot2::fortify(map, type = "components", variables = "V3"),
+    ggplot2::fortify(map, type = "components", variables = 3)
+  )
+  # a constant variable is in the middle of the scale
+  constant <- fit(
+    som_model(reference_grids()$hex),
+    cbind(reference_data()$train, 1)
+  )
+  data <- ggplot2::fortify(constant, type = "components", variables = 5)
+  expect_equal(unique(data$relative), 0.5)
+  expect_snapshot({
+    ggplot2::autoplot(map, type = "components", variables = "petals")
+    ggplot2::autoplot(map, type = "components", variables = 5)
+    ggplot2::autoplot(map, type = "components", variables = list(1))
+    ggplot2::autoplot(map, type = "components", common_scale = "yes")
+    ggplot2::autoplot(fit_reference_map("relational"), type = "components")
+  }, error = TRUE)
+})
+
+test_that("the glyphs stay inside the cells", {
+  skip_if_not_installed("ggplot2")
+  for (grid in c("hex", "rect")) {
+    map <- fit_reference_map("numeric", grid = grid)
+    pts <- map$model$grid$pts
+    height <- if (grid == "rect") 0.45 else 0.33
+    lines <- ggplot2::fortify(map, type = "prototypes")
+    expect_equal(nrow(lines), 4 * map$model$grid$size)
+    expect_true(all(abs(lines$x - pts[lines$unit, 1]) <= 0.4 + 1e-12))
+    expect_true(all(abs(lines$y - pts[lines$unit, 2]) <= height + 1e-12))
+    stars <- ggplot2::fortify(map, type = "prototypes", glyph = "stars")
+    expect_equal(nrow(stars), 4 * map$model$grid$size)
+    radius <- sqrt((stars$x - pts[stars$unit, 1])^2 +
+      (stars$y - pts[stars$unit, 2])^2)
+    expect_true(all(radius <= 0.5 + 1e-12))
+    bars <- ggplot2::fortify(map, type = "prototypes", glyph = "bars")
+    expect_true(all(abs(bars$xmin - pts[bars$unit, 1]) <= 0.4 + 1e-12))
+    expect_true(all(bars$xmax > bars$xmin))
+    expect_true(all(bars$ymax >= bars$ymin))
+  }
+})
+
+test_that("the glyphs scale the variables separately or globally", {
+  skip_if_not_installed("ggplot2")
+  map <- fit_reference_map("numeric")
+  height <- 0.33
+  centre <- map$model$grid$pts[, 2]
+  lines <- ggplot2::fortify(map, type = "prototypes")
+  scaled <- (lines$y - centre[lines$unit] + height) / (2 * height)
+  for (variable in levels(lines$variable)) {
+    expect_equal(range(scaled[lines$variable == variable]), c(0, 1))
+  }
+  global <- ggplot2::fortify(map, type = "prototypes", global_scale = TRUE)
+  scaled <- (global$y - centre[global$unit] + height) / (2 * height)
+  expect_equal(
+    scaled,
+    as.vector(t(map$prototypes) - min(map$prototypes)) /
+      diff(range(map$prototypes))
+  )
+  values <- matrix(seq_len(2 * map$model$grid$size), ncol = 2)
+  given <- ggplot2::fortify(map, type = "prototypes", values = values)
+  expect_equal(levels(given$variable), c("V1", "V2"))
+  expect_equal(
+    ggplot2::fortify(map, type = "prototypes", values = as.data.frame(values)),
+    given
+  )
+})
+
+test_that("the data display gives one glyph per observation", {
+  skip_if_not_installed("ggplot2")
+  map <- fit_reference_map("numeric")
+  data <- ggplot2::fortify(map, type = "data")
+  expect_equal(max(data$group), nrow(map$data))
+  expect_equal(data$unit[!duplicated(data$group)], map$unit)
+  values <- rnorm(length(map$unit))
+  one <- ggplot2::fortify(map, type = "data", values = values)
+  expect_equal(nrow(one), length(map$unit))
+})
+
+test_that("a factor gives the counts of its levels on a common scale", {
+  skip_if_not_installed("ggplot2")
+  map <- fit_reference_map("numeric")
+  classes <- factor(rep(c("a", "b", "c"), length.out = length(map$unit)))
+  bars <- ggplot2::fortify(map, type = "data", values = classes)
+  counts <- table(factor(map$unit, levels = 1:12), classes)
+  used <- unname(which(rowSums(counts) > 0))
+  expect_equal(unique(bars$unit), used)
+  heights <- (bars$ymax - bars$ymin) / (2 * 0.33)
+  expect_equal(heights, as.vector(t(counts[used, ])) / max(counts))
+  expect_equal(levels(bars$variable), c("a", "b", "c"))
+  expect_equal(
+    ggplot2::fortify(map, type = "data", values = as.character(classes)),
+    bars
+  )
+  expect_equal(
+    ggplot2::fortify(map, type = "data", values = data.frame(classes)),
+    bars
+  )
+  lines <- ggplot2::fortify(map, type = "data", values = classes,
+    glyph = "lines"
+  )
+  expect_equal(nrow(lines), nrow(bars))
+  ## relational and kernel maps display given values
+  rmap <- fit_reference_map("relational")
+  expect_equal(
+    ggplot2::fortify(rmap, type = "data", values = classes)$unit,
+    rep(unname(which(rowSums(table(factor(rmap$unit, 1:12), classes)) > 0)),
+      each = 3
+    )
+  )
+})
+
+test_that("the glyph displays check their data", {
+  skip_if_not_installed("ggplot2")
+  map <- fit_reference_map("numeric")
+  kmap <- fit_reference_map("kernel")
+  lean <- fit(map$model, reference_data()$train, keep_data = FALSE)
+  expect_snapshot({
+    ggplot2::autoplot(kmap, type = "prototypes")
+    ggplot2::autoplot(kmap, type = "data")
+    ggplot2::autoplot(lean, type = "data")
+    ggplot2::autoplot(map, type = "data", glyph = "bars")
+    ggplot2::autoplot(map, type = "data", values = 1:3)
+    ggplot2::autoplot(map, type = "data", values = factor(1:3))
+    ggplot2::autoplot(map, type = "data", values = list(1, 2))
+    ggplot2::autoplot(map, type = "prototypes", values = matrix(1, 3, 2))
+    ggplot2::autoplot(map, type = "prototypes",
+      values = data.frame(a = letters[1:12]))
+    ggplot2::autoplot(map, type = "prototypes", global_scale = 1)
+    ggplot2::autoplot(map, type = "prototypes", glyph = "pies")
+  }, error = TRUE)
+})
+
+test_that("the projection shows the map in the data space", {
+  skip_if_not_installed("ggplot2")
+  map <- fit_reference_map("numeric")
+  data <- ggplot2::fortify(map, type = "projection")
+  expect_equal(table(data$kind)[["observation"]], nrow(map$data))
+  expect_equal(table(data$kind)[["prototype"]], 12)
+  pca <- stats::prcomp(map$data)
+  expect_equal(
+    as.matrix(data[data$kind == "prototype", c("x", "y")]),
+    stats::predict(pca, map$prototypes)[, 1:2],
+    ignore_attr = TRUE
+  )
+  # scale() leaves attributes that mislead predict() on the PCA
+  scaled <- fit(map$model, scale(reference_data()$train))
+  data <- ggplot2::fortify(scaled, type = "projection")
+  expect_equal(
+    as.matrix(data[data$kind == "observation", c("x", "y")]),
+    stats::prcomp(scale(reference_data()$train))$x[, 1:2],
+    ignore_attr = TRUE
+  )
+  two <- fit(som_model(reference_grids()$rect), reference_data()$train[, 1:2])
+  data <- ggplot2::fortify(two, type = "projection")
+  expect_equal(
+    as.matrix(data[data$kind == "prototype", c("x", "y")]),
+    two$prototypes, ignore_attr = TRUE
+  )
+  lean <- fit(map$model, reference_data()$train, keep_data = FALSE)
+  expect_equal(unique(ggplot2::fortify(lean, type = "projection")$kind),
+    "prototype")
+  ## a random initialisation: the PCA one fails on one variable (#42)
+  one <- withr::with_seed(1, fit(
+    som_model(reference_grids()$rect, init = som_init_random()),
+    reference_data()$train[, 1, drop = FALSE]
+  ))
+  expect_snapshot({
+    ggplot2::autoplot(one, type = "projection")
+    ggplot2::autoplot(fit_reference_map("relational"), type = "projection")
+  }, error = TRUE)
+})
+
+test_that("the arguments of other displays are ignored with a warning", {
+  skip_if_not_installed("ggplot2")
+  map <- fit_reference_map("numeric")
+  expect_snapshot({
+    plot <- ggplot2::autoplot(map, glyph = "stars")
+    plot <- ggplot2::autoplot(map, type = "projection", form = "full",
+      variables = 1)
+    plot <- ggplot2::autoplot(map, type = "u_matrix", fill = 1:12)
+  })
+  expect_warning(ggplot2::autoplot(map, glyph = "stars"),
+    class = "yasomi_warning_unused_argument"
+  )
+  expect_snapshot(ggplot2::autoplot(map, colour = "red"), error = TRUE)
+})
+
+test_that("fortify() describes the tuning results", {
+  skip_if_not_installed("ggplot2")
+  data <- reference_data()
+  grid <- reference_grids()$hex
+  model <- som_model(grid, steps = 10)
+  radii <- seq(2, 3, length.out = 3)
+  tune <- som_tune(model, data$train, max_radius = radii,
+    criterion = kaski_lagus_error
+  )
+  tuned <- ggplot2::fortify(tune)
+  expect_equal(levels(tuned$measure),
+    c("quantisation error", "kaski lagus error"))
+  expect_equal(tuned$setting, rep(radii, 2))
+  expect_equal(tuned$error,
+    c(tune$results$quantisation_error, tune$results$criterion))
+  expect_equal(which(tuned$best), tune$best_index + c(0, 3))
+  two <- som_tune(model, data$train,
+    max_radius = radii[1:2], steps = c(5, 10)
+  )
+  setting <- ggplot2::fortify(two)$setting
+  expect_s3_class(setting, "factor")
+  expect_equal(as.character(setting[1]), "max_radius = 2, steps = 5")
+  kernels <- som_tune(model, data$train,
+    neighbourhood = c("linear", "gaussian")
+  )
+  expect_equal(
+    ggplot2::fortify(kernels)$setting,
+    factor(c("linear", "gaussian"), levels = c("linear", "gaussian"))
+  )
+  runs <- som_tune(model, data$train, n_init = 2,
+    init = som_init_random()
+  )
+  expect_equal(ggplot2::fortify(runs)$setting, 1:2)
+})
+
+test_that("the maps have equal scales on both axes (#45)", {
+  skip_if_not_installed("ggplot2")
+  map <- fit_reference_map("numeric")
+  plots <- list(
+    ggplot2::autoplot(map$model$grid),
+    ggplot2::autoplot(map),
+    ggplot2::autoplot(map, type = "u_matrix", form = "smooth"),
+    ggplot2::autoplot(map, type = "components"),
+    ggplot2::autoplot(map, type = "data"),
+    ggplot2::autoplot(map, type = "projection")
+  )
+  for (plot in plots) {
+    expect_equal(plot$coordinates$ratio, 1)
+  }
+})
+
+test_that("the displays are drawn", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("vdiffr")
+  for (grid in c("hex", "rect")) {
+    map <- fit_reference_map("numeric", grid = grid)
+    sg <- map$model$grid
+    plot <- function(...) ggplot2::autoplot(...)
+    vdiffr::expect_doppelganger(paste("grid", grid), plot(sg))
+    vdiffr::expect_doppelganger(paste("grid", grid, "fill labels"),
+      plot(sg, fill = seq_len(sg$size), labels = TRUE))
+    vdiffr::expect_doppelganger(paste("hits", grid), plot(map))
+    vdiffr::expect_doppelganger(paste("hits", grid, "fill"),
+      plot(map, fill = factor(rep(1:3, length.out = sg$size))))
+    for (form in c("mean", "full", "smooth")) {
+      vdiffr::expect_doppelganger(paste("u-matrix", grid, form),
+        plot(map, type = "u_matrix", form = form))
+    }
+    vdiffr::expect_doppelganger(paste("components", grid),
+      plot(map, type = "components"))
+    vdiffr::expect_doppelganger(paste("components", grid, "common"),
+      plot(map, type = "components", common_scale = TRUE, variables = 1:2))
+    for (glyph in c("lines", "stars", "bars")) {
+      vdiffr::expect_doppelganger(paste("prototypes", grid, glyph),
+        plot(map, type = "prototypes", glyph = glyph))
+    }
+    for (glyph in c("lines", "stars")) {
+      vdiffr::expect_doppelganger(paste("data", grid, glyph),
+        plot(map, type = "data", glyph = glyph))
+    }
+    classes <- factor(rep(c("a", "b", "c"), length.out = length(map$unit)))
+    vdiffr::expect_doppelganger(paste("data", grid, "factor"),
+      plot(map, type = "data", values = classes))
+    vdiffr::expect_doppelganger(paste("projection", grid),
+      plot(map, type = "projection"))
+  }
+  data <- reference_data()
+  tune <- som_tune(som_model(reference_grids()$hex, steps = 10), data$train,
+    max_radius = seq(2, 3, length.out = 3), criterion = kaski_lagus_error
+  )
+  vdiffr::expect_doppelganger("tuning", ggplot2::autoplot(tune))
+})

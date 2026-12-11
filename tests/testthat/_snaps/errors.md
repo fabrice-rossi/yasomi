@@ -334,12 +334,12 @@
       x `object` is a list.
       i Fit a map with `fit()`.
     Code
-      distance.grid(nfit)
+      u_matrix(unclass(nfit))
     Condition
-      Error in `distance.grid()`:
-      ! `x` must be distances between the prototypes of a map
-      x `x` is a <som_numeric> object.
-      i Compute them with `prototype_distances()`.
+      Error in `u_matrix()`:
+      ! `x` must be a fitted map or the distances between its prototypes
+      x `x` is a list.
+      i Fit a map with `fit()`, or compute the distances with `prototype_distances()`.
 
 # the quality measures report missing data and norms
 
@@ -367,21 +367,6 @@
     Condition
       Error in `quantisation_error()`:
       ! `quantisation_error()` cannot use new data with a k-means clustering
-    Code
-      plot(nfit, mode = "data")
-    Condition
-      Error in `plot()`:
-      ! The "data" mode without `y` needs the training data
-      x The map was fitted with `keep_data = FALSE`.
-      i Give the data to display in `y`, or fit the map with `keep_data = TRUE`.
-
-# plot() warns about the grid_ arguments it ignores
-
-    Code
-      writeLines(conditionMessage(cnd))
-    Output
-      The `grid_*` arguments are ignored when `with_grid` is FALSE
-      i Ignored: `grid_border` and `grid_lwd`.
 
 # negative squared dissimilarities give a warning
 
