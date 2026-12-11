@@ -70,26 +70,30 @@ for (case in names(short_annealings)) {
   }
 }
 
-test_that("relational SOMs update non-convex prototypes once (#53)", {
+test_that("a single epoch keeps the initial prototypes (#53)", {
   data <- reference_data()
   grid <- reference_grids()$hex
   # a single epoch: no update
   model <- som_model(grid,
     steps = 1, algorithm = som_batch("stepwise", max_iter = 1)
   )
-  # the PCA initialisation of dissimilarities is not convex: the prototypes
-  # are updated once, then the observations assigned to them
+  # the PCA initialisation of dissimilarities gives coefficients that sum to
+  # one, as the relational formula needs: they are kept, as in the numerical
+  # SOM, and the observations are assigned to them
   D <- stats::dist(data$train)
-  rsom <- fit(model, D)
-  expect_equal(rowSums(rsom$prototypes), rep(1, grid$size), ignore_attr = TRUE)
-  expect_equal(predict(rsom, as.matrix(D))$.unit, rsom$unit)
-  expect_identical(nrow(rsom$trace), 2L)
-  expect_equal(rsom$trace$error[2], quantisation_error(rsom))
-  wsom <- fit(model, D, weights = data$weights)
-  expect_equal(rowSums(wsom$prototypes), rep(1, grid$size), ignore_attr = TRUE)
-  expect_equal(predict(wsom, as.matrix(D))$.unit, wsom$unit)
-  # kernel prototypes need not be convex: the initial ones are kept, as
-  # in the numerical SOM
+  for (weights in list(NULL, data$weights)) {
+    rsom <- fit(model, D, weights = weights)
+    expect_equal(
+      rsom$prototypes, initial_prototypes(som_init_pca(), D, grid, weights)
+    )
+    expect_equal(rowSums(rsom$prototypes), rep(1, grid$size))
+    expect_equal(predict(rsom, as.matrix(D))$.unit, rsom$unit)
+    # the epoch, then the stable final assignment of the compiled loop
+    expect_identical(nrow(rsom$trace), 2L)
+    expect_identical(rsom$trace$stable, c(FALSE, TRUE))
+    expect_equal(rsom$trace$error[2], quantisation_error(rsom))
+  }
+  # the kernel ones too
   K <- reference_typed_data("kernel", data)
   ksom <- fit(model, K)
   expect_equal(ksom$prototypes, initial_prototypes(som_init_pca(), K, grid))

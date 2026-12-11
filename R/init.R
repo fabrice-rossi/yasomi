@@ -169,9 +169,7 @@ initial_prototypes <- function(init, data, grid, weights = NULL) {
 #' @param weights the weights of the observations, or `NULL`.
 #' @param call the environment of the call, for the error messages.
 #' @returns A list with a component `prototypes`; the PCA initialisation of
-#'   dissimilarities adds the squared dissimilarities `D` and the norms of
-#'   the centred observations `data_norms` used by the extended relational
-#'   formula.
+#'   dissimilarities adds the squared dissimilarities `D`.
 #' @noRd
 compute_init <- function(init, data, grid, weights,
                          call = rlang::caller_env()) {
@@ -251,9 +249,8 @@ print.som_init <- function(x, ...) {
 #' @param call the environment of the call, for the error messages of
 #'   `init_pca()`.
 #' @returns `init_pca()` returns a list with a component `prototypes` (and,
-#'   for dissimilarities, components `D` and `data_norms`, see
-#'   `compute_init()`); `init_random()` returns the matrix of the
-#'   prototypes.
+#'   for dissimilarities, a component `D`, see `compute_init()`);
+#'   `init_random()` returns the matrix of the prototypes.
 #' @noRd
 init_pca <- function(data, grid, weights, call = rlang::caller_env()) {
   UseMethod("init_pca")
@@ -379,9 +376,8 @@ init_random.default <- function(data, grid, method, weights) {
 #'
 #' @inheritParams init_pca
 #' @returns A list with components `prototypes`, the coefficients of the
-#'   prototypes over the observations (they do not sum to one), `D`, the
-#'   matrix of the squared dissimilarities, and `data_norms`, the diagonal of
-#'   the doubly centred matrix, for the extended relational formula.
+#'   prototypes over the observations, which sum to one, and `D`, the matrix
+#'   of the squared dissimilarities.
 #' @noRd
 #' @export
 init_pca.dist <- function(data, grid, weights,
@@ -405,11 +401,16 @@ init_pca.dist <- function(data, grid, weights,
   sdev <- sqrt(d_eigen$values[positive] / nrow(D))
 
   layout <- pca_grid_layout(sdev, grid)
-  ## map back the grid to the dissimilarity space
-  prototypes <- tcrossprod(
-    layout$coordinates, d_eigen$vectors[, layout$axes, drop = FALSE]
+  ## map back the grid to the dissimilarity space: coefficients over the
+  ## observations centred on their (weighted) centre of mass, completed so
+  ## that they sum to one
+  prototypes <- complete_coefficients(
+    tcrossprod(
+      layout$coordinates, d_eigen$vectors[, layout$axes, drop = FALSE]
+    ),
+    if (is.null(weights)) rep(1, nrow(D)) else weights
   )
-  list(prototypes = prototypes, D = D, data_norms = diag(d_centred))
+  list(prototypes = prototypes, D = D)
 }
 
 #' @rdname init_pca.dist

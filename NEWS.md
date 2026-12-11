@@ -222,6 +222,12 @@ given by `fortify()` methods and by functions returning data frames.
   data), and an empty cluster keeps its prototype, which can attract
   observations again later: the kernel k-means gave it `NaN` coefficients
   and never used it again (#27).
+* The PCA initialisation of dissimilarities gives coefficients that sum to
+  one, as the relational formula needs (`initial_prototypes()` gave
+  coefficients over the centred observations), and given coefficients that
+  do not sum to one are completed in the same way. A relational map trained
+  for a single epoch therefore keeps its initial prototypes, as the
+  numerical SOM does, instead of updating them once (#26).
 
 ## Breaking changes
 

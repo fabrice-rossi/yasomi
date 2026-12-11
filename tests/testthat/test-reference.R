@@ -3,7 +3,8 @@
 # including the recorded failures (see fixtures/make-reference.R).
 #
 # The bugs fixed since then are applied to the expected outputs of the
-# affected cases by reference_corrections() and, for the k-means,
+# affected cases by reference_corrections() and, for the initialisations and
+# the k-means, reference_init_corrections() and
 # reference_kmeans_corrections() (in helper-reference.R), which list them.
 #
 # The outputs of the tie-sensitive cases (fixtures/tie-sensitive.txt, see
@@ -61,9 +62,10 @@ for (i in seq_len(nrow(reference$cases))) {
 
 test_that("the initialisations reproduce the reference", {
   actual <- reference_inits()
-  expect_named(actual, names(reference$init))
-  for (key in names(reference$init)) {
-    expect_reference(actual[[key]], reference$init[[key]], key)
+  expected <- reference_init_corrections(reference$init)
+  expect_named(actual, names(expected))
+  for (key in names(expected)) {
+    expect_reference(actual[[key]], expected[[key]], key)
   }
 })
 

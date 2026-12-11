@@ -111,12 +111,9 @@ test_that("fit_som_r() matches fit() when the last radius ends unstable", {
 #' @param data the data, as given to `fit()`.
 #' @param prototypes the initial prototypes.
 #' @param weights the weights of the observations, or `NULL`.
-#' @param extended,data_norms the extended relational formula (for
-#'   relational data only).
 #' @returns The result of `relational_som_r()` or `kernel_som_r()`.
 #' @noRd
-slow_loop <- function(type, model, data, prototypes, weights,
-                      extended = FALSE, data_norms = NULL) {
+slow_loop <- function(type, model, data, prototypes, weights) {
   args <- list(model$grid,
     if (type == "relational") as.matrix(data)^2 else data,
     prototypes,
@@ -124,14 +121,7 @@ slow_loop <- function(type, model, data, prototypes, weights,
     maxiter = model$algorithm$max_iter, kernel = kernel_gaussian,
     normalised = model$normalised, cut = model$algorithm$cut
   )
-  if (type == "relational") {
-    do.call(relational_som_r, c(args,
-      extended = extended,
-      data_norms = list(data_norms)
-    ))
-  } else {
-    do.call(kernel_som_r, args)
-  }
+  do.call(if (type == "relational") relational_som_r else kernel_som_r, args)
 }
 
 # the short annealing ends with an unstable partition (a final assignment)
@@ -173,12 +163,10 @@ test_that("relational_som_r() matches fit() from a PCA initialisation", {
   grid <- reference_grids()$hex
   D <- stats::dist(data$train)
   model <- som_model(grid, algorithm = som_batch("stepwise"))
-  # not convex combinations: the first assignment uses the extended formula
+  # coefficients over the centred observations, completed to sum to one
   init <- compute_init(som_init_pca(), D, grid, NULL)
   fast <- fit(model, D)
-  slow <- slow_loop("relational", model, D, init$prototypes, NULL,
-    extended = TRUE, data_norms = init$data_norms
-  )
+  slow <- slow_loop("relational", model, D, init$prototypes, NULL)
   expect_equal(slow$prototypes, fast$prototypes)
   expect_equal(slow$unit, fast$unit, ignore_attr = TRUE)
   expect_equal(slow$trace, fast$trace)

@@ -467,6 +467,34 @@ reference_kmeans <- function() {
   res
 }
 
+#' Correct the recorded initial prototypes of the changes since yasomi 0.3
+#'
+#' The outputs recorded by yasomi 0.3 are never changed: a deliberate change
+#' of behaviour is applied here to the expected outputs of the affected
+#' cases, from the recorded outputs.
+#'
+#' - #26: the PCA initialisation of dissimilarities gave coefficients over
+#'   the observations centred on their (weighted) centre of mass, which do
+#'   not sum to one, for the extended relational formula. They are now
+#'   completed by `complete_coefficients()` so that they sum to one, and the
+#'   extended formula is gone.
+#'
+#' @param expected the recorded initial prototypes (`reference$init`).
+#' @returns `expected`, corrected.
+#' @noRd
+reference_init_corrections <- function(expected) {
+  data <- reference_data()
+  for (key in grep("^pca-relational-", names(expected), value = TRUE)) {
+    weights <- if (grepl("-weighted$", key)) {
+      data$weights
+    } else {
+      rep(1, nrow(data$train))
+    }
+    expected[[key]] <- complete_coefficients(expected[[key]], weights)
+  }
+  expected
+}
+
 #' Correct the recorded k-means outputs of the bugs fixed since yasomi 0.3
 #'
 #' The outputs recorded by yasomi 0.3 are never changed: a deliberate change
