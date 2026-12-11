@@ -1,0 +1,201 @@
+skip_if_not_installed("tidyclust")
+
+#' Training and test data for the tidyclust tests
+#'
+#' @returns A list of two data frames with named columns.
+#' @noRd
+tidyclust_data <- function() {
+  data <- reference_data()
+  names <- c("sepal_length", "sepal_width", "petal_length", "petal_width")
+  lapply(data[c("train", "test")], function(x) {
+    stats::setNames(as.data.frame(x), names)
+  })
+}
+
+test_that("som_clust() builds a tidyclust specification", {
+  spec <- som_clust(xdim = 4, ydim = 3, topology = "hexagonal")
+  expect_s3_class(spec, c("som_clust", "cluster_spec"))
+  expect_equal(spec$engine, "yasomi")
+  expect_equal(rlang::eval_tidy(spec$args$xdim), 4)
+  expect_snapshot({
+    spec
+    tidyclust::set_engine(som_clust(xdim = 2, ydim = 2), "yasomi", steps = 5)
+    som_clust()
+    # tune sets values, not quosures
+    update(som_clust(xdim = tune::tune(), ydim = 3),
+      parameters = tibble::tibble(xdim = 6L)
+    )
+  })
+  expect_output(expect_invisible(print(spec)))
+})
+
+test_that("update() changes the arguments of the specification", {
+  spec <- som_clust(xdim = 4, ydim = 3) |>
+    tidyclust::set_engine("yasomi", steps = 5)
+  updated <- update(spec, ydim = 5, neighbourhood = "linear", steps = 8)
+  expect_equal(rlang::eval_tidy(updated$args$xdim), 4)
+  expect_equal(rlang::eval_tidy(updated$args$ydim), 5)
+  expect_equal(rlang::eval_tidy(updated$args$neighbourhood), "linear")
+  expect_equal(rlang::eval_tidy(updated$eng_args$steps), 8)
+  # as in parsnip, new engine arguments are given by set_engine()
+  expect_error(update(spec, min_radius = 1), "will be ignored")
+  fresh <- update(spec, xdim = 2, fresh = TRUE)
+  expect_equal(rlang::eval_tidy(fresh$args$xdim), 2)
+  expect_true(rlang::quo_is_null(fresh$args$ydim))
+  expect_length(fresh$eng_args, 0)
+  tuned <- update(som_clust(xdim = tune::tune()),
+    parameters = tibble::tibble(xdim = 6L)
+  )
+  expect_equal(rlang::eval_tidy(tuned$args$xdim), 6L)
+})
+
+test_that("the yasomi engine fits the map of som_model()", {
+  data <- tidyclust_data()
+  spec <- som_clust(xdim = 4, ydim = 3, topology = "hexagonal",
+    neighbourhood = "linear", max_radius = 3
+  ) |>
+    tidyclust::set_engine("yasomi", steps = 10, min_radius = 0.5)
+  fitted <- generics::fit(spec, ~., data = data$train)
+  expect_s3_class(fitted, "cluster_fit")
+  map <- tidyclust::extract_fit_engine(fitted)
+  expect_s3_class(map, "som_numeric")
+  model <- som_model(som_grid(4, 3, topology = "hexagonal"),
+    neighbourhood = "linear", max_radius = 3, steps = 10, min_radius = 0.5
+  )
+  direct <- generics::fit(model, data$train)
+  expect_equal(map$prototypes, direct$prototypes)
+  expect_equal(map$unit, direct$unit)
+  expect_equal(map$model, direct$model)
+})
+
+test_that("the clusters are the units, in grid order", {
+  data <- tidyclust_data()
+  fitted <- generics::fit(som_clust(xdim = 4, ydim = 3), ~., data = data$train)
+  map <- tidyclust::extract_fit_engine(fitted)
+  labels <- paste0("Cluster_", 1:12)
+  assignment <- tidyclust::extract_cluster_assignment(fitted)
+  expect_equal(assignment$.cluster, factor(labels[map$unit], levels = labels))
+  predicted <- stats::predict(fitted, data$test)
+  expect_equal(
+    predicted$.pred_cluster,
+    factor(labels[stats::predict(map, data$test)$.unit], levels = labels)
+  )
+  units <- stats::predict(fitted, data$test, prefix = "Unit_")$.pred_cluster
+  expect_equal(levels(units), paste0("Unit_", 1:12))
+  assignment <- tidyclust::extract_cluster_assignment(fitted, prefix = "Unit_")
+  expect_equal(
+    levels(assignment$.cluster),
+    paste0("Unit_", 1:12)
+  )
+  centroids <- tidyclust::extract_centroids(fitted)
+  expect_equal(as.character(centroids$.cluster), labels)
+  expect_equal(unname(as.matrix(centroids[-1])), unname(map$prototypes))
+  expect_named(centroids, c(".cluster", names(data$train)))
+  augmented <- generics::augment(fitted, data$test)
+  expect_equal(augmented$.pred_cluster, predicted$.pred_cluster)
+  expect_equal(generics::glance(fitted), generics::glance(map))
+  expect_snapshot(error = TRUE, {
+    stats::predict(fitted, data$test, prefix = 1)
+  })
+})
+
+test_that("the metrics of tidyclust work, with empty units", {
+  data <- tidyclust_data()
+  fitted <- generics::fit(som_clust(xdim = 6, ydim = 6), ~., data = data$train)
+  map <- tidyclust::extract_fit_engine(fitted)
+  expect_gt(sum(tabulate(map$unit, 36) == 0), 0)
+  train <- as.matrix(data$train)
+  residuals <- rowSums((train - map$prototypes[map$unit, ])^2)
+  expect_equal(tidyclust::sse_within_total_vec(fitted), sum(residuals))
+  expect_equal(
+    tidyclust::sse_total_vec(fitted),
+    sum(sweep(train, 2, colMeans(train))^2)
+  )
+  within <- tidyclust::sse_within(fitted)
+  expect_equal(nrow(within), 36)
+  expect_equal(within$n_members, tabulate(map$unit, 36))
+  expect_equal(
+    tidyclust::sse_within_total_vec(fitted, new_data = data$test),
+    sum(stats::predict(map, data$test)$.distance^2)
+  )
+  silhouette <- tidyclust::silhouette_avg_vec(fitted, new_data = data$train)
+  expect_true(is.finite(silhouette))
+})
+
+test_that("the summary needs a numerical map with its data", {
+  data <- reference_data()
+  lean <- generics::fit(som_model(reference_grids()$rect), data$train,
+    keep_data = FALSE
+  )
+  expect_snapshot(error = TRUE, {
+    tidyclust::extract_fit_summary(lean)
+    tidyclust::extract_fit_summary(fit_reference_map("relational"))
+  })
+  expect_error(tidyclust::extract_fit_summary(lean),
+    class = "yasomi_error_missing_data"
+  )
+  # the assignment works for every map
+  relational <- fit_reference_map("relational")
+  expect_equal(
+    as.integer(tidyclust::extract_cluster_assignment(relational)$.cluster),
+    relational$unit
+  )
+})
+
+test_that("fitting needs the dimensions of the grid", {
+  data <- tidyclust_data()
+  expect_snapshot(error = TRUE, {
+    generics::fit(som_clust(xdim = 3), ~., data = data$train)
+    generics::fit(som_clust(), ~., data = data$train)
+  })
+})
+
+test_that("the tuning parameters are dials parameters", {
+  skip_if_not_installed("dials")
+  expect_s3_class(xdim(), "quant_param")
+  expect_equal(xdim()$range, list(lower = 2L, upper = 15L))
+  expect_equal(ydim(c(3L, 8L))$range, list(lower = 3L, upper = 8L))
+  expect_equal(max_radius()$type, "double")
+  expect_s3_class(topology(), "qual_param")
+  expect_equal(topology()$values, c("rectangular", "hexagonal"))
+  expect_equal(neighbourhood()$values, c("gaussian", "linear", "zero_one"))
+  spec <- som_clust(
+    xdim = tune::tune(), ydim = tune::tune(), topology = tune::tune(),
+    neighbourhood = tune::tune(), max_radius = tune::tune()
+  )
+  parameters <- tidyclust::extract_parameter_set_dials(spec)
+  expect_equal(
+    parameters$id,
+    c("xdim", "ydim", "topology", "neighbourhood", "max_radius")
+  )
+  expect_equal(parameters$object[[4]]$values, neighbourhood()$values)
+})
+
+test_that("a map is tuned in a workflow", {
+  skip_if_not_installed("tune")
+  skip_if_not_installed("workflows")
+  skip_if_not_installed("rsample")
+  data <- tidyclust_data()
+  spec <- som_clust(
+    xdim = tune::tune(), ydim = 3, neighbourhood = tune::tune()
+  ) |>
+    tidyclust::set_engine("yasomi", steps = 5)
+  wflow <- workflows::workflow(~., spec)
+  folds <- withr::with_seed(1, rsample::vfold_cv(data$train, v = 2))
+  grid <- expand.grid(
+    xdim = c(2L, 3L), neighbourhood = c("gaussian", "linear"),
+    stringsAsFactors = FALSE
+  )
+  results <- tidyclust::tune_cluster(wflow,
+    resamples = folds, grid = grid,
+    metrics = tidyclust::cluster_metric_set(tidyclust::sse_within_total)
+  )
+  metrics <- tune::collect_metrics(results)
+  expect_equal(nrow(metrics), 4)
+  expect_true(all(metrics$n == 2))
+  best <- tune::select_best(results, metric = "sse_within_total")
+  final <- generics::fit(tune::finalize_workflow(wflow, best), data$train)
+  map <- tidyclust::extract_fit_engine(final)
+  expect_equal(map$model$grid$xdim, best$xdim)
+  expect_equal(map$model$neighbourhood, best$neighbourhood)
+})
