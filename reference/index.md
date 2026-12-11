@@ -71,35 +71,44 @@ Functions for choosing the parameters of a map by a grid search.
   [`format(`*`<som_tune>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
   [`print(`*`<som_tune>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
   : Tune the parameters of a self-organising map
-- [`plot(`*`<som_tune>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_tune.md)
+- [`autoplot(`*`<som_tune>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_tune.md)
+  [`fortify(`*`<som_tune>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_tune.md)
   : Plot the results of the tuning of a self-organising map
 
-## Graphical representations
+## Displaying a map
 
-Functions that display the prior structure, the prototypes and the data
-of a map.
+Methods of the
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+generic of ggplot2 that display a fitted map (hit map, u-matrix,
+component planes, glyphs, projection), its prior structure and the
+distances between its prototypes, and colour coding of the data with a
+map.
 
-- [`plot(`*`<som_grid>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_grid.md)
+- [`autoplot(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)
+  [`fortify(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)
+  : Plot a fitted self-organising map
+- [`autoplot(`*`<som_grid>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_grid.md)
+  [`fortify(`*`<som_grid>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_grid.md)
   : Plot the prior structure of a self-organising map
-- [`identify(`*`<som_grid>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/identify.som_grid.md)
-  : Identify cells in a plot of the prior structure
-- [`plot(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_fit.md)
-  : Plot the prototypes or the data of a self-organising map
-- [`component_plane()`](https://fabrice-rossi.github.io/yasomi/reference/component_plane.md)
-  : Component plane of a self-organising map
-- [`hit_map()`](https://fabrice-rossi.github.io/yasomi/reference/hit_map.md)
-  : Hit map of a self-organising map
-- [`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)
-  : U-matrix of a self-organising map
-- [`plot(`*`<som_prototype_dist>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_prototype_dist.md)
+- [`autoplot(`*`<som_prototype_dist>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md)
+  [`fortify(`*`<som_prototype_dist>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md)
   : Plot the distances between the prototypes of a self-organising map
-- [`distance.grid()`](https://fabrice-rossi.github.io/yasomi/reference/distance.grid.md)
-  : Surface of the distances between the prototypes of a self-organising
-  map
-- [`grid2lines()`](https://fabrice-rossi.github.io/yasomi/reference/grid2lines.md)
-  : Lines of the prior structure of a self-organising map
 - [`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md)
   : Colour coding of data with a self-organising map
+
+## Data of the displays
+
+Functions that give the data of the displays as data frames, for custom
+displays.
+
+- [`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md)
+  : Cells of the prior structure of a self-organising map
+- [`grid_edges()`](https://fabrice-rossi.github.io/yasomi/reference/grid_edges.md)
+  : Edges between neighbouring units of a self-organising map
+- [`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)
+  : U-matrix of a self-organising map
+- [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)
+  : Smooth surface of the distances between the prototypes of a map
 
 ## Batch k-means
 

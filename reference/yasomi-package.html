@@ -62,11 +62,15 @@ matrix (see <code><a href="as_kernel_matrix.html">as_kernel_matrix()</a></code>)
 <li><p><code><a href="quantisation_error.html">quantisation_error()</a></code> and <code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code> measure the quality of a
 fitted map; <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> (e.g. <code><a href="predict.som_numeric.html">predict.som_numeric()</a></code>) maps new observations
 to its units and <code><a href="split_by_unit.html">split_by_unit()</a></code> maps additional variables.</p></li>
-<li><p><code><a href="plot.som_fit.html">plot.som_fit()</a></code>, <code><a href="u_matrix.html">u_matrix()</a></code>, <code><a href="component_plane.html">component_plane()</a></code>, <code><a href="hit_map.html">hit_map()</a></code>,
-<code><a href="plot.som_grid.html">plot.som_grid()</a></code> and <code><a href="distance.grid.html">distance.grid()</a></code> display a fitted map, based on
-<code><a href="prototype_distances.html">prototype_distances()</a></code> for the distances between the prototypes of
-neighbouring units; <code><a href="colour_code.html">colour_code()</a></code> colours data with a one-dimensional
-map.</p></li>
+<li><p>The <a href="autoplot.som_fit.html">autoplot()</a> methods of ggplot2 display a fitted
+map (hit map, u-matrix, component planes, glyphs of the prototypes or of
+the data, projection in the data space), its prior structure
+(<code><a href="autoplot.som_grid.html">autoplot.som_grid()</a></code>), the distances between its prototypes
+(<code><a href="autoplot.som_prototype_dist.html">autoplot.som_prototype_dist()</a></code>, based on <code><a href="prototype_distances.html">prototype_distances()</a></code>) and
+the results of <code><a href="som_tune.html">som_tune()</a></code> (<code><a href="autoplot.som_tune.html">autoplot.som_tune()</a></code>). <code><a href="grid_cells.html">grid_cells()</a></code>,
+<code><a href="grid_edges.html">grid_edges()</a></code>, <code><a href="u_matrix.html">u_matrix()</a></code> and <code><a href="distance_surface.html">distance_surface()</a></code> give their data as
+data frames, for custom displays. <code><a href="colour_code.html">colour_code()</a></code> colours data with a
+one-dimensional map.</p></li>
 <li><p><code><a href="kmeans_model.html">kmeans_model()</a></code> specifies a batch k-means, which <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> applies to
 vector data or to a kernel matrix.</p></li>
 </ul></div>

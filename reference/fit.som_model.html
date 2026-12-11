@@ -76,7 +76,8 @@ a kernel matrix (see Details).</p></dd>
 <dt id="arg-keep-data">keep_data<a class="anchor" aria-label="anchor" href="#arg-keep-data"></a></dt>
 <dd><p>whether the data (and their weights) are stored in the
 fitted map, which some functions need (e.g. <code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code> without
-new data, <code><a href="plot.som_fit.html">plot.som_fit()</a></code> with <code>mode = "data"</code>).</p></dd>
+new data, the <code>"data"</code> and <code>"projection"</code> displays of
+<a href="autoplot.som_fit.html">autoplot()</a>).</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
@@ -146,9 +147,9 @@ and related Laplacian methods for social network analysis,
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="som_model.html">som_model()</a></code> for the specification of the map, <code><a href="u_matrix.html">u_matrix()</a></code> and
-<code><a href="plot.som_fit.html">plot.som_fit()</a></code> to display a fitted map, <code><a href="quantisation_error.html">quantisation_error()</a></code> for its
-quality.</p>
+    <div class="dont-index"><p><code><a href="som_model.html">som_model()</a></code> for the specification of the map,
+<a href="autoplot.som_fit.html">autoplot()</a> to display a fitted map,
+<code><a href="quantisation_error.html">quantisation_error()</a></code> for its quality.</p>
 <p>Other SOM fitting:
 <code><a href="as_kernel_matrix.html">as_kernel_matrix()</a></code>,
 <code><a href="som_batch.html">som_batch()</a></code>,
@@ -186,8 +187,18 @@ quality.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># the relational SOM on the Euclidean distances</span></span></span>
 <span class="r-in"><span><span class="va">rmap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, init <span class="op">=</span> <span class="fu"><a href="som_init_pca.html">som_init_random</a></span><span class="op">(</span><span class="st">"partition"</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="u_matrix.html">u_matrix</a></span><span class="op">(</span><span class="va">rmap</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="u_matrix.html">u_matrix</a></span><span class="op">(</span><span class="va">rmap</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   unit x        y  distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1 1 6.196152 0.4416712</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    2 2 6.196152 0.4539390</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    3 3 6.196152 0.6997157</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    4 4 6.196152 1.5267557</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    5 5 6.196152 1.5316435</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    6 6 6.196152 1.0270304</span>
+<span class="r-in"><span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="fit.som_model-1.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">rmap</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="fit.som_model-2.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

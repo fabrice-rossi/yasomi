@@ -37,9 +37,8 @@ fit(object, data, ..., weights = NULL, keep_data = TRUE, verbose = FALSE)
   whether the data (and their weights) are stored in the fitted map,
   which some functions need (e.g.
   [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)
-  without new data,
-  [`plot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_fit.md)
-  with `mode = "data"`).
+  without new data, the `"data"` and `"projection"` displays of
+  [autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)).
 
 - verbose:
 
@@ -124,9 +123,7 @@ and related Laplacian methods for social network analysis,
 
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
 for the specification of the map,
-[`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)
-and
-[`plot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_fit.md)
+[autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)
 to display a fitted map,
 [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md)
 for its quality.
@@ -168,5 +165,15 @@ summary(map)
 
 # the relational SOM on the Euclidean distances
 rmap <- fit(update(model, init = som_init_random("partition")), dist(X))
-u_matrix(rmap)
+head(u_matrix(rmap))
+#>   unit x        y  distance
+#> 1    1 1 6.196152 0.4416712
+#> 2    2 2 6.196152 0.4539390
+#> 3    3 3 6.196152 0.6997157
+#> 4    4 4 6.196152 1.5267557
+#> 5    5 5 6.196152 1.5316435
+#> 6    6 6 6.196152 1.0270304
+ggplot2::autoplot(map)
+
+ggplot2::autoplot(rmap, type = "u_matrix")
 ```

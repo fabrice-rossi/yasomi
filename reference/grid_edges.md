@@ -1,0 +1,75 @@
+# Edges between neighbouring units of a self-organising map
+
+`grid_edges()` gives the segments joining the direct neighbours of a
+prior structure: horizontal and vertical neighbours in a rectangular
+grid, the six neighbours of each unit in a hexagonal grid, i.e. the
+units at distance 1 (see
+[`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)).
+
+## Usage
+
+``` r
+grid_edges(x, positions = NULL)
+```
+
+## Arguments
+
+- x:
+
+  a prior structure, an object of class `"som_grid"` (see
+  [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)),
+  or a fitted map, an object of class `"som_fit"` (see
+  [`fit()`](https://generics.r-lib.org/reference/fit.html)).
+
+- positions:
+
+  `NULL` (default) or the coordinates of the units, a matrix or a data
+  frame with one row per unit and two numerical columns.
+
+## Value
+
+A data frame with one row per pair of neighbouring units and columns
+`from` and `to` (the indices of the two units, `from < to`), `x` and `y`
+(the coordinates of `from`) and `xend` and `yend` (those of `to`), as
+expected by
+[`ggplot2::geom_segment()`](https://ggplot2.tidyverse.org/reference/geom_segment.html).
+
+## Details
+
+By default, the segments join the positions of the units in the grid.
+`positions` gives other coordinates of the units, e.g. their prototypes
+for a map fitted to two-dimensional data, or a projection of the
+prototypes (see the examples): the segments then show how the grid folds
+in that space.
+
+## See also
+
+Other plotting data:
+[`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md),
+[`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md),
+[`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)
+
+## Examples
+
+``` r
+grid_edges(som_grid(3, 2))
+#>   from to x y xend yend
+#> 1    1  2 1 2    2    2
+#> 2    1  4 1 2    1    1
+#> 3    2  3 2 2    3    2
+#> 4    2  5 2 2    2    1
+#> 5    3  6 3 2    3    1
+#> 6    4  5 1 1    2    1
+#> 7    5  6 2 1    3    1
+
+# a map fitted to two-dimensional data, in the data space
+X <- cbind(rnorm(500), rnorm(500))
+map <- fit(som_model(som_grid(7, 7)), X)
+edges <- grid_edges(map, positions = map$prototypes)
+library(ggplot2)
+ggplot(edges, aes(x, y, xend = xend, yend = yend)) +
+  geom_point(data = as.data.frame(X), aes(V1, V2), inherit.aes = FALSE,
+    colour = "grey70") +
+  geom_segment() +
+  coord_equal()
+```

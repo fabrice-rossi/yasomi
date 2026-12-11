@@ -7,12 +7,12 @@
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Distances between the prototypes of a self-organising map — prototype_distances"><meta name="description" content="prototype_distances() computes the distances between all the prototypes
 of a fitted self-organising map, in the data space. They are the basis of
-the u-matrix (u_matrix(), distance.grid()) and of Kaski and Lagus'
+the u-matrix (u_matrix(), distance_surface()) and of Kaski and Lagus'
 error measure (kaski_lagus_error()), and can be used to display the
 prototypes with a nonlinear projection method such as Sammon's mapping
 (MASS::sammon()) or to cluster them (stats::hclust())."><meta property="og:description" content="prototype_distances() computes the distances between all the prototypes
 of a fitted self-organising map, in the data space. They are the basis of
-the u-matrix (u_matrix(), distance.grid()) and of Kaski and Lagus'
+the u-matrix (u_matrix(), distance_surface()) and of Kaski and Lagus'
 error measure (kaski_lagus_error()), and can be used to display the
 prototypes with a nonlinear projection method such as Sammon's mapping
 (MASS::sammon()) or to cluster them (stats::hclust())."></head><body>
@@ -52,7 +52,7 @@ prototypes with a nonlinear projection method such as Sammon's mapping
     <div class="ref-description section level2">
     <p><code>prototype_distances()</code> computes the distances between all the prototypes
 of a fitted self-organising map, in the data space. They are the basis of
-the u-matrix (<code><a href="u_matrix.html">u_matrix()</a></code>, <code><a href="distance.grid.html">distance.grid()</a></code>) and of Kaski and Lagus'
+the u-matrix (<code><a href="u_matrix.html">u_matrix()</a></code>, <code><a href="distance_surface.html">distance_surface()</a></code>) and of Kaski and Lagus'
 error measure (<code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code>), and can be used to display the
 prototypes with a nonlinear projection method such as Sammon's mapping
 (<code><a href="https://rdrr.io/pkg/MASS/man/sammon.html" class="external-link">MASS::sammon()</a></code>) or to cluster them (<code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">stats::hclust()</a></code>).</p>
@@ -120,9 +120,9 @@ Computer Science, Springer, pp. 809–814.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="distance.grid.html">distance.grid()</a></code> to turn the distances between neighbouring
-units into a regularly sampled surface, <code><a href="plot.som_prototype_dist.html">plot.som_prototype_dist()</a></code> and
-<code><a href="u_matrix.html">u_matrix()</a></code> to display them.</p>
+    <div class="dont-index"><p><code><a href="u_matrix.html">u_matrix()</a></code> and <code><a href="distance_surface.html">distance_surface()</a></code> for the distances between
+neighbouring units, and <a href="autoplot.som_prototype_dist.html">autoplot()</a> to
+display them.</p>
 <p>Other fitted map tools:
 <code><a href="format.som_fit.html">format.som_fit()</a></code>,
 <code><a href="predict.som_numeric.html">predict.som_numeric()</a></code>,
@@ -144,14 +144,12 @@ units into a regularly sampled surface, <code><a href="plot.som_prototype_dist.h
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/image.html" class="external-link">image</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">pd</span>, path <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="prototype_distances-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co"># display the prototypes with Sammon's mapping</span></span></span>
-<span class="r-in"><span><span class="va">proto_sam</span> <span class="op">&lt;-</span> <span class="fu">MASS</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/MASS/man/sammon.html" class="external-link">sammon</a></span><span class="op">(</span><span class="va">pd</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Initial stress        : 0.00822</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> stress after  10 iters: 0.00516, magic = 0.500</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> stress after  20 iters: 0.00512, magic = 0.500</span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">proto_sam</span><span class="op">$</span><span class="va">points</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">proto_sam</span> <span class="op">&lt;-</span> <span class="fu">MASS</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/MASS/man/sammon.html" class="external-link">sammon</a></span><span class="op">(</span><span class="va">pd</span>, trace <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">proto_sam</span><span class="op">$</span><span class="va">points</span>, asp <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># overlay the prior structure</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="fu"><a href="grid2lines.html">grid2lines</a></span><span class="op">(</span><span class="va">map</span>, <span class="va">proto_sam</span><span class="op">$</span><span class="va">points</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">edges</span> <span class="op">&lt;-</span> <span class="fu"><a href="grid_edges.html">grid_edges</a></span><span class="op">(</span><span class="va">map</span>, positions <span class="op">=</span> <span class="va">proto_sam</span><span class="op">$</span><span class="va">points</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/segments.html" class="external-link">segments</a></span><span class="op">(</span><span class="va">edges</span><span class="op">$</span><span class="va">x</span>, <span class="va">edges</span><span class="op">$</span><span class="va">y</span>, <span class="va">edges</span><span class="op">$</span><span class="va">xend</span>, <span class="va">edges</span><span class="op">$</span><span class="va">yend</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="prototype_distances-3.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>

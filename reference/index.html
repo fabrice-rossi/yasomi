@@ -181,14 +181,14 @@
 
         <dt>
 
-          <code><a href="plot.som_tune.html">plot(<i>&lt;som_tune&gt;</i>)</a></code>
+          <code><a href="autoplot.som_tune.html">autoplot(<i>&lt;som_tune&gt;</i>)</a></code> <code><a href="autoplot.som_tune.html">fortify(<i>&lt;som_tune&gt;</i>)</a></code>
 
         </dt>
         <dd>Plot the results of the tuning of a self-organising map</dd>
       </dl></div><div class="section level2">
-      <h2 id="graphical-representations">Graphical representations<a class="anchor" aria-label="anchor" href="#graphical-representations"></a></h2>
+      <h2 id="displaying-a-map">Displaying a map<a class="anchor" aria-label="anchor" href="#displaying-a-map"></a></h2>
 
-      <div class="section-desc"><p>Functions that display the prior structure, the prototypes and the data of a map.</p></div>
+      <div class="section-desc"><p>Methods of the <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> generic of ggplot2 that display a fitted map (hit map, u-matrix, component planes, glyphs, projection), its prior structure and the distances between its prototypes, and colour coding of the data with a map.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -197,38 +197,54 @@
 
       <dl><dt>
 
-          <code><a href="plot.som_grid.html">plot(<i>&lt;som_grid&gt;</i>)</a></code>
+          <code><a href="autoplot.som_fit.html">autoplot(<i>&lt;som_fit&gt;</i>)</a></code> <code><a href="autoplot.som_fit.html">fortify(<i>&lt;som_fit&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot a fitted self-organising map</dd>
+
+        <dt>
+
+          <code><a href="autoplot.som_grid.html">autoplot(<i>&lt;som_grid&gt;</i>)</a></code> <code><a href="autoplot.som_grid.html">fortify(<i>&lt;som_grid&gt;</i>)</a></code>
 
         </dt>
         <dd>Plot the prior structure of a self-organising map</dd>
 
         <dt>
 
-          <code><a href="identify.som_grid.html">identify(<i>&lt;som_grid&gt;</i>)</a></code>
+          <code><a href="autoplot.som_prototype_dist.html">autoplot(<i>&lt;som_prototype_dist&gt;</i>)</a></code> <code><a href="autoplot.som_prototype_dist.html">fortify(<i>&lt;som_prototype_dist&gt;</i>)</a></code>
 
         </dt>
-        <dd>Identify cells in a plot of the prior structure</dd>
+        <dd>Plot the distances between the prototypes of a self-organising map</dd>
 
         <dt>
 
-          <code><a href="plot.som_fit.html">plot(<i>&lt;som_fit&gt;</i>)</a></code>
+          <code><a href="colour_code.html">colour_code()</a></code>
 
         </dt>
-        <dd>Plot the prototypes or the data of a self-organising map</dd>
+        <dd>Colour coding of data with a self-organising map</dd>
+      </dl></div><div class="section level2">
+      <h2 id="data-of-the-displays">Data of the displays<a class="anchor" aria-label="anchor" href="#data-of-the-displays"></a></h2>
+
+      <div class="section-desc"><p>Functions that give the data of the displays as data frames, for custom displays.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="grid_cells.html">grid_cells()</a></code>
+
+        </dt>
+        <dd>Cells of the prior structure of a self-organising map</dd>
 
         <dt>
 
-          <code><a href="component_plane.html">component_plane()</a></code>
+          <code><a href="grid_edges.html">grid_edges()</a></code>
 
         </dt>
-        <dd>Component plane of a self-organising map</dd>
-
-        <dt>
-
-          <code><a href="hit_map.html">hit_map()</a></code>
-
-        </dt>
-        <dd>Hit map of a self-organising map</dd>
+        <dd>Edges between neighbouring units of a self-organising map</dd>
 
         <dt>
 
@@ -239,31 +255,10 @@
 
         <dt>
 
-          <code><a href="plot.som_prototype_dist.html">plot(<i>&lt;som_prototype_dist&gt;</i>)</a></code>
+          <code><a href="distance_surface.html">distance_surface()</a></code>
 
         </dt>
-        <dd>Plot the distances between the prototypes of a self-organising map</dd>
-
-        <dt>
-
-          <code><a href="distance.grid.html">distance.grid()</a></code>
-
-        </dt>
-        <dd>Surface of the distances between the prototypes of a self-organising map</dd>
-
-        <dt>
-
-          <code><a href="grid2lines.html">grid2lines()</a></code>
-
-        </dt>
-        <dd>Lines of the prior structure of a self-organising map</dd>
-
-        <dt>
-
-          <code><a href="colour_code.html">colour_code()</a></code>
-
-        </dt>
-        <dd>Colour coding of data with a self-organising map</dd>
+        <dd>Smooth surface of the distances between the prototypes of a map</dd>
       </dl></div><div class="section level2">
       <h2 id="batch-k-means">Batch k-means<a class="anchor" aria-label="anchor" href="#batch-k-means"></a></h2>
 

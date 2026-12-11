@@ -131,7 +131,7 @@ This function is modelled after `tune()` of the e1071 package.
 
 ## See also
 
-[`plot.som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_tune.md)
+[autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_tune.md)
 to display the results.
 
 Other SOM fitting:
@@ -174,8 +174,14 @@ tuned$results
 #> 3          4   1 0.8803966         0.06489416
 #> 4          5   1 0.8442690         0.06807013
 #> 5          6   1 0.8507624         0.06392244
-u_matrix(tuned$best)
-
+head(u_matrix(tuned$best))
+#>   unit x        y  distance
+#> 1    1 1 7.062178 0.8066121
+#> 2    2 2 7.062178 1.4137073
+#> 3    3 3 7.062178 1.1618656
+#> 4    4 4 7.062178 0.4717898
+#> 5    5 5 7.062178 0.6071427
+#> 6    6 6 7.062178 1.0787523
 
 # compare neighbourhood kernels and initialisations, with weights
 tuned <- som_tune(model, X,

@@ -41,16 +41,25 @@ hit maps, colour coding of the prior structure).
   [`split_by_unit()`](https://fabrice-rossi.github.io/yasomi/reference/split_by_unit.md)
   maps additional variables.
 
-- [`plot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_fit.md),
-  [`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md),
-  [`component_plane()`](https://fabrice-rossi.github.io/yasomi/reference/component_plane.md),
-  [`hit_map()`](https://fabrice-rossi.github.io/yasomi/reference/hit_map.md),
-  [`plot.som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_grid.md)
+- The
+  [autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)
+  methods of ggplot2 display a fitted map (hit map, u-matrix, component
+  planes, glyphs of the prototypes or of the data, projection in the
+  data space), its prior structure
+  ([`autoplot.som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_grid.md)),
+  the distances between its prototypes
+  ([`autoplot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md),
+  based on
+  [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md))
+  and the results of
+  [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
+  ([`autoplot.som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_tune.md)).
+  [`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md),
+  [`grid_edges()`](https://fabrice-rossi.github.io/yasomi/reference/grid_edges.md),
+  [`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)
   and
-  [`distance.grid()`](https://fabrice-rossi.github.io/yasomi/reference/distance.grid.md)
-  display a fitted map, based on
-  [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md)
-  for the distances between the prototypes of neighbouring units;
+  [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)
+  give their data as data frames, for custom displays.
   [`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md)
   colours data with a one-dimensional map.
 

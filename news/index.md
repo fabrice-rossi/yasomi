@@ -87,11 +87,9 @@ aliases.
   class `"sompdist"`). `as.matrix(x, path = TRUE)` gives the lengths of
   the shortest paths along the prior structure (was
   [`as.matrix()`](https://rdrr.io/r/base/matrix.html) with its
-  `extended` argument), and
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
-  [`distance.grid()`](https://fabrice-rossi.github.io/yasomi/reference/distance.grid.md)
-  take the new object. The `check` argument is removed: negative squared
-  distances are replaced by zero with a warning.
+  `extended` argument), and the u-matrix is built on the new object (see
+  “Graphics with ggplot2” below). The `check` argument is removed:
+  negative squared distances are replaced by zero with a warning.
 - `som_tune(model, data, ...)` replaces `som.tune()` and
   `som.tunecontrol()`: `...` gives the candidate values of any argument
   of
@@ -103,9 +101,10 @@ aliases.
   map according to `criterion` is kept. The result, of class
   `"som_tune"`, holds the best map in `best` (was `best.som`) and one
   row per fitted map in the data frame `results` (was separate vectors).
-  The arguments of its
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) method are
-  renamed `sqrt_quant`, `best_colour` and `legend_text`.
+  It uses the assignment rule (`som.tune()` ignored it)
+  ([\#30](https://github.com/fabrice-rossi/yasomi/issues/30)) and tunes
+  several initialisation methods together (`som.tune()` failed)
+  ([\#39](https://github.com/fabrice-rossi/yasomi/issues/39)).
 - `kmeans_model(k, init, max_iter)` and
   [`fit()`](https://generics.r-lib.org/reference/fit.html) replace
   `batchkmeans()`: `fit(kmeans_model(3), data)` clusters vector data, or
@@ -125,23 +124,75 @@ aliases.
   [`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md)
   (was `as.kernelmatrix()`, and the class `"kernel_matrix"` was
   `"kernelmatrix"`),
-  [`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)
-  (was `umatrix()`),
-  [`component_plane()`](https://fabrice-rossi.github.io/yasomi/reference/component_plane.md)
-  (was `componentPlane()`),
-  [`hit_map()`](https://fabrice-rossi.github.io/yasomi/reference/hit_map.md)
-  (was `hitMap()`, with `with_grid`),
   [`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md)
   (was `colorCode()`, with `n_colours`) and
   [`split_by_unit()`](https://fabrice-rossi.github.io/yasomi/reference/split_by_unit.md)
-  (was `mapToUnit()`). The arguments of
+  (was `mapToUnit()`).
+
+### Graphics with ggplot2
+
+The base graphics are replaced by displays drawn with ggplot2
+([\#24](https://github.com/fabrice-rossi/yasomi/issues/24)). ggplot2 is
+suggested, not required: the displays are methods of its
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+generic, registered when ggplot2 is loaded, and their data are given by
+[`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
+methods and by functions returning data frames.
+
+- [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  on a fitted map gives, according to `type`, its hit map (`"hits"`, the
+  default), its u-matrix (`"u_matrix"`), its component planes
+  (`"components"`, one facet per variable), glyphs of its prototypes
+  (`"prototypes"`) or of the observations of each unit (`"data"`), as
+  lines, stars or bars, and the projection of the map and of the data on
+  their first principal plane (`"projection"`). It replaces
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html) on fitted
-  maps become `with_grid`, `barplot_align` and `global_scale`, and its
-  arguments for the prior structure are prefixed by `grid_` (was
-  `grid.`); those of
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) on prior
-  structures become `colour_values`, `size_values`, `colour_map`,
-  `with_key` and `colour_palette`.
+  maps, `hitMap()`, `componentPlane()`, `umatrix()` and the overlay of
+  `grid2lines()`. The hit map, the u-matrix and the glyphs of additional
+  variables are available for every type of map. The cells of the hit
+  map can be filled by values per unit (`fill`), e.g. a clustering of
+  the prototypes; the glyphs show any values per unit or per observation
+  (`values`), a factor being shown by its counts in each unit.
+- [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  on a prior structure draws its cells, optionally filled by values per
+  unit and labelled by the numbers of the units. It replaces
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
+  [`identify()`](https://rdrr.io/r/graphics/identify.html) on prior
+  structures.
+- [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  on prototype distances draws the u-matrix in three forms (`form`): the
+  mean distance of each unit to its neighbours (`"mean"`), the distance
+  between each pair of neighbouring units between their cells (`"full"`)
+  or a smooth interpolated surface (`"smooth"`). It replaces
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) on these
+  distances and the display of `distance.grid()` with
+  [`filled.contour()`](https://rdrr.io/r/graphics/filled.contour.html).
+- [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  on tuning results draws the quantisation error and the criterion of
+  every fitted map against the tuned parameters, the best map being
+  circled. It replaces
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) on tuning
+  results.
+- The data of the displays are data frames, for custom displays:
+  [`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md)
+  gives the polygons of the cells of a grid,
+  [`grid_edges()`](https://fabrice-rossi.github.io/yasomi/reference/grid_edges.md)
+  the segments between neighbouring units, at their positions on the
+  grid or at any positions such as a projection of the prototypes (it
+  replaces `grid2lines()`),
+  [`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)
+  the distances of the u-matrix (`umatrix()` drew them) and
+  [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)
+  an interpolated surface of these distances, in long format (it
+  replaces `distance.grid()`, with `form` for `mode` and `nx` and `ny`
+  for `nxo` and `nyo`).
+  [`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
+  gives the data of each display.
+- Continuous values are coloured by the viridis scales, and every
+  display has equal scales on both axes, so that hexagons are regular
+  and squares square
+  ([\#45](https://github.com/fabrice-rossi/yasomi/issues/45)).
+- graphics and grDevices are no longer imported.
 
 ### Bug fixes
 
@@ -162,28 +213,21 @@ aliases.
   gives the distances induced by the kernel: the method was never
   dispatched
   ([\#31](https://github.com/fabrice-rossi/yasomi/issues/31)).
-- [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
-  uses the assignment rule (`som.tune()` ignored it)
-  ([\#30](https://github.com/fabrice-rossi/yasomi/issues/30)) and tunes
-  several initialisation methods together (`som.tune()` failed)
-  ([\#39](https://github.com/fabrice-rossi/yasomi/issues/39)).
-- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) on tuning
-  results works with the quantisation criterion (it failed), keeps the
-  bars within the axes, and draws the axis labels given by `xlab` and
-  `ylab` (they were ignored)
-  ([\#32](https://github.com/fabrice-rossi/yasomi/issues/32)).
-- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) on prior
-  structures, and the displays built on it
-  ([`plot()`](https://rdrr.io/r/graphics/plot.default.html) on fitted
-  maps and on prototype distances,
-  [`component_plane()`](https://fabrice-rossi.github.io/yasomi/reference/component_plane.md),
-  [`hit_map()`](https://fabrice-rossi.github.io/yasomi/reference/hit_map.md)
-  and
-  [`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)),
-  use an aspect ratio of 1 by default, so that hexagons are regular and
-  squares square; they were stretched to the shape of the device. The
-  `asp` argument changes it
-  ([\#45](https://github.com/fabrice-rossi/yasomi/issues/45)).
+- The hit map shows the number of observations of each unit by the area
+  of its cell, as documented: `hitMap()` made the side of the cell
+  proportional to it
+  ([\#24](https://github.com/fabrice-rossi/yasomi/issues/24)).
+- The surface of the distances between neighbouring units
+  (`distance_surface(form = "full")`, was
+  `distance.grid(mode = "full")`) is computed on hexagonal grids with an
+  even number of rows, where `distance.grid()` duplicated points and
+  failed on a singular interpolation system, and on hexagonal grids of
+  one row, where it failed
+  ([\#24](https://github.com/fabrice-rossi/yasomi/issues/24)).
+- The interpolation of the surfaces of rectangular grids adapts its
+  depth to the number of interpolated points, as on hexagonal grids:
+  `distance.grid()` used the number of columns of the grid
+  ([\#24](https://github.com/fabrice-rossi/yasomi/issues/24)).
 - The k-means records the error of its final partition when it is not
   stable after `max_iter` iterations (`batchkmeans()` dropped it from
   `errors`), and the kernel k-means with `max_iter = 1` no longer runs

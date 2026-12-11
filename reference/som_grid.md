@@ -78,8 +78,8 @@ is \\\sqrt{xdim^2 + ydim^2}\\ for a rectangular grid and the distance
 between the first and the last unit for a hexagonal one.
 
 The print and summary methods describe the grid;
-[`plot.som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_grid.md)
-draws it.
+[autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_grid.md)
+draws it with ggplot2.
 
 ## See also
 
@@ -100,9 +100,10 @@ sg <- som_grid(10, 7)
 sg
 #> Prior structure for a self-organising map: rectangular grid of 10 x 7 units,
 #> diameter 12.21.
-plot(sg)
-
 
 # a hexagonal one
-plot(som_grid(9, 11, topology = "hexagonal"))
+som_grid(9, 11, topology = "hexagonal")
+#> Prior structure for a self-organising map: hexagonal grid of 9 x 11 units,
+#> diameter 11.79.
+ggplot2::autoplot(som_grid(9, 11, topology = "hexagonal"))
 ```

@@ -1,39 +1,57 @@
 # U-matrix of a self-organising map
 
-`u_matrix()` draws the u-matrix of a fitted self-organising map (Ultsch
-and Siemon, 1990), in one of its simplest forms: each cell of the prior
-structure is coloured according to the mean distance between the
-prototype of its unit and the prototypes of its direct neighbours (with
-[`grDevices::heat.colors()`](https://rdrr.io/r/grDevices/palettes.html)
-by default). It calls
-[`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md)
-and
-[`plot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_prototype_dist.md),
-whose documentation gives the details.
+`u_matrix()` computes the u-matrix of a fitted self-organising map
+(Ultsch and Siemon, 1990), in one of its simplest forms: the mean
+distance between the prototype of each unit and the prototypes of its
+neighbours. Low values are found inside groups of similar units, high
+values on the borders between groups.
 
 ## Usage
 
 ``` r
-u_matrix(som, ...)
+u_matrix(x, form = c("mean", "full"))
 ```
 
 ## Arguments
 
-- som:
+- x:
 
-  a fitted map, an object of class `"som_fit"`.
+  a fitted map, an object of class `"som_fit"` (see
+  [`fit()`](https://generics.r-lib.org/reference/fit.html)), or the
+  distances between its prototypes, an object of class
+  `"som_prototype_dist"` returned by
+  [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md).
 
-- ...:
+- form:
 
-  additional arguments passed to
-  [`plot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_prototype_dist.md).
+  `"mean"` or `"full"` (see Details).
 
 ## Value
 
-The distances between the prototypes, the object of class
-`"som_prototype_dist"` returned by
-[`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md),
-invisibly.
+A data frame with one row per value and columns `unit` (the index of the
+unit, `NA` for the values between units), `x` and `y` (the position of
+the value in the coordinates of the prior structure) and `distance`.
+
+## Details
+
+The neighbours are the direct neighbours of the prior structure: the six
+neighbours of a unit in a hexagonal grid, the eight neighbours
+(diagonals included) in a rectangular grid. The distances between the
+prototypes are those of
+[`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md).
+
+There are two forms:
+
+- `"mean"` (default): one value per unit, the mean distance at the
+  position of the unit.
+
+- `"full"`: the values of `"mean"`, plus the distance between the
+  prototypes of each pair of neighbouring units, at the middle of the
+  segment joining them. In a rectangular grid, the two diagonals of a
+  square cross at the same point, which gets the mean of their two
+  distances. The values lie on a grid twice as fine as the prior
+  structure: they are displayed by cells of half size (see
+  [`autoplot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md)).
 
 ## References
 
@@ -43,29 +61,32 @@ International Neural Network Conference (INNC'90)*.
 
 ## See also
 
-[`distance.grid()`](https://fabrice-rossi.github.io/yasomi/reference/distance.grid.md)
-for smoother representations.
+[`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)
+for a smooth version, and
+[`autoplot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md)
+to display them.
 
-Other graphical tools:
-[`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md),
-[`component_plane()`](https://fabrice-rossi.github.io/yasomi/reference/component_plane.md),
-[`distance.grid()`](https://fabrice-rossi.github.io/yasomi/reference/distance.grid.md),
-[`grid2lines()`](https://fabrice-rossi.github.io/yasomi/reference/grid2lines.md),
-[`hit_map()`](https://fabrice-rossi.github.io/yasomi/reference/hit_map.md),
-[`identify.som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/identify.som_grid.md),
-[`plot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_fit.md),
-[`plot.som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_grid.md),
-[`plot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_prototype_dist.md),
-[`plot.som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_tune.md)
+Other plotting data:
+[`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md),
+[`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md),
+[`grid_edges()`](https://fabrice-rossi.github.io/yasomi/reference/grid_edges.md)
 
 ## Examples
 
 ``` r
 X <- scale(iris[1:4])
-som <- fit(som_model(som_grid(xdim = 10, ydim = 10, topology = "hex")), X)
-u_matrix(som)
-
-
-# the distances between neighbouring units in full
-u_matrix(som, mode = "full")
+map <- fit(som_model(som_grid(6, 5, topology = "hexagonal")), X)
+head(u_matrix(map))
+#>   unit x        y  distance
+#> 1    1 1 4.464102 0.9357150
+#> 2    2 2 4.464102 1.6152171
+#> 3    3 3 4.464102 1.2235589
+#> 4    4 4 4.464102 0.7953333
+#> 5    5 5 4.464102 1.0334292
+#> 6    6 6 4.464102 0.7671450
+um <- u_matrix(map, form = "full")
+table(is.na(um$unit))
+#> 
+#> FALSE  TRUE 
+#>    30    69 
 ```

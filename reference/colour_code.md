@@ -38,16 +38,10 @@ Computing Series No. 115.
 ## See also
 
 Other graphical tools:
-[`component_plane()`](https://fabrice-rossi.github.io/yasomi/reference/component_plane.md),
-[`distance.grid()`](https://fabrice-rossi.github.io/yasomi/reference/distance.grid.md),
-[`grid2lines()`](https://fabrice-rossi.github.io/yasomi/reference/grid2lines.md),
-[`hit_map()`](https://fabrice-rossi.github.io/yasomi/reference/hit_map.md),
-[`identify.som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/identify.som_grid.md),
-[`plot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_fit.md),
-[`plot.som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_grid.md),
-[`plot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_prototype_dist.md),
-[`plot.som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_tune.md),
-[`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)
+[`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md),
+[`autoplot.som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_grid.md),
+[`autoplot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md),
+[`autoplot.som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_tune.md)
 
 ## Examples
 

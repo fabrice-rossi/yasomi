@@ -155,7 +155,7 @@ quantisation-related criteria decrease with the size of the grid.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="plot.som_tune.html">plot.som_tune()</a></code> to display the results.</p>
+    <div class="dont-index"><p><a href="autoplot.som_tune.html">autoplot()</a> to display the results.</p>
 <p>Other SOM fitting:
 <code><a href="as_kernel_matrix.html">as_kernel_matrix()</a></code>,
 <code><a href="fit.som_model.html">fit.som_model()</a></code>,
@@ -196,8 +196,14 @@ quantisation-related criteria decrease with the size of the grid.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3          4   1 0.8803966         0.06489416</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4          5   1 0.8442690         0.06807013</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5          6   1 0.8507624         0.06392244</span>
-<span class="r-in"><span><span class="fu"><a href="u_matrix.html">u_matrix</a></span><span class="op">(</span><span class="va">tuned</span><span class="op">$</span><span class="va">best</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="som_tune-1.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="u_matrix.html">u_matrix</a></span><span class="op">(</span><span class="va">tuned</span><span class="op">$</span><span class="va">best</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   unit x        y  distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1 1 7.062178 0.8066121</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    2 2 7.062178 1.4137073</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    3 3 7.062178 1.1618656</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    4 4 7.062178 0.4717898</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    5 5 7.062178 0.6071427</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    6 6 7.062178 1.0787523</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># compare neighbourhood kernels and initialisations, with weights</span></span></span>
 <span class="r-in"><span><span class="va">tuned</span> <span class="op">&lt;-</span> <span class="fu">som_tune</span><span class="op">(</span><span class="va">model</span>, <span class="va">X</span>,</span></span>

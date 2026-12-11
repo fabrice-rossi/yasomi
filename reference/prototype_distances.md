@@ -4,7 +4,7 @@
 prototypes of a fitted self-organising map, in the data space. They are
 the basis of the u-matrix
 ([`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md),
-[`distance.grid()`](https://fabrice-rossi.github.io/yasomi/reference/distance.grid.md))
+[`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md))
 and of Kaski and Lagus' error measure
 ([`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)),
 and can be used to display the prototypes with a nonlinear projection
@@ -78,12 +78,11 @@ Computer Science, Springer, pp. 809–814.
 
 ## See also
 
-[`distance.grid()`](https://fabrice-rossi.github.io/yasomi/reference/distance.grid.md)
-to turn the distances between neighbouring units into a regularly
-sampled surface,
-[`plot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/plot.som_prototype_dist.md)
-and
 [`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)
+and
+[`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)
+for the distances between neighbouring units, and
+[autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md)
 to display them.
 
 Other fitted map tools:
@@ -107,12 +106,10 @@ plot(hclust(pd, method = "ward.D2"))
 image(as.matrix(pd, path = TRUE))
 
 # display the prototypes with Sammon's mapping
-proto_sam <- MASS::sammon(pd)
-#> Initial stress        : 0.00822
-#> stress after  10 iters: 0.00516, magic = 0.500
-#> stress after  20 iters: 0.00512, magic = 0.500
-plot(proto_sam$points)
+proto_sam <- MASS::sammon(pd, trace = FALSE)
+plot(proto_sam$points, asp = 1)
 
 # overlay the prior structure
-lines(grid2lines(map, proto_sam$points))
+edges <- grid_edges(map, positions = proto_sam$points)
+segments(edges$x, edges$y, edges$xend, edges$yend)
 ```
