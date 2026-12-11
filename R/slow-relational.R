@@ -69,9 +69,9 @@ weighted_partial_sums_r <- function(cluster, nclust, diss, weights) {
 #'   formula.
 #' @noRd
 relational_som_r <- function(somgrid, diss, prototypes,
-                                     assignment, radii, weights, maxiter, kernel,
-                                     normalised, cut, extended,
-                                     data_norms) {
+                             assignment, radii, weights, maxiter, kernel,
+                             normalised, cut, extended,
+                             data_norms) {
   classif <- rep(NA, nrow(diss))
   tr <- trace_recorder()
   old_classif <- rep(NA, nrow(diss))
@@ -79,7 +79,7 @@ relational_som_r <- function(somgrid, diss, prototypes,
     weights <- rep(1, nrow(diss))
   }
   nv <- neighborhood(somgrid, radii[1], kernel, normalised = normalised)
-  for (i in 1:length(radii)) {
+  for (i in seq_along(radii)) {
     for (j in 1:maxiter) {
       ## assignment
       if (extended) {

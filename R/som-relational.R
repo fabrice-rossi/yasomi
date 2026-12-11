@@ -138,7 +138,7 @@ fast_relational_bmu <- function(cluster, nclust, diss, nv) {
   }
   distances <- sweep(d_alpha, 1, nf, "-")
   bmu <- apply(distances, 2, which.min)
-  error <- mean(relational_keep_positive(distances[cbind(bmu, 1:length(bmu))]))
+  error <- mean(relational_keep_positive(distances[cbind(bmu, seq_along(bmu))]))
   list(clusters = bmu, error = error, Dalpha = d_alpha, nf = nf)
 }
 
@@ -158,14 +158,18 @@ weighted_fast_relational_bmu <- function(cluster, nclust, diss, nv, weights) {
   }
   distances <- sweep(d_alpha, 1, nf, "-")
   bmu <- apply(distances, 2, which.min)
-  error <- sum(weights * relational_keep_positive(distances[cbind(bmu, 1:length(bmu))])) / sum(weights)
+  bmu_distances <- relational_keep_positive(
+    distances[cbind(bmu, seq_along(bmu))]
+  )
+  error <- sum(weights * bmu_distances) / sum(weights)
   list(clusters = bmu, error = error, Dalpha = d_alpha, nf = nf)
 }
 
 #' Partial sums of a dissimilarity matrix over clusters
 #'
-#' Calls the compiled `cpp_partial_sums()` (`src/relational.cpp`); `partial_sums_r()` and `weighted_partial_sums_r()` are
-#' the R reference versions, which describe the results.
+#' Calls the compiled `cpp_partial_sums()` (`src/relational.cpp`);
+#' `partial_sums_r()` and `weighted_partial_sums_r()` are the R reference
+#' versions, which describe the results.
 #'
 #' @inheritParams partial_sums_r
 #' @returns As `partial_sums_r()`.
@@ -209,15 +213,20 @@ relational_bmu <- function(prototypes, diss, weights) {
   ## then the normalisation factor
   ## can we do this faster?
   nf <- double(nrow(prototypes))
-  for (i in 1:length(nf)) {
+  for (i in seq_along(nf)) {
     nf[i] <- 0.5 * c(prototypes[i, ] %*% d_alpha[, i])
   }
   distances <- sweep(d_alpha, 2, nf, "-")
   clusters <- apply(distances, 1, which.min)
   if (missing(weights) || is.null(weights)) {
-    error <- mean(relational_keep_positive(distances[cbind(1:length(clusters), clusters)]))
+    error <- mean(relational_keep_positive(
+      distances[cbind(seq_along(clusters), clusters)]
+    ))
   } else {
-    error <- sum(weights * relational_keep_positive(distances[cbind(1:length(clusters), clusters)])) / sum(weights)
+    bmu_distances <- relational_keep_positive(
+      distances[cbind(seq_along(clusters), clusters)]
+    )
+    error <- sum(weights * bmu_distances) / sum(weights)
   }
   list(clusters = clusters, error = error, Dalpha = d_alpha, nf = nf)
 }
@@ -240,7 +249,7 @@ extended_relational_bmu <- function(prototypes, diss, norms, weights) {
   ## then the normalisation factor
   ## can we do this faster?
   nf <- double(nrow(prototypes))
-  for (i in 1:length(nf)) {
+  for (i in seq_along(nf)) {
     nf[i] <- 0.5 * c(prototypes[i, ] %*% d_alpha[, i])
   }
   sums <- 1 - rowSums(prototypes)
@@ -248,9 +257,14 @@ extended_relational_bmu <- function(prototypes, diss, norms, weights) {
   distances <- sweep(d_alpha, 2, nf + sums * protonorms, "-") + norms %o% sums
   clusters <- apply(distances, 1, which.min)
   if (missing(weights) || is.null(weights)) {
-    error <- mean(relational_keep_positive(distances[cbind(1:length(clusters), clusters)]))
+    error <- mean(relational_keep_positive(
+      distances[cbind(seq_along(clusters), clusters)]
+    ))
   } else {
-    error <- sum(weights * relational_keep_positive(distances[cbind(1:length(clusters), clusters)])) / sum(weights)
+    bmu_distances <- relational_keep_positive(
+      distances[cbind(seq_along(clusters), clusters)]
+    )
+    error <- sum(weights * bmu_distances) / sum(weights)
   }
   list(clusters = clusters, error = error, Dalpha = d_alpha, nf = nf)
 }
@@ -268,18 +282,19 @@ relational_second_bmu <- function(d_alpha, nf) {
   ## very suboptimal
   ordered <- apply(distances, 1, order)
   winners <- t(ordered[1:2, ])
-  error <- relational_keep_positive(distances[cbind(1:nrow(winners), winners[, 1])])
+  error <- relational_keep_positive(
+    distances[cbind(seq_len(nrow(winners)), winners[, 1])]
+  )
   list(winners = winners, error = error)
 }
 
 #' @rdname relational_som_stepwise
 #' @noRd
 relational_som_continuous <- function(somgrid, diss, prototypes,
-                                                   weights,
-                                                   control, extended,
-                                                   data_norms) {
+                                      weights,
+                                      control, extended,
+                                      data_norms) {
   tr <- trace_recorder()
-  old_classif <- rep(NA, nrow(diss))
   ## a round of initialisation is needed
   if (extended) {
     bmus <- extended_relational_bmu(prototypes, diss, data_norms, weights)
@@ -288,14 +303,18 @@ relational_som_continuous <- function(somgrid, diss, prototypes,
   }
   classif <- bmus$clusters
   tr$add(1, control$radii[1], 1, bmus$error, FALSE)
-  nv <- neighborhood(somgrid, control$radii[1], control$kernel.fun, normalised = control$normalised)
+  nv <- neighborhood(somgrid, control$radii[1], control$kernel.fun,
+    normalised = control$normalised
+  )
   for (i in 2:length(control$radii)) {
     ## assignment
     if (control$assignment == "single") {
       if (is.null(weights)) {
         bmus <- fast_relational_bmu(classif, somgrid$size, diss, nv)
       } else {
-        bmus <- weighted_fast_relational_bmu(classif, somgrid$size, diss, nv, weights)
+        bmus <- weighted_fast_relational_bmu(
+          classif, somgrid$size, diss, nv, weights
+        )
       }
     } else {
       abort_assignment(control$assignment, "dissimilarity data")
@@ -325,10 +344,15 @@ relational_som_continuous <- function(somgrid, diss, prototypes,
     if (is.null(weights)) {
       bmus <- fast_relational_bmu(classif, somgrid$size, diss, nv)
     } else {
-      bmus <- weighted_fast_relational_bmu(classif, somgrid$size, diss, nv, weights)
+      bmus <- weighted_fast_relational_bmu(
+        classif, somgrid$size, diss, nv, weights
+      )
     }
     classif <- bmus$clusters
-    tr$add(length(control$radii), control$radii[length(control$radii)], NA, bmus$error, FALSE)
+    tr$add(
+      length(control$radii), control$radii[length(control$radii)], NA,
+      bmus$error, FALSE
+    )
   }
   list(
     prototypes = prototypes, unit = classif, trace = tr$get(),
@@ -358,11 +382,13 @@ relational_som_continuous <- function(somgrid, diss, prototypes,
 #'   both reused by the relational formula.
 #' @noRd
 relational_som_stepwise <- function(somgrid, diss, prototypes, weights,
-                                         control, extended,
-                                         data_norms) {
+                                    control, extended,
+                                    data_norms) {
   tr <- trace_recorder()
   old_classif <- rep(NA, nrow(diss))
-  nv <- neighborhood(somgrid, control$radii[1], control$kernel.fun, normalised = control$normalised)
+  nv <- neighborhood(somgrid, control$radii[1], control$kernel.fun,
+    normalised = control$normalised
+  )
   ## a round of initialisation is needed
   if (extended) {
     bmus <- extended_relational_bmu(prototypes, diss, data_norms, weights)
@@ -371,7 +397,7 @@ relational_som_stepwise <- function(somgrid, diss, prototypes, weights,
   }
   classif <- bmus$clusters
   tr$add(1, control$radii[1], 1, bmus$error, FALSE)
-  for (i in 1:length(control$radii)) {
+  for (i in seq_along(control$radii)) {
     if (i == 1) {
       iterations <- 2:control$max.iter
     } else {
@@ -383,7 +409,9 @@ relational_som_stepwise <- function(somgrid, diss, prototypes, weights,
         if (is.null(weights)) {
           bmus <- fast_relational_bmu(classif, somgrid$size, diss, nv)
         } else {
-          bmus <- weighted_fast_relational_bmu(classif, somgrid$size, diss, nv, weights)
+          bmus <- weighted_fast_relational_bmu(
+            classif, somgrid$size, diss, nv, weights
+          )
         }
       } else {
         abort_assignment(control$assignment, "dissimilarity data")
@@ -396,7 +424,7 @@ relational_som_stepwise <- function(somgrid, diss, prototypes, weights,
       error <- bmus$error
       tr$add(i, control$radii[i], j, error, no_change, has_loop)
       ## there is no representation phase!
-      if (no_change | has_loop | j == control$max.iter) {
+      if (no_change || has_loop || j == control$max.iter) {
         if (i < length(control$radii)) {
           ## preparing the loop with the next radius
           nv <- neighborhood(somgrid, control$radii[i + 1],
@@ -413,10 +441,15 @@ relational_som_stepwise <- function(somgrid, diss, prototypes, weights,
     if (is.null(weights)) {
       bmus <- fast_relational_bmu(classif, somgrid$size, diss, nv)
     } else {
-      bmus <- weighted_fast_relational_bmu(classif, somgrid$size, diss, nv, weights)
+      bmus <- weighted_fast_relational_bmu(
+        classif, somgrid$size, diss, nv, weights
+      )
     }
     classif <- bmus$clusters
-    tr$add(length(control$radii), control$radii[length(control$radii)], NA, bmus$error, FALSE)
+    tr$add(
+      length(control$radii), control$radii[length(control$radii)], NA,
+      bmus$error, FALSE
+    )
   }
   ## for latter use
   ### FIXME: shouldn't that be moved before the last assignment?
@@ -453,11 +486,14 @@ fit_som.dist <- function(data, model, weights, keep_data, verbose, call) {
     diss <- init$D
   }
   data_norms <- NULL
+  sums_to_one <- isTRUE(
+    all.equal(rowSums(prototypes), rep(1, nrow(prototypes)))
+  )
   if (!is.null(init$data_norms)) {
     ## PCA initialisation
     extended <- TRUE
     data_norms <- init$data_norms
-  } else if (!isTRUE(all.equal(rowSums(prototypes), rep(1, nrow(prototypes))))) {
+  } else if (!sums_to_one) {
     if (verbose) {
       cli::cli_inform("The initial prototypes do not sum to one: using
                              the extended relational formula.")

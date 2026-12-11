@@ -434,8 +434,9 @@ data_layer_distances <- function(x, arg = rlang::caller_arg(x),
 #' @noRd
 check_cell_scale <- function(value, size, arg = rlang::caller_arg(value),
                              call = rlang::caller_env()) {
-  if (!is.numeric(value) || any(value < 0, na.rm = TRUE) ||
-    any(is.infinite(value))) {
+  invalid <- !is.numeric(value) || any(value < 0, na.rm = TRUE) ||
+    any(is.infinite(value))
+  if (invalid) {
     cli::cli_abort(
       c("{.arg {arg}} must contain non-negative numbers",
         "x" = wrong_value_bullet(value)

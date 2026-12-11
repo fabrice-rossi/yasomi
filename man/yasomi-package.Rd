@@ -23,8 +23,9 @@ parameters.
 \item \code{\link[=fit]{fit()}} fits a map to vector data, to dissimilarities or to a kernel
 matrix (see \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}).
 \item \code{\link[=quantisation_error]{quantisation_error()}} and \code{\link[=kaski_lagus_error]{kaski_lagus_error()}} measure the quality of a
-fitted map; \code{\link[=predict]{predict()}} (e.g. \code{\link[=predict.som_numeric]{predict.som_numeric()}}) maps new observations
-to its units and \code{\link[=split_by_unit]{split_by_unit()}} maps additional variables.
+fitted map; \code{\link[=predict]{predict()}} (e.g. \code{\link[=predict.som_numeric]{predict.som_numeric()}}) maps new
+observations to its units and \code{\link[=split_by_unit]{split_by_unit()}} maps additional
+variables.
 \item The \link[=autoplot.som_fit]{autoplot()} methods of ggplot2 display a fitted
 map (hit map, u-matrix, component planes, glyphs of the prototypes or of
 the data, projection in the data space), its prior structure

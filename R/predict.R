@@ -206,8 +206,9 @@ prepare_new_vectors <- function(object, new_data,
                                 call = rlang::caller_env()) {
   force(arg)
   variables <- colnames(object$prototypes)
-  if (!is.null(variables) && !is.null(colnames(new_data)) &&
-    all(variables %in% colnames(new_data))) {
+  named <- !is.null(variables) && !is.null(colnames(new_data)) &&
+    all(variables %in% colnames(new_data))
+  if (named) {
     new_data <- new_data[, variables, drop = FALSE]
   }
   vectors <- (is.data.frame(new_data) || is.numeric(new_data)) &&
@@ -271,7 +272,8 @@ kernel_cross_distances <- function(object, new_data, new_data_norms,
     )
   }
   n_kp <- object$prototypes %*% new_data
-  t(sweep(sweep(-2 * n_kp, 1, object$cache$pnorms, "+"), 2, new_data_norms, "+"))
+  shifted <- sweep(-2 * n_kp, 1, object$cache$pnorms, "+")
+  t(sweep(shifted, 2, new_data_norms, "+"))
 }
 
 #' Check a matrix between the training and the new observations

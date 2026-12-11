@@ -2,8 +2,8 @@
 #'
 #' `prototype_distances()` computes the distances between all the prototypes
 #' of a fitted self-organising map, in the data space. They are the basis of
-#' the u-matrix ([u_matrix()], [distance_surface()]) and of Kaski and Lagus'
-#' error measure ([kaski_lagus_error()]), and can be used to display the
+#' the u-matrix (see [u_matrix()] and [distance_surface()]) and of Kaski and
+#' Lagus' error measure ([kaski_lagus_error()]), and can be used to display the
 #' prototypes with a nonlinear projection method such as Sammon's mapping
 #' ([MASS::sammon()]) or to cluster them ([stats::hclust()]).
 #'
@@ -245,7 +245,8 @@ as.matrix.som_prototype_dist <- function(x, ..., path = FALSE) {
     }
     ## slightly more complex
     for (d in c(2, 3, 5, 6)) {
-      dec <- rep(delta[d], sg$size) + rep(rep(c(0, 1), each = sg$xdim), length.out = sg$size)
+      dec <- rep(delta[d], sg$size) +
+        rep(rep(c(0, 1), each = sg$xdim), length.out = sg$size)
       tofill <- !is.na(pdist[, d])
       index <- baseindex[tofill]
       result[cbind(index, index + dec[index])] <- pdist[tofill, d]

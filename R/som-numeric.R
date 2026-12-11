@@ -56,7 +56,9 @@ bmu_heskes <- function(prototypes, data, nv, weights) {
     rows = FALSE
   )
   check_dimension(nv, nrow(prototypes), "one row per prototype")
-  check_dimension(nv, nrow(prototypes), "one column per prototype", rows = FALSE)
+  check_dimension(nv, nrow(prototypes), "one column per prototype",
+    rows = FALSE
+  )
   if (missing(weights)) {
     weights <- rep(1, nrow(data))
   } else {

@@ -1073,8 +1073,9 @@ check_glyph_values <- function(values, rows, what, arg, call) {
 #' @returns A factor, or a numerical matrix with one row per observation.
 #' @noRd
 observation_values <- function(values, observations, call) {
-  if (is.data.frame(values) && ncol(values) == 1L &&
-    !is.numeric(values[[1]])) {
+  non_numeric_column <- is.data.frame(values) && ncol(values) == 1L &&
+    !is.numeric(values[[1]])
+  if (non_numeric_column) {
     values <- values[[1]]
   }
   if (is.character(values) || is.logical(values)) {

@@ -18,8 +18,8 @@
 #' @returns As `kernel_som_stepwise()`.
 #' @noRd
 kernel_som_r <- function(somgrid, K, prototypes,
-                                 assignment, radii, weights, maxiter,
-                                 kernel, normalised, cut) {
+                         assignment, radii, weights, maxiter,
+                         kernel, normalised, cut) {
   tr <- trace_recorder()
   old_classif <- rep(NA, nrow(K))
   classif <- rep(NA, nrow(K))
@@ -27,7 +27,7 @@ kernel_som_r <- function(somgrid, K, prototypes,
     weights <- rep(1, nrow(K))
   }
   nv <- neighborhood(somgrid, radii[1], kernel, normalised = normalised)
-  for (i in 1:length(radii)) {
+  for (i in seq_along(radii)) {
     for (j in 1:maxiter) {
       ## assignment
       if (assignment == "single") {
@@ -43,7 +43,7 @@ kernel_som_r <- function(somgrid, K, prototypes,
       error <- bmus$error
       tr$add(i, radii[i], j, error, no_change, has_loop)
       ## there is no representation phase!
-      if (no_change | has_loop | j == maxiter) {
+      if (no_change || has_loop || j == maxiter) {
         if (i == length(radii)) {
           ## the fitting is done
           break

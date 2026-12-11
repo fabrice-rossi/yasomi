@@ -12,8 +12,9 @@
 #' - [fit()] fits a map to vector data, to dissimilarities or to a kernel
 #'   matrix (see [as_kernel_matrix()]).
 #' - [quantisation_error()] and [kaski_lagus_error()] measure the quality of a
-#'   fitted map; [predict()] (e.g. [predict.som_numeric()]) maps new observations
-#'   to its units and [split_by_unit()] maps additional variables.
+#'   fitted map; [predict()] (e.g. [predict.som_numeric()]) maps new
+#'   observations to its units and [split_by_unit()] maps additional
+#'   variables.
 #' - The [autoplot()][autoplot.som_fit()] methods of ggplot2 display a fitted
 #'   map (hit map, u-matrix, component planes, glyphs of the prototypes or of
 #'   the data, projection in the data space), its prior structure

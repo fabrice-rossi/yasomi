@@ -203,6 +203,7 @@ is_null_argument <- function(arg) {
 .som_clust_fit_yasomi <- function(x, xdim = NULL, ydim = NULL,
                                   topology = "rectangular", ...) {
   if (is.null(xdim) || is.null(ydim)) {
+    # nolint next: object_usage_linter. Used in a cli message.
     missing <- c("xdim", "ydim")[c(is.null(xdim), is.null(ydim))]
     cli::cli_abort(
       c("{.fn som_clust} needs the dimensions of the grid to be fitted",

@@ -45,7 +45,9 @@ PCA initialisation, which needs a prior structure, is not.
 \examples{
 # inspired by the examples of kmeans() in the stats package
 X <- cbind(rnorm(200, mean = 2, sd = 0.35), rnorm(200, mean = -1, sd = 0.35))
-Y <- cbind(runif(200, min = -1.5, max = -0.75), runif(200, min = 0, max = 0.5))
+Y <- cbind(
+  runif(200, min = -1.5, max = -0.75), runif(200, min = 0, max = 0.5)
+)
 Z <- cbind(rnorm(200, sd = 0.15), rnorm(200, sd = 0.5))
 M <- matrix(c(sin(pi / 4), cos(pi / 4), -cos(pi / 4), sin(pi / 4)), ncol = 2)
 U <- scale(rbind(X, Y, Z \%*\% M + c(rep(0.25, 200), rep(-0.5, 200))))

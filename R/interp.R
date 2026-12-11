@@ -51,7 +51,8 @@ v_two <- function(d) {
 #' @returns A logical vector telling which points are in the box.
 #' @noRd
 inbox <- function(box, pts) {
-  (pts[, 1] >= box[1]) & (pts[, 2] >= box[2]) & (pts[, 1] <= box[3]) & (pts[, 2] <= box[4])
+  (pts[, 1] >= box[1]) & (pts[, 2] >= box[2]) &
+    (pts[, 1] <= box[3]) & (pts[, 2] <= box[4])
 }
 
 #' Normalised position of points in a box
@@ -65,7 +66,8 @@ dbox <- function(box, pts) {
   l_y <- pts[, 2] - box[2]
   u_x <- box[3] - pts[, 1]
   u_y <- box[4] - pts[, 2]
-  1 - 16 * (l_x * u_x) / ((box[3] - box[1])^2) * (l_y * u_y) / ((box[4] - box[2])^2)
+  1 - 16 * (l_x * u_x) / ((box[3] - box[1])^2) *
+    (l_y * u_y) / ((box[4] - box[2])^2)
 }
 
 #' Overlapping boxes covering a set of points

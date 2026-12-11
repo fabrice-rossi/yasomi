@@ -181,8 +181,9 @@ check_prototype_dist <- function(object, arg = rlang::caller_arg(object),
 check_weights <- function(weights, n, data_arg = "data",
                           arg = rlang::caller_arg(weights),
                           call = rlang::caller_env()) {
-  if (!is.numeric(weights) || anyNA(weights) || any(!is.finite(weights)) ||
-    any(weights < 0)) {
+  invalid <- !is.numeric(weights) || anyNA(weights) ||
+    any(!is.finite(weights)) || any(weights < 0)
+  if (invalid) {
     cli::cli_abort(
       c("{.arg {arg}} must be a vector of finite non-negative numbers",
         "x" = if (is.numeric(weights)) {
@@ -237,6 +238,7 @@ check_dimension <- function(x, expected, what, rows = TRUE,
                             call = rlang::caller_env()) {
   actual <- if (rows) NROW(x) else NCOL(x)
   if (actual != expected) {
+    # nolint next: object_usage_linter. Used in a cli message.
     dimension <- paste0(if (rows) "row" else "column", if (actual != 1) "s")
     cli::cli_abort(
       c(paste("{.arg {arg}} must have", what),

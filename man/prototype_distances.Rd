@@ -27,8 +27,8 @@ its \code{"grid"} attribute. \code{as.matrix()} returns a square matrix.
 \description{
 \code{prototype_distances()} computes the distances between all the prototypes
 of a fitted self-organising map, in the data space. They are the basis of
-the u-matrix (\code{\link[=u_matrix]{u_matrix()}}, \code{\link[=distance_surface]{distance_surface()}}) and of Kaski and Lagus'
-error measure (\code{\link[=kaski_lagus_error]{kaski_lagus_error()}}), and can be used to display the
+the u-matrix (see \code{\link[=u_matrix]{u_matrix()}} and \code{\link[=distance_surface]{distance_surface()}}) and of Kaski and
+Lagus' error measure (\code{\link[=kaski_lagus_error]{kaski_lagus_error()}}), and can be used to display the
 prototypes with a nonlinear projection method such as Sammon's mapping
 (\code{\link[MASS:sammon]{MASS::sammon()}}) or to cluster them (\code{\link[stats:hclust]{stats::hclust()}}).
 }

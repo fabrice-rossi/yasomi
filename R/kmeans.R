@@ -34,7 +34,9 @@
 #' @examples
 #' # inspired by the examples of kmeans() in the stats package
 #' X <- cbind(rnorm(200, mean = 2, sd = 0.35), rnorm(200, mean = -1, sd = 0.35))
-#' Y <- cbind(runif(200, min = -1.5, max = -0.75), runif(200, min = 0, max = 0.5))
+#' Y <- cbind(
+#'   runif(200, min = -1.5, max = -0.75), runif(200, min = 0, max = 0.5)
+#' )
 #' Z <- cbind(rnorm(200, sd = 0.15), rnorm(200, sd = 0.5))
 #' M <- matrix(c(sin(pi / 4), cos(pi / 4), -cos(pi / 4), sin(pi / 4)), ncol = 2)
 #' U <- scale(rbind(X, Y, Z %*% M + c(rep(0.25, 200), rep(-0.5, 200))))
@@ -249,7 +251,9 @@ print.kmeans_model <- function(x, ...) {
 #' @rdname format.kmeans_model
 #' @export
 format.kmeans_fit <- function(x, ...) {
+  # nolint next: object_usage_linter. Used in a cli message.
   kind <- if (inherits(x, "kmeans_kernel")) "Kernel batch" else "Batch"
+  # nolint next: object_usage_linter. Used in a cli message.
   n_iter <- nrow(x$trace)
   cli::cli_format_method({
     cli::cli_h2("{kind} k-means clustering")
@@ -305,7 +309,8 @@ kmeans_numeric_lowlevel <- function(data, prototypes, weights, max_iter,
     ## prototypes update (this is slow)
     for (j in 1:ncenters) {
       theclass <- classif == j
-      prototypes[j, ] <- apply(sweep(data[theclass, ], 1, weights[theclass], "*"), 2, sum) / sum(weights[theclass])
+      weighted <- sweep(data[theclass, ], 1, weights[theclass], "*")
+      prototypes[j, ] <- apply(weighted, 2, sum) / sum(weights[theclass])
     }
   }
   if (!no_change) {
@@ -354,7 +359,7 @@ kernel_kmeans_bmu <- function(cluster, nclust, K) {
   pnorms <- diag(ps$bips) / (csize^2)
   predistances <- sweep(-2 * kp, 1, pnorms, "+")
   bmu <- apply(predistances, 2, which.min)
-  error <- mean(predistances[cbind(bmu, 1:length(bmu))] + diag(K))
+  error <- mean(predistances[cbind(bmu, seq_along(bmu))] + diag(K))
   list(clusters = bmu, error = error, Kp = t(kp), pnorms = pnorms)
 }
 
@@ -368,7 +373,8 @@ weighted_kernel_kmeans_bmu <- function(cluster, nclust, K, weights) {
   pnorms <- diag(ps$bips) / (csize^2)
   predistances <- sweep(-2 * kp, 1, pnorms, "+")
   bmu <- apply(predistances, 2, which.min)
-  error <- sum(weights * (predistances[cbind(bmu, 1:length(bmu))] + diag(K))) / sum(weights)
+  error <- sum(weights * (predistances[cbind(bmu, seq_along(bmu))] + diag(K))) /
+    sum(weights)
   list(clusters = bmu, error = error, Kp = t(kp), pnorms = pnorms)
 }
 
@@ -416,7 +422,7 @@ kmeans_kernel_lowlevel <- function(data, prototypes, weights, max_iter,
   ### FIXME: this is slow
   kp <- tcrossprod(data, prototypes)
   pnorms <- double(nrow(prototypes))
-  for (i in 1:length(pnorms)) {
+  for (i in seq_along(pnorms)) {
     pnorms[i] <- c(prototypes[i, ] %*% kp[, i])
   }
   if (!no_change) {

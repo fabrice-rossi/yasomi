@@ -119,6 +119,7 @@ som_cli_items <- function(model, all_radii = FALSE) {
   cli::cli_li("Grid: {grid_description(model$grid)}.")
   radii <- signif(model$radii, 4)
   n_radii <- length(radii)
+  # nolint next: object_usage_linter. Used in a cli message.
   annealing <- model$algorithm$annealing
   if (all_radii || n_radii < 6) {
     cli::cli_li("Training: batch algorithm, {annealing} annealing with
@@ -180,11 +181,11 @@ split_by_unit <- function(som, values) {
   }
   result <- vector("list", nrow(som$prototypes))
   if (is.null(dim(values))) {
-    for (i in 1:length(result)) {
+    for (i in seq_along(result)) {
       result[[i]] <- values[som$unit == i]
     }
   } else {
-    for (i in 1:length(result)) {
+    for (i in seq_along(result)) {
       result[[i]] <- values[som$unit == i, ]
     }
   }
@@ -222,7 +223,7 @@ map_factor_to_unit <- function(som, values) {
     dimnames = list(c(), lv)
   )
   coded <- unclass(values)
-  for (i in 1:length(som$unit)) {
+  for (i in seq_along(som$unit)) {
     result[som$unit[i], coded[i]] <- result[som$unit[i], coded[i]] + 1
   }
   result

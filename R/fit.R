@@ -103,7 +103,10 @@ fit.som_model <- function(object, data, ..., weights = NULL, keep_data = TRUE,
   if (!is.null(weights)) {
     check_weights(weights, data_size(data))
   }
-  fit_som(data, object, weights, keep_data, verbose, call = rlang::current_env())
+  fit_som(
+    data, object, weights, keep_data, verbose,
+    call = rlang::current_env()
+  )
 }
 
 #' Fit a self-organising map to a type of data
@@ -164,6 +167,7 @@ prepare_data <- function(data, arg = rlang::caller_arg(data),
   if (is.data.frame(data)) {
     numeric <- vapply(data, is.numeric, logical(1))
     if (!all(numeric)) {
+      # nolint next: object_usage_linter. Used in a cli message.
       others <- names(data)[!numeric]
       cli::cli_abort(
         c("The variables of {.arg {arg}} must be numeric",

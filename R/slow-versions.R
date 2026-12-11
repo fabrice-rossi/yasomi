@@ -60,9 +60,10 @@ bmu_r <- function(prototypes, data, weights) {
   distances <- cross_distances(prototypes, data)
   clusters <- apply(distances, 2, which.min)
   if (missing(weights) || is.null(weights)) {
-    error <- mean(distances[cbind(clusters, 1:length(clusters))]^2)
+    error <- mean(distances[cbind(clusters, seq_along(clusters))]^2)
   } else {
-    error <- sum(weights * distances[cbind(clusters, 1:length(clusters))]^2) / sum(weights)
+    error <- sum(weights * distances[cbind(clusters, seq_along(clusters))]^2) /
+      sum(weights)
   }
   list(clusters = clusters, error = error)
 }
@@ -79,9 +80,10 @@ bmu_heskes_r <- function(prototypes, data, nv, weights) {
   dnv <- nv %*% (distances^2)
   clusters <- apply(dnv, 2, which.min)
   if (missing(weights) || is.null(weights)) {
-    error <- mean(distances[cbind(clusters, 1:length(clusters))]^2)
+    error <- mean(distances[cbind(clusters, seq_along(clusters))]^2)
   } else {
-    error <- sum(weights * distances[cbind(clusters, 1:length(clusters))]^2) / sum(weights)
+    error <- sum(weights * distances[cbind(clusters, seq_along(clusters))]^2) /
+      sum(weights)
   }
   list(clusters = clusters, error = error)
 }
@@ -125,8 +127,8 @@ fit_som_r <- function(object, data, weights = NULL, keep_data = TRUE,
 
 #' Batch SOM training loop for vector data (R version)
 #'
-#' R reference version of `batchsom_lowlevel()`. As the compiled code, it moves to
-#' the next radius when the assignments no longer change or after
+#' R reference version of `batchsom_lowlevel()`. As the compiled code, it
+#' moves to the next radius when the assignments no longer change or after
 #' `control$max.iter` epochs.
 #'
 #' @inheritParams batchsom_lowlevel
@@ -137,8 +139,10 @@ batch_som_r <- function(somgrid, data, prototypes, weights, control) {
   data <- as.matrix(data)
   classif <- rep(NA, nrow(data))
   tr <- trace_recorder()
-  nv <- neighborhood(somgrid, control$radii[1], control$kernel.fun, normalised = control$normalised)
-  for (i in 1:length(control$radii)) {
+  nv <- neighborhood(somgrid, control$radii[1], control$kernel.fun,
+    normalised = control$normalised
+  )
+  for (i in seq_along(control$radii)) {
     for (j in 1:control$max.iter) {
       if (control$assignment == "single") {
         bmus <- bmu_r(prototypes, data, weights)
@@ -155,7 +159,9 @@ batch_som_r <- function(somgrid, data, prototypes, weights, control) {
       if (no_change || j == control$max.iter) {
         ## update the weights
         if (i < length(control$radii)) {
-          nv <- neighborhood(somgrid, control$radii[i + 1], control$kernel.fun, normalised = control$normalised)
+          nv <- neighborhood(somgrid, control$radii[i + 1], control$kernel.fun,
+            normalised = control$normalised
+          )
         } else {
           break
         }
@@ -166,7 +172,7 @@ batch_som_r <- function(somgrid, data, prototypes, weights, control) {
         nvcl <- sweep(nv[, classif], 2, weights, "*")
       }
       normed <- rowSums(nvcl)
-      mask <- (1:length(normed))[normed > control$cut]
+      mask <- (seq_along(normed))[normed > control$cut]
       prototypes[mask, ] <- sweep(nvcl %*% data, 1, normed, "/")[mask, ]
       if (no_change) {
         break
@@ -177,7 +183,10 @@ batch_som_r <- function(somgrid, data, prototypes, weights, control) {
     ## final assignment (always in standard mode)
     bmus <- bmu_r(prototypes, data, weights)
     classif <- bmus$clusters
-    tr$add(length(control$radii), control$radii[length(control$radii)], NA, bmus$error, FALSE)
+    tr$add(
+      length(control$radii), control$radii[length(control$radii)], NA,
+      bmus$error, FALSE
+    )
   }
   list(prototypes = prototypes, unit = classif, trace = tr$get())
 }

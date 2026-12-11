@@ -5,13 +5,13 @@
 #' its training algorithm and the initialisation of its prototypes. [fit()]
 #' fits the map to data; [update()] changes some of its arguments.
 #'
-#' The batch algorithm (Kohonen, 2001), the only one available for now, alternates
-#' the assignment of every observation to its best matching unit and the
-#' replacement of every prototype by a weighted mean of the observations, in
+#' The batch algorithm (Kohonen, 2001), the only one available for now,
+#' alternates the assignment of every observation to its best matching unit and
+#' the replacement of every prototype by a weighted mean of the observations, in
 #' which the weight of an observation depends on the distance in the prior
-#' structure between the unit of the prototype and the unit of the
-#' observation (see [som_batch()]). [fit()] gives the variants for
-#' dissimilarities and kernels.
+#' structure between the unit of the prototype and the unit of the observation
+#' (see [som_batch()]). [fit()] gives the variants for dissimilarities and
+#' kernels.
 #'
 #' The defaults that depend on the other arguments (the radii, the number of
 #' radii, the normalisation) are resolved when the specification is created,
@@ -24,7 +24,9 @@
 #' stored in the `radii` component of the specification. With
 #' \eqn{R_{max}}{Rmax} = `max_radius`, \eqn{R_{min}}{Rmin} = `min_radius`
 #' and `decrease = "power"` (default),
-#' \deqn{r_k = R_{max}\left(\frac{R_{min} + 1}{R_{max}}\right)^{(k - 1)/(S - 1)} - 1,}{r[k] = Rmax * ((Rmin + 1) / Rmax)^((k - 1) / (S - 1)) - 1,}
+#' \deqn{r_k = R_{max}\left(\frac{R_{min} + 1}{R_{max}}
+#'   \right)^{(k - 1)/(S - 1)} - 1,}{r[k] = Rmax *
+#'   ((Rmin + 1) / Rmax)^((k - 1) / (S - 1)) - 1,}
 #' which decreases geometrically from \eqn{R_{max} - 1}{Rmax - 1} to
 #' \eqn{R_{min}}{Rmin}, so that `min_radius` must not exceed
 #' `max_radius - 1`; with `decrease = "linear"`, the radii are evenly
@@ -40,8 +42,8 @@
 #' The influence of a unit on another unit at distance \eqn{d} in the prior
 #' structure, for a radius \eqn{r}, is given by the neighbourhood kernel:
 #'
-#' - `"gaussian"` (default): \eqn{\exp(\ln(0.01) d^2 / (r + 1)^2)}{exp(log(0.01) d^2 / (r + 1)^2)},
-#'   which equals 0.01 at \eqn{d = r + 1};
+#' - `"gaussian"` (default): \eqn{\exp(\ln(0.01) d^2 / (r + 1)^2)}{exp(log(0.01)
+#'   d^2 / (r + 1)^2)}, which equals 0.01 at \eqn{d = r + 1};
 #' - `"linear"`: \eqn{1 - d / (r + 1)} when \eqn{d < r + 1}, 0 otherwise;
 #' - `"zero_one"`: 1 when \eqn{d \le r}{d <= r}, 0 otherwise.
 #'
@@ -185,8 +187,10 @@ som_model <- function(grid,
 #' checks the arguments; `validate_som_model()` checks the consistency of
 #' the components.
 #'
-#' @param grid,neighbourhood,normalised,assignment,max_radius,min_radius,steps,decrease,algorithm,init
-#'   as in `som_model()`, with their defaults resolved.
+#' @param grid,neighbourhood,normalised,assignment,max_radius,min_radius as in
+#'   `som_model()`, with their defaults resolved.
+#' @param steps,decrease,algorithm,init as in `som_model()`, with their
+#'   defaults resolved.
 #' @param radii the radii of the annealing.
 #' @param args the arguments of `som_model()` as given, for `update()`.
 #' @returns An object of class `"som_model"`.
@@ -226,7 +230,8 @@ validate_som_model <- function(model, call = rlang::caller_env()) {
       call = call
     )
   }
-  valid_radii <- is.numeric(model$radii) && length(model$radii) == model$steps &&
+  valid_radii <- is.numeric(model$radii) &&
+    length(model$radii) == model$steps &&
     all(is.finite(model$radii)) && !is.unsorted(rev(model$radii))
   if (!valid_radii) {
     cli::cli_abort(

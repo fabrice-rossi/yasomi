@@ -12,7 +12,7 @@
 kernelsomsecondbmu <- function(prototypes, K) {
   kp <- tcrossprod(K, prototypes)
   pnorms <- double(nrow(prototypes))
-  for (i in 1:length(pnorms)) {
+  for (i in seq_along(pnorms)) {
     pnorms[i] <- c(prototypes[i, ] %*% kp[, i])
   }
   predistances <- sweep(-2 * kp, 2, pnorms, "+")
@@ -20,7 +20,7 @@ kernelsomsecondbmu <- function(prototypes, K) {
   ordered <- apply(predistances, 1, order)
   winners <- t(ordered[1:2, ])
   bmu <- winners[, 1]
-  error <- predistances[cbind(1:length(bmu), bmu)] + diag(K)
+  error <- predistances[cbind(seq_along(bmu), bmu)] + diag(K)
   list(clusters = bmu, error = error, pnorms = pnorms, winners = winners)
 }
 
@@ -57,7 +57,7 @@ kernel_som_bmu <- function(cluster, nclust, K, nv) {
   }
   predistances <- sweep(-2 * inner_products, 1, pnorms, "+")
   bmu <- apply(predistances, 2, which.min)
-  error <- mean(predistances[cbind(bmu, 1:length(bmu))] + diag(K))
+  error <- mean(predistances[cbind(bmu, seq_along(bmu))] + diag(K))
   list(clusters = bmu, error = error, Kp = t(inner_products), pnorms = pnorms)
 }
 
@@ -77,7 +77,8 @@ weighted_kernel_som_bmu <- function(cluster, nclust, K, nv, weights) {
   }
   predistances <- sweep(-2 * inner_products, 1, pnorms, "+")
   bmu <- apply(predistances, 2, which.min)
-  error <- sum(weights * (predistances[cbind(bmu, 1:length(bmu))] + diag(K))) / sum(weights)
+  error <- sum(weights * (predistances[cbind(bmu, seq_along(bmu))] + diag(K))) /
+    sum(weights)
   list(clusters = bmu, error = error, Kp = t(inner_products), pnorms = pnorms)
 }
 
@@ -103,11 +104,13 @@ kernel_som_stepwise <- function(somgrid, K, prototypes, weights, control) {
   tr <- trace_recorder()
   old_classif <- rep(NA, nrow(K))
   ## a round of initialisation is needed
-  nv <- neighborhood(somgrid, control$radii[1], control$kernel.fun, normalised = control$normalised)
+  nv <- neighborhood(somgrid, control$radii[1], control$kernel.fun,
+    normalised = control$normalised
+  )
   bmus <- kernelsombmu(prototypes, K, weights)
   classif <- bmus$clusters
   tr$add(1, control$radii[1], 1, bmus$error, FALSE)
-  for (i in 1:length(control$radii)) {
+  for (i in seq_along(control$radii)) {
     if (i == 1) {
       iterations <- 2:control$max.iter
     } else {
@@ -132,7 +135,7 @@ kernel_som_stepwise <- function(somgrid, K, prototypes, weights, control) {
       error <- bmus$error
       tr$add(i, control$radii[i], j, error, no_change, has_loop)
       ## there is no representation phase!
-      if (no_change | has_loop | j == control$max.iter) {
+      if (no_change || has_loop || j == control$max.iter) {
         if (i == length(control$radii)) {
           ## the fitting is done
           break
@@ -158,7 +161,10 @@ kernel_som_stepwise <- function(somgrid, K, prototypes, weights, control) {
       bmus <- weighted_kernel_som_bmu(classif, somgrid$size, K, nv, weights)
     }
     classif <- bmus$clusters
-    tr$add(length(control$radii), control$radii[length(control$radii)], NA, bmus$error, FALSE)
+    tr$add(
+      length(control$radii), control$radii[length(control$radii)], NA,
+      bmus$error, FALSE
+    )
   }
   ## for latter use
   ### FIXME: shouldn't that be moved before the last assignment?
@@ -171,7 +177,7 @@ kernel_som_stepwise <- function(somgrid, K, prototypes, weights, control) {
   prototypes <- sweep(nvcl, 1, normed, "/")
   kp <- tcrossprod(K, prototypes)
   pnorms <- double(nrow(prototypes))
-  for (i in 1:length(pnorms)) {
+  for (i in seq_along(pnorms)) {
     pnorms[i] <- c(prototypes[i, ] %*% kp[, i])
   }
   list(
@@ -185,13 +191,14 @@ kernel_som_stepwise <- function(somgrid, K, prototypes, weights, control) {
 kernel_som_continuous <-
   function(somgrid, K, prototypes, weights, control) {
     tr <- trace_recorder()
-    old_classif <- rep(NA, nrow(K))
     ## a round of initialisation is needed
     bmus <- kernelsombmu(prototypes, K, weights)
     classif <- bmus$clusters
     tr$add(1, control$radii[1], 1, bmus$error, FALSE)
     ## no representation phase is needed
-    nv <- neighborhood(somgrid, control$radii[1], control$kernel.fun, normalised = control$normalised)
+    nv <- neighborhood(somgrid, control$radii[1], control$kernel.fun,
+      normalised = control$normalised
+    )
     for (i in 2:length(control$radii)) {
       ## assignment
       if (control$assignment == "single") {
@@ -222,7 +229,7 @@ kernel_som_continuous <-
     prototypes <- sweep(nvcl, 1, normed, "/")
     kp <- tcrossprod(K, prototypes)
     pnorms <- double(nrow(prototypes))
-    for (i in 1:length(pnorms)) {
+    for (i in seq_along(pnorms)) {
       pnorms[i] <- c(prototypes[i, ] %*% kp[, i])
     }
     if (!no_change) {
@@ -233,7 +240,10 @@ kernel_som_continuous <-
         bmus <- weighted_kernel_som_bmu(classif, somgrid$size, K, nv, weights)
       }
       classif <- bmus$clusters
-      tr$add(length(control$radii), control$radii[length(control$radii)], NA, bmus$error, FALSE)
+      tr$add(
+        length(control$radii), control$radii[length(control$radii)], NA,
+        bmus$error, FALSE
+      )
     }
     list(
       prototypes = prototypes, unit = classif, trace = tr$get(),
@@ -257,15 +267,16 @@ kernelsombmu <- function(prototypes, K, weights) {
   ### FIXME: rename and share with kmeans
   kp <- tcrossprod(K, prototypes)
   pnorms <- double(nrow(prototypes))
-  for (i in 1:length(pnorms)) {
+  for (i in seq_along(pnorms)) {
     pnorms[i] <- c(prototypes[i, ] %*% kp[, i])
   }
   predistances <- sweep(-2 * kp, 2, pnorms, "+")
   bmu <- apply(predistances, 1, which.min)
   if (missing(weights) || is.null(weights)) {
-    error <- mean(predistances[cbind(1:length(bmu), bmu)] + diag(K))
+    error <- mean(predistances[cbind(seq_along(bmu), bmu)] + diag(K))
   } else {
-    error <- sum(weights * (predistances[cbind(1:length(bmu), bmu)] + diag(K))) / sum(weights)
+    bmu_distances <- predistances[cbind(seq_along(bmu), bmu)] + diag(K)
+    error <- sum(weights * bmu_distances) / sum(weights)
   }
   list(clusters = bmu, error = error, Kp = kp, pnorms = pnorms)
 }
@@ -273,7 +284,8 @@ kernelsombmu <- function(prototypes, K, weights) {
 #' @rdname fit_som
 #' @noRd
 #' @export
-fit_som.kernel_matrix <- function(data, model, weights, keep_data, verbose, call) {
+fit_som.kernel_matrix <- function(data, model, weights, keep_data, verbose,
+                                  call) {
   if (model$assignment != "single") {
     abort_assignment(model$assignment, "kernel data", call = call)
   }

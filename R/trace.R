@@ -58,11 +58,14 @@ report_training <- function(trace, model) {
       format(step$error[last], digits = 6), status
     )
   }, character(1))
+  # nolint next: object_usage_linter. Used in a cli message.
   mode <- if (continuous) "Continuous" else "Stepwise"
+  # nolint next: object_usage_linter. Used in a cli message.
   neighbourhood <- paste0(
     model$neighbourhood,
     if (model$normalised) " (normalised)" else ""
   )
+  # nolint next: object_usage_linter. Used in a cli message.
   final_error <- trace$error[nrow(trace)]
   cli::cli_inform(
     c(
