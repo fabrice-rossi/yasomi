@@ -1,8 +1,17 @@
 #ifndef YASOMI_H
 #define YASOMI_H
 
+#include <Rcpp.h>
+
 // Shared declarations of the compiled code of yasomi. Matrices are stored
 // in column major order, as in R.
+
+// Indices from 0 to indices from 1, as doubles: the .C() interface returned
+// integers to which the R code added 1, and the fitted maps keep that type.
+inline Rcpp::NumericVector one_based(const int *begin, const int *end) {
+  Rcpp::NumericVector result(begin, end);
+  return result + 1.0;
+}
 
 // Neighbourhood kernels, coded as in batchsom_control() (kernel.int).
 enum kernel_type { gaussian = 0, linear = 1, zeroone = 2 };

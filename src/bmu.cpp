@@ -4,13 +4,6 @@
 
 using namespace Rcpp;
 
-// Indices from 0 to indices from 1, as doubles: the .C() interface returned
-// integers to which the R code added 1, and the fitted maps keep that type.
-inline Rcpp::NumericVector one_based(const int *begin, const int *end) {
-  Rcpp::NumericVector result(begin, end);
-  return result + 1.0;
-}
-
 bool bmu_assign(const double *proto, int nproto, const double *data,
                 int ndata, int dim, const double *weights, int *winner,
                 double *error) {

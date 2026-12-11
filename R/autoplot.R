@@ -741,7 +741,6 @@ autoplot.som_prototype_dist <- function(object,
                                         form = c("mean", "full", "smooth"),
                                         ...) {
   rlang::check_dots_empty()
-  check_prototype_dist(object)
   distances_display(object, match.arg(form))$draw()
 }
 
@@ -751,7 +750,6 @@ fortify.som_prototype_dist <- function(model, data,
                                        form = c("mean", "full", "smooth"),
                                        ...) {
   rlang::check_dots_empty()
-  check_prototype_dist(model)
   distances_display(model, match.arg(form))$data
 }
 
