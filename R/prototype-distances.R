@@ -4,7 +4,7 @@
 #' of a fitted self-organising map, in the data space. They are the basis of
 #' the u-matrix (see [u_matrix()] and [distance_surface()]) and of Kaski and
 #' Lagus' error measure ([kaski_lagus_error()]), and can be used to display the
-#' prototypes with a nonlinear projection method such as Sammon's mapping
+#' prototypes with a non-linear projection method such as Sammon's mapping
 #' ([MASS::sammon()]) or to cluster them ([stats::hclust()]).
 #'
 #' The distances are Euclidean distances for a map fitted to vector data.

@@ -22,7 +22,7 @@
 #' @param scale the scale of the cells (see Details), one value or one per
 #'   unit, non-negative.
 #' @returns A data frame with one row per vertex of each cell (four for a
-#'   square, six for a hexagon, in counterclockwise order) and columns `unit`
+#'   square, six for a hexagon, in anticlockwise order) and columns `unit`
 #'   (the index of the unit), `x` and `y` (the coordinates of the vertex).
 #' @family plotting data
 #' @examples

@@ -16,7 +16,7 @@ unit, non-negative.}
 }
 \value{
 A data frame with one row per vertex of each cell (four for a
-square, six for a hexagon, in counterclockwise order) and columns \code{unit}
+square, six for a hexagon, in anticlockwise order) and columns \code{unit}
 (the index of the unit), \code{x} and \code{y} (the coordinates of the vertex).
 }
 \description{
