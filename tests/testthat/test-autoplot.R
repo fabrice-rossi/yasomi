@@ -128,6 +128,20 @@ test_that("the glyphs stay inside the cells", {
   }
 })
 
+test_that("a single variable gives one centred bar per unit", {
+  skip_if_not_installed("ggplot2")
+  ## a random initialisation: the PCA one fails on one variable (#42)
+  one <- withr::with_seed(1, fit(
+    som_model(reference_grids()$rect, init = som_init_random()),
+    reference_data()$train[, 1, drop = FALSE]
+  ))
+  pts <- one$model$grid$pts
+  bars <- ggplot2::fortify(one, type = "prototypes", glyph = "bars")
+  expect_equal(nrow(bars), one$model$grid$size)
+  expect_equal((bars$xmin + bars$xmax) / 2, pts[bars$unit, 1])
+  expect_equal(bars$xmax - bars$xmin, rep(0.72, nrow(bars)))
+})
+
 test_that("the glyphs scale the variables separately or globally", {
   skip_if_not_installed("ggplot2")
   map <- fit_reference_map("numeric")
@@ -256,6 +270,13 @@ test_that("the projection shows the map in the data space", {
   expect_equal(
     unique(ggplot2::fortify(lean, type = "projection")$kind),
     "prototype"
+  )
+  lean_two <- fit(two$model, reference_data()$train[, 1:2], keep_data = FALSE)
+  data <- ggplot2::fortify(lean_two, type = "projection")
+  expect_equal(unique(data$kind), "prototype")
+  expect_equal(
+    as.matrix(data[, c("x", "y")]), lean_two$prototypes,
+    ignore_attr = TRUE
   )
   ## a random initialisation: the PCA one fails on one variable (#42)
   one <- withr::with_seed(1, fit(
