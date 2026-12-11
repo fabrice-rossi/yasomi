@@ -67,6 +67,9 @@ reference:
   contents:
   - som_clust
   - xdim
+- title: "Data"
+  contents:
+  - countries
 - title: "Re-exported functions"
   contents:
   - reexports

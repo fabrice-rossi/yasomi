@@ -11,3 +11,4 @@
 ^vignettes/articles$
 ^codemeta\.json$
 ^\.lintr$
+^data-raw$

@@ -159,6 +159,13 @@ given by `fortify()` methods and by functions returning data frames.
 * `xdim()`, `ydim()`, `topology()`, `neighbourhood()` and `max_radius()` are
   the dials parameters of the main arguments, for tuning.
 
+## Data
+
+* `countries`, a new dataset of 172 countries described by 19 development
+  indicators of the World Bank, some of them missing, with their region,
+  income group, population and capital coordinates (#60). It is richer than
+  iris and is used by the examples and the vignettes.
+
 ## Bug fixes
 
 * `kaski_lagus_error()` (was `error.kaskilagus()`) on new data is correct

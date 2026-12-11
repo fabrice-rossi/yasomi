@@ -43,6 +43,7 @@ aweSOM
 batchsom
 bmu
 cli
+ed
 favicons
 frac
 geq
@@ -58,6 +59,7 @@ leq
 ln
 modelenv
 neighborhood
+nonlinearly
 pkgdown
 rangle
 rceil
