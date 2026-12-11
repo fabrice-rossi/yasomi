@@ -178,7 +178,7 @@ new <- c("Lisbon", "Stockholm", "Vienna")
 known <- setdiff(labels(eurodist), new)
 map <- fit(som_model(grid), as.dist(distances[known, known]))
 #> Warning in fit(som_model(grid), as.dist(distances[known, known])): Negative squared dissimilarities replaced by zero during the training
-#> ℹ The smallest value is -329823.808669469: the dissimilarities may not be
+#> ℹ The smallest value is -329823.80866947: the dissimilarities may not be
 #>   Euclidean.
 split(known, map$unit)
 #> $`1`

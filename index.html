@@ -91,8 +91,13 @@
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p><code>yasomi</code> is not on CRAN yet. You can install the development version from GitHub with:</p>
+<p><code>yasomi</code> is not on CRAN yet. You can install the development version from <a href="https://r-universe.dev/" class="external-link">R-universe</a>, which provides binary packages for Windows and macOS, with:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"yasomi"</span>,</span>
+<span>  repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"https://fabrice-rossi.r-universe.dev"</span>, <span class="st">"https://cloud.r-project.org"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>or from GitHub with:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"fabrice-rossi/yasomi"</span><span class="op">)</span></span></code></pre></div>
 <p>The package contains C++ code: installing it from GitHub needs a compiler (Rtools on Windows, the command line tools of Xcode on macOS).</p>
@@ -100,13 +105,13 @@
 <div class="section level2">
 <h2 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a>
 </h2>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://fabrice-rossi.github.io/yasomi/">yasomi</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="fitting-a-map">Fitting a map<a class="anchor" aria-label="anchor" href="#fitting-a-map"></a>
 </h3>
 <p>A map is specified by <code><a href="reference/som_model.html">som_model()</a></code>, starting from its prior structure created by <code><a href="reference/som_grid.html">som_grid()</a></code>, and fitted to the data by <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>. Here, a hexagonal grid of 10 by 7 units summarises the four measurements of the <code>iris</code> data set, after scaling.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">7</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span></span>
 <span><span class="va">som</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
@@ -119,7 +124,7 @@
 <span><span class="co">#&gt; to 0.</span></span>
 <span><span class="co">#&gt; • Neighbourhood: gaussian kernel, not normalised, single assignment rule.</span></span></code></pre></div>
 <p>The fitted map gives the quality measures of the map, a description of its units, and the units of new observations.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/quantisation_error.html">quantisation_error</a></span><span class="op">(</span><span class="va">som</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 0.07061093</span></span>
 <span><span class="fu"><a href="reference/kaski_lagus_error.html">kaski_lagus_error</a></span><span class="op">(</span><span class="va">som</span><span class="op">)</span></span>
@@ -142,20 +147,20 @@
 <h3 id="displays">Displays<a class="anchor" aria-label="anchor" href="#displays"></a>
 </h3>
 <p>The <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> methods of ggplot2 display the fitted maps. The default display is the hit map, which shows the number of observations assigned to each unit by the area of its cell.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-hit-map-1.png" alt="A hexagonal grid of 10 by 7 cells, each with a dark grey hexagon whose area is proportional to the number of observations assigned to the unit. The sizes vary across the grid, the largest hexagon being in the second row, and thirteen cells are empty." width="100%"></p>
 <p>The u-matrix shows, for each unit, the mean distance between its prototype and those of its neighbours on the grid: dark cells lie in homogeneous regions, light cells separate groups of units. Here a band of light cells in the third and fourth columns separates the units of the setosa irises from the others (see the species below).</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-u-matrix-1.png" alt="A hexagonal grid of 10 by 7 cells coloured from dark purple, for small mean distances between neighbouring prototypes, to yellow, for large ones, with a colour key on the right going from 0.4 to 1.6. Most cells are dark blue or purple. A band of green cells in the third and fourth columns crosses the grid from top to bottom, and a yellow cell stands in the bottom right corner." width="100%"></p>
 <p>The component planes show one variable of the prototypes on the grid, from dark for low values to light for high values. The petals are small in the three leftmost columns, where the setosa irises are.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"components"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-component-planes-1.png" alt="Four hexagonal grids, one per variable, coloured from dark purple for low values to yellow for high values. Sepal length increases from the top left to the bottom right corner. Sepal width is low in the top middle of the grid and high in the bottom left corner. Petal length and petal width are low in the three leftmost columns and increase towards the right of the grid." width="100%"></p>
 <p>Additional variables can be displayed on the grid, here the numbers of irises of each species assigned to each unit, on a common scale.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"data"</span>, values <span class="op">=</span> <span class="va">iris</span><span class="op">$</span><span class="va">Species</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"Species"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-species-1.png" alt="Bar plots on a hexagonal grid of 10 by 7 units, with three bars per unit giving the numbers of setosa (red), versicolor (green) and virginica (blue) observations assigned to the unit. Setosa observations occupy the three leftmost columns, versicolor the middle of the grid and virginica its right part, with a few units mixing versicolor and virginica." width="100%"></p>
@@ -164,7 +169,7 @@
 <h3 id="dissimilarities-and-kernels">Dissimilarities and kernels<a class="anchor" aria-label="anchor" href="#dissimilarities-and-kernels"></a>
 </h3>
 <p>The same specification fits a dissimilarity matrix, with the relational SOM, or a kernel matrix, with the kernel SOM. With Euclidean distances and the linear kernel, both give the same map as the vector data (up to a symmetry of the grid).</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">relational_som</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">kernel_som</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="fu"><a href="reference/as_kernel_matrix.html">as_kernel_matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/crossprod.html" class="external-link">tcrossprod</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
@@ -243,6 +248,8 @@
 <li><a href="https://github.com/fabrice-rossi/yasomi/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/fabrice-rossi/yasomi/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
 <li><a href="https://app.codecov.io/gh/fabrice-rossi/yasomi" class="external-link"><img src="https://codecov.io/gh/fabrice-rossi/yasomi/graph/badge.svg" alt="Codecov test coverage"></a></li>
 <li><a href="https://lifecycle.r-lib.org/articles/stages.html#experimental" class="external-link"><img src="https://img.shields.io/badge/lifecycle-experimental-orange.svg" alt="Lifecycle: experimental"></a></li>
+<li><a href="https://fabrice-rossi.r-universe.dev/yasomi" class="external-link"><img src="https://fabrice-rossi.r-universe.dev/yasomi/badges/version" alt="yasomi version"></a></li>
+<li><a href="https://fabrice-rossi.r-universe.dev/yasomi" class="external-link"><img src="https://fabrice-rossi.r-universe.dev/yasomi/badges/checks" alt="yasomi status"></a></li>
 </ul>
 </div>
 

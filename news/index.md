@@ -422,6 +422,10 @@ methods and by functions returning data frames.
 - The README presents the package, its installation and an example of
   use, with the main displays
   ([\#37](https://github.com/fabrice-rossi/yasomi/issues/37)).
+- The development version is available from R-universe,
+  <https://fabrice-rossi.r-universe.dev/yasomi>, with binary packages
+  for Windows and macOS
+  ([\#37](https://github.com/fabrice-rossi/yasomi/issues/37)).
 - The vignettes are written in R Markdown
   ([\#9](https://github.com/fabrice-rossi/yasomi/issues/9)):
   - [`vignette("yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/yasomi.md)

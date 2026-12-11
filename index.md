@@ -40,7 +40,17 @@ lists the changes.
 ## Installation
 
 `yasomi` is not on CRAN yet. You can install the development version
-from GitHub with:
+from [R-universe](https://r-universe.dev/), which provides binary
+packages for Windows and macOS, with:
+
+``` r
+
+install.packages("yasomi",
+  repos = c("https://fabrice-rossi.r-universe.dev", "https://cloud.r-project.org")
+)
+```
+
+or from GitHub with:
 
 ``` r
 
