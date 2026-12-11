@@ -76,8 +76,9 @@ countries <- data.frame(
 for (name in names(indicators)) {
   countries[[name]] <- unname(values[[name]][meta$id])
 }
-countries <- countries[!is.na(countries$population) &
-  countries$population >= min_population, ]
+populous <- !is.na(countries$population) &
+  countries$population >= min_population
+countries <- countries[populous, ]
 countries <- countries[order(countries$country), ]
 countries$region <- factor(countries$region)
 countries$income <- factor(countries$income,
