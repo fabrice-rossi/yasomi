@@ -161,3 +161,36 @@ test_that("negative squared dissimilarities give a warning", {
     class = "yasomi_warning_negative"
   )
 })
+
+test_that("the training of a relational map warns once about negative values", {
+  # road distances are not Euclidean: the relational formula gives negative
+  # squared dissimilarities at most epochs
+  grid <- som_grid(4, 3, topology = "hexagonal")
+  for (annealing in c("continuous", "stepwise")) {
+    model <- som_model(grid, algorithm = som_batch(annealing))
+    warnings <- list()
+    map <- withCallingHandlers(fit(model, eurodist), warning = function(cnd) {
+      warnings[[length(warnings) + 1]] <<- cnd
+      invokeRestart("muffleWarning")
+    })
+    expect_length(warnings, 1)
+    expect_s3_class(warnings[[1]], "yasomi_warning_negative")
+    expect_lt(warnings[[1]]$value, -sqrt(.Machine$double.eps))
+    expect_match(conditionMessage(warnings[[1]]), "during the training")
+    expect_equal(rlang::call_name(conditionCall(warnings[[1]])), "fit")
+  }
+  # the value is the smallest of those met during the training
+  values <- double()
+  withCallingHandlers(
+    with_negative_summary(
+      for (v in c(-1, -3, -2)) relational.keeppositive(v),
+      call = NULL
+    ),
+    yasomi_warning_negative = function(cnd) {
+      values[length(values) + 1] <<- cnd$value
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_equal(values, -3)
+  expect_silent(with_negative_summary(relational.keeppositive(1), call = NULL))
+})

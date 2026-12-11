@@ -231,6 +231,10 @@ given by `fortify()` methods and by functions returning data frames.
   configuration (#6, #7).
 * The k-means gives a warning when the partition is not stable after
   `max_iter` iterations. It printed a notice, even without `verbose` (#7).
+* When the dissimilarities are not Euclidean, the relational SOM warns once
+  per fit that negative squared dissimilarities were replaced by zero, with
+  the smallest value met during the training (in the `value` field of the
+  warning), instead of once per epoch (#9).
 * `print()` and `summary()` on fitted maps, prior structures and tuning
   results are rewritten with cli. `print()` on a fitted map now shows its
   neighbourhood kernel, which was missing (#7).
