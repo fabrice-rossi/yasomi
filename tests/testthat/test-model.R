@@ -111,6 +111,24 @@ test_that("som_init_pca() handles one variable and grids with one row", {
   }
 })
 
+test_that("som_init_pca() lays the first axis along the longest side", {
+  data <- reference_data()
+  wide <- som_grid(5, 3)
+  tall <- som_grid(3, 5)
+  # the unit (x, y) of the wide grid is the unit (y, x) of the tall grid
+  transposed <- match(
+    paste(wide$pts[, 1], wide$pts[, 2]),
+    paste(tall$pts[, 2], tall$pts[, 1])
+  )
+  for (type in c("numeric", "relational", "kernel")) {
+    typed <- reference_typed_data(type, data)
+    expect_equal(
+      initial_prototypes(som_init_pca(), typed, tall)[transposed, ],
+      initial_prototypes(som_init_pca(), typed, wide)
+    )
+  }
+})
+
 test_that("fit() accepts data frames and keeps the names of the variables", {
   data <- reference_data()
   model <- som_model(reference_grids()$hex)

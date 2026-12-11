@@ -198,3 +198,12 @@ test_that("the R reference loops support the single assignment only", {
     )
   }
 })
+
+test_that("the R neighbourhood kernels accept vectors and matrices", {
+  distances <- c(0, 1, 3, 4)
+  expect_equal(kernel_linear(2, distances), c(1, 2 / 3, 0, 0))
+  expect_equal(
+    kernel_linear(2, matrix(distances, 2)),
+    matrix(c(1, 2 / 3, 0, 0), 2)
+  )
+})

@@ -98,6 +98,10 @@ test_that("the k-means warns when the partition is not stable", {
     fit(kmodel, reference_typed_data("kernel", data)),
     class = "yasomi_warning_not_stable"
   )
+  expect_warning(
+    fit(kmodel, reference_typed_data("kernel", data), weights = data$weights),
+    class = "yasomi_warning_not_stable"
+  )
 })
 
 test_that("the k-means records the error of its final partition (#38)", {
@@ -128,4 +132,27 @@ test_that("som_tune() reports the best configuration", {
     max_radius = c(2, 3), verbose = TRUE
   ))
   expect_silent(som_tune(model, data$train, max_radius = c(2, 3)))
+})
+
+test_that("fit() reports the radii left before a stable partition", {
+  data <- reference_data()
+  model <- som_model(reference_grids()$hex,
+    steps = 4, algorithm = som_batch("stepwise", max_iter = 2)
+  )
+  expect_snapshot(map <- fit(model, data$train, verbose = TRUE))
+})
+
+test_that("the training report shows the oscillations", {
+  model <- som_model(reference_grids()$hex,
+    steps = 2, algorithm = som_batch("stepwise")
+  )
+  # the relational and kernel loops stop a radius when the partition
+  # oscillates between two states
+  trace <- data.frame(
+    step = c(1, 1, 1, 2, 2), radius = model$radii[c(1, 1, 1, 2, 2)],
+    iteration = c(1:3, 1:2), error = c(3, 2, 2, 1.5, 1.5),
+    stable = c(FALSE, FALSE, FALSE, FALSE, TRUE),
+    oscillating = c(FALSE, FALSE, TRUE, FALSE, FALSE)
+  )
+  expect_snapshot(report_training(trace, model))
 })

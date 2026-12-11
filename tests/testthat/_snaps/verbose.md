@@ -228,3 +228,25 @@
     Message
       v Best of 2 fits: fit 1, with quantisation_error 0.202467.
 
+# fit() reports the radii left before a stable partition
+
+    Code
+      map <- fit(model, data$train, verbose = TRUE)
+    Message
+      i Stepwise annealing over 4 radii, gaussian neighbourhood, single assignment rule.
+      * Radius 2.309: error 1.12614 after 2 epochs (not stable)
+      * Radius 1.221: error 0.526589 after 2 epochs (not stable)
+      * Radius 0.4902: error 0.350591 after 2 epochs (not stable)
+      * Radius 0: error 0.259957 after 2 epochs (not stable)
+      v Final quantisation error: 0.259957.
+
+# the training report shows the oscillations
+
+    Code
+      report_training(trace, model)
+    Message
+      i Stepwise annealing over 2 radii, gaussian neighbourhood, single assignment rule.
+      * Radius 2.309: error 2 after 3 epochs (oscillating)
+      * Radius 0: error 1.5 after 2 epochs (stable)
+      v Final quantisation error: 1.5.
+

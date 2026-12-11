@@ -21,6 +21,9 @@ test_that("map_factor_to_unit() counts the levels by unit", {
     levels = seq_len(nrow(fit$prototypes))
   ))))
   expect_error(map_factor_to_unit(fit, as.character(species)), "must be a factor")
+  expect_error(map_factor_to_unit(fit, species[-1]),
+    class = "yasomi_error_dimension"
+  )
 })
 
 test_that("colour_code() assigns data to a one dimensional map", {

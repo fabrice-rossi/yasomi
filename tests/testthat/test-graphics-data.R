@@ -243,3 +243,9 @@ test_that("u_matrix() and distance_surface() handle small grids", {
     error = TRUE
   )
 })
+
+test_that("the interpolation reports a singular system", {
+  # two equal points: the system of the radial basis functions is singular
+  pts <- rbind(c(0, 0), c(0, 0), c(1, 1))
+  expect_error(gaussian_rbf_interp(pts, 1:3), "singular")
+})

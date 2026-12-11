@@ -213,10 +213,33 @@ test_that("the training of a relational map warns once about negative values", {
   expect_silent(with_negative_summary(relational_keep_positive(1), call = NULL))
 })
 
+test_that("the k-means needs prototypes fitted to the same type of data", {
+  data <- reference_data()
+  relational_map <- fit(
+    som_model(reference_grids()$hex), stats::dist(data$train)
+  )
+  model <- kmeans_model(12, init = relational_map)
+  expect_snapshot(error = TRUE, fit(model, data$train))
+  expect_error(fit(model, data$train), class = "yasomi_error_unsupported")
+})
+
 test_that("kernel matrices must be numeric and have a second axis", {
   expect_snapshot(error = TRUE, {
     as_kernel_matrix(matrix("a", 2, 2))
     # the centred kernel matrix is zero
     fit(som_model(som_grid(3, 2)), as_kernel_matrix(matrix(1, 6, 6)))
   })
+})
+
+test_that("the compiled training loop needs a radius", {
+  data <- reference_data()
+  grid <- reference_grids()$hex
+  expect_error(
+    cpp_batch_som(
+      reference_prototypes("numeric", grid, data), data$train,
+      rep(1, nrow(data$train)), 0L, grid$dist, numeric(0), 1L, 0L, FALSE, 0,
+      FALSE
+    ),
+    "no radius"
+  )
 })

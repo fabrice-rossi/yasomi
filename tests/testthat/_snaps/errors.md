@@ -402,6 +402,15 @@
       The centred kernel matrix is not positive semi-definite
       i Its smallest eigenvalue is -1.5.
 
+# the k-means needs prototypes fitted to the same type of data
+
+    Code
+      fit(model, data$train)
+    Condition
+      Error in `fit()`:
+      ! The initial prototypes must come from a map fitted to the same type of data
+      x They come from a map fitted to dissimilarities, but `data` holds vector data.
+
 # kernel matrices must be numeric and have a second axis
 
     Code

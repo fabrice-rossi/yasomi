@@ -109,6 +109,15 @@ test_that("som_tune() fits a model alone and describes other values", {
     c("4 x 3 hexagonal", "3 x 3 rectangular")
   )
   expect_identical(grids$best$model$grid, grids$best$model$grid)
+  inits <- som_tune(update(model, init = NULL), data$train,
+    init = list(som_init_pca(), reference_prototypes("numeric", grid, data))
+  )
+  expect_identical(
+    inits$results$init,
+    c("principal component analysis", "given prototypes")
+  )
+  # other values are described by their class
+  expect_identical(tune_label(list(1, 2)), "list")
 })
 
 test_that("som_tune() checks its arguments", {
