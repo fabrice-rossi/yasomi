@@ -28,10 +28,13 @@
 #'
 #' @section Vignettes:
 #'
-#' - `vignette("introduction", package = "yasomi")`: an introduction to the
+#' - `vignette("yasomi", package = "yasomi")`: getting started with the
 #'   package;
-#' - `vignette("grids", package = "yasomi")`: the prior structures and the
-#'   neighbourhood kernels, with their mathematical definitions.
+#' - `vignette("grids", package = "yasomi")`: the prior structures, the
+#'   neighbourhood kernels and the annealing of the radii, with their
+#'   mathematical definitions;
+#' - `vignette("dissimilarities", package = "yasomi")`: the maps of
+#'   dissimilarity and kernel data.
 #'
 #' @keywords internal
 "_PACKAGE"

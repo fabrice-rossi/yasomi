@@ -70,3 +70,15 @@ reference:
 - title: "Re-exported functions"
   contents:
   - reexports
+
+articles:
+- title: "Using yasomi"
+  navbar: ~
+  contents:
+  - yasomi
+  - grids
+  - dissimilarities
+- title: "Examples"
+  contents:
+  - articles/two-dimensions
+  - articles/tidyclust

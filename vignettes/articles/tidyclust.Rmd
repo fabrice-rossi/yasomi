@@ -1,0 +1,144 @@
+---
+title: "Self-organising maps with tidyclust"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 5,
+  out.width = "100%"
+)
+```
+
+[tidyclust](https://tidyclust.tidymodels.org/) brings clustering methods to
+[tidymodels](https://www.tidymodels.org/): a model is specified, fitted
+(possibly in a workflow, with a preprocessing recipe), used to predict the
+clusters of new observations, assessed with clustering metrics and tuned on
+resamples. yasomi provides `som_clust()`, a tidyclust model with the
+`"yasomi"` engine, in which the clusters are the units of a self-organising
+map fitted to vector data. The model is available when tidyclust is
+installed.
+
+```{r setup}
+library(yasomi)
+library(tidyclust)
+library(ggplot2)
+```
+
+## Specifying and fitting a map
+
+`som_clust()` specifies a map by the dimensions and the topology of its grid,
+its neighbourhood kernel and its initial radius (see
+`vignette("grids", package = "yasomi")`). The other arguments of
+`som_model()` are engine arguments, given by `set_engine()`: here, the number
+of radii of the training.
+
+```{r}
+spec <- som_clust(xdim = 6, ydim = 5, topology = "hexagonal") |>
+  set_engine("yasomi", steps = 40)
+spec
+```
+
+The map is fitted to the four measurements of the `iris` data set, in a
+workflow whose recipe scales them.
+
+```{r}
+measures <- iris[1:4]
+recipe <- recipes::recipe(~., data = measures) |>
+  recipes::step_normalize(recipes::all_numeric_predictors())
+map_workflow <- workflows::workflow(recipe, spec)
+fitted <- fit(map_workflow, data = measures)
+fitted
+```
+
+## Clusters and predictions
+
+The clusters are the units of the map, labelled `Cluster_1`, `Cluster_2`,
+... in the order of the units on the grid (see `vignette("grids", package =
+"yasomi")`), and not by order of first appearance in the data as in the
+other tidyclust models: the label of a cluster gives its position on the
+map. The empty units are kept as levels of the factors.
+
+```{r}
+extract_cluster_assignment(fitted)
+extract_centroids(fitted)
+predict(fitted, measures[c(1, 51, 101), ])
+```
+
+The `prefix` argument of `predict()`, `extract_cluster_assignment()` and
+`extract_centroids()` changes the prefix of the labels (but the silhouette
+of tidyclust needs the default prefix).
+
+## Metrics
+
+The metrics of tidyclust apply to the map: the sums of squares within the
+clusters and their ratio to the total sum of squares, and the average
+silhouette of the observations (which needs the cluster package).
+
+```{r}
+sse_within_total(fitted)
+sse_ratio(fitted)
+silhouette_avg(fitted, new_data = measures)
+```
+
+## The map of yasomi
+
+`extract_fit_engine()` gives the fitted map of yasomi, with its displays and
+quality measures, for instance the distribution of the species over the
+units of the map.
+
+```{r species}
+#| fig.alt: >
+#|   A hexagonal grid of 5 rows of 6 cells with, in each non-empty cell, bars
+#|   of the numbers of setosa (red), versicolor (green) and virginica (blue)
+#|   irises of the unit. The setosa irises are in the two left columns, the
+#|   versicolor irises in the middle columns and the virginica irises in the
+#|   right ones; a few units have both versicolor and virginica irises.
+map <- extract_fit_engine(fitted)
+kaski_lagus_error(map)
+autoplot(map, type = "data", values = iris$Species)
+```
+
+## Tuning
+
+The arguments of `som_clust()` can be tuned with `tune_cluster()`, over a grid
+of values and on resamples of the data; `xdim()`, `ydim()`, `topology()`,
+`neighbourhood()` and `max_radius()` give their dials parameters. Here, the
+dimensions of the grid are tuned by 5-fold cross-validation.
+
+```{r tuning}
+#| fig.alt: >
+#|   Three line plots of a metric against the number of columns of the grid,
+#|   from 2 to 8, with one line per number of rows, from 2 to 6. The average
+#|   silhouette decreases from 0.39 for the grid of 2 by 2 units to about
+#|   0.13 for the largest grids. The ratio of the sums of squares and the
+#|   sum of squares within the clusters decrease as the number of units
+#|   grows, from 0.20 and 24 for the grid of 2 by 2 units to 0.05 and 7 for
+#|   the largest grids.
+spec_tune <- som_clust(
+  xdim = tune::tune(), ydim = tune::tune(), topology = "hexagonal"
+) |>
+  set_engine("yasomi", steps = 40)
+set.seed(1)
+folds <- rsample::vfold_cv(measures, v = 5)
+sizes <- expand.grid(xdim = 2:8, ydim = 2:6)
+sizes <- sizes[sizes$ydim <= sizes$xdim, ]
+results <- tune_cluster(
+  workflows::workflow(recipe, spec_tune),
+  resamples = folds,
+  grid = sizes,
+  metrics = cluster_metric_set(sse_within_total, sse_ratio, silhouette_avg)
+)
+tune::show_best(results, metric = "silhouette_avg", n = 3)
+autoplot(results)
+```
+
+As for any clustering method, these metrics depend strongly on the number of
+clusters, here the number of units: the sums of squares decrease as the grid
+grows, while the silhouette favours the smallest grids. They do not assess
+the topology of the map, which is what a self-organising map adds to a
+clustering. To choose the parameters of a map that represents the data
+faithfully, `som_tune()` in yasomi uses criteria such as Kaski and Lagus'
+topographic error (see `vignette("yasomi", package = "yasomi")`).

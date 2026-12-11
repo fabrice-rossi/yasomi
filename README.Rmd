@@ -46,7 +46,9 @@ their structure.
   (Ultsch and Siemon, 1990), component planes, glyphs of the prototypes and of
   the data, projection in the data space, and their data as data frames for
   custom displays; colour coding of the data;
-- the batch k-means and its kernel version.
+- the batch k-means and its kernel version;
+- a [tidyclust](https://tidyclust.tidymodels.org/) model, `som_clust()`, to
+  fit, predict and tune maps in tidymodels workflows.
 
 `yasomi` dates back to 2007 and is being modernised. Its development version
 has a new API, in which a map is specified and then fitted to the data,
@@ -164,7 +166,8 @@ autoplot(som, type = "data", values = iris$Species) +
 
 The same specification fits a dissimilarity matrix, with the relational SOM,
 or a kernel matrix, with the kernel SOM. With Euclidean distances and the
-linear kernel, both give the same map as the vector data.
+linear kernel, both give the same map as the vector data (up to a symmetry of
+the grid).
 
 ```{r}
 relational_som <- fit(som_model(grid), dist(X))
@@ -181,9 +184,14 @@ rbind(
 - The reference index of the [package
   website](https://fabrice-rossi.github.io/yasomi/) groups the functions by
   task, with examples.
-- The two vignettes of the package introduce its use
-  (`vignette("introduction", package = "yasomi")`) and define the grids and
-  the neighbourhood kernels (`vignette("grids", package = "yasomi")`).
+- The vignettes of the package introduce its use
+  (`vignette("yasomi", package = "yasomi")`), define the grids, the
+  neighbourhood kernels and the annealing of the radii
+  (`vignette("grids", package = "yasomi")`), and present the maps of
+  dissimilarity and kernel data
+  (`vignette("dissimilarities", package = "yasomi")`).
+- The articles of the website show a map of two-dimensional data and the use
+  of yasomi with tidyclust.
 - Other packages implement self-organising maps:
   [kohonen](https://CRAN.R-project.org/package=kohonen) (supervised and
   multi-layer maps), [SOMbrero](https://CRAN.R-project.org/package=SOMbrero)

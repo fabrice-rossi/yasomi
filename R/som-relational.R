@@ -5,7 +5,8 @@
 #'
 #' @param val a numerical vector or matrix.
 #' @param with.warning whether to warn when the smallest value is a non
-#'   negligible negative value.
+#'   negligible negative value. The warning, of class
+#'   `"yasomi_warning_negative"`, has the smallest value in its `value` field.
 #' @returns `val` with its negative values replaced by zero.
 #' @noRd
 relational.keeppositive <- function(val,with.warning=TRUE) {
@@ -15,10 +16,41 @@ relational.keeppositive <- function(val,with.warning=TRUE) {
             c("Negative squared dissimilarities replaced by zero",
               "i" = "The smallest value is {.val {valmin}}: the
                      dissimilarities may not be Euclidean."),
-            class = "yasomi_warning_negative")
+            class = "yasomi_warning_negative", value = valmin)
     }
     val[val<0] <- 0
     val
+}
+
+#' Warn once about the negative squared dissimilarities of a training
+#'
+#' Evaluates the training of a relational map, during which the relational
+#' formula can give negative squared dissimilarities at each epoch: the
+#' warnings of `relational.keeppositive()` are muffled, and a single warning
+#' with the smallest value met is given at the end.
+#'
+#' @param expr the training, evaluated lazily.
+#' @param call the environment of the call, for the warning.
+#' @returns The value of `expr`.
+#' @noRd
+with_negative_summary <- function(expr, call) {
+  smallest <- NULL
+  result <- withCallingHandlers(expr,
+    yasomi_warning_negative = function(cnd) {
+      smallest <<- min(smallest, cnd$value)
+      tryInvokeRestart("muffleWarning")
+    }
+  )
+  if (!is.null(smallest)) {
+    cli::cli_warn(
+      c("Negative squared dissimilarities replaced by zero during the
+         training",
+        "i" = "The smallest value is {.val {smallest}}: the dissimilarities
+               may not be Euclidean."),
+      class = "yasomi_warning_negative", value = smallest, call = call
+    )
+  }
+  result
 }
 
 #' Square root of values made non negative
@@ -427,12 +459,14 @@ fit_som.dist <- function(data,model,weights,keep_data,verbose,call) {
     } else {
         extended <- FALSE
     }
-    result <- switch(control$mode,
-                     "stepwise"=fastRelationalsom.lowlevel.R(model$grid,diss,
-                         prototypes,weights,control,extended,data.norms),
-                     "continuous"=fastRelationalsom.lowlevelcontinuous.R(
-                         model$grid,diss,prototypes,weights,control,extended,
-                         data.norms))
+    result <- with_negative_summary(
+        switch(control$mode,
+               "stepwise"=fastRelationalsom.lowlevel.R(model$grid,diss,
+                   prototypes,weights,control,extended,data.norms),
+               "continuous"=fastRelationalsom.lowlevelcontinuous.R(
+                   model$grid,diss,prototypes,weights,control,extended,
+                   data.norms)),
+        call = call)
     if(verbose) {
         report_training(result$trace,model)
     }

@@ -4,6 +4,8 @@ test_that("som_model() and som_batch() check their arguments", {
     som_model(list(size = 12))
     som_model(grid, max_radius = 0)
     som_model(grid, min_radius = 3, max_radius = 2)
+    som_model(grid, min_radius = 3, max_radius = 3.5)
+    update(som_model(grid), max_radius = 3.01, min_radius = 3)
     som_model(grid, min_radius = -1)
     som_model(grid, steps = 2.5)
     som_model(grid, normalised = NA)
@@ -17,6 +19,20 @@ test_that("som_model() and som_batch() check their arguments", {
     som_init_given(list())
     som_init_given(matrix(NA_real_, 12, 4))
   })
+})
+
+test_that("the power schedule needs min_radius <= max_radius - 1 (#51)", {
+  grid <- reference_grids()$hex
+  expect_error(som_model(grid, min_radius = 3, max_radius = 3.5), "at most")
+  # the radii are then constant, which is valid
+  constant <- som_model(grid, min_radius = 3, max_radius = 4, steps = 5)
+  expect_equal(constant$radii, rep(3, 5))
+  # the linear schedule starts at max_radius
+  linear <- som_model(grid,
+    min_radius = 3, max_radius = 3.5, steps = 2, decrease = "linear"
+  )
+  expect_equal(linear$radii, c(3.5, 3))
+  expect_no_error(fit(linear, reference_data()$train))
 })
 
 test_that("update() changes only arguments of som_model()", {
@@ -160,4 +176,37 @@ test_that("negative squared dissimilarities give a warning", {
     initial_prototypes(som_init_pca(), K, som_grid(2, 2)),
     class = "yasomi_warning_negative"
   )
+})
+
+test_that("the training of a relational map warns once about negative values", {
+  # road distances are not Euclidean: the relational formula gives negative
+  # squared dissimilarities at most epochs
+  grid <- som_grid(4, 3, topology = "hexagonal")
+  for (annealing in c("continuous", "stepwise")) {
+    model <- som_model(grid, algorithm = som_batch(annealing))
+    warnings <- list()
+    map <- withCallingHandlers(fit(model, eurodist), warning = function(cnd) {
+      warnings[[length(warnings) + 1]] <<- cnd
+      invokeRestart("muffleWarning")
+    })
+    expect_length(warnings, 1)
+    expect_s3_class(warnings[[1]], "yasomi_warning_negative")
+    expect_lt(warnings[[1]]$value, -sqrt(.Machine$double.eps))
+    expect_match(conditionMessage(warnings[[1]]), "during the training")
+    expect_equal(rlang::call_name(conditionCall(warnings[[1]])), "fit")
+  }
+  # the value is the smallest of those met during the training
+  values <- double()
+  withCallingHandlers(
+    with_negative_summary(
+      for (v in c(-1, -3, -2)) relational.keeppositive(v),
+      call = NULL
+    ),
+    yasomi_warning_negative = function(cnd) {
+      values[length(values) + 1] <<- cnd$value
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_equal(values, -3)
+  expect_silent(with_negative_summary(relational.keeppositive(1), call = NULL))
 })

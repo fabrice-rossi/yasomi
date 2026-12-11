@@ -188,6 +188,11 @@ given by `fortify()` methods and by functions returning data frames.
   stable after `max_iter` iterations (`batchkmeans()` dropped it from
   `errors`), and the kernel k-means with `max_iter = 1` no longer runs two
   extra iterations (#38).
+* With the power decrease of the radii, which starts at `max_radius - 1`,
+  `som_model()` and `update()` reject a `min_radius` larger than
+  `max_radius - 1` with an explicit message; such a specification was
+  accepted, and `fit()` failed with an unclear error on its increasing
+  radii (#51).
 
 ## Breaking changes
 
@@ -231,6 +236,10 @@ given by `fortify()` methods and by functions returning data frames.
   configuration (#6, #7).
 * The k-means gives a warning when the partition is not stable after
   `max_iter` iterations. It printed a notice, even without `verbose` (#7).
+* When the dissimilarities are not Euclidean, the relational SOM warns once
+  per fit that negative squared dissimilarities were replaced by zero, with
+  the smallest value met during the training (in the `value` field of the
+  warning), instead of once per epoch (#9).
 * `print()` and `summary()` on fitted maps, prior structures and tuning
   results are rewritten with cli. `print()` on a fitted map now shows its
   neighbourhood kernel, which was missing (#7).
@@ -272,6 +281,20 @@ given by `fortify()` methods and by functions returning data frames.
   pkgdown (#10).
 * The README presents the package, its installation and an example of use,
   with the main displays (#37).
+* The vignettes are written in R Markdown (#9):
+  - `vignette("yasomi")` (formerly `vignette("introduction")`) gets started
+    with the package, with the new API and the ggplot2 displays, and
+    includes the colour coding of the former demo on the `iris` data;
+  - `vignette("grids")` defines the prior structures (a section that was
+    empty), the batch algorithm, the neighbourhood kernels, the annealing
+    schedules of the radii and Heskes' assignment rule;
+  - `vignette("dissimilarities")`, new, presents the relational and kernel
+    SOMs, on the road distances between European cities and on a Gaussian
+    kernel.
+* The website has two articles, on a map of two-dimensional data (the former
+  demo `som-two-dim`) and on the use of yasomi with tidyclust (#9).
+* The demos are removed: their content is in the vignettes and the
+  articles (#9).
 
 # yasomi 0.3
 

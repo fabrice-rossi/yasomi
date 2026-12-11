@@ -26,7 +26,8 @@
 #' and `decrease = "power"` (default),
 #' \deqn{r_k = R_{max}\left(\frac{R_{min} + 1}{R_{max}}\right)^{(k - 1)/(S - 1)} - 1,}{r[k] = Rmax * ((Rmin + 1) / Rmax)^((k - 1) / (S - 1)) - 1,}
 #' which decreases geometrically from \eqn{R_{max} - 1}{Rmax - 1} to
-#' \eqn{R_{min}}{Rmin}; with `decrease = "linear"`, the radii are evenly
+#' \eqn{R_{min}}{Rmin}, so that `min_radius` must not exceed
+#' `max_radius - 1`; with `decrease = "linear"`, the radii are evenly
 #' spaced from \eqn{R_{max}}{Rmax} to \eqn{R_{min}}{Rmin}.
 #'
 #' The default `max_radius` is two thirds of the diameter of the prior
@@ -73,7 +74,9 @@
 #'   section "Assignment rules").
 #' @param max_radius the initial neighbourhood radius (two thirds of the
 #'   diameter of the prior structure plus one by default).
-#' @param min_radius the final neighbourhood radius (0 by default).
+#' @param min_radius the final neighbourhood radius (0 by default), at most
+#'   `max_radius - 1` with the `"power"` decrease (see the section "Annealing
+#'   and radii").
 #' @param steps the number of radii used during the annealing (by default,
 #'   it depends on the algorithm, see the section "Annealing and radii").
 #' @param decrease the formula that generates the `steps` radii from
@@ -134,6 +137,19 @@ som_model <- function(grid,
       c("{.arg max_radius} must be larger than {.arg min_radius}",
         "x" = "{.arg max_radius} is {.val {max_radius}} and
           {.arg min_radius} is {.val {min_radius}}."
+      )
+    )
+  }
+  ## the power schedule starts at max_radius - 1 (#51)
+  if (decrease == "power" && min_radius > max_radius - 1) {
+    cli::cli_abort(
+      c("With the power decrease, {.arg min_radius} must be at most
+         {.arg max_radius} - 1",
+        "x" = "{.arg max_radius} is {.val {max_radius}} and
+          {.arg min_radius} is {.val {min_radius}}.",
+        "i" = "The radii decrease from {.arg max_radius} - 1 to
+          {.arg min_radius}: increase {.arg max_radius}, decrease
+          {.arg min_radius} or use {.code decrease = \"linear\"}."
       )
     )
   }

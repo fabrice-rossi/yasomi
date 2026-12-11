@@ -27,12 +27,13 @@ Imports:
     stats
 Suggests:
     cluster,
-    colorspace,
     dials,
     ggplot2,
+    knitr,
     MASS,
     modelenv,
     parsnip,
+    rmarkdown,
     rsample,
     testthat (>= 3.0.0),
     tibble,
@@ -43,6 +44,8 @@ Suggests:
     workflows
 LinkingTo:
     Rcpp
+VignetteBuilder: knitr
+Config/Needs/website: recipes
 Config/testthat/edition: 3
 URL: https://fabrice-rossi.github.io/yasomi/,
     https://github.com/fabrice-rossi/yasomi
