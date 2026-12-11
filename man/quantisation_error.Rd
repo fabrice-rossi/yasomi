@@ -5,9 +5,9 @@
 \alias{quantisation_error}
 \title{Quantisation error of a self-organising map}
 \usage{
-\method{quantisation_error}{kmeans_fit}(object, new_data = NULL, ...)
+\method{quantisation_error}{kmeans_fit}(object, new_data = NULL, weights = NULL, ...)
 
-quantisation_error(object, new_data = NULL, ...)
+quantisation_error(object, new_data = NULL, weights = NULL, ...)
 }
 \arguments{
 \item{object}{a fitted map, an object of class \code{"som_fit"} (see \code{\link[=fit]{fit()}}),
@@ -16,6 +16,10 @@ or a k-means clustering, an object of class \code{"kmeans_fit"} (see
 
 \item{new_data}{optional new observations, represented as for
 \link[=predict.som_numeric]{predict()}.}
+
+\item{weights}{optional weights of the observations of \code{new_data}, which
+act as replication counts, as in \code{\link[=fit]{fit()}}. Without \code{new_data}, the
+weights of the training data are used.}
 
 \item{...}{additional arguments passed to
 \link[=predict.som_numeric]{predict()} with \code{new_data}: \code{new_data_norms} for

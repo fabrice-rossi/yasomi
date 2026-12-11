@@ -21,6 +21,9 @@
 #'   [fit.kmeans_model()]).
 #' @param new_data optional new observations, represented as for
 #'   [predict()][predict.som_numeric()].
+#' @param weights optional weights of the observations of `new_data`, which
+#'   act as replication counts, as in [fit()]. Without `new_data`, the
+#'   weights of the training data are used.
 #' @param ... additional arguments passed to
 #'   [predict()][predict.som_numeric()] with `new_data`: `new_data_norms` for
 #'   a kernel map.
@@ -44,18 +47,22 @@
 #' rmap <- fit(model, dist(X[train, ]))
 #' quantisation_error(rmap, as.matrix(dist(X))[train, -train])
 #' @export
-quantisation_error <- function(object, new_data = NULL, ...) {
+quantisation_error <- function(object, new_data = NULL, weights = NULL,
+                               ...) {
   UseMethod("quantisation_error")
 }
 
 #' @export
-quantisation_error.som_fit <- function(object, new_data = NULL, ...) {
+quantisation_error.som_fit <- function(object, new_data = NULL,
+                                       weights = NULL, ...) {
   if (is.null(new_data)) {
     rlang::check_dots_empty()
+    check_new_data_weights(weights, new_data)
     object$trace$error[nrow(object$trace)]
   } else {
     units <- new_data_units(object, new_data, ..., call = rlang::current_env())
-    mean(units$.distance^2)
+    check_new_data_weights(weights, new_data, nrow(units))
+    weighted_average(units$.distance^2, weights)
   }
 }
 
@@ -73,8 +80,8 @@ quantisation_error.som_fit <- function(object, new_data = NULL, ...) {
 #' direct neighbours in the prior structure, and whose edge lengths are the
 #' distances between the corresponding prototypes (see
 #' [prototype_distances()]). The measure is the mean of these errors over
-#' the observations, weighted by the weights of the observations on the
-#' training data.
+#' the observations, weighted by the weights of the observations (those of
+#' the training data, or `weights` with `new_data`).
 #'
 #' The distances are computed as for [quantisation_error()]. For a relational
 #' map, negative squared dissimilarities given by the relational formula are
@@ -110,14 +117,17 @@ quantisation_error.som_fit <- function(object, new_data = NULL, ...) {
 #' # the same map on the Euclidean distances
 #' kaski_lagus_error(fit(som_model(grid), dist(X)))
 #' @export
-kaski_lagus_error <- function(object, new_data = NULL, ...) {
+kaski_lagus_error <- function(object, new_data = NULL, weights = NULL,
+                              ...) {
   UseMethod("kaski_lagus_error")
 }
 
 #' @export
-kaski_lagus_error.som_fit <- function(object, new_data = NULL, ...) {
+kaski_lagus_error.som_fit <- function(object, new_data = NULL,
+                                      weights = NULL, ...) {
   if (is.null(new_data)) {
     rlang::check_dots_empty()
+    check_new_data_weights(weights, new_data)
     terms <- kaski_lagus_training_terms(object)
     weights <- object$weights
   } else {
@@ -125,19 +135,14 @@ kaski_lagus_error.som_fit <- function(object, new_data = NULL, ...) {
       second_unit = TRUE,
       call = rlang::current_env()
     )
+    check_new_data_weights(weights, new_data, nrow(pred))
     terms <- list(
       quant = pred$.distance,
       winners = cbind(pred$.unit, pred$.second_unit)
     )
-    weights <- NULL
   }
   pdist <- as.matrix(prototype_distances(object), path = TRUE)
-  errors <- terms$quant + pdist[terms$winners]
-  if (is.null(weights)) {
-    mean(errors)
-  } else {
-    sum(weights * errors) / sum(weights)
-  }
+  weighted_average(terms$quant + pdist[terms$winners], weights)
 }
 
 #' Terms of Kaski and Lagus' error measure on the training data

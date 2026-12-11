@@ -103,17 +103,12 @@ test_that("som_init_pca() handles one variable and grids with one row (#42)", {
   expect_equal(init[1:3, ], init[4:6, ])
   expect_equal(mean(init), mean(x))
   # the same points with dissimilarities or a kernel, up to the direction
-  # of the axis and to the denominator of the standard deviations (n for
-  # their PCA, n - 1 for prcomp()); the extended relational coefficients do
-  # not sum to one
-  n <- nrow(x)
+  # of the axis
   same_points <- function(points) {
-    expect_equal(
-      sort(c(points - mean(x))) * sqrt(n / (n - 1)), sort(c(init - mean(x)))
-    )
+    expect_equal(sort(c(points - mean(x))), sort(c(init - mean(x))))
   }
   coef_dist <- initial_prototypes(som_init_pca(), dist(x), som_grid(3, 2))
-  same_points(coef_dist %*% x + (1 - rowSums(coef_dist)) * mean(x))
+  same_points(coef_dist %*% x)
   coef_kernel <- initial_prototypes(
     som_init_pca(), as_kernel_matrix(tcrossprod(x)), som_grid(3, 2)
   )

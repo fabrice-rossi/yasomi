@@ -159,6 +159,12 @@ given by `fortify()` methods and by functions returning data frames.
 * `xdim()`, `ydim()`, `topology()`, `neighbourhood()` and `max_radius()` are
   the dials parameters of the main arguments, for tuning.
 
+## Quality and diagnostics of a map
+
+* `quantisation_error()` and `kaski_lagus_error()` take the `weights` of the
+  observations of `new_data`, and `colour_code()` the weights of the data
+  (#13).
+
 ## Data
 
 * `countries`, a new dataset of 172 countries described by 19 development
@@ -235,6 +241,16 @@ given by `fortify()` methods and by functions returning data frames.
   do not sum to one are completed in the same way. A relational map trained
   for a single epoch therefore keeps its initial prototypes, as the
   numerical SOM does, instead of updating them once (#26).
+* The PCA initialisations compute the same weighted principal component
+  analysis for the three types of data, with the total weight as
+  denominator: unit weights give the same prototypes as no weights, integer
+  weights the same prototypes as replicated observations, and the three
+  types give the same prototypes on equivalent data. The PCA of
+  dissimilarities was not weighted correctly, the kernel PCA ignored the
+  weights, and the PCA of vector data used `prcomp()` (whose variances are
+  divided by n - 1) without weights and the unbiased weighted covariance
+  with weights: the initial grid of vector data is now slightly smaller, by
+  a factor `sqrt((n - 1) / n)` without weights (#13).
 * In relational and kernel SOMs, a unit whose neighbourhood holds no
   observation (with a compactly supported neighbourhood, linear or
   zero-one) keeps its prototype, as in the numerical SOM, and can attract

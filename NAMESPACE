@@ -101,11 +101,8 @@ importFrom(generics,
 importFrom(rlang,.data)
 importFrom(stats,
   as.dist,
-  cov.wt,
   dist,
-  prcomp,
   predict,
-  princomp,
   runif
 )
 useDynLib(yasomi, .registration = TRUE)

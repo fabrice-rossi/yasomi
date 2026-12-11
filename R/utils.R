@@ -19,6 +19,21 @@ cross_distances <- function(x, y) {
   sqrt(squared)
 }
 
+#' Weighted mean
+#'
+#' @param x a numerical vector.
+#' @param weights the weights of the values, or `NULL`.
+#' @returns The mean of `x` weighted by `weights` (the plain mean without
+#'   weights).
+#' @noRd
+weighted_average <- function(x, weights) {
+  if (is.null(weights)) {
+    mean(x)
+  } else {
+    sum(weights * x) / sum(weights)
+  }
+}
+
 #' Prototypes defined by an assignment
 #'
 #' The prototypes of the representation phase of the relational and kernel

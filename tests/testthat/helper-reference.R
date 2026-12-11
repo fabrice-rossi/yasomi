@@ -140,7 +140,7 @@ reference_fit <- function(case) {
   grid <- reference_grids()[[case$grid]]
   init <- switch(case$init,
     given = som_init_given(reference_prototypes(case$type, grid, data)),
-    pca = som_init_pca(),
+    pca = reference_pca_init(case),
     random = som_init_random("observations")
   )
   model <- som_model(grid,
@@ -547,6 +547,88 @@ reference_init_corrections <- function(expected) {
     expected[[key]] <- complete_coefficients(expected[[key]], weights)
   }
   expected
+}
+
+#' PCA initialisations changed by the weighted PCA (#13)
+#'
+#' yasomi 0.3 computed the PCA initialisation of vector data with
+#' `prcomp()` (variances divided by n - 1) without weights and with
+#' `princomp()` on the unbiased covariance of `cov.wt()` with weights; that
+#' of dissimilarities with an unweighted eigendecomposition of the weighted
+#' doubly centred matrix, and that of kernels ignored the weights. The three
+#' now compute the same weighted PCA, with the total weight as denominator.
+#' The expected points are derived from the recorded numerical ones, scaled
+#' about the (weighted) mean of the data by `sqrt((n - 1) / n)` without
+#' weights and by `sqrt(1 - sum(p^2))` with weights (`p` the weights divided
+#' by their total); the relational and kernel prototypes, with weights, must
+#' give the same points (as coefficients over the observations). They are
+#' compared up to the direction of the principal axes (see
+#' `expect_same_grid()`). The unweighted relational and kernel
+#' initialisations do not change.
+#'
+#' @param recorded the recorded initial prototypes (`reference$init`).
+#' @returns A list with an element for each changed initialisation, named
+#'   by its key: a list with components `points`, the expected prototypes in
+#'   input space, `center`, the (weighted) mean of the data, and `axes`, the
+#'   principal axes of the data.
+#' @noRd
+reference_pca_changes <- function(recorded) {
+  data <- reference_data()
+  X <- data$train
+  n <- nrow(X)
+  changes <- list()
+  for (grid in names(reference_grids())) {
+    for (weighted in c(FALSE, TRUE)) {
+      suffix <- paste(grid, ifelse(weighted, "weighted", "unweighted"),
+        sep = "-"
+      )
+      if (weighted) {
+        p <- data$weights / sum(data$weights)
+        factor <- sqrt(1 - sum(p^2))
+      } else {
+        p <- rep(1 / n, n)
+        factor <- sqrt((n - 1) / n)
+      }
+      center <- colSums(X * p)
+      axes <- eigen(crossprod(sweep(X, 2, center) * sqrt(p)),
+        symmetric = TRUE
+      )$vectors
+      old <- recorded[[paste("pca-numeric", suffix, sep = "-")]]
+      change <- list(
+        points = sweep(sweep(old, 2, center) * factor, 2, center, "+"),
+        center = center, axes = axes
+      )
+      types <- if (weighted) c("numeric", "relational", "kernel") else "numeric"
+      for (type in types) {
+        changes[[paste("pca", type, suffix, sep = "-")]] <- change
+      }
+    }
+  }
+  changes
+}
+
+#' Recorded PCA initialisation of a reference fit
+#'
+#' The fits of the reference cases whose PCA initialisation changed (#13,
+#' see `reference_pca_changes()`) start from their recorded initial
+#' prototypes, given explicitly, so that the recorded training still
+#' applies.
+#'
+#' @param case a row of `reference_cases()`.
+#' @returns `som_init_pca()` when the initialisation did not change, the
+#'   recorded initial prototypes (with the corrections of
+#'   `reference_init_corrections()`) otherwise.
+#' @noRd
+reference_pca_init <- function(case) {
+  if (case$type != "numeric" && !case$weighted) {
+    return(som_init_pca())
+  }
+  key <- paste("pca", case$type, case$grid,
+    ifelse(case$weighted, "weighted", "unweighted"),
+    sep = "-"
+  )
+  recorded <- readRDS(test_path("fixtures", "reference.rds"))$init[key]
+  som_init_given(reference_init_corrections(recorded)[[key]])
 }
 
 #' Correct the recorded k-means outputs of the bugs fixed since yasomi 0.3

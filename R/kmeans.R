@@ -333,7 +333,8 @@ kmeans_numeric_lowlevel <- function(data, prototypes, weights, max_iter,
 
 #' @rdname quantisation_error
 #' @export
-quantisation_error.kmeans_fit <- function(object, new_data = NULL, ...) {
+quantisation_error.kmeans_fit <- function(object, new_data = NULL,
+                                          weights = NULL, ...) {
   if (!is.null(new_data)) {
     cli::cli_abort(
       "{.fn quantisation_error} cannot use new data with a k-means
@@ -342,6 +343,7 @@ quantisation_error.kmeans_fit <- function(object, new_data = NULL, ...) {
     )
   }
   rlang::check_dots_empty()
+  check_new_data_weights(weights, new_data)
   object$trace$error[nrow(object$trace)]
 }
 

@@ -33,35 +33,71 @@ test_that("weights in the k-means act as replications", {
   expect_identical(km$cluster[rep(seq_along(d$weights), d$weights)], km_rep$cluster)
 })
 
-# Known gaps of the weights support (#13): these tests describe the expected
-# behaviour and are skipped until it is implemented.
+# The weights in the PCA initialisations and in the quality measures (#13).
 
-test_that("som_init_pca() uses the weights as replications", {
-  skip("weights are not supported in the PCA initialisation (#13)")
+test_that("som_init_pca() uses the weights as replications (#13)", {
   withr::local_seed(12)
   d <- equivalence_data()
   expect_equal(
     initial_prototypes(som_init_pca(), d$X, d$grid, d$weights),
     initial_prototypes(som_init_pca(), replicate_rows(d$X, d$weights), d$grid)
   )
+  # unit weights give the unweighted initialisation, and only the
+  # proportions of the weights matter
+  expect_equal(
+    initial_prototypes(som_init_pca(), d$X, d$grid, rep(1, nrow(d$X))),
+    initial_prototypes(som_init_pca(), d$X, d$grid)
+  )
+  expect_equal(
+    initial_prototypes(som_init_pca(), d$D, d$grid, 3 * d$weights),
+    initial_prototypes(som_init_pca(), d$D, d$grid, d$weights)
+  )
 })
 
-test_that("the PCA initialisation agrees on numerical and relational data with weights", {
-  skip("weights are handled differently by the PCA initialisations (#13)")
+test_that("the PCA initialisations agree on the three data types with weights (#13)", {
   withr::local_seed(13)
   d <- equivalence_data()
   numeric_init <- initial_prototypes(som_init_pca(), d$X, d$grid, d$weights)
-  relational_init <- initial_prototypes(som_init_pca(), d$D, d$grid, d$weights)
-  expect_equal(relational_init %*% d$X, numeric_init, ignore_attr = TRUE)
+  p <- d$weights / sum(d$weights)
+  center <- colSums(d$X * p)
+  axes <- eigen(crossprod(sweep(d$X, 2, center) * sqrt(p)))$vectors
+  for (data in list(d$D, d$K)) {
+    coefs <- initial_prototypes(som_init_pca(), data, d$grid, d$weights)
+    expect_equal(rowSums(coefs), rep(1, d$grid$size))
+    expect_same_grid(coefs %*% d$X, numeric_init, center, axes)
+  }
 })
 
-test_that("the quality measures of new data accept weights", {
-  skip("weights are not supported for new data in the quality measures (#13)")
+test_that("the quality measures of new data accept weights (#13)", {
   withr::local_seed(14)
   d <- equivalence_data()
   som <- fit(som_model(d$grid), d$X)
   expect_equal(
     quantisation_error(som, d$X, weights = d$weights),
     quantisation_error(som, replicate_rows(d$X, d$weights))
+  )
+  expect_equal(
+    kaski_lagus_error(som, d$X, weights = d$weights),
+    kaski_lagus_error(som, replicate_rows(d$X, d$weights))
+  )
+  rsom <- fit(som_model(d$grid), d$D)
+  D <- as.matrix(d$D)
+  expect_equal(
+    quantisation_error(rsom, D, weights = d$weights),
+    quantisation_error(rsom, D[, rep(seq_along(d$weights), d$weights)])
+  )
+  # the weights of the training data are used without new data
+  expect_snapshot(quantisation_error(som, weights = d$weights), error = TRUE)
+  expect_snapshot(kaski_lagus_error(som, d$X, weights = 1:3), error = TRUE)
+  km <- fit(kmeans_model(3), d$X)
+  expect_snapshot(quantisation_error(km, weights = d$weights), error = TRUE)
+})
+
+test_that("colour_code() accepts weights (#13)", {
+  withr::local_seed(15)
+  d <- equivalence_data()
+  expect_equal(
+    colour_code(d$X, 5, weights = d$weights)[rep(seq_along(d$weights), d$weights)],
+    colour_code(replicate_rows(d$X, d$weights), 5)
   )
 })

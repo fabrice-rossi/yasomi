@@ -41,7 +41,7 @@
 "_PACKAGE"
 
 ## usethis namespace: start
-#' @importFrom stats as.dist cov.wt dist prcomp predict princomp runif
+#' @importFrom stats as.dist dist predict runif
 #' @importFrom Rcpp sourceCpp
 #' @importFrom rlang .data
 #' @useDynLib yasomi, .registration = TRUE

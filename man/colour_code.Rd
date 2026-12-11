@@ -4,12 +4,14 @@
 \alias{colour_code}
 \title{Colour coding of data with a self-organising map}
 \usage{
-colour_code(data, n_colours)
+colour_code(data, n_colours, weights = NULL)
 }
 \arguments{
 \item{data}{a matrix or a data frame of observations.}
 
 \item{n_colours}{the number of colours, i.e. of units of the map.}
+
+\item{weights}{optional weights of the observations, as in \code{\link[=fit]{fit()}}.}
 }
 \value{
 An integer vector with the code, between 1 and \code{n_colours}, of each
@@ -24,9 +26,10 @@ index of its best matching unit. Its main use is a colour-based linking
 between views of the data (Vesanto, 2002).
 }
 \examples{
-X <- scale(iris[1:4])
+indicators <- c("life_expectancy", "fertility", "internet", "urban")
+X <- scale(na.omit(countries[indicators]))
 code <- colour_code(X, 50)
-pairs(X, bg = rainbow(50)[code], pch = 21)
+pairs(X, bg = hcl.colors(50)[code], pch = 21)
 }
 \references{
 Vesanto, J. (2002) \emph{Data Exploration Process Based on the

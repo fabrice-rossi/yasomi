@@ -8,7 +8,10 @@
 # reference_kmeans_corrections() (in helper-reference.R), which list them.
 # The cases whose recorded prototypes contain NaN (#26), invalid from an
 # unrecorded epoch, are compared instead with the equivalent numerical SOM
-# (see reference_empty_units()).
+# (see reference_empty_units()). The PCA initialisations changed by #13 are
+# compared up to the direction of the axes (see reference_pca_changes()),
+# and their fits start from the recorded initial prototypes (see
+# reference_pca_init()).
 #
 # The outputs of the tie-sensitive cases (fixtures/tie-sensitive.txt, see
 # fixtures/find-tie-sensitive.R) depend on how the platform rounds: they are
@@ -74,9 +77,21 @@ for (i in seq_len(nrow(reference$cases))) {
 test_that("the initialisations reproduce the reference", {
   actual <- reference_inits()
   expected <- reference_init_corrections(reference$init)
+  changed <- reference_pca_changes(reference$init)
   expect_named(actual, names(expected))
   for (key in names(expected)) {
-    expect_reference(actual[[key]], expected[[key]], key)
+    if (key %in% names(changed)) {
+      points <- actual[[key]]
+      if (!startsWith(key, "pca-numeric")) {
+        points <- points %*% reference_data()$train
+      }
+      expect_same_grid(points, changed[[key]]$points,
+        changed[[key]]$center, changed[[key]]$axes,
+        label = key
+      )
+    } else {
+      expect_reference(actual[[key]], expected[[key]], key)
+    }
   }
 })
 
