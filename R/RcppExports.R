@@ -77,7 +77,8 @@ cpp_shortest_paths <- function(x) {
 #' @returns A list with components `prototypes`, `classif` (from 1),
 #'   `errors`, the quantisation error after each assignment, and `trace`, a
 #'   data frame with one row per assignment: `step` (index of the radius),
-#'   `radius`, `iteration` (within the step, `NA` for the final assignment),
+#'   `radius`, `iteration` (within the step, `NA` for the final assignment,
+#'   always made in the continuous mode),
 #'   `error` and `stable` (whether the assignment left every best matching
 #'   unit unchanged).
 #' @noRd

@@ -39,8 +39,13 @@ In the \code{"continuous"} annealing (default), the algorithm performs one
 epoch for each radius. In the \code{"stepwise"} annealing, it performs epochs
 with the same radius until the assignment of the observations to the
 units no longer changes, for at most \code{max_iter} epochs, then moves to the
-next radius. A final assignment of the observations follows the last
-radius when the last epoch changed it.
+next radius. The training always ends with an assignment: the unit of
+each observation in the fitted map is its best matching unit for the
+final prototypes. In the \code{"continuous"} annealing, a final assignment
+follows the last update of the prototypes; in the \code{"stepwise"} annealing,
+the prototypes are not updated after the last epoch, and a final
+assignment, which repeats it, is recorded in the training trace when this
+epoch changed the assignment.
 }
 \examples{
 som_batch()

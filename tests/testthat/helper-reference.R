@@ -272,6 +272,15 @@ legacy_prototype_distances <- function(pd) {
 #'   is computed from the recorded distances between the prototypes and the
 #'   new observations, and from the shortest path lengths between the units
 #'   of the current map (whose prototype distances are checked separately).
+#' - #55: the continuous annealing ended without a final assignment when the
+#'   last epoch did not change the partition, although the prototypes were
+#'   updated after it, so that some observations were not assigned to their
+#'   best matching unit. The training now always ends with an assignment:
+#'   for these cases (the recorded errors have one value per radius), the
+#'   units, the error of the final assignment (appended to the errors) and
+#'   the quantisation error are computed from the recorded prototypes, which
+#'   do not change (ties between units, broken by rounding, as the current
+#'   code breaks them).
 #'
 #' @param expected the recorded outputs of a reference case.
 #' @param fit the map fitted by the current code.
@@ -279,6 +288,17 @@ legacy_prototype_distances <- function(pd) {
 #' @returns `expected`, corrected.
 #' @noRd
 reference_corrections <- function(expected, fit, case) {
+  no_final <- length(expected$errors) == length(expected$radii)
+  if (case$mode == "continuous" && no_final) {
+    final <- reference_final_assignment(expected$prototypes, case, fit$unit)
+    expected$classif <- if (case$type == "numeric") {
+      as.double(final$unit)
+    } else {
+      final$unit
+    }
+    expected$errors <- c(expected$errors, final$error)
+    expected$quantisation <- final$error
+  }
   if (case$type != "numeric" &&
     !inherits(expected$kaski_lagus_new, "reference_error")) {
     distances <- expected$prediction$distances
@@ -291,6 +311,49 @@ reference_corrections <- function(expected, fit, case) {
     expected$kaski_lagus_new <- mean(quant + path[winners])
   }
   expected
+}
+
+#' Final assignment of the training data of a reference case
+#'
+#' Computes, independently of the training code, the best matching unit of
+#' each training observation for given prototypes, from the squared
+#' Euclidean distances (computed directly for vector data, by the relational
+#' formula for dissimilarities and from the Gram matrix for kernels).
+#'
+#' @param prototypes the prototypes, or their coefficients over the
+#'   observations for relational and kernel maps.
+#' @param case a row of `reference_cases()`.
+#' @param units the units given by the current code: those tied with the
+#'   best matching unit (squared distances within 1e-10) are kept, as such
+#'   ties (units with equal prototypes) are broken by rounding.
+#' @returns A list with components `unit`, the best matching units (an
+#'   integer vector), and `error`, the (weighted) mean of the squared
+#'   distances between the observations and the prototypes of their units.
+#' @noRd
+reference_final_assignment <- function(prototypes, case, units) {
+  data <- reference_data()
+  X <- data$train
+  distances <- switch(case$type,
+    numeric = vapply(seq_len(nrow(prototypes)), function(k) {
+      colSums((t(X) - prototypes[k, ])^2)
+    }, numeric(nrow(X))),
+    relational = {
+      D <- as.matrix(stats::dist(X))^2
+      half_norms <- 0.5 * rowSums((prototypes %*% D) * prototypes)
+      pmax(sweep(D %*% t(prototypes), 2, half_norms), 0)
+    },
+    kernel = {
+      K <- tcrossprod(X)
+      norms <- rowSums((prototypes %*% K) * prototypes)
+      sweep(diag(K) - 2 * K %*% t(prototypes), 2, norms, "+")
+    }
+  )
+  unit <- unname(apply(distances, 1, which.min))
+  squared <- distances[cbind(seq_along(unit), unit)]
+  tied <- distances[cbind(seq_along(units), units)] - squared < 1e-10
+  unit[tied] <- units[tied]
+  weights <- if (case$weighted) data$weights else rep(1, nrow(X))
+  list(unit = unit, error = sum(weights * squared) / sum(weights))
 }
 
 #' Evaluate an output of a reference case, recording errors

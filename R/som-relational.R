@@ -302,7 +302,6 @@ relational_som_continuous <- function(somgrid, diss, prototypes,
     bmus <- relational_bmu(prototypes, diss, weights)
   }
   classif <- bmus$clusters
-  no_change <- FALSE
   tr$add(1, control$radii[1], 1, bmus$error, FALSE)
   nv <- neighborhood(somgrid, control$radii[1], control$kernel.fun,
     normalised = control$normalised
@@ -330,21 +329,19 @@ relational_som_continuous <- function(somgrid, diss, prototypes,
   d_alpha <- tcrossprod(diss, prototypes)
   ## this is slow
   nf <- 0.5 * diag(prototypes %*% d_alpha)
-  if (!no_change) {
-    ## final assignment
-    if (is.null(weights)) {
-      bmus <- fast_relational_bmu(classif, somgrid$size, diss, nv)
-    } else {
-      bmus <- weighted_fast_relational_bmu(
-        classif, somgrid$size, diss, nv, weights
-      )
-    }
-    tr$add(
-      length(control$radii), control$radii[length(control$radii)], NA,
-      bmus$error, identical(classif, bmus$clusters)
+  ## final assignment to the updated prototypes (#55)
+  if (is.null(weights)) {
+    bmus <- fast_relational_bmu(classif, somgrid$size, diss, nv)
+  } else {
+    bmus <- weighted_fast_relational_bmu(
+      classif, somgrid$size, diss, nv, weights
     )
-    classif <- bmus$clusters
   }
+  tr$add(
+    length(control$radii), control$radii[length(control$radii)], NA,
+    bmus$error, identical(classif, bmus$clusters)
+  )
+  classif <- bmus$clusters
   list(
     prototypes = prototypes, unit = classif, trace = tr$get(),
     cache = list(Dalpha = d_alpha, nf = nf)

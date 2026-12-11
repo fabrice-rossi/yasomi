@@ -172,7 +172,6 @@ kernel_som_continuous <-
     ## a round of initialisation is needed
     bmus <- kernel_bmu(prototypes, K, weights)
     classif <- bmus$clusters
-    no_change <- FALSE
     tr$add(1, control$radii[1], 1, bmus$error, FALSE)
     ## no representation phase is needed
     nv <- neighborhood(somgrid, control$radii[1], control$kernel.fun,
@@ -203,19 +202,17 @@ kernel_som_continuous <-
     for (i in seq_along(pnorms)) {
       pnorms[i] <- c(prototypes[i, ] %*% kp[, i])
     }
-    if (!no_change) {
-      ## final assignment
-      if (is.null(weights)) {
-        bmus <- fast_kernel_bmu(classif, somgrid$size, K, nv)
-      } else {
-        bmus <- weighted_fast_kernel_bmu(classif, somgrid$size, K, nv, weights)
-      }
-      tr$add(
-        length(control$radii), control$radii[length(control$radii)], NA,
-        bmus$error, identical(classif, bmus$clusters)
-      )
-      classif <- bmus$clusters
+    ## final assignment to the updated prototypes (#55)
+    if (is.null(weights)) {
+      bmus <- fast_kernel_bmu(classif, somgrid$size, K, nv)
+    } else {
+      bmus <- weighted_fast_kernel_bmu(classif, somgrid$size, K, nv, weights)
     }
+    tr$add(
+      length(control$radii), control$radii[length(control$radii)], NA,
+      bmus$error, identical(classif, bmus$clusters)
+    )
+    classif <- bmus$clusters
     list(
       prototypes = prototypes, unit = classif, trace = tr$get(),
       cache = list(Kp = kp, pnorms = pnorms)

@@ -205,6 +205,14 @@ given by `fortify()` methods and by functions returning data frames.
   matrices (the training failed), and `predict(second_unit = TRUE)` gives
   `NA` as their second best matching unit (it was 0 for vector data)
   (#54).
+* The training always ends with an assignment of the observations to the
+  final prototypes, as in the other SOM packages: the unit of each
+  observation in a fitted map is its best matching unit, as given by
+  `predict()`. In the continuous annealing, when the last epoch did not
+  change the partition, the prototypes were updated without a final
+  assignment, so that some observations were not assigned to their best
+  matching unit; the units and the quantisation error of such maps change
+  (#55).
 
 ## Breaking changes
 

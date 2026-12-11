@@ -316,8 +316,13 @@ update.som_model <- function(object, ...) {
 #' epoch for each radius. In the `"stepwise"` annealing, it performs epochs
 #' with the same radius until the assignment of the observations to the
 #' units no longer changes, for at most `max_iter` epochs, then moves to the
-#' next radius. A final assignment of the observations follows the last
-#' radius when the last epoch changed it.
+#' next radius. The training always ends with an assignment: the unit of
+#' each observation in the fitted map is its best matching unit for the
+#' final prototypes. In the `"continuous"` annealing, a final assignment
+#' follows the last update of the prototypes; in the `"stepwise"` annealing,
+#' the prototypes are not updated after the last epoch, and a final
+#' assignment, which repeats it, is recorded in the training trace when this
+#' epoch changed the assignment.
 #'
 #' @param annealing the annealing mode, `"continuous"` (default) or
 #'   `"stepwise"`.

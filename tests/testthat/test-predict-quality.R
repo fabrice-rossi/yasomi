@@ -35,6 +35,27 @@ test_that("predict() gives the second best matching units", {
   expect_equal(preds$kernel, preds$numeric)
 })
 
+test_that("the units of a map are the best matching units of its prototypes (#55)", {
+  data <- reference_data()
+  grid <- reference_grids()$hex
+  # with 6 radii, the last continuous epoch of these maps leaves the
+  # partition unchanged: the training still ends with an assignment
+  for (type in c("numeric", "relational", "kernel")) {
+    for (mode in c("continuous", "stepwise")) {
+      model <- som_model(grid,
+        steps = 6, algorithm = som_batch(mode),
+        init = reference_prototypes(type, grid, data)
+      )
+      map <- fit(model, reference_typed_data(type, data))
+      expect_equal(predict_training(map, type)$.unit, map$unit)
+      expect_equal(
+        quantisation_error(map),
+        mean(predict_training(map, type)$.distance^2)
+      )
+    }
+  }
+})
+
 test_that("maps with a single unit have no second unit (#54)", {
   data <- reference_data()
   model <- som_model(som_grid(1, 1))
