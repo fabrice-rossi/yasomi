@@ -19,8 +19,15 @@ S3method(format,som_init)
 S3method(format,som_model)
 S3method(format,som_tune)
 S3method(format,summary_som_fit)
+S3method(ggplot2::autoplot,som_fit)
+S3method(ggplot2::autoplot,som_grid)
+S3method(ggplot2::autoplot,som_prototype_dist)
+S3method(ggplot2::autoplot,som_tune)
+S3method(ggplot2::fortify,som_fit)
+S3method(ggplot2::fortify,som_grid)
+S3method(ggplot2::fortify,som_prototype_dist)
+S3method(ggplot2::fortify,som_tune)
 S3method(glance,som_fit)
-S3method(identify,som_grid)
 S3method(init_pca,default)
 S3method(init_pca,dist)
 S3method(init_pca,kernel_matrix)
@@ -28,10 +35,6 @@ S3method(init_random,default)
 S3method(init_random,dist)
 S3method(init_random,kernel_matrix)
 S3method(kaski_lagus_error,som_fit)
-S3method(plot,som_fit)
-S3method(plot,som_grid)
-S3method(plot,som_prototype_dist)
-S3method(plot,som_tune)
 S3method(predict,gaussianRbfInterp)
 S3method(predict,som_kernel)
 S3method(predict,som_numeric)
@@ -55,12 +58,11 @@ S3method(update,som_model)
 export(as_kernel_matrix)
 export(augment)
 export(colour_code)
-export(component_plane)
-export(distance.grid)
+export(distance_surface)
 export(fit)
 export(glance)
-export(grid2lines)
-export(hit_map)
+export(grid_cells)
+export(grid_edges)
 export(initial_prototypes)
 export(kaski_lagus_error)
 export(kmeans_model)
@@ -83,22 +85,7 @@ importFrom(generics,
   glance,
   tidy
 )
-importFrom(grDevices,
-  heat.colors,
-  rainbow
-)
-importFrom(graphics,
-  axis,
-  barplot,
-  layout,
-  locator,
-  par,
-  plot.new,
-  plot.window,
-  polygon,
-  rect,
-  strheight
-)
+importFrom(rlang,.data)
 importFrom(stats,
   as.dist,
   cov.wt,

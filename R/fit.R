@@ -41,7 +41,8 @@ generics::fit
 #' @param weights optional weights of the observations (see Details).
 #' @param keep_data whether the data (and their weights) are stored in the
 #'   fitted map, which some functions need (e.g. [kaski_lagus_error()] without
-#'   new data, [plot.som_fit()] with `mode = "data"`).
+#'   new data, the `"data"` and `"projection"` displays of
+#'   [autoplot()][autoplot.som_fit()]).
 #' @param verbose whether to report the training at its end, in messages of
 #'   class `"yasomi_message_training"`: the quantisation error reached with
 #'   each radius and, with the stepwise annealing, the number of epochs and
@@ -74,9 +75,9 @@ generics::fit
 #'   Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch kernel SOM
 #'   and related Laplacian methods for social network analysis,
 #'   *Neurocomputing*, 71(7--9), 1257--1273.
-#' @seealso [som_model()] for the specification of the map, [u_matrix()] and
-#'   [plot.som_fit()] to display a fitted map, [quantisation_error()] for its
-#'   quality.
+#' @seealso [som_model()] for the specification of the map,
+#'   [autoplot()][autoplot.som_fit()] to display a fitted map,
+#'   [quantisation_error()] for its quality.
 #' @family SOM fitting
 #' @examples
 #' X <- scale(iris[1:4])
@@ -87,7 +88,10 @@ generics::fit
 #'
 #' # the relational SOM on the Euclidean distances
 #' rmap <- fit(update(model, init = som_init_random("partition")), dist(X))
-#' u_matrix(rmap)
+#' head(u_matrix(rmap))
+#' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
+#' ggplot2::autoplot(map)
+#' ggplot2::autoplot(rmap, type = "u_matrix")
 #' @export
 fit.som_model <- function(object, data, ..., weights = NULL, keep_data = TRUE,
                           verbose = FALSE) {

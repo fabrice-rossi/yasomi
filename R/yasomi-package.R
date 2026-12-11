@@ -14,11 +14,15 @@
 #' - [quantisation_error()] and [kaski_lagus_error()] measure the quality of a
 #'   fitted map; [predict()] (e.g. [predict.som_numeric()]) maps new observations
 #'   to its units and [split_by_unit()] maps additional variables.
-#' - [plot.som_fit()], [u_matrix()], [component_plane()], [hit_map()],
-#'   [plot.som_grid()] and [distance.grid()] display a fitted map, based on
-#'   [prototype_distances()] for the distances between the prototypes of
-#'   neighbouring units; [colour_code()] colours data with a one-dimensional
-#'   map.
+#' - The [autoplot()][autoplot.som_fit()] methods of ggplot2 display a fitted
+#'   map (hit map, u-matrix, component planes, glyphs of the prototypes or of
+#'   the data, projection in the data space), its prior structure
+#'   ([autoplot.som_grid()]), the distances between its prototypes
+#'   ([autoplot.som_prototype_dist()], based on [prototype_distances()]) and
+#'   the results of [som_tune()] ([autoplot.som_tune()]). [grid_cells()],
+#'   [grid_edges()], [u_matrix()] and [distance_surface()] give their data as
+#'   data frames, for custom displays. [colour_code()] colours data with a
+#'   one-dimensional map.
 #' - [kmeans_model()] specifies a batch k-means, which [fit()] applies to
 #'   vector data or to a kernel matrix.
 #'
@@ -33,11 +37,9 @@
 "_PACKAGE"
 
 ## usethis namespace: start
-#' @importFrom grDevices heat.colors rainbow
-#' @importFrom graphics axis barplot layout locator par plot.new plot.window
-#'   polygon rect strheight
 #' @importFrom stats as.dist cov.wt dist prcomp predict princomp runif
 #' @importFrom Rcpp sourceCpp
+#' @importFrom rlang .data
 #' @useDynLib yasomi, .registration = TRUE
 ## usethis namespace: end
 NULL

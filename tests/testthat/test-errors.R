@@ -122,7 +122,7 @@ test_that("predict() and prototype_distances() check their arguments", {
     predict(kfit, tcrossprod(data$train, data$test))
     predict(kfit, tcrossprod(data$train, data$test), 1:3)
     prototype_distances(unclass(nfit))
-    distance.grid(nfit)
+    u_matrix(unclass(nfit))
   })
 })
 
@@ -136,21 +136,8 @@ test_that("the quality measures report missing data and norms", {
     quantisation_error(kfit, tcrossprod(data$train, data$test))
     quantisation_error(nfit, data$test[, 1:2])
     quantisation_error(km, data$test)
-    plot(nfit, mode = "data")
   })
   expect_error(kaski_lagus_error(nfit), class = "yasomi_error_missing_data")
-})
-
-test_that("plot() warns about the grid_ arguments it ignores", {
-  fit <- fit_reference_map("numeric")
-  withr::local_pdf(NULL)
-  # expect_snapshot() cannot replay plots: snapshot the message alone
-  cnd <- rlang::catch_cnd(
-    plot(fit, grid_border = "red", grid_lwd = 2),
-    classes = "warning"
-  )
-  expect_snapshot(writeLines(conditionMessage(cnd)))
-  expect_warning(plot(fit, grid_border = "red"), "ignored")
 })
 
 test_that("negative squared dissimilarities give a warning", {

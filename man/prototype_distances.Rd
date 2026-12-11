@@ -27,7 +27,7 @@ its \code{"grid"} attribute. \code{as.matrix()} returns a square matrix.
 \description{
 \code{prototype_distances()} computes the distances between all the prototypes
 of a fitted self-organising map, in the data space. They are the basis of
-the u-matrix (\code{\link[=u_matrix]{u_matrix()}}, \code{\link[=distance.grid]{distance.grid()}}) and of Kaski and Lagus'
+the u-matrix (\code{\link[=u_matrix]{u_matrix()}}, \code{\link[=distance_surface]{distance_surface()}}) and of Kaski and Lagus'
 error measure (\code{\link[=kaski_lagus_error]{kaski_lagus_error()}}), and can be used to display the
 prototypes with a nonlinear projection method such as Sammon's mapping
 (\code{\link[MASS:sammon]{MASS::sammon()}}) or to cluster them (\code{\link[stats:hclust]{stats::hclust()}}).
@@ -61,11 +61,12 @@ plot(hclust(pd, method = "ward.D2"))
 image(as.matrix(pd, path = TRUE))
 \dontshow{if (requireNamespace("MASS", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 # display the prototypes with Sammon's mapping
-proto_sam <- MASS::sammon(pd)
-plot(proto_sam$points)
+proto_sam <- MASS::sammon(pd, trace = FALSE)
+plot(proto_sam$points, asp = 1)
 
 # overlay the prior structure
-lines(grid2lines(map, proto_sam$points))
+edges <- grid_edges(map, positions = proto_sam$points)
+segments(edges$x, edges$y, edges$xend, edges$yend)
 \dontshow{\}) # examplesIf}
 }
 \references{
@@ -76,9 +77,9 @@ Networks (ICANN'96, Bochum, Germany)}, vol. 1112 of Lecture Notes in
 Computer Science, Springer, pp. 809--814.
 }
 \seealso{
-\code{\link[=distance.grid]{distance.grid()}} to turn the distances between neighbouring
-units into a regularly sampled surface, \code{\link[=plot.som_prototype_dist]{plot.som_prototype_dist()}} and
-\code{\link[=u_matrix]{u_matrix()}} to display them.
+\code{\link[=u_matrix]{u_matrix()}} and \code{\link[=distance_surface]{distance_surface()}} for the distances between
+neighbouring units, and \link[=autoplot.som_prototype_dist]{autoplot()} to
+display them.
 
 Other fitted map tools:
 \code{\link[=format.som_fit]{format.som_fit()}},

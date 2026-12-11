@@ -1,4 +1,5 @@
-opar <- par(ask = dev.interactive(orNone = TRUE))
+library(ggplot2)
+oask <- devAskNewPage(dev.interactive(orNone = TRUE))
 
 # preparing the data
 set.seed(42)
@@ -20,23 +21,23 @@ somT <- som_tune(som_model(sg, steps = 30), data,
 
 # and displaying the results
 
-plot(somT)
+autoplot(somT)
 
 som <- somT$best
 
 plot(som$trace$error, type = "l")
 
-plot(data,pch="+",col="red")
-lines(grid2lines(som),type="b",pch=20)
+# the map in the data space
+autoplot(som, type = "projection")
 
 code <- colour_code(data,50)
 plot(data,col=rainbow(50)[code],pch=20)
 
-component_plane(som,1)
-component_plane(som,2)
+autoplot(som, type = "components")
 
-hit_map(som,col="blue")
+# the hit map
+autoplot(som)
 
-u_matrix(som)
+autoplot(som, type = "u_matrix")
 
-par(opar)
+devAskNewPage(oask)

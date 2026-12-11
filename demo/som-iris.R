@@ -1,4 +1,5 @@
-opar <- par(ask = dev.interactive(orNone = TRUE))
+library(ggplot2)
+oask <- devAskNewPage(dev.interactive(orNone = TRUE))
 
 data <- scale(iris[1:4])
 
@@ -14,33 +15,26 @@ somT <- som_tune(som_model(sg, steps = 30), data,
 
 # and displaying the results
 
-plot(somT)
+autoplot(somT)
 
 som <- somT$best
 
-plot(som)
+# the hit map
+autoplot(som)
 
-code <- colour_code(data,50)
-pairs(data,bg=rainbow(50)[code],pch=21)
+code <- colour_code(data, 50)
+pairs(data, bg = rainbow(50)[code], pch = 21)
 
-plot(som)
+autoplot(som, type = "prototypes")
 
-plot(som,split_by_unit(som, iris[[5]]), mode = "data", type = "barplot")
+autoplot(som, type = "data", values = iris$Species)
 
-spar <- par(mfrow=c(2,2))
-for(i in 1:ncol(data)) {
-  component_plane(som,i)
-}
-par(spar)
+autoplot(som, type = "components")
 
-hit_map(som,col="blue")
+autoplot(som, type = "u_matrix")
 
-u_matrix(som)
+autoplot(som, type = "u_matrix", form = "smooth")
 
-pdist <- prototype_distances(som)
+autoplot(som, type = "projection")
 
-pgrid <- distance.grid(pdist)
-
-filled.contour(pgrid)
-
-par(opar)
+devAskNewPage(oask)

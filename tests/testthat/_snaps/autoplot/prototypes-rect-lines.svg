@@ -1,0 +1,61 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' class='svglite' data-engine-version='2.0' width='720.00pt' height='576.00pt' viewBox='0 0 720.00 576.00'>
+<defs>
+  <style type='text/css'><![CDATA[
+    .svglite line, .svglite polyline, .svglite polygon, .svglite path, .svglite rect, .svglite circle {
+      fill: none;
+      stroke: #000000;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-miterlimit: 10.00;
+    }
+  ]]></style>
+</defs>
+<rect width='100%' height='100%' style='stroke: none; fill: #FFFFFF;'/>
+<defs>
+  <clipPath id='cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA='>
+    <rect x='0.00' y='0.00' width='720.00' height='576.00' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA=)'>
+</g>
+<defs>
+  <clipPath id='cpODAuNjV8NjM5LjM1fDAuMDB8NTc2LjAw'>
+    <rect x='80.65' y='0.00' width='558.70' height='576.00' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpODAuNjV8NjM5LjM1fDAuMDB8NTc2LjAw)'>
+<rect x='80.65' y='0.00' width='558.70' height='576.00' style='stroke-width: 1.07; stroke: #FFFFFF; fill: #FFFFFF;' />
+</g>
+<g clip-path='url(#cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA=)'>
+</g>
+<defs>
+  <clipPath id='cpODYuMTN8NjMzLjg3fDIyLjc4fDU3MC41Mg=='>
+    <rect x='86.13' y='22.78' width='547.74' height='547.74' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpODYuMTN8NjMzLjg3fDIyLjc4fDU3MC41Mg==)'>
+<rect x='86.13' y='22.78' width='547.74' height='547.74' style='stroke-width: 1.07; stroke: none; fill: #EBEBEB;' />
+<polygon points='111.03,213.66 277.01,213.66 277.01,47.68 111.03,47.68 ' style='stroke-width: 1.07; stroke: #D9D9D9; stroke-linecap: butt; fill: none;' />
+<polygon points='277.01,213.66 442.99,213.66 442.99,47.68 277.01,47.68 ' style='stroke-width: 1.07; stroke: #D9D9D9; stroke-linecap: butt; fill: none;' />
+<polygon points='442.99,213.66 608.97,213.66 608.97,47.68 442.99,47.68 ' style='stroke-width: 1.07; stroke: #D9D9D9; stroke-linecap: butt; fill: none;' />
+<polygon points='111.03,379.64 277.01,379.64 277.01,213.66 111.03,213.66 ' style='stroke-width: 1.07; stroke: #D9D9D9; stroke-linecap: butt; fill: none;' />
+<polygon points='277.01,379.64 442.99,379.64 442.99,213.66 277.01,213.66 ' style='stroke-width: 1.07; stroke: #D9D9D9; stroke-linecap: butt; fill: none;' />
+<polygon points='442.99,379.64 608.97,379.64 608.97,213.66 442.99,213.66 ' style='stroke-width: 1.07; stroke: #D9D9D9; stroke-linecap: butt; fill: none;' />
+<polygon points='111.03,545.62 277.01,545.62 277.01,379.64 111.03,379.64 ' style='stroke-width: 1.07; stroke: #D9D9D9; stroke-linecap: butt; fill: none;' />
+<polygon points='277.01,545.62 442.99,545.62 442.99,379.64 277.01,379.64 ' style='stroke-width: 1.07; stroke: #D9D9D9; stroke-linecap: butt; fill: none;' />
+<polygon points='442.99,545.62 608.97,545.62 608.97,379.64 442.99,379.64 ' style='stroke-width: 1.07; stroke: #D9D9D9; stroke-linecap: butt; fill: none;' />
+<polyline points='127.63,168.09 171.89,55.98 216.15,205.36 260.41,201.73 ' style='stroke-width: 1.07; stroke-linecap: butt;' />
+<polyline points='293.61,205.36 337.87,119.38 382.13,203.43 426.39,205.36 ' style='stroke-width: 1.07; stroke-linecap: butt;' />
+<polyline points='459.59,175.72 503.85,205.36 548.11,132.05 592.37,142.21 ' style='stroke-width: 1.07; stroke-linecap: butt;' />
+<polyline points='127.63,315.85 171.89,267.82 216.15,318.49 260.41,319.29 ' style='stroke-width: 1.07; stroke-linecap: butt;' />
+<polyline points='293.61,311.77 337.87,314.17 382.13,273.99 426.39,280.75 ' style='stroke-width: 1.07; stroke-linecap: butt;' />
+<polyline points='459.59,272.95 503.85,345.77 548.11,254.97 592.37,261.72 ' style='stroke-width: 1.07; stroke-linecap: butt;' />
+<polyline points='127.63,441.86 171.89,464.39 216.15,433.63 260.41,433.99 ' style='stroke-width: 1.07; stroke-linecap: butt;' />
+<polyline points='293.61,446.87 337.87,484.40 382.13,409.57 426.39,387.94 ' style='stroke-width: 1.07; stroke-linecap: butt;' />
+<polyline points='459.59,387.94 503.85,453.26 548.11,387.94 592.37,388.54 ' style='stroke-width: 1.07; stroke-linecap: butt;' />
+</g>
+<g clip-path='url(#cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA=)'>
+<text x='86.13' y='14.56' style='font-size: 13.20px; font-family: sans;' textLength='118.14px' lengthAdjust='spacingAndGlyphs'>prototypes rect lines</text>
+</g>
+</svg>

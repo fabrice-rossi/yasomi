@@ -1,5 +1,5 @@
 % \VignetteIndexEntry{An introduction to YASOMI}
-% \VignetteDepends{colorspace}
+% \VignetteDepends{colorspace, ggplot2}
 % \VignetteKeyword{Self Organising Map}
 % \VignetteKeyword{Self Organizing Map}
 % \VignetteKeyword{Clustering}
@@ -19,10 +19,13 @@ The yasomi package aims at providing a complete implementation of Self Organisin
 The following example provides a demonstration of the main features of yasomi. The SOM algorithm is based on the Euclidean norm and assumes therefore isotropy in the data space. As a consequence, it is advisable to scale the data under analysis, unless some prior knowledge suggests to emphasise one or several variables.
 <<>>=
 library(yasomi)
+library(ggplot2)
 data <- scale(iris[1:4])
 @
 This example uses the Iris dataset for which a SOM is constructed using only
-the numerical attributes of the plants.
+the numerical attributes of the plants. The displays are drawn with ggplot2,
+whose \texttt{autoplot()} function has methods for the grids, the fitted maps,
+the distances between their prototypes and the results of their tuning.
 
 The SOM algorithm fits a grid of
 prototypes to the data. The grid topology (prior arrangement of the
@@ -34,7 +37,7 @@ sg <- som_grid(xdim=10,ydim=10,topology="hexagonal")
 \begin{figure}[htbp]
   \centering
 <<fig=TRUE,echo=TRUE>>=
-plot(sg,asp=1)
+print(autoplot(sg))
 @
   \caption{The prior structure imposed on the prototypes}
   \label{figure:grid}
@@ -48,11 +51,11 @@ somtuning <- som_tune(som_model(sg, steps = 30), data,
                       criterion = kaski_lagus_error)
 som <- somtuning$best
 @
-The quality of the SOM as measured by the chosen criterion (Kaski and Lagus' distorsion measure) depends on the initial value of the influence radius, as shown on Figure \ref{figure:quality} (lower values correspond to higher quality).
+The quality of the SOM as measured by the chosen criterion (Kaski and Lagus' distorsion measure) depends on the initial value of the influence radius, as shown on Figure \ref{figure:quality} (lower values correspond to higher quality), next to its quantisation error. The best map is circled.
 \begin{figure}[htbp]
   \centering
 <<fig=TRUE,echo=TRUE>>=
-plot(somtuning,relative=FALSE)
+print(autoplot(somtuning))
 @
   \caption{Dependency between the distorsion of the final map and the initial influence radius}
   \label{figure:quality}
@@ -72,11 +75,11 @@ Yasomi includes numerous visualisation methods that can be used to display the
 fitted SOM. The simplest method consists in displaying the prototypes arranged
 according to the prior structure (a.k.a., the grid). As the prototypes are
 generally high dimensional vectors, they are displayed using star glyphs (as
-shown on Figure \ref{figure:starplot}), parallel coordinates or barplots.
+shown on Figure \ref{figure:starplot}), parallel coordinates or bar plots.
 \begin{figure}[htbp]
   \centering
 <<fig=TRUE,echo=TRUE>>=
-plot(som,type="stars",asp=1)
+print(autoplot(som, type = "prototypes", glyph = "stars"))
 @
   \caption{Star glyphs of the prototypes of the fitted SOM}
   \label{figure:starplot}
@@ -87,22 +90,18 @@ Star glyphs are not always easy to read, especially when dealing with high dimen
 
 \begin{figure}[htbp]
   \centering
-<<fig=TRUE,echo=TRUE,width=7,height=8>>=
-spar <- par(mfrow=c(2,2))
-for(i in 1:ncol(data)) {
-  component_plane(som,i,asp=1)
-}
-par(spar)
+<<fig=TRUE,echo=TRUE,width=7,height=6>>=
+print(autoplot(som, type = "components"))
 @
   \caption{Component planes of the prototypes of the fitted SOM}
   \label{figure:component}
 \end{figure}
 
-While the SOM algorithm induces a clustering over the data, some prototypes might end up with an associated empty cluster. Displaying the size of each cluster gives sometimes an idea of the topology of the data set by emphasising dense or empty area. Figure \ref{figure:hitmap} gives an example of such a display.
+While the SOM algorithm induces a clustering over the data, some prototypes might end up with an associated empty cluster. Displaying the size of each cluster gives sometimes an idea of the topology of the data set by emphasising dense or empty area. Figure \ref{figure:hitmap} gives an example of such a display, the default one of a fitted map: the area of each cell is proportional to the size of its cluster.
 \begin{figure}[htbp]
   \centering
 <<fig=TRUE,echo=TRUE>>=
-hit_map(som,col="blue",with_grid=FALSE,asp=1)
+print(autoplot(som))
 @
   \caption{Size of the clusters associated to each prototype (hit map)}
   \label{figure:hitmap}
@@ -124,7 +123,7 @@ not impair the understanding of the data.
 \begin{figure}[htbp]
   \centering
 <<fig=TRUE,echo=TRUE>>=
-plot(som,mode="data",type="parallel",with_grid=TRUE,asp=1)
+print(autoplot(som, type = "data"))
 @
   \caption{Parallel coordinates for the observations assigned to each cluster}
   \label{figure:parallel:data}
@@ -162,7 +161,9 @@ clusters identified via the hierarchical clustering, as shown on Figure
   \centering
 <<fig=TRUE,echo=TRUE>>=
 library(colorspace)
-hit_map(som,with_grid=FALSE,asp=1,col=rainbow_hcl(5,start=30,end=300)[hc.som.5])
+clusters <- factor(hc.som.5)
+print(autoplot(som, fill = clusters) +
+  scale_fill_manual(values = rainbow_hcl(5, start = 30, end = 300)))
 @
   \caption{Size of the clusters associated to each prototype colored via
     hierarchical clustering of the prototypes}
@@ -173,7 +174,8 @@ Other cluster based information can be displayed, for instance the distribution 
 \begin{figure}[htbp]
   \centering
 <<fig=TRUE,echo=TRUE>>=
-plot(som,split_by_unit(som,iris[[5]]),mode="data",type="barplot",asp=1)
+species <- iris$Species
+print(autoplot(som, type = "data", values = species))
 @
   \caption{Distribution of an additional variable (here the Species variable of the Iris dataset)}
   \label{figure:class}
@@ -194,16 +196,11 @@ plot(iris.pca$x,pch=20,
   \label{figure:pca}
 \end{figure}
 
-Another way of viewing the results of the SOM is to compute a PCA on the prototypes obtained by the SOM and to use it to display both the data and the prototypes (one can also use a non linear projection method). Figure \ref{figure:pcavssom} is obtained with this approach. The black dots are the prototypes and the lines between them display the direct neighbourhood relationship enforced by the prior structure.
+Another way of viewing the results of the SOM is to project both the data and the prototypes on the first principal axes of the data (one can also use a non linear projection method). Figure \ref{figure:pcavssom} is obtained with this approach. The grey dots are the observations, the black dots are the prototypes and the lines between them display the direct neighbourhood relationship enforced by the prior structure.
 \begin{figure}[htbp]
   \centering
 <<fig=TRUE,echo=TRUE>>=
-som.pca <- prcomp(som$prototypes)
-data.pca <- predict(som.pca,data)
-plot(data.pca,pch=20,xlim=range(data.pca[,1],som.pca$x[,1]),
-     ylim=range(data.pca[,2],som.pca$x[,2]),
-     col=c("red","green","blue")[unclass(iris[[5]])])
-lines(grid2lines(som,som.pca$x),type="b",pch=20)
+print(autoplot(som, type = "projection"))
 @
   \caption{Principal Component Analysis display of the prototypes of the fitted SOM}
   \label{figure:pcavssom}
@@ -214,8 +211,7 @@ One limitation of the grid based display of the SOM is that the distances betwee
   \centering
 <<fig=TRUE,echo=TRUE,width=7,height=5.5>>=
 pdist <- prototype_distances(som)
-pgrid <- distance.grid(pdist)
-filled.contour(pgrid,colour_palette=terrain.colors,asp=1)
+print(autoplot(pdist, form = "smooth"))
 @
   \caption{A type of U-matrix}
   \label{figure:smoothumatrix}
@@ -224,7 +220,7 @@ This representation confirms the existence of two classes in the data and also t
 \begin{figure}[htbp]
   \centering
 <<fig=TRUE,echo=TRUE>>=
-plot(pdist,colour_palette=terrain.colors,asp=1)
+print(autoplot(pdist))
 @
   \caption{A discrete type of U-matrix}
   \label{figure:discreteumatrix}

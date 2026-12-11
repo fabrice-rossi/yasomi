@@ -103,7 +103,7 @@ tuned <- som_tune(model, X,
 )
 tuned
 tuned$results
-u_matrix(tuned$best)
+head(u_matrix(tuned$best))
 
 # compare neighbourhood kernels and initialisations, with weights
 tuned <- som_tune(model, X,
@@ -115,7 +115,7 @@ tuned <- som_tune(model, X,
 tuned$results
 }
 \seealso{
-\code{\link[=plot.som_tune]{plot.som_tune()}} to display the results.
+\link[=autoplot.som_tune]{autoplot()} to display the results.
 
 Other SOM fitting:
 \code{\link[=as_kernel_matrix]{as_kernel_matrix()}},

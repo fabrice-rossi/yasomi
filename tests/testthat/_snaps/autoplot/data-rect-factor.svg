@@ -1,0 +1,87 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' class='svglite' data-engine-version='2.0' width='720.00pt' height='576.00pt' viewBox='0 0 720.00 576.00'>
+<defs>
+  <style type='text/css'><![CDATA[
+    .svglite line, .svglite polyline, .svglite polygon, .svglite path, .svglite rect, .svglite circle {
+      fill: none;
+      stroke: #000000;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-miterlimit: 10.00;
+    }
+  ]]></style>
+</defs>
+<rect width='100%' height='100%' style='stroke: none; fill: #FFFFFF;'/>
+<defs>
+  <clipPath id='cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA='>
+    <rect x='0.00' y='0.00' width='720.00' height='576.00' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA=)'>
+</g>
+<defs>
+  <clipPath id='cpNTEuMzV8NjY4LjY1fDAuMDB8NTc2LjAw'>
+    <rect x='51.35' y='0.00' width='617.31' height='576.00' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpNTEuMzV8NjY4LjY1fDAuMDB8NTc2LjAw)'>
+<rect x='51.35' y='0.00' width='617.31' height='576.00' style='stroke-width: 1.07; stroke: #FFFFFF; fill: #FFFFFF;' />
+</g>
+<g clip-path='url(#cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA=)'>
+</g>
+<defs>
+  <clipPath id='cpNTYuODJ8NjA0LjU2fDIyLjc4fDU3MC41Mg=='>
+    <rect x='56.82' y='22.78' width='547.74' height='547.74' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpNTYuODJ8NjA0LjU2fDIyLjc4fDU3MC41Mg==)'>
+<rect x='56.82' y='22.78' width='547.74' height='547.74' style='stroke-width: 1.07; stroke: none; fill: #EBEBEB;' />
+<polygon points='81.72,213.66 247.70,213.66 247.70,47.68 81.72,47.68 ' style='stroke-width: 1.07; stroke: #D9D9D9; stroke-linecap: butt; fill: none;' />
+<polygon points='247.70,213.66 413.68,213.66 413.68,47.68 247.70,47.68 ' style='stroke-width: 1.07; stroke: #D9D9D9; stroke-linecap: butt; fill: none;' />
+<polygon points='413.68,213.66 579.66,213.66 579.66,47.68 413.68,47.68 ' style='stroke-width: 1.07; stroke: #D9D9D9; stroke-linecap: butt; fill: none;' />
+<polygon points='81.72,379.64 247.70,379.64 247.70,213.66 81.72,213.66 ' style='stroke-width: 1.07; stroke: #D9D9D9; stroke-linecap: butt; fill: none;' />
+<polygon points='247.70,379.64 413.68,379.64 413.68,213.66 247.70,213.66 ' style='stroke-width: 1.07; stroke: #D9D9D9; stroke-linecap: butt; fill: none;' />
+<polygon points='413.68,379.64 579.66,379.64 579.66,213.66 413.68,213.66 ' style='stroke-width: 1.07; stroke: #D9D9D9; stroke-linecap: butt; fill: none;' />
+<polygon points='81.72,545.62 247.70,545.62 247.70,379.64 81.72,379.64 ' style='stroke-width: 1.07; stroke: #D9D9D9; stroke-linecap: butt; fill: none;' />
+<polygon points='247.70,545.62 413.68,545.62 413.68,379.64 247.70,379.64 ' style='stroke-width: 1.07; stroke: #D9D9D9; stroke-linecap: butt; fill: none;' />
+<polygon points='413.68,545.62 579.66,545.62 579.66,379.64 413.68,379.64 ' style='stroke-width: 1.07; stroke: #D9D9D9; stroke-linecap: butt; fill: none;' />
+<rect x='98.32' y='55.98' width='39.84' height='149.38' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F8766D;' />
+<rect x='144.79' y='130.67' width='39.84' height='74.69' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #00BA38;' />
+<rect x='191.27' y='130.67' width='39.84' height='74.69' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #619CFF;' />
+<rect x='264.30' y='130.67' width='39.84' height='74.69' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F8766D;' />
+<rect x='310.78' y='55.98' width='39.84' height='149.38' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #00BA38;' />
+<rect x='357.25' y='93.33' width='39.84' height='112.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #619CFF;' />
+<rect x='430.28' y='130.67' width='39.84' height='74.69' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F8766D;' />
+<rect x='476.76' y='130.67' width='39.84' height='74.69' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #00BA38;' />
+<rect x='523.23' y='130.67' width='39.84' height='74.69' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #619CFF;' />
+<rect x='264.30' y='296.65' width='39.84' height='74.69' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F8766D;' />
+<rect x='310.78' y='296.65' width='39.84' height='74.69' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #00BA38;' />
+<rect x='357.25' y='296.65' width='39.84' height='74.69' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #619CFF;' />
+<rect x='430.28' y='221.96' width='39.84' height='149.38' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F8766D;' />
+<rect x='476.76' y='334.00' width='39.84' height='37.35' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #00BA38;' />
+<rect x='523.23' y='296.65' width='39.84' height='74.69' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #619CFF;' />
+<rect x='98.32' y='537.32' width='39.84' height='0.00' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F8766D;' />
+<rect x='144.79' y='462.63' width='39.84' height='74.69' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #00BA38;' />
+<rect x='191.27' y='499.98' width='39.84' height='37.35' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #619CFF;' />
+<rect x='264.30' y='537.32' width='39.84' height='0.00' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F8766D;' />
+<rect x='310.78' y='499.98' width='39.84' height='37.35' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #00BA38;' />
+<rect x='357.25' y='462.63' width='39.84' height='74.69' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #619CFF;' />
+<rect x='430.28' y='425.29' width='39.84' height='112.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F8766D;' />
+<rect x='476.76' y='425.29' width='39.84' height='112.04' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #00BA38;' />
+<rect x='523.23' y='462.63' width='39.84' height='74.69' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #619CFF;' />
+</g>
+<g clip-path='url(#cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA=)'>
+<rect x='615.52' y='257.59' width='47.65' height='78.13' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<text x='621.00' y='271.78' style='font-size: 11.00px; font-family: sans;' textLength='36.70px' lengthAdjust='spacingAndGlyphs'>classes</text>
+<rect x='621.00' y='278.40' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #EBEBEB;' />
+<rect x='621.71' y='279.11' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F8766D;' />
+<rect x='621.00' y='295.68' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #EBEBEB;' />
+<rect x='621.71' y='296.39' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #00BA38;' />
+<rect x='621.00' y='312.96' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #EBEBEB;' />
+<rect x='621.71' y='313.67' width='15.86' height='15.86' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #619CFF;' />
+<text x='643.76' y='290.07' style='font-size: 8.80px; font-family: sans;' textLength='4.89px' lengthAdjust='spacingAndGlyphs'>a</text>
+<text x='643.76' y='307.35' style='font-size: 8.80px; font-family: sans;' textLength='4.89px' lengthAdjust='spacingAndGlyphs'>b</text>
+<text x='643.76' y='324.63' style='font-size: 8.80px; font-family: sans;' textLength='4.40px' lengthAdjust='spacingAndGlyphs'>c</text>
+<text x='56.82' y='14.56' style='font-size: 13.20px; font-family: sans;' textLength='88.05px' lengthAdjust='spacingAndGlyphs'>data rect factor</text>
+</g>
+</svg>

@@ -154,13 +154,3 @@ test_that("the prototype distances along the grid are shortest path lengths", {
   expect_error(prototype_distances(unclass(fit)), "must be a fitted map")
   expect_error(prototype_distances(fit, 2))
 })
-
-test_that("distance.grid() interpolates the prototype distances", {
-  fit <- fit_reference_map("numeric")
-  dg <- distance.grid(prototype_distances(fit))
-  expect_named(dg, c("x", "y", "z"))
-  expect_equal(dim(dg$z), c(length(dg$x), length(dg$y)))
-  expect_false(anyNA(dg$z))
-  full <- distance.grid(prototype_distances(fit), mode = "full")
-  expect_named(full, c("x", "y", "z"))
-})

@@ -135,7 +135,7 @@ predict.gaussianRbfInterp <- function(object,newdata,...) {
 #' A simplified version of the algorithm of Pouderoux et al. (2004): the
 #' points are split into overlapping boxes (see `boxes()`), with a Gaussian
 #' radial basis function interpolant (`gaussianRbfInterp()`) in each box,
-#' blended by `predict.terrainInterp()`. Used by `distance.grid()`.
+#' blended by `predict.terrainInterp()`. Used by `distance_surface()`.
 #'
 #' @inheritParams gaussianRbfInterp
 #' @inheritParams boxes
