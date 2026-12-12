@@ -135,6 +135,7 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
     )
   }
   data <- prepare_data(data)
+  check_scaling(model, data)
   n <- data_size(data)
   if (!is.null(weights)) {
     check_weights(weights, n)

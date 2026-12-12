@@ -56,15 +56,19 @@ assignment), \code{error} (the quantisation error of the assignment),
 \code{stable} (whether the assignment did not change) and, for
 dissimilarities, kernels and the online algorithm, \code{oscillating}
 (whether it came back to the previous one);
-\item \code{data}: the data (a numeric matrix for vector data), when
-\code{keep_data} is \code{TRUE};
+\item \code{data}: the data (a numeric matrix for vector data, scaled when the
+specification scales them), when \code{keep_data} is \code{TRUE};
 \item \code{weights}: the weights of the observations (\code{NULL} without weights);
 \item \code{history}: when \code{keep_history} is \code{TRUE}, the prototypes used by each
 assignment, an array with one slice per row of \code{trace} (units x
 variables x assignments for vector data, units x observations x
 assignments for dissimilarities and kernels);
 \item \code{cache}: intermediate results reused by the computations of
-distances to the prototypes of relational and kernel maps.
+distances to the prototypes of relational and kernel maps;
+\item \code{scaling}: for vector data scaled by the specification (the
+\code{scaling} argument of \code{\link[=som_model]{som_model()}}), a list with components
+\code{centre} and \code{scale}, the values subtracted from and dividing the
+variables.
 }
 }
 \description{

@@ -82,6 +82,8 @@ bmu_heskes <- function(prototypes, data, nv, weights) {
 fit_som.default <- function(data, model, weights, keep_data, keep_history,
                             verbose, call) {
   control <- model_control(model, keep_history)
+  scaling <- data_scaling(data, weights, model$scaling)
+  data <- apply_scaling(data, scaling)
   prototypes <- compute_init(model$init, data, model$grid, weights,
     call = call
   )$prototypes
@@ -99,10 +101,12 @@ fit_som.default <- function(data, model, weights, keep_data, keep_history,
   if (verbose) {
     report_training(result$trace, model)
   }
-  new_som_fit(model, result$prototypes, result$unit, result$trace,
+  map <- new_som_fit(model, result$prototypes, result$unit, result$trace,
     data = if (keep_data) data, weights = weights,
     history = result$history, class = "som_numeric"
   )
+  map$scaling <- scaling
+  map
 }
 
 

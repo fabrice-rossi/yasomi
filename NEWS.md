@@ -185,6 +185,11 @@ given by `fortify()` methods and by functions returning data frames.
   Euclidean distance (default), the Manhattan distance (the number of steps
   between direct neighbours, also on hexagonal grids) or the maximum
   distance (rectangular grids, square neighbourhoods) (#19).
+* `som_model()` gains `scaling`, which centres the variables of vector data
+  (`"centre"`) and scales them to unit variance (`"unit_variance"`) before
+  the training, with weighted means and standard deviations; the fitted
+  map keeps them in its `scaling` component, and `predict()` and the
+  measures computed on new data scale the new data in the same way (#19).
 
 ## Speed
 

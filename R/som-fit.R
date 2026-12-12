@@ -137,6 +137,16 @@ som_cli_items <- function(model, all_radii = FALSE) {
   cli::cli_li("Neighbourhood: {model$neighbourhood} kernel, {if
                  (model$normalised) \"normalised\" else \"not normalised\"},
                  {model$assignment} assignment rule.")
+  scaling <- model$scaling
+  if (!is.null(scaling) && scaling != "none") {
+    # nolint next: object_usage_linter. Used in a cli message.
+    description <- if (scaling == "centre") {
+      "centred variables"
+    } else {
+      "centred variables of unit variance"
+    }
+    cli::cli_li("Scaling: {description}.")
+  }
 }
 
 #' Map additional variables to the units of a self-organising map

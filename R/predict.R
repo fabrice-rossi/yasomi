@@ -305,7 +305,7 @@ prepare_new_vectors <- function(object, new_data,
     "one column per variable of the map",
     rows = FALSE, arg = arg, call = call
   )
-  new_data
+  apply_scaling(new_data, object$scaling)
 }
 
 #' Squared distances between new observations and the prototypes

@@ -64,6 +64,19 @@
 #' implemented for vector data only; `normalised` defaults to `TRUE` with
 #' this rule and to `FALSE` otherwise.
 #'
+#' @section Scaling:
+#' With `scaling = "centre"`, [fit()] centres the variables of vector data
+#' on their (weighted) means before the training; with `scaling =
+#' "unit_variance"`, it also divides them by their (weighted) standard
+#' deviations, so that all the variables have the same influence on the
+#' map (a constant variable is only centred). The fitted map keeps these
+#' centres and scales in its `scaling` component: its prototypes, and the
+#' data it keeps, are in the space of the scaled data, and [predict()] and
+#' the measures computed on new data scale them in the same way. Given
+#' initial prototypes ([som_init_given()]) must be in the space of the
+#' scaled data. Dissimilarities and kernel matrices cannot be scaled (see
+#' the `cosine` argument of [as_kernel_matrix()]).
+#'
 #' @param grid the prior structure of the map, an object of class
 #'   `"som_grid"` (see [som_grid()]).
 #' @param neighbourhood the neighbourhood kernel that transforms distances in
@@ -91,9 +104,12 @@
 #'   [som_init_pca()] (default), [som_init_random()] or [som_init_given()];
 #'   a matrix of prototypes or a fitted map are also accepted, as
 #'   with [som_init_given()].
+#' @param scaling the scaling of vector data before the training (see the
+#'   section "Scaling"): `"none"` (default), `"centre"` or
+#'   `"unit_variance"`.
 #' @returns An object of class `"som_model"`, a list with components `grid`,
 #'   `neighbourhood`, `normalised`, `assignment`, `max_radius`, `min_radius`,
-#'   `steps`, `decrease`, `algorithm` and `init`, with their defaults
+#'   `steps`, `decrease`, `algorithm`, `init` and `scaling`, with their defaults
 #'   resolved, `radii`, the radii of the annealing, and `args`, the arguments
 #'   as given (used by [update()]).
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,
@@ -119,18 +135,20 @@ som_model <- function(grid,
                       assignment = c("single", "heskes"),
                       max_radius = NULL, min_radius = 0, steps = NULL,
                       decrease = c("power", "linear"),
-                      algorithm = som_batch(), init = som_init_pca()) {
+                      algorithm = som_batch(), init = som_init_pca(),
+                      scaling = c("none", "centre", "unit_variance")) {
   check_som_grid(grid)
   neighbourhood <- rlang::arg_match(neighbourhood)
   assignment <- rlang::arg_match(assignment)
   decrease <- rlang::arg_match(decrease)
+  scaling <- rlang::arg_match(scaling)
   check_algorithm(algorithm)
   init <- as_som_init(init)
   args <- list(
     neighbourhood = neighbourhood, normalised = normalised,
     assignment = assignment, max_radius = max_radius,
     min_radius = min_radius, steps = steps, decrease = decrease,
-    algorithm = algorithm, init = init
+    algorithm = algorithm, init = init, scaling = scaling
   )
   if (is.null(max_radius)) {
     max_radius <- 2 / 3 * grid$diam + 1
@@ -180,7 +198,8 @@ som_model <- function(grid,
     grid = grid, neighbourhood = neighbourhood, normalised = normalised,
     assignment = assignment, max_radius = max_radius,
     min_radius = min_radius, steps = steps, decrease = decrease,
-    radii = radii, algorithm = algorithm, init = init, args = args
+    radii = radii, algorithm = algorithm, init = init, scaling = scaling,
+    args = args
   )
 }
 
@@ -192,21 +211,22 @@ som_model <- function(grid,
 #'
 #' @param grid,neighbourhood,normalised,assignment,max_radius,min_radius as in
 #'   `som_model()`, with their defaults resolved.
-#' @param steps,decrease,algorithm,init as in `som_model()`, with their
-#'   defaults resolved.
+#' @param steps,decrease,algorithm,init,scaling as in `som_model()`, with
+#'   their defaults resolved.
 #' @param radii the radii of the annealing.
 #' @param args the arguments of `som_model()` as given, for `update()`.
 #' @returns An object of class `"som_model"`.
 #' @noRd
 new_som_model <- function(grid, neighbourhood, normalised, assignment,
                           max_radius, min_radius, steps, decrease, radii,
-                          algorithm, init, args) {
+                          algorithm, init, scaling = "none", args) {
   structure(
     list(
       grid = grid, neighbourhood = neighbourhood, normalised = normalised,
       assignment = assignment, max_radius = max_radius,
       min_radius = min_radius, steps = steps, decrease = decrease,
-      radii = radii, algorithm = algorithm, init = init, args = args
+      radii = radii, algorithm = algorithm, init = init, scaling = scaling,
+      args = args
     ),
     class = "som_model"
   )

@@ -14,7 +14,8 @@ som_model(
   steps = NULL,
   decrease = c("power", "linear"),
   algorithm = som_batch(),
-  init = som_init_pca()
+  init = som_init_pca(),
+  scaling = c("none", "centre", "unit_variance")
 )
 }
 \arguments{
@@ -54,11 +55,15 @@ it depends on the algorithm, see the section "Annealing and radii").}
 \code{\link[=som_init_pca]{som_init_pca()}} (default), \code{\link[=som_init_random]{som_init_random()}} or \code{\link[=som_init_given]{som_init_given()}};
 a matrix of prototypes or a fitted map are also accepted, as
 with \code{\link[=som_init_given]{som_init_given()}}.}
+
+\item{scaling}{the scaling of vector data before the training (see the
+section "Scaling"): \code{"none"} (default), \code{"centre"} or
+\code{"unit_variance"}.}
 }
 \value{
 An object of class \code{"som_model"}, a list with components \code{grid},
 \code{neighbourhood}, \code{normalised}, \code{assignment}, \code{max_radius}, \code{min_radius},
-\code{steps}, \code{decrease}, \code{algorithm} and \code{init}, with their defaults
+\code{steps}, \code{decrease}, \code{algorithm}, \code{init} and \code{scaling}, with their defaults
 resolved, \code{radii}, the radii of the annealing, and \code{args}, the arguments
 as given (used by \code{\link[=update]{update()}}).
 }
@@ -131,6 +136,20 @@ the prototype of the best matching unit and the prototypes of its
 neighbours must all be close to the observation. Heskes' rule is
 implemented for vector data only; \code{normalised} defaults to \code{TRUE} with
 this rule and to \code{FALSE} otherwise.
+}
+
+\section{Scaling}{
+
+With \code{scaling = "centre"}, \code{\link[=fit]{fit()}} centres the variables of vector data
+on their (weighted) means before the training; with \code{scaling = "unit_variance"}, it also divides them by their (weighted) standard
+deviations, so that all the variables have the same influence on the
+map (a constant variable is only centred). The fitted map keeps these
+centres and scales in its \code{scaling} component: its prototypes, and the
+data it keeps, are in the space of the scaled data, and \code{\link[=predict]{predict()}} and
+the measures computed on new data scale them in the same way. Given
+initial prototypes (\code{\link[=som_init_given]{som_init_given()}}) must be in the space of the
+scaled data. Dissimilarities and kernel matrices cannot be scaled (see
+the \code{cosine} argument of \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}).
 }
 
 \examples{

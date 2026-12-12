@@ -72,15 +72,19 @@ generics::fit
 #'     `stable` (whether the assignment did not change) and, for
 #'     dissimilarities, kernels and the online algorithm, `oscillating`
 #'     (whether it came back to the previous one);
-#'   - `data`: the data (a numeric matrix for vector data), when
-#'     `keep_data` is `TRUE`;
+#'   - `data`: the data (a numeric matrix for vector data, scaled when the
+#'     specification scales them), when `keep_data` is `TRUE`;
 #'   - `weights`: the weights of the observations (`NULL` without weights);
 #'   - `history`: when `keep_history` is `TRUE`, the prototypes used by each
 #'     assignment, an array with one slice per row of `trace` (units x
 #'     variables x assignments for vector data, units x observations x
 #'     assignments for dissimilarities and kernels);
 #'   - `cache`: intermediate results reused by the computations of
-#'     distances to the prototypes of relational and kernel maps.
+#'     distances to the prototypes of relational and kernel maps;
+#'   - `scaling`: for vector data scaled by the specification (the
+#'     `scaling` argument of [som_model()]), a list with components
+#'     `centre` and `scale`, the values subtracted from and dividing the
+#'     variables.
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,
 #'   Springer Series in Information Sciences 30, Springer.
 #'
@@ -116,6 +120,7 @@ fit.som_model <- function(object, data, ..., weights = NULL, keep_data = TRUE,
   check_flag(keep_history)
   check_flag(verbose)
   data <- prepare_data(data)
+  check_scaling(object, data)
   if (!is.null(weights)) {
     check_weights(weights, data_size(data))
   }
