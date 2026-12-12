@@ -294,7 +294,11 @@ tune_label <- function(value) {
   } else if (inherits(value, "som_online")) {
     "online"
   } else if (inherits(value, "som_grid")) {
-    sprintf("%d x %d %s", value$xdim, value$ydim, value$topology)
+    label <- sprintf("%d x %d %s", value$xdim, value$ydim, value$topology)
+    if (!identical(value$distance, "euclidean")) {
+      label <- paste0(label, " (", value$distance, ")")
+    }
+    label
   } else if (is.matrix(value) || inherits(value, "som_fit")) {
     "given prototypes"
   } else if (is.atomic(value) && length(value) == 1L) {

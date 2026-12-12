@@ -179,6 +179,13 @@ given by `fortify()` methods and by functions returning data frames.
   kernel derived from dissimilarities, into the cosines of the angles
   between the observations in its feature space (#15).
 
+## Grids and preprocessing
+
+* `som_grid()` gains `distance`, the distance between the units: the
+  Euclidean distance (default), the Manhattan distance (the number of steps
+  between direct neighbours, also on hexagonal grids) or the maximum
+  distance (rectangular grids, square neighbourhoods) (#19).
+
 ## Speed
 
 * The best matching units of vector data are searched in parallel with

@@ -469,7 +469,7 @@ data_space_distances <- function(object) {
 #' exactly.
 #'
 #' @param grid a prior structure.
-#' @returns The square matrix of the Euclidean distances between the units,
+#' @returns The square matrix of the distances between the units,
 #'   rounded to 8 decimal places.
 #' @noRd
 grid_distances <- function(grid) {

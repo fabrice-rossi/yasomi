@@ -11,10 +11,29 @@
 #' its six direct neighbours. A grid with `xdim = 1` is transposed into a
 #' single row.
 #'
-#' The size of the grid, `diam`, sets the default radii of the training. It
-#' is \eqn{\sqrt{xdim^2 + ydim^2}}{sqrt(xdim^2 + ydim^2)} for a rectangular
-#' grid and the distance between the first and the last unit for a hexagonal
-#' one.
+#' The distances between the units are, by default, the Euclidean distances
+#' between their positions. With `distance = "manhattan"`, the distance
+#' between two units is the number of steps between direct neighbours that
+#' lead from one to the other: the sum of the absolute differences of their
+#' coordinates in a rectangular grid, where each unit has four direct
+#' neighbours, the length of the shortest path on the lattice in a
+#' hexagonal grid, where each unit has six. With `distance = "maximum"`
+#' (rectangular grids only), it is the largest absolute difference of their
+#' coordinates: the units at distance 1 from a unit are its eight neighbours,
+#' diagonals included, and the units within a distance \eqn{r}{r} form a
+#' square. The neighbourhood kernels of the training (see [som_model()]),
+#' the topographic error and the other measures based on the distances of
+#' the grid use these distances; the displays and the measures based on the
+#' direct neighbours of the units (u-matrix, connectivity, topographic
+#' function, contiguous super-clusters) use the positions of the units.
+#'
+#' The size of the grid, `diam`, sets the default radii of the training.
+#' For a rectangular grid, it is the distance between the corners of the
+#' rectangle covered by the cells of the units:
+#' \eqn{\sqrt{xdim^2 + ydim^2}}{sqrt(xdim^2 + ydim^2)} with the Euclidean
+#' distance, \eqn{xdim + ydim} with the Manhattan distance and
+#' \eqn{\max(xdim, ydim)}{max(xdim, ydim)} with the maximum distance. For a
+#' hexagonal grid, it is the distance between the first and the last unit.
 #'
 #' The print and summary methods describe the grid;
 #' [autoplot()][autoplot.som_grid()] draws it with ggplot2.
@@ -25,13 +44,15 @@
 #'   positive integer.
 #' @param topology the topology of the grid, `"rectangular"` (default) or
 #'   `"hexagonal"`.
+#' @param distance the distance between the units, `"euclidean"` (default),
+#'   `"manhattan"` or `"maximum"` (rectangular grids only); see Details.
 #' @param x,object an object of class `"som_grid"`.
 #' @param ... not used.
 #' @returns `som_grid()` returns an object of class `"som_grid"`, a list with
 #'   components
 #'
 #'   - `pts`: a two-column matrix of the positions of the units;
-#'   - `xdim`, `ydim`, `topology`: as in the arguments;
+#'   - `xdim`, `ydim`, `topology`, `distance`: as in the arguments;
 #'   - `size`: the number of units, `xdim * ydim`;
 #'   - `diam`: the size of the grid (see Details);
 #'   - `dist`: the matrix of the distances between the units.
@@ -46,14 +67,28 @@
 #'
 #' # a hexagonal one
 #' som_grid(9, 11, topology = "hexagonal")
+#'
+#' # square neighbourhoods
+#' som_grid(10, 7, distance = "maximum")$dist[1:4, 1:4]
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' ggplot2::autoplot(som_grid(9, 11, topology = "hexagonal"))
 #' @export
-som_grid <- function(xdim, ydim, topology = c("rectangular", "hexagonal")) {
+som_grid <- function(xdim, ydim, topology = c("rectangular", "hexagonal"),
+                     distance = c("euclidean", "manhattan", "maximum")) {
   check_count(xdim)
   check_count(ydim)
   topology <- match.arg(topology)
-  grid_layout(xdim, ydim, topology)
+  distance <- match.arg(distance)
+  if (topology == "hexagonal" && distance == "maximum") {
+    cli::cli_abort(
+      c("The maximum distance is not available on a hexagonal grid",
+        "i" = "Use {.code distance = \"euclidean\"} or
+               {.code distance = \"manhattan\"}."
+      ),
+      class = "yasomi_error_unsupported"
+    )
+  }
+  grid_layout(xdim, ydim, topology, distance)
 }
 
 #' Lay out the units of a prior structure
@@ -63,9 +98,10 @@ som_grid <- function(xdim, ydim, topology = c("rectangular", "hexagonal")) {
 #'
 #' @param xdim,ydim the dimensions of the grid.
 #' @param topology `"rectangular"` or `"hexagonal"` (in full).
+#' @param distance `"euclidean"`, `"manhattan"` or `"maximum"` (in full).
 #' @returns An object of class `"som_grid"`.
 #' @noRd
-grid_layout <- function(xdim, ydim, topology) {
+grid_layout <- function(xdim, ydim, topology, distance = "euclidean") {
   if (xdim == 1) {
     tmp <- xdim
     xdim <- ydim
@@ -81,12 +117,17 @@ grid_layout <- function(xdim, ydim, topology) {
   if (topology == "hexagonal" && ydim > 1) {
     pts[, 1] <- pts[, 1] + rep(c(0, 0.5), each = xdim, length.out = nrow(pts))
   }
+  grid <- new_som_grid(pts, xdim, ydim, topology, 0, distance)
   if (topology == "rectangular") {
-    diam <- sqrt(xdim^2 + ydim^2)
+    grid$diam <- switch(distance,
+      euclidean = sqrt(xdim^2 + ydim^2),
+      manhattan = xdim + ydim,
+      maximum = max(xdim, ydim)
+    )
   } else {
-    diam <- sqrt(sum((pts[1, ] - pts[nrow(pts), ])^2))
+    grid$diam <- grid$dist[1, grid$size]
   }
-  new_som_grid(pts, xdim, ydim, topology, diam)
+  grid
 }
 
 #' Create a prior structure from its components
@@ -97,15 +138,34 @@ grid_layout <- function(xdim, ydim, topology) {
 #' @param xdim,ydim the dimensions of the grid.
 #' @param topology `"rectangular"` or `"hexagonal"`.
 #' @param diam the size of the grid.
+#' @param distance the distance between the units.
 #' @returns An object of class `"som_grid"`.
 #' @noRd
-new_som_grid <- function(pts, xdim, ydim, topology, diam) {
-  grid <- list(
-    pts = pts, xdim = xdim, ydim = ydim, topology = topology,
-    size = xdim * ydim, diam = diam
+new_som_grid <- function(pts, xdim, ydim, topology, diam,
+                         distance = "euclidean") {
+  grid <- structure(
+    list(
+      pts = pts, xdim = xdim, ydim = ydim, topology = topology,
+      distance = distance, size = xdim * ydim, diam = diam
+    ),
+    class = "som_grid"
   )
-  grid$dist <- as.matrix(stats::dist(pts, method = "euclidean"), diag = 0)
-  structure(grid, class = "som_grid")
+  grid$dist <- unit_distances(grid)
+  grid
+}
+
+#' Distances between the units of a prior structure
+#'
+#' @param grid a prior structure, whose `distance` gives the distance (see
+#'   [som_grid()]).
+#' @returns The square matrix of the distances between the units.
+#' @noRd
+unit_distances <- function(grid) {
+  if (grid$topology == "hexagonal" && grid$distance == "manhattan") {
+    lattice_steps(grid)
+  } else {
+    as.matrix(stats::dist(grid$pts, method = grid$distance), diag = 0)
+  }
 }
 
 #' @rdname som_grid
@@ -137,8 +197,15 @@ print.som_grid <- function(x, ...) {
 #'   diameter 3.464"`.
 #' @noRd
 grid_description <- function(somgrid) {
+  distance <- if (identical(somgrid$distance, "manhattan")) {
+    " (Manhattan distance)"
+  } else if (identical(somgrid$distance, "maximum")) {
+    " (maximum distance)"
+  } else {
+    ""
+  }
   paste0(
     somgrid$topology, " grid of ", somgrid$xdim, " x ", somgrid$ydim,
-    " units, diameter ", format(somgrid$diam, digits = 4)
+    " units", distance, ", diameter ", format(somgrid$diam, digits = 4)
   )
 }
