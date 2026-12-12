@@ -116,6 +116,7 @@ articles:
   - quality
   - clustering
   - dissimilarities
+  - online
 - title: "Examples"
   contents:
   - articles/two-dimensions

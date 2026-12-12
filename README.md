@@ -17,8 +17,9 @@ status](https://fabrice-rossi.r-universe.dev/yasomi/badges/checks)](https://fabr
 <!-- badges: end -->
 
 `yasomi` implements Kohonen’s **self-organising map** (SOM) in its batch
-version, for vector data, for dissimilarity data and for kernel
-matrices, together with tools to assess and display the fitted maps.
+and online versions, for vector data, for dissimilarity data and for
+kernel matrices, together with tools to assess and display the fitted
+maps.
 
 A self-organising map clusters the data into units arranged on a grid,
 its prior structure, so that units that are close on the grid have
@@ -27,10 +28,12 @@ two-dimensional view of their structure.
 
 `yasomi` provides:
 
-- three variants of the batch SOM with a single interface: vector data
+- three variants of the SOM with a single interface: vector data
   (Kohonen, 2001), dissimilarities with the relational SOM (Hammer and
   Hasenfuss, 2010) and kernel matrices with the kernel SOM (Boulet et
-  al., 2008);
+  al., 2008), each trained by the batch or the online algorithm (Olteanu
+  and Villa-Vialaneix, 2015), the search of the best matching units
+  running in parallel;
 - rectangular and hexagonal grids, Gaussian, linear and zero-one
   neighbourhood kernels, annealing schedules of the radius, Heskes’
   assignment rule (Heskes, 1999) and weighted observations;
@@ -214,7 +217,8 @@ rbind(
   a map and assess its reliability
   (`vignette("clustering", package = "yasomi")`), and present the maps
   of dissimilarity and kernel data
-  (`vignette("dissimilarities", package = "yasomi")`).
+  (`vignette("dissimilarities", package = "yasomi")`) and the online
+  training algorithm (`vignette("online", package = "yasomi")`).
 - The articles of the website show a map of two-dimensional data and the
   use of yasomi with tidyclust.
 - Other packages implement self-organising maps:
@@ -250,6 +254,9 @@ Computer Science, Springer, pp. 809–814.
 
 Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition, Springer Series
 in Information Sciences 30, Springer.
+
+Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
+multiple relational SOM, *Neurocomputing*, 147, 15–30.
 
 Ultsch, A. and Siemon, H. P. (1990) Kohonen’s self organizing feature
 maps for exploratory data analysis, in: *Proceedings of the

@@ -47,7 +47,9 @@
 #' - `vignette("clustering", package = "yasomi")`: the super-clusters of a
 #'   map and the reliability of a map and of its super-clusters;
 #' - `vignette("dissimilarities", package = "yasomi")`: the maps of
-#'   dissimilarity and kernel data.
+#'   dissimilarity and kernel data;
+#' - `vignette("online", package = "yasomi")`: the online training
+#'   algorithm and maps of larger data.
 #'
 #' @section Package options:
 #'

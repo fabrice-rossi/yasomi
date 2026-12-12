@@ -446,6 +446,8 @@ head(augment(som)[c("life_expectancy", "gdp_per_capita", ".unit", ".distance")])
   super-clusters by bootstrap.
 - `vignette("dissimilarities", package = "yasomi")` fits maps to data
   described by dissimilarities or by a kernel.
+- `vignette("online", package = "yasomi")` presents the online training
+  algorithm and fits maps to larger data.
 - The [package website](https://fabrice-rossi.github.io/yasomi/) has articles
   on a map of two-dimensional data and on the use of yasomi with tidyclust,
   and the reference index of the functions, grouped by task.

@@ -63,7 +63,9 @@ training;
 \item \code{vignette("clustering", package = "yasomi")}: the super-clusters of a
 map and the reliability of a map and of its super-clusters;
 \item \code{vignette("dissimilarities", package = "yasomi")}: the maps of
-dissimilarity and kernel data.
+dissimilarity and kernel data;
+\item \code{vignette("online", package = "yasomi")}: the online training
+algorithm and maps of larger data.
 }
 }
 
