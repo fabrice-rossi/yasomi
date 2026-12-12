@@ -135,8 +135,10 @@ frame with one such column) gives one glyph per unit, from the numbers
 of observations of each level (bars by default, on a common scale). Maps
 fitted to vector data and kept (\code{keep_data = TRUE} in \code{\link[=fit]{fit()}}), or any
 map with \code{values}.
-\item \code{"labels"}: the labels of the observations (their names by default, or
-\code{values}, one per training observation, the missing and empty ones
+\item \code{"labels"}: the labels of the observations (by default their names,
+the row names of the data or the labels of the dissimilarities kept in
+the map, or \code{values}, one per training observation, the missing and
+empty ones
 being skipped) written in the cells of their units, the rows and the
 columns of a contingency table in two colours.
 Available for every map.

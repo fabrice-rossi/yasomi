@@ -138,8 +138,10 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   of observations of each level (bars by default, on a common scale). Maps
 #'   fitted to vector data and kept (`keep_data = TRUE` in [fit()]), or any
 #'   map with `values`.
-#' - `"labels"`: the labels of the observations (their names by default, or
-#'   `values`, one per training observation, the missing and empty ones
+#' - `"labels"`: the labels of the observations (by default their names,
+#'   the row names of the data or the labels of the dissimilarities kept in
+#'   the map, or `values`, one per training observation, the missing and
+#'   empty ones
 #'   being skipped) written in the cells of their units, the rows and the
 #'   columns of a contingency table in two colours.
 #'   Available for every map.
@@ -472,7 +474,11 @@ labels_display <- function(object, values, call) {
   if (is.null(values)) {
     values <- names(object$unit)
     if (is.null(values) && !is.null(object$data)) {
-      values <- rownames(object$data)
+      values <- if (inherits(object$data, "dist")) {
+        attr(object$data, "Labels")
+      } else {
+        rownames(object$data)
+      }
     }
     if (is.null(values)) {
       values <- seq_len(n)

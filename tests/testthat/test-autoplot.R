@@ -425,6 +425,20 @@ test_that("the labels display writes the observations in their cells", {
     ggplot2::autoplot(map, type = "labels", values = 1:3),
     error = TRUE
   )
+  # the labels of dissimilarities and of kernel matrices
+  cities <- suppressWarnings(fit(som_model(som_grid(3, 2)), eurodist))
+  expect_identical(
+    ggplot2::fortify(cities, type = "labels")$label,
+    labels(eurodist)
+  )
+  kernel <- fit(
+    som_model(som_grid(3, 2)),
+    as_kernel_matrix(eurodist, spectrum = "clip")
+  )
+  expect_identical(
+    ggplot2::fortify(kernel, type = "labels")$label,
+    labels(eurodist)
+  )
 })
 
 test_that("the displays are drawn", {
