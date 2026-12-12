@@ -1,3 +1,12 @@
+# groups of dissimilarities share their weights (#16)
+
+    Code
+      fit(update(model, algorithm = som_batch(adaptive = 1:2)), blocks)
+    Condition
+      Error in `fit()`:
+      ! The adaptive weights must give the group of each of the dissimilarities
+      x `adaptive` has length 2, for 3 dissimilarities.
+
 # maps fitted to several dissimilarities predict new data (#16)
 
     Code

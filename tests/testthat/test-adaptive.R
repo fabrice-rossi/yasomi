@@ -1,7 +1,7 @@
 # Naive batch SOM with adaptive weights of the variables (continuous
 # annealing): assignment with the weighted distances, update of the
 # prototypes, then of the weights (de Carvalho et al., 2016)
-naive_adaptive <- function(model, X, weights = NULL) {
+naive_adaptive <- function(model, X, weights = NULL, groups = NULL) {
   n <- nrow(X)
   if (is.null(weights)) {
     weights <- rep(1, n)
@@ -30,7 +30,12 @@ naive_adaptive <- function(model, X, weights = NULL) {
     dispersion <- vapply(seq_len(ncol(X)), function(j) {
       sum(influence * outer(prototypes[, j], X[, j], "-")^2)
     }, numeric(1))
-    lambda <- prod(dispersion)^(1 / ncol(X)) / dispersion
+    if (is.null(groups)) {
+      lambda <- prod(dispersion)^(1 / ncol(X)) / dispersion
+    } else {
+      total <- as.vector(tapply(dispersion, groups, sum))
+      lambda <- (prod(total)^(1 / length(total)) / total)[groups]
+    }
   }
   final <- assign(prototypes, lambda)
   list(
@@ -71,6 +76,41 @@ test_that("the batch SOM adapts the weights of the variables (#64)", {
   }
   # the noise has the lowest weight
   expect_identical(names(which.min(map$variable_weights)), "noise")
+})
+
+test_that("groups of variables share their adaptive weights (#64)", {
+  d <- adaptive_data()
+  groups <- c("sepal", "sepal", "petal", "petal", "noise")
+  model <- som_model(som_grid(5, 4),
+    init = d$init, algorithm = som_batch(adaptive = groups)
+  )
+  for (weights in list(NULL, d$weights)) {
+    map <- fit(model, d$X, weights = weights)
+    naive <- naive_adaptive(model, d$X, weights, as.integer(factor(groups)))
+    expect_equal(map$variable_weights, naive$lambda, ignore_attr = TRUE)
+    expect_identical(map$unit, naive$unit)
+    expect_equal(map$trace$error, naive$errors)
+  }
+  lambda <- map$variable_weights
+  expect_identical(lambda[["Sepal.Length"]], lambda[["Sepal.Width"]])
+  expect_equal(prod(unique(lambda)), 1)
+  # one group per variable is one weight per variable
+  expect_equal(
+    fit(update(model, algorithm = som_batch(adaptive = 1:5)), d$X)$unit,
+    fit(update(model, algorithm = som_batch(adaptive = TRUE)), d$X)$unit
+  )
+  expect_snapshot(
+    {
+      som_batch(adaptive = groups)
+      som_batch(adaptive = NA)
+    },
+    error = TRUE
+  )
+  expect_snapshot(
+    fit(update(model, algorithm = som_batch(adaptive = 1:3)), d$X),
+    error = TRUE
+  )
+  expect_equal(adaptive_weights(c(1, 3, 4), c(1, 1, 1), c(1, 1, 2)), c(1, 1, 1))
 })
 
 test_that("a map with adaptive weights uses the weighted distances", {

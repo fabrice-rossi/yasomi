@@ -55,7 +55,7 @@ combine_dissimilarities <- function(data, alpha) {
 fit_som.dist_list <- function(data, model, weights, keep_data, keep_history,
                               verbose, call) {
   alpha <- stats::setNames(rep(1, length(data)), names(data))
-  if (!isTRUE(model$algorithm$adaptive)) {
+  if (!is_adaptive(model$algorithm$adaptive)) {
     map <- fit_som(combine_dissimilarities(data, alpha), model, weights,
       keep_data, keep_history, verbose,
       call = call
@@ -68,6 +68,10 @@ fit_som.dist_list <- function(data, model, weights, keep_data, keep_history,
       call = call
     )
   }
+  check_groups(adaptive_groups(model$algorithm$adaptive), length(data),
+    "dissimilarities",
+    call = call
+  )
   control <- model_control(model, keep_history)
   prototypes <- compute_init(model$init, combine_dissimilarities(data, alpha),
     model$grid, weights,
@@ -167,6 +171,7 @@ multiple_relational_som <- function(somgrid, squared, prototypes, weights,
   if (is.null(weights)) {
     weights <- rep(1, n)
   }
+  groups <- adaptive_groups(control$adaptive)
   combine <- function(alpha) Reduce(`+`, Map(`*`, alpha, squared))
   # the halves of the squared norms of the prototypes, b^T D b / 2
   half_norms <- function(coefficients, d) {
@@ -201,7 +206,7 @@ multiple_relational_som <- function(somgrid, squared, prototypes, weights,
     dispersion <- vapply(squared, function(d) {
       sum(totals * half_norms(state$coefficients, d))
     }, numeric(1))
-    state$alpha <- adaptive_weights(dispersion, state$alpha)
+    state$alpha <- adaptive_weights(dispersion, state$alpha, groups)
     state$diss <- combine(state$alpha)
     state
   }

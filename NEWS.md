@@ -217,8 +217,9 @@ given by `fortify()` methods and by functions returning data frames.
   of de Carvalho et al. (2016) (weights of product 1): the variables
   that organise the map receive large weights. The fitted map holds them
   in `variable_weights` and lives in the space of the weighted variables,
-  so that `predict()` and the quality measures use the weighted distances
-  (#64).
+  so that `predict()` and the quality measures use the weighted distances;
+  `adaptive` may also give the group of each variable, the variables of a
+  group sharing their weight (#64).
 
 ## Dissimilarities
 

@@ -90,7 +90,7 @@ fit_som.default <- function(data, model, weights, keep_data, keep_history,
   prototypes <- compute_init(model$init, data, model$grid, weights,
     call = call
   )$prototypes
-  adaptive <- isTRUE(model$algorithm$adaptive)
+  adaptive <- is_adaptive(model$algorithm$adaptive)
   if (adaptive) {
     check_adaptive(model, data, call)
   }

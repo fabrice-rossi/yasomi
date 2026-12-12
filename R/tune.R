@@ -291,7 +291,7 @@ tune_label <- function(value) {
     init_description(value)
   } else if (inherits(value, "som_batch")) {
     robust <- if (robust_code(value) > 0) paste0(", ", value$robust)
-    adaptive <- if (isTRUE(value$adaptive)) ", adaptive"
+    adaptive <- if (is_adaptive(value$adaptive)) ", adaptive"
     paste0("batch (", value$annealing, robust, adaptive, ")")
   } else if (inherits(value, "som_online")) {
     "online"

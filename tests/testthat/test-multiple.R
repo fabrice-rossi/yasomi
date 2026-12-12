@@ -142,6 +142,22 @@ test_that("the weights of several dissimilarities are adapted (#16)", {
   }
 })
 
+test_that("groups of dissimilarities share their weights (#16)", {
+  d <- multiple_data()
+  blocks <- c(d$blocks, list(third = stats::dist(d$X[, 1])))
+  model <- som_model(som_grid(4, 3),
+    algorithm = som_batch(adaptive = c(1, 2, 1))
+  )
+  map <- fit(model, blocks)
+  alpha <- map$dissimilarity_weights
+  expect_identical(alpha[["first"]], alpha[["third"]])
+  expect_equal(alpha[["first"]] * alpha[["second"]], 1)
+  expect_snapshot(
+    fit(update(model, algorithm = som_batch(adaptive = 1:2)), blocks),
+    error = TRUE
+  )
+})
+
 test_that("maps fitted to several dissimilarities predict new data (#16)", {
   d <- multiple_data()
   model <- som_model(som_grid(4, 3), algorithm = som_batch(adaptive = TRUE))

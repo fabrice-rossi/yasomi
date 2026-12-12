@@ -26,6 +26,7 @@ adaptive_som <- function(somgrid, data, prototypes, weights, control) {
     weights <- rep(1, n)
   }
   squares <- data^2
+  groups <- adaptive_groups(control$adaptive)
   unit_sums <- function(values, unit) {
     sums <- matrix(0, units, ncol(values))
     grouped <- rowsum(weights * values, unit)
@@ -56,7 +57,7 @@ adaptive_som <- function(somgrid, data, prototypes, weights, control) {
     dispersion <- colSums(
       nv %*% unit_sums(squares, state$unit) - 2 * m * sums + norms * m^2
     )
-    state$lambda <- adaptive_weights(dispersion, state$lambda)
+    state$lambda <- adaptive_weights(dispersion, state$lambda, groups)
     state
   }
   prototypes <- as.matrix(prototypes)
@@ -90,18 +91,91 @@ adaptive_som <- function(somgrid, data, prototypes, weights, control) {
 #' Carvalho et al., 2016). A null dispersion would give an infinite weight:
 #' the dispersions are bounded below by `1e-10` times the largest one.
 #'
+#' With groups, the dispersions of a group are summed, and its weight
+#' given to each of its members.
+#'
 #' @param dispersion the dispersions \eqn{S_j}{S[j]}.
 #' @param previous the current weights, kept when all the dispersions are
 #'   null.
-#' @returns The weights.
+#' @param groups the groups (integers from 1), or `NULL` for one weight per
+#'   dispersion.
+#' @returns The weights, one per dispersion.
 #' @noRd
-adaptive_weights <- function(dispersion, previous) {
+adaptive_weights <- function(dispersion, previous, groups = NULL) {
   largest <- max(dispersion)
   if (!(largest > 0)) {
     return(previous)
   }
+  if (!is.null(groups)) {
+    total <- as.vector(tapply(dispersion, groups, sum))
+    return(adaptive_weights(total, previous)[groups])
+  }
   dispersion <- pmax(dispersion, 1e-10 * largest)
   exp(mean(log(dispersion))) / dispersion
+}
+
+#' Adaptive weights of an algorithm
+#'
+#' @param adaptive the `adaptive` argument of [som_batch()]: `FALSE`,
+#'   `TRUE` or a vector of groups.
+#' @returns `is_adaptive()` returns whether weights are adapted,
+#'   `adaptive_groups()` the groups as integers, or `NULL` for one weight
+#'   per variable (or without adaptive weights).
+#' @noRd
+is_adaptive <- function(adaptive) {
+  !is.null(adaptive) && !isFALSE(adaptive)
+}
+
+#' @rdname is_adaptive
+#' @noRd
+adaptive_groups <- function(adaptive) {
+  if (is.logical(adaptive)) NULL else as.integer(factor(adaptive))
+}
+
+#' Check the `adaptive` argument of `som_batch()`
+#'
+#' @param adaptive `TRUE`, `FALSE` or a vector of groups (character,
+#'   factor or numeric, without missing values).
+#' @param call the environment of the call, for the error message.
+#' @returns `NULL` invisibly, or stops.
+#' @noRd
+check_adaptive_argument <- function(adaptive, call = rlang::caller_env()) {
+  flag <- rlang::is_bool(adaptive)
+  vector <- is.character(adaptive) || is.factor(adaptive) ||
+    is.numeric(adaptive)
+  groups <- vector && length(adaptive) > 0L && !anyNA(adaptive)
+  if (!flag && !groups) {
+    cli::cli_abort(
+      c("{.arg adaptive} must be {.code TRUE}, {.code FALSE} or a vector
+         giving the group of each variable",
+        "x" = "It is {.obj_type_friendly {adaptive}}."
+      ),
+      call = call
+    )
+  }
+  invisible(NULL)
+}
+
+#' Check that the groups of adaptive weights match the data
+#'
+#' @param groups the groups given by `adaptive_groups()`, or `NULL`.
+#' @param count the number of variables or of dissimilarities.
+#' @param what what is grouped, for the error message.
+#' @param call the environment of the call, for the error message.
+#' @returns `NULL` invisibly, or stops.
+#' @noRd
+check_groups <- function(groups, count, what, call) {
+  if (!is.null(groups) && length(groups) != count) {
+    cli::cli_abort(
+      c("The adaptive weights must give the group of each of the {what}",
+        "x" = "{.arg adaptive} has length {length(groups)}, for {count}
+               {what}."
+      ),
+      class = "yasomi_error_dimension",
+      call = call
+    )
+  }
+  invisible(NULL)
 }
 
 #' Check that a map with adaptive weights of the variables can be fitted
@@ -127,6 +201,10 @@ check_adaptive <- function(model, data, call) {
       call = call
     )
   }
+  check_groups(adaptive_groups(model$algorithm$adaptive), ncol(data),
+    "variables",
+    call = call
+  )
   invisible(NULL)
 }
 

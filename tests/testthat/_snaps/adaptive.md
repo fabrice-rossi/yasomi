@@ -1,3 +1,26 @@
+# groups of variables share their adaptive weights (#64)
+
+    Code
+      som_batch(adaptive = groups)
+    Output
+      Batch algorithm, continuous annealing (one epoch per radius), adaptive weights
+      of 3 groups of variables.
+    Code
+      som_batch(adaptive = NA)
+    Condition
+      Error in `som_batch()`:
+      ! `adaptive` must be `TRUE`, `FALSE` or a vector giving the group of each variable
+      x It is `NA`.
+
+---
+
+    Code
+      fit(update(model, algorithm = som_batch(adaptive = 1:3)), d$X)
+    Condition
+      Error in `fit()`:
+      ! The adaptive weights must give the group of each of the variables
+      x `adaptive` has length 3, for 5 variables.
+
 # the adaptive weights are described and checked
 
     Code

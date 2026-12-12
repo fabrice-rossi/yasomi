@@ -400,10 +400,18 @@ update.som_model <- function(object, ...) {
 #' square root of its weight), as the scaling of the data (see the
 #' `scaling` argument of [som_model()]), which includes these weights, so
 #' that [predict()] and the quality measures use the weighted distances.
+#'
+#' With `adaptive` a vector giving the group of each variable (in the order
+#' of the columns of the data), the variables of a group share their
+#' weight, adapted in the same way from the sum of their dispersions,
+#' under the constraint that the product of the weights of the groups is 1
+#' (e.g. the indicators coming from the same source, or the dummy
+#' variables coding the same factor).
+#'
 #' The adaptive weights are implemented for vector data without missing
 #' values and for several dissimilarities (a list of `"dist"` objects, see
-#' [fit()][fit.som_model()]), with the single assignment rule and without
-#' robust updates;
+#' [fit()][fit.som_model()], whose groups are then given in the order of
+#' the list), with the single assignment rule and without robust updates;
 #' a variable that is constant within the neighbourhoods would receive an
 #' infinite weight (it is bounded): remove the constant variables.
 #'
@@ -421,8 +429,9 @@ update.som_model <- function(object, ...) {
 #' @param tuning the tuning constant of the robust weights (2 for
 #'   `"huber"` and 7 for `"bisquare"` by default).
 #' @param adaptive whether the weights of the variables of vector data are
-#'   adapted during the training (see the section "Adaptive weights of the
-#'   variables").
+#'   adapted during the training: `FALSE` (default), `TRUE` (one weight per
+#'   variable), or a vector giving the group of each variable (one weight
+#'   per group, see the section "Adaptive weights of the variables").
 #' @returns An object of class `"som_batch"` and `"som_algorithm"`, a list
 #'   with components `annealing`, `max_iter`, `cut`, `robust`, `tuning` and
 #'   `adaptive`.
@@ -457,8 +466,8 @@ som_batch <- function(annealing = c("continuous", "stepwise"),
                       tuning = NULL, adaptive = FALSE) {
   annealing <- rlang::arg_match(annealing)
   robust <- rlang::arg_match(robust)
-  check_flag(adaptive)
-  if (adaptive && robust != "none") {
+  check_adaptive_argument(adaptive)
+  if (is_adaptive(adaptive) && robust != "none") {
     cli::cli_abort(
       c("The adaptive weights of the variables and the robust updates
          cannot be combined",
@@ -609,8 +618,12 @@ robust_code <- function(algorithm) {
 #' @noRd
 robust_description <- function(algorithm) {
   robust <- algorithm$robust
-  if (isTRUE(algorithm$adaptive)) {
-    return(", adaptive weights of the variables")
+  if (is_adaptive(algorithm$adaptive)) {
+    if (isTRUE(algorithm$adaptive)) {
+      return(", adaptive weights of the variables")
+    }
+    groups <- length(unique(algorithm$adaptive))
+    return(sprintf(", adaptive weights of %d groups of variables", groups))
   }
   if (is.null(robust) || robust == "none") {
     return("")
@@ -656,6 +669,7 @@ model_control <- function(model, keep_history = FALSE) {
     } else {
       model$algorithm$tuning
     },
+    adaptive = model$algorithm$adaptive,
     kernel.int = switch(kernel,
       gaussian = 0,
       linear = 1,

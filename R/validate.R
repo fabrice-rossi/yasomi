@@ -318,7 +318,7 @@ abort_assignment <- function(assignment, data_type,
 #' @noRd
 check_not_robust <- function(algorithm, data_type,
                              call = rlang::caller_env()) {
-  if (isTRUE(algorithm$adaptive)) {
+  if (is_adaptive(algorithm$adaptive)) {
     cli::cli_abort(
       c("The adaptive weights are not implemented for {data_type}",
         "i" = "They weight the variables of vector data, or several

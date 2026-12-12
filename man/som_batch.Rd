@@ -33,8 +33,9 @@ updates").}
 \code{"huber"} and 7 for \code{"bisquare"} by default).}
 
 \item{adaptive}{whether the weights of the variables of vector data are
-adapted during the training (see the section "Adaptive weights of the
-variables").}
+adapted during the training: \code{FALSE} (default), \code{TRUE} (one weight per
+variable), or a vector giving the group of each variable (one weight
+per group, see the section "Adaptive weights of the variables").}
 }
 \value{
 An object of class \code{"som_batch"} and \code{"som_algorithm"}, a list
@@ -116,10 +117,18 @@ in the space of the weighted variables (each variable multiplied by the
 square root of its weight), as the scaling of the data (see the
 \code{scaling} argument of \code{\link[=som_model]{som_model()}}), which includes these weights, so
 that \code{\link[=predict]{predict()}} and the quality measures use the weighted distances.
+
+With \code{adaptive} a vector giving the group of each variable (in the order
+of the columns of the data), the variables of a group share their
+weight, adapted in the same way from the sum of their dispersions,
+under the constraint that the product of the weights of the groups is 1
+(e.g. the indicators coming from the same source, or the dummy
+variables coding the same factor).
+
 The adaptive weights are implemented for vector data without missing
 values and for several dissimilarities (a list of \code{"dist"} objects, see
-\link[=fit.som_model]{fit()}), with the single assignment rule and without
-robust updates;
+\link[=fit.som_model]{fit()}, whose groups are then given in the order of
+the list), with the single assignment rule and without robust updates;
 a variable that is constant within the neighbourhoods would receive an
 infinite weight (it is bounded): remove the constant variables.
 }
