@@ -24,11 +24,11 @@ generics::fit
 #'
 #' For dissimilarities and kernels, the prototypes are given by their
 #' coefficients over the observations, one row per unit and one column per
-#' observation. The coefficients of each prototype sum to one, except for
-#' the initial prototypes, for instance those of the PCA initialisation: a
-#' relational map then starts with the extended relational formula, which
-#' handles any coefficients. Heskes' assignment rule is implemented for
-#' vector data only.
+#' observation. The coefficients of each prototype sum to one, as the
+#' relational formula needs: given initial coefficients that do not sum to
+#' one are taken as coefficients over the observations centred on their
+#' centre of mass, and completed accordingly. Heskes' assignment rule is
+#' implemented for vector data only.
 #'
 #' The optional `weights` of the observations act as replication counts: an
 #' observation of weight 2 has the same influence on the fit as two copies of

@@ -155,12 +155,12 @@
       * Radius 0: error 0.326559
       v Final quantisation error: 0.28197.
 
-# fit() reports the extended relational formula
+# fit() reports completed relational coefficients
 
     Code
       map <- fit(model, reference_typed_data("relational", data), verbose = TRUE)
     Message
-      The initial prototypes do not sum to one: using the extended relational formula.
+      The initial prototypes do not sum to one: they are completed by the centre of mass of the observations.
       i Continuous annealing over 20 radii, gaussian neighbourhood, single assignment rule.
       * Radius 2.309: error 2.51536
       * Radius 2.107: error 1.75537

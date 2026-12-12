@@ -411,7 +411,7 @@
       ! The initial prototypes must come from a map fitted to the same type of data
       x They come from a map fitted to dissimilarities, but `data` holds vector data.
 
-# kernel matrices must be numeric and have a second axis
+# kernel matrices must be numeric
 
     Code
       as_kernel_matrix(matrix("a", 2, 2))
@@ -419,10 +419,4 @@
       Error in `as_kernel_matrix()`:
       ! `data` must be a numeric matrix
       x `data` is a character matrix.
-    Code
-      fit(som_model(som_grid(3, 2)), as_kernel_matrix(matrix(1, 6, 6)))
-    Condition
-      Error in `fit()`:
-      ! The centred kernel matrix must have at least two positive eigenvalues
-      x It has 0.
 

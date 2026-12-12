@@ -38,48 +38,74 @@ kernelsomsecondbmu <- function(prototypes, K) {
 #' @param nv the square matrix of the neighbourhood influences (see
 #'   `neighborhood()`).
 #' @param weights the weights of the observations.
+#' @param previous the state of the previous assignment (see
+#'   `prototype_state()`), whose prototypes are kept by the units whose
+#'   neighbourhood holds no observation.
 #' @returns A list with components `clusters`, the new best matching units,
 #'   `error`, the (weighted) mean of the squared distances in the feature
 #'   space between the observations and the prototypes of their best matching
-#'   units, `Kp`, the inner products between the observations (rows) and the
-#'   prototypes (columns), and `pnorms`, the squared norms of the prototypes.
+#'   units, and `state`, the state of this assignment (see
+#'   `prototype_state()`): the coefficients of the prototypes, their inner
+#'   products with the observations (one row per unit) and their squared
+#'   norms.
 #' @noRd
-fast_kernel_bmu <- function(cluster, nclust, K, nv) {
+fast_kernel_bmu <- function(cluster, nclust, K, nv, previous) {
   ps <- partial_sums(cluster, nclust, K)
   csize <- table(factor(cluster, levels = 1:nclust))
   normed <- nv %*% csize
+  empty <- c(normed) == 0
   nvnormed <- sweep(nv, 1, normed, "/")
+  nvnormed[empty, ] <- 0
   inner_products <- nvnormed %*% ps$ps
   interm <- tcrossprod(ps$bips, nvnormed)
   pnorms <- double(nclust)
   for (i in 1:nclust) {
     pnorms[i] <- c(nvnormed[i, ] %*% interm[, i])
   }
+  kept <- keep_empty_prototypes(inner_products, pnorms, empty, previous)
+  inner_products <- kept$inner
+  pnorms <- kept$norms
   predistances <- sweep(-2 * inner_products, 1, pnorms, "+")
   bmu <- apply(predistances, 2, which.min)
   error <- mean(predistances[cbind(bmu, seq_along(bmu))] + diag(K))
-  list(clusters = bmu, error = error, Kp = t(inner_products), pnorms = pnorms)
+  list(
+    clusters = bmu, error = error, state = prototype_state(
+      assignment_prototypes(nv, cluster, NULL, previous$prototypes),
+      inner_products, pnorms
+    )
+  )
 }
 
 #' @rdname fast_kernel_bmu
 #' @noRd
-weighted_fast_kernel_bmu <- function(cluster, nclust, K, nv, weights) {
+weighted_fast_kernel_bmu <- function(cluster, nclust, K, nv, weights,
+                                     previous) {
   ps <- weighted_partial_sums(cluster, nclust, K, weights)
   csize <- tapply(weights, factor(cluster, levels = 1:nclust), sum)
   csize[is.na(csize)] <- 0
   normed <- nv %*% csize
+  empty <- c(normed) == 0
   nvnormed <- sweep(nv, 1, normed, "/")
+  nvnormed[empty, ] <- 0
   inner_products <- nvnormed %*% ps$ps
   interm <- tcrossprod(ps$bips, nvnormed)
   pnorms <- double(nclust)
   for (i in 1:nclust) {
     pnorms[i] <- c(nvnormed[i, ] %*% interm[, i])
   }
+  kept <- keep_empty_prototypes(inner_products, pnorms, empty, previous)
+  inner_products <- kept$inner
+  pnorms <- kept$norms
   predistances <- sweep(-2 * inner_products, 1, pnorms, "+")
   bmu <- apply(predistances, 2, which.min)
   error <- sum(weights * (predistances[cbind(bmu, seq_along(bmu))] + diag(K))) /
     sum(weights)
-  list(clusters = bmu, error = error, Kp = t(inner_products), pnorms = pnorms)
+  list(
+    clusters = bmu, error = error, state = prototype_state(
+      assignment_prototypes(nv, cluster, weights, previous$prototypes),
+      inner_products, pnorms
+    )
+  )
 }
 
 
@@ -118,10 +144,16 @@ kernel_som_stepwise <- function(somgrid, K, prototypes, weights, control) {
       ## representation phase)
       if (i == 1 && j == 1) {
         bmus <- kernel_bmu(prototypes, K, weights)
-      } else if (is.null(weights)) {
-        bmus <- fast_kernel_bmu(classif, somgrid$size, K, nv)
+        state <- prototype_state(prototypes, t(bmus$Kp), bmus$pnorms)
       } else {
-        bmus <- weighted_fast_kernel_bmu(classif, somgrid$size, K, nv, weights)
+        if (is.null(weights)) {
+          bmus <- fast_kernel_bmu(classif, somgrid$size, K, nv, state)
+        } else {
+          bmus <- weighted_fast_kernel_bmu(
+            classif, somgrid$size, K, nv, weights, state
+          )
+        }
+        state <- bmus$state
       }
       nclassif <- bmus$clusters
       no_change <- identical(classif, nclassif)
@@ -142,11 +174,9 @@ kernel_som_stepwise <- function(somgrid, K, prototypes, weights, control) {
       }
     }
   }
-  if (!anyNA(old_classif)) {
-    ## the last assignment used the prototypes defined by the previous one
-    ## (otherwise, it is the first one and used the initial prototypes)
-    prototypes <- assignment_prototypes(nv, old_classif, weights)
-  }
+  ## the prototypes of the last assignment, defined by the previous one (or
+  ## the initial ones after a single epoch)
+  prototypes <- state$prototypes
   if (!no_change) {
     ## the compiled code assigns the observations once more when the last
     ## epoch changed the partition: the prototypes have not changed since, so
@@ -171,6 +201,7 @@ kernel_som_continuous <-
     tr <- trace_recorder()
     ## a round of initialisation is needed
     bmus <- kernel_bmu(prototypes, K, weights)
+    state <- prototype_state(prototypes, t(bmus$Kp), bmus$pnorms)
     classif <- bmus$clusters
     tr$add(1, control$radii[1], 1, bmus$error, FALSE)
     ## no representation phase is needed
@@ -180,12 +211,13 @@ kernel_som_continuous <-
     for (i in seq_along(control$radii)[-1]) {
       ## assignment
       if (is.null(weights)) {
-        bmus <- fast_kernel_bmu(classif, somgrid$size, K, nv)
+        bmus <- fast_kernel_bmu(classif, somgrid$size, K, nv, state)
       } else {
         bmus <- weighted_fast_kernel_bmu(
-          classif, somgrid$size, K, nv, weights
+          classif, somgrid$size, K, nv, weights, state
         )
       }
+      state <- bmus$state
       nclassif <- bmus$clusters
       no_change <- identical(classif, nclassif)
       classif <- nclassif
@@ -195,24 +227,25 @@ kernel_som_continuous <-
         normalised = control$normalised
       )
     }
-    ## for latter use
-    prototypes <- assignment_prototypes(nv, classif, weights)
-    kp <- tcrossprod(K, prototypes)
-    pnorms <- double(nrow(prototypes))
-    for (i in seq_along(pnorms)) {
-      pnorms[i] <- c(prototypes[i, ] %*% kp[, i])
-    }
     ## final assignment to the updated prototypes (#55)
     if (is.null(weights)) {
-      bmus <- fast_kernel_bmu(classif, somgrid$size, K, nv)
+      bmus <- fast_kernel_bmu(classif, somgrid$size, K, nv, state)
     } else {
-      bmus <- weighted_fast_kernel_bmu(classif, somgrid$size, K, nv, weights)
+      bmus <- weighted_fast_kernel_bmu(
+        classif, somgrid$size, K, nv, weights, state
+      )
     }
     tr$add(
       length(control$radii), control$radii[length(control$radii)], NA,
       bmus$error, identical(classif, bmus$clusters)
     )
     classif <- bmus$clusters
+    prototypes <- bmus$state$prototypes
+    kp <- tcrossprod(K, prototypes)
+    pnorms <- double(nrow(prototypes))
+    for (i in seq_along(pnorms)) {
+      pnorms[i] <- c(prototypes[i, ] %*% kp[, i])
+    }
     list(
       prototypes = prototypes, unit = classif, trace = tr$get(),
       cache = list(Kp = kp, pnorms = pnorms)

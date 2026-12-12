@@ -62,10 +62,6 @@ weighted_partial_sums_r <- function(cluster, nclust, diss, weights) {
 #' @param kernel the neighbourhood kernel function (see `kernel_gaussian()`).
 #' @param normalised whether the influences are normalised.
 #' @param cut the minimal influence taken into account.
-#' @param extended whether the first assignment uses
-#'   `extended_relational_bmu()` (needed when the initial prototypes are not
-#'   convex combinations of the observations).
-#' @param data_norms the norms used by `extended_relational_bmu()`.
 #' @returns A list with components `prototypes`, `unit`, `trace` (see
 #'   `fit.som_model()`) and `cache`, a list with `Dalpha`, the matrix `diss
 #'   %*% t(prototypes)`, and `nf`, half the squared norms of the prototypes,
@@ -74,8 +70,7 @@ weighted_partial_sums_r <- function(cluster, nclust, diss, weights) {
 #' @noRd
 relational_som_r <- function(somgrid, diss, prototypes,
                              assignment, radii, weights, maxiter, kernel,
-                             normalised, cut, extended,
-                             data_norms) {
+                             normalised, cut) {
   if (assignment != "single") {
     abort_assignment(assignment, "dissimilarity data")
   }
@@ -88,13 +83,8 @@ relational_som_r <- function(somgrid, diss, prototypes,
   nv <- neighborhood(somgrid, radii[1], kernel, normalised = normalised)
   for (i in seq_along(radii)) {
     for (j in seq_len(maxiter)) {
-      ## assignment, with the extended formula in the first epoch only
-      if (extended) {
-        bmus <- extended_relational_bmu(prototypes, diss, data_norms, weights)
-        extended <- FALSE
-      } else {
-        bmus <- relational_bmu(prototypes, diss, weights)
-      }
+      ## assignment
+      bmus <- relational_bmu(prototypes, diss, weights)
       nclassif <- bmus$clusters
       no_change <- identical(classif, nclassif)
       has_loop <- identical(old_classif, nclassif)
@@ -115,7 +105,11 @@ relational_som_r <- function(somgrid, diss, prototypes,
       ## representation
       nvcl <- sweep(nv[, classif], 2, weights, "*")
       normed <- rowSums(nvcl)
-      prototypes <- sweep(nvcl, 1, normed, "/")
+      ## a unit whose neighbourhood holds no observation keeps its prototype
+      empty <- normed == 0
+      updated <- sweep(nvcl, 1, normed, "/")
+      updated[empty, ] <- prototypes[empty, ]
+      prototypes <- updated
       if (no_change || has_loop) {
         break
       }

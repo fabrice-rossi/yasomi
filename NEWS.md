@@ -213,6 +213,26 @@ given by `fortify()` methods and by functions returning data frames.
   assignment, so that some observations were not assigned to their best
   matching unit; the units and the quantisation error of such maps change
   (#55).
+* The PCA initialisation handles data with a single principal axis, such as
+  data of one variable, by laying the grid along this axis (it failed), and
+  centres a grid with a single row or column on the second axis (it was
+  shifted by two standard deviations along it). The prototypes of
+  `colour_code()`, fitted on a single row, change accordingly (#42).
+* The k-means accepts clusters with a single observation (it failed on vector
+  data), and an empty cluster keeps its prototype, which can attract
+  observations again later: the kernel k-means gave it `NaN` coefficients
+  and never used it again (#27).
+* The PCA initialisation of dissimilarities gives coefficients that sum to
+  one, as the relational formula needs (`initial_prototypes()` gave
+  coefficients over the centred observations), and given coefficients that
+  do not sum to one are completed in the same way. A relational map trained
+  for a single epoch therefore keeps its initial prototypes, as the
+  numerical SOM does, instead of updating them once (#26).
+* In relational and kernel SOMs, a unit whose neighbourhood holds no
+  observation (with a compactly supported neighbourhood, linear or
+  zero-one) keeps its prototype, as in the numerical SOM, and can attract
+  observations again later: it got `NaN` coefficients and was never used
+  again, and its prototype distances were missing (#26).
 
 ## Breaking changes
 

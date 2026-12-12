@@ -130,11 +130,10 @@ test_that("the glyphs stay inside the cells", {
 
 test_that("a single variable gives one centred bar per unit", {
   skip_if_not_installed("ggplot2")
-  ## a random initialisation: the PCA one fails on one variable (#42)
-  one <- withr::with_seed(1, fit(
-    som_model(reference_grids()$rect, init = som_init_random()),
+  one <- fit(
+    som_model(reference_grids()$rect),
     reference_data()$train[, 1, drop = FALSE]
-  ))
+  )
   pts <- one$model$grid$pts
   bars <- ggplot2::fortify(one, type = "prototypes", glyph = "bars")
   expect_equal(nrow(bars), one$model$grid$size)
@@ -278,11 +277,10 @@ test_that("the projection shows the map in the data space", {
     as.matrix(data[, c("x", "y")]), lean_two$prototypes,
     ignore_attr = TRUE
   )
-  ## a random initialisation: the PCA one fails on one variable (#42)
-  one <- withr::with_seed(1, fit(
-    som_model(reference_grids()$rect, init = som_init_random()),
+  one <- fit(
+    som_model(reference_grids()$rect),
     reference_data()$train[, 1, drop = FALSE]
-  ))
+  )
   expect_snapshot(
     {
       ggplot2::autoplot(one, type = "projection")

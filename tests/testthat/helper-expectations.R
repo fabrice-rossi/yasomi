@@ -50,3 +50,35 @@ expect_reference_shape <- function(actual, expected, label,
     }
   }
 }
+
+#' Expect a reference case to match the equivalent numerical SOM
+#'
+#' For the reference cases whose recorded outputs the fix of #26 invalidates
+#' (see `reference_empty_units()`): the fitted relational or kernel map must
+#' have no missing coefficient and the same units, prototypes (in input
+#' space), quantisation and topographic errors as the numerical SOM fitted
+#' from the same initial prototypes. Their training errors are compared too,
+#' unless the relational or kernel loop detected an oscillation, which moves
+#' it to the next radius while the compiled loop of the numerical SOM runs
+#' all the epochs of the radius.
+#'
+#' @param fit the fitted relational or kernel map.
+#' @param case a row of `reference_cases()`.
+#' @noRd
+expect_reference_equivalent <- function(fit, case) {
+  ref <- reference_numeric_equivalent(case)
+  expect_false(anyNA(fit$prototypes), label = case$id)
+  expect_equal(fit$unit, ref$unit, ignore_attr = TRUE, label = case$id)
+  expect_equal(fit$prototypes %*% reference_data()$train, ref$prototypes,
+    ignore_attr = TRUE, label = case$id
+  )
+  expect_equal(quantisation_error(fit), quantisation_error(ref),
+    label = case$id
+  )
+  expect_equal(kaski_lagus_error(fit), kaski_lagus_error(ref),
+    label = case$id
+  )
+  if (!any(fit$trace$oscillating)) {
+    expect_equal(fit$trace$error, ref$trace$error, label = case$id)
+  }
+}

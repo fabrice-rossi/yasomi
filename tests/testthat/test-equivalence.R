@@ -70,26 +70,30 @@ for (case in names(short_annealings)) {
   }
 }
 
-test_that("relational SOMs update non-convex prototypes once (#53)", {
+test_that("a single epoch keeps the initial prototypes (#53)", {
   data <- reference_data()
   grid <- reference_grids()$hex
   # a single epoch: no update
   model <- som_model(grid,
     steps = 1, algorithm = som_batch("stepwise", max_iter = 1)
   )
-  # the PCA initialisation of dissimilarities is not convex: the prototypes
-  # are updated once, then the observations assigned to them
+  # the PCA initialisation of dissimilarities gives coefficients that sum to
+  # one, as the relational formula needs: they are kept, as in the numerical
+  # SOM, and the observations are assigned to them
   D <- stats::dist(data$train)
-  rsom <- fit(model, D)
-  expect_equal(rowSums(rsom$prototypes), rep(1, grid$size), ignore_attr = TRUE)
-  expect_equal(predict(rsom, as.matrix(D))$.unit, rsom$unit)
-  expect_identical(nrow(rsom$trace), 2L)
-  expect_equal(rsom$trace$error[2], quantisation_error(rsom))
-  wsom <- fit(model, D, weights = data$weights)
-  expect_equal(rowSums(wsom$prototypes), rep(1, grid$size), ignore_attr = TRUE)
-  expect_equal(predict(wsom, as.matrix(D))$.unit, wsom$unit)
-  # kernel prototypes need not be convex: the initial ones are kept, as
-  # in the numerical SOM
+  for (weights in list(NULL, data$weights)) {
+    rsom <- fit(model, D, weights = weights)
+    expect_equal(
+      rsom$prototypes, initial_prototypes(som_init_pca(), D, grid, weights)
+    )
+    expect_equal(rowSums(rsom$prototypes), rep(1, grid$size))
+    expect_equal(predict(rsom, as.matrix(D))$.unit, rsom$unit)
+    # the epoch, then the stable final assignment of the compiled loop
+    expect_identical(nrow(rsom$trace), 2L)
+    expect_identical(rsom$trace$stable, c(FALSE, TRUE))
+    expect_equal(rsom$trace$error[2], quantisation_error(rsom))
+  }
+  # the kernel ones too
   K <- reference_typed_data("kernel", data)
   ksom <- fit(model, K)
   expect_equal(ksom$prototypes, initial_prototypes(som_init_pca(), K, grid))
@@ -137,19 +141,52 @@ for (weighted in c(FALSE, TRUE)) {
   })
 }
 
-# Known bugs: these tests describe the expected behaviour and are skipped
-# until the bugs are fixed.
+# Empty and singleton units and clusters (#26, #27).
 
-test_that("relational and kernel SOMs keep the prototypes of empty units", {
-  skip("empty units get NaN prototypes (#26)")
-  fit <- fit_reference_map("relational", kernel = "zeroone")
-  expect_false(anyNA(fit$prototypes))
-  expect_false(anyNA(as.matrix(prototype_distances(fit))))
+test_that("relational and kernel SOMs keep the prototypes of empty units (#26)", {
+  # the zero-one neighbourhood empties units of these maps during the
+  # training (see also reference_empty_units(), which compares such maps
+  # with the numerical SOM)
+  for (type in c("relational", "kernel")) {
+    for (weighted in c(FALSE, TRUE)) {
+      fit <- fit_reference_map(type, kernel = "zeroone", weighted = weighted)
+      expect_false(anyNA(fit$prototypes))
+      expect_equal(rowSums(fit$prototypes), rep(1, nrow(fit$prototypes)),
+        ignore_attr = TRUE
+      )
+      expect_false(anyNA(as.matrix(prototype_distances(fit))))
+    }
+  }
 })
 
-test_that("the k-means accepts clusters with a single point", {
-  skip("the k-means fails on clusters with one point (#27)")
+test_that("the k-means accepts clusters with a single point (#27)", {
   X <- rbind(matrix(0, nrow = 5, ncol = 2), c(10, 10))
   km <- fit(kmeans_model(2, init = X[c(1, 6), ]), X)
   expect_equal(km$prototypes, rbind(c(0, 0), c(10, 10)))
+})
+
+test_that("the k-means keep the prototypes of empty clusters (#27)", {
+  X <- rbind(matrix(0, nrow = 5, ncol = 2), c(10, 10), c(10, 12))
+  far <- c(100, -100)
+  for (weights in list(NULL, seq_len(nrow(X)))) {
+    km <- fit(
+      kmeans_model(3, init = rbind(X[1, ], X[6, ], far)), X,
+      weights = weights
+    )
+    expect_equal(km$prototypes[3, ], far)
+    expect_equal(tabulate(km$cluster, 3), c(5, 2, 0))
+    # the kernel k-means with the coefficients of the same prototypes
+    coefs <- rbind(
+      replace(numeric(7), 1, 1), replace(numeric(7), 6, 1),
+      c(MASS::ginv(t(X)) %*% far)
+    )
+    expect_equal(coefs %*% X, rbind(X[1, ], X[6, ], far), ignore_attr = TRUE)
+    kkm <- fit(
+      kmeans_model(3, init = coefs), as_kernel_matrix(tcrossprod(X)),
+      weights = weights
+    )
+    expect_identical(kkm$cluster, km$cluster)
+    expect_equal(kkm$prototypes[3, ], coefs[3, ])
+    expect_equal(kkm$prototypes %*% X, km$prototypes, ignore_attr = TRUE)
+  }
 })

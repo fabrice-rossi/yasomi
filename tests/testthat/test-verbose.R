@@ -66,7 +66,7 @@ test_that("the R reference version reports its training", {
   )
 })
 
-test_that("fit() reports the extended relational formula", {
+test_that("fit() reports completed relational coefficients", {
   data <- reference_data()
   grid <- reference_grids()$hex
   coefs <- 2 * reference_prototypes("relational", grid, data)

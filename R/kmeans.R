@@ -306,11 +306,17 @@ kmeans_numeric_lowlevel <- function(data, prototypes, weights, max_iter,
     if (no_change) {
       break
     }
-    ## prototypes update (this is slow)
+    ## prototypes update (this is slow); an empty cluster keeps its
+    ## prototype
     for (j in 1:ncenters) {
       theclass <- classif == j
-      weighted <- sweep(data[theclass, ], 1, weights[theclass], "*")
-      prototypes[j, ] <- colSums(weighted) / sum(weights[theclass])
+      total <- sum(weights[theclass])
+      if (total > 0) {
+        weighted <- sweep(
+          data[theclass, , drop = FALSE], 1, weights[theclass], "*"
+        )
+        prototypes[j, ] <- colSums(weighted) / total
+      }
     }
   }
   if (!no_change) {
@@ -342,40 +348,107 @@ quantisation_error.kmeans_fit <- function(object, new_data = NULL, ...) {
 #' Best matching units of the next kernel k-means prototypes
 #'
 #' The k-means version of `fast_kernel_bmu()`: the prototypes are the
-#' centres of mass of the clusters in the feature space.
-#' `weighted_kernel_kmeans_bmu()` weights the observations.
+#' centres of mass of the clusters in the feature space, computed from
+#' partial sums of the kernel over the clusters, and an empty cluster keeps
+#' its previous prototype. `weighted_kernel_kmeans_bmu()` weights the
+#' observations.
 #'
 #' @param cluster the current cluster of each observation.
 #' @param nclust the number of clusters.
 #' @param K the kernel matrix.
+#' @param previous the previous prototypes, one row of coefficients over the
+#'   observations per cluster.
 #' @param weights the weights of the observations.
-#' @returns As `fast_kernel_bmu()`.
+#' @returns As `fast_kernel_bmu()`, with a component `prototypes`, the
+#'   coefficients of the prototypes.
 #' @noRd
-kernel_kmeans_bmu <- function(cluster, nclust, K) {
+kernel_kmeans_bmu <- function(cluster, nclust, K, previous) {
   ### FIXME: could be faster (e.g., only diag(ps$bips) is needed)
   ps <- partial_sums(cluster, nclust, K)
   csize <- table(factor(cluster, levels = 1:nclust))
   kp <- sweep(ps$ps, 1, csize, "/")
   pnorms <- diag(ps$bips) / (csize^2)
+  kept <- kernel_kmeans_keep_empty(kp, pnorms, csize, previous, K)
+  kp <- kept$kp
+  pnorms <- kept$pnorms
   predistances <- sweep(-2 * kp, 1, pnorms, "+")
   bmu <- apply(predistances, 2, which.min)
   error <- mean(predistances[cbind(bmu, seq_along(bmu))] + diag(K))
-  list(clusters = bmu, error = error, Kp = t(kp), pnorms = pnorms)
+  list(
+    clusters = bmu, error = error, Kp = t(kp), pnorms = pnorms,
+    prototypes = kmeans_kernel_centres(cluster, nclust, NULL, previous)
+  )
 }
 
 #' @rdname kernel_kmeans_bmu
 #' @noRd
-weighted_kernel_kmeans_bmu <- function(cluster, nclust, K, weights) {
+weighted_kernel_kmeans_bmu <- function(cluster, nclust, K, weights,
+                                       previous) {
   ### FIXME: could be faster (e.g., only diag(ps$bips) is needed)
   ps <- weighted_partial_sums(cluster, nclust, K, weights)
   csize <- tapply(weights, factor(cluster, levels = 1:nclust), sum)
+  csize[is.na(csize)] <- 0
   kp <- sweep(ps$ps, 1, csize, "/")
   pnorms <- diag(ps$bips) / (csize^2)
+  kept <- kernel_kmeans_keep_empty(kp, pnorms, csize, previous, K)
+  kp <- kept$kp
+  pnorms <- kept$pnorms
   predistances <- sweep(-2 * kp, 1, pnorms, "+")
   bmu <- apply(predistances, 2, which.min)
   error <- sum(weights * (predistances[cbind(bmu, seq_along(bmu))] + diag(K))) /
     sum(weights)
-  list(clusters = bmu, error = error, Kp = t(kp), pnorms = pnorms)
+  list(
+    clusters = bmu, error = error, Kp = t(kp), pnorms = pnorms,
+    prototypes = kmeans_kernel_centres(cluster, nclust, weights, previous)
+  )
+}
+
+#' Keep the prototypes of the empty clusters of a kernel k-means
+#'
+#' Replaces the inner products with the observations and the squared norm
+#' of the prototype of each empty cluster, undefined in the partial sums, by
+#' those of its previous prototype.
+#'
+#' @param kp the inner products of the prototypes (rows) with the images of
+#'   the observations (columns).
+#' @param pnorms the squared norms of the prototypes.
+#' @param csize the (weighted) sizes of the clusters.
+#' @param previous the previous prototypes, one row of coefficients per
+#'   cluster.
+#' @param K the kernel matrix.
+#' @returns A list with components `kp` and `pnorms`, corrected.
+#' @noRd
+kernel_kmeans_keep_empty <- function(kp, pnorms, csize, previous, K) {
+  empty <- which(csize == 0)
+  for (j in empty) {
+    kp[j, ] <- c(previous[j, ] %*% K)
+    pnorms[j] <- c(previous[j, ] %*% kp[j, ])
+  }
+  list(kp = kp, pnorms = pnorms)
+}
+
+#' Prototypes of a kernel k-means
+#'
+#' @param cluster the cluster of each observation.
+#' @param nclust the number of clusters.
+#' @param weights the weights of the observations, or `NULL`.
+#' @param previous the previous prototypes, kept for the empty clusters.
+#' @returns The coefficients of the prototypes over the observations, one
+#'   row per cluster: the centres of mass of the clusters.
+#' @noRd
+kmeans_kernel_centres <- function(cluster, nclust, weights, previous) {
+  if (is.null(weights)) {
+    weights <- rep(1, length(cluster))
+  }
+  prototypes <- previous
+  for (j in seq_len(nclust)) {
+    mask <- cluster == j
+    total <- sum(weights[mask])
+    if (total > 0) {
+      prototypes[j, ] <- ifelse(mask, weights / total, 0)
+    }
+  }
+  prototypes
 }
 
 
@@ -393,10 +466,13 @@ kmeans_kernel_lowlevel <- function(data, prototypes, weights, max_iter,
   no_change <- FALSE
   for (i in seq_len(max_iter - 1L) + 1L) {
     if (is.null(weights)) {
-      bmus <- kernel_kmeans_bmu(classif, ncenters, data)
+      bmus <- kernel_kmeans_bmu(classif, ncenters, data, prototypes)
     } else {
-      bmus <- weighted_kernel_kmeans_bmu(classif, ncenters, data, weights)
+      bmus <- weighted_kernel_kmeans_bmu(
+        classif, ncenters, data, weights, prototypes
+      )
     }
+    prototypes <- bmus$prototypes
     nclassif <- bmus$clusters
     no_change <- identical(classif, nclassif)
     classif <- nclassif
@@ -406,19 +482,7 @@ kmeans_kernel_lowlevel <- function(data, prototypes, weights, max_iter,
     }
   }
   ## for latter use
-  if (is.null(weights)) {
-    csize <- table(factor(classif, levels = 1:ncenters))
-    for (i in 1:ncenters) {
-      prototypes[i, ] <- (classif == i) / csize[i]
-    }
-  } else {
-    csize <- tapply(weights, factor(classif, levels = 1:ncenters), sum)
-    for (i in 1:ncenters) {
-      mask <- classif == i
-      prototypes[i, mask] <- weights[mask] / csize[i]
-      prototypes[i, !mask] <- 0
-    }
-  }
+  prototypes <- kmeans_kernel_centres(classif, ncenters, weights, prototypes)
   ### FIXME: this is slow
   kp <- tcrossprod(data, prototypes)
   pnorms <- double(nrow(prototypes))
@@ -427,9 +491,11 @@ kmeans_kernel_lowlevel <- function(data, prototypes, weights, max_iter,
   }
   if (!no_change) {
     if (is.null(weights)) {
-      bmus <- kernel_kmeans_bmu(classif, ncenters, data)
+      bmus <- kernel_kmeans_bmu(classif, ncenters, data, prototypes)
     } else {
-      bmus <- weighted_kernel_kmeans_bmu(classif, ncenters, data, weights)
+      bmus <- weighted_kernel_kmeans_bmu(
+        classif, ncenters, data, weights, prototypes
+      )
     }
     classif <- bmus$clusters
     warn_kmeans_not_stable(max_iter, call = call)
