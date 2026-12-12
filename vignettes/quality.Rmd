@@ -248,15 +248,21 @@ unit, the order of the other units on the grid and by the distances
 between their prototypes. It needs only the prototypes. It is negative when
 the grid has too few dimensions for the data, which then fold it, positive
 when it has too many. It helps to choose the shape of the grid: we compare
-grids of 48 units.
+grids of 48 units, and the grid of about 48 units that `suggest_grid()`
+suggests. As the SOM Toolbox for Matlab (Vesanto et al., 2000), it gives
+the grid the proportions of the data, the ratio of their standard
+deviations along their first two principal axes, here 2.5: 10 x 5
+hexagonal units.
 
 ```{r topographic-product}
 shapes <- list(
   "chain of 48" = som_grid(48, 1),
   "16 x 3" = som_grid(16, 3, topology = "hexagonal"),
   "8 x 6" = grid,
-  "12 x 4" = som_grid(12, 4, topology = "hexagonal")
+  "12 x 4" = som_grid(12, 4, topology = "hexagonal"),
+  "suggested" = suggest_grid(X, units = 48, topology = "hexagonal")
 )
+shapes$suggested
 sapply(shapes, function(shape) {
   topographic_product(fit(som_model(shape, min_radius = 1), X))
 })
@@ -264,7 +270,8 @@ sapply(shapes, function(shape) {
 
 The chain is much too short for the data, which fold it. The
 two-dimensional grids are much closer to 0, the elongated 16 x 3 grid being
-the farthest. The indicators are strongly correlated: their first two
+the farthest and the suggested grid the closest, although the differences
+between them are small. The indicators are strongly correlated: their first two
 principal components explain about two thirds of their variance, which a
 two-dimensional grid can represent.
 
@@ -547,6 +554,9 @@ Venna, J. and Kaski, S. (2001) Neighborhood preservation in nonlinear
 projection methods: an experimental study, in: *Artificial Neural Networks
 — ICANN 2001*, vol. 2130 of Lecture Notes in Computer Science, Springer,
 pp. 485–491.
+
+Vesanto, J., Himberg, J., Alhoniemi, E. and Parhankangas, J. (2000) *SOM
+Toolbox for Matlab 5*, Report A57, Helsinki University of Technology.
 
 Villmann, T., Der, R., Herrmann, M. and Martinetz, T. M. (1997) Topology
 preservation in self-organizing feature maps: exact definition and
