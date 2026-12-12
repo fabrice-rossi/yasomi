@@ -547,11 +547,12 @@ labels_display <- function(object, values, call) {
 #' @param unit the unit of each label.
 #' @param labels the labels.
 #' @param grid the prior structure.
+#' @param room the number of cells that a label may span.
 #' @returns A list with components `x` and `y` (the position of each
 #'   label) and `size` (the font size, from the most crowded cell and from
 #'   the longest label).
 #' @noRd
-stacked_labels <- function(unit, labels, grid) {
+stacked_labels <- function(unit, labels, grid, room = 1) {
   rank <- stats::ave(seq_along(unit), unit, FUN = seq_along)
   counts <- tabulate(unit, grid$size)
   spacing <- min(0.25, 0.7 / max(counts - 1, 1))
@@ -560,7 +561,7 @@ stacked_labels <- function(unit, labels, grid) {
   # of usual width about 130 mm for the width of the grid
   width <- diff(range(grid$pts[, 1])) + 1
   longest <- max(nchar(labels), 1)
-  size <- min(3.5, 14 / max(counts, 1), 220 / (width * longest))
+  size <- min(3.5, 14 / max(counts, 1), 220 * room / (width * longest))
   list(
     x = unname(grid$pts[unit, 1]), y = unname(grid$pts[unit, 2]) + offset,
     size = max(size, 1.5)

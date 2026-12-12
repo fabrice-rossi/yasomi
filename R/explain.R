@@ -613,14 +613,16 @@ description_display <- function(object, type, n, threshold,
   unit <- unname(anchors[as.character(selected$group)])
   sign <- ifelse(selected$test_value > 0, "+", "-")
   text <- paste0(sign, selected$label)
-  stacked <- stacked_labels(unit, text, grid)
+  ## the labels of a super-cluster may overflow the cell of its central
+  ## unit, as they are the only ones in the region of the super-cluster
+  clustered <- !identical(as.vector(unit_groups), seq_len(grid$size))
+  stacked <- stacked_labels(unit, text, grid, room = if (clustered) 2 else 1)
   labels <- data.frame(
     group = selected$group, label = text,
     sign = factor(sign, levels = c("+", "-")),
     test_value = selected$test_value, unit = unit,
     x = stacked$x, y = stacked$y
   )
-  clustered <- !identical(as.vector(unit_groups), seq_len(grid$size))
   draw <- function() {
     plot <- ggplot2::ggplot(labels, ggplot2::aes(.data$x, .data$y)) +
       ggplot2::geom_polygon(
@@ -632,7 +634,7 @@ description_display <- function(object, type, n, threshold,
       plot <- plot + ggplot2::geom_segment(
         ggplot2::aes(.data$x, .data$y, xend = .data$xend, yend = .data$yend),
         data = grid_borders(grid, unit_groups), linewidth = 1,
-        inherit.aes = FALSE
+        colour = "grey35", inherit.aes = FALSE
       )
     }
     plot +
