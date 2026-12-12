@@ -9,7 +9,8 @@ som_batch(
   max_iter = NULL,
   cut = 1e-07,
   robust = c("none", "huber", "bisquare", "absolute"),
-  tuning = NULL
+  tuning = NULL,
+  adaptive = FALSE
 )
 }
 \arguments{
@@ -30,10 +31,15 @@ updates").}
 
 \item{tuning}{the tuning constant of the robust weights (2 for
 \code{"huber"} and 7 for \code{"bisquare"} by default).}
+
+\item{adaptive}{whether the weights of the variables of vector data are
+adapted during the training (see the section "Adaptive weights of the
+variables").}
 }
 \value{
 An object of class \code{"som_batch"} and \code{"som_algorithm"}, a list
-with components \code{annealing}, \code{max_iter}, \code{cut}, \code{robust} and \code{tuning}.
+with components \code{annealing}, \code{max_iter}, \code{cut}, \code{robust}, \code{tuning} and
+\code{adaptive}.
 }
 \description{
 \code{som_batch()} gives the batch training algorithm of a self-organising map
@@ -90,12 +96,46 @@ observations of low weight are the outliers of the map. The robust
 updates are implemented for vector data only.
 }
 
+\section{Adaptive weights of the variables}{
+
+With \code{adaptive = TRUE}, the squared distances between the observations
+and the prototypes of vector data are weighted sums of the squared
+differences of their variables, \eqn{\sum_j \lambda_j (x_j -
+m_j)^2}{sum_j lambda[j] (x[j] - m[j])^2}, whose weights are adapted
+during the training (de Carvalho et al., 2016): after each update of the
+prototypes, the weights minimise the sum over the observations and the
+units of the influences times the weighted squared distances, under the
+constraint that their product is 1, which gives
+\eqn{\lambda_j = (\prod_l S_l)^{1/p} / S_j}{lambda[j] = prod(S)^(1/p) /
+S[j]}, where \eqn{S_j}{S[j]} is this sum restricted to the variable
+\eqn{j} and \eqn{p} the number of variables. A variable that varies
+little within the neighbourhoods of the map, which it therefore
+organises well, receives a large weight. The fitted map holds the
+weights in its \code{variable_weights} component; its prototypes and data are
+in the space of the weighted variables (each variable multiplied by the
+square root of its weight), as the scaling of the data (see the
+\code{scaling} argument of \code{\link[=som_model]{som_model()}}), which includes these weights, so
+that \code{\link[=predict]{predict()}} and the quality measures use the weighted distances.
+The adaptive weights are implemented for vector data without missing
+values, with the single assignment rule and without robust updates;
+a variable that is constant within the neighbourhoods would receive an
+infinite weight (it is bounded): remove the constant variables.
+}
+
 \examples{
 som_batch()
 model <- som_model(som_grid(6, 5), algorithm = som_batch("stepwise"))
 
 # robust updates
 som_batch(robust = "huber")
+
+# adaptive weights of the variables
+model <- som_model(som_grid(6, 5),
+  algorithm = som_batch(adaptive = TRUE),
+  scaling = "unit_variance"
+)
+map <- fit(model, iris[1:4])
+map$variable_weights
 }
 \references{
 Kohonen, T. (2001) \emph{Self-Organizing Maps}, 3rd edition,
@@ -103,6 +143,10 @@ Springer Series in Information Sciences 30, Springer.
 
 López-Rubio, E., Palomo, E. J. and Domínguez, E. (2015) Robust
 self-organization with M-estimators, \emph{Neurocomputing}, 151, 408--423.
+
+de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016) Batch SOM
+algorithms for interval-valued data with automatic weighting of the
+variables, \emph{Neurocomputing}, 182, 66--81.
 }
 \seealso{
 Other SOM fitting:

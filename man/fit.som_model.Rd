@@ -72,6 +72,8 @@ variables;
 \item \code{robust_weights}: with the robust updates of \code{\link[=som_batch]{som_batch()}}, the
 robust weights of the observations computed from the final
 assignment;
+\item \code{variable_weights}: with the adaptive weights of the variables of
+\code{\link[=som_batch]{som_batch()}}, the final weights of the variables;
 \item \code{medians}: for the median algorithm (\code{\link[=som_median]{som_median()}}), the indices
 of the observations that are the prototypes.
 }

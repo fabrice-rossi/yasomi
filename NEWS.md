@@ -212,6 +212,13 @@ given by `fortify()` methods and by functions returning data frames.
   Tukey's biweight or the weights of spatial medians (`"absolute"`); the
   fitted map holds the robust weights of the observations, which point at
   its outliers (#63).
+* `som_batch()` gains `adaptive`, which adapts the weights of the
+  variables of vector data during the batch training, by the closed form
+  of de Carvalho et al. (2016) (weights of product 1): the variables
+  that organise the map receive large weights. The fitted map holds them
+  in `variable_weights` and lives in the space of the weighted variables,
+  so that `predict()` and the quality measures use the weighted distances
+  (#64).
 
 ## Dissimilarities
 

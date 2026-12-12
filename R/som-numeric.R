@@ -90,10 +90,16 @@ fit_som.default <- function(data, model, weights, keep_data, keep_history,
   prototypes <- compute_init(model$init, data, model$grid, weights,
     call = call
   )$prototypes
+  adaptive <- isTRUE(model$algorithm$adaptive)
+  if (adaptive) {
+    check_adaptive(model, data, call)
+  }
   result <- if (inherits(model$algorithm, "som_online")) {
     online_som_numeric(
       model$grid, data, prototypes, weights, model, keep_history
     )
+  } else if (adaptive) {
+    adaptive_som(model$grid, data, prototypes, weights, control)
   } else {
     batchsom_lowlevel(
       model$grid, data, prototypes,
@@ -104,12 +110,23 @@ fit_som.default <- function(data, model, weights, keep_data, keep_history,
   if (verbose) {
     report_training(result$trace, model)
   }
+  if (adaptive) {
+    # the map lives in the space of the weighted variables
+    root <- sqrt(result$variable_weights)
+    data <- sweep(data, 2, root, "*")
+    result$prototypes <- sweep(result$prototypes, 2, root, "*")
+    if (!is.null(result$history)) {
+      result$history <- sweep(result$history, 2, root, "*")
+    }
+    scaling <- fold_variable_weights(scaling, result$variable_weights)
+  }
   map <- new_som_fit(model, result$prototypes, result$unit, result$trace,
     data = if (keep_data) data, weights = weights,
     history = result$history, class = "som_numeric"
   )
   map$scaling <- scaling
   map$robust_weights <- result$robust_weights
+  map$variable_weights <- result$variable_weights
   map
 }
 

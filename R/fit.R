@@ -101,6 +101,8 @@ generics::fit
 #'   - `robust_weights`: with the robust updates of [som_batch()], the
 #'     robust weights of the observations computed from the final
 #'     assignment;
+#'   - `variable_weights`: with the adaptive weights of the variables of
+#'     [som_batch()], the final weights of the variables;
 #'   - `medians`: for the median algorithm ([som_median()]), the indices
 #'     of the observations that are the prototypes.
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,

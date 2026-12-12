@@ -291,7 +291,8 @@ tune_label <- function(value) {
     init_description(value)
   } else if (inherits(value, "som_batch")) {
     robust <- if (robust_code(value) > 0) paste0(", ", value$robust)
-    paste0("batch (", value$annealing, robust, ")")
+    adaptive <- if (isTRUE(value$adaptive)) ", adaptive"
+    paste0("batch (", value$annealing, robust, adaptive, ")")
   } else if (inherits(value, "som_online")) {
     "online"
   } else if (inherits(value, "som_median")) {

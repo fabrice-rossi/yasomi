@@ -381,6 +381,30 @@ update.som_model <- function(object, ...) {
 #' observations of low weight are the outliers of the map. The robust
 #' updates are implemented for vector data only.
 #'
+#' @section Adaptive weights of the variables:
+#' With `adaptive = TRUE`, the squared distances between the observations
+#' and the prototypes of vector data are weighted sums of the squared
+#' differences of their variables, \eqn{\sum_j \lambda_j (x_j -
+#' m_j)^2}{sum_j lambda[j] (x[j] - m[j])^2}, whose weights are adapted
+#' during the training (de Carvalho et al., 2016): after each update of the
+#' prototypes, the weights minimise the sum over the observations and the
+#' units of the influences times the weighted squared distances, under the
+#' constraint that their product is 1, which gives
+#' \eqn{\lambda_j = (\prod_l S_l)^{1/p} / S_j}{lambda[j] = prod(S)^(1/p) /
+#' S[j]}, where \eqn{S_j}{S[j]} is this sum restricted to the variable
+#' \eqn{j} and \eqn{p} the number of variables. A variable that varies
+#' little within the neighbourhoods of the map, which it therefore
+#' organises well, receives a large weight. The fitted map holds the
+#' weights in its `variable_weights` component; its prototypes and data are
+#' in the space of the weighted variables (each variable multiplied by the
+#' square root of its weight), as the scaling of the data (see the
+#' `scaling` argument of [som_model()]), which includes these weights, so
+#' that [predict()] and the quality measures use the weighted distances.
+#' The adaptive weights are implemented for vector data without missing
+#' values, with the single assignment rule and without robust updates;
+#' a variable that is constant within the neighbourhoods would receive an
+#' infinite weight (it is bounded): remove the constant variables.
+#'
 #' @param annealing the annealing mode, `"continuous"` (default) or
 #'   `"stepwise"`.
 #' @param max_iter the maximum number of epochs for one radius in the
@@ -394,13 +418,21 @@ update.som_model <- function(object, ...) {
 #'   updates").
 #' @param tuning the tuning constant of the robust weights (2 for
 #'   `"huber"` and 7 for `"bisquare"` by default).
+#' @param adaptive whether the weights of the variables of vector data are
+#'   adapted during the training (see the section "Adaptive weights of the
+#'   variables").
 #' @returns An object of class `"som_batch"` and `"som_algorithm"`, a list
-#'   with components `annealing`, `max_iter`, `cut`, `robust` and `tuning`.
+#'   with components `annealing`, `max_iter`, `cut`, `robust`, `tuning` and
+#'   `adaptive`.
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,
 #'   Springer Series in Information Sciences 30, Springer.
 #'
 #'   López-Rubio, E., Palomo, E. J. and Domínguez, E. (2015) Robust
 #'   self-organization with M-estimators, *Neurocomputing*, 151, 408--423.
+#'
+#'   de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016) Batch SOM
+#'   algorithms for interval-valued data with automatic weighting of the
+#'   variables, *Neurocomputing*, 182, 66--81.
 #' @family SOM fitting
 #' @examples
 #' som_batch()
@@ -408,13 +440,31 @@ update.som_model <- function(object, ...) {
 #'
 #' # robust updates
 #' som_batch(robust = "huber")
+#'
+#' # adaptive weights of the variables
+#' model <- som_model(som_grid(6, 5),
+#'   algorithm = som_batch(adaptive = TRUE),
+#'   scaling = "unit_variance"
+#' )
+#' map <- fit(model, iris[1:4])
+#' map$variable_weights
 #' @export
 som_batch <- function(annealing = c("continuous", "stepwise"),
                       max_iter = NULL, cut = 1e-7,
                       robust = c("none", "huber", "bisquare", "absolute"),
-                      tuning = NULL) {
+                      tuning = NULL, adaptive = FALSE) {
   annealing <- rlang::arg_match(annealing)
   robust <- rlang::arg_match(robust)
+  check_flag(adaptive)
+  if (adaptive && robust != "none") {
+    cli::cli_abort(
+      c("The adaptive weights of the variables and the robust updates
+         cannot be combined",
+        "i" = "Use {.code robust = \"none\"} or {.code adaptive = FALSE}."
+      ),
+      class = "yasomi_error_unsupported"
+    )
+  }
   if (is.null(tuning)) {
     tuning <- switch(robust,
       huber = 2,
@@ -435,7 +485,7 @@ som_batch <- function(annealing = c("continuous", "stepwise"),
   structure(
     list(
       annealing = annealing, max_iter = max_iter, cut = cut,
-      robust = robust, tuning = tuning
+      robust = robust, tuning = tuning, adaptive = adaptive
     ),
     class = c("som_batch", "som_algorithm")
   )
@@ -556,6 +606,9 @@ robust_code <- function(algorithm) {
 #' @noRd
 robust_description <- function(algorithm) {
   robust <- algorithm$robust
+  if (isTRUE(algorithm$adaptive)) {
+    return(", adaptive weights of the variables")
+  }
   if (is.null(robust) || robust == "none") {
     return("")
   }
