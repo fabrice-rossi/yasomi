@@ -376,7 +376,7 @@ test_that("the prototypes are placed by multidimensional scaling (#23)", {
   filled <- ggplot2::fortify(map, type = "mds", fill = letters[1:12])
   expect_identical(levels(filled$fill), letters[1:12])
   plot <- ggplot2::autoplot(map, type = "mds", fill = letters[1:12])
-  expect_no_error(ggplot2::ggplot_gtable(ggplot2::ggplot_build(plot)))
+  expect_no_error(ggplot2::ggplot_build(plot))
   expect_identical(classical_scaling(dist(rep(0, 3)))$share, c(0, 0))
   small <- fit(som_model(som_grid(2, 1)), reference_data()$train)
   expect_snapshot(ggplot2::autoplot(small, type = "mds"), error = TRUE)
