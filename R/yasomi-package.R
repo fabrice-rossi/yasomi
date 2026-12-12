@@ -18,6 +18,10 @@
 #'   [topographic_product()] measure its topology preservation;
 #'   [predict()] (e.g. [predict.som_numeric()]) maps new observations to its
 #'   units and [split_by_unit()] maps additional variables.
+#' - [super_cluster()] groups the units of a map into super-clusters, which
+#'   [summary()][summary.som_super_cluster()] describes;
+#'   [som_reliability()] assesses the reliability of a map and of its
+#'   super-clusters by bootstrap.
 #' - The [autoplot()][autoplot.som_fit()] methods of ggplot2 display a fitted
 #'   map (hit map, u-matrix, component planes, glyphs of the prototypes or of
 #'   the data, projection in the data space), its prior structure
@@ -40,6 +44,8 @@
 #' - `vignette("quality", package = "yasomi")`: the measures of the quality
 #'   and of the topology preservation of a map, and the diagnostics of its
 #'   training;
+#' - `vignette("clustering", package = "yasomi")`: the super-clusters of a
+#'   map and the reliability of a map and of its super-clusters;
 #' - `vignette("dissimilarities", package = "yasomi")`: the maps of
 #'   dissimilarity and kernel data.
 #'

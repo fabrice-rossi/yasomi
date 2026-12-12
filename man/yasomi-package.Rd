@@ -31,6 +31,10 @@ and \code{\link[=som_energy]{som_energy()}} measure the quality of a fitted map,
 \code{\link[=topographic_product]{topographic_product()}} measure its topology preservation;
 \code{\link[=predict]{predict()}} (e.g. \code{\link[=predict.som_numeric]{predict.som_numeric()}}) maps new observations to its
 units and \code{\link[=split_by_unit]{split_by_unit()}} maps additional variables.
+\item \code{\link[=super_cluster]{super_cluster()}} groups the units of a map into super-clusters, which
+\link[=summary.som_super_cluster]{summary()} describes;
+\code{\link[=som_reliability]{som_reliability()}} assesses the reliability of a map and of its
+super-clusters by bootstrap.
 \item The \link[=autoplot.som_fit]{autoplot()} methods of ggplot2 display a fitted
 map (hit map, u-matrix, component planes, glyphs of the prototypes or of
 the data, projection in the data space), its prior structure
@@ -56,6 +60,8 @@ mathematical definitions;
 \item \code{vignette("quality", package = "yasomi")}: the measures of the quality
 and of the topology preservation of a map, and the diagnostics of its
 training;
+\item \code{vignette("clustering", package = "yasomi")}: the super-clusters of a
+map and the reliability of a map and of its super-clusters;
 \item \code{vignette("dissimilarities", package = "yasomi")}: the maps of
 dissimilarity and kernel data.
 }

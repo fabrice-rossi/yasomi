@@ -41,6 +41,10 @@ two-dimensional view of their structure.
   trustworthiness and continuity, topographic product), the quality of a
   map along its training, and a grid search over the parameters of a
   map;
+- super-clusters of the units of a map, contiguous or not, with an
+  analysis of their variance (Vesanto and Alhoniemi, 2000), and the
+  reliability of a map and of its super-clusters by bootstrap (de Bodt
+  et al., 2002);
 - displays of the maps with ggplot2 (Vesanto, 2002): hit maps, u-matrix
   (Ultsch and Siemon, 1990), component planes, glyphs of the prototypes
   and of the data, projection in the data space, and their data as data
@@ -206,7 +210,9 @@ rbind(
   (`vignette("yasomi", package = "yasomi")`), define the grids, the
   neighbourhood kernels and the annealing of the radii
   (`vignette("grids", package = "yasomi")`), measure the quality of a
-  map (`vignette("quality", package = "yasomi")`), and present the maps
+  map (`vignette("quality", package = "yasomi")`), cluster the data with
+  a map and assess its reliability
+  (`vignette("clustering", package = "yasomi")`), and present the maps
   of dissimilarity and kernel data
   (`vignette("dissimilarities", package = "yasomi")`).
 - The articles of the website show a map of two-dimensional data and the
@@ -225,6 +231,10 @@ rbind(
 Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch kernel SOM
 and related Laplacian methods for social network analysis,
 *Neurocomputing*, 71(7–9), 1257–1273.
+
+de Bodt, E., Cottrell, M. and Verleysen, M. (2002) Statistical tools to
+assess the reliability of self-organizing maps, *Neural Networks*,
+15(8–9), 967–978.
 
 Hammer, B. and Hasenfuss, A. (2010) Topographic mapping of large
 dissimilarity data sets, *Neural Computation*, 22(9), 2229–2284.
@@ -249,3 +259,6 @@ Vesanto, J. (2002) *Data Exploration Process Based on the
 Self-Organizing Map*, PhD thesis, Helsinki University of Technology,
 Espoo (Finland), Acta Polytechnica Scandinavica, Mathematics and
 Computing Series No. 115.
+
+Vesanto, J. and Alhoniemi, E. (2000) Clustering of the self-organizing
+map, *IEEE Transactions on Neural Networks*, 11(3), 586–600.
