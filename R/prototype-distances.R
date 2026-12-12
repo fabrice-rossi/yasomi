@@ -123,120 +123,6 @@ new_som_prototype_dist <- function(distances, grid) {
   )
 }
 
-#' Distances between the prototypes of neighbouring units
-#'
-#' @param x an object of class `"som_prototype_dist"`.
-#' @returns A matrix with one row per unit and one column per possible
-#'   neighbour (8 for a rectangular grid, 6 for a hexagonal one), holding the
-#'   distances between the prototype of the unit and the prototypes of its
-#'   neighbours (`NA` for the missing neighbours of units on the border of
-#'   the grid): the representation of yasomi 0.3, used by the u-matrix.
-#' @noRd
-neighbour_distances <- function(x) {
-  sg <- attr(x, "grid")
-  full <- matrix(0, sg$size, sg$size)
-  full[lower.tri(full)] <- unclass(x)
-  full <- full + t(full)
-  pd <- function(i, j, k, l) {
-    full[i + (j - 1) * sg$xdim, k + (l - 1) * sg$xdim]
-  }
-  if (sg$topology == "rectangular") {
-    ## column major
-    distances <- matrix(NA, nrow = sg$size, ncol = 8)
-    pos <- 1
-    for (j in 1:sg$ydim) {
-      for (i in 1:sg$xdim) {
-        ## right
-        if (i < sg$xdim) {
-          distances[pos, 1] <- pd(i, j, i + 1, j)
-        }
-        ## lower right
-        if (j < sg$ydim && i < sg$xdim) {
-          distances[pos, 2] <- pd(i, j, i + 1, j + 1)
-        }
-        ## below neighbor
-        if (j < sg$ydim) {
-          distances[pos, 3] <- pd(i, j, i, j + 1)
-        }
-        ## lower left
-        if (j < sg$ydim && i > 1) {
-          distances[pos, 4] <- pd(i, j, i - 1, j + 1)
-        }
-        ## left
-        if (i > 1) {
-          distances[pos, 5] <- distances[pos - 1, 1]
-        }
-        ## upper left
-        if (i > 1 && j > 1) {
-          distances[pos, 6] <- distances[pos - 1 - sg$xdim, 2]
-        }
-        ## above
-        if (j > 1) {
-          distances[pos, 7] <- distances[pos - sg$xdim, 3]
-        }
-        ## upper right
-        if (j > 1 && i < sg$xdim) {
-          distances[pos, 8] <- distances[pos + 1 - sg$xdim, 4]
-        }
-        pos <- pos + 1
-      }
-    }
-  } else {
-    ## column major
-    distances <- matrix(NA, nrow = sg$size, ncol = 6)
-    pos <- 1
-    for (j in 1:sg$ydim) {
-      for (i in 1:sg$xdim) {
-        ## right
-        if (i < sg$xdim) {
-          distances[pos, 1] <- pd(i, j, i + 1, j)
-        }
-        if (j %% 2 == 1) {
-          if (j < sg$ydim) {
-            ## below right
-            distances[pos, 2] <- pd(i, j, i, j + 1)
-            ## below left
-            if (i > 1) {
-              distances[pos, 3] <- pd(i, j, i - 1, j + 1)
-            }
-          }
-          if (j > 1) {
-            ## upper right
-            distances[pos, 6] <- distances[pos - sg$xdim, 3]
-            ## upper left
-            if (i > 1) {
-              distances[pos, 5] <- distances[pos - sg$xdim - 1, 2]
-            }
-          }
-        } else {
-          if (j < sg$ydim) {
-            ## below left
-            distances[pos, 3] <- pd(i, j, i, j + 1)
-            ## below right
-            if (i < sg$xdim) {
-              distances[pos, 2] <- pd(i, j, i + 1, j + 1)
-            }
-          }
-          if (j > 1) {
-            ## upper left
-            distances[pos, 5] <- distances[pos - sg$xdim, 2]
-            ## upper right
-            if (i < sg$xdim) {
-              distances[pos, 6] <- distances[pos - sg$xdim + 1, 3]
-            }
-          }
-        }
-        ## left
-        if (i > 1) {
-          distances[pos, 4] <- distances[pos - 1, 1]
-        }
-        pos <- pos + 1
-      }
-    }
-  }
-  distances
-}
-
 #' @rdname prototype_distances
 #' @param x an object of class `"som_prototype_dist"`.
 #' @param path whether to give the distances along the prior structure,
@@ -248,35 +134,13 @@ as.matrix.som_prototype_dist <- function(x, ..., path = FALSE) {
     return(NextMethod())
   }
   sg <- attr(x, "grid")
-  pdist <- neighbour_distances(x)
-  result <- matrix(NA, ncol = sg$size, nrow = sg$size)
-  diag(result) <- 0
-  if (sg$topology == "rectangular") {
-    delta <- c(1, sg$xdim + 1, sg$xdim, sg$xdim - 1)
-    delta <- c(delta, -delta)
-    baseindex <- 1:sg$size
-    for (d in 1:8) {
-      tofill <- !is.na(pdist[, d])
-      index <- baseindex[tofill]
-      result[cbind(index, index + delta[d])] <- pdist[tofill, d]
-    }
-  } else {
-    delta <- c(1, sg$xdim, sg$xdim - 1, -1, -sg$xdim - 1, -sg$xdim)
-    baseindex <- 1:sg$size
-    ## easy part
-    for (d in c(1, 4)) {
-      tofill <- !is.na(pdist[, d])
-      index <- baseindex[tofill]
-      result[cbind(index, index + delta[d])] <- pdist[tofill, d]
-    }
-    ## slightly more complex
-    for (d in c(2, 3, 5, 6)) {
-      dec <- rep(delta[d], sg$size) +
-        rep(rep(c(0, 1), each = sg$xdim), length.out = sg$size)
-      tofill <- !is.na(pdist[, d])
-      index <- baseindex[tofill]
-      result[cbind(index, index + dec[index])] <- pdist[tofill, d]
-    }
-  }
-  cpp_shortest_paths(result)
+  ## the edges join the direct neighbours, diagonals included in a
+  ## rectangular grid, across the wrap of a torus too
+  pairs <- neighbour_pairs(sg, diagonals = TRUE)
+  distances <- as.matrix(x)[pairs]
+  edges <- matrix(NA_real_, sg$size, sg$size)
+  diag(edges) <- 0
+  edges[pairs] <- distances
+  edges[pairs[, 2:1, drop = FALSE]] <- distances
+  cpp_shortest_paths(edges)
 }

@@ -245,6 +245,121 @@ legacy_prediction <- function(fit, newdata, type) {
   result
 }
 
+#' Distances between the prototypes of neighbouring units
+#'
+#' @param x an object of class `"som_prototype_dist"`.
+#' @returns A matrix with one row per unit and one column per possible
+#'   neighbour (8 for a rectangular grid, 6 for a hexagonal one), holding the
+#'   distances between the prototype of the unit and the prototypes of its
+#'   neighbours (`NA` for the missing neighbours of units on the border of
+#'   the grid): the representation of yasomi 0.3, used by its u-matrix and
+#'   recorded by the reference outputs.
+#' @noRd
+neighbour_distances <- function(x) {
+  sg <- attr(x, "grid")
+  full <- matrix(0, sg$size, sg$size)
+  full[lower.tri(full)] <- unclass(x)
+  full <- full + t(full)
+  pd <- function(i, j, k, l) {
+    full[i + (j - 1) * sg$xdim, k + (l - 1) * sg$xdim]
+  }
+  if (sg$topology == "rectangular") {
+    ## column major
+    distances <- matrix(NA, nrow = sg$size, ncol = 8)
+    pos <- 1
+    for (j in 1:sg$ydim) {
+      for (i in 1:sg$xdim) {
+        ## right
+        if (i < sg$xdim) {
+          distances[pos, 1] <- pd(i, j, i + 1, j)
+        }
+        ## lower right
+        if (j < sg$ydim && i < sg$xdim) {
+          distances[pos, 2] <- pd(i, j, i + 1, j + 1)
+        }
+        ## below neighbor
+        if (j < sg$ydim) {
+          distances[pos, 3] <- pd(i, j, i, j + 1)
+        }
+        ## lower left
+        if (j < sg$ydim && i > 1) {
+          distances[pos, 4] <- pd(i, j, i - 1, j + 1)
+        }
+        ## left
+        if (i > 1) {
+          distances[pos, 5] <- distances[pos - 1, 1]
+        }
+        ## upper left
+        if (i > 1 && j > 1) {
+          distances[pos, 6] <- distances[pos - 1 - sg$xdim, 2]
+        }
+        ## above
+        if (j > 1) {
+          distances[pos, 7] <- distances[pos - sg$xdim, 3]
+        }
+        ## upper right
+        if (j > 1 && i < sg$xdim) {
+          distances[pos, 8] <- distances[pos + 1 - sg$xdim, 4]
+        }
+        pos <- pos + 1
+      }
+    }
+  } else {
+    ## column major
+    distances <- matrix(NA, nrow = sg$size, ncol = 6)
+    pos <- 1
+    for (j in 1:sg$ydim) {
+      for (i in 1:sg$xdim) {
+        ## right
+        if (i < sg$xdim) {
+          distances[pos, 1] <- pd(i, j, i + 1, j)
+        }
+        if (j %% 2 == 1) {
+          if (j < sg$ydim) {
+            ## below right
+            distances[pos, 2] <- pd(i, j, i, j + 1)
+            ## below left
+            if (i > 1) {
+              distances[pos, 3] <- pd(i, j, i - 1, j + 1)
+            }
+          }
+          if (j > 1) {
+            ## upper right
+            distances[pos, 6] <- distances[pos - sg$xdim, 3]
+            ## upper left
+            if (i > 1) {
+              distances[pos, 5] <- distances[pos - sg$xdim - 1, 2]
+            }
+          }
+        } else {
+          if (j < sg$ydim) {
+            ## below left
+            distances[pos, 3] <- pd(i, j, i, j + 1)
+            ## below right
+            if (i < sg$xdim) {
+              distances[pos, 2] <- pd(i, j, i + 1, j + 1)
+            }
+          }
+          if (j > 1) {
+            ## upper left
+            distances[pos, 5] <- distances[pos - sg$xdim, 2]
+            ## upper right
+            if (i < sg$xdim) {
+              distances[pos, 6] <- distances[pos - sg$xdim + 1, 3]
+            }
+          }
+        }
+        ## left
+        if (i > 1) {
+          distances[pos, 4] <- distances[pos - 1, 1]
+        }
+        pos <- pos + 1
+      }
+    }
+  }
+  distances
+}
+
 #' Convert prototype distances to the format of the reference
 #'
 #' yasomi 0.3 recorded the distances between the prototypes of neighbouring
