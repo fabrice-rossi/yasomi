@@ -58,9 +58,10 @@ pairs of observations;
 chance, averaged over the bootstrap maps;
 \item \code{significant}: the proportion of the pairs of observations whose
 neighbourhood frequency differs significantly from chance;
-\item \code{observations}: a data frame with one row per observation, its unit
-on the reference map (\code{unit}) and its \code{stability} (\code{NA} without
-neighbours on the reference map);
+\item \code{observations}: a data frame with one row per observation (named as
+the observations of \code{data}, when they have unique names), with its
+index (\code{observation}), its unit on the reference map (\code{unit}) and its
+\code{stability} (\code{NA} without neighbours on the reference map);
 \item \code{errors}: a data frame with one row per bootstrap map and columns
 \code{boot}, \code{in_bag} and \code{out_of_bag} (the quantisation errors on the
 observations of the sample and on the other ones, \code{NA} when the

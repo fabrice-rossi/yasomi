@@ -75,9 +75,10 @@
 #'     chance, averaged over the bootstrap maps;
 #'   - `significant`: the proportion of the pairs of observations whose
 #'     neighbourhood frequency differs significantly from chance;
-#'   - `observations`: a data frame with one row per observation, its unit
-#'     on the reference map (`unit`) and its `stability` (`NA` without
-#'     neighbours on the reference map);
+#'   - `observations`: a data frame with one row per observation (named as
+#'     the observations of `data`, when they have unique names), with its
+#'     index (`observation`), its unit on the reference map (`unit`) and its
+#'     `stability` (`NA` without neighbours on the reference map);
 #'   - `errors`: a data frame with one row per bootstrap map and columns
 #'     `boot`, `in_bag` and `out_of_bag` (the quantisation errors on the
 #'     observations of the sample and on the other ones, `NA` when the
@@ -213,13 +214,26 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
       reference = reference, frequency = frequency, chance = p,
       significant = mean(differs),
       observations = data.frame(
-        observation = seq_len(n), unit = reference$unit, stability = stability
+        observation = seq_len(n), unit = reference$unit, stability = stability,
+        row.names = observation_names(data)
       ),
       errors = errors, clusters = cluster_summary, jaccard = jaccard,
       n_boot = as.integer(n_boot), radius = radius
     ),
     class = "som_reliability"
   )
+}
+
+#' Names of the observations
+#'
+#' @param data the data, prepared by `prepare_data()`.
+#' @returns The names of the observations (the row names of a matrix, the
+#'   labels of a `"dist"` object), `NULL` when they have none or when they
+#'   are not unique.
+#' @noRd
+observation_names <- function(data) {
+  names <- if (inherits(data, "dist")) attr(data, "Labels") else rownames(data)
+  if (anyDuplicated(names) > 0L) NULL else names
 }
 
 #' Super-clusters of the observations of a map

@@ -124,6 +124,21 @@ test_that("a super-cluster left out of a bootstrap sample has no similarity", {
   )
 })
 
+test_that("the observations keep the names of the data", {
+  d <- reliability_data()
+  named <- d$X
+  rownames(named) <- paste0("o", seq_len(nrow(named)))
+  withr::local_seed(30)
+  result <- som_reliability(d$model, named, n_boot = 2)
+  expect_identical(rownames(result$observations), rownames(named))
+  relational <- som_reliability(d$model, stats::dist(named), n_boot = 2)
+  expect_identical(rownames(relational$observations), rownames(named))
+  ## duplicated names are dropped
+  rownames(named)[2] <- "o1"
+  result <- som_reliability(d$model, named, n_boot = 2)
+  expect_identical(rownames(result$observations), as.character(seq_len(nrow(named))))
+})
+
 test_that("som_reliability() weights the observations", {
   d <- reliability_data()
   weights <- rep(c(1, 3), length.out = nrow(d$X))
