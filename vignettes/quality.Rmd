@@ -316,6 +316,89 @@ cost in quantisation. `som_tune()` automates such searches with any
 criterion, for instance Kaski and Lagus' error, or a combination of the
 quantisation and topographic errors.
 
+## The initialisation
+
+The batch algorithm is deterministic: a map depends only on its
+initialisation. The PCA initialisation gives the same map at each fit, laid
+out along the first two principal components; the prototypes leave the
+plane of these components during the training, but the arrangement of the
+map stays that of its initialisation. Random initialisations
+(`som_init_random()`) lead to other maps, other local optima of the
+training. The online algorithm (`som_online()`, see
+`vignette("online", package = "yasomi")`) gives a different map at each
+fit, even from the same initialisation, as it presents the observations in
+a random order.
+
+`som_tune()` fits a map with each initialisation for each final radius,
+`n_init` times with the random one; with the topographic error as its
+criterion, its results give both errors of each map. We add 20 maps
+trained by the online algorithm from the PCA initialisation, and compare
+the medians of the errors.
+
+```{r starts}
+set.seed(1)
+starts <- som_tune(som_model(grid), X,
+  min_radius = c(0, 1),
+  init = list(som_init_pca(), som_init_random()),
+  n_init = 20, criterion = topographic_error
+)
+batch <- data.frame(
+  training = ifelse(starts$results$init == "principal component analysis",
+    "batch, PCA", "batch, random"
+  ),
+  starts$results[c("min_radius", "quantisation_error")],
+  topographic_error = starts$results$criterion
+)
+online <- data.frame(
+  training = "online, PCA", min_radius = rep(c(0, 1), each = 20)
+)
+online_maps <- lapply(online$min_radius, function(radius) {
+  fit(som_model(grid, min_radius = radius, algorithm = som_online()), X)
+})
+online$quantisation_error <- sapply(online_maps, quantisation_error)
+online$topographic_error <- sapply(online_maps, topographic_error)
+maps <- rbind(batch, online)
+aggregate(cbind(quantisation_error, topographic_error) ~ training + min_radius,
+  data = maps, FUN = median
+)
+```
+
+```{r starts-plot}
+#| fig.height: 4
+#| fig.alt: >
+#|   Two scatter plots of the topographic error against the quantisation
+#|   error of 41 maps, for final radii of 0 and 1, coloured by training.
+#|   With a final radius of 0, the map of the PCA initialisation, a large
+#|   red point, has a quantisation error of 2.55 and a topographic error of
+#|   0.13, at the bottom of the plot; the 20 maps of random
+#|   initialisations, in green, spread from 2.4 to 2.8 and from 0.12 to
+#|   0.34; the 20 maps of the online algorithm, in blue, lie on the left,
+#|   from 2.25 to 2.45, with topographic errors from 0.11 to 0.24. With a
+#|   final radius of 1, the map of the PCA initialisation has a
+#|   quantisation error of 3.75 and a topographic error of 0.008, near the
+#|   bottom; the random initialisations spread from 3.58 to 3.86 and up to
+#|   0.06, and the online maps lie on the left, from 3.53 to 3.72.
+ggplot(maps, aes(quantisation_error, topographic_error, colour = training)) +
+  geom_point(alpha = 0.7) +
+  geom_point(data = maps[maps$training == "batch, PCA", ], size = 4) +
+  facet_wrap(vars(min_radius), scales = "free", labeller = label_both) +
+  labs(x = "quantisation error", y = "topographic error")
+```
+
+With either final radius, the quantisation error of the PCA
+initialisation lies in the middle of those of the random initialisations,
+and its topographic error among the lowest: a single random
+initialisation gives a map better on both errors with a final radius of
+0, none with a final radius of 1. The PCA initialisation constrains the
+map, but to a good one, and makes the fit reproducible. The online
+algorithm explores more: from the same initialisation, all its maps have
+a lower quantisation error, and their topographic errors are higher in
+the median, some of them being better on both errors. Random
+initialisations or the online algorithm are worth trying when the first
+two principal components summarise the data poorly, for instance with
+separated groups of observations or curved structures; `som_tune()` then
+keeps the best of several random initialisations.
+
 ## References
 
 Bauer, H.-U. and Pawelzik, K. R. (1992) Quantifying the neighborhood
