@@ -182,6 +182,10 @@ double weighted_error(const double *squared, const double *weights,
 // [[Rcpp::export]]
 List cpp_bmu(NumericMatrix prototypes, NumericMatrix data,
              NumericVector weights, int threads = 1) {
+  check_shape(prototypes.ncol() == data.ncol(),
+              "the prototypes and the data have different numbers of columns");
+  check_shape(weights.size() == data.nrow(),
+              "one weight per observation is needed");
   IntegerVector clusters(data.nrow());
   double error;
   bmu_assign(prototypes.begin(), prototypes.nrow(), data.begin(), data.nrow(),
@@ -201,6 +205,13 @@ List cpp_bmu(NumericMatrix prototypes, NumericMatrix data,
 List cpp_bmu_heskes(NumericMatrix prototypes, NumericMatrix neigh,
                     NumericMatrix data, NumericVector weights,
                     int threads = 1) {
+  check_shape(prototypes.ncol() == data.ncol(),
+              "the prototypes and the data have different numbers of columns");
+  check_shape(neigh.nrow() == prototypes.nrow() &&
+                  neigh.ncol() == prototypes.nrow(),
+              "the influences do not match the number of prototypes");
+  check_shape(weights.size() == data.nrow(),
+              "one weight per observation is needed");
   IntegerVector clusters(data.nrow());
   double error;
   bmu_heskes_assign(prototypes.begin(), neigh.begin(), prototypes.nrow(),
@@ -221,6 +232,8 @@ IntegerMatrix cpp_second_bmu(NumericMatrix prototypes, NumericMatrix data,
                              int threads = 1) {
   const int ndata = data.nrow(), nproto = prototypes.nrow();
   const int dim = data.ncol();
+  check_shape(prototypes.ncol() == dim,
+              "the prototypes and the data have different numbers of columns");
   IntegerMatrix winners(ndata, 2);
   int *best = winners.begin(), *second = best + ndata;
   const double *x = data.begin(), *proto = prototypes.begin();

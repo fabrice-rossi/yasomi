@@ -41,6 +41,10 @@ NumericMatrix cpp_online_som(NumericMatrix prototypes, NumericMatrix data,
   if (rates.size() != npresent) {
     stop("one learning rate per presentation is needed");
   }
+  check_shape(result.ncol() == dim,
+              "the prototypes and the data have different numbers of columns");
+  check_shape(grid_dist.nrow() == nproto && grid_dist.ncol() == nproto,
+              "the grid distances do not match the number of prototypes");
   std::vector<double> nv(nproto * nproto);
   neighborhood(grid_dist.begin(), nv.data(), nproto, radius, kernel, false);
   std::vector<double> heskes;
@@ -141,6 +145,13 @@ List cpp_online_relational(NumericMatrix coefficients, NumericMatrix m_alpha,
   if (rates.size() != npresent) {
     stop("one learning rate per presentation is needed");
   }
+  check_shape(malpha.nrow() == ndata && malpha.ncol() == nproto &&
+                  quad.size() == nproto,
+              "the products of the coefficients do not match them");
+  check_shape(m.nrow() == ndata && m.ncol() == ndata && diag.size() == ndata,
+              "the data matrix does not match the coefficients");
+  check_shape(grid_dist.nrow() == nproto && grid_dist.ncol() == nproto,
+              "the grid distances do not match the number of prototypes");
   std::vector<double> nv(nproto * nproto);
   neighborhood(grid_dist.begin(), nv.data(), nproto, radius, kernel, false);
   double *a = alpha.begin();

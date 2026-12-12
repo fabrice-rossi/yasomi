@@ -1,4 +1,5 @@
 #include <Rcpp.h>
+#include "yasomi.h"
 
 using namespace Rcpp;
 
@@ -16,6 +17,14 @@ List cpp_partial_sums(IntegerVector cluster, int nclust, NumericMatrix diss,
                       NumericVector weights) {
   const int ndata = cluster.size();
   const bool weighted = weights.size() > 0;
+  check_shape(diss.nrow() == ndata && diss.ncol() == ndata,
+              "the dissimilarities do not match the clusters");
+  check_shape(!weighted || weights.size() == ndata,
+              "one weight per observation is needed");
+  for (int k = 0; k < ndata; k++) {
+    check_shape(cluster[k] >= 1 && cluster[k] <= nclust,
+                "a cluster is out of range");
+  }
   NumericMatrix sums(nclust, ndata);
   NumericMatrix bisums(nclust, nclust);
   double *ps = sums.begin(), *bips = bisums.begin();

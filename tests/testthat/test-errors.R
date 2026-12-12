@@ -254,3 +254,73 @@ test_that("the compiled training loop needs a radius", {
     "no radius"
   )
 })
+
+test_that("the compiled entry points check the shapes of their arguments", {
+  X <- matrix(as.double(1:12), 6, 2)
+  grid <- som_grid(2, 1)
+  prototypes <- X[1:2, ]
+  weights <- rep(1, 6)
+  batch <- function(prototypes = X[1:2, ], data = X, weights = rep(1, 6),
+                    grid_dist = grid$dist) {
+    cpp_batch_som(
+      prototypes, data, weights, 0L, grid_dist, 1, 1L, 0L, FALSE, 0,
+      TRUE, FALSE
+    )
+  }
+  expect_error(batch(prototypes = matrix(0, 2, 1)), "numbers of columns")
+  expect_error(batch(grid_dist = matrix(0, 3, 3)), "grid distances")
+  expect_error(batch(weights = 1), "one weight per observation")
+  expect_error(cpp_bmu(matrix(0, 2, 1), X, weights), "numbers of columns")
+  expect_error(cpp_bmu(prototypes, X, 1), "one weight per observation")
+  expect_error(
+    cpp_bmu_heskes(matrix(0, 2, 1), diag(2), X, weights),
+    "numbers of columns"
+  )
+  expect_error(
+    cpp_bmu_heskes(prototypes, diag(3), X, weights), "influences"
+  )
+  expect_error(
+    cpp_bmu_heskes(prototypes, diag(2), X, 1), "one weight per observation"
+  )
+  expect_error(cpp_second_bmu(matrix(0, 2, 1), X), "numbers of columns")
+  expect_error(
+    cpp_online_som(
+      matrix(0, 2, 1), X, 0L, 0.1, 0L, grid$dist, 1, 0L,
+      FALSE, 0
+    ),
+    "numbers of columns"
+  )
+  expect_error(
+    cpp_online_som(prototypes, X, 0L, 0.1, 0L, diag(3), 1, 0L, FALSE, 0),
+    "grid distances"
+  )
+  squared <- as.matrix(stats::dist(X))^2
+  coefficients <- diag(6)[, 1:2]
+  products <- squared %*% coefficients
+  norms <- colSums(coefficients * products)
+  online <- function(m_alpha = products, q = norms, m = squared,
+                     diag = double(6), grid_dist = grid$dist) {
+    cpp_online_relational(
+      coefficients, m_alpha, q, m, diag, 1, -0.5, 0L, 0.1, grid_dist, 1,
+      0L, 0
+    )
+  }
+  expect_equal(dim(online()$coefficients), c(6L, 2L))
+  expect_error(online(m_alpha = products[, 1, drop = FALSE]), "products")
+  expect_error(online(q = 1), "products")
+  expect_error(online(m = squared[1:5, 1:5]), "data matrix")
+  expect_error(online(diag = 0), "data matrix")
+  expect_error(online(grid_dist = diag(3)), "grid distances")
+  expect_error(
+    cpp_partial_sums(rep(1L, 6), 2L, squared[1:5, 1:5], numeric()),
+    "do not match the clusters"
+  )
+  expect_error(
+    cpp_partial_sums(rep(1L, 6), 2L, squared, 1),
+    "one weight per observation"
+  )
+  expect_error(
+    cpp_partial_sums(c(rep(1L, 5), 0L), 2L, squared, numeric()),
+    "out of range"
+  )
+})

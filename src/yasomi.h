@@ -75,4 +75,13 @@ bool bmu_heskes_assign(const double *proto, const double *neigh, int nproto,
 double weighted_error(const double *squared, const double *weights,
                       int ndata);
 
+// Stops with an error when the arguments of a compiled entry point do not
+// have consistent shapes: the loops index them without bounds checks, so
+// that a wrong shape would read or write out of their memory.
+inline void check_shape(bool consistent, const char *message) {
+  if (!consistent) {
+    Rcpp::stop(message);
+  }
+}
+
 #endif // YASOMI_H
