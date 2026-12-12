@@ -340,6 +340,11 @@ test_that("the polygons of the u-matrix show the distances (#23)", {
     unname(polygon_areas(polygons, "cell")),
     rep(0.5, 9)
   )
+  # a single unit has no neighbour
+  single <- fit(som_model(som_grid(1, 1)), reference_data()$train)
+  polygons <- ggplot2::fortify(single, type = "u_matrix", form = "polygon")
+  expect_equal(polygons$x, c(1.5, 1, 0.5, 1))
+  expect_equal(polygons$y, c(1, 1.5, 1, 0.5))
 })
 
 test_that("the prototypes are placed by multidimensional scaling (#23)", {
@@ -370,6 +375,8 @@ test_that("the prototypes are placed by multidimensional scaling (#23)", {
   )
   filled <- ggplot2::fortify(map, type = "mds", fill = letters[1:12])
   expect_identical(levels(filled$fill), letters[1:12])
+  plot <- ggplot2::autoplot(map, type = "mds", fill = letters[1:12])
+  expect_no_error(ggplot2::ggplot_gtable(ggplot2::ggplot_build(plot)))
   expect_identical(classical_scaling(dist(rep(0, 3)))$share, c(0, 0))
   small <- fit(som_model(som_grid(2, 1)), reference_data()$train)
   expect_snapshot(ggplot2::autoplot(small, type = "mds"), error = TRUE)
