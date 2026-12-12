@@ -97,7 +97,7 @@
       -- Super-clusters of a self-organising map --
       
       * Hierarchical clustering of the prototypes: "ward.D2" method.
-      * 3 super-clusters, with 10, 5, and 15 units.
+      * 3 super-clusters, with 10, 15, and 5 units.
       * Map: hexagonal grid of 6 x 5 units, diameter 6.083.
     Code
       super_cluster(map, k = 3, method = "average", contiguous = TRUE)
@@ -132,7 +132,7 @@
       
       -- Super-clusters of a self-organising map --
       
-      * 3 super-clusters, with 50, 22, and 78 observations.
+      * 3 super-clusters, with 50, 78, and 22 observations.
       * Explained variance: 73.7% (96.6% for the units of the map).
       * Pseudo-F: 206.2.
       

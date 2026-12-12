@@ -75,8 +75,8 @@ by super-cluster and the cut as a dashed line.
 #|   The dendrogram of the 48 prototypes, with two main branches merged at
 #|   a height of about 26. A dashed line at a height of about 9.5 cuts the
 #|   tree into four super-clusters, coloured differently: the left branch
-#|   splits into super-clusters 3 and 4, the right one into super-clusters
-#|   1 and 2.
+#|   splits into super-clusters 1 and 2, the right one into super-clusters
+#|   3 and 4.
 clusters <- super_cluster(som, k = 4)
 clusters
 autoplot(clusters, type = "dendrogram")
@@ -121,10 +121,10 @@ planes.
 ```{r clusters-hits}
 #| fig.alt: >
 #|   The hit map of the 48 units, the cells coloured by super-cluster, with
-#|   thick lines between the super-clusters. Super-cluster 1 covers five
-#|   cells of the top left corner, super-cluster 2 the rest of the left
-#|   part of the map, super-cluster 3 a band in the middle, from the top to
-#|   the bottom of the map, and super-cluster 4 the right part of the map.
+#|   thick lines between the super-clusters. Super-cluster 1 covers the left
+#|   part of the map, super-cluster 2 a band in the middle, from the top to
+#|   the bottom of the map, super-cluster 3 the rest of the right part of
+#|   the map, and super-cluster 4 five cells of the bottom right corner.
 autoplot(clusters)
 ```
 
@@ -133,9 +133,9 @@ autoplot(clusters)
 #|   Four component planes, for the GDP per capita, the life expectancy,
 #|   the fertility and the forest area, with the borders of the four
 #|   super-clusters. The GDP per capita and the life expectancy grow from
-#|   the left to the right of the map, the fertility decreases from the
-#|   left to the right; the forest area is largest at the top of the map
-#|   and smallest at its bottom, across the super-clusters.
+#|   the right to the left of the map, the fertility decreases from the
+#|   right to the left; the forest area is largest at the bottom of the map
+#|   and smallest at its top, across the super-clusters.
 autoplot(clusters,
   type = "components",
   variables = c("gdp_per_capita", "life_expectancy", "fertility", "forest")
@@ -190,9 +190,9 @@ map.
 ```{r contiguous}
 #| fig.alt: >
 #|   The hit map coloured by four contiguous super-clusters. Super-cluster
-#|   1 covers five cells of the top left corner, super-cluster 4 the bottom
-#|   left part of the map, super-cluster 2 a band in the middle of the map,
-#|   and super-cluster 3 its right part.
+#|   1 covers the left part of the map, super-cluster 2 a band in its
+#|   middle, super-cluster 3 its top right part, and super-cluster 4 five
+#|   cells of the bottom right corner.
 contiguous <- super_cluster(som, k = 4, contiguous = TRUE)
 autoplot(contiguous)
 table(ward = clusters$cluster, contiguous = contiguous$cluster)
@@ -200,7 +200,7 @@ summary(contiguous)$r_squared
 ```
 
 Here, the constraint changes the super-clusters but hardly their quality:
-the units of the second super-cluster of Ward's clustering are spread
+the units of the third super-cluster of Ward's clustering are spread
 between three contiguous super-clusters, which explain 57.9% of the
 variance instead of 58.1%.
 
@@ -246,7 +246,7 @@ reliability
 Two countries are neighbours by chance with a probability of 13% on this
 map. The neighbourhoods of 90% of the pairs of countries differ
 significantly from chance: the map organises the countries in a
-reproducible way. On average, a country stays neighbour of 60% of its
+reproducible way. On average, a country stays neighbour of 61% of its
 neighbours on the reference map: the neighbourhoods are far from perfectly
 stable, as expected from a map of 48 units for 121 countries. The
 stability of each country is on the hit map of the reference map: the cells
@@ -255,10 +255,10 @@ are coloured by the mean stability of their countries.
 ```{r stability}
 #| fig.alt: >
 #|   The hit map of the reference map, the cells coloured by the mean
-#|   stability of their countries on a scale from 0 to 1, between 0.40 and
-#|   0.79: the most stable units are in the top left and bottom right
+#|   stability of their countries on a scale from 0 to 1, between 0.41 and
+#|   0.80: the most stable units are in the top left and bottom right
 #|   corners, the least stable ones in the middle of the map and in the
-#|   top row.
+#|   bottom row.
 autoplot(reliability)
 observations <- reliability$observations
 head(observations[order(observations$stability), ])
@@ -277,14 +277,14 @@ precisely, much less precisely the observations left out of it.
 #| fig.alt: >
 #|   Two box plots of the quantisation errors of the bootstrap maps: in the
 #|   bag, between about 1 and 2.2, around 1.5; out of the bag, between
-#|   about 4.5 and 6.7, around 5.8. A dashed line at 2.5 marks the error
+#|   about 4.5 and 6.8, around 5.7. A dashed line at 2.5 marks the error
 #|   of the reference map on the whole data.
 autoplot(reliability, type = "errors")
 ```
 
 The super-clusters at both ends of the map are stable: those of the
-poorest countries (1) and of the richest ones (4) are found again on almost
-every bootstrap map, with mean Jaccard similarities of 0.83 and 0.78. The
+richest countries (1) and of the poorest ones (4) are found again on almost
+every bootstrap map, with mean Jaccard similarities of 0.78 and 0.85. The
 two middle super-clusters are not: their mean similarities are about 0.55,
 and they are dissolved (a similarity below 0.5) on more than 30% of the
 samples. Their border is not well defined by the data, which change
@@ -295,15 +295,16 @@ gradually from one to the other.
 #|   Box plots of the Jaccard similarities of the four super-clusters with
 #|   those of the bootstrap maps, with dashed lines at 0.5 and 0.75. Those
 #|   of super-clusters 1 and 4 lie mostly above 0.7, with medians of about
-#|   0.86 and 0.80; those of super-clusters 2 and 3 spread between 0.2 and
+#|   0.80 and 0.90; those of super-clusters 2 and 3 spread between 0.2 and
 #|   1, with medians of about 0.55.
 autoplot(reliability, type = "clusters")
 reliability$clusters
 ```
 
 The stability of the super-clusters helps to choose their number: with
-two super-clusters, both are stable; the middle super-clusters of three or
-more are not.
+two super-clusters, both are stable; with three or four, only the
+super-clusters at the ends of the map are, and with five, only that of the
+poorest countries.
 
 ```{r jaccard-k}
 set.seed(42)
@@ -345,7 +346,7 @@ errors in and out of the bag grows with the number of units: from 2 with
 maps differ from chance for about 90% of the pairs of countries, and
 their stability decreases with the size of the map, more slowly than the
 probability to be neighbours by chance. The super-clusters are the most
-stable with 12 units, and the least stable with 80 units. No size is the
+stable with 24 units, and the least stable with 80 units. No size is the
 best by all these measures: a small map gives a reliable but coarse
 summary of the data, a large one a precise but less reproducible one. Maps
 of 12 to 48 units are a reasonable compromise here, 121 countries.

@@ -236,7 +236,7 @@ their cut vary across the map independently of them.
 #|   Four component planes of a hexagonal map of 12 by 10 units, for the
 #|   logarithms of the price and of the weight, the depth and the table of
 #|   the diamonds. The price and the weight vary together, from high values
-#|   on the left of the map to low values on its right; the depth is
+#|   on the right of the map to low values on its left; the depth is
 #|   largest at the bottom of the map and the table at its top.
 autoplot(diamond_map, type = "components")
 ```

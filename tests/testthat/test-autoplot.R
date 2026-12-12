@@ -244,18 +244,26 @@ test_that("the projection shows the map in the data space", {
   data <- ggplot2::fortify(map, type = "projection")
   expect_equal(table(data$kind)[["observation"]], nrow(map$data))
   expect_equal(table(data$kind)[["prototype"]], 12)
+  # the axes are oriented so that the largest absolute score of the
+  # observations along each of them is positive
+  signs <- function(scores) {
+    apply(scores, 2, function(score) sign(score[which.max(abs(score))]))
+  }
   pca <- stats::prcomp(map$data)
   expect_equal(
     as.matrix(data[data$kind == "prototype", c("x", "y")]),
-    stats::predict(pca, map$prototypes)[, 1:2],
+    sweep(
+      stats::predict(pca, map$prototypes)[, 1:2], 2, signs(pca$x[, 1:2]), "*"
+    ),
     ignore_attr = TRUE
   )
   # scale() leaves attributes that mislead predict() on the PCA
   scaled <- fit(map$model, scale(reference_data()$train))
   data <- ggplot2::fortify(scaled, type = "projection")
+  scores <- stats::prcomp(scale(reference_data()$train))$x[, 1:2]
   expect_equal(
     as.matrix(data[data$kind == "observation", c("x", "y")]),
-    stats::prcomp(scale(reference_data()$train))$x[, 1:2],
+    sweep(scores, 2, signs(scores), "*"),
     ignore_attr = TRUE
   )
   two <- fit(som_model(reference_grids()$rect), reference_data()$train[, 1:2])
