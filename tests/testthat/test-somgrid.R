@@ -135,6 +135,18 @@ test_that("print() and summary() describe the grid", {
   })
 })
 
+test_that("the distances between units have names (#19)", {
+  expect_identical(
+    vapply(
+      c("euclidean", "manhattan", "maximum", "letremy"), distance_name, ""
+    ),
+    c(
+      euclidean = "Euclidean distance", manhattan = "Manhattan distance",
+      maximum = "maximum distance", letremy = "Letr\u00e9my's distance"
+    )
+  )
+})
+
 test_that("the labels of som_tune() give the grid distances", {
   expect_identical(tune_label(som_grid(3, 2)), "3 x 2 rectangular")
   expect_identical(
