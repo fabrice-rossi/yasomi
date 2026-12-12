@@ -58,7 +58,8 @@ NumericMatrix cpp_online_som(NumericMatrix prototypes, NumericMatrix data,
     for (int j = 0; j < nproto; j++) {
       double dist = 0;
       for (int k = 0; k < dim; k++) {
-        const double tmp = x[i + k * ndata] - proto[j + k * nproto];
+        const double tmp =
+            x[i + static_cast<R_xlen_t>(k) * ndata] - proto[j + k * nproto];
         dist += tmp * tmp;
       }
       distances[j] = dist;
@@ -88,7 +89,7 @@ NumericMatrix cpp_online_som(NumericMatrix prototypes, NumericMatrix data,
       const double step = rates[t] * influence;
       for (int k = 0; k < dim; k++) {
         double &value = proto[v + k * nproto];
-        value += step * (x[i + k * ndata] - value);
+        value += step * (x[i + static_cast<R_xlen_t>(k) * ndata] - value);
       }
     }
   }

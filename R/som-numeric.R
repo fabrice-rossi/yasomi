@@ -20,7 +20,10 @@ bmu <- function(prototypes, data, weights, call = rlang::caller_env()) {
   } else {
     check_weights(weights, nrow(data), call = call)
   }
-  cpp_bmu(as.matrix(prototypes), as.matrix(data), as.double(weights))
+  cpp_bmu(
+    as.matrix(prototypes), as.matrix(data), as.double(weights),
+    yasomi_threads()
+  )
 }
 
 #' Best and second best matching units of vector data
@@ -36,7 +39,7 @@ second_bmu <- function(prototypes, data, call = rlang::caller_env()) {
   check_dimension(data, ncol(prototypes), "one column per variable of the map",
     rows = FALSE, call = call
   )
-  cpp_second_bmu(as.matrix(prototypes), as.matrix(data))
+  cpp_second_bmu(as.matrix(prototypes), as.matrix(data), yasomi_threads())
 }
 
 #' Best matching units of vector data with Heskes' rule
@@ -68,7 +71,7 @@ bmu_heskes <- function(prototypes, data, nv, weights) {
   ## the compiled code reads the influences on a unit in a column
   cpp_bmu_heskes(
     as.matrix(prototypes), t(nv), as.matrix(data),
-    as.double(weights)
+    as.double(weights), yasomi_threads()
   )
 }
 
@@ -130,7 +133,8 @@ batchsom_lowlevel <- function(somgrid, data, prototypes, weights, control) {
     as.logical(control$normalised),
     as.double(control$cut),
     control$mode == "continuous",
-    isTRUE(control$keep_history)
+    isTRUE(control$keep_history),
+    yasomi_threads()
   )
   prototypes <- result$prototypes
   dimnames(prototypes) <- list(NULL, dimnames(data)[[2]])

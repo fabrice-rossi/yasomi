@@ -49,6 +49,14 @@
 #' - `vignette("dissimilarities", package = "yasomi")`: the maps of
 #'   dissimilarity and kernel data.
 #'
+#' @section Package options:
+#'
+#' - `yasomi.threads`: the number of threads (OpenMP) used to search the
+#'   best matching units of vector data, in the batch training, the
+#'   assignments of the online training, [predict()] and the quality
+#'   measures (1 by default). The results do not depend on it. It has no
+#'   effect when yasomi was compiled without OpenMP support.
+#'
 #' @keywords internal
 "_PACKAGE"
 

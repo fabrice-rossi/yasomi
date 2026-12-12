@@ -19,9 +19,9 @@ struct BatchSom {
   int kernel;
   bool normalised;
   double cut;
+  int threads;
   std::vector<int> classif;            // best matching units, from 0
   std::vector<double> nv;              // neighbourhood influences
-  std::vector<double> distances;       // for Heskes' rule
   std::vector<double> pre_proto;       // class sums, row major
   std::vector<double> cluster_weight;  // class weights
   std::vector<double> tmp_proto;
@@ -35,14 +35,16 @@ struct BatchSom {
 
   BatchSom(NumericMatrix &prototypes, const NumericMatrix &x,
            const NumericVector &w, int assignment, const NumericMatrix &g,
-           int kernel_, bool normalised_, double cut_, bool keep_history_)
+           int kernel_, bool normalised_, double cut_, int threads_,
+           bool keep_history_)
       : proto(prototypes.begin()), nproto(prototypes.nrow()),
         data(x.begin()), ndata(x.nrow()), dim(x.ncol()), weights(w.begin()),
         heskes(assignment == 1), grid(g.begin()), kernel(kernel_),
-        normalised(normalised_), cut(cut_), keep_history(keep_history_),
+        normalised(normalised_), cut(cut_), threads(threads_),
+        keep_history(keep_history_),
         // as in the original .C() interface, every observation starts
         // assigned to the first unit
-        classif(ndata, 0), nv(nproto * nproto), distances(nproto),
+        classif(ndata, 0), nv(nproto * nproto),
         pre_proto(nproto * dim), cluster_weight(nproto), tmp_proto(dim) {}
 
   void set_radius(double r) {
@@ -56,10 +58,10 @@ struct BatchSom {
     if (heskes) {
       changed = bmu_heskes_assign(proto, nv.data(), nproto, data, ndata, dim,
                                   weights, classif.data(), &total_error,
-                                  distances.data());
+                                  threads);
     } else {
       changed = bmu_assign(proto, nproto, data, ndata, dim, weights,
-                           classif.data(), &total_error);
+                           classif.data(), &total_error, threads);
     }
     record(s, r, iter, total_error, changed);
     return changed;
@@ -69,7 +71,7 @@ struct BatchSom {
   void final_assign(int s, double r) {
     double total_error;
     bool changed = bmu_assign(proto, nproto, data, ndata, dim, weights,
-                              classif.data(), &total_error);
+                              classif.data(), &total_error, threads);
     record(s, r, NA_INTEGER, total_error, changed);
   }
 
@@ -95,7 +97,8 @@ struct BatchSom {
       cluster_weight[j] += indiv_weight;
       const int proto_base = j * dim;
       for (int k = 0; k < dim; k++) {
-        pre_proto[proto_base + k] += indiv_weight * data[indiv + k * ndata];
+        pre_proto[proto_base + k] +=
+            indiv_weight * data[indiv + static_cast<R_xlen_t>(k) * ndata];
       }
     }
     for (int j = 0; j < nproto; j++) {
@@ -168,6 +171,7 @@ struct BatchSom {
 //'   until the assignment is stable, for at most `max_iter` epochs).
 //' @param keep_history whether to keep the prototypes used by each
 //'   assignment.
+//' @param threads the number of threads of the assignments.
 //' @returns A list with components `prototypes`, `classif` (from 1),
 //'   `errors`, the quantisation error after each assignment, and `trace`, a
 //'   data frame with one row per assignment: `step` (index of the radius),
@@ -183,14 +187,14 @@ List cpp_batch_som(NumericMatrix prototypes, NumericMatrix data,
                    NumericVector weights, int assignment,
                    NumericMatrix grid_dist, NumericVector radii, int max_iter,
                    int kernel, bool normalised, double cut, bool continuous,
-                   bool keep_history) {
+                   bool keep_history, int threads = 1) {
   const int nradii = radii.size();
   if (nradii == 0) {
     stop("the annealing schedule has no radius");
   }
   NumericMatrix proto = clone(prototypes);
   BatchSom som(proto, data, weights, assignment, grid_dist, kernel,
-               normalised, cut, keep_history);
+               normalised, cut, threads, keep_history);
   bool changed = true;
   if (continuous) {
     for (int r = 0; r < nradii; r++) {

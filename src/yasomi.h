@@ -27,18 +27,22 @@ void neighborhood(const double *distances, double *nv, int nb_unit,
 
 // Best matching units of the ndata observations (rows of data) among the
 // nproto prototypes (rows of proto), with indices starting at 0, stored in
-// winner. Returns true when an element of winner has changed; error
-// receives the weighted mean of the squared distances to the winners.
+// winner, computed with threads threads (OpenMP). Returns true when an
+// element of winner has changed; error receives the weighted mean of the
+// squared distances to the winners.
 bool bmu_assign(const double *proto, int nproto, const double *data,
                 int ndata, int dim, const double *weights, int *winner,
-                double *error);
+                double *error, int threads);
 
 // Same as bmu_assign() with Heskes' rule: the winner of an observation
 // minimises sum_n neigh[j * nproto + n] * squared distance to prototype n.
-// distances is a work buffer of nproto values.
 bool bmu_heskes_assign(const double *proto, const double *neigh, int nproto,
                        const double *data, int ndata, int dim,
                        const double *weights, int *winner, double *error,
-                       double *distances);
+                       int threads);
+
+// Weighted mean of the ndata values of squared, summed in their order.
+double weighted_error(const double *squared, const double *weights,
+                      int ndata);
 
 #endif // YASOMI_H

@@ -19,6 +19,34 @@ cross_distances <- function(x, y) {
   sqrt(squared)
 }
 
+#' Number of threads of the compiled code
+#'
+#' Reads the option `yasomi.threads` (see the section "Package options" of
+#' `?yasomi`).
+#'
+#' @returns The number of threads, a positive integer (1 by default).
+#' @noRd
+yasomi_threads <- function() {
+  threads <- getOption("yasomi.threads", 1L)
+  valid <- is.numeric(threads) && length(threads) == 1L &&
+    !is.na(threads) && threads >= 1 && threads == round(threads)
+  if (!valid) {
+    cli::cli_abort(
+      c("The option {.code yasomi.threads} must be a positive integer",
+        "x" = if (is.atomic(threads) && length(threads) == 1L) {
+          "It is {.val {threads}}."
+        } else {
+          "It is {.obj_type_friendly {threads}}."
+        },
+        "i" = "Set it with {.code options(yasomi.threads = 2)}, for
+               instance."
+      ),
+      call = NULL
+    )
+  }
+  as.integer(threads)
+}
+
 #' Weighted numbers of observations of groups
 #'
 #' @param groups the group of each observation, an integer between 1 and

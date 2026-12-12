@@ -67,6 +67,17 @@ dissimilarity and kernel data.
 }
 }
 
+\section{Package options}{
+
+\itemize{
+\item \code{yasomi.threads}: the number of threads (OpenMP) used to search the
+best matching units of vector data, in the batch training, the
+assignments of the online training, \code{\link[=predict]{predict()}} and the quality
+measures (1 by default). The results do not depend on it. It has no
+effect when yasomi was compiled without OpenMP support.
+}
+}
+
 \seealso{
 Useful links:
 \itemize{

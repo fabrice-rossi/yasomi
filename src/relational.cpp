@@ -22,7 +22,8 @@ List cpp_partial_sums(IntegerVector cluster, int nclust, NumericMatrix diss,
   const double *d = diss.begin();
   // sums over the clusters of each column of diss
   for (int indiv = 0; indiv < ndata; indiv++) {
-    const int base = indiv * ndata, pos = indiv * nclust;
+    const R_xlen_t base = static_cast<R_xlen_t>(indiv) * ndata;
+    const R_xlen_t pos = static_cast<R_xlen_t>(indiv) * nclust;
     for (int k = 0; k < ndata; k++) {
       if (weighted) {
         ps[pos + cluster[k] - 1] += d[base + k] * weights[k];
@@ -33,7 +34,8 @@ List cpp_partial_sums(IntegerVector cluster, int nclust, NumericMatrix diss,
   }
   // sums of these sums over the clusters
   for (int indiv = 0; indiv < ndata; indiv++) {
-    const int base = indiv * nclust, pos = (cluster[indiv] - 1) * nclust;
+    const R_xlen_t base = static_cast<R_xlen_t>(indiv) * nclust;
+    const int pos = (cluster[indiv] - 1) * nclust;
     for (int k = 0; k < nclust; k++) {
       if (weighted) {
         bips[pos + k] += ps[base + k] * weights[indiv];

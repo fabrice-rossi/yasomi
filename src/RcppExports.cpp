@@ -11,21 +11,22 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // cpp_bmu
-List cpp_bmu(NumericMatrix prototypes, NumericMatrix data, NumericVector weights);
-RcppExport SEXP _yasomi_cpp_bmu(SEXP prototypesSEXP, SEXP dataSEXP, SEXP weightsSEXP) {
+List cpp_bmu(NumericMatrix prototypes, NumericMatrix data, NumericVector weights, int threads);
+RcppExport SEXP _yasomi_cpp_bmu(SEXP prototypesSEXP, SEXP dataSEXP, SEXP weightsSEXP, SEXP threadsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< NumericMatrix >::type prototypes(prototypesSEXP);
     Rcpp::traits::input_parameter< NumericMatrix >::type data(dataSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type weights(weightsSEXP);
-    rcpp_result_gen = Rcpp::wrap(cpp_bmu(prototypes, data, weights));
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_bmu(prototypes, data, weights, threads));
     return rcpp_result_gen;
 END_RCPP
 }
 // cpp_bmu_heskes
-List cpp_bmu_heskes(NumericMatrix prototypes, NumericMatrix neigh, NumericMatrix data, NumericVector weights);
-RcppExport SEXP _yasomi_cpp_bmu_heskes(SEXP prototypesSEXP, SEXP neighSEXP, SEXP dataSEXP, SEXP weightsSEXP) {
+List cpp_bmu_heskes(NumericMatrix prototypes, NumericMatrix neigh, NumericMatrix data, NumericVector weights, int threads);
+RcppExport SEXP _yasomi_cpp_bmu_heskes(SEXP prototypesSEXP, SEXP neighSEXP, SEXP dataSEXP, SEXP weightsSEXP, SEXP threadsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -33,19 +34,21 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< NumericMatrix >::type neigh(neighSEXP);
     Rcpp::traits::input_parameter< NumericMatrix >::type data(dataSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type weights(weightsSEXP);
-    rcpp_result_gen = Rcpp::wrap(cpp_bmu_heskes(prototypes, neigh, data, weights));
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_bmu_heskes(prototypes, neigh, data, weights, threads));
     return rcpp_result_gen;
 END_RCPP
 }
 // cpp_second_bmu
-IntegerMatrix cpp_second_bmu(NumericMatrix prototypes, NumericMatrix data);
-RcppExport SEXP _yasomi_cpp_second_bmu(SEXP prototypesSEXP, SEXP dataSEXP) {
+IntegerMatrix cpp_second_bmu(NumericMatrix prototypes, NumericMatrix data, int threads);
+RcppExport SEXP _yasomi_cpp_second_bmu(SEXP prototypesSEXP, SEXP dataSEXP, SEXP threadsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< NumericMatrix >::type prototypes(prototypesSEXP);
     Rcpp::traits::input_parameter< NumericMatrix >::type data(dataSEXP);
-    rcpp_result_gen = Rcpp::wrap(cpp_second_bmu(prototypes, data));
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_second_bmu(prototypes, data, threads));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -118,8 +121,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // cpp_batch_som
-List cpp_batch_som(NumericMatrix prototypes, NumericMatrix data, NumericVector weights, int assignment, NumericMatrix grid_dist, NumericVector radii, int max_iter, int kernel, bool normalised, double cut, bool continuous, bool keep_history);
-RcppExport SEXP _yasomi_cpp_batch_som(SEXP prototypesSEXP, SEXP dataSEXP, SEXP weightsSEXP, SEXP assignmentSEXP, SEXP grid_distSEXP, SEXP radiiSEXP, SEXP max_iterSEXP, SEXP kernelSEXP, SEXP normalisedSEXP, SEXP cutSEXP, SEXP continuousSEXP, SEXP keep_historySEXP) {
+List cpp_batch_som(NumericMatrix prototypes, NumericMatrix data, NumericVector weights, int assignment, NumericMatrix grid_dist, NumericVector radii, int max_iter, int kernel, bool normalised, double cut, bool continuous, bool keep_history, int threads);
+RcppExport SEXP _yasomi_cpp_batch_som(SEXP prototypesSEXP, SEXP dataSEXP, SEXP weightsSEXP, SEXP assignmentSEXP, SEXP grid_distSEXP, SEXP radiiSEXP, SEXP max_iterSEXP, SEXP kernelSEXP, SEXP normalisedSEXP, SEXP cutSEXP, SEXP continuousSEXP, SEXP keep_historySEXP, SEXP threadsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -135,20 +138,21 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type cut(cutSEXP);
     Rcpp::traits::input_parameter< bool >::type continuous(continuousSEXP);
     Rcpp::traits::input_parameter< bool >::type keep_history(keep_historySEXP);
-    rcpp_result_gen = Rcpp::wrap(cpp_batch_som(prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous, keep_history));
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_batch_som(prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous, keep_history, threads));
     return rcpp_result_gen;
 END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_yasomi_cpp_bmu", (DL_FUNC) &_yasomi_cpp_bmu, 3},
-    {"_yasomi_cpp_bmu_heskes", (DL_FUNC) &_yasomi_cpp_bmu_heskes, 4},
-    {"_yasomi_cpp_second_bmu", (DL_FUNC) &_yasomi_cpp_second_bmu, 2},
+    {"_yasomi_cpp_bmu", (DL_FUNC) &_yasomi_cpp_bmu, 4},
+    {"_yasomi_cpp_bmu_heskes", (DL_FUNC) &_yasomi_cpp_bmu_heskes, 5},
+    {"_yasomi_cpp_second_bmu", (DL_FUNC) &_yasomi_cpp_second_bmu, 3},
     {"_yasomi_cpp_online_som", (DL_FUNC) &_yasomi_cpp_online_som, 10},
     {"_yasomi_cpp_online_relational", (DL_FUNC) &_yasomi_cpp_online_relational, 13},
     {"_yasomi_cpp_partial_sums", (DL_FUNC) &_yasomi_cpp_partial_sums, 4},
     {"_yasomi_cpp_shortest_paths", (DL_FUNC) &_yasomi_cpp_shortest_paths, 1},
-    {"_yasomi_cpp_batch_som", (DL_FUNC) &_yasomi_cpp_batch_som, 12},
+    {"_yasomi_cpp_batch_som", (DL_FUNC) &_yasomi_cpp_batch_som, 13},
     {NULL, NULL, 0}
 };
 

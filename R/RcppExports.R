@@ -6,10 +6,11 @@
 #' @param prototypes a matrix of prototypes, one per row.
 #' @param data a matrix of observations, with the same columns.
 #' @param weights the weights of the observations.
+#' @param threads the number of threads.
 #' @returns As `bmu()`.
 #' @noRd
-cpp_bmu <- function(prototypes, data, weights) {
-    .Call(`_yasomi_cpp_bmu`, prototypes, data, weights)
+cpp_bmu <- function(prototypes, data, weights, threads = 1L) {
+    .Call(`_yasomi_cpp_bmu`, prototypes, data, weights, threads)
 }
 
 #' Best matching units of vector data with Heskes' rule (compiled version)
@@ -18,8 +19,8 @@ cpp_bmu <- function(prototypes, data, weights) {
 #' @param neigh the transposed matrix of the neighbourhood influences.
 #' @returns As `bmu_heskes()`.
 #' @noRd
-cpp_bmu_heskes <- function(prototypes, neigh, data, weights) {
-    .Call(`_yasomi_cpp_bmu_heskes`, prototypes, neigh, data, weights)
+cpp_bmu_heskes <- function(prototypes, neigh, data, weights, threads = 1L) {
+    .Call(`_yasomi_cpp_bmu_heskes`, prototypes, neigh, data, weights, threads)
 }
 
 #' Best and second best matching units of vector data (compiled version)
@@ -27,8 +28,8 @@ cpp_bmu_heskes <- function(prototypes, neigh, data, weights) {
 #' @inheritParams cpp_bmu
 #' @returns As `second_bmu()`.
 #' @noRd
-cpp_second_bmu <- function(prototypes, data) {
-    .Call(`_yasomi_cpp_second_bmu`, prototypes, data)
+cpp_second_bmu <- function(prototypes, data, threads = 1L) {
+    .Call(`_yasomi_cpp_second_bmu`, prototypes, data, threads)
 }
 
 #' Online SOM training with a single radius (compiled version)
@@ -134,6 +135,7 @@ cpp_shortest_paths <- function(x) {
 #'   until the assignment is stable, for at most `max_iter` epochs).
 #' @param keep_history whether to keep the prototypes used by each
 #'   assignment.
+#' @param threads the number of threads of the assignments.
 #' @returns A list with components `prototypes`, `classif` (from 1),
 #'   `errors`, the quantisation error after each assignment, and `trace`, a
 #'   data frame with one row per assignment: `step` (index of the radius),
@@ -144,7 +146,7 @@ cpp_shortest_paths <- function(x) {
 #'   the prototypes used by each assignment (units x variables x
 #'   assignments).
 #' @noRd
-cpp_batch_som <- function(prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous, keep_history) {
-    .Call(`_yasomi_cpp_batch_som`, prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous, keep_history)
+cpp_batch_som <- function(prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous, keep_history, threads = 1L) {
+    .Call(`_yasomi_cpp_batch_som`, prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous, keep_history, threads)
 }
 

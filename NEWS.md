@@ -179,6 +179,15 @@ given by `fortify()` methods and by functions returning data frames.
   kernel derived from dissimilarities, into the cosines of the angles
   between the observations in its feature space (#15).
 
+## Speed
+
+* The best matching units of vector data are searched in parallel with
+  OpenMP, in the batch training, the assignments of the online training,
+  `predict()` and the quality measures, with the number of threads given by
+  the option `yasomi.threads` (1 by default); the results do not depend on
+  it (#67).
+* The compiled loops index large matrices with 64-bit integers (#67).
+
 ## Super-clusters
 
 * `super_cluster()` groups the units of a fitted map into super-clusters by
