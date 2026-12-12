@@ -1,0 +1,478 @@
+#' Reliability of a self-organising map
+#'
+#' `som_reliability()` assesses how reproducible a self-organising map is,
+#' by fitting it to bootstrap samples of the data (de Bodt, Cottrell and
+#' Verleysen, 2002): a reliable map keeps the observations that are close
+#' on its grid together, has a stable quantisation error, and, when the
+#' units are grouped into super-clusters, stable super-clusters.
+#'
+#' Each bootstrap sample draws `n` observations with replacement among the
+#' `n` observations of `data`; the map specified by `model` is fitted to it,
+#' as the numbers of times the observations are drawn multiply their
+#' weights (the observations left out of the sample have a null weight,
+#' which is equivalent to removing them). All the observations are then
+#' assigned to the units of the map, which gives:
+#'
+#' - the *neighbourhood frequencies*: for each pair of observations, the
+#'   proportion of the maps on which their units are at most `radius` apart
+#'   on the grid (0: the same unit; 1: the same or neighbouring units).
+#'   Under a random assignment to the units, this frequency would follow a
+#'   binomial distribution, with the probability that two observations are
+#'   neighbours by chance given by the numbers of observations of the units;
+#'   the proportion of the pairs whose frequency differs from chance (a
+#'   two-sided binomial test at the 5% level) measures the stability of the
+#'   map as a whole, following de Bodt et al. (2002);
+#' - the *stability of each observation*: the mean frequency with which the
+#'   observations that are its neighbours on the map fitted to the whole
+#'   data (the reference map) remain its neighbours on the bootstrap maps,
+#'   1 when they always stay together;
+#' - the *quantisation errors* of the bootstrap maps, on the observations
+#'   of the sample and on those left out of it (out of the bag), to compare
+#'   with the error of the reference map;
+#' - with `clusters`, the *stability of the super-clusters* of the reference
+#'   map: for each one, the mean over the bootstrap maps of its largest
+#'   Jaccard similarity with their super-clusters, computed on the
+#'   observations of the sample (Hennig, 2007). A super-cluster whose mean
+#'   similarity is below 0.5 is dissolved, one above 0.75 is stable, as a
+#'   rule of thumb.
+#'
+#' `glance()` summarises the results in one row, to compare maps, for
+#' instance of different sizes: larger maps have smaller quantisation
+#' errors, but their neighbourhoods are less stable and the gap between the
+#' errors in and out of the bag grows.
+#'
+#' The test of the neighbourhood frequencies needs enough bootstrap samples:
+#' a pair of observations that are never neighbours differs from chance only
+#' when \eqn{(1 - p)^B < 0.025}{(1 - p)^B < 0.025}, for a probability
+#' \eqn{p} of being neighbours by chance and \eqn{B} samples (e.g. at least
+#' 57 samples when \eqn{p = 0.0625}), so that the proportion of pairs that
+#' differ from chance is only comparable between maps with the same number
+#' of samples. The neighbourhood frequencies form a square matrix with one
+#' row and one column per observation, which limits the method to data sets
+#' of a few thousand observations.
+#'
+#' @param model the specification of the map, created by [som_model()].
+#' @param data the data, as for [fit()]: a matrix or data frame of
+#'   observations, a `"dist"` object or a kernel matrix.
+#' @param n_boot the number of bootstrap samples.
+#' @param weights optional weights of the observations, as for [fit()].
+#' @param radius the largest distance on the grid between the units of two
+#'   observations that are neighbours.
+#' @param clusters `NULL` (default) or a function that groups the units of a
+#'   fitted map into super-clusters: it takes a fitted map and returns an
+#'   object of class `"som_super_cluster"` with a cut (see [super_cluster()])
+#'   or a vector with the super-cluster of each unit.
+#' @param verbose whether to show a progress bar.
+#' @param x an object of class `"som_reliability"`.
+#' @param ... not used.
+#' @returns `som_reliability()` returns an object of class
+#'   `"som_reliability"`, a list with components
+#'
+#'   - `reference`: the map fitted to the whole data;
+#'   - `frequency`: the square matrix of the neighbourhood frequencies of the
+#'     pairs of observations;
+#'   - `chance`: the probability that two observations are neighbours by
+#'     chance, averaged over the bootstrap maps;
+#'   - `significant`: the proportion of the pairs of observations whose
+#'     neighbourhood frequency differs significantly from chance;
+#'   - `observations`: a data frame with one row per observation, its unit
+#'     on the reference map (`unit`) and its `stability` (`NA` without
+#'     neighbours on the reference map);
+#'   - `errors`: a data frame with one row per bootstrap map and columns
+#'     `boot`, `in_bag` and `out_of_bag` (the quantisation errors on the
+#'     observations of the sample and on the other ones, `NA` when the
+#'     sample contains all the observations);
+#'   - `clusters`: with `clusters`, a data frame with one row per
+#'     super-cluster of the reference map and columns `super_cluster`,
+#'     `jaccard` (the mean Jaccard similarity) and `dissolved` (the
+#'     proportion of the bootstrap maps on which the similarity is below
+#'     0.5); `NULL` otherwise;
+#'   - `jaccard`: with `clusters`, the matrix of the Jaccard similarities,
+#'     one row per bootstrap map and one column per super-cluster;
+#'   - `n_boot` and `radius`: the arguments.
+#'
+#'   `glance()` returns a data frame with one row and columns `n_boot`,
+#'   `radius`, `chance`, `significant`, `stability` (the mean stability of
+#'   the observations), `quantisation_error` (of the reference map),
+#'   `in_bag` and `out_of_bag` (the mean quantisation errors of the
+#'   bootstrap maps) and `jaccard` (the mean stability of the
+#'   super-clusters, `NA` without `clusters`).
+#'
+#'   `print()` returns `x` invisibly and `format()` a character vector.
+#' @references de Bodt, E., Cottrell, M. and Verleysen, M. (2002)
+#'   Statistical tools to assess the reliability of self-organizing maps,
+#'   *Neural Networks*, 15(8–9), 967–978.
+#'
+#'   Hennig, C. (2007) Cluster-wise assessment of cluster stability,
+#'   *Computational Statistics & Data Analysis*, 52(1), 258–271.
+#' @seealso [autoplot()][autoplot.som_reliability()] to display the results.
+#' @family quality measures
+#' @examples
+#' X <- scale(iris[1:4])
+#' model <- som_model(som_grid(6, 5, topology = "hexagonal"))
+#' reliability <- som_reliability(model, X,
+#'   n_boot = 20,
+#'   clusters = function(map) super_cluster(map, k = 3)
+#' )
+#' reliability
+#' reliability$clusters
+#' glance(reliability)
+#' @export
+som_reliability <- function(model, data, n_boot = 100, weights = NULL,
+                            radius = 1, clusters = NULL, verbose = FALSE) {
+  call <- rlang::current_env()
+  validate_som_model(model)
+  check_count(n_boot)
+  check_number(radius)
+  check_flag(verbose)
+  if (!is.null(clusters) && !is.function(clusters)) {
+    cli::cli_abort(
+      c("{.arg clusters} must be a function",
+        "x" = "{.arg clusters} is {.obj_type_friendly {clusters}}.",
+        "i" = "For instance {.code function(map) super_cluster(map, k = 4)}."
+      )
+    )
+  }
+  data <- prepare_data(data)
+  n <- data_size(data)
+  if (!is.null(weights)) {
+    check_weights(weights, n)
+  }
+  reference <- fit_som(data, model, weights, TRUE, FALSE, FALSE, call = call)
+  if (is.null(weights)) {
+    weights <- rep(1, n)
+  }
+  near <- unname(grid_distances(model$grid) <= radius + 1e-8)
+  reference_clusters <- NULL
+  if (!is.null(clusters)) {
+    reference_clusters <- bootstrap_clusters(clusters, reference, call)
+  }
+  counts <- matrix(0L, n, n)
+  chance <- double(n_boot)
+  errors <- data.frame(
+    boot = seq_len(n_boot), in_bag = double(n_boot),
+    out_of_bag = double(n_boot)
+  )
+  jaccard <- NULL
+  if (!is.null(clusters)) {
+    k <- max(reference_clusters)
+    jaccard <- matrix(0, n_boot, k)
+  }
+  if (verbose) {
+    cli::cli_progress_bar("Fitting the maps", total = n_boot, .envir = call)
+  }
+  for (b in seq_len(n_boot)) {
+    times <- tabulate(sample.int(n, n, replace = TRUE), n)
+    map <- fit_som(data, model, weights * times, TRUE, FALSE, FALSE,
+      call = call
+    )
+    neighbours <- near[map$unit, map$unit]
+    counts <- counts + neighbours
+    hits <- weighted_counts(map$unit, weights, nrow(near))
+    hits <- hits / sum(hits)
+    chance[b] <- sum(near * outer(hits, hits))
+    errors$in_bag[b] <- quantisation_error(map)
+    out <- weights * (times == 0)
+    errors$out_of_bag[b] <- if (any(out > 0)) {
+      quantisation_error(map, weights = out)
+    } else {
+      NA_real_
+    }
+    if (!is.null(clusters)) {
+      sample_clusters <- bootstrap_clusters(clusters, map, call)
+      jaccard[b, ] <- best_jaccard(
+        reference_clusters, sample_clusters, times > 0
+      )
+    }
+    if (verbose) {
+      cli::cli_progress_update(.envir = call)
+    }
+  }
+  if (verbose) {
+    cli::cli_progress_done(.envir = call)
+  }
+  frequency <- counts / n_boot
+  p <- mean(chance)
+  pairs <- counts[upper.tri(counts)]
+  differs <- stats::pbinom(pairs, n_boot, p) <= 0.025 |
+    stats::pbinom(pairs - 1L, n_boot, p, lower.tail = FALSE) <= 0.025
+  reference_near <- near[reference$unit, reference$unit]
+  diag(reference_near) <- FALSE
+  stability <- rowSums(frequency * reference_near) / rowSums(reference_near)
+  stability[rowSums(reference_near) == 0] <- NA_real_
+  cluster_summary <- NULL
+  if (!is.null(clusters)) {
+    cluster_summary <- data.frame(
+      super_cluster = seq_len(k),
+      jaccard = colMeans(jaccard),
+      dissolved = colMeans(jaccard < 0.5)
+    )
+  }
+  structure(
+    list(
+      reference = reference, frequency = frequency, chance = p,
+      significant = mean(differs),
+      observations = data.frame(
+        observation = seq_len(n), unit = reference$unit, stability = stability
+      ),
+      errors = errors, clusters = cluster_summary, jaccard = jaccard,
+      n_boot = as.integer(n_boot), radius = radius
+    ),
+    class = "som_reliability"
+  )
+}
+
+#' Super-clusters of the observations of a map
+#'
+#' @param clusters the function given to `som_reliability()`.
+#' @param map a fitted map.
+#' @param call the environment of the call, for the error messages.
+#' @returns The super-cluster of each observation, an integer vector.
+#' @noRd
+bootstrap_clusters <- function(clusters, map, call) {
+  result <- clusters(map)
+  if (inherits(result, "som_super_cluster")) {
+    result <- result$cluster
+  }
+  size <- map$model$grid$size
+  valid <- is.atomic(result) && length(result) == size && !anyNA(result)
+  if (!valid) {
+    cli::cli_abort(
+      c("{.arg clusters} must return super-clusters of the units",
+        "x" = "It returned {.obj_type_friendly {result}}.",
+        "i" = "Return a cut of {.fn super_cluster}, or a vector with one
+               value per unit."
+      ),
+      call = call
+    )
+  }
+  match(result, unique(result))[map$unit]
+}
+
+#' Best Jaccard similarities between two partitions
+#'
+#' @param reference,other the clusters of the observations in the two
+#'   partitions.
+#' @param kept the observations on which the similarities are computed.
+#' @returns For each cluster of `reference`, its largest Jaccard similarity
+#'   with a cluster of `other`, on the observations `kept` (0 for a cluster
+#'   without observation kept).
+#' @noRd
+best_jaccard <- function(reference, other, kept) {
+  k <- max(reference)
+  reference <- reference[kept]
+  other <- other[kept]
+  table <- table(factor(reference, seq_len(k)), other)
+  sizes <- rowSums(table)
+  other_sizes <- colSums(table)
+  vapply(seq_len(k), function(i) {
+    if (sizes[i] == 0) {
+      return(0)
+    }
+    max(table[i, ] / (sizes[i] + other_sizes - table[i, ]))
+  }, double(1))
+}
+
+#' @rdname som_reliability
+#' @export
+format.som_reliability <- function(x, ...) {
+  # nolint start: object_usage_linter. Used in cli messages.
+  stability <- format(mean(x$observations$stability, na.rm = TRUE), digits = 3)
+  whole <- format(quantisation_error(x$reference), digits = 4)
+  in_bag <- format(mean(x$errors$in_bag), digits = 4)
+  out_of_bag <- format(mean(x$errors$out_of_bag, na.rm = TRUE), digits = 4)
+  # nolint end
+  cli::cli_format_method({
+    cli::cli_h2("Reliability of a self-organising map")
+    cli::cli_bullets(c(
+      "*" = "{x$n_boot} bootstrap sample{?s}; neighbours: units at most
+             {x$radius} apart.",
+      "*" = "Pairs of observations neighbours by chance:
+             {format_percent(x$chance)}; pairs whose neighbourhood differs
+             from chance: {format_percent(x$significant)}.",
+      "*" = "Mean stability of the neighbourhoods of the observations:
+             {stability}.",
+      "*" = "Quantisation error: {whole} (whole data), {in_bag} in the bag
+             and {out_of_bag} out of the bag (means)."
+    ))
+    if (!is.null(x$clusters)) {
+      # nolint next: object_usage_linter. Used in a cli message.
+      jaccard <- format(x$clusters$jaccard, digits = 2)
+      cli::cli_bullets(c(
+        "*" = "Stability of the super-clusters (mean Jaccard similarity):
+               {jaccard}."
+      ))
+    }
+  })
+}
+
+#' @rdname som_reliability
+#' @export
+glance.som_reliability <- function(x, ...) {
+  rlang::check_dots_empty()
+  data.frame(
+    n_boot = x$n_boot, radius = x$radius, chance = x$chance,
+    significant = x$significant,
+    stability = mean(x$observations$stability, na.rm = TRUE),
+    quantisation_error = quantisation_error(x$reference),
+    in_bag = mean(x$errors$in_bag),
+    out_of_bag = mean(x$errors$out_of_bag, na.rm = TRUE),
+    jaccard = if (is.null(x$clusters)) NA_real_ else mean(x$clusters$jaccard)
+  )
+}
+
+#' @rdname som_reliability
+#' @export
+print.som_reliability <- function(x, ...) {
+  cat(format(x, ...), sep = "\n")
+  invisible(x)
+}
+
+#' Plot the reliability of a self-organising map
+#'
+#' `autoplot()` draws the results of [som_reliability()]. `fortify()` gives
+#' the data drawn by `autoplot()`.
+#'
+#' The display is chosen by `type`:
+#'
+#' - `"stability"` (default): the hit map of the reference map (see
+#'   [autoplot.som_fit()]), the cells coloured by the mean stability of the
+#'   neighbourhoods of the observations of the units;
+#' - `"errors"`: the quantisation errors of the bootstrap maps, on the
+#'   observations of the samples (in the bag) and on the other ones (out of
+#'   the bag), as box plots, with the error of the reference map as a dashed
+#'   line;
+#' - `"clusters"`: the Jaccard similarities of the super-clusters of the
+#'   reference map with those of the bootstrap maps, as box plots, with
+#'   dashed lines at 0.5 and 0.75 (needs `clusters` in
+#'   [som_reliability()]).
+#'
+#' @param object,model an object of class `"som_reliability"` (see
+#'   [som_reliability()]).
+#' @param data not used (an argument of the generic).
+#' @param type the display (see Details).
+#' @param ... not used.
+#' @returns `autoplot()` returns a ggplot object. `fortify()` returns a data
+#'   frame: for `"stability"`, that of the hit map (see
+#'   [fortify.som_fit()]), with a `fill` column, the mean stability of the
+#'   unit; for `"errors"`, one row per bootstrap map and sample, with
+#'   columns `boot`, `sample` (`"in the bag"` or `"out of the bag"`) and
+#'   `error`; for `"clusters"`, one row per bootstrap map and super-cluster,
+#'   with columns `boot`, `super_cluster` and `jaccard`.
+#' @family graphical tools
+#' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
+#' library(ggplot2)
+#' X <- scale(iris[1:4])
+#' model <- som_model(som_grid(6, 5, topology = "hexagonal"))
+#' reliability <- som_reliability(model, X,
+#'   n_boot = 20,
+#'   clusters = function(map) super_cluster(map, k = 3)
+#' )
+#' autoplot(reliability)
+#' autoplot(reliability, type = "errors")
+#' autoplot(reliability, type = "clusters")
+#' @exportS3Method ggplot2::autoplot
+autoplot.som_reliability <- function(object,
+                                     type = c(
+                                       "stability", "errors", "clusters"
+                                     ),
+                                     ...) {
+  rlang::check_dots_empty()
+  type <- match.arg(type)
+  reliability_display(object, type)$draw()
+}
+
+#' @rdname autoplot.som_reliability
+#' @exportS3Method ggplot2::fortify
+fortify.som_reliability <- function(model, data,
+                                    type = c(
+                                      "stability", "errors", "clusters"
+                                    ),
+                                    ...) {
+  rlang::check_dots_empty()
+  type <- match.arg(type)
+  reliability_display(model, type)$data
+}
+
+#' Display of the reliability of a map
+#'
+#' @param object an object of class `"som_reliability"`.
+#' @param type the display.
+#' @param call the environment of the call, for the error messages.
+#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`).
+#' @noRd
+reliability_display <- function(object, type, call = rlang::caller_env()) {
+  switch(type,
+    stability = {
+      reference <- object$reference
+      size <- reference$model$grid$size
+      observations <- object$observations
+      known <- !is.na(observations$stability)
+      stability <- rep(NA_real_, size)
+      means <- tapply(
+        observations$stability[known], observations$unit[known], mean
+      )
+      stability[as.integer(names(means))] <- means
+      hits_display(reference, stability, "stability", call, limits = c(0, 1))
+    },
+    errors = errors_display(object),
+    clusters = jaccard_display(object, call)
+  )
+}
+
+#' Display of the bootstrap quantisation errors
+#'
+#' @param object an object of class `"som_reliability"`.
+#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`).
+#' @noRd
+errors_display <- function(object) {
+  errors <- object$errors
+  data <- data.frame(
+    boot = rep(errors$boot, 2),
+    sample = factor(
+      rep(c("in the bag", "out of the bag"), each = nrow(errors)),
+      c("in the bag", "out of the bag")
+    ),
+    error = c(errors$in_bag, errors$out_of_bag)
+  )
+  data <- data[!is.na(data$error), , drop = FALSE]
+  whole <- quantisation_error(object$reference)
+  draw <- function() {
+    ggplot2::ggplot(data, ggplot2::aes(.data$sample, .data$error)) +
+      ggplot2::geom_hline(yintercept = whole, linetype = "dashed") +
+      ggplot2::geom_boxplot() +
+      ggplot2::labs(x = NULL, y = "quantisation error")
+  }
+  list(data = data, draw = draw)
+}
+
+#' Display of the stability of the super-clusters
+#'
+#' @param object an object of class `"som_reliability"`.
+#' @param call the environment of the call, for the error messages.
+#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`).
+#' @noRd
+jaccard_display <- function(object, call) {
+  if (is.null(object$jaccard)) {
+    cli::cli_abort(
+      c("The {.val clusters} display needs super-clusters",
+        "i" = "Give {.arg clusters} to {.fn som_reliability}."
+      ),
+      call = call
+    )
+  }
+  jaccard <- object$jaccard
+  data <- data.frame(
+    boot = rep(seq_len(nrow(jaccard)), ncol(jaccard)),
+    super_cluster = factor(rep(seq_len(ncol(jaccard)), each = nrow(jaccard))),
+    jaccard = as.vector(jaccard)
+  )
+  draw <- function() {
+    ggplot2::ggplot(data, ggplot2::aes(.data$super_cluster, .data$jaccard)) +
+      ggplot2::geom_hline(yintercept = c(0.5, 0.75), linetype = "dashed") +
+      ggplot2::geom_boxplot() +
+      ggplot2::scale_y_continuous(limits = c(0, 1)) +
+      ggplot2::labs(x = "super-cluster", y = "Jaccard similarity")
+  }
+  list(data = data, draw = draw)
+}

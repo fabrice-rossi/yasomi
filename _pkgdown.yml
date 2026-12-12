@@ -55,6 +55,13 @@ reference:
   - summary.som_super_cluster
   - predict.som_super_cluster
   - autoplot.som_super_cluster
+- title: "Reliability of a map"
+  desc: >
+    Functions that assess the reliability of a map by fitting it to
+    bootstrap samples of the data.
+  contents:
+  - som_reliability
+  - autoplot.som_reliability
 - title: "Tuning a map"
   desc: "Functions for choosing the parameters of a map by a grid search."
   contents:

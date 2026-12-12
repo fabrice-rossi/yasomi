@@ -90,6 +90,7 @@ Other graphical tools:
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}},
 \code{\link[=autoplot.som_grid]{autoplot.som_grid()}},
 \code{\link[=autoplot.som_prototype_dist]{autoplot.som_prototype_dist()}},
+\code{\link[=autoplot.som_reliability]{autoplot.som_reliability()}},
 \code{\link[=autoplot.som_training]{autoplot.som_training()}},
 \code{\link[=autoplot.som_trustworthiness]{autoplot.som_trustworthiness()}},
 \code{\link[=autoplot.som_tune]{autoplot.som_tune()}},

@@ -182,6 +182,18 @@ given by `fortify()` methods and by functions returning data frames.
   over the hit map, the u-matrix, the component planes and the glyphs of a
   map (#20).
 
+## Reliability of a map
+
+* `som_reliability()` fits a map to bootstrap samples of the data (de Bodt,
+  Cottrell and Verleysen, 2002) and measures how often the pairs of
+  observations stay neighbours on the map, compared with chance, the
+  stability of the neighbourhood of each observation, the quantisation
+  errors in and out of the bag and, with a function that groups the units,
+  the stability of the super-clusters (Jaccard similarities, Hennig, 2007)
+  (#62). `glance()` summarises it in one row, to compare maps of different
+  sizes; `autoplot()` draws the stability of the units on the hit map, the
+  bootstrap errors and the stability of the super-clusters.
+
 ## Quality and diagnostics of a map
 
 * `topographic_error()` computes the topographic error of a map (the

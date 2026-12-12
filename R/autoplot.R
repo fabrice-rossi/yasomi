@@ -411,9 +411,11 @@ with_borders <- function(display, grid, borders, call) {
 #' @param fill `NULL` or values, one per unit.
 #' @param fill_label the title of the fill legend.
 #' @param call the environment of the call, for the error messages.
+#' @param limits the limits of the scale of numerical values of `fill`,
+#'   `NULL` for their range.
 #' @returns A list with `data` and `draw` (see the top of the file).
 #' @noRd
-hits_display <- function(object, fill, fill_label, call) {
+hits_display <- function(object, fill, fill_label, call, limits = NULL) {
   grid <- object$model$grid
   size <- tabulate(object$unit, grid$size)
   scale <- sqrt(size / max(size))
@@ -435,7 +437,7 @@ hits_display <- function(object, fill, fill_label, call) {
       plot <- plot + ggplot2::geom_polygon()
     } else {
       plot <- plot + ggplot2::geom_polygon(ggplot2::aes(fill = .data$fill)) +
-        fill_scale(fill) +
+        fill_scale(fill, limits) +
         ggplot2::labs(fill = fill_label)
     }
     plot + map_layers()
@@ -975,11 +977,17 @@ map_layers <- function() {
 #' Fill scale of values attached to the units
 #'
 #' @param values the values.
+#' @param limits the limits of the scale of numerical values, `NULL` for
+#'   the range of the values.
 #' @returns The viridis scale for numerical values, `NULL` (the default
 #'   scale of ggplot2) otherwise.
 #' @noRd
-fill_scale <- function(values) {
-  if (is.numeric(values)) ggplot2::scale_fill_viridis_c() else NULL
+fill_scale <- function(values, limits = NULL) {
+  if (is.numeric(values)) {
+    ggplot2::scale_fill_viridis_c(limits = limits)
+  } else {
+    NULL
+  }
 }
 
 #' Rescale values to the unit interval

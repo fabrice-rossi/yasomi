@@ -65,6 +65,7 @@ Other quality measures:
 \code{\link[=kaski_lagus_error]{kaski_lagus_error()}},
 \code{\link[=quantisation_error.kmeans_fit]{quantisation_error.kmeans_fit()}},
 \code{\link[=som_energy]{som_energy()}},
+\code{\link[=som_reliability]{som_reliability()}},
 \code{\link[=topographic_error]{topographic_error()}}
 }
 \concept{quality measures}

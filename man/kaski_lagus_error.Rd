@@ -79,6 +79,7 @@ Computer Science, Springer, pp. 809--814.
 Other quality measures:
 \code{\link[=quantisation_error.kmeans_fit]{quantisation_error.kmeans_fit()}},
 \code{\link[=som_energy]{som_energy()}},
+\code{\link[=som_reliability]{som_reliability()}},
 \code{\link[=topographic_error]{topographic_error()}},
 \code{\link[=training_quality]{training_quality()}}
 }
