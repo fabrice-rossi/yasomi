@@ -32,7 +32,8 @@
       fit(model, dist(iris[1:10, 1:4]))
     Condition
       Error in `fit()`:
-      ! The adaptive weights of the variables are not implemented for dissimilarity data
+      ! The adaptive weights are not implemented for dissimilarity data
+      i They weight the variables of vector data, or several dissimilarities given as a list of <dist> objects.
       i Use `som_batch(adaptive = FALSE)`.
 
 ---
@@ -41,7 +42,8 @@
       fit(model, as_kernel_matrix(dist(iris[1:10, 1:4])))
     Condition
       Error in `fit()`:
-      ! The adaptive weights of the variables are not implemented for kernel data
+      ! The adaptive weights are not implemented for kernel data
+      i They weight the variables of vector data, or several dissimilarities given as a list of <dist> objects.
       i Use `som_batch(adaptive = FALSE)`.
 
 ---

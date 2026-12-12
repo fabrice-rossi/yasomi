@@ -401,7 +401,9 @@ update.som_model <- function(object, ...) {
 #' `scaling` argument of [som_model()]), which includes these weights, so
 #' that [predict()] and the quality measures use the weighted distances.
 #' The adaptive weights are implemented for vector data without missing
-#' values, with the single assignment rule and without robust updates;
+#' values and for several dissimilarities (a list of `"dist"` objects, see
+#' [fit()][fit.som_model()]), with the single assignment rule and without
+#' robust updates;
 #' a variable that is constant within the neighbourhoods would receive an
 #' infinite weight (it is bounded): remove the constant variables.
 #'
@@ -520,6 +522,7 @@ type_description <- function(type) {
   switch(type,
     numerical = "vector data",
     relational = "dissimilarities",
+    multiple = "several dissimilarities",
     kernel = "a kernel matrix"
   )
 }

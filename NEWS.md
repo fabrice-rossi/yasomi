@@ -222,6 +222,13 @@ given by `fortify()` methods and by functions returning data frames.
 
 ## Dissimilarities
 
+* `fit()` accepts a list of `"dist"` objects, several dissimilarities
+  between the same observations: the *multiple* relational SOM (Olteanu
+  and Villa-Vialaneix, 2015) fits the relational map of their
+  combination, whose weights are adapted during the batch training with
+  `som_batch(adaptive = TRUE)` (the fitted map holds them in
+  `dissimilarity_weights`); `predict()` then takes a list of matrices
+  (#16).
 * `som_median()` gives the median training algorithm of maps of
   dissimilarities, whose prototypes are observations (generalised
   medians, Kohonen and Somervuo, 2002), with the fast computation of

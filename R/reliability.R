@@ -134,7 +134,7 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
       )
     )
   }
-  data <- prepare_data(data, missing = TRUE)
+  data <- prepare_data(data, missing = TRUE, multiple = TRUE)
   check_scaling(model, data)
   n <- data_size(data)
   if (!is.null(weights)) {
@@ -233,7 +233,13 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
 #'   are not unique.
 #' @noRd
 observation_names <- function(data) {
-  names <- if (inherits(data, "dist")) attr(data, "Labels") else rownames(data)
+  names <- if (inherits(data, "dist")) {
+    attr(data, "Labels")
+  } else if (inherits(data, "dist_list")) {
+    attr(data[[1]], "Labels")
+  } else {
+    rownames(data)
+  }
   if (anyDuplicated(names) > 0L) NULL else names
 }
 

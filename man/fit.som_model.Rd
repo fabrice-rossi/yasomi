@@ -17,8 +17,8 @@
 \arguments{
 \item{object}{a SOM specification, created by \code{\link[=som_model]{som_model()}}.}
 
-\item{data}{the data: a numeric matrix or data frame, a \code{"dist"} object or
-a kernel matrix (see Details).}
+\item{data}{the data: a numeric matrix or data frame, a \code{"dist"} object, a
+list of \code{"dist"} objects or a kernel matrix (see Details).}
 
 \item{...}{not used.}
 
@@ -75,7 +75,9 @@ assignment;
 \item \code{variable_weights}: with the adaptive weights of the variables of
 \code{\link[=som_batch]{som_batch()}}, the final weights of the variables;
 \item \code{medians}: for the median algorithm (\code{\link[=som_median]{som_median()}}), the indices
-of the observations that are the prototypes.
+of the observations that are the prototypes;
+\item \code{dissimilarity_weights}: for a map fitted to several dissimilarities,
+the weights of the dissimilarities (1 without adaptive weights).
 }
 }
 \description{
@@ -93,6 +95,12 @@ prototypes are virtual linear combinations of the observations, the
 dissimilarities between the observations and the prototypes being
 computed from the dissimilarities between the observations by the
 relational formula;
+\item a list of \code{"dist"} objects, several dissimilarities between the same
+observations (e.g. computed from different sources of data): the
+\emph{multiple} relational self-organising map (Olteanu and
+Villa-Vialaneix, 2015), the relational map of the dissimilarities
+\eqn{\sqrt{\sum_m \alpha_m d_m^2}}{sqrt(sum_m alpha[m] d[m]^2)}, with
+\eqn{\alpha_m = 1}{alpha[m] = 1} or, with \code{som_batch(adaptive = TRUE)}, weights adapted during the training (see Details);
 \item a kernel matrix (a \code{"kernel_matrix"} object, see \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}),
 holding all the evaluations of a positive semi-definite kernel on pairs
 of observations: the \emph{kernel} self-organising map (Boulet et al., 2008),
@@ -125,6 +133,16 @@ measures and displays that need the observations themselves (sums of
 squares of \code{\link[=super_cluster]{super_cluster()}}, \code{\link[=trustworthiness]{trustworthiness()}}, the \code{"data"} and
 \code{"projection"} displays) use the data completed in this way.
 
+The weights of several dissimilarities are adapted with
+\code{som_batch(adaptive = TRUE)} as the weights of the variables of vector
+data (see the section "Adaptive weights of the variables" of
+\code{\link[=som_batch]{som_batch()}}), the dispersion of a dissimilarity being computed by the
+relational formula; Olteanu and Villa-Vialaneix (2015) adapt the weights
+of a convex combination during the online training instead. The fitted
+map holds the weights in its \code{dissimilarity_weights} component, and
+\code{\link[=predict]{predict()}} then needs a list of matrices, one per dissimilarity
+(in the same order, or with the same names).
+
 The online algorithm (\code{\link[=som_online]{som_online()}}) presents the observations in a
 random order: set the seed of the random number generator of R with
 \code{\link[=set.seed]{set.seed()}} to reproduce a fit. The batch algorithm is deterministic,
@@ -151,6 +169,9 @@ Springer Series in Information Sciences 30, Springer.
 
 Hammer, B. and Hasenfuss, A. (2010) Topographic mapping of large
 dissimilarity data sets, \emph{Neural Computation}, 22(9), 2229--2284.
+
+Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
+multiple relational SOM, \emph{Neurocomputing}, 147, 15--30.
 
 Cottrell, M. and Letrémy, P. (2005) Missing values: processing with
 the Kohonen algorithm, in: \emph{Proceedings of Applied Stochastic Models

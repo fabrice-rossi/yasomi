@@ -333,6 +333,7 @@ prepare_new_vectors <- function(object, new_data, scale = TRUE,
 #' @noRd
 relational_cross_distances <- function(object, new_data,
                                        call = rlang::caller_env()) {
+  new_data <- combine_new_dissimilarities(object, new_data, call)
   check_cross_matrix(object, new_data, "dissimilarities", call = call)
   t(sweep(object$prototypes %*% (new_data^2), 1, object$cache$nf, "-"))
 }

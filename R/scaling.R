@@ -77,11 +77,7 @@ check_scaling <- function(model, data, call = rlang::caller_env()) {
   vectors <- data_type(data) == "numerical"
   if (!vectors && !identical(model$scaling, "none")) {
     # nolint next: object_usage_linter. Used in a cli message.
-    what <- if (data_type(data) == "relational") {
-      "dissimilarities"
-    } else {
-      "a kernel matrix"
-    }
+    what <- type_description(data_type(data))
     cli::cli_abort(
       c("Only vector data can be scaled",
         "x" = "The specification scales the data, which are {what}.",

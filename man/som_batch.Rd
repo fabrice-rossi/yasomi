@@ -117,7 +117,9 @@ square root of its weight), as the scaling of the data (see the
 \code{scaling} argument of \code{\link[=som_model]{som_model()}}), which includes these weights, so
 that \code{\link[=predict]{predict()}} and the quality measures use the weighted distances.
 The adaptive weights are implemented for vector data without missing
-values, with the single assignment rule and without robust updates;
+values and for several dissimilarities (a list of \code{"dist"} objects, see
+\link[=fit.som_model]{fit()}), with the single assignment rule and without
+robust updates;
 a variable that is constant within the neighbourhoods would receive an
 infinite weight (it is bounded): remove the constant variables.
 }

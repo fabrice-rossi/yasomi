@@ -320,8 +320,9 @@ check_not_robust <- function(algorithm, data_type,
                              call = rlang::caller_env()) {
   if (isTRUE(algorithm$adaptive)) {
     cli::cli_abort(
-      c("The adaptive weights of the variables are not implemented for
-         {data_type}",
+      c("The adaptive weights are not implemented for {data_type}",
+        "i" = "They weight the variables of vector data, or several
+               dissimilarities given as a list of {.cls dist} objects.",
         "i" = "Use {.code som_batch(adaptive = FALSE)}."
       ),
       class = "yasomi_error_unsupported",

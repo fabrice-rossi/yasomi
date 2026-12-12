@@ -16,6 +16,13 @@ generics::fit
 #'   dissimilarities between the observations and the prototypes being
 #'   computed from the dissimilarities between the observations by the
 #'   relational formula;
+#' - a list of `"dist"` objects, several dissimilarities between the same
+#'   observations (e.g. computed from different sources of data): the
+#'   *multiple* relational self-organising map (Olteanu and
+#'   Villa-Vialaneix, 2015), the relational map of the dissimilarities
+#'   \eqn{\sqrt{\sum_m \alpha_m d_m^2}}{sqrt(sum_m alpha[m] d[m]^2)}, with
+#'   \eqn{\alpha_m = 1}{alpha[m] = 1} or, with `som_batch(adaptive =
+#'   TRUE)`, weights adapted during the training (see Details);
 #' - a kernel matrix (a `"kernel_matrix"` object, see [as_kernel_matrix()]),
 #'   holding all the evaluations of a positive semi-definite kernel on pairs
 #'   of observations: the *kernel* self-organising map (Boulet et al., 2008),
@@ -47,14 +54,24 @@ generics::fit
 #' squares of [super_cluster()], [trustworthiness()], the `"data"` and
 #' `"projection"` displays) use the data completed in this way.
 #'
+#' The weights of several dissimilarities are adapted with
+#' `som_batch(adaptive = TRUE)` as the weights of the variables of vector
+#' data (see the section "Adaptive weights of the variables" of
+#' [som_batch()]), the dispersion of a dissimilarity being computed by the
+#' relational formula; Olteanu and Villa-Vialaneix (2015) adapt the weights
+#' of a convex combination during the online training instead. The fitted
+#' map holds the weights in its `dissimilarity_weights` component, and
+#' [predict()] then needs a list of matrices, one per dissimilarity
+#' (in the same order, or with the same names).
+#'
 #' The online algorithm ([som_online()]) presents the observations in a
 #' random order: set the seed of the random number generator of R with
 #' [set.seed()] to reproduce a fit. The batch algorithm is deterministic,
 #' except for the random initialisations ([som_init_random()]).
 #'
 #' @param object a SOM specification, created by [som_model()].
-#' @param data the data: a numeric matrix or data frame, a `"dist"` object or
-#'   a kernel matrix (see Details).
+#' @param data the data: a numeric matrix or data frame, a `"dist"` object, a
+#'   list of `"dist"` objects or a kernel matrix (see Details).
 #' @param ... not used.
 #' @param weights optional weights of the observations (see Details).
 #' @param keep_data whether the data are stored in the fitted map, which
@@ -104,12 +121,17 @@ generics::fit
 #'   - `variable_weights`: with the adaptive weights of the variables of
 #'     [som_batch()], the final weights of the variables;
 #'   - `medians`: for the median algorithm ([som_median()]), the indices
-#'     of the observations that are the prototypes.
+#'     of the observations that are the prototypes;
+#'   - `dissimilarity_weights`: for a map fitted to several dissimilarities,
+#'     the weights of the dissimilarities (1 without adaptive weights).
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,
 #'   Springer Series in Information Sciences 30, Springer.
 #'
 #'   Hammer, B. and Hasenfuss, A. (2010) Topographic mapping of large
 #'   dissimilarity data sets, *Neural Computation*, 22(9), 2229--2284.
+#'
+#'   Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
+#'   multiple relational SOM, *Neurocomputing*, 147, 15--30.
 #'
 #'   Cottrell, M. and Letrémy, P. (2005) Missing values: processing with
 #'   the Kohonen algorithm, in: *Proceedings of Applied Stochastic Models
@@ -143,7 +165,7 @@ fit.som_model <- function(object, data, ..., weights = NULL, keep_data = TRUE,
   check_flag(keep_data)
   check_flag(keep_history)
   check_flag(verbose)
-  data <- prepare_data(data, missing = TRUE)
+  data <- prepare_data(data, missing = TRUE, multiple = TRUE)
   check_scaling(object, data)
   if (!is.null(weights)) {
     check_weights(weights, data_size(data))
@@ -209,16 +231,24 @@ new_som_fit <- function(model, prototypes, unit, trace, data = NULL,
 #'   observation must then have an observed value (and, with `training`,
 #'   each variable too).
 #' @param training whether the data are training data.
+#' @param multiple whether a list of `"dist"` objects (several
+#'   dissimilarities of the same observations) is accepted.
 #' @param arg the name of the argument, for the error messages.
 #' @param call the environment of the call, for the error messages.
-#' @returns A numeric matrix, or `data` itself for a `"dist"` object or a
-#'   kernel matrix.
+#' @returns A numeric matrix, `data` itself for a `"dist"` object or a
+#'   kernel matrix, or a `"dist_list"` object for a list of `"dist"`
+#'   objects.
 #' @noRd
 prepare_data <- function(data, missing = FALSE, training = TRUE,
-                         arg = rlang::caller_arg(data),
+                         multiple = FALSE, arg = rlang::caller_arg(data),
                          call = rlang::caller_env()) {
   if (inherits(data, "dist") || inherits(data, "kernel_matrix")) {
     return(data)
+  }
+  dist_list <- multiple && is.list(data) && !is.data.frame(data) &&
+    length(data) > 0L && all(vapply(data, inherits, logical(1), "dist"))
+  if (dist_list) {
+    return(prepare_dist_list(data, arg, call))
   }
   if (is.data.frame(data)) {
     numeric <- vapply(data, is.numeric, logical(1))
@@ -312,10 +342,17 @@ check_missing_values <- function(data, training, arg, call) {
 #'
 #' @param data the data, prepared by `prepare_data()`.
 #' @returns `data_size()` returns the number of observations, `data_type()`
-#'   `"numerical"`, `"relational"` or `"kernel"`.
+#'   `"numerical"`, `"relational"`, `"multiple"` (several dissimilarities)
+#'   or `"kernel"`.
 #' @noRd
 data_size <- function(data) {
-  if (inherits(data, "dist")) attr(data, "Size") else nrow(data)
+  if (inherits(data, "dist_list")) {
+    attr(data[[1]], "Size")
+  } else if (inherits(data, "dist")) {
+    attr(data, "Size")
+  } else {
+    nrow(data)
+  }
 }
 
 #' @rdname data_size
@@ -323,6 +360,8 @@ data_size <- function(data) {
 data_type <- function(data) {
   if (inherits(data, "dist")) {
     "relational"
+  } else if (inherits(data, "dist_list")) {
+    "multiple"
   } else if (inherits(data, "kernel_matrix")) {
     "kernel"
   } else {
