@@ -81,6 +81,18 @@
     },
     {
       "@type": "SoftwareApplication",
+      "identifier": "igraph",
+      "name": "igraph",
+      "provider": {
+        "@id": "https://cran.r-project.org",
+        "@type": "Organization",
+        "name": "Comprehensive R Archive Network (CRAN)",
+        "url": "https://cran.r-project.org"
+      },
+      "sameAs": "https://CRAN.R-project.org/package=igraph"
+    },
+    {
+      "@type": "SoftwareApplication",
       "identifier": "knitr",
       "name": "knitr",
       "provider": {
@@ -311,7 +323,7 @@
     },
     "SystemRequirements": null
   },
-  "fileSize": "8826.754KB",
+  "fileSize": "11402.491KB",
   "citation": [
     {
       "@type": "SoftwareSourceCode",
@@ -330,6 +342,7 @@
     }
   ],
   "releaseNotes": "https://github.com/fabrice-rossi/yasomi/blob/main/NEWS.md",
+  "readme": "https://github.com/fabrice-rossi/yasomi/blob/master/README.md",
   "contIntegration": ["https://github.com/fabrice-rossi/yasomi/actions/workflows/R-CMD-check.yaml", "https://app.codecov.io/gh/fabrice-rossi/yasomi"],
   "developmentStatus": "https://lifecycle.r-lib.org/articles/stages.html#experimental"
 }

@@ -50,7 +50,9 @@ missing values are ignored, variable by variable.
 X <- scale(iris[1:4])
 map <- fit(som_model(som_grid(5, 4, topology = "hexagonal")), X)
 set.seed(1)
-noise <- data.frame(noise = rnorm(150), letter = sample(letters[1:3], 150, TRUE))
+noise <- data.frame(
+  noise = rnorm(150), letter = sample(letters[1:3], 150, replace = TRUE)
+)
 som_association(map, cbind(iris["Species"], noise), n_perm = 199)
 }
 \seealso{
@@ -60,6 +62,7 @@ Other fitted map tools:
 \code{\link[=describe_units]{describe_units()}},
 \code{\link[=format.som_fit]{format.som_fit()}},
 \code{\link[=predict.som_numeric]{predict.som_numeric()}},
+\code{\link[=project_graph]{project_graph()}},
 \code{\link[=prototype_distances]{prototype_distances()}},
 \code{\link[=som_impute]{som_impute()}},
 \code{\link[=split_by_unit]{split_by_unit()}},

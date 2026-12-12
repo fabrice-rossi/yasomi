@@ -67,6 +67,7 @@ Other fitted map tools:
 \code{\link[=describe_units]{describe_units()}},
 \code{\link[=format.som_fit]{format.som_fit()}},
 \code{\link[=predict.som_numeric]{predict.som_numeric()}},
+\code{\link[=project_graph]{project_graph()}},
 \code{\link[=prototype_distances]{prototype_distances()}},
 \code{\link[=som_association]{som_association()}},
 \code{\link[=split_by_unit]{split_by_unit()}},

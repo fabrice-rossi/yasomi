@@ -355,6 +355,12 @@ given by `fortify()` methods and by functions returning data frames.
 * `som_association()` measures the association of variables with the
   units or the super-clusters of a map (correlation ratio or Cramér's V)
   and tests it by permutation (#66).
+* `project_graph()` projects a graph between the observations (an igraph
+  object, an adjacency matrix or an edge list) onto the units or the
+  super-clusters of a map: one vertex per non-empty unit or super-cluster,
+  edges weighted by the total weight of the edges between their
+  observations (Olteanu and Villa-Vialaneix, 2015). Its `autoplot()` method
+  draws it on the map (#22).
 
 ## Data
 

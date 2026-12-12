@@ -11,7 +11,7 @@
 }
 \arguments{
 \item{object, model}{an object of class \code{"som_description"} (see
-\code{\link[=describe_units]{describe_units()}}), as returned (not a subset of its rows).}
+\code{\link[=describe_units]{describe_units()}}), or a subset of its rows.}
 
 \item{type}{the display (see Details).}
 
@@ -48,8 +48,8 @@ unit are written in its cell; those of a super-cluster in the cell of
 its unit closest to the centre of its units, the borders between the
 super-clusters being drawn.
 \item \code{"heatmap"}: the test values of all the groups (rows) and variables or
-levels (columns), as tiles coloured from blue (negative) to red
-(positive).
+levels (columns, in the order of the data), as tiles coloured from
+blue (negative) to red (positive).
 }
 }
 \examples{
@@ -73,6 +73,7 @@ Science, Springer, pp. 228--237.
 \seealso{
 Other graphical tools:
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}},
+\code{\link[=autoplot.som_graph]{autoplot.som_graph()}},
 \code{\link[=autoplot.som_grid]{autoplot.som_grid()}},
 \code{\link[=autoplot.som_importance]{autoplot.som_importance()}},
 \code{\link[=autoplot.som_prototype_dist]{autoplot.som_prototype_dist()}},

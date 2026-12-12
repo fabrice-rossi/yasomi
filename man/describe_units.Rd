@@ -29,8 +29,9 @@ columns \code{group} (the unit or the super-cluster), \code{size} (the total
 weight of its observations), \code{variable}, \code{level} (\code{NA} for numerical
 variables), \code{mean} (the mean or the proportion in the group),
 \code{overall} (over all the observations), \code{test_value}, \code{p_value} and
-\code{dispersion} (\code{NA} for the levels). Its \link[=autoplot.som_description]{autoplot()}
-method writes the characteristic variables on the map.
+\code{dispersion} (\code{NA} for the levels). Its
+\link[=autoplot.som_description]{autoplot()} method writes the
+characteristic variables on the map.
 }
 \description{
 \code{describe_units()} characterises each unit of a map, or each
@@ -95,6 +96,7 @@ association of external variables with the map.
 Other fitted map tools:
 \code{\link[=format.som_fit]{format.som_fit()}},
 \code{\link[=predict.som_numeric]{predict.som_numeric()}},
+\code{\link[=project_graph]{project_graph()}},
 \code{\link[=prototype_distances]{prototype_distances()}},
 \code{\link[=som_association]{som_association()}},
 \code{\link[=som_impute]{som_impute()}},
