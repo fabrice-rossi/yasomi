@@ -26,11 +26,10 @@ are neighbours, hence which prototypes should be close in the data space.
 
 - a *sheet*, the rectangular or hexagonal grid by default, with its
   borders;
-- a *torus* (`toroidal = TRUE`), whose opposite edges are glued, so that
+- a *torus* (`wrap = "both"`), whose opposite edges are glued, so that
   every unit has the same neighbourhood;
 - a *line*, a grid of a single row or column;
-- a *ring*, a line whose two ends are glued (a torus of a single row or
-  column).
+- a *ring*, a line whose two ends are glued (a single row that wraps).
 
 A map preserves the topology of the data only when their structure
 resembles its own: elsewhere, it folds. This vignette compares the four
@@ -67,7 +66,7 @@ torus of 10 by 10 units is ten times that of the sheet.
 set.seed(1)
 square <- cbind(x = runif(1000), y = runif(1000))
 flat <- fit(som_model(som_grid(10, 10)), square)
-round <- fit(som_model(som_grid(10, 10, toroidal = TRUE)), square)
+round <- fit(som_model(som_grid(10, 10, wrap = "both")), square)
 rbind(sheet = glance(flat)[errors], torus = glance(round)[errors])
 ```
 
@@ -120,7 +119,7 @@ it is less well organised.
 
 ```{r countries}
 sheet <- fit(som_model(som_grid(8, 6, topology = "hexagonal")), X)
-small_torus <- som_grid(8, 6, topology = "hexagonal", toroidal = TRUE)
+small_torus <- som_grid(8, 6, topology = "hexagonal", wrap = "both")
 torus <- fit(som_model(small_torus), X)
 rbind(sheet = glance(sheet)[errors], torus = glance(torus)[errors])
 ```
@@ -167,7 +166,7 @@ better.
 
 ```{r countries-large}
 large_sheet <- fit(som_model(som_grid(20, 12, topology = "hexagonal")), X)
-large_grid <- som_grid(20, 12, topology = "hexagonal", toroidal = TRUE)
+large_grid <- som_grid(20, 12, topology = "hexagonal", wrap = "both")
 large_torus <- fit(som_model(large_grid), X)
 rbind(
   sheet = glance(large_sheet)[errors], torus = glance(large_torus)[errors]
@@ -214,7 +213,7 @@ second <- runif(1000, 0, 2 * pi)
 cycles <- cbind(2 * cos(first), 2 * sin(first), cos(second), sin(second))
 cycles <- cycles + matrix(rnorm(4000, sd = 0.05), 1000)
 cycle_sheet <- fit(som_model(som_grid(12, 6, topology = "hexagonal")), cycles)
-cycle_grid <- som_grid(12, 6, topology = "hexagonal", toroidal = TRUE)
+cycle_grid <- som_grid(12, 6, topology = "hexagonal", wrap = "both")
 cycle_torus <- fit(som_model(cycle_grid), cycles)
 rbind(sheet = glance(cycle_sheet)[errors], torus = glance(cycle_torus)[errors])
 ```
@@ -327,7 +326,7 @@ link the observations across several displays of the data.
 
 ## Rings
 
-A torus of a single row or column is a ring, for cyclic data. On points
+A single row or column that wraps is a ring, for cyclic data. On points
 spread around a circle, a line must break the circle somewhere: its two
 ends are close in the data, but far apart on the line. A ring closes the
 circle.
@@ -337,7 +336,7 @@ set.seed(3)
 angle <- runif(500, 0, 2 * pi)
 circle <- cbind(x = cos(angle), y = sin(angle)) * (1 + rnorm(500, sd = 0.05))
 open <- fit(som_model(som_grid(20, 1)), circle)
-closed <- fit(som_model(som_grid(20, 1, toroidal = TRUE)), circle)
+closed <- fit(som_model(som_grid(20, 1, wrap = "horizontal")), circle)
 rbind(line = glance(open)[errors], ring = glance(closed)[errors])
 ```
 

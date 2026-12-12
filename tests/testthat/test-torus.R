@@ -35,7 +35,7 @@ torus_data <- function() {
 
 test_that("som_grid() wraps the distances of a rectangular torus (#85)", {
   for (distance in c("euclidean", "manhattan", "maximum", "letremy")) {
-    grid <- som_grid(5, 4, distance = distance, toroidal = TRUE)
+    grid <- som_grid(5, 4, distance = distance, wrap = "both")
     d <- torus_differences(grid)
     naive <- switch(distance,
       euclidean = sqrt(d$x^2 + d$y^2),
@@ -45,32 +45,32 @@ test_that("som_grid() wraps the distances of a rectangular torus (#85)", {
     )
     expect_equal(grid$dist, naive, ignore_attr = TRUE)
     expect_identical(dimnames(grid$dist), dimnames(som_grid(5, 4)$dist))
-    expect_true(grid$toroidal)
+    expect_identical(grid$wrap, "both")
   }
   # the diameters of the continuous torus
   diameters <- vapply(
     c("euclidean", "manhattan", "maximum", "letremy"),
     function(distance) {
-      som_grid(5, 4, distance = distance, toroidal = TRUE)$diam
+      som_grid(5, 4, distance = distance, wrap = "both")$diam
     },
     numeric(1)
   )
   expect_equal(unname(diameters), c(sqrt(41) / 2, 4.5, 2.5, 2.5))
-  expect_false(som_grid(5, 4)$toroidal)
+  expect_identical(som_grid(5, 4)$wrap, "none")
   # every unit has four neighbours, eight with the maximum distance
-  expect_true(all(rowSums(som_grid(5, 4, toroidal = TRUE)$dist == 1) == 4))
-  maximum <- som_grid(5, 4, distance = "maximum", toroidal = TRUE)
+  expect_true(all(rowSums(som_grid(5, 4, wrap = "both")$dist == 1) == 4))
+  maximum <- som_grid(5, 4, distance = "maximum", wrap = "both")
   expect_true(all(rowSums(maximum$dist == 1) == 8))
 })
 
 test_that("every unit of a torus sees the same grid (#85)", {
   grids <- list(
-    som_grid(5, 4, toroidal = TRUE),
-    som_grid(5, 4, topology = "hexagonal", toroidal = TRUE),
+    som_grid(5, 4, wrap = "both"),
+    som_grid(5, 4, topology = "hexagonal", wrap = "both"),
     som_grid(6, 4,
-      topology = "hexagonal", distance = "manhattan", toroidal = TRUE
+      topology = "hexagonal", distance = "manhattan", wrap = "both"
     ),
-    som_grid(3, 6, topology = "hexagonal", toroidal = TRUE)
+    som_grid(3, 6, topology = "hexagonal", wrap = "both")
   )
   for (grid in grids) {
     profiles <- t(apply(round(grid$dist, 8), 1, sort))
@@ -82,7 +82,7 @@ test_that("every unit of a torus sees the same grid (#85)", {
   expect_equal(hexagonal$diam, max(hexagonal$dist))
   # the Manhattan distances count the steps between neighbours
   steps <- grids[[3]]
-  euclidean <- som_grid(6, 4, topology = "hexagonal", toroidal = TRUE)
+  euclidean <- som_grid(6, 4, topology = "hexagonal", wrap = "both")
   adjacency <- ifelse(abs(euclidean$dist - 1) < 1e-8, 1, NA)
   diag(adjacency) <- 0
   expect_equal(steps$dist, naive_paths(adjacency), ignore_attr = TRUE)
@@ -92,7 +92,7 @@ test_that("every unit of a torus sees the same grid (#85)", {
 test_that("a torus with a single row or column is a ring (#85)", {
   for (topology in c("rectangular", "hexagonal")) {
     for (dims in list(c(7, 1), c(1, 6))) {
-      grid <- som_grid(dims[1], dims[2], topology = topology, toroidal = TRUE)
+      grid <- som_grid(dims[1], dims[2], topology = topology, wrap = "both")
       n <- grid$size
       along <- abs(outer(1:n, 1:n, "-"))
       expect_equal(
@@ -103,50 +103,50 @@ test_that("a torus with a single row or column is a ring (#85)", {
     }
   }
   expect_equal(
-    som_grid(1, 1, toroidal = TRUE)$dist, matrix(0),
+    som_grid(1, 1, wrap = "both")$dist, matrix(0),
     ignore_attr = TRUE
   )
 })
 
 test_that("som_grid() checks the dimensions of a torus (#85)", {
   expect_snapshot(error = TRUE, {
-    som_grid(2, 5, toroidal = TRUE)
-    som_grid(5, 2, toroidal = TRUE)
-    som_grid(5, 5, topology = "hexagonal", toroidal = TRUE)
-    som_grid(5, 2, topology = "hexagonal", toroidal = TRUE)
-    som_grid(1, 2, toroidal = TRUE)
-    som_grid(5, 4, toroidal = NA)
+    som_grid(2, 5, wrap = "both")
+    som_grid(5, 2, wrap = "both")
+    som_grid(5, 5, topology = "hexagonal", wrap = "both")
+    som_grid(5, 2, topology = "hexagonal", wrap = "both")
+    som_grid(1, 2, wrap = "both")
+    som_grid(5, 4, wrap = "round")
   })
-  expect_s3_class(som_grid(3, 3, toroidal = TRUE), "som_grid")
+  expect_s3_class(som_grid(3, 3, wrap = "both"), "som_grid")
   expect_s3_class(
-    som_grid(3, 4, topology = "hexagonal", toroidal = TRUE), "som_grid"
+    som_grid(3, 4, topology = "hexagonal", wrap = "both"), "som_grid"
   )
   # a single column is laid out as a single row
   expect_identical(
-    som_grid(1, 5, topology = "hexagonal", toroidal = TRUE)$dist,
-    som_grid(5, 1, topology = "hexagonal", toroidal = TRUE)$dist
+    som_grid(1, 5, topology = "hexagonal", wrap = "both")$dist,
+    som_grid(5, 1, topology = "hexagonal", wrap = "both")$dist
   )
 })
 
 test_that("the torus is described (#85)", {
   expect_snapshot({
-    som_grid(5, 4, toroidal = TRUE)
+    som_grid(5, 4, wrap = "both")
     som_grid(6, 4,
-      topology = "hexagonal", distance = "manhattan", toroidal = TRUE
+      topology = "hexagonal", distance = "manhattan", wrap = "both"
     )
   })
   expect_identical(
-    tune_label(som_grid(5, 4, toroidal = TRUE)), "5 x 4 rectangular torus"
+    tune_label(som_grid(5, 4, wrap = "both")), "5 x 4 rectangular torus"
   )
-  # grids made before the torus have no toroidal component
+  # grids made before the tori have no wrap component
   old <- som_grid(5, 4)
-  old$toroidal <- NULL
+  old$wrap <- NULL
   expect_identical(nrow(neighbour_pairs(old)), 31L)
   expect_match(format(old), "rectangular grid of 5 x 4", all = FALSE)
 })
 
 test_that("the neighbours of a torus wrap around (#85)", {
-  rect <- som_grid(5, 4, toroidal = TRUE)
+  rect <- som_grid(5, 4, wrap = "both")
   pairs <- neighbour_pairs(rect)
   expect_identical(nrow(pairs), 40L)
   expect_true(all(pairs[, 1] < pairs[, 2]))
@@ -160,7 +160,7 @@ test_that("the neighbours of a torus wrap around (#85)", {
     rep(1, 40)
   )
   expect_identical(nrow(neighbour_pairs(rect, diagonals = TRUE)), 80L)
-  hex <- som_grid(5, 4, topology = "hexagonal", toroidal = TRUE)
+  hex <- som_grid(5, 4, topology = "hexagonal", wrap = "both")
   expect_identical(nrow(neighbour_pairs(hex)), 60L)
   # a sheet has no translations
   expect_true(all(attr(neighbour_pairs(som_grid(5, 4)), "shift") == 0))
@@ -172,7 +172,7 @@ test_that("the neighbours of a torus wrap around (#85)", {
 test_that("the shortest paths between prototypes wrap around (#85)", {
   X <- torus_data()
   for (topology in c("rectangular", "hexagonal")) {
-    grid <- som_grid(5, 4, topology = topology, toroidal = TRUE)
+    grid <- som_grid(5, 4, topology = topology, wrap = "both")
     map <- fit(som_model(grid), X)
     pd <- prototype_distances(map)
     full <- as.matrix(pd)
@@ -191,7 +191,7 @@ test_that("the shortest paths between prototypes wrap around (#85)", {
 
 test_that("the training uses the distances of the torus (#85)", {
   X <- torus_data()
-  grid <- som_grid(5, 4, toroidal = TRUE)
+  grid <- som_grid(5, 4, wrap = "both")
   model <- som_model(grid, algorithm = som_batch("stepwise"))
   map <- fit(model, X)
   slow <- fit_som_r(model, X)
@@ -201,7 +201,7 @@ test_that("the training uses the distances of the torus (#85)", {
   separated <- grid$dist[cbind(pred$.unit, pred$.second_unit)] > 1 + 1e-8
   expect_equal(topographic_error(map), mean(separated))
   # the three types of data give the same map
-  hex <- som_model(som_grid(6, 4, topology = "hexagonal", toroidal = TRUE))
+  hex <- som_model(som_grid(6, 4, topology = "hexagonal", wrap = "both"))
   numeric <- fit(hex, X)
   relational <- fit(hex, dist(X))
   kernel <- fit(hex, as_kernel_matrix(tcrossprod(X)))
@@ -240,7 +240,7 @@ test_that("the PCA initialisation lays a torus on a flat torus (#85)", {
   }
   circle <- function(angle) cbind(cos(angle), sin(angle))
   for (topology in c("rectangular", "hexagonal")) {
-    grid <- som_grid(6, 4, topology = topology, toroidal = TRUE)
+    grid <- som_grid(6, 4, topology = topology, wrap = "both")
     s <- scores(initial_prototypes(som_init_pca(), X, grid))
     expect_equal(s[, 5], rep(0, 24))
     # the positions along the rows on the first ellipse, along the columns
@@ -254,31 +254,31 @@ test_that("the PCA initialisation lays a torus on a flat torus (#85)", {
   }
   # the longest side on the first ellipse
   tall <- scores(initial_prototypes(
-    som_init_pca(), X, som_grid(4, 6, toroidal = TRUE)
+    som_init_pca(), X, som_grid(4, 6, wrap = "both")
   ))
   expect_equal(angles(tall, 1:2), circle(rep(2 * pi * (0:5) / 6, each = 4)))
   expect_equal(angles(tall, 3:4), circle(rep(2 * pi * (0:3) / 4, 6)))
   # a ring on the first ellipse
   ring <- scores(initial_prototypes(
-    som_init_pca(), X, som_grid(1, 8, toroidal = TRUE)
+    som_init_pca(), X, som_grid(1, 8, wrap = "both")
   ))
   expect_equal(angles(ring, 1:2), circle(2 * pi * (0:7) / 8))
   expect_equal(ring[, 3:5], matrix(0, 8, 3), ignore_attr = TRUE)
   # without enough principal axes, the layout of the sheet
   flat <- X[, 1:3]
   expect_identical(
-    initial_prototypes(som_init_pca(), flat, som_grid(5, 4, toroidal = TRUE)),
+    initial_prototypes(som_init_pca(), flat, som_grid(5, 4, wrap = "both")),
     initial_prototypes(som_init_pca(), flat, som_grid(5, 4))
   )
   expect_identical(
-    initial_prototypes(som_init_pca(), X, som_grid(1, 1, toroidal = TRUE)),
+    initial_prototypes(som_init_pca(), X, som_grid(1, 1, wrap = "both")),
     initial_prototypes(som_init_pca(), X, som_grid(1, 1))
   )
 })
 
 test_that("the displays draw the wrap at the edges of the map (#85)", {
   X <- torus_data()
-  grid <- som_grid(5, 4, toroidal = TRUE)
+  grid <- som_grid(5, 4, wrap = "both")
   map <- fit(som_model(grid), X)
   edges <- grid_edges(grid)
   expect_identical(nrow(edges), 40L)
@@ -291,7 +291,7 @@ test_that("the displays draw the wrap at the edges of the map (#85)", {
   expect_identical(nrow(borders), 15L)
   expect_equal(sort(unique(borders$y)), c(0.5, 2.5, 4.5))
   expect_identical(sum(borders$y == 2.5), 5L)
-  hex <- som_grid(6, 4, topology = "hexagonal", toroidal = TRUE)
+  hex <- som_grid(6, 4, topology = "hexagonal", wrap = "both")
   groups <- withr::with_seed(2, sample(1:3, 24, replace = TRUE))
   borders <- grid_borders(hex, groups)
   pairs <- neighbour_pairs(hex)
@@ -319,7 +319,7 @@ test_that("the displays draw the wrap at the edges of the map (#85)", {
   # the same middles at both ends of each row and on the top and bottom
   # edges of a hexagonal torus
   hexagonal <- fit(
-    som_model(som_grid(6, 4, topology = "hexagonal", toroidal = TRUE)), X
+    som_model(som_grid(6, 4, topology = "hexagonal", wrap = "both")), X
   )
   full <- u_matrix(hexagonal, form = "full")
   for (row in split(full, round(full$y, 6))) {
@@ -351,7 +351,7 @@ test_that("the displays draw the wrap at the edges of the map (#85)", {
 })
 
 test_that("the segments across the wrap stop at the edge of the map (#85)", {
-  grid <- som_grid(5, 4, toroidal = TRUE)
+  grid <- som_grid(5, 4, wrap = "both")
   # the first row at the top: units 1, 2 and 5 at the height 4, unit 19 at 1
   segments <- wrapped_segments(grid, c(1, 1, 2), c(2, 5, 19))
   expect_identical(segments$pair, c(1L, 2L, 2L, 3L, 3L))
@@ -362,10 +362,10 @@ test_that("the segments across the wrap stop at the edge of the map (#85)", {
     (segments$xend - segments$x)^2 + (segments$yend - segments$y)^2
   )
   expect_equal(sum(lengths[segments$pair == 3]), grid$dist[2, 19])
-  box <- torus_box(som_grid(6, 4, topology = "hexagonal", toroidal = TRUE))
+  box <- wrap_box(som_grid(6, 4, topology = "hexagonal", wrap = "both"))
   expect_equal(box$x, c(0.75, 6.75))
   expect_equal(diff(box$y), 2 * sqrt(3))
-  expect_equal(torus_box(som_grid(6, 1, toroidal = TRUE))$y, c(0.5, 1.5))
+  expect_equal(wrap_box(som_grid(6, 1, wrap = "both"))$y, c(-Inf, Inf))
   # a sheet draws the segments as they are
   sheet <- wrapped_segments(som_grid(5, 4), c(1, 1), c(5, 20))
   expect_equal(sheet$xend, c(5, 5))
@@ -375,9 +375,9 @@ test_that("the displays of a torus are stable (#85)", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("vdiffr")
   X <- torus_data()
-  hexagonal <- som_grid(6, 4, topology = "hexagonal", toroidal = TRUE)
+  hexagonal <- som_grid(6, 4, topology = "hexagonal", wrap = "both")
   map <- fit(som_model(hexagonal), X)
-  rectangular <- fit(som_model(som_grid(6, 4, toroidal = TRUE)), X)
+  rectangular <- fit(som_model(som_grid(6, 4, wrap = "both")), X)
   vdiffr::expect_doppelganger(
     "torus-connectivity", ggplot2::autoplot(connectivity(rectangular))
   )
@@ -396,7 +396,7 @@ test_that("the displays of a torus are stable (#85)", {
 
 test_that("the graphs projected on a torus cross its edges (#85)", {
   X <- torus_data()
-  map <- fit(som_model(som_grid(5, 4, toroidal = TRUE)), X)
+  map <- fit(som_model(som_grid(5, 4, wrap = "both")), X)
   edges <- cbind(1:79, 2:80)
   projection <- project_graph(map, edges)
   segments <- graph_segments(projection)
@@ -413,7 +413,7 @@ test_that("the graphs projected on a torus cross its edges (#85)", {
     projection$edges[c("from", "to", "weight")],
     ignore_attr = TRUE
   )
-  box <- torus_box(map$model$grid)
+  box <- wrap_box(map$model$grid)
   inside <- function(values, range) {
     all(values >= range[1] - 1e-8 & values <= range[2] + 1e-8)
   }
@@ -426,4 +426,284 @@ test_that("the graphs projected on a torus cross its edges (#85)", {
   expect_identical(nrow(none), 0L)
   skip_if_not_installed("ggplot2")
   expect_identical(ggplot2::fortify(projection), segments)
+})
+
+## naive differences of the coordinates of a rectangular grid, wrapped in
+## the directions in which it wraps
+wrapped_differences <- function(grid, horizontal, vertical) {
+  dx <- abs(outer(grid$pts[, 1], grid$pts[, 1], "-"))
+  dy <- abs(outer(grid$pts[, 2], grid$pts[, 2], "-"))
+  if (horizontal) {
+    dx <- pmin(dx, grid$xdim - dx)
+  }
+  if (vertical) {
+    dy <- pmin(dy, grid$ydim - dy)
+  }
+  list(x = dx, y = dy)
+}
+
+test_that("som_grid() wraps the distances of a cylinder", {
+  for (wrap in c("horizontal", "vertical")) {
+    for (distance in c("euclidean", "manhattan", "maximum", "letremy")) {
+      grid <- som_grid(5, 4, distance = distance, wrap = wrap)
+      d <- wrapped_differences(
+        grid, wrap == "horizontal", wrap == "vertical"
+      )
+      naive <- switch(distance,
+        euclidean = sqrt(d$x^2 + d$y^2),
+        manhattan = d$x + d$y,
+        maximum = pmax(d$x, d$y),
+        letremy = ifelse(d$x + d$y == 1, 0.5, pmax(d$x, d$y))
+      )
+      expect_equal(grid$dist, naive, ignore_attr = TRUE)
+      expect_identical(grid$wrap, wrap)
+    }
+  }
+  # the diameters of the continuous cylinders: the side that wraps halved
+  diameter <- function(distance, wrap) {
+    som_grid(5, 4, distance = distance, wrap = wrap)$diam
+  }
+  expect_equal(diameter("euclidean", "horizontal"), sqrt(2.5^2 + 4^2))
+  expect_equal(diameter("euclidean", "vertical"), sqrt(5^2 + 2^2))
+  expect_equal(diameter("manhattan", "horizontal"), 6.5)
+  expect_equal(diameter("maximum", "vertical"), 5)
+  expect_equal(diameter("letremy", "horizontal"), 4)
+  # the units of a row of a horizontal cylinder see the same grid, the
+  # units of the first and last rows have fewer neighbours
+  grid <- som_grid(5, 4, wrap = "horizontal")
+  profiles <- t(apply(round(grid$dist, 8), 1, sort))
+  for (row in split(seq_len(20), rep(1:4, each = 5))) {
+    expect_true(all(profiles[row, ] == profiles[rep(row[1], 5), ]))
+  }
+  expect_identical(
+    unname(rowSums(abs(grid$dist - 1) < 1e-8)), rep(c(3, 4, 4, 3), each = 5)
+  )
+  expect_identical(nrow(neighbour_pairs(grid)), 35L)
+  expect_identical(
+    nrow(neighbour_pairs(som_grid(5, 4, wrap = "vertical"))), 36L
+  )
+})
+
+test_that("hexagonal cylinders wrap their rows or their columns", {
+  across <- som_grid(6, 3, topology = "hexagonal", wrap = "horizontal")
+  neighbours <- rowSums(abs(across$dist - 1) < 1e-8)
+  expect_identical(unname(neighbours), rep(c(4, 6, 4), each = 6))
+  expect_identical(nrow(neighbour_pairs(across)), 42L)
+  expect_equal(across$diam, max(across$dist))
+  down <- som_grid(5, 4, topology = "hexagonal", wrap = "vertical")
+  neighbours <- rowSums(abs(down$dist - 1) < 1e-8)
+  # the first and last units of each row lose the neighbours beyond the
+  # left and right edges
+  expect_true(all(neighbours[c(1, 5, 6, 10)] < 6))
+  expect_true(all(neighbours[c(2:4, 7:9)] == 6))
+  expect_equal(down$dist, t(down$dist))
+  # the Manhattan distances count the steps between neighbours
+  steps <- som_grid(5, 4,
+    topology = "hexagonal", distance = "manhattan", wrap = "vertical"
+  )
+  adjacency <- ifelse(abs(down$dist - 1) < 1e-8, 1, NA)
+  diag(adjacency) <- 0
+  expect_equal(steps$dist, naive_paths(adjacency), ignore_attr = TRUE)
+})
+
+test_that("a side of a single unit does not wrap", {
+  expect_identical(som_grid(6, 1, wrap = "both")$wrap, "horizontal")
+  expect_identical(som_grid(6, 1, wrap = "vertical")$wrap, "none")
+  expect_identical(som_grid(6, 1, wrap = "vertical")$dist, som_grid(6, 1)$dist)
+  # a single column is laid out as a row, with its wrap
+  column <- som_grid(1, 6, wrap = "vertical")
+  expect_identical(column$wrap, "horizontal")
+  expect_identical(column$dist, som_grid(6, 1, wrap = "horizontal")$dist)
+  expect_identical(som_grid(1, 6, wrap = "horizontal")$wrap, "none")
+  expect_identical(som_grid(1, 1, wrap = "both")$wrap, "none")
+  # a ring is a cylinder of a single row: the height is not halved
+  expect_equal(som_grid(6, 1, wrap = "horizontal")$diam, sqrt(3^2 + 1))
+})
+
+test_that("som_grid() checks the dimensions of a cylinder", {
+  expect_snapshot(error = TRUE, {
+    som_grid(2, 5, wrap = "horizontal")
+    som_grid(5, 2, wrap = "vertical")
+    som_grid(5, 5, topology = "hexagonal", wrap = "vertical")
+    som_grid(1, 2, wrap = "vertical")
+  })
+  expect_s3_class(som_grid(2, 5, wrap = "vertical"), "som_grid")
+  expect_s3_class(som_grid(5, 2, wrap = "horizontal"), "som_grid")
+  expect_s3_class(
+    som_grid(3, 5, topology = "hexagonal", wrap = "horizontal"), "som_grid"
+  )
+})
+
+test_that("the cylinders and the rings are described", {
+  expect_snapshot({
+    som_grid(5, 4, wrap = "horizontal")
+    som_grid(5, 4, topology = "hexagonal", wrap = "vertical")
+    som_grid(6, 1, wrap = "both")
+  })
+  expect_identical(
+    tune_label(som_grid(5, 4, wrap = "vertical")),
+    "5 x 4 rectangular cylinder (wrapped vertically)"
+  )
+  expect_identical(
+    tune_label(som_grid(6, 1, wrap = "horizontal")), "6 x 1 rectangular ring"
+  )
+})
+
+test_that("a horizontal cylinder is a transposed vertical one", {
+  X <- torus_data()
+  across <- som_grid(8, 4, wrap = "horizontal")
+  down <- som_grid(4, 8, wrap = "vertical")
+  ## the unit in column x and at height y of the horizontal cylinder is in
+  ## column y and in row x (from the top) of the vertical one
+  matching <- (across$pts[, 1] - 1) * 4 + across$pts[, 2]
+  expect_equal(down$dist[matching, matching], across$dist, ignore_attr = TRUE)
+  map_across <- fit(som_model(across), X)
+  map_down <- fit(som_model(down), X)
+  expect_equal(map_down$prototypes[matching, ], map_across$prototypes)
+  expect_equal(matching[map_across$unit], map_down$unit)
+})
+
+test_that("the PCA initialisation lays a cylinder on an elliptic cylinder", {
+  ## data with the given standard deviations along their axes
+  axes_data <- function(sds) {
+    withr::with_seed(5, matrix(rnorm(400), 80, 5) %*% diag(sds))
+  }
+  ## the scores of the initial prototypes on the principal axes, divided by
+  ## twice the standard deviations of the axes
+  scores <- function(X, grid) {
+    pca <- prcomp(X)
+    rotation <- orient_axes(pca$rotation, pca$x)
+    sdev <- pca$sdev * sqrt((nrow(X) - 1) / nrow(X))
+    prototypes <- initial_prototypes(som_init_pca(), X, grid)
+    s <- sweep(prototypes, 2, pca$center) %*% rotation
+    unname(sweep(s, 2, 2 * sdev, "/"))
+  }
+  circle <- function(angle) cbind(cos(angle), sin(angle))
+  # the first two axes have the closest standard deviations: the ellipse
+  # in their plane, the segment along the third axis
+  X <- axes_data(c(4, 3.8, 2, 1, 0.5))
+  for (topology in c("rectangular", "hexagonal")) {
+    grid <- som_grid(6, 4, topology = topology, wrap = "horizontal")
+    s <- scores(X, grid)
+    # the rows around the ellipse, from the bottom row (-1) to the top
+    # one (1) along the segment
+    expect_equal(s[, 1:2], circle(2 * pi * (grid$pts[, 1] - 1) / 6))
+    expect_equal(s[, 3], rep(c(1, 1 / 3, -1 / 3, -1), each = 6))
+    expect_equal(s[, 4:5], matrix(0, 24, 2))
+  }
+  # a vertical cylinder, from the top row, with its columns from the left
+  # (-1) to the right (1); the proportions of the grid do not matter
+  s <- scores(X, som_grid(4, 6, wrap = "vertical"))
+  expect_equal(s[, 1:2], circle(rep(2 * pi * (0:5) / 6, each = 4)))
+  expect_equal(s[, 3], rep(c(-1, -1 / 3, 1 / 3, 1), 6))
+  s <- scores(X, som_grid(4, 6, wrap = "horizontal"))
+  expect_equal(s[, 1:2], circle(rep(2 * pi * (0:3) / 4, 6)))
+  expect_equal(s[, 3], rep(seq(1, -1, length.out = 6), each = 4))
+  # the second and third axes have the closest standard deviations: the
+  # segment along the first axis, the ellipse in the plane of the next two
+  s <- scores(
+    axes_data(c(4, 2, 1.8, 1, 0.5)), som_grid(6, 4, wrap = "horizontal")
+  )
+  expect_equal(s[, 1], rep(c(1, 1 / 3, -1 / 3, -1), each = 6))
+  expect_equal(s[, 2:3], circle(rep(2 * pi * (0:5) / 6, 4)))
+  # without three principal axes, the layout of the sheet
+  flat <- X[, 1:2]
+  expect_identical(
+    initial_prototypes(
+      som_init_pca(), flat, som_grid(5, 4, wrap = "horizontal")
+    ),
+    initial_prototypes(som_init_pca(), flat, som_grid(5, 4))
+  )
+})
+
+test_that("the displays of a cylinder wrap along one direction only", {
+  X <- torus_data()
+  grid <- som_grid(5, 4, wrap = "horizontal")
+  map <- fit(som_model(grid), X)
+  edges <- grid_edges(grid)
+  expect_identical(nrow(edges), 35L)
+  expect_identical(sum(edges$wrap), 4L)
+  box <- wrap_box(grid)
+  expect_equal(box$x, c(0.5, 5.5))
+  expect_equal(box$y, c(-Inf, Inf))
+  # a segment across the left and right edges stops at them, at its height
+  segments <- wrapped_segments(grid, c(1, 6), c(5, 10))
+  expect_equal(segments$xend, c(0.5, 5.5, 0.5, 5.5))
+  expect_equal(segments$yend, c(4, 4, 3, 3))
+  # borders on the left and right edges only
+  borders <- grid_borders(grid, rep(1:2, each = 10))
+  expect_identical(nrow(borders), 5L)
+  borders <- grid_borders(grid, rep(c(1, 1, 2, 2, 2), 4))
+  expect_identical(nrow(borders), 12L)
+  expect_equal(sort(unique(borders$x)), c(0.5, 2.5, 5.5))
+  # the full u-matrix has the middles across the wrap on the left and
+  # right edges only
+  full <- u_matrix(map, form = "full")
+  expect_identical(nrow(full), as.integer(11 * 7))
+  expect_equal(range(full$y), c(1, 4))
+  for (row in split(full, round(full$y, 6))) {
+    expect_equal(
+      row$distance[which.min(row$x)], row$distance[which.max(row$x)]
+    )
+  }
+  # the interpolated surface continues across the left and right edges
+  periodic <- distance_surface(map, outer = TRUE)
+  column <- function(x) periodic$distance[abs(periodic$x - x) < 1e-8]
+  expect_lt(max(abs(column(0.5) - column(5.5))), 0.05)
+  # a vertical hexagonal cylinder
+  hexagonal <- fit(
+    som_model(som_grid(5, 4, topology = "hexagonal", wrap = "vertical")), X
+  )
+  full <- u_matrix(hexagonal, form = "full")
+  edge <- function(y) {
+    values <- full[abs(full$y - y) < 1e-8, c("x", "distance")]
+    values[order(values$x), ]
+  }
+  expect_equal(edge(max(full$y)), edge(min(full$y)), ignore_attr = TRUE)
+  expect_false(anyNA(distance_surface(hexagonal, form = "full")$distance))
+})
+
+test_that("the training uses the distances of the cylinder", {
+  X <- torus_data()
+  model <- som_model(
+    som_grid(5, 4, wrap = "vertical"),
+    algorithm = som_batch("stepwise")
+  )
+  map <- fit(model, X)
+  slow <- fit_som_r(model, X)
+  expect_equal(map$prototypes, slow$prototypes, ignore_attr = TRUE)
+  # the three types of data give the same map
+  hex <- som_model(som_grid(6, 3, topology = "hexagonal", wrap = "horizontal"))
+  numeric <- fit(hex, X)
+  expect_identical(fit(hex, dist(X))$unit, numeric$unit)
+  expect_identical(
+    fit(hex, as_kernel_matrix(tcrossprod(X)))$unit, numeric$unit
+  )
+  # the shortest paths between prototypes wrap around the cylinder
+  pd <- prototype_distances(numeric)
+  near <- abs(hex$grid$dist - 1) < 1e-8
+  lengths <- ifelse(near, as.matrix(pd), NA)
+  diag(lengths) <- 0
+  expect_equal(
+    as.matrix(pd, path = TRUE), naive_paths(lengths),
+    ignore_attr = TRUE
+  )
+})
+
+test_that("the displays of a cylinder are stable", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("vdiffr")
+  X <- torus_data()
+  across <- fit(
+    som_model(som_grid(6, 4, topology = "hexagonal", wrap = "horizontal")), X
+  )
+  down <- fit(som_model(som_grid(6, 4, wrap = "vertical")), X)
+  vdiffr::expect_doppelganger(
+    "cylinder-super-clusters",
+    ggplot2::autoplot(super_cluster(across, k = 3, contiguous = TRUE))
+  )
+  vdiffr::expect_doppelganger(
+    "cylinder-u-matrix-full",
+    ggplot2::autoplot(down, type = "u_matrix", form = "full")
+  )
 })

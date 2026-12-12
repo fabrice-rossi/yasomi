@@ -135,7 +135,7 @@ as.matrix.som_prototype_dist <- function(x, ..., path = FALSE) {
   }
   sg <- attr(x, "grid")
   ## the edges join the direct neighbours, diagonals included in a
-  ## rectangular grid, across the wrap of a torus too
+  ## rectangular grid, across the edges of a cylinder or a torus too
   pairs <- neighbour_pairs(sg, diagonals = TRUE)
   distances <- as.matrix(x)[pairs]
   edges <- matrix(NA_real_, sg$size, sg$size)

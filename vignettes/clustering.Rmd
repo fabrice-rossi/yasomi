@@ -468,7 +468,7 @@ by 24 units, with the same final radius of 3, and count the countries on
 the units of the edges of the display.
 
 ```{r torus}
-torus <- som_grid(40, 24, topology = "hexagonal", toroidal = TRUE)
+torus <- som_grid(40, 24, topology = "hexagonal", wrap = "both")
 round_map <- fit(som_model(torus, min_radius = 3), X)
 rbind("sheet" = glance(landscape), "torus" = glance(round_map))
 on_edges <- function(map) {

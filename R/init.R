@@ -26,14 +26,22 @@
 #' data with a single principal axis (such as data of one variable) is laid
 #' along this axis.
 #'
-#' A torus (see [som_grid()]) cannot be laid in a plane without tearing it
-#' apart: its units are laid regularly on a flat torus, the product of two
-#' ellipses, each within two standard deviations of the centre of the data
-#' along its axes. The ellipse of the longest side of the grid is in the
-#' plane of the first two principal axes, that of the other side in the
-#' plane of the next two, and a ring is laid on the ellipse of the first two
-#' axes. Data without enough principal axes of positive variance (four, two
-#' for a ring) get the layout of the sheet.
+#' A cylinder or a torus (see [som_grid()]) cannot be laid in a plane
+#' without tearing it apart. The units of a torus are laid regularly on a
+#' flat torus, the product of two ellipses, each within two standard
+#' deviations of the centre of the data along its axes: the ellipse of the
+#' longest side of the grid is in the plane of the first two principal
+#' axes, that of the other side in the plane of the next two. The units of
+#' a cylinder are laid regularly on an elliptic cylinder, the product of an
+#' ellipse (the side that wraps) and a segment (the other side), within two
+#' standard deviations of the centre. Data that turn around a circle have
+#' two principal axes of about the same standard deviation: the ellipse is
+#' in the plane of the first two principal axes or of the second and third
+#' ones, whichever have the closest standard deviations, and the segment
+#' along the remaining one of the first three axes. A ring is laid on the
+#' ellipse of the first two axes. Data without enough principal axes of
+#' positive variance (four for a torus, three for a cylinder, two for a
+#' ring) get the layout of the sheet.
 #'
 #' `som_init_random()` draws the prototypes at random, with one of three
 #' methods:
@@ -331,17 +339,20 @@ principal_sdev <- function(data, weights) {
 #' @param grid a `"som_grid"` object.
 #' @returns A list with components `coordinates`, a matrix with one row per
 #'   unit and two columns, the coordinates of the units along the two axes,
-#'   and `axes`, the indices of these two principal axes; for a torus laid
-#'   on a flat torus, see `torus_grid_layout()`.
+#'   and `axes`, the indices of these two principal axes; for a cylinder or
+#'   a torus laid in more dimensions, see `wrapped_grid_layout()`.
 #' @noRd
 pca_grid_layout <- function(sdev, grid) {
-  if (isTRUE(grid$toroidal)) {
-    ## a ring needs two principal axes, a torus four
-    needed <- if (min(grid$xdim, grid$ydim) == 1) 2L else 4L
-    padded <- c(sdev, numeric(4))
-    if (grid$size > 1 && padded[needed] > 1e-8 * padded[1]) {
-      return(torus_grid_layout(sdev, grid))
-    }
+  ## a ring needs two principal axes, a cylinder three, a torus four
+  needed <- switch(wrap_shape(grid),
+    sheet = 0L,
+    ring = 2L,
+    cylinder = 3L,
+    torus = 4L
+  )
+  padded <- c(sdev, numeric(4))
+  if (needed > 0L && padded[needed] > 1e-8 * padded[1]) {
+    return(wrapped_grid_layout(sdev, grid))
   }
   sdev <- c(sdev, 0, 0)[1:2]
   ## the more detailled axis is assigned to the first principal axis
@@ -375,47 +386,94 @@ pca_grid_layout <- function(sdev, grid) {
   list(coordinates = coordinates, axes = axes)
 }
 
-#' Flat torus in the principal axes
+#' Cylinder or flat torus in the principal axes
 #'
-#' A torus cannot be laid in a plane without tearing it: its units are laid
-#' on a flat torus, the product of two ellipses, in the space of the first
-#' four principal axes of the data. Each ellipse spans two standard
-#' deviations from the centre along its two axes; the ellipse of the
-#' longest side of the grid (the dimension with the most units) is in the
-#' plane of the first two axes, the other one in the plane of the next
-#' two. A ring (a torus with a single row or column) is laid on the ellipse
-#' of the first two axes. `pca_grid_layout()` calls it only for data with
-#' enough principal axes of positive variance (four, two for a ring).
+#' A cylinder or a torus cannot be laid in a plane without tearing it. The
+#' units of a torus are laid on a flat torus, the product of two ellipses,
+#' in the space of the first four principal axes of the data. Each ellipse
+#' spans two standard deviations from the centre along its two axes; the
+#' ellipse of the longest side of the grid (the dimension with the most
+#' units) is in the plane of the first two axes, the other one in the plane
+#' of the next two. The units of a cylinder are laid on an elliptic
+#' cylinder, the product of the ellipse of the side that wraps and of the
+#' segment of the other side, within two standard deviations from the
+#' centre, in the space of the first three principal axes (see
+#' `cylinder_grid_layout()`). A ring (a single row that wraps) is laid
+#' on the ellipse of the first two axes. `pca_grid_layout()` calls it only
+#' for data with enough principal axes of positive variance (four for a
+#' torus, three for a cylinder, two for a ring).
 #'
 #' @inheritParams pca_grid_layout
 #' @returns A list with components `coordinates`, a matrix with one row per
-#'   unit and one column per principal axis (two for a ring, four
-#'   otherwise), and `axes`, the indices of these axes.
+#'   unit and one column per principal axis (two for a ring, three for a
+#'   cylinder, four for a torus), and `axes`, the indices of these axes.
 #' @noRd
-torus_grid_layout <- function(sdev, grid) {
+wrapped_grid_layout <- function(sdev, grid) {
   sdev <- c(sdev, numeric(4))[1:4]
   hexagonal <- grid$topology == "hexagonal" && grid$ydim > 1
   height <- if (hexagonal) sqrt(3) / 2 else 1
-  ## the angles of the units along the rows and the columns of the torus
+  ## the angles of the units along the rows and the columns of the grid
   along_rows <- 2 * pi * (grid$pts[, 1] - min(grid$pts[, 1])) / grid$xdim
   along_columns <- 2 * pi * (max(grid$pts[, 2]) - grid$pts[, 2]) /
     (grid$ydim * height)
+  shape <- wrap_shape(grid)
+  if (shape == "ring") {
+    coordinates <- 2 * cbind(
+      sdev[1] * cos(along_rows), sdev[2] * sin(along_rows)
+    )
+    return(list(coordinates = unname(coordinates), axes = 1:2))
+  }
+  if (shape == "cylinder") {
+    return(cylinder_grid_layout(sdev, grid, along_rows, along_columns))
+  }
   angles <- if (grid$xdim >= grid$ydim) {
     cbind(along_rows, along_columns)
   } else {
     cbind(along_columns, along_rows)
-  }
-  if (min(grid$xdim, grid$ydim) == 1) {
-    coordinates <- 2 * cbind(
-      sdev[1] * cos(angles[, 1]), sdev[2] * sin(angles[, 1])
-    )
-    return(list(coordinates = unname(coordinates), axes = 1:2))
   }
   coordinates <- 2 * cbind(
     sdev[1] * cos(angles[, 1]), sdev[2] * sin(angles[, 1]),
     sdev[3] * cos(angles[, 2]), sdev[4] * sin(angles[, 2])
   )
   list(coordinates = unname(coordinates), axes = 1:4)
+}
+
+#' Elliptic cylinder in the principal axes
+#'
+#' See `wrapped_grid_layout()`. The units are laid at their angle around
+#' the cylinder on the ellipse, and at their position along it (from one
+#' end of the side that does not wrap to the other, as in the layout of the
+#' sheet) on the segment. Data that turn around a circle have two principal
+#' axes of about the same standard deviation: the ellipse is in the plane
+#' of the first two axes or of the second and third ones, whichever have
+#' the closest standard deviations (the smallest ratio), and the segment
+#' along the remaining one of the first three axes.
+#'
+#' @param sdev the standard deviations along the first four principal axes.
+#' @param grid a cylinder.
+#' @param along_rows,along_columns the angles of the units along the rows
+#'   and along the columns of the grid.
+#' @returns A list with components `coordinates`, a matrix with one row per
+#'   unit and three columns, and `axes`, `1:3`.
+#' @noRd
+cylinder_grid_layout <- function(sdev, grid, along_rows, along_columns) {
+  horizontal <- wrap_directions(grid)[["horizontal"]]
+  angle <- if (horizontal) along_rows else along_columns
+  ## the position along the cylinder, from -1 to 1 (left to right, bottom
+  ## to top, as in the layout of the sheet)
+  position <- if (horizontal) grid$pts[, 2] else grid$pts[, 1]
+  position <- 2 * (position - mean(range(position))) / diff(range(position))
+  first_pair <- sdev[1] / sdev[2] <= sdev[2] / sdev[3]
+  coordinates <- if (first_pair) {
+    cbind(
+      sdev[1] * cos(angle), sdev[2] * sin(angle), sdev[3] * position
+    )
+  } else {
+    cbind(
+      sdev[1] * position, sdev[2] * cos(angle), sdev[3] * sin(angle)
+    )
+  }
+  list(coordinates = unname(2 * coordinates), axes = 1:3)
 }
 
 #' Pad a matrix of principal axes with zero columns

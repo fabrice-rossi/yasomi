@@ -35,25 +35,32 @@
 #' direct neighbours of the units (u-matrix, connectivity, topographic
 #' function, contiguous super-clusters) use the positions of the units.
 #'
-#' With `toroidal = TRUE`, the grid is a torus: its opposite edges are
-#' glued, so that the last unit of each row is a direct neighbour of the
-#' first one, and the last row a neighbour of the first row; a grid with a
-#' single row is a ring. Every unit then has the same neighbourhood: the
-#' units on the edges of the map are not pulled towards its inside, as the
-#' units on the edges of a sheet are. The distance between two units is the
-#' shortest distance between the first one and the copies of the second one
-#' translated by the periods of the torus, `xdim` horizontally and the
-#' height of the `ydim` rows vertically, with any of the distances above.
-#' Each side of a rectangular torus has a single unit or at least three
-#' units (so that the neighbours across the edges of the map are not direct
-#' neighbours too); a hexagonal torus has a single row or an even number of
-#' rows, at least four (its rows are shifted alternately). A torus is drawn
-#' as the sheet obtained by cutting it along the edges of the map: what lies
+#' By default, the grid is a sheet, with edges. `wrap` glues opposite edges
+#' of the map. With `wrap = "horizontal"`, the left and right edges are
+#' glued: the last unit of each row is a direct neighbour of the first one,
+#' each row is a ring and the grid is a cylinder. With `wrap = "vertical"`,
+#' the top and bottom edges are glued: the last row is a neighbour of the
+#' first row, each column is a ring and the grid is a cylinder too. With
+#' `wrap = "both"`, the grid is a torus. A side of a single unit does not
+#' wrap: a single row that wraps horizontally (or in both directions) is a
+#' ring, and a single column is laid out as a row, with its wrap. Along a
+#' direction in which the grid wraps, every unit has the same neighbourhood:
+#' the units on the edges of the map are not pulled towards its inside, as
+#' the units on the edges of a sheet are. The distance between two units is
+#' the shortest distance between the first one and the copies of the second
+#' one translated by the periods of the grid, `xdim` horizontally and the
+#' height of the `ydim` rows vertically, with any of the distances above. A
+#' grid that wraps horizontally has at least three units per row; a
+#' rectangular grid that wraps vertically has at least three rows, a
+#' hexagonal one an even number of rows, at least four (its rows are
+#' shifted alternately): the neighbours across the edges of the map are
+#' then not direct neighbours too. A cylinder or a torus is drawn as the
+#' sheet obtained by cutting it along the edges that are glued: what lies
 #' between neighbours across these edges (borders between super-clusters,
 #' connections, values of the full u-matrix) is drawn on the edges, next to
 #' each of the two units (see [grid_edges()] and [u_matrix()]). The PCA
-#' initialisation lays a torus on a flat torus in the space of the data
-#' (see [som_init_pca()]).
+#' initialisation lays a torus on a flat torus and a cylinder on an
+#' elliptic cylinder in the space of the data (see [som_init_pca()]).
 #'
 #' The size of the grid, `diam`, sets the default radii of the training.
 #' For a rectangular grid, it is the distance between the corners of the
@@ -63,9 +70,10 @@
 #' \eqn{\max(xdim, ydim)}{max(xdim, ydim)} with the maximum distance and
 #' Letrémy's. For a
 #' hexagonal grid, it is the distance between the first and the last unit.
-#' The size of a rectangular torus is half the size of the sheet, the
-#' largest distance between two points of the continuous torus; that of a
-#' hexagonal torus is the largest distance between two of its units.
+#' The size of a rectangular grid that wraps is computed with its sides
+#' halved in the directions in which it wraps: the largest distance between
+#' two points of the continuous cylinder or torus. That of a hexagonal grid
+#' that wraps is the largest distance between two of its units.
 #'
 #' The print and summary methods describe the grid;
 #' [autoplot()][autoplot.som_grid()] draws it with ggplot2.
@@ -79,16 +87,20 @@
 #' @param distance the distance between the units, `"euclidean"` (default),
 #'   `"manhattan"`, `"maximum"` or `"letremy"` (the last two on rectangular
 #'   grids only); see Details.
-#' @param toroidal whether the grid is a torus, whose opposite edges are
-#'   glued (default `FALSE`); see Details.
+#' @param wrap the edges of the map that are glued: `"none"` (default, a
+#'   sheet), `"horizontal"` (the left and right edges, a cylinder),
+#'   `"vertical"` (the top and bottom edges, a cylinder) or `"both"` (a
+#'   torus); see Details.
 #' @param x,object an object of class `"som_grid"`.
 #' @param ... not used.
 #' @returns `som_grid()` returns an object of class `"som_grid"`, a list with
 #'   components
 #'
 #'   - `pts`: a two-column matrix of the positions of the units;
-#'   - `xdim`, `ydim`, `topology`, `distance`, `toroidal`: as in the
-#'     arguments;
+#'   - `xdim`, `ydim`, `topology`, `distance`: as in the arguments (with
+#'     `xdim` and `ydim` exchanged for a single column);
+#'   - `wrap`: the directions in which the grid wraps, as in the arguments
+#'     but without the sides of a single unit (`"horizontal"` for a ring);
 #'   - `size`: the number of units, `xdim * ydim`;
 #'   - `diam`: the size of the grid (see Details);
 #'   - `dist`: the matrix of the distances between the units.
@@ -118,9 +130,14 @@
 #'
 #' # a torus: the first unit is a neighbour of the last unit of its row
 #' # (10) and of the first unit of the last row (61)
-#' torus <- som_grid(10, 7, toroidal = TRUE)
+#' torus <- som_grid(10, 7, wrap = "both")
 #' torus
 #' torus$dist[1, c(2, 10, 11, 61)]
+#'
+#' # a cylinder: each row is a ring, but the first and last rows are apart
+#' cylinder <- som_grid(10, 7, wrap = "horizontal")
+#' cylinder
+#' cylinder$dist[1, c(2, 10, 11, 61)]
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' ggplot2::autoplot(som_grid(9, 11, topology = "hexagonal"))
 #' @export
@@ -128,12 +145,12 @@ som_grid <- function(xdim, ydim, topology = c("rectangular", "hexagonal"),
                      distance = c(
                        "euclidean", "manhattan", "maximum", "letremy"
                      ),
-                     toroidal = FALSE) {
+                     wrap = c("none", "horizontal", "vertical", "both")) {
   check_count(xdim)
   check_count(ydim)
   topology <- match.arg(topology)
   distance <- match.arg(distance)
-  check_flag(toroidal)
+  wrap <- match.arg(wrap)
   if (topology == "hexagonal" && distance %in% c("maximum", "letremy")) {
     cli::cli_abort(
       c("The distance {.val {distance}} is not available on a hexagonal
@@ -144,50 +161,96 @@ som_grid <- function(xdim, ydim, topology = c("rectangular", "hexagonal"),
       class = "yasomi_error_unsupported"
     )
   }
-  if (toroidal) {
-    check_torus(xdim, ydim, topology)
-  }
-  grid_layout(xdim, ydim, topology, distance, toroidal)
+  check_wrap(xdim, ydim, topology, wrap)
+  grid_layout(xdim, ydim, topology, distance, wrap)
 }
 
-#' Check the dimensions of a torus
+#' Shape of a prior structure
 #'
-#' The neighbours of a unit across the wrap of a torus must not also be its
-#' direct neighbours: each side of a rectangular torus has a single unit or
-#' at least three. The rows of a hexagonal grid are shifted alternately, so
-#' that a hexagonal torus has a single row or an even number of rows, at
-#' least four. A single column is laid out as a single row (see
-#' `grid_layout()`).
+#' A single column is laid out as a single row, with its wrap, and a side
+#' of a single unit does not wrap (see [som_grid()]).
+#'
+#' @param xdim,ydim the dimensions of the grid, as given to [som_grid()].
+#' @param wrap the edges that are glued, as given to [som_grid()].
+#' @returns A list with components `xdim` and `ydim`, the dimensions of the
+#'   grid as laid out, `wrap`, the directions in which it wraps, and
+#'   `transposed`, whether a single column was laid out as a row.
+#' @noRd
+grid_shape <- function(xdim, ydim, wrap) {
+  horizontal <- wrap %in% c("horizontal", "both")
+  vertical <- wrap %in% c("vertical", "both")
+  transposed <- xdim == 1 && ydim > 1
+  if (transposed) {
+    sides <- c(ydim, xdim)
+    directions <- c(vertical, horizontal)
+  } else {
+    sides <- c(xdim, ydim)
+    directions <- c(horizontal, vertical)
+  }
+  directions <- directions & sides > 1
+  list(
+    xdim = sides[1], ydim = sides[2],
+    wrap = c("none", "horizontal", "vertical", "both")[
+      1L + directions[1] + 2L * directions[2]
+    ],
+    transposed = transposed
+  )
+}
+
+#' Check the dimensions of a grid that wraps
+#'
+#' The neighbours of a unit across the edges of a cylinder or a torus must
+#' not also be its direct neighbours: a grid that wraps horizontally has at
+#' least three units per row, a rectangular grid that wraps vertically at
+#' least three rows. The rows of a hexagonal grid are shifted alternately,
+#' so that a hexagonal grid that wraps vertically has an even number of
+#' rows, at least four. A single column is laid out as a single row, and a
+#' side of a single unit does not wrap (see `grid_shape()`).
 #'
 #' @param xdim,ydim the dimensions of the grid.
 #' @param topology `"rectangular"` or `"hexagonal"`.
+#' @param wrap the edges that are glued (see [som_grid()]).
 #' @param call the environment of the call, for the error messages.
 #' @returns `NULL` invisibly, or stops.
 #' @noRd
-check_torus <- function(xdim, ydim, topology, call = rlang::caller_env()) {
-  sides <- if (xdim == 1) c(ydim, 1) else c(xdim, ydim)
-  rows_ok <- if (topology == "rectangular") {
-    sides[2] == 1 || sides[2] >= 3
+check_wrap <- function(xdim, ydim, topology, wrap,
+                       call = rlang::caller_env()) {
+  shape <- grid_shape(xdim, ydim, wrap)
+  horizontal <- shape$wrap %in% c("horizontal", "both")
+  vertical <- shape$wrap %in% c("vertical", "both")
+  rows <- if (topology == "rectangular") {
+    shape$ydim >= 3
   } else {
-    sides[2] == 1 || (sides[2] >= 4 && sides[2] %% 2 == 0)
+    shape$ydim >= 4 && shape$ydim %% 2 == 0
   }
-  if (sides[1] == 2 || !rows_ok) {
-    needs <- if (topology == "rectangular") { # nolint: object_usage_linter.
-      "Each side of a rectangular torus has one unit or at least three."
-    } else {
-      "A hexagonal torus has one unit or at least three units per row, and
-       one row or an even number of rows, at least four."
+  needs <- c(
+    if (horizontal && shape$xdim < 3) {
+      "A grid that wraps horizontally has at least three units per row."
+    },
+    if (vertical && !rows && topology == "rectangular") {
+      "A rectangular grid that wraps vertically has at least three rows."
+    },
+    if (vertical && !rows && topology == "hexagonal") {
+      "A hexagonal grid that wraps vertically has an even number of rows,
+       at least four."
     }
-    cli::cli_abort(
-      c("The grid cannot be a torus.",
-        "x" = "The grid has {xdim} unit{?s} per row and {ydim} row{?s}.",
-        "i" = needs
-      ),
-      class = "yasomi_error_unsupported",
-      call = call
-    )
+  )
+  if (length(needs) == 0L) {
+    return(invisible(NULL))
   }
-  invisible(NULL)
+  layout <- if (shape$transposed) { # nolint: object_usage_linter.
+    "A single column is laid out as a single row, with its wrap."
+  }
+  cli::cli_abort(
+    c("The grid cannot wrap as asked.",
+      "x" = "The grid has {shape$xdim} unit{?s} per row and {shape$ydim}
+             row{?s}.",
+      "i" = layout,
+      rlang::set_names(needs, rep("i", length(needs)))
+    ),
+    class = "yasomi_error_unsupported",
+    call = call
+  )
 }
 
 #' Suggest a prior structure for data
@@ -297,16 +360,14 @@ suggest_grid <- function(data, units = NULL,
 #' @param topology `"rectangular"` or `"hexagonal"` (in full).
 #' @param distance `"euclidean"`, `"manhattan"`, `"maximum"` or `"letremy"`
 #'   (in full).
-#' @param toroidal whether the grid is a torus.
+#' @param wrap the edges that are glued (in full, see [som_grid()]).
 #' @returns An object of class `"som_grid"`.
 #' @noRd
 grid_layout <- function(xdim, ydim, topology, distance = "euclidean",
-                        toroidal = FALSE) {
-  if (xdim == 1) {
-    tmp <- xdim
-    xdim <- ydim
-    ydim <- tmp
-  }
+                        wrap = "none") {
+  shape <- grid_shape(xdim, ydim, wrap)
+  xdim <- shape$xdim
+  ydim <- shape$ydim
   x <- seq(from = 1, by = 1, length.out = xdim)
   if (topology == "hexagonal" && ydim > 1) {
     y <- rev(seq(from = 1, by = sqrt(3) / 2, length.out = ydim))
@@ -317,18 +378,17 @@ grid_layout <- function(xdim, ydim, topology, distance = "euclidean",
   if (topology == "hexagonal" && ydim > 1) {
     pts[, 1] <- pts[, 1] + rep(c(0, 0.5), each = xdim, length.out = nrow(pts))
   }
-  grid <- new_som_grid(pts, xdim, ydim, topology, 0, distance, toroidal)
+  grid <- new_som_grid(pts, xdim, ydim, topology, 0, distance, shape$wrap)
   if (topology == "rectangular") {
+    ## the sides are halved in the directions in which the grid wraps
+    sides <- c(xdim, ydim) / ifelse(wrap_directions(grid), 2, 1)
     grid$diam <- switch(distance,
-      euclidean = sqrt(xdim^2 + ydim^2),
-      manhattan = xdim + ydim,
+      euclidean = sqrt(sum(sides^2)),
+      manhattan = sum(sides),
       maximum = ,
-      letremy = max(xdim, ydim)
+      letremy = max(sides)
     )
-    if (toroidal) {
-      grid$diam <- grid$diam / 2
-    }
-  } else if (toroidal) {
+  } else if (is_wrapped(grid)) {
     grid$diam <- max(grid$dist)
   } else {
     grid$diam <- grid$dist[1, grid$size]
@@ -345,15 +405,15 @@ grid_layout <- function(xdim, ydim, topology, distance = "euclidean",
 #' @param topology `"rectangular"` or `"hexagonal"`.
 #' @param diam the size of the grid.
 #' @param distance the distance between the units.
-#' @param toroidal whether the grid is a torus.
+#' @param wrap the directions in which the grid wraps (see [som_grid()]).
 #' @returns An object of class `"som_grid"`.
 #' @noRd
 new_som_grid <- function(pts, xdim, ydim, topology, diam,
-                         distance = "euclidean", toroidal = FALSE) {
+                         distance = "euclidean", wrap = "none") {
   grid <- structure(
     list(
       pts = pts, xdim = xdim, ydim = ydim, topology = topology,
-      distance = distance, toroidal = toroidal, size = xdim * ydim,
+      distance = distance, wrap = wrap, size = xdim * ydim,
       diam = diam
     ),
     class = "som_grid"
@@ -371,8 +431,8 @@ new_som_grid <- function(pts, xdim, ydim, topology, diam,
 unit_distances <- function(grid) {
   if (grid$topology == "hexagonal" && grid$distance == "manhattan") {
     lattice_steps(grid)
-  } else if (isTRUE(grid$toroidal)) {
-    torus_distances(grid)
+  } else if (is_wrapped(grid)) {
+    wrapped_distances(grid)
   } else if (grid$distance == "letremy") {
     distances <- as.matrix(stats::dist(grid$pts, method = "maximum"))
     euclidean <- as.matrix(stats::dist(grid$pts))
@@ -383,19 +443,44 @@ unit_distances <- function(grid) {
   }
 }
 
-#' Translations of the copies of a torus
+#' Directions in which a prior structure wraps
 #'
-#' A torus is drawn as a sheet; its copies, translated by a period along
-#' its rows and (with several rows) along its columns, tile the plane, so
-#' that the distance between two units is the smallest distance between
-#' the first one and a copy of the second one.
+#' @param grid a prior structure. Grids made before the cylinders and the
+#'   tori have no `wrap` component: they do not wrap.
+#' @returns A logical vector, whether the grid wraps horizontally and
+#'   vertically (see [som_grid()]).
+#' @noRd
+wrap_directions <- function(grid) {
+  wrap <- if (is.null(grid$wrap)) "none" else grid$wrap
+  c(
+    horizontal = wrap %in% c("horizontal", "both"),
+    vertical = wrap %in% c("vertical", "both")
+  )
+}
+
+#' Whether a prior structure wraps
+#'
+#' @param grid a prior structure.
+#' @returns `TRUE` for a ring, a cylinder or a torus, `FALSE` otherwise.
+#' @noRd
+is_wrapped <- function(grid) {
+  any(wrap_directions(grid))
+}
+
+#' Translations of the copies of a grid that wraps
+#'
+#' A cylinder or a torus is drawn as a sheet; its copies, translated by a
+#' period along the directions in which it wraps, tile the plane (a band
+#' for a cylinder), so that the distance between two units is the smallest
+#' distance between the first one and a copy of the second one.
 #'
 #' @param grid a prior structure.
 #' @returns A two-column matrix of translations, the null translation
-#'   alone for a grid that is not a torus.
+#'   alone for a grid that does not wrap.
 #' @noRd
 grid_shifts <- function(grid) {
-  if (!isTRUE(grid$toroidal)) {
+  directions <- wrap_directions(grid)
+  if (!any(directions)) {
     return(matrix(0, 1, 2))
   }
   height <- if (grid$topology == "hexagonal" && grid$ydim > 1) {
@@ -403,21 +488,20 @@ grid_shifts <- function(grid) {
   } else {
     1
   }
-  ## a single row or column does not wrap across its width
-  shift_x <- if (grid$xdim > 1) c(-1, 0, 1) * grid$xdim else 0
-  shift_y <- if (grid$ydim > 1) c(-1, 0, 1) * grid$ydim * height else 0
+  shift_x <- if (directions[1]) c(-1, 0, 1) * grid$xdim else 0
+  shift_y <- if (directions[2]) c(-1, 0, 1) * grid$ydim * height else 0
   unname(as.matrix(expand.grid(shift_x, shift_y)))
 }
 
-#' Distances between the units of a torus
+#' Distances between the units of a grid that wraps
 #'
-#' @param grid a toroidal prior structure, without the Manhattan distance of
-#'   a hexagonal grid (the numbers of steps, see `lattice_steps()`).
+#' @param grid a cylinder or a torus, without the Manhattan distance of a
+#'   hexagonal grid (the numbers of steps, see `lattice_steps()`).
 #' @returns The square matrix of the distances between the units, the
 #'   smallest distances between a unit and the copies of the other one (see
 #'   `grid_shifts()`); Letrémy's distance puts the direct neighbours at 1/2.
 #' @noRd
-torus_distances <- function(grid) {
+wrapped_distances <- function(grid) {
   shifts <- grid_shifts(grid)
   wrapped <- function(method) {
     distances <- NULL
@@ -484,7 +568,8 @@ print.som_grid <- function(x, ...) {
 #'
 #' @param somgrid the prior structure.
 #' @returns A character string, such as `"hexagonal grid of 4 x 3 units,
-#'   diameter 3.464"`.
+#'   diameter 3.464"` or `"rectangular grid of 10 x 6 units, wrapped
+#'   horizontally into a cylinder, diameter 7.81"`.
 #' @noRd
 grid_description <- function(somgrid) {
   distance <- if (identical(somgrid$distance, "euclidean")) {
@@ -492,9 +577,42 @@ grid_description <- function(somgrid) {
   } else {
     paste0(" (", distance_name(somgrid$distance), ")")
   }
-  paste0(
-    if (isTRUE(somgrid$toroidal)) "toroidal ",
-    somgrid$topology, " grid of ", somgrid$xdim, " x ", somgrid$ydim,
-    " units", distance, ", diameter ", format(somgrid$diam, digits = 4)
+  wrap <- switch(wrap_shape(somgrid),
+    sheet = "",
+    torus = ", wrapped into a torus",
+    ring = ", wrapped into a ring",
+    paste0(", wrapped ", wrap_shape_direction(somgrid), " into a cylinder")
   )
+  paste0(
+    somgrid$topology, " grid of ", somgrid$xdim, " x ", somgrid$ydim,
+    " units", distance, wrap, ", diameter ", format(somgrid$diam, digits = 4)
+  )
+}
+
+#' Shape of a prior structure
+#'
+#' @param grid a prior structure.
+#' @returns `"sheet"`, `"ring"` (a single row that wraps), `"cylinder"` or
+#'   `"torus"`.
+#' @noRd
+wrap_shape <- function(grid) {
+  directions <- wrap_directions(grid)
+  if (all(directions)) {
+    "torus"
+  } else if (!any(directions)) {
+    "sheet"
+  } else if (grid$ydim == 1) {
+    "ring"
+  } else {
+    "cylinder"
+  }
+}
+
+#' Direction in which a cylinder wraps
+#'
+#' @param grid a cylinder.
+#' @returns `"horizontally"` or `"vertically"`.
+#' @noRd
+wrap_shape_direction <- function(grid) {
+  if (wrap_directions(grid)[["horizontal"]]) "horizontally" else "vertically"
 }

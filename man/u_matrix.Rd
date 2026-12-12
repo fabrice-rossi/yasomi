@@ -47,8 +47,9 @@ square cross at the same point, which gets the mean of their two
 distances. The values lie on a grid twice as fine as the prior
 structure: they are displayed by cells of half size (see
 \code{\link[=autoplot.som_prototype_dist]{autoplot.som_prototype_dist()}}). The middles between neighbours across
-the edges of a torus (see \code{\link[=som_grid]{som_grid()}}) are on the edges of the map:
-their values are given on both edges, and at the four corners.
+the edges of a cylinder or a torus (see \code{\link[=som_grid]{som_grid()}}) are on the edges
+of the map: their values are given on both edges (and at the four
+corners of a torus).
 }
 }
 \examples{

@@ -68,14 +68,22 @@ single row or column is centred on the second axis, and the grid of
 data with a single principal axis (such as data of one variable) is laid
 along this axis.
 
-A torus (see \code{\link[=som_grid]{som_grid()}}) cannot be laid in a plane without tearing it
-apart: its units are laid regularly on a flat torus, the product of two
-ellipses, each within two standard deviations of the centre of the data
-along its axes. The ellipse of the longest side of the grid is in the
-plane of the first two principal axes, that of the other side in the
-plane of the next two, and a ring is laid on the ellipse of the first two
-axes. Data without enough principal axes of positive variance (four, two
-for a ring) get the layout of the sheet.
+A cylinder or a torus (see \code{\link[=som_grid]{som_grid()}}) cannot be laid in a plane
+without tearing it apart. The units of a torus are laid regularly on a
+flat torus, the product of two ellipses, each within two standard
+deviations of the centre of the data along its axes: the ellipse of the
+longest side of the grid is in the plane of the first two principal
+axes, that of the other side in the plane of the next two. The units of
+a cylinder are laid regularly on an elliptic cylinder, the product of an
+ellipse (the side that wraps) and a segment (the other side), within two
+standard deviations of the centre. Data that turn around a circle have
+two principal axes of about the same standard deviation: the ellipse is
+in the plane of the first two principal axes or of the second and third
+ones, whichever have the closest standard deviations, and the segment
+along the remaining one of the first three axes. A ring is laid on the
+ellipse of the first two axes. Data without enough principal axes of
+positive variance (four for a torus, three for a cylinder, two for a
+ring) get the layout of the sheet.
 
 \code{som_init_random()} draws the prototypes at random, with one of three
 methods:

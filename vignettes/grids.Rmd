@@ -103,25 +103,31 @@ som_grid(6, 4, distance = "letremy")$dist[1:8, 1:8]
 A grid with a single column (`xdim = 1`) is transposed into a single row: a
 one-dimensional map is a chain of units, as used by `colour_code()`.
 
-With `toroidal = TRUE`, the grid is a torus: its opposite edges are glued,
-the last unit of each row being a neighbour of the first one and the last
-row a neighbour of the first row, so that every unit has the same
-neighbourhood; a torus with a single row is a ring. The distance between
-two units is the shortest distance between the first one and the copies
-of the second one translated by the periods of the torus, $x_{dim}$
+The `wrap` argument glues opposite edges of the grid. With `wrap =
+"horizontal"`, the last unit of each row is a neighbour of the first one:
+each row is a ring and the grid a cylinder. With `wrap = "vertical"`, the
+last row is a neighbour of the first row, and the grid is a cylinder too.
+With `wrap = "both"`, the grid is a torus, on which every unit has the
+same neighbourhood; a single row that wraps is a ring. The distance
+between two units is the shortest distance between the first one and the
+copies of the second one translated by the periods of the grid, $x_{dim}$
 horizontally and the height of the $y_{dim}$ rows vertically, with any of
-the distances above. Each side of a rectangular torus has a single unit or
-at least three; a hexagonal torus has a single row or an even number of
-rows, at least four, as its rows are shifted alternately. The size of a
-rectangular torus is half that of the sheet, and that of a hexagonal torus
-the largest distance between its units. `vignette("structures", package =
-"yasomi")` compares sheets, tori, lines and rings, and shows which data
-each of them suits.
+the distances above. A grid that wraps horizontally has at least three
+units per row; a rectangular grid that wraps vertically has at least
+three rows, a hexagonal one an even number of rows, at least four, as its
+rows are shifted alternately. The size of a rectangular grid that wraps is
+computed with its sides halved in the directions in which it wraps, and
+that of a hexagonal one is the largest distance between its units.
+`vignette("structures", package = "yasomi")` compares sheets, tori, lines
+and rings, and shows which data each of them suits.
 
 ```{r}
-torus <- som_grid(6, 4, toroidal = TRUE)
+torus <- som_grid(6, 4, wrap = "both")
 torus$dist[1, ]
 torus$diam
+cylinder <- som_grid(6, 4, wrap = "horizontal")
+cylinder$dist[1, ]
+cylinder$diam
 ```
 
 ## The batch algorithm
@@ -239,7 +245,7 @@ corner of a hexagonal torus of 10 by 10 units.
 #|   the right edge, and the first and last cells of the bottom row. Blue
 #|   cells surround them in the four corners; the rest of the grid is dark
 #|   purple.
-torus <- som_grid(10, 10, topology = "hexagonal", toroidal = TRUE)
+torus <- som_grid(10, 10, topology = "hexagonal", wrap = "both")
 influence <- exp(log(0.01) * torus$dist[1, ]^2 / (r + 1)^2)
 autoplot(torus, fill = influence)
 ```
