@@ -209,12 +209,11 @@ positions of the units (the `pts` component of the grid).
 #| fig.alt: >
 #|   A hexagonal grid of 5 rows of 6 cells, with the name of the country
 #|   that is the prototype of each unit. Top row, from left to right:
-#|   Bahrain, Armenia, Mexico, the Philippines, the Comoros and Burkina
-#|   Faso. Second row: Cyprus, Georgia, Ecuador, Ghana, Togo, Togo. Third
-#|   row: Lithuania, the Slovak Republic, Georgia, the Philippines, Senegal,
-#|   Benin. Fourth row: Czechia, North Macedonia, Paraguay, Guatemala, Cote
-#|   d'Ivoire, Cameroon. Bottom row: Spain, Spain, Honduras, Guatemala,
-#|   Guatemala, Cameroon.
+#|   Spain, Lithuania, Georgia, Ghana, Togo and Togo. Second row: Czechia,
+#|   Georgia, Ecuador, Ghana, Togo, Cameroon. Third row: Bahrain, Serbia,
+#|   Ecuador, the Philippines, the Philippines, Senegal. Fourth row:
+#|   Cyprus, Armenia, Mexico, the Philippines, Senegal, Senegal. Bottom
+#|   row: Cyprus, Armenia, Azerbaijan, Morocco, Morocco, Senegal.
 prototype_names <- rownames(profiles)[medians$medians]
 autoplot(median_grid) +
   geom_text(
@@ -225,7 +224,8 @@ autoplot(median_grid) +
 ```
 
 The map goes from the rich countries, on the left, to the poorest ones, on
-the right, through the countries of Latin America and of Asia. Neighbouring
+the right, through middle income countries of Latin America, Asia and
+Africa. Neighbouring
 units can share their prototype: the observations are then assigned to the
 first of them, and the others are empty
 (`r sum(duplicated(medians$medians))` units here). A median map is a

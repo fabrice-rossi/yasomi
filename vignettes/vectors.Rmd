@@ -97,9 +97,9 @@ side.
 #|   proportional to the number of countries of its unit and coloured by
 #|   the number of countries with missing values in the unit, from 0 (dark
 #|   purple) to 6 (yellow). Most units have at most two incomplete
-#|   countries; the unit of the top left corner has six, the first unit of
-#|   the third row five, and two units of the bottom row and one of the
-#|   second row three.
+#|   countries; the unit of the bottom right corner has six, the last unit
+#|   of the fourth row four, and two units of the top row and one of the
+#|   fifth row three.
 incomplete <- tabulate(map$unit[!complete.cases(X)], map$model$grid$size)
 autoplot(map, fill = incomplete) +
   labs(fill = "incomplete\ncountries")
@@ -184,11 +184,11 @@ round(head(sort(robust_weights), 10), 2)
 #| fig.alt: >
 #|   A hexagonal grid of 6 rows of 8 cells, with the names of the ten
 #|   countries of lowest robust weights in the cells of their units. The
-#|   unit of the top left corner holds the Central African Republic,
-#|   Liberia, Niger, Somalia and South Sudan; Mauritania, Sudan and the
-#|   Syrian Arab Republic are in three units of the bottom left corner;
-#|   Ukraine is on the top row, on the right, and Qatar in the bottom right
-#|   corner.
+#|   unit of the bottom right corner holds the Central African Republic,
+#|   Liberia, Niger, Somalia and South Sudan; Mauritania and Sudan share a
+#|   unit of the right column, below that of the Syrian Arab Republic in
+#|   the top right corner; Ukraine is on the bottom row, on the left, and
+#|   Qatar in the second cell of the top row.
 outliers <- rank(robust_weights) <= 10
 autoplot(robust,
   type = "labels",
