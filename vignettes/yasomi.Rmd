@@ -274,8 +274,8 @@ and cuts the tree into `k` super-clusters.
 #|   The dendrogram of Ward's clustering of the 48 prototypes, with two main
 #|   branches merged at a height of about 26. A dashed line at a height of
 #|   about 9.5 cuts the tree into four super-clusters, coloured
-#|   differently: the left branch splits into super-clusters 3 and 4, the
-#|   right one into super-clusters 1 and 2.
+#|   differently: the left branch splits into super-clusters 1 and 2, the
+#|   right one into super-clusters 3 and 4.
 clusters <- super_cluster(som, k = 4)
 autoplot(clusters, type = "dendrogram")
 ```
