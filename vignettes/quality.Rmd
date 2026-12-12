@@ -143,6 +143,33 @@ connectivity also gives the violations of each unit (`units`) and the
 connected pairs (`edges`), from which the connectivity matrix `conn` can be
 used as a graph of the prototypes, for instance to cluster them.
 
+The u-matrix (see `vignette("yasomi", package = "yasomi")`) shows the
+boundaries between groups of units in another way: the mean distance
+between the prototype of each unit and those of its neighbours, whatever
+the observations between them.
+
+```{r u-matrix-smooth}
+#| fig.alt: >
+#|   The u-matrix of the map with a final radius of 1: the hexagonal cells
+#|   are coloured from dark purple, for a mean distance of about 1 to the
+#|   neighbouring prototypes, to yellow, for 2.4. The cells are darkest in
+#|   the bottom left part and the centre of the grid, teal on its right
+#|   edge and in its top left corner, and light green to yellow in its
+#|   bottom right corner.
+autoplot(smooth, type = "u_matrix")
+```
+
+The two views agree on the whole: the neighbouring units that are not
+connected have, on average, more distant prototypes than the connected
+ones, and the largest values of the u-matrix, in the bottom right corner,
+are those of units whose prototypes are far apart, in a sparse region of
+the data. The connectivity shows in addition where the observations lie: an
+empty unit of that corner has no connection at all, while its prototype,
+interpolated between those of its neighbours, has large distances to
+them; and a few neighbouring units with close prototypes are not
+connected, as no observation lies between them, which the u-matrix cannot
+show.
+
 ### Topographic function
 
 The topographic function of Villmann et al. (1997) summarises the
