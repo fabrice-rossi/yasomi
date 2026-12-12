@@ -151,6 +151,15 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   data are projected on their first two principal components. Maps fitted
 #'   to vector data, with at least two variables (the observations are shown
 #'   when they were kept).
+#' - `"mds"`: the prototypes placed by the classical multidimensional
+#'   scaling of their distances (see [prototype_distances()]), with
+#'   segments joining the prototypes of neighbouring units (see
+#'   [grid_edges()]): how the grid folds in the space of the prototypes, for
+#'   every type of data. Each prototype is a point whose area is
+#'   proportional to the number of observations of its unit (empty units are
+#'   crosses), filled by `fill` when given. The axes give the share of each
+#'   dimension in the sum of the absolute values of the eigenvalues of the
+#'   scaling (negative eigenvalues come from non-Euclidean dissimilarities).
 #' - `"training"`: the radius and the quantisation error at each assignment
 #'   of the observations during the training, and the other quality
 #'   measures of [training_quality()] when the map was fitted with
@@ -178,9 +187,10 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   [fit()]).
 #' @param data not used (an argument of the generic).
 #' @param type the display (see Details).
-#' @param fill for `"hits"`: `NULL` (default) or the values used to colour
-#'   the cells, one per unit (a numerical vector, a factor, or a character or
-#'   logical vector turned into a factor).
+#' @param fill for `"hits"` and `"mds"`: `NULL` (default) or the values
+#'   used to colour the cells or the points, one per unit (a numerical
+#'   vector, a factor, or a character or logical vector turned into a
+#'   factor).
 #' @param form for `"u_matrix"`: `"mean"`, `"full"`, `"smooth"` or
 #'   `"polygon"` (see [autoplot.som_prototype_dist()]).
 #' @param variables for `"components"`: `NULL` (default, all the variables)
@@ -222,6 +232,9 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   - `"projection"`: one row per observation and per prototype, with
 #'     columns `kind` (`"observation"` or `"prototype"`), `unit`, `x` and
 #'     `y`;
+#'   - `"mds"`: one row per unit, with columns `unit`, `x` and `y` (its
+#'     coordinates), `size` (its number of observations) and `fill` when
+#'     `fill` is given;
 #'   - `"training"`: see [fortify.som_training()].
 #' @references Vesanto, J. (2002) *Data Exploration Process Based on the
 #'   Self-Organizing Map*, PhD thesis, Helsinki University of Technology,
@@ -254,7 +267,7 @@ autoplot.som_fit <- function(object,
                              type = c(
                                "hits", "u_matrix", "components",
                                "prototypes", "data", "labels",
-                               "projection", "training"
+                               "projection", "mds", "training"
                              ),
                              fill = NULL,
                              form = c("mean", "full", "smooth", "polygon"),
@@ -286,7 +299,7 @@ fortify.som_fit <- function(model, data,
                             type = c(
                               "hits", "u_matrix", "components",
                               "prototypes", "data", "labels",
-                              "projection", "training"
+                              "projection", "mds", "training"
                             ),
                             fill = NULL,
                             form = c("mean", "full", "smooth", "polygon"),
@@ -354,6 +367,7 @@ som_fit_display <- function(object, type, options, given,
     prototypes = ,
     data = c("values", "glyph", "global_scale", "borders"),
     labels = c("values", "borders"),
+    mds = "fill",
     projection = ,
     training = character()
   )
@@ -388,6 +402,7 @@ som_fit_display <- function(object, type, options, given,
     ),
     labels = labels_display(object, options$values, call),
     projection = projection_display(object, call),
+    mds = mds_display(object, options$fill, options$fill_label, call),
     training = training_display(training_quality(object))
   )
   if ("borders" %in% used && !is.null(options$borders)) {
@@ -850,6 +865,108 @@ projection_display <- function(object, call) {
       ggplot2::labs(x = axes[1], y = axes[2])
   }
   list(data = data, draw = draw)
+}
+
+#' Multidimensional scaling of the prototypes of a map
+#'
+#' @param object a fitted map.
+#' @param fill `NULL` or values, one per unit.
+#' @param fill_label the title of the fill legend.
+#' @param call the environment of the call, for the error messages.
+#' @returns A list with `data` and `draw` (see the top of the file).
+#' @noRd
+mds_display <- function(object, fill, fill_label, call) {
+  grid <- object$model$grid
+  if (grid$size < 3L) {
+    cli::cli_abort(
+      c("The {.val mds} display needs at least three units",
+        "x" = "{.arg object} has {grid$size} unit{?s}."
+      ),
+      class = "yasomi_error_unsupported",
+      call = call
+    )
+  }
+  scaling <- classical_scaling(prototype_distances(object))
+  data <- data.frame(
+    unit = seq_len(grid$size),
+    x = scaling$points[, 1], y = scaling$points[, 2],
+    size = tabulate(object$unit, grid$size)
+  )
+  if (!is.null(fill)) {
+    fill <- check_unit_values(fill, grid$size, arg = "fill", call = call)
+    data$fill <- fill
+  }
+  edges <- grid_edges(object, positions = scaling$points)
+  axes <- sprintf("MDS%d (%.1f%%)", 1:2, 100 * scaling$share)
+  draw <- function() {
+    points <- if (is.null(fill)) {
+      ggplot2::geom_point(
+        ggplot2::aes(size = .data$size),
+        data = data[data$size > 0, ], shape = 21, fill = "grey35",
+        colour = "white"
+      )
+    } else {
+      list(
+        ggplot2::geom_point(
+          ggplot2::aes(size = .data$size, fill = .data$fill),
+          data = data[data$size > 0, ], shape = 21, colour = "white"
+        ),
+        fill_scale(fill),
+        ggplot2::labs(fill = fill_label),
+        ## the keys of the sizes would be white on white, those of the
+        ## levels of a factor too small
+        ggplot2::guides(
+          size = ggplot2::guide_legend(override.aes = list(fill = "grey35")),
+          fill = if (is.numeric(fill)) {
+            "colourbar"
+          } else {
+            ggplot2::guide_legend(override.aes = list(size = 4))
+          }
+        )
+      )
+    }
+    ggplot2::ggplot(data, ggplot2::aes(.data$x, .data$y)) +
+      ggplot2::geom_segment(
+        ggplot2::aes(xend = .data$xend, yend = .data$yend),
+        data = edges, colour = "grey60"
+      ) +
+      ggplot2::geom_point(
+        data = data[data$size == 0, ], shape = 4, colour = "grey35"
+      ) +
+      points +
+      ggplot2::scale_size_area(max_size = 6) +
+      ggplot2::coord_equal() +
+      ggplot2::labs(x = axes[1], y = axes[2], size = "observations")
+  }
+  list(data = data, draw = draw)
+}
+
+#' Classical multidimensional scaling in two dimensions
+#'
+#' The signs of the axes, arbitrary in an eigendecomposition, are chosen so
+#' that the point farthest from the origin along each axis has a positive
+#' coordinate, so that the result does not depend on the platform.
+#'
+#' @param d a `dist` object.
+#' @returns A list with components `points` (a matrix with two columns) and
+#'   `share` (the eigenvalues of the two dimensions divided by the sum of
+#'   the absolute values of all the eigenvalues).
+#' @noRd
+classical_scaling <- function(d) {
+  squared <- as.matrix(d)^2
+  n <- nrow(squared)
+  centring <- diag(n) - 1 / n
+  inner <- -centring %*% squared %*% centring / 2
+  decomposition <- eigen((inner + t(inner)) / 2, symmetric = TRUE)
+  values <- decomposition$values[1:2]
+  points <- decomposition$vectors[, 1:2] %*% diag(sqrt(pmax(values, 0)))
+  farthest <- points[cbind(apply(abs(points), 2, which.max), 1:2)]
+  points <- sweep(points, 2, ifelse(farthest < 0, -1, 1), `*`)
+  total <- sum(abs(decomposition$values))
+  list(
+    points = points,
+    share = if (total > 0) values / total else c(0, 0)
+  )
 }
 
 #' Plot the distances between the prototypes of a self-organising map

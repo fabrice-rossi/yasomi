@@ -152,6 +152,15 @@
       ! `object` must be a map fitted to vector data
       x `object` is a map of class <som_relational>, whose prototypes are not vectors.
 
+# the prototypes are placed by multidimensional scaling (#23)
+
+    Code
+      ggplot2::autoplot(small, type = "mds")
+    Condition
+      Error in `ggplot2::autoplot()`:
+      ! The "mds" display needs at least three units
+      x `object` has 2 units.
+
 # the arguments of other displays are ignored with a warning
 
     Code

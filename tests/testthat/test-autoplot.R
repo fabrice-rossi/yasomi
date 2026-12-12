@@ -342,6 +342,43 @@ test_that("the polygons of the u-matrix show the distances (#23)", {
   )
 })
 
+test_that("the prototypes are placed by multidimensional scaling (#23)", {
+  skip_if_not_installed("ggplot2")
+  for (type in c("numeric", "relational", "kernel")) {
+    map <- fit_reference_map(type)
+    data <- ggplot2::fortify(map, type = "mds")
+    expect_named(data, c("unit", "x", "y", "size"))
+    expect_identical(data$size, tabulate(map$unit, map$model$grid$size))
+    reference <- stats::cmdscale(prototype_distances(map), k = 2)
+    expect_equal(abs(as.matrix(data[c("x", "y")])), abs(reference),
+      ignore_attr = TRUE
+    )
+    # the point farthest along each axis has a positive coordinate
+    expect_gt(data$x[which.max(abs(data$x))], 0)
+    expect_gt(data$y[which.max(abs(data$y))], 0)
+  }
+  map <- fit_reference_map("numeric")
+  # the Euclidean case is the PCA of the prototypes
+  pca <- stats::prcomp(map$prototypes)
+  data <- ggplot2::fortify(map, type = "mds")
+  expect_equal(abs(as.matrix(data[c("x", "y")])), abs(pca$x[, 1:2]),
+    ignore_attr = TRUE
+  )
+  expect_equal(
+    classical_scaling(prototype_distances(map))$share,
+    pca$sdev[1:2]^2 / sum(pca$sdev^2)
+  )
+  filled <- ggplot2::fortify(map, type = "mds", fill = letters[1:12])
+  expect_identical(levels(filled$fill), letters[1:12])
+  expect_identical(classical_scaling(dist(rep(0, 3)))$share, c(0, 0))
+  small <- fit(som_model(som_grid(2, 1)), reference_data()$train)
+  expect_snapshot(ggplot2::autoplot(small, type = "mds"), error = TRUE)
+  expect_warning(
+    ggplot2::autoplot(map, type = "mds", form = "full"),
+    class = "yasomi_warning_unused_argument"
+  )
+})
+
 test_that("the arguments of other displays are ignored with a warning", {
   skip_if_not_installed("ggplot2")
   map <- fit_reference_map("numeric")
@@ -550,7 +587,14 @@ test_that("the displays are drawn", {
       paste("projection", grid),
       plot(map, type = "projection")
     )
+    vdiffr::expect_doppelganger(paste("mds", grid), plot(map, type = "mds"))
   }
+  vdiffr::expect_doppelganger(
+    "mds fill",
+    ggplot2::autoplot(fit_reference_map("relational"),
+      type = "mds", fill = rep(1:3, 4)
+    )
+  )
   data <- reference_data()
   tune <- som_tune(som_model(reference_grids()$hex, steps = 10), data$train,
     max_radius = seq(2, 3, length.out = 3), criterion = kaski_lagus_error

@@ -119,6 +119,10 @@ given by `fortify()` methods and by functions returning data frames.
 * The `"labels"` display of `autoplot()` writes the names of the
   observations (or any labels, the empty ones being skipped) in the cells
   of their units (#23).
+* The `"mds"` display of `autoplot()` places the prototypes of any map by
+  the classical multidimensional scaling of their distances, with the
+  segments between neighbouring units, the points sized by the numbers of
+  observations and filled by `fill` (#23).
 * `autoplot()` on a prior structure draws its cells, optionally filled by
   values per unit and labelled by the numbers of the units. It replaces
   `plot()` and `identify()` on prior structures.

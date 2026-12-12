@@ -8,7 +8,7 @@
 \method{autoplot}{som_fit}(
   object,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
-    "projection", "training"),
+    "projection", "mds", "training"),
   fill = NULL,
   form = c("mean", "full", "smooth", "polygon"),
   variables = NULL,
@@ -24,7 +24,7 @@
   model,
   data,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
-    "projection", "training"),
+    "projection", "mds", "training"),
   fill = NULL,
   form = c("mean", "full", "smooth", "polygon"),
   variables = NULL,
@@ -42,9 +42,10 @@
 
 \item{type}{the display (see Details).}
 
-\item{fill}{for \code{"hits"}: \code{NULL} (default) or the values used to colour
-the cells, one per unit (a numerical vector, a factor, or a character or
-logical vector turned into a factor).}
+\item{fill}{for \code{"hits"} and \code{"mds"}: \code{NULL} (default) or the values
+used to colour the cells or the points, one per unit (a numerical
+vector, a factor, or a character or logical vector turned into a
+factor).}
 
 \item{form}{for \code{"u_matrix"}: \code{"mean"}, \code{"full"}, \code{"smooth"} or
 \code{"polygon"} (see \code{\link[=autoplot.som_prototype_dist]{autoplot.som_prototype_dist()}}).}
@@ -98,6 +99,9 @@ for a contingency table;
 \item \code{"projection"}: one row per observation and per prototype, with
 columns \code{kind} (\code{"observation"} or \code{"prototype"}), \code{unit}, \code{x} and
 \code{y};
+\item \code{"mds"}: one row per unit, with columns \code{unit}, \code{x} and \code{y} (its
+coordinates), \code{size} (its number of observations) and \code{fill} when
+\code{fill} is given;
 \item \code{"training"}: see \code{\link[=fortify.som_training]{fortify.som_training()}}.
 }
 }
@@ -148,6 +152,15 @@ prototypes, and segments joining the prototypes of neighbouring units
 data are projected on their first two principal components. Maps fitted
 to vector data, with at least two variables (the observations are shown
 when they were kept).
+\item \code{"mds"}: the prototypes placed by the classical multidimensional
+scaling of their distances (see \code{\link[=prototype_distances]{prototype_distances()}}), with
+segments joining the prototypes of neighbouring units (see
+\code{\link[=grid_edges]{grid_edges()}}): how the grid folds in the space of the prototypes, for
+every type of data. Each prototype is a point whose area is
+proportional to the number of observations of its unit (empty units are
+crosses), filled by \code{fill} when given. The axes give the share of each
+dimension in the sum of the absolute values of the eigenvalues of the
+scaling (negative eigenvalues come from non-Euclidean dissimilarities).
 \item \code{"training"}: the radius and the quantisation error at each assignment
 of the observations during the training, and the other quality
 measures of \code{\link[=training_quality]{training_quality()}} when the map was fitted with
