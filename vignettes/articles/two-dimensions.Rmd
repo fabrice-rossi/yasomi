@@ -66,10 +66,11 @@ in `vignette("yasomi")`.
 ```{r tuning}
 #| fig.alt: >
 #|   Two line plots of an error against the initial radius, from 2 to 21.2.
-#|   On the left, the quantisation error varies between 0.0022 and 0.0029;
-#|   on the right, Kaski and Lagus' error varies between 0.160 and 0.173.
-#|   The best map, circled in orange on both plots, has an initial radius of
-#|   about 3: it has the lowest value of both errors.
+#|   On the left, the quantisation error varies irregularly between 0.0024
+#|   and 0.0029; on the right, Kaski and Lagus' error varies irregularly
+#|   between 0.161 and 0.174. The best map, circled in orange on both plots,
+#|   has an initial radius of about 18: it has the lowest Kaski and Lagus'
+#|   error and the second lowest quantisation error.
 grid <- som_grid(15, 15)
 tuning <- som_tune(som_model(grid, steps = 30), X,
   max_radius = seq(2, grid$diam, length.out = 20),
@@ -116,18 +117,18 @@ c(best = quantisation_error(som), smooth = quantisation_error(smooth))
 ## Displays on the grid
 
 The component planes show the values of the two variables over the
-prototypes: `x1` decreases from the left to the right of the grid and `x2`
-increases, so that the Gaussian cloud is mapped to the left columns, the
-elongated cloud to the middle ones and the uniform rectangle to the right
+prototypes: `x1` increases from the left to the right of the grid and `x2`
+decreases, so that the uniform rectangle is mapped to the left columns, the
+elongated cloud to the middle ones and the Gaussian cloud to the right
 ones.
 
 ```{r components, fig.height = 4}
 #| fig.alt: >
 #|   Two square grids of 15 by 15 cells, for the variables x1 and x2, with
 #|   cells coloured from dark purple (minimum) to yellow (maximum). For x1,
-#|   the left columns are yellow and green, and the colour darkens towards
-#|   the right columns. For x2, the pattern is reversed: dark on the left,
-#|   green and yellow on the right.
+#|   the right columns are yellow and green, and the colour darkens towards
+#|   the left columns. For x2, the pattern is reversed: dark on the right,
+#|   green and yellow on the left.
 autoplot(som, type = "components")
 ```
 
@@ -143,19 +144,20 @@ units are empty.
 autoplot(som)
 ```
 
-The u-matrix shows the separation between the groups: two vertical bands of
-large distances between neighbouring prototypes separate the three regions
-of the map, the region of the dense uniform rectangle, on the right, having
+The u-matrix shows the separation between the groups: two bands of large
+distances between neighbouring prototypes separate the three regions of the
+map, the region of the dense uniform rectangle, on the left, having
 the smallest distances.
 
 ```{r u-matrix}
 #| fig.alt: >
 #|   A square grid of 15 by 15 cells coloured from dark purple, for small
-#|   mean distances between neighbouring prototypes, to yellow, for 1.1. Two
-#|   vertical bands of blue and green cells, around the fifth and the
-#|   eleventh columns, separate three dark regions; the right region is the
-#|   darkest. The cells of the top left corner and of the bottom right
-#|   corner are the lightest.
+#|   mean distances between neighbouring prototypes, to yellow, for 0.7. Two
+#|   bands of green cells separate three dark regions: a vertical band
+#|   around the ninth and tenth columns, in the upper half of the grid, and
+#|   an oblique band from the middle of the grid to its bottom left corner;
+#|   the top left region is the darkest. The cells of the top right corner
+#|   and of the bottom left corner are the lightest.
 autoplot(som, type = "u_matrix")
 ```
 
@@ -168,9 +170,9 @@ close colours.
 ```{r colour-code}
 #| fig.alt: >
 #|   The scatter plot of the data, with the points coloured by their code,
-#|   from dark purple (1) to yellow (50). The Gaussian cloud is purple, the
-#|   elongated cloud goes from blue to green, from its bottom left end to its
-#|   top right end, and the uniform rectangle is green and yellow.
+#|   from dark purple (1) to yellow (50). The Gaussian cloud is yellow, the
+#|   elongated cloud goes from green to blue, from its bottom left end to its
+#|   top right end, and the uniform rectangle is dark purple.
 code <- colour_code(X, 50)
 ggplot(data.frame(X, code), aes(x1, x2, colour = code)) +
   geom_point(size = 0.8) +
@@ -178,5 +180,5 @@ ggplot(data.frame(X, code), aes(x1, x2, colour = code)) +
   coord_equal()
 ```
 
-The chain of units follows the groups from the Gaussian cloud to the uniform
-rectangle through the elongated cloud.
+The chain of units follows the groups from the uniform rectangle to the
+Gaussian cloud through the elongated cloud.

@@ -84,7 +84,9 @@ print.summary_som_fit <- function(x, ...) {
 #' @returns `"numerical"`, `"relational"` or `"kernel"`.
 #' @noRd
 som_type <- function(som) {
-  if (inherits(som, "som_relational")) {
+  if (inherits(som, "som_korresp")) {
+    "contingency"
+  } else if (inherits(som, "som_relational")) {
     "relational"
   } else if (inherits(som, "som_kernel")) {
     "kernel"
@@ -102,7 +104,8 @@ som_title <- function(type) {
   switch(type,
     numerical = "Self-organising map",
     relational = "Relational self-organising map (dissimilarity data)",
-    kernel = "Kernel self-organising map"
+    kernel = "Kernel self-organising map",
+    contingency = "Self-organising map of a contingency table (KORRESP)"
   )
 }
 
@@ -120,19 +123,37 @@ som_cli_items <- function(model, all_radii = FALSE) {
   radii <- signif(model$radii, 4)
   n_radii <- length(radii)
   # nolint next: object_usage_linter. Used in a cli message.
-  annealing <- model$algorithm$annealing
+  training <- if (inherits(model$algorithm, "som_online")) {
+    "online algorithm"
+  } else {
+    paste0(
+      if (inherits(model$algorithm, "som_median")) "median" else "batch",
+      " algorithm, ", model$algorithm$annealing, " annealing",
+      robust_description(model$algorithm)
+    )
+  }
   if (all_radii || n_radii < 6) {
-    cli::cli_li("Training: batch algorithm, {annealing} annealing with
+    cli::cli_li("Training: {training} with
                      {if (n_radii == 1) \"radius\" else \"radii\"}
                      {.val {radii}}.")
   } else {
-    cli::cli_li("Training: batch algorithm, {annealing} annealing with
+    cli::cli_li("Training: {training} with
                      {n_radii} radii from {.val {radii[1]}} down to
                      {.val {radii[n_radii]}}.")
   }
   cli::cli_li("Neighbourhood: {model$neighbourhood} kernel, {if
                  (model$normalised) \"normalised\" else \"not normalised\"},
                  {model$assignment} assignment rule.")
+  scaling <- model$scaling
+  if (!is.null(scaling) && scaling != "none") {
+    # nolint next: object_usage_linter. Used in a cli message.
+    description <- if (scaling == "centre") {
+      "centred variables"
+    } else {
+      "centred variables of unit variance"
+    }
+    cli::cli_li("Scaling: {description}.")
+  }
 }
 
 #' Map additional variables to the units of a self-organising map

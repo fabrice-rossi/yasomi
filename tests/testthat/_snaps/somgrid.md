@@ -17,6 +17,17 @@
     Condition
       Error in `match.arg()`:
       ! 'arg' should be one of "rectangular", "hexagonal"
+    Code
+      som_grid(3, 3, distance = "chebyshev")
+    Condition
+      Error in `match.arg()`:
+      ! 'arg' should be one of "euclidean", "manhattan", "maximum"
+    Code
+      som_grid(3, 3, topology = "hexagonal", distance = "maximum")
+    Condition
+      Error in `som_grid()`:
+      ! The maximum distance is not available on a hexagonal grid
+      i Use `distance = "euclidean"` or `distance = "manhattan"`.
 
 # print() and summary() describe the grid
 
@@ -33,4 +44,17 @@
     Output
       Prior structure for a self-organising map: hexagonal grid of 5 x 4 units,
       diameter 5.196.
+
+---
+
+    Code
+      som_grid(5, 4, distance = "manhattan")
+    Output
+      Prior structure for a self-organising map: rectangular grid of 5 x 4 units
+      (Manhattan distance), diameter 9.
+    Code
+      som_grid(5, 4, distance = "maximum")
+    Output
+      Prior structure for a self-organising map: rectangular grid of 5 x 4 units
+      (maximum distance), diameter 5.
 

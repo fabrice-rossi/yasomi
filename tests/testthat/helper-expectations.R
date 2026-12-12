@@ -82,3 +82,25 @@ expect_reference_equivalent <- function(fit, case) {
     expect_equal(fit$trace$error, ref$trace$error, label = case$id)
   }
 }
+
+#' Expect two initial grids to be the same up to the direction of the axes
+#'
+#' The PCA initialisations lay the grid in the plane of the first two
+#' principal axes, whose directions depend on the eigendecomposition: the
+#' prototypes, unit by unit, must have the same coordinates on each axis up
+#' to its sign, and nothing outside the plane of the axes.
+#'
+#' @param actual,expected the prototypes, one row per unit, in input space.
+#' @param center the centre of the data.
+#' @param axes the principal axes of the data, one per column.
+#' @param label a label for the failures.
+#' @noRd
+expect_same_grid <- function(actual, expected, center, axes, label = NULL) {
+  coords <- function(points) sweep(unname(points), 2, center) %*% axes
+  a <- coords(actual)
+  e <- coords(expected)
+  for (k in seq_len(ncol(axes))) {
+    flip <- if (sum(a[, k] * e[, k]) < 0) -1 else 1
+    expect_equal(a[, k], flip * e[, k], label = label)
+  }
+}

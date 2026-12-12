@@ -1,0 +1,703 @@
+#' Connectivity of the units of a self-organising map
+#'
+#' `connectivity()` computes the connectivity matrix of a fitted
+#' self-organising map (Taşdemir and Merényi, 2009): the units `i` and `j`
+#' are connected by the observations whose best matching unit is `i` and
+#' second best matching unit is `j`, or conversely. The strength of the
+#' connection is the number of these observations (the sum of their
+#' weights). The connected units form a graph of the prototypes induced by
+#' the data, which approximates their Delaunay graph restricted to the
+#' data, and shows how the map lies in the data space: in a well organised
+#' map, connected units are neighbours in the prior structure. A connection
+#' between units that are not neighbours is a topology violation, a fold of
+#' the map in the data space.
+#'
+#' Two units are neighbours when they are at distance 1 in the prior
+#' structure, as for [topographic_error()]: a unit has four neighbours in a
+#' rectangular grid (the diagonal units are not neighbours) and six in a
+#' hexagonal one. The number of steps between two units is the length of
+#' the shortest path between them in the graph of the neighbours. In a
+#' perfectly organised map, the connected units are exactly the neighbours.
+#' The best and second best matching units are computed as for
+#' [topographic_error()].
+#'
+#' `autoplot()` draws the connections on the prior structure, as in the
+#' CONNvis display of Taşdemir and Merényi (2009): a segment joins the
+#' centres of the cells of connected units, with a width that grows with
+#' the strength of the connection; the violations are coloured. `fortify()`
+#' gives the data drawn by `autoplot()`.
+#'
+#' @inheritParams topographic_error
+#' @param object,model,x for `connectivity()`, a fitted map, an object of
+#'   class `"som_fit"` (see [fit()]); for the methods, an object of class
+#'   `"som_connectivity"` returned by `connectivity()`.
+#' @param data not used (an argument of the generic).
+#' @returns `connectivity()` returns an object of class `"som_connectivity"`,
+#'   a list with components
+#'
+#'   - `cadj`: the square matrix whose entry `(i, j)` is the strength of the
+#'     observations with best matching unit `i` and second best matching
+#'     unit `j`;
+#'   - `conn`: the symmetric connectivity matrix, `cadj + t(cadj)`;
+#'   - `edges`: a data frame with one row per pair of connected units `unit
+#'     < other`, with columns `unit`, `other`, `strength` (from `conn`),
+#'     `steps` (the number of steps between the units in the prior
+#'     structure) and `violation` (whether the units are not neighbours);
+#'   - `units`: a data frame with one row per unit, with columns `unit`,
+#'     `strength` (the total strength of its connections) and `violation`
+#'     (the strength of its connections to units that are not neighbours);
+#'   - `violation`: the proportion of the total strength of the connections
+#'     that joins units that are not neighbours;
+#'   - `grid`: the prior structure of the map.
+#'
+#'   `autoplot()` returns a ggplot object. `fortify()` returns the data frame
+#'   `edges`, with the coordinates of the centres of the cells of the units,
+#'   `x`, `y`, `xend` and `yend`. `print()` returns `x` invisibly and
+#'   `format()` a character vector.
+#' @references Taşdemir, K. and Merényi, E. (2009) Exploiting data topology
+#'   in visualization and clustering of self-organizing maps, *IEEE
+#'   Transactions on Neural Networks*, 20(4), 549--562.
+#' @seealso [topographic_function()], which summarises the violations by
+#'   their lengths.
+#' @family topology preservation measures
+#' @examples
+#' X <- scale(na.omit(countries[, 8:26]))
+#' grid <- som_grid(8, 6, topology = "hexagonal")
+#' map <- fit(som_model(grid, min_radius = 1), X)
+#' links <- connectivity(map)
+#' links
+#' head(links$edges)
+#'
+#' # a final radius of 0 folds the map
+#' connectivity(fit(som_model(grid), X))
+#' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
+#' ggplot2::autoplot(links)
+#' @export
+connectivity <- function(object, new_data = NULL, weights = NULL, ...) {
+  UseMethod("connectivity")
+}
+
+#' @export
+connectivity.som_fit <- function(object, new_data = NULL, weights = NULL,
+                                 ...) {
+  cadj <- winner_pairs(object, new_data, weights, ...,
+    what = "The connectivity", call = rlang::current_env()
+  )
+  new_som_connectivity(cadj, object$model$grid)
+}
+
+#' Strengths of the pairs of best and second best matching units
+#'
+#' @param object a fitted map.
+#' @param new_data,weights,... as in `connectivity()`.
+#' @param what the name of the measure, for the error messages.
+#' @param call the environment of the call, for the error messages.
+#' @returns The square matrix whose entry `(i, j)` is the sum of the
+#'   weights of the observations with best matching unit `i` and second
+#'   best matching unit `j`.
+#' @noRd
+winner_pairs <- function(object, new_data, weights, ..., what, call) {
+  if (is.null(new_data)) {
+    weights <- measure_weights(object, weights, NULL, call = call)
+  }
+  distances <- observation_distances(object, new_data, ...,
+    what = what, call = call
+  )
+  if (!is.null(new_data)) {
+    weights <- measure_weights(object, weights, new_data, nrow(distances),
+      call = call
+    )
+  }
+  if (is.null(weights)) {
+    weights <- rep(1, nrow(distances))
+  }
+  size <- object$model$grid$size
+  cadj <- matrix(0, size, size)
+  if (size > 1L) {
+    winners <- winning_units(distances)
+    index <- (winners[, 2] - 1) * size + winners[, 1]
+    cadj[sort(unique(index))] <- rowsum(weights, index)[, 1]
+  }
+  cadj
+}
+
+#' Create a connectivity object
+#'
+#' @param cadj the matrix of the strengths of the ordered pairs of best and
+#'   second best matching units.
+#' @param grid the prior structure.
+#' @returns An object of class `"som_connectivity"` (see `connectivity()`).
+#' @noRd
+new_som_connectivity <- function(cadj, grid) {
+  conn <- cadj + t(cadj)
+  steps <- lattice_steps(grid)
+  pairs <- which(conn > 0 & upper.tri(conn), arr.ind = TRUE)
+  pairs <- pairs[order(pairs[, 1], pairs[, 2]), , drop = FALSE]
+  edges <- data.frame(
+    unit = as.integer(pairs[, 1]), other = as.integer(pairs[, 2]),
+    strength = conn[pairs], steps = as.integer(round(steps[pairs]))
+  )
+  edges$violation <- edges$steps > 1L
+  far <- conn * (steps > 1.5)
+  total <- sum(edges$strength)
+  violation <- 0
+  if (total > 0) {
+    violation <- sum(edges$strength[edges$violation]) / total
+  }
+  structure(
+    list(
+      cadj = cadj, conn = conn, edges = edges,
+      units = data.frame(
+        unit = seq_len(grid$size), strength = rowSums(conn),
+        violation = rowSums(far)
+      ),
+      violation = violation,
+      grid = grid
+    ),
+    class = "som_connectivity"
+  )
+}
+
+#' @rdname connectivity
+#' @export
+format.som_connectivity <- function(x, ...) {
+  rlang::check_dots_empty()
+  edges <- x$edges
+  # nolint next: object_usage_linter. Used in a cli message.
+  violations <- sum(edges$violation)
+  # nolint next: object_usage_linter. Used in a cli message.
+  percent <- format(100 * x$violation, digits = 3)
+  cli::cli_format_method({
+    cli::cli_text(
+      "Connectivity of a self-organising map with {x$grid$size} units"
+    )
+    cli::cli_ul(c(
+      "{nrow(edges)} pair{?s} of connected units",
+      "{violations} topology violation{?s} (connected units that are not
+        neighbours), {percent}% of the strength of the connections"
+    ))
+  })
+}
+
+#' @rdname connectivity
+#' @export
+print.som_connectivity <- function(x, ...) {
+  cat(format(x, ...), sep = "\n")
+  invisible(x)
+}
+
+#' Steps between the units of a prior structure
+#'
+#' The length of the shortest path between two units in the graph of the
+#' neighbouring units of the prior structure (at distance 1): six neighbours
+#' per unit in a hexagonal grid, four in a rectangular grid, where the
+#' number of steps is the sum of the differences of the coordinates
+#' (Manhattan distance).
+#'
+#' @param grid a prior structure.
+#' @returns The square matrix of the numbers of steps between the units.
+#' @noRd
+lattice_steps <- function(grid) {
+  pairs <- neighbour_pairs(grid)
+  edges <- matrix(NA_real_, grid$size, grid$size)
+  diag(edges) <- 0
+  edges[pairs] <- 1
+  edges[pairs[, 2:1, drop = FALSE]] <- 1
+  cpp_shortest_paths(edges)
+}
+
+#' Topographic function of a self-organising map
+#'
+#' `topographic_function()` computes the topographic function of a fitted
+#' self-organising map (Villmann et al., 1997), a profile of the topology
+#' violations by their lengths. It compares two graphs on the units: the
+#' prior structure, in which the distance between two units is their
+#' number of steps (see [connectivity()]), and the graph induced by the
+#' data, in which two units are connected when they are the best and second
+#' best matching units of an observation (the connectivity matrix of
+#' [connectivity()]).
+#'
+#' For a positive `k`, \eqn{\Phi(k)}{Phi(k)} is the mean number per unit of
+#' the units connected to it in the data but more than `k` steps away in the
+#' prior structure: the folds of the map, the prior structure being too
+#' small for the data (\eqn{\Phi(k) > 0} for large `k` reveals long range
+#' violations). For a negative `k`, \eqn{\Phi(k)}{Phi(k)} is the mean
+#' number per unit of its neighbours in the prior structure that are more
+#' than `|k|` connections away in the graph of the data (or not connected
+#' to it): the prior structure has too many dimensions for the data.
+#' \eqn{\Phi(0) = \Phi(1) + \Phi(-1)}{Phi(0) = Phi(1) + Phi(-1)} summarises
+#' both. A perfectly organised map has \eqn{\Phi(k) = 0}{Phi(k) = 0} for all
+#' `k`.
+#'
+#' `autoplot()` draws \eqn{\Phi(k)}{Phi(k)} as bars. `fortify()` gives the
+#' data drawn by `autoplot()`.
+#'
+#' @inheritParams topographic_error
+#' @param object,model for `topographic_function()`, a fitted map, an object
+#'   of class `"som_fit"` (see [fit()]); for the methods, an object of class
+#'   `"som_topographic_function"` returned by `topographic_function()`.
+#' @param data not used (an argument of the generic).
+#' @returns `topographic_function()` returns an object of class
+#'   `c("som_topographic_function", "data.frame")`, with columns `k`, from
+#'   minus the largest number of connections between units of the graph of
+#'   the data to the largest number of steps between units of the prior
+#'   structure, and `value`, \eqn{\Phi(k)}{Phi(k)}. `autoplot()` returns a
+#'   ggplot object and `fortify()` the data frame.
+#' @references Villmann, T., Der, R., Herrmann, M. and Martinetz, T. M.
+#'   (1997) Topology preservation in self-organizing feature maps: exact
+#'   definition and measurement, *IEEE Transactions on Neural Networks*,
+#'   8(2), 256--266.
+#' @family topology preservation measures
+#' @examples
+#' X <- scale(na.omit(countries[, 8:26]))
+#' grid <- som_grid(8, 6, topology = "hexagonal")
+#' tf <- topographic_function(fit(som_model(grid, min_radius = 1), X))
+#' tf[abs(tf$k) <= 3, ]
+#'
+#' # long range violations in a folded map
+#' folded <- topographic_function(fit(som_model(grid), X))
+#' folded[folded$k > 0, ]
+#' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
+#' ggplot2::autoplot(folded)
+#' @export
+topographic_function <- function(object, new_data = NULL, weights = NULL,
+                                 ...) {
+  UseMethod("topographic_function")
+}
+
+#' @export
+topographic_function.som_fit <- function(object, new_data = NULL,
+                                         weights = NULL, ...) {
+  cadj <- winner_pairs(object, new_data, weights, ...,
+    what = "The topographic function", call = rlang::current_env()
+  )
+  grid <- object$model$grid
+  steps <- round(lattice_steps(grid))
+  connected <- matrix(NA_real_, grid$size, grid$size)
+  connected[cadj + t(cadj) > 0] <- 1
+  diag(connected) <- 0
+  hops <- cpp_shortest_paths(connected)
+  hops[is.na(hops)] <- Inf
+  adjacent <- hops == 1
+  positive <- seq_len(max(1, steps))
+  negative <- seq_len(max(c(1, hops[is.finite(hops)])))
+  phi_pos <- vapply(positive, function(k) {
+    sum(adjacent & steps > k) / grid$size
+  }, double(1))
+  phi_neg <- vapply(negative, function(k) {
+    sum(steps == 1 & hops > k) / grid$size
+  }, double(1))
+  result <- data.frame(
+    k = c(-rev(negative), 0L, positive),
+    value = c(rev(phi_neg), phi_pos[1] + phi_neg[1], phi_pos)
+  )
+  class(result) <- c("som_topographic_function", "data.frame")
+  result
+}
+
+#' Trustworthiness and continuity of a self-organising map
+#'
+#' `trustworthiness()` measures how a fitted self-organising map preserves
+#' the neighbourhoods of the observations, seen as a projection of the
+#' data onto the prior structure (Venna and Kaski, 2001): each observation
+#' is placed at its unit.
+#'
+#' - The trustworthiness of the map, for neighbourhoods of `k`
+#'   observations, is high when the observations close to an observation on
+#'   the map are also close to it in the data space: a low trustworthiness
+#'   reveals points brought together by the map although they are far apart
+#'   in the data.
+#' - The continuity is high when the observations close to an observation
+#'   in the data space are also close to it on the map: a low continuity
+#'   reveals neighbourhoods of the data torn apart by the map.
+#'
+#' Both are between 0 and 1 (more precisely, about 0.5 for a random
+#' projection, 1 for a perfect one). For each observation `i`, the
+#' trustworthiness penalises the observations among the `k` closest to `i`
+#' on the map that are not among its `k` closest in the data space, by
+#' their rank in the data space minus `k`; the continuity conversely, with
+#' their ranks on the map.
+#'
+#' The distances on the map are the distances between the units in the
+#' prior structure; the distances in the data space are the Euclidean
+#' distances for vector data, the dissimilarities for a relational map and
+#' the distances in the feature space for a kernel map. As the observations
+#' of a unit are at the same place on the map, the distances on the map
+#' have ties: the neighbourhoods on the map are then completed with tied
+#' observations taken at random, and the measures are the expected values
+#' over these random choices (computed exactly). The ties of the distances
+#' in the data space are broken by the order of the observations. The
+#' weights of the observations are not used.
+#'
+#' @param object a fitted map, an object of class `"som_fit"` (see [fit()]),
+#'   which must have kept its training data (`keep_data = TRUE`, the
+#'   default).
+#' @param k the sizes of the neighbourhoods, whole numbers between 1 and
+#'   half the number of observations (by default, the sizes up to 20 or the
+#'   largest possible size).
+#' @returns A data frame of class `c("som_trustworthiness", "data.frame")`,
+#'   with columns `k`, `trustworthiness` and `continuity`. `autoplot()`
+#'   ([autoplot.som_trustworthiness()]) displays them.
+#' @references Venna, J. and Kaski, S. (2001) Neighborhood preservation in
+#'   nonlinear projection methods: an experimental study, in: G. Dorffner,
+#'   H. Bischof and K. Hornik (eds.), *Artificial Neural Networks — ICANN
+#'   2001*, vol. 2130 of Lecture Notes in Computer Science, Springer, pp.
+#'   485--491.
+#' @family topology preservation measures
+#' @examples
+#' X <- scale(na.omit(countries[, 8:26]))
+#' grid <- som_grid(8, 6, topology = "hexagonal")
+#' map <- fit(som_model(grid, min_radius = 1), X)
+#' trustworthiness(map, k = c(1, 5, 10, 20))
+#'
+#' # a map trained with a final radius of 0 is folded: less trustworthy
+#' trustworthiness(fit(som_model(grid), X), k = c(1, 5, 10, 20))
+#' @export
+trustworthiness <- function(object, k = NULL) {
+  check_som_fit(object)
+  if (is.null(object$data)) {
+    abort_missing_data("{.fn trustworthiness}",
+      hint = "Fit the map with {.code keep_data = TRUE}."
+    )
+  }
+  input <- data_space_distances(object)
+  n <- nrow(input)
+  largest <- floor((n - 1) / 2)
+  if (largest < 1) {
+    cli::cli_abort(
+      c("{.fn trustworthiness} needs at least three observations",
+        "x" = "The map was fitted to {n} observation{?s}."
+      ),
+      class = "yasomi_error_dimension"
+    )
+  }
+  if (is.null(k)) {
+    k <- seq_len(min(20, largest))
+  } else {
+    valid <- is.numeric(k) && length(k) > 0 && !anyNA(k) &&
+      all(k == round(k)) && all(k >= 1) && all(k <= largest)
+    if (!valid) {
+      cli::cli_abort(
+        c("{.arg k} must contain whole numbers between 1 and {largest}",
+          "i" = "The sizes of the neighbourhoods must be less than half the
+            number of observations ({n})."
+        )
+      )
+    }
+  }
+  output <- grid_distances(object$model$grid)[object$unit, object$unit]
+  penalties <- matrix(0, length(k), 2)
+  for (i in seq_len(n)) {
+    others <- seq_len(n)[-i]
+    rank_input <- rank(input[i, others], ties.method = "first")
+    penalties <- penalties + neighbourhood_penalties(
+      rank_input, output[i, others], k
+    )
+  }
+  scale <- 2 / (n * k * (2 * n - 3 * k - 1))
+  structure(
+    data.frame(
+      k = as.integer(k),
+      trustworthiness = 1 - scale * penalties[, 1],
+      continuity = 1 - scale * penalties[, 2]
+    ),
+    class = c("som_trustworthiness", "data.frame")
+  )
+}
+
+#' Penalties of the trustworthiness and of the continuity of one observation
+#'
+#' The neighbourhoods on the map are completed at random among the tied
+#' observations: the penalties are their expected values.
+#'
+#' @param rank_input the ranks of the other observations by their distances
+#'   to the observation in the data space (without ties).
+#' @param output the distances of the other observations to the observation
+#'   on the map (with ties).
+#' @param k the sizes of the neighbourhoods.
+#' @returns A matrix with one row per size and two columns, the penalties of
+#'   the trustworthiness and of the continuity.
+#' @noRd
+neighbourhood_penalties <- function(rank_input, output, k) {
+  ## the numbers of observations strictly closer and tied on the map
+  closer <- rank(output, ties.method = "min") - 1
+  values <- unique(output)
+  tied <- tabulate(match(output, values))[match(output, values)]
+  sorted <- sort(output)
+  t(vapply(k, function(size) {
+    threshold <- sorted[size]
+    inside <- output < threshold
+    boundary <- output == threshold
+    s <- sum(inside)
+    m <- sum(boundary)
+    ## trustworthiness: in the neighbourhood on the map, not in the data
+    far <- pmax(rank_input - size, 0)
+    trust <- sum(far[inside]) + (size - s) / m * sum(far[boundary])
+    ## continuity: in the neighbourhood in the data, not on the map
+    near <- rank_input <= size
+    beyond <- near & output > threshold
+    excess <- s + m - size
+    cont <- sum(closer[beyond] + (tied[beyond] + 1) / 2 - size) +
+      sum(near & boundary) * excess * (excess + 1) / (2 * m)
+    c(trust, cont)
+  }, double(2)))
+}
+
+#' Distances between the training observations of a map
+#'
+#' @param object a fitted map with its training data.
+#' @returns The square matrix of the distances between the observations in
+#'   the data space (squared distances for kernel maps, which have the same
+#'   order).
+#' @noRd
+data_space_distances <- function(object) {
+  if (inherits(object, "som_relational")) {
+    as.matrix(object$data)
+  } else if (inherits(object, "som_kernel")) {
+    gram <- unclass(object$data)
+    norms <- diag(gram)
+    outer(norms, norms, "+") - 2 * gram
+  } else {
+    as.matrix(stats::dist(completed_data(object)))
+  }
+}
+
+#' Distances between the units of a prior structure, without rounding errors
+#'
+#' Equal distances between different pairs of units can differ by rounding
+#' errors (e.g. in hexagonal grids): they are rounded so that they tie
+#' exactly.
+#'
+#' @param grid a prior structure.
+#' @returns The square matrix of the distances between the units,
+#'   rounded to 8 decimal places.
+#' @noRd
+grid_distances <- function(grid) {
+  round(grid$dist, 8)
+}
+
+#' Topographic product of a self-organising map
+#'
+#' `topographic_product()` computes the topographic product of a fitted
+#' self-organising map (Bauer and Pawelzik, 1992), which compares, for each
+#' unit, the order of the other units by the distances between their
+#' prototypes in the data space and by their distances in the prior
+#' structure. It needs only the prototypes of the map, not the data.
+#'
+#' For a unit \eqn{j} and \eqn{l = 1, \dots, K - 1}{l = 1, ..., K - 1}
+#' (\eqn{K} units), let \eqn{n^A_l(j)}{nA_l(j)} be the \eqn{l}-th closest
+#' unit to \eqn{j} in the prior structure and \eqn{n^V_l(j)}{nV_l(j)} the
+#' \eqn{l}-th closest by the distances between the prototypes. The ratios
+#' \eqn{Q_1(j, l) = d^V(j, n^A_l(j)) / d^V(j, n^V_l(j))}{Q1(j, l) = dV(j,
+#' nA_l(j)) / dV(j, nV_l(j))} and \eqn{Q_2(j, l) = d^A(j, n^A_l(j)) / d^A(j,
+#' n^V_l(j))}{Q2(j, l) = dA(j, nA_l(j)) / dA(j, nV_l(j))}, where \eqn{d^V}{dV}
+#' is the distance between the prototypes and \eqn{d^A}{dA} the distance in
+#' the prior structure, equal 1 when the two orders agree. The topographic
+#' product is \deqn{P = \frac{1}{K (K - 1)} \sum_j \sum_{k = 1}^{K - 1}
+#' \frac{1}{2k} \sum_{l = 1}^k \log(Q_1(j, l) Q_2(j, l)).}{P = 1 / (K (K -
+#' 1)) sum_j sum_k (1 / (2k)) sum_{l <= k} log(Q1(j, l) Q2(j, l)).} It is 0
+#' when the orders agree, negative when the prior structure has too few
+#' dimensions for the data (the map is folded), positive when it has too
+#' many.
+#'
+#' The distances between the prototypes are those of
+#' [prototype_distances()]; the distances in the prior structure are the
+#' Euclidean distances between the positions of the units (see
+#' [som_grid()]). Their ties, frequent in a grid, are broken by the
+#' distances between the prototypes (and conversely), so that the product
+#' does not depend on the numbering of the units. The product is not
+#' defined when two prototypes are equal: it is then `NA`, with a warning.
+#'
+#' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
+#' @returns The topographic product, a single number.
+#' @references Bauer, H.-U. and Pawelzik, K. R. (1992) Quantifying the
+#'   neighborhood preservation of self-organizing feature maps, *IEEE
+#'   Transactions on Neural Networks*, 3(4), 570--579.
+#' @family topology preservation measures
+#' @examples
+#' X <- scale(na.omit(countries[, 8:26]))
+#' # a chain of units is too short for the data
+#' chain <- fit(som_model(som_grid(48, 1)), X)
+#' topographic_product(chain)
+#' # a two-dimensional grid is closer to the dimension of the data
+#' grid <- fit(som_model(som_grid(8, 6, topology = "hexagonal")), X)
+#' topographic_product(grid)
+#' @export
+topographic_product <- function(object) {
+  check_som_fit(object)
+  prototype_dist <- as.matrix(prototype_distances(object))
+  grid_dist <- grid_distances(object$model$grid)
+  size <- nrow(grid_dist)
+  if (size < 2L) {
+    return(0)
+  }
+  if (any(prototype_dist[upper.tri(prototype_dist)] == 0)) {
+    cli::cli_warn(
+      c("The topographic product is not defined",
+        "x" = "Some units have the same prototype."
+      ),
+      class = "yasomi_warning_equal_prototypes"
+    )
+    return(NA_real_)
+  }
+  total <- 0
+  for (j in seq_len(size)) {
+    others <- seq_len(size)[-j]
+    by_grid <- others[order(grid_dist[j, others], prototype_dist[j, others])]
+    by_data <- others[order(prototype_dist[j, others], grid_dist[j, others])]
+    terms <- log(prototype_dist[j, by_grid] / prototype_dist[j, by_data]) +
+      log(grid_dist[j, by_grid] / grid_dist[j, by_data])
+    total <- total + sum(cumsum(terms) / (2 * seq_along(terms)))
+  }
+  total / (size * (size - 1))
+}
+
+#' @rdname connectivity
+#' @exportS3Method ggplot2::autoplot
+autoplot.som_connectivity <- function(object, ...) {
+  rlang::check_dots_empty()
+  connectivity_display(object)$draw()
+}
+
+#' @rdname connectivity
+#' @exportS3Method ggplot2::fortify
+fortify.som_connectivity <- function(model, data, ...) {
+  rlang::check_dots_empty()
+  connectivity_display(model)$data
+}
+
+#' Display of the connectivity of a map
+#'
+#' @param x an object of class `"som_connectivity"`.
+#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`).
+#' @noRd
+connectivity_display <- function(x) {
+  centres <- x$grid$pts
+  data <- x$edges
+  data$x <- unname(centres[data$unit, 1])
+  data$y <- unname(centres[data$unit, 2])
+  data$xend <- unname(centres[data$other, 1])
+  data$yend <- unname(centres[data$other, 2])
+  cells <- grid_cells(x$grid)
+  draw <- function() {
+    ## the violations are drawn last, above the other connections
+    ordered <- data[order(data$violation), ]
+    ggplot2::ggplot() +
+      ggplot2::geom_polygon(
+        data = cells,
+        ggplot2::aes(.data$x, .data$y, group = .data$unit),
+        fill = "white", colour = "grey85"
+      ) +
+      ggplot2::geom_segment(
+        data = ordered,
+        ggplot2::aes(.data$x, .data$y,
+          xend = .data$xend, yend = .data$yend,
+          linewidth = .data$strength, colour = .data$violation
+        ),
+        lineend = "round"
+      ) +
+      ggplot2::scale_linewidth(range = c(0.2, 2.5), name = "strength") +
+      ggplot2::scale_colour_manual(
+        values = c("FALSE" = "grey25", "TRUE" = "#D55E00"),
+        labels = c("FALSE" = "neighbours", "TRUE" = "violation"),
+        name = "connection"
+      ) +
+      map_layers()
+  }
+  list(data = data, draw = draw)
+}
+
+#' @rdname topographic_function
+#' @exportS3Method ggplot2::autoplot
+autoplot.som_topographic_function <- function(object, ...) {
+  rlang::check_dots_empty()
+  topographic_function_display(object)$draw()
+}
+
+#' @rdname topographic_function
+#' @exportS3Method ggplot2::fortify
+fortify.som_topographic_function <- function(model, data, ...) {
+  rlang::check_dots_empty()
+  topographic_function_display(model)$data
+}
+
+#' Display of the topographic function of a map
+#'
+#' @param x an object of class `"som_topographic_function"`.
+#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`).
+#' @noRd
+topographic_function_display <- function(x) {
+  data <- data.frame(k = x$k, value = x$value)
+  draw <- function() {
+    ggplot2::ggplot(data, ggplot2::aes(.data$k, .data$value)) +
+      ggplot2::geom_col(width = 0.7) +
+      ggplot2::geom_hline(yintercept = 0, colour = "grey40") +
+      ggplot2::scale_x_continuous(breaks = integer_breaks) +
+      ggplot2::labs(x = "k", y = quote(Phi(k)))
+  }
+  list(data = data, draw = draw)
+}
+
+#' Plot the trustworthiness and the continuity of a map
+#'
+#' `autoplot()` displays the trustworthiness and the continuity of a
+#' self-organising map computed by [trustworthiness()], against the size of
+#' the neighbourhoods. `fortify()` gives the data drawn by `autoplot()`.
+#'
+#' @param object,model an object of class `"som_trustworthiness"` returned
+#'   by [trustworthiness()].
+#' @param data not used (an argument of the generic).
+#' @param ... not used.
+#' @returns `autoplot()` returns a ggplot object. `fortify()` returns a data
+#'   frame with columns `k`, `measure` (a factor) and `value`.
+#' @family graphical tools
+#' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
+#' X <- scale(na.omit(countries[, 8:26]))
+#' map <- fit(som_model(som_grid(8, 6, topology = "hexagonal")), X)
+#' ggplot2::autoplot(trustworthiness(map))
+#' @exportS3Method ggplot2::autoplot
+autoplot.som_trustworthiness <- function(object, ...) {
+  rlang::check_dots_empty()
+  trustworthiness_display(object)$draw()
+}
+
+#' @rdname autoplot.som_trustworthiness
+#' @exportS3Method ggplot2::fortify
+fortify.som_trustworthiness <- function(model, data, ...) {
+  rlang::check_dots_empty()
+  trustworthiness_display(model)$data
+}
+
+#' Display of the trustworthiness and continuity of a map
+#'
+#' @param x an object of class `"som_trustworthiness"`.
+#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`).
+#' @noRd
+trustworthiness_display <- function(x) {
+  measures <- c("trustworthiness", "continuity")
+  data <- data.frame(
+    k = rep(x$k, times = 2),
+    measure = factor(rep(measures, each = nrow(x)), levels = measures),
+    value = c(x$trustworthiness, x$continuity)
+  )
+  draw <- function() {
+    ggplot2::ggplot(data, ggplot2::aes(.data$k, .data$value,
+      colour = .data$measure
+    )) +
+      ggplot2::geom_line() +
+      ggplot2::geom_point() +
+      ggplot2::scale_x_continuous(breaks = integer_breaks) +
+      ggplot2::labs(x = "size of the neighbourhoods", y = NULL, colour = NULL)
+  }
+  list(data = data, draw = draw)
+}
+
+#' Integer breaks of an axis
+#'
+#' @param limits the limits of the axis.
+#' @returns Pretty breaks that are whole numbers.
+#' @noRd
+integer_breaks <- function(limits) {
+  breaks <- pretty(limits)
+  unique(round(breaks[breaks == round(breaks)]))
+}

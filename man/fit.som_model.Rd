@@ -4,22 +4,35 @@
 \alias{fit.som_model}
 \title{Fit a self-organising map to data}
 \usage{
-\method{fit}{som_model}(object, data, ..., weights = NULL, keep_data = TRUE, verbose = FALSE)
+\method{fit}{som_model}(
+  object,
+  data,
+  ...,
+  weights = NULL,
+  keep_data = TRUE,
+  keep_history = FALSE,
+  verbose = FALSE
+)
 }
 \arguments{
 \item{object}{a SOM specification, created by \code{\link[=som_model]{som_model()}}.}
 
-\item{data}{the data: a numeric matrix or data frame, a \code{"dist"} object or
-a kernel matrix (see Details).}
+\item{data}{the data: a numeric matrix or data frame, a \code{"dist"} object, a
+list of \code{"dist"} objects, a kernel matrix or a contingency table (see
+Details).}
 
 \item{...}{not used.}
 
 \item{weights}{optional weights of the observations (see Details).}
 
-\item{keep_data}{whether the data (and their weights) are stored in the
-fitted map, which some functions need (e.g. \code{\link[=kaski_lagus_error]{kaski_lagus_error()}} without
+\item{keep_data}{whether the data are stored in the fitted map, which
+some functions need (e.g. \code{\link[=kaski_lagus_error]{kaski_lagus_error()}} without
 new data, the \code{"data"} and \code{"projection"} displays of
 \link[=autoplot.som_fit]{autoplot()}).}
+
+\item{keep_history}{whether the prototypes used by each assignment of
+the observations during the training are stored in the fitted map, for
+\code{\link[=training_quality]{training_quality()}}.}
 
 \item{verbose}{whether to report the training at its end, in messages of
 class \code{"yasomi_message_training"}: the quantisation error reached with
@@ -38,14 +51,34 @@ representation);
 \item \code{trace}: the training trace, a data frame with one row per assignment
 of the observations to the units, with columns \code{step} (the index of
 the radius), \code{radius}, \code{iteration} (the epoch for this radius, \code{NA}
-for the final assignment), \code{error} (the quantisation error of the
-assignment), \code{stable} (whether the assignment did not change) and,
-for dissimilarities and kernels, \code{oscillating} (whether it came back
-to the previous one);
-\item \code{data} and \code{weights}: the data (a numeric matrix for vector data) and
-their weights (\code{NULL} without weights), when \code{keep_data} is \code{TRUE};
+for the final assignment; with \code{\link[=som_online]{som_online()}}, the number of
+presentations of observations so far, the last row being the final
+assignment), \code{error} (the quantisation error of the assignment),
+\code{stable} (whether the assignment did not change) and, for
+dissimilarities, kernels and the online algorithm, \code{oscillating}
+(whether it came back to the previous one);
+\item \code{data}: the data (a numeric matrix for vector data, scaled when the
+specification scales them), when \code{keep_data} is \code{TRUE};
+\item \code{weights}: the weights of the observations (\code{NULL} without weights);
+\item \code{history}: when \code{keep_history} is \code{TRUE}, the prototypes used by each
+assignment, an array with one slice per row of \code{trace} (units x
+variables x assignments for vector data, units x observations x
+assignments for dissimilarities and kernels);
 \item \code{cache}: intermediate results reused by the computations of
-distances to the prototypes of relational and kernel maps.
+distances to the prototypes of relational and kernel maps;
+\item \code{scaling}: for vector data scaled by the specification (the
+\code{scaling} argument of \code{\link[=som_model]{som_model()}}), a list with components
+\code{centre} and \code{scale}, the values subtracted from and dividing the
+variables;
+\item \code{robust_weights}: with the robust updates of \code{\link[=som_batch]{som_batch()}}, the
+robust weights of the observations computed from the final
+assignment;
+\item \code{variable_weights}: with the adaptive weights of the variables of
+\code{\link[=som_batch]{som_batch()}}, the final weights of the variables;
+\item \code{medians}: for the median algorithm (\code{\link[=som_median]{som_median()}}), the indices
+of the observations that are the prototypes;
+\item \code{dissimilarity_weights}: for a map fitted to several dissimilarities,
+the weights of the dissimilarities (1 without adaptive weights).
 }
 }
 \description{
@@ -63,11 +96,20 @@ prototypes are virtual linear combinations of the observations, the
 dissimilarities between the observations and the prototypes being
 computed from the dissimilarities between the observations by the
 relational formula;
+\item a list of \code{"dist"} objects, several dissimilarities between the same
+observations (e.g. computed from different sources of data): the
+\emph{multiple} relational self-organising map (Olteanu and
+Villa-Vialaneix, 2015), the relational map of the dissimilarities
+\eqn{\sqrt{\sum_m \alpha_m d_m^2}}{sqrt(sum_m alpha[m] d[m]^2)}, with
+\eqn{\alpha_m = 1}{alpha[m] = 1} or, with \code{som_batch(adaptive = TRUE)}, weights adapted during the training (see Details);
 \item a kernel matrix (a \code{"kernel_matrix"} object, see \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}),
 holding all the evaluations of a positive semi-definite kernel on pairs
 of observations: the \emph{kernel} self-organising map (Boulet et al., 2008),
 which (implicitly) fits a map in the feature space of the kernel, whose
-prototypes are also linear combinations of the observations.
+prototypes are also linear combinations of the observations;
+\item a two-dimensional contingency table (a \code{"table"} object): KORRESP,
+which maps the rows and the columns of the table on the same grid (see
+the section "Contingency tables").
 }
 
 For dissimilarities and kernels, the prototypes are given by their
@@ -81,7 +123,70 @@ implemented for vector data only.
 The optional \code{weights} of the observations act as replication counts: an
 observation of weight 2 has the same influence on the fit as two copies of
 this observation.
+
+Vector data may contain missing values (\code{NA}), as long as each
+observation and each variable has an observed value (Cottrell and
+Letrémy, 2005): the distances between an observation and the prototypes
+are computed on its observed variables only, and each variable of a
+prototype is updated from the observed values of this variable (by the
+batch and the online algorithms). The initialisations replace the missing
+values by the (weighted) means of their variables. \code{\link[=predict]{predict()}} and the
+quality measures compute the distances in the same way, and
+\code{\link[=som_impute]{som_impute()}} fills the missing values from the prototypes; the
+measures and displays that need the observations themselves (sums of
+squares of \code{\link[=super_cluster]{super_cluster()}}, \code{\link[=trustworthiness]{trustworthiness()}}, the \code{"data"} and
+\code{"projection"} displays) use the data completed in this way.
+
+The weights of several dissimilarities are adapted with
+\code{som_batch(adaptive = TRUE)} as the weights of the variables of vector
+data (see the section "Adaptive weights of the variables" of
+\code{\link[=som_batch]{som_batch()}}), the dispersion of a dissimilarity being computed by the
+relational formula; Olteanu and Villa-Vialaneix (2015) adapt the weights
+of a convex combination during the online training instead. The fitted
+map holds the weights in its \code{dissimilarity_weights} component, and
+\code{\link[=predict]{predict()}} then needs a list of matrices, one per dissimilarity
+(in the same order, or with the same names).
+
+The online algorithm (\code{\link[=som_online]{som_online()}}) presents the observations in a
+random order: set the seed of the random number generator of R with
+\code{\link[=set.seed]{set.seed()}} to reproduce a fit. The batch algorithm is deterministic,
+except for the random initialisations (\code{\link[=som_init_random]{som_init_random()}}).
 }
+\section{Contingency tables}{
+
+A two-dimensional contingency table (a \code{"table"} object, given e.g. by
+\code{\link[=table]{table()}} or \code{\link[=xtabs]{xtabs()}}, or a matrix of counts turned into a table by
+\code{\link[=as.table]{as.table()}}) is analysed by KORRESP (Cottrell et al., 2004; Cottrell
+and Letrémy, 2005), which maps its rows and its columns on the same grid.
+With \eqn{p_{ij}}{p[i, j]} the relative frequencies of the table and
+\eqn{r_i}{r[i]} and \eqn{c_j}{c[j]} their margins, the row \eqn{i} is
+described, as in correspondence analysis, by the vector
+\eqn{p_{ij} / (r_i \sqrt{c_j})}{p[i, j] / (r[i] sqrt(c[j]))}, whose
+Euclidean distances are the chi-squared distances between the profiles
+of the rows, and the columns symmetrically. Each row is extended by the
+mean of the vectors of the columns given the row, weighted by the
+conditional frequencies \eqn{p_{ij} / r_i}{p[i, j] / r[i]}, and each
+column by the mean of the vectors of the rows given the column: the
+prototypes have both parts, but a row is compared with the prototypes on
+its own part only, and a column on the other part. The batch algorithm
+updates the prototypes with the extended vectors of the rows and of the
+columns, weighted by their margins; the online algorithm (\code{\link[=som_online]{som_online()}})
+presents alternately a row and a column drawn according to their
+margins, the row being extended by the vector of a column drawn from its
+conditional distribution given the row (and the column by a row drawn in
+the same way), as in the original KORRESP.
+
+The fitted map, of class \code{"som_korresp"} (and \code{"som_numeric"}), holds
+the extended vectors of the rows, then of the columns, in \code{data} (always
+kept), their margins in \code{weights}, and their units in \code{unit}, named by
+the labels of the table. \link[=augment.som_fit]{augment()} gives the unit of
+each row and column, and the \code{"labels"} display of
+\link[=autoplot.som_fit]{autoplot()} writes them in the cells of the map.
+The quality measures compare each row and column with the prototypes on
+its own part; \code{\link[=predict]{predict()}} and the measures on new data are not
+implemented. The margins weight the table: \code{weights} cannot be given.
+}
+
 \examples{
 X <- scale(iris[1:4])
 model <- som_model(som_grid(7, 7, topology = "hexagonal"))
@@ -104,6 +209,20 @@ Springer Series in Information Sciences 30, Springer.
 Hammer, B. and Hasenfuss, A. (2010) Topographic mapping of large
 dissimilarity data sets, \emph{Neural Computation}, 22(9), 2229--2284.
 
+Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
+multiple relational SOM, \emph{Neurocomputing}, 147, 15--30.
+
+Cottrell, M. and Letrémy, P. (2005) Missing values: processing with
+the Kohonen algorithm, in: \emph{Proceedings of Applied Stochastic Models
+and Data Analysis (ASMDA 2005)}, pp. 489--496.
+
+Cottrell, M., Ibbou, S. and Letrémy, P. (2004) SOM-based algorithms
+for qualitative variables, \emph{Neural Networks}, 17(8--9), 1149--1167.
+
+Cottrell, M. and Letrémy, P. (2005) How to use the Kohonen algorithm to
+simultaneously analyze individuals and modalities in a survey,
+\emph{Neurocomputing}, 63, 193--207.
+
 Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch kernel SOM
 and related Laplacian methods for social network analysis,
 \emph{Neurocomputing}, 71(7--9), 1257--1273.
@@ -118,7 +237,9 @@ Other SOM fitting:
 \code{\link[=som_batch]{som_batch()}},
 \code{\link[=som_grid]{som_grid()}},
 \code{\link[=som_init_pca]{som_init_pca()}},
+\code{\link[=som_median]{som_median()}},
 \code{\link[=som_model]{som_model()}},
+\code{\link[=som_online]{som_online()}},
 \code{\link[=som_tune]{som_tune()}},
 \code{\link[=update.som_model]{update.som_model()}}
 }

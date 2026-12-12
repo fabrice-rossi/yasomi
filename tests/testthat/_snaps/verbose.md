@@ -4,7 +4,7 @@
       map <- fit(model, typed, verbose = TRUE)
     Message
       i Continuous annealing over 20 radii, gaussian neighbourhood, single assignment rule.
-      * Radius 2.309: error 0.68545
+      * Radius 2.309: error 0.675802
       * Radius 2.107: error 1.12614
       * Radius 1.918: error 0.773625
       * Radius 1.74: error 0.686647
@@ -133,8 +133,8 @@
       map <- fit(model, data$train, verbose = TRUE)
     Message
       i Continuous annealing over 20 radii, gaussian (normalised) neighbourhood, heskes assignment rule.
-      * Radius 2.309: error 3.14461
-      * Radius 2.107: error 0.967038
+      * Radius 2.309: error 3.05603
+      * Radius 2.107: error 0.965501
       * Radius 1.918: error 0.961546
       * Radius 1.74: error 0.930276
       * Radius 1.572: error 0.85805

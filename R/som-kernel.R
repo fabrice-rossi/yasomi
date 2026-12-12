@@ -130,7 +130,7 @@ weighted_fast_kernel_bmu <- function(cluster, nclust, K, nv, weights,
 #'   norms of the prototypes.
 #' @noRd
 kernel_som_stepwise <- function(somgrid, K, prototypes, weights, control) {
-  tr <- trace_recorder()
+  tr <- trace_recorder(control$keep_history)
   nradii <- length(control$radii)
   classif <- rep(NA, nrow(K))
   old_classif <- classif
@@ -160,7 +160,9 @@ kernel_som_stepwise <- function(somgrid, K, prototypes, weights, control) {
       has_loop <- identical(old_classif, nclassif)
       old_classif <- classif
       classif <- nclassif
-      tr$add(i, control$radii[i], j, bmus$error, no_change, has_loop)
+      tr$add(i, control$radii[i], j, bmus$error, no_change, has_loop,
+        prototypes = state$prototypes
+      )
       ## next radius when the partition is stable or oscillates, or after
       ## max.iter epochs
       if (no_change || has_loop || j == control$max.iter) {
@@ -181,7 +183,9 @@ kernel_som_stepwise <- function(somgrid, K, prototypes, weights, control) {
     ## the compiled code assigns the observations once more when the last
     ## epoch changed the partition: the prototypes have not changed since, so
     ## this final assignment is stable
-    tr$add(nradii, control$radii[nradii], NA, bmus$error, TRUE)
+    tr$add(nradii, control$radii[nradii], NA, bmus$error, TRUE,
+      prototypes = state$prototypes
+    )
   }
   kp <- tcrossprod(K, prototypes)
   pnorms <- double(nrow(prototypes))
@@ -190,6 +194,7 @@ kernel_som_stepwise <- function(somgrid, K, prototypes, weights, control) {
   }
   list(
     prototypes = prototypes, unit = classif, trace = tr$get(),
+    history = tr$history(),
     cache = list(Kp = kp, pnorms = pnorms)
   )
 }
@@ -198,12 +203,14 @@ kernel_som_stepwise <- function(somgrid, K, prototypes, weights, control) {
 #' @noRd
 kernel_som_continuous <-
   function(somgrid, K, prototypes, weights, control) {
-    tr <- trace_recorder()
+    tr <- trace_recorder(control$keep_history)
     ## a round of initialisation is needed
     bmus <- kernel_bmu(prototypes, K, weights)
     state <- prototype_state(prototypes, t(bmus$Kp), bmus$pnorms)
     classif <- bmus$clusters
-    tr$add(1, control$radii[1], 1, bmus$error, FALSE)
+    tr$add(1, control$radii[1], 1, bmus$error, FALSE,
+      prototypes = state$prototypes
+    )
     ## no representation phase is needed
     nv <- neighborhood(somgrid, control$radii[1], control$kernel.fun,
       normalised = control$normalised
@@ -221,7 +228,9 @@ kernel_som_continuous <-
       nclassif <- bmus$clusters
       no_change <- identical(classif, nclassif)
       classif <- nclassif
-      tr$add(i, control$radii[i], 1, bmus$error, no_change)
+      tr$add(i, control$radii[i], 1, bmus$error, no_change,
+        prototypes = state$prototypes
+      )
       nv <- neighborhood(somgrid, control$radii[i],
         control$kernel.fun,
         normalised = control$normalised
@@ -237,7 +246,8 @@ kernel_som_continuous <-
     }
     tr$add(
       length(control$radii), control$radii[length(control$radii)], NA,
-      bmus$error, identical(classif, bmus$clusters)
+      bmus$error, identical(classif, bmus$clusters),
+      prototypes = bmus$state$prototypes
     )
     classif <- bmus$clusters
     prototypes <- bmus$state$prototypes
@@ -248,6 +258,7 @@ kernel_som_continuous <-
     }
     list(
       prototypes = prototypes, unit = classif, trace = tr$get(),
+      history = tr$history(),
       cache = list(Kp = kp, pnorms = pnorms)
     )
   }
@@ -285,29 +296,40 @@ kernel_bmu <- function(prototypes, K, weights) {
 #' @rdname fit_som
 #' @noRd
 #' @export
-fit_som.kernel_matrix <- function(data, model, weights, keep_data, verbose,
-                                  call) {
+fit_som.kernel_matrix <- function(data, model, weights, keep_data,
+                                  keep_history, verbose, call) {
+  if (inherits(model$algorithm, "som_median")) {
+    abort_median(data, call)
+  }
   if (model$assignment != "single") {
     abort_assignment(model$assignment, "kernel data", call = call)
   }
-  control <- model_control(model)
+  check_not_robust(model$algorithm, "kernel data", call = call)
+  control <- model_control(model, keep_history)
   prototypes <- compute_init(model$init, data, model$grid, weights,
     call = call
   )$prototypes
-  result <- switch(control$mode,
-    "stepwise" = kernel_som_stepwise(
-      model$grid, data,
-      prototypes, weights, control
-    ),
-    "continuous" = kernel_som_continuous(
-      model$grid, data, prototypes, weights, control
+  result <- if (inherits(model$algorithm, "som_online")) {
+    online_som_coefficients(
+      model$grid, unclass(data), prototypes, weights, model, keep_history,
+      type = "kernel"
     )
-  )
+  } else {
+    switch(control$mode,
+      "stepwise" = kernel_som_stepwise(
+        model$grid, data,
+        prototypes, weights, control
+      ),
+      "continuous" = kernel_som_continuous(
+        model$grid, data, prototypes, weights, control
+      )
+    )
+  }
   if (verbose) {
     report_training(result$trace, model)
   }
   new_som_fit(model, result$prototypes, result$unit, result$trace,
-    data = if (keep_data) data, weights = if (keep_data) weights,
-    cache = result$cache, class = "som_kernel"
+    data = if (keep_data) data, weights = weights,
+    cache = result$cache, history = result$history, class = "som_kernel"
   )
 }

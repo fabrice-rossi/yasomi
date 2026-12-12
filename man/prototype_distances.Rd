@@ -82,9 +82,14 @@ neighbouring units, and \link[=autoplot.som_prototype_dist]{autoplot()} to
 display them.
 
 Other fitted map tools:
+\code{\link[=describe_units]{describe_units()}},
 \code{\link[=format.som_fit]{format.som_fit()}},
 \code{\link[=predict.som_numeric]{predict.som_numeric()}},
+\code{\link[=project_graph]{project_graph()}},
+\code{\link[=som_association]{som_association()}},
+\code{\link[=som_impute]{som_impute()}},
 \code{\link[=split_by_unit]{split_by_unit()}},
-\code{\link{tidiers}}
+\code{\link{tidiers}},
+\code{\link[=variable_importance]{variable_importance()}}
 }
 \concept{fitted map tools}

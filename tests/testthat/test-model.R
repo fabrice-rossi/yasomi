@@ -103,17 +103,12 @@ test_that("som_init_pca() handles one variable and grids with one row (#42)", {
   expect_equal(init[1:3, ], init[4:6, ])
   expect_equal(mean(init), mean(x))
   # the same points with dissimilarities or a kernel, up to the direction
-  # of the axis and to the denominator of the standard deviations (n for
-  # their PCA, n - 1 for prcomp()); the extended relational coefficients do
-  # not sum to one
-  n <- nrow(x)
+  # of the axis
   same_points <- function(points) {
-    expect_equal(
-      sort(c(points - mean(x))) * sqrt(n / (n - 1)), sort(c(init - mean(x)))
-    )
+    expect_equal(sort(c(points - mean(x))), sort(c(init - mean(x))))
   }
   coef_dist <- initial_prototypes(som_init_pca(), dist(x), som_grid(3, 2))
-  same_points(coef_dist %*% x + (1 - rowSums(coef_dist)) * mean(x))
+  same_points(coef_dist %*% x)
   coef_kernel <- initial_prototypes(
     som_init_pca(), as_kernel_matrix(tcrossprod(x)), som_grid(3, 2)
   )
@@ -160,7 +155,7 @@ test_that("fit() accepts data frames and keeps the names of the variables", {
   expect_equal(ncol(fit(random, X[, 1])$prototypes), 1)
 })
 
-test_that("fit() stores the data on request", {
+test_that("fit() stores the data on request, and the weights always (#13)", {
   data <- reference_data()
   model <- som_model(reference_grids()$hex)
   map <- fit(model, data$train, weights = data$weights)
@@ -169,8 +164,17 @@ test_that("fit() stores the data on request", {
   expect_null(fit(model, data$train)$weights)
   light <- fit(model, data$train, weights = data$weights, keep_data = FALSE)
   expect_null(light$data)
-  expect_null(light$weights)
+  expect_equal(light$weights, data$weights)
   expect_equal(light$prototypes, map$prototypes)
+  # the measures of a relational map use the weights without the data
+  rmodel <- som_model(reference_grids()$hex, init = som_init_given(
+    reference_prototypes("relational", reference_grids()$hex, data)
+  ))
+  D <- dist(data$train)
+  rmap <- fit(rmodel, D, weights = data$weights)
+  rlight <- fit(rmodel, D, weights = data$weights, keep_data = FALSE)
+  expect_null(rlight$data)
+  expect_equal(kaski_lagus_error(rlight), kaski_lagus_error(rmap))
 })
 
 test_that("fit() records the training in its trace", {

@@ -13,6 +13,8 @@ reference:
   - som_model
   - update.som_model
   - som_batch
+  - som_online
+  - som_median
   - som_init_pca
 - title: "Fitting and using a map"
   desc: >
@@ -25,12 +27,57 @@ reference:
   - tidiers
   - format.som_fit
   - split_by_unit
+  - som_impute
 - title: "Quality of a map"
   desc: "Functions for measuring the quality of a map and the distances between its prototypes."
   contents:
   - quantisation_error
   - kaski_lagus_error
+  - topographic_error
+  - som_energy
+  - training_quality
+  - autoplot.som_training
   - prototype_distances
+- title: "Topology preservation"
+  desc: >
+    Functions that measure how a map preserves the topology of the data: the
+    connectivity of its units, the topographic function, the trustworthiness
+    and continuity of the map as a projection, the topographic product.
+  contents:
+  - connectivity
+  - topographic_function
+  - trustworthiness
+  - autoplot.som_trustworthiness
+  - topographic_product
+- title: "Super-clusters"
+  desc: >
+    Functions that group the units of a map into super-clusters, describe
+    them and display them.
+  contents:
+  - super_cluster
+  - summary.som_super_cluster
+  - predict.som_super_cluster
+  - autoplot.som_super_cluster
+- title: "Interpreting a map"
+  desc: >
+    Describe the units and the super-clusters by the variables, measure the
+    importance of the variables, test the association of other variables
+    with the map and project a graph of the observations onto it.
+  contents:
+  - describe_units
+  - autoplot.som_description
+  - variable_importance
+  - autoplot.som_importance
+  - som_association
+  - project_graph
+  - autoplot.som_graph
+- title: "Reliability of a map"
+  desc: >
+    Functions that assess the reliability of a map by fitting it to
+    bootstrap samples of the data.
+  contents:
+  - som_reliability
+  - autoplot.som_reliability
 - title: "Tuning a map"
   desc: "Functions for choosing the parameters of a map by a grid search."
   contents:
@@ -52,6 +99,7 @@ reference:
   contents:
   - grid_cells
   - grid_edges
+  - grid_borders
   - u_matrix
   - distance_surface
 - title: "Batch k-means"
@@ -67,6 +115,9 @@ reference:
   contents:
   - som_clust
   - xdim
+- title: "Data"
+  contents:
+  - countries
 - title: "Re-exported functions"
   contents:
   - reexports
@@ -77,7 +128,13 @@ articles:
   contents:
   - yasomi
   - grids
+  - quality
+  - clustering
+  - interpretation
+  - vectors
   - dissimilarities
+  - contingency
+  - online
 - title: "Examples"
   contents:
   - articles/two-dimensions

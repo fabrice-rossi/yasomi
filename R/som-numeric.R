@@ -20,7 +20,10 @@ bmu <- function(prototypes, data, weights, call = rlang::caller_env()) {
   } else {
     check_weights(weights, nrow(data), call = call)
   }
-  cpp_bmu(as.matrix(prototypes), as.matrix(data), as.double(weights))
+  cpp_bmu(
+    as.matrix(prototypes), as.matrix(data), as.double(weights),
+    yasomi_threads()
+  )
 }
 
 #' Best and second best matching units of vector data
@@ -36,7 +39,7 @@ second_bmu <- function(prototypes, data, call = rlang::caller_env()) {
   check_dimension(data, ncol(prototypes), "one column per variable of the map",
     rows = FALSE, call = call
   )
-  cpp_second_bmu(as.matrix(prototypes), as.matrix(data))
+  cpp_second_bmu(as.matrix(prototypes), as.matrix(data), yasomi_threads())
 }
 
 #' Best matching units of vector data with Heskes' rule
@@ -68,7 +71,7 @@ bmu_heskes <- function(prototypes, data, nv, weights) {
   ## the compiled code reads the influences on a unit in a column
   cpp_bmu_heskes(
     as.matrix(prototypes), t(nv), as.matrix(data),
-    as.double(weights)
+    as.double(weights), yasomi_threads()
   )
 }
 
@@ -76,23 +79,55 @@ bmu_heskes <- function(prototypes, data, nv, weights) {
 #' @rdname fit_som
 #' @noRd
 #' @export
-fit_som.default <- function(data, model, weights, keep_data, verbose, call) {
-  control <- model_control(model)
+fit_som.default <- function(data, model, weights, keep_data, keep_history,
+                            verbose, call) {
+  if (inherits(model$algorithm, "som_median")) {
+    abort_median(data, call)
+  }
+  control <- model_control(model, keep_history)
+  scaling <- data_scaling(data, weights, model$scaling)
+  data <- apply_scaling(data, scaling)
   prototypes <- compute_init(model$init, data, model$grid, weights,
     call = call
   )$prototypes
-  result <- batchsom_lowlevel(
-    model$grid, data, prototypes,
-    if (is.null(weights)) rep(1, nrow(data)) else weights,
-    control
-  )
+  adaptive <- is_adaptive(model$algorithm$adaptive)
+  if (adaptive) {
+    check_adaptive(model, data, call)
+  }
+  result <- if (inherits(model$algorithm, "som_online")) {
+    online_som_numeric(
+      model$grid, data, prototypes, weights, model, keep_history
+    )
+  } else if (adaptive) {
+    adaptive_som(model$grid, data, prototypes, weights, control)
+  } else {
+    batchsom_lowlevel(
+      model$grid, data, prototypes,
+      if (is.null(weights)) rep(1, nrow(data)) else weights,
+      control
+    )
+  }
   if (verbose) {
     report_training(result$trace, model)
   }
-  new_som_fit(model, result$prototypes, result$unit, result$trace,
-    data = if (keep_data) data, weights = if (keep_data) weights,
-    class = "som_numeric"
+  if (adaptive) {
+    # the map lives in the space of the weighted variables
+    root <- sqrt(result$variable_weights)
+    data <- sweep(data, 2, root, "*")
+    result$prototypes <- sweep(result$prototypes, 2, root, "*")
+    if (!is.null(result$history)) {
+      result$history <- sweep(result$history, 2, root, "*")
+    }
+    scaling <- fold_variable_weights(scaling, result$variable_weights)
+  }
+  map <- new_som_fit(model, result$prototypes, result$unit, result$trace,
+    data = if (keep_data) data, weights = weights,
+    history = result$history, class = "som_numeric"
   )
+  map$scaling <- scaling
+  map$robust_weights <- result$robust_weights
+  map$variable_weights <- result$variable_weights
+  map
 }
 
 
@@ -108,7 +143,11 @@ fit_som.default <- function(data, model, weights, keep_data, verbose, call) {
 #' @param weights the weights of the observations.
 #' @param control the training parameters given by `model_control()`.
 #' @returns A list with components `prototypes`, `unit` (the best matching
-#'   units) and `trace` (the training trace, see `fit.som_model()`).
+#'   units), `trace` (the training trace, see `fit.som_model()`),
+#'   `history` (the prototypes used by each assignment, when
+#'   `control$keep_history` is `TRUE`, `NULL` otherwise) and
+#'   `robust_weights` (the robust weights of the observations with robust
+#'   updates, `NULL` otherwise).
 #' @noRd
 batchsom_lowlevel <- function(somgrid, data, prototypes, weights, control) {
   data <- as.matrix(data)
@@ -120,9 +159,20 @@ batchsom_lowlevel <- function(somgrid, data, prototypes, weights, control) {
     as.integer(control$kernel.int),
     as.logical(control$normalised),
     as.double(control$cut),
-    control$mode == "continuous"
+    control$mode == "continuous",
+    isTRUE(control$keep_history),
+    yasomi_threads(),
+    as.integer(control$robust.int),
+    as.double(control$tuning)
   )
   prototypes <- result$prototypes
   dimnames(prototypes) <- list(NULL, dimnames(data)[[2]])
-  list(prototypes = prototypes, unit = result$classif, trace = result$trace)
+  history <- result$history
+  if (!is.null(history)) {
+    dimnames(history) <- list(NULL, dimnames(data)[[2]], NULL)
+  }
+  list(
+    prototypes = prototypes, unit = result$classif, trace = result$trace,
+    history = history, robust_weights = result$robust_weights
+  )
 }

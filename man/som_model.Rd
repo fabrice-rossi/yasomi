@@ -14,7 +14,8 @@ som_model(
   steps = NULL,
   decrease = c("power", "linear"),
   algorithm = som_batch(),
-  init = som_init_pca()
+  init = som_init_pca(),
+  scaling = c("none", "centre", "unit_variance")
 )
 }
 \arguments{
@@ -47,17 +48,22 @@ it depends on the algorithm, see the section "Annealing and radii").}
 \item{decrease}{the formula that generates the \code{steps} radii from
 \code{max_radius} to \code{min_radius}, \code{"power"} (default) or \code{"linear"}.}
 
-\item{algorithm}{the training algorithm, as given by \code{\link[=som_batch]{som_batch()}}.}
+\item{algorithm}{the training algorithm, as given by \code{\link[=som_batch]{som_batch()}}
+(default), \code{\link[=som_online]{som_online()}} or, for dissimilarities, \code{\link[=som_median]{som_median()}}.}
 
 \item{init}{the initialisation of the prototypes, as given by
 \code{\link[=som_init_pca]{som_init_pca()}} (default), \code{\link[=som_init_random]{som_init_random()}} or \code{\link[=som_init_given]{som_init_given()}};
 a matrix of prototypes or a fitted map are also accepted, as
 with \code{\link[=som_init_given]{som_init_given()}}.}
+
+\item{scaling}{the scaling of vector data before the training (see the
+section "Scaling"): \code{"none"} (default), \code{"centre"} or
+\code{"unit_variance"}.}
 }
 \value{
 An object of class \code{"som_model"}, a list with components \code{grid},
 \code{neighbourhood}, \code{normalised}, \code{assignment}, \code{max_radius}, \code{min_radius},
-\code{steps}, \code{decrease}, \code{algorithm} and \code{init}, with their defaults
+\code{steps}, \code{decrease}, \code{algorithm}, \code{init} and \code{scaling}, with their defaults
 resolved, \code{radii}, the radii of the annealing, and \code{args}, the arguments
 as given (used by \code{\link[=update]{update()}}).
 }
@@ -68,13 +74,14 @@ its training algorithm and the initialisation of its prototypes. \code{\link[=fi
 fits the map to data; \code{\link[=update]{update()}} changes some of its arguments.
 }
 \details{
-The batch algorithm (Kohonen, 2001), the only one available for now,
-alternates the assignment of every observation to its best matching unit and
-the replacement of every prototype by a weighted mean of the observations, in
+The batch algorithm (Kohonen, 2001), the default, alternates the
+assignment of every observation to its best matching unit and the
+replacement of every prototype by a weighted mean of the observations, in
 which the weight of an observation depends on the distance in the prior
 structure between the unit of the prototype and the unit of the observation
-(see \code{\link[=som_batch]{som_batch()}}). \code{\link[=fit]{fit()}} gives the variants for dissimilarities and
-kernels.
+(see \code{\link[=som_batch]{som_batch()}}). The online algorithm presents the observations one at
+a time and moves the prototypes towards each one (see \code{\link[=som_online]{som_online()}}).
+\code{\link[=fit]{fit()}} gives the variants for dissimilarities and kernels.
 
 The defaults that depend on the other arguments (the radii, the number of
 radii, the normalisation) are resolved when the specification is created,
@@ -98,8 +105,9 @@ spaced from \eqn{R_{max}}{Rmax} to \eqn{R_{min}}{Rmin}.
 
 The default \code{max_radius} is two thirds of the diameter of the prior
 structure plus one (see \code{\link[=som_grid]{som_grid()}}), the default \code{min_radius} is 0. The
-default number of radii depends on the algorithm: \code{max(20, ceiling(5 * max_radius))} with the \code{"continuous"} annealing of \code{\link[=som_batch]{som_batch()}} and
-\code{max(2, ceiling(2 * max_radius))} with its \code{"stepwise"} annealing.
+default number of radii depends on the algorithm: \code{max(20, ceiling(5 * max_radius))} with the \code{"continuous"} annealing of \code{\link[=som_batch]{som_batch()}} and with
+\code{\link[=som_online]{som_online()}}, and \code{max(2, ceiling(2 * max_radius))} with the
+\code{"stepwise"} annealing of \code{\link[=som_batch]{som_batch()}}.
 }
 
 \section{Neighbourhood kernels}{
@@ -114,7 +122,20 @@ structure, for a radius \eqn{r}, is given by the neighbourhood kernel:
 }
 
 When \code{normalised} is \code{TRUE}, the influences of the units on a given unit
-are divided by their sum. The vignette on grids (\code{vignette("grids", package = "yasomi")}) illustrates the three kernels.
+are divided by their sum, in Heskes' assignment rule (see the section
+"Assignment rules") and in the energy (\code{\link[=som_energy]{som_energy()}}). The updates of
+the prototypes, batch and online, use the unnormalised influences: the
+batch update of a prototype is a mean of the observations weighted by
+the influences on its unit, in which dividing these influences by their
+sum would change nothing. The update that minimises the energy with
+normalised influences for fixed assignments would instead weight each
+observation by the inverse of the sum of the influences of its own unit
+(Heskes, 1999), giving more weight to the units of the border of the
+grid, which have fewer neighbours; yasomi does not implement it, so that
+with normalised influences the energy can increase slightly from an
+epoch to the next at a fixed radius. The vignette on grids
+(\code{vignette("grids", package = "yasomi")}) illustrates the three
+kernels.
 }
 
 \section{Assignment rules}{
@@ -128,6 +149,20 @@ the prototype of the best matching unit and the prototypes of its
 neighbours must all be close to the observation. Heskes' rule is
 implemented for vector data only; \code{normalised} defaults to \code{TRUE} with
 this rule and to \code{FALSE} otherwise.
+}
+
+\section{Scaling}{
+
+With \code{scaling = "centre"}, \code{\link[=fit]{fit()}} centres the variables of vector data
+on their (weighted) means before the training; with \code{scaling = "unit_variance"}, it also divides them by their (weighted) standard
+deviations, so that all the variables have the same influence on the
+map (a constant variable is only centred). The fitted map keeps these
+centres and scales in its \code{scaling} component: its prototypes, and the
+data it keeps, are in the space of the scaled data, and \code{\link[=predict]{predict()}} and
+the measures computed on new data scale them in the same way. Given
+initial prototypes (\code{\link[=som_init_given]{som_init_given()}}) must be in the space of the
+scaled data. Dissimilarities and kernel matrices cannot be scaled (see
+the \code{cosine} argument of \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}).
 }
 
 \examples{
@@ -156,6 +191,8 @@ Other SOM fitting:
 \code{\link[=som_batch]{som_batch()}},
 \code{\link[=som_grid]{som_grid()}},
 \code{\link[=som_init_pca]{som_init_pca()}},
+\code{\link[=som_median]{som_median()}},
+\code{\link[=som_online]{som_online()}},
 \code{\link[=som_tune]{som_tune()}},
 \code{\link[=update.som_model]{update.som_model()}}
 }

@@ -5,13 +5,14 @@
 #' its training algorithm and the initialisation of its prototypes. [fit()]
 #' fits the map to data; [update()] changes some of its arguments.
 #'
-#' The batch algorithm (Kohonen, 2001), the only one available for now,
-#' alternates the assignment of every observation to its best matching unit and
-#' the replacement of every prototype by a weighted mean of the observations, in
+#' The batch algorithm (Kohonen, 2001), the default, alternates the
+#' assignment of every observation to its best matching unit and the
+#' replacement of every prototype by a weighted mean of the observations, in
 #' which the weight of an observation depends on the distance in the prior
 #' structure between the unit of the prototype and the unit of the observation
-#' (see [som_batch()]). [fit()] gives the variants for dissimilarities and
-#' kernels.
+#' (see [som_batch()]). The online algorithm presents the observations one at
+#' a time and moves the prototypes towards each one (see [som_online()]).
+#' [fit()] gives the variants for dissimilarities and kernels.
 #'
 #' The defaults that depend on the other arguments (the radii, the number of
 #' radii, the normalisation) are resolved when the specification is created,
@@ -35,8 +36,9 @@
 #' The default `max_radius` is two thirds of the diameter of the prior
 #' structure plus one (see [som_grid()]), the default `min_radius` is 0. The
 #' default number of radii depends on the algorithm: `max(20, ceiling(5 *
-#' max_radius))` with the `"continuous"` annealing of [som_batch()] and
-#' `max(2, ceiling(2 * max_radius))` with its `"stepwise"` annealing.
+#' max_radius))` with the `"continuous"` annealing of [som_batch()] and with
+#' [som_online()], and `max(2, ceiling(2 * max_radius))` with the
+#' `"stepwise"` annealing of [som_batch()].
 #'
 #' @section Neighbourhood kernels:
 #' The influence of a unit on another unit at distance \eqn{d} in the prior
@@ -48,8 +50,20 @@
 #' - `"zero_one"`: 1 when \eqn{d \le r}{d <= r}, 0 otherwise.
 #'
 #' When `normalised` is `TRUE`, the influences of the units on a given unit
-#' are divided by their sum. The vignette on grids (`vignette("grids",
-#' package = "yasomi")`) illustrates the three kernels.
+#' are divided by their sum, in Heskes' assignment rule (see the section
+#' "Assignment rules") and in the energy ([som_energy()]). The updates of
+#' the prototypes, batch and online, use the unnormalised influences: the
+#' batch update of a prototype is a mean of the observations weighted by
+#' the influences on its unit, in which dividing these influences by their
+#' sum would change nothing. The update that minimises the energy with
+#' normalised influences for fixed assignments would instead weight each
+#' observation by the inverse of the sum of the influences of its own unit
+#' (Heskes, 1999), giving more weight to the units of the border of the
+#' grid, which have fewer neighbours; yasomi does not implement it, so that
+#' with normalised influences the energy can increase slightly from an
+#' epoch to the next at a fixed radius. The vignette on grids
+#' (`vignette("grids", package = "yasomi")`) illustrates the three
+#' kernels.
 #'
 #' @section Assignment rules:
 #' With the `"single"` assignment rule (default), the best matching unit of
@@ -61,6 +75,19 @@
 #' neighbours must all be close to the observation. Heskes' rule is
 #' implemented for vector data only; `normalised` defaults to `TRUE` with
 #' this rule and to `FALSE` otherwise.
+#'
+#' @section Scaling:
+#' With `scaling = "centre"`, [fit()] centres the variables of vector data
+#' on their (weighted) means before the training; with `scaling =
+#' "unit_variance"`, it also divides them by their (weighted) standard
+#' deviations, so that all the variables have the same influence on the
+#' map (a constant variable is only centred). The fitted map keeps these
+#' centres and scales in its `scaling` component: its prototypes, and the
+#' data it keeps, are in the space of the scaled data, and [predict()] and
+#' the measures computed on new data scale them in the same way. Given
+#' initial prototypes ([som_init_given()]) must be in the space of the
+#' scaled data. Dissimilarities and kernel matrices cannot be scaled (see
+#' the `cosine` argument of [as_kernel_matrix()]).
 #'
 #' @param grid the prior structure of the map, an object of class
 #'   `"som_grid"` (see [som_grid()]).
@@ -83,14 +110,18 @@
 #'   it depends on the algorithm, see the section "Annealing and radii").
 #' @param decrease the formula that generates the `steps` radii from
 #'   `max_radius` to `min_radius`, `"power"` (default) or `"linear"`.
-#' @param algorithm the training algorithm, as given by [som_batch()].
+#' @param algorithm the training algorithm, as given by [som_batch()]
+#'   (default), [som_online()] or, for dissimilarities, [som_median()].
 #' @param init the initialisation of the prototypes, as given by
 #'   [som_init_pca()] (default), [som_init_random()] or [som_init_given()];
 #'   a matrix of prototypes or a fitted map are also accepted, as
 #'   with [som_init_given()].
+#' @param scaling the scaling of vector data before the training (see the
+#'   section "Scaling"): `"none"` (default), `"centre"` or
+#'   `"unit_variance"`.
 #' @returns An object of class `"som_model"`, a list with components `grid`,
 #'   `neighbourhood`, `normalised`, `assignment`, `max_radius`, `min_radius`,
-#'   `steps`, `decrease`, `algorithm` and `init`, with their defaults
+#'   `steps`, `decrease`, `algorithm`, `init` and `scaling`, with their defaults
 #'   resolved, `radii`, the radii of the annealing, and `args`, the arguments
 #'   as given (used by [update()]).
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,
@@ -116,18 +147,20 @@ som_model <- function(grid,
                       assignment = c("single", "heskes"),
                       max_radius = NULL, min_radius = 0, steps = NULL,
                       decrease = c("power", "linear"),
-                      algorithm = som_batch(), init = som_init_pca()) {
+                      algorithm = som_batch(), init = som_init_pca(),
+                      scaling = c("none", "centre", "unit_variance")) {
   check_som_grid(grid)
   neighbourhood <- rlang::arg_match(neighbourhood)
   assignment <- rlang::arg_match(assignment)
   decrease <- rlang::arg_match(decrease)
+  scaling <- rlang::arg_match(scaling)
   check_algorithm(algorithm)
   init <- as_som_init(init)
   args <- list(
     neighbourhood = neighbourhood, normalised = normalised,
     assignment = assignment, max_radius = max_radius,
     min_radius = min_radius, steps = steps, decrease = decrease,
-    algorithm = algorithm, init = init
+    algorithm = algorithm, init = init, scaling = scaling
   )
   if (is.null(max_radius)) {
     max_radius <- 2 / 3 * grid$diam + 1
@@ -177,7 +210,8 @@ som_model <- function(grid,
     grid = grid, neighbourhood = neighbourhood, normalised = normalised,
     assignment = assignment, max_radius = max_radius,
     min_radius = min_radius, steps = steps, decrease = decrease,
-    radii = radii, algorithm = algorithm, init = init, args = args
+    radii = radii, algorithm = algorithm, init = init, scaling = scaling,
+    args = args
   )
 }
 
@@ -189,21 +223,22 @@ som_model <- function(grid,
 #'
 #' @param grid,neighbourhood,normalised,assignment,max_radius,min_radius as in
 #'   `som_model()`, with their defaults resolved.
-#' @param steps,decrease,algorithm,init as in `som_model()`, with their
-#'   defaults resolved.
+#' @param steps,decrease,algorithm,init,scaling as in `som_model()`, with
+#'   their defaults resolved.
 #' @param radii the radii of the annealing.
 #' @param args the arguments of `som_model()` as given, for `update()`.
 #' @returns An object of class `"som_model"`.
 #' @noRd
 new_som_model <- function(grid, neighbourhood, normalised, assignment,
                           max_radius, min_radius, steps, decrease, radii,
-                          algorithm, init, args) {
+                          algorithm, init, scaling = "none", args) {
   structure(
     list(
       grid = grid, neighbourhood = neighbourhood, normalised = normalised,
       assignment = assignment, max_radius = max_radius,
       min_radius = min_radius, steps = steps, decrease = decrease,
-      radii = radii, algorithm = algorithm, init = init, args = args
+      radii = radii, algorithm = algorithm, init = init, scaling = scaling,
+      args = args
     ),
     class = "som_model"
   )
@@ -250,6 +285,9 @@ validate_som_model <- function(model, call = rlang::caller_env()) {
 #'   radii" of `som_model()`).
 #' @noRd
 default_steps <- function(algorithm, max_radius) {
+  if (inherits(algorithm, "som_online")) {
+    return(max(20, ceiling(5 * max_radius)))
+  }
   switch(algorithm$annealing,
     stepwise = max(2, ceiling(2 * max_radius)),
     continuous = max(20, ceiling(5 * max_radius))
@@ -324,6 +362,71 @@ update.som_model <- function(object, ...) {
 #' assignment, which repeats it, is recorded in the training trace when this
 #' epoch changed the assignment.
 #'
+#' @section Robust updates:
+#' The batch algorithm minimises the weighted sum of the squared distances
+#' between the observations and the prototypes, weighted by the influences
+#' of the units: an outlier can pull the prototypes of its unit and of its
+#' neighbours far from the other observations. With `robust`, the updates
+#' are those of an M-estimator, computed by iteratively reweighted means
+#' (López-Rubio et al., 2015): after each assignment, every observation
+#' \eqn{i} receives a robust weight \eqn{\rho(u_i)}{rho(u[i])}, which
+#' multiplies its weight in the next update, where \eqn{u_i}{u[i]} is the
+#' distance between the observation and the prototype of its unit divided by
+#' the weighted median of these distances over all the observations, and
+#' \eqn{c} = `tuning`:
+#'
+#' - `"huber"` (Huber's weights): \eqn{\rho(u) = 1} for \eqn{u \le c}{u <=
+#'   c}, \eqn{c / u} otherwise (`tuning` 2 by default);
+#' - `"bisquare"` (Tukey's biweight): \eqn{\rho(u) = (1 - (u/c)^2)^2} for
+#'   \eqn{u < c}, 0 otherwise: the observations too far from their
+#'   prototypes are ignored (`tuning` 7 by default);
+#' - `"absolute"`: \eqn{\rho(u) = 1 / u}{rho(u) = 1 / u}, so that the
+#'   algorithm minimises the weighted sum of the distances (not squared)
+#'   between the observations and the prototypes, whose minima are spatial
+#'   medians, by the iterations of Weiszfeld (`tuning` is not used).
+#'
+#' For a single variable with Gaussian residuals, whose median absolute
+#' value is about 0.674 standard deviations, the default `tuning` values
+#' are close to the classical constants 1.345 (Huber) and 4.685 (bisquare)
+#' in standard deviations. The fitted map holds the robust weights of the
+#' observations computed from the final assignment, `robust_weights`: the
+#' observations of low weight are the outliers of the map. The robust
+#' updates are implemented for vector data only.
+#'
+#' @section Adaptive weights of the variables:
+#' With `adaptive = TRUE`, the squared distances between the observations
+#' and the prototypes of vector data are weighted sums of the squared
+#' differences of their variables, \eqn{\sum_j \lambda_j (x_j -
+#' m_j)^2}{sum_j lambda[j] (x[j] - m[j])^2}, whose weights are adapted
+#' during the training (de Carvalho et al., 2016): after each update of the
+#' prototypes, the weights minimise the sum over the observations and the
+#' units of the influences times the weighted squared distances, under the
+#' constraint that their product is 1, which gives
+#' \eqn{\lambda_j = (\prod_l S_l)^{1/p} / S_j}{lambda[j] = prod(S)^(1/p) /
+#' S[j]}, where \eqn{S_j}{S[j]} is this sum restricted to the variable
+#' \eqn{j} and \eqn{p} the number of variables. A variable that varies
+#' little within the neighbourhoods of the map, which it therefore
+#' organises well, receives a large weight. The fitted map holds the
+#' weights in its `variable_weights` component; its prototypes and data are
+#' in the space of the weighted variables (each variable multiplied by the
+#' square root of its weight), as the scaling of the data (see the
+#' `scaling` argument of [som_model()]), which includes these weights, so
+#' that [predict()] and the quality measures use the weighted distances.
+#'
+#' With `adaptive` a vector giving the group of each variable (in the order
+#' of the columns of the data), the variables of a group share their
+#' weight, adapted in the same way from the sum of their dispersions,
+#' under the constraint that the product of the weights of the groups is 1
+#' (e.g. the indicators coming from the same source, or the dummy
+#' variables coding the same factor).
+#'
+#' The adaptive weights are implemented for vector data without missing
+#' values and for several dissimilarities (a list of `"dist"` objects, see
+#' [fit()][fit.som_model()], whose groups are then given in the order of
+#' the list), with the single assignment rule and without robust updates;
+#' a variable that is constant within the neighbourhoods would receive an
+#' infinite weight (it is bounded): remove the constant variables.
+#'
 #' @param annealing the annealing mode, `"continuous"` (default) or
 #'   `"stepwise"`.
 #' @param max_iter the maximum number of epochs for one radius in the
@@ -332,18 +435,68 @@ update.som_model <- function(object, ...) {
 #' @param cut the minimal influence taken into account by the SOM for vector
 #'   data (the variants for dissimilarities and kernels use all the
 #'   influences).
+#' @param robust the robust weights of the updates, `"none"` (default),
+#'   `"huber"`, `"bisquare"` or `"absolute"` (see the section "Robust
+#'   updates").
+#' @param tuning the tuning constant of the robust weights (2 for
+#'   `"huber"` and 7 for `"bisquare"` by default).
+#' @param adaptive whether the weights of the variables of vector data are
+#'   adapted during the training: `FALSE` (default), `TRUE` (one weight per
+#'   variable), or a vector giving the group of each variable (one weight
+#'   per group, see the section "Adaptive weights of the variables").
 #' @returns An object of class `"som_batch"` and `"som_algorithm"`, a list
-#'   with components `annealing`, `max_iter` and `cut`.
+#'   with components `annealing`, `max_iter`, `cut`, `robust`, `tuning` and
+#'   `adaptive`.
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,
 #'   Springer Series in Information Sciences 30, Springer.
+#'
+#'   López-Rubio, E., Palomo, E. J. and Domínguez, E. (2015) Robust
+#'   self-organization with M-estimators, *Neurocomputing*, 151, 408--423.
+#'
+#'   de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016) Batch SOM
+#'   algorithms for interval-valued data with automatic weighting of the
+#'   variables, *Neurocomputing*, 182, 66--81.
 #' @family SOM fitting
 #' @examples
 #' som_batch()
 #' model <- som_model(som_grid(6, 5), algorithm = som_batch("stepwise"))
+#'
+#' # robust updates
+#' som_batch(robust = "huber")
+#'
+#' # adaptive weights of the variables
+#' model <- som_model(som_grid(6, 5),
+#'   algorithm = som_batch(adaptive = TRUE),
+#'   scaling = "unit_variance"
+#' )
+#' map <- fit(model, iris[1:4])
+#' map$variable_weights
 #' @export
 som_batch <- function(annealing = c("continuous", "stepwise"),
-                      max_iter = NULL, cut = 1e-7) {
+                      max_iter = NULL, cut = 1e-7,
+                      robust = c("none", "huber", "bisquare", "absolute"),
+                      tuning = NULL, adaptive = FALSE) {
   annealing <- rlang::arg_match(annealing)
+  robust <- rlang::arg_match(robust)
+  check_adaptive_argument(adaptive)
+  if (is_adaptive(adaptive) && robust != "none") {
+    cli::cli_abort(
+      c("The adaptive weights of the variables and the robust updates
+         cannot be combined",
+        "i" = "Use {.code robust = \"none\"} or {.code adaptive = FALSE}."
+      ),
+      class = "yasomi_error_unsupported"
+    )
+  }
+  if (is.null(tuning)) {
+    tuning <- switch(robust,
+      huber = 2,
+      bisquare = 7,
+      NA_real_
+    )
+  } else {
+    check_number(tuning, positive = TRUE)
+  }
   if (is.null(max_iter)) {
     max_iter <- switch(annealing,
       stepwise = 75,
@@ -352,7 +505,11 @@ som_batch <- function(annealing = c("continuous", "stepwise"),
   }
   check_count(max_iter)
   check_number(cut)
-  structure(list(annealing = annealing, max_iter = max_iter, cut = cut),
+  structure(
+    list(
+      annealing = annealing, max_iter = max_iter, cut = cut,
+      robust = robust, tuning = tuning, adaptive = adaptive
+    ),
     class = c("som_batch", "som_algorithm")
   )
 }
@@ -386,6 +543,8 @@ type_description <- function(type) {
   switch(type,
     numerical = "vector data",
     relational = "dissimilarities",
+    multiple = "several dissimilarities",
+    contingency = "a contingency table",
     kernel = "a kernel matrix"
   )
 }
@@ -426,14 +585,70 @@ print.som_batch <- function(x, ...) {
 #' @returns A character string.
 #' @noRd
 algorithm_description <- function(algorithm) {
-  if (algorithm$annealing == "continuous") {
-    "Batch algorithm, continuous annealing (one epoch per radius)."
+  if (inherits(algorithm, "som_online")) {
+    iterations <- if (is.null(algorithm$iterations)) {
+      "default number of"
+    } else {
+      format(algorithm$iterations, big.mark = ",")
+    }
+    return(sprintf(
+      "Online algorithm, %s presentations, learning rate %s with %s decay.",
+      iterations, format(algorithm$learning_rate), algorithm$decay
+    ))
+  }
+  name <- if (inherits(algorithm, "som_median")) "Median" else "Batch"
+  description <- if (algorithm$annealing == "continuous") {
+    sprintf("%s algorithm, continuous annealing (one epoch per radius)", name)
   } else {
     sprintf(
-      "Batch algorithm, stepwise annealing (at most %d epoch%s per radius).",
-      as.integer(algorithm$max_iter), if (algorithm$max_iter > 1) "s" else ""
+      "%s algorithm, stepwise annealing (at most %d epoch%s per radius)",
+      name, as.integer(algorithm$max_iter),
+      if (algorithm$max_iter > 1) "s" else ""
     )
   }
+  paste0(description, robust_description(algorithm), ".")
+}
+
+#' Code of the robust weights of an algorithm in the compiled code
+#'
+#' @param algorithm an object of class `"som_algorithm"`.
+#' @returns 0 without robust weights (`"none"`, or an algorithm without
+#'   robust updates), 1 for `"huber"`, 2 for `"bisquare"`, 3 for
+#'   `"absolute"`.
+#' @noRd
+robust_code <- function(algorithm) {
+  robust <- algorithm$robust
+  if (is.null(robust)) {
+    return(0)
+  }
+  match(robust, c("none", "huber", "bisquare", "absolute")) - 1
+}
+
+#' Describe the robust weights of a batch algorithm
+#'
+#' @param algorithm an object of class `"som_algorithm"`.
+#' @returns A character string, empty without robust weights.
+#' @noRd
+robust_description <- function(algorithm) {
+  robust <- algorithm$robust
+  if (is_adaptive(algorithm$adaptive)) {
+    if (isTRUE(algorithm$adaptive)) {
+      return(", adaptive weights of the variables")
+    }
+    groups <- length(unique(algorithm$adaptive))
+    return(sprintf(", adaptive weights of %d groups of variables", groups))
+  }
+  if (is.null(robust) || robust == "none") {
+    return("")
+  }
+  switch(robust,
+    huber = sprintf(", Huber's robust weights (tuning %s)", algorithm$tuning),
+    bisquare = sprintf(
+      ", bisquare robust weights (tuning %s)",
+      algorithm$tuning
+    ),
+    absolute = ", absolute robust weights (spatial medians)"
+  )
 }
 
 #' Training parameters of the low-level training loops
@@ -443,13 +658,15 @@ algorithm_description <- function(algorithm) {
 #' kernel SOMs).
 #'
 #' @param model a SOM specification.
+#' @param keep_history whether the loops keep the prototypes used by each
+#'   assignment.
 #' @returns A list with components `mode`, `radii`, `max.iter`, `kernel`
 #'   (the names of the neighbourhood kernels used by the loops, `"zeroone"`
 #'   for `"zero_one"`), `normalised`, `assignment`, `cut`, `kernel.int` (the
 #'   code of the kernel in the compiled code), `kernel.fun` (the R function
-#'   of the kernel) and `assignment.int`.
+#'   of the kernel), `assignment.int` and `keep_history`.
 #' @noRd
-model_control <- function(model) {
+model_control <- function(model, keep_history = FALSE) {
   kernel <- switch(model$neighbourhood,
     zero_one = "zeroone",
     model$neighbourhood
@@ -459,6 +676,13 @@ model_control <- function(model) {
     max.iter = model$algorithm$max_iter, kernel = kernel,
     normalised = model$normalised, assignment = model$assignment,
     cut = model$algorithm$cut,
+    robust.int = robust_code(model$algorithm),
+    tuning = if (is.null(model$algorithm$tuning)) {
+      NA_real_
+    } else {
+      model$algorithm$tuning
+    },
+    adaptive = model$algorithm$adaptive,
     kernel.int = switch(kernel,
       gaussian = 0,
       linear = 1,
@@ -472,7 +696,8 @@ model_control <- function(model) {
     assignment.int = switch(model$assignment,
       single = 0,
       heskes = 1
-    )
+    ),
+    keep_history = keep_history
   )
 }
 

@@ -5,9 +5,9 @@
 \alias{quantisation_error}
 \title{Quantisation error of a self-organising map}
 \usage{
-\method{quantisation_error}{kmeans_fit}(object, new_data = NULL, ...)
+\method{quantisation_error}{kmeans_fit}(object, new_data = NULL, weights = NULL, ...)
 
-quantisation_error(object, new_data = NULL, ...)
+quantisation_error(object, new_data = NULL, weights = NULL, ...)
 }
 \arguments{
 \item{object}{a fitted map, an object of class \code{"som_fit"} (see \code{\link[=fit]{fit()}}),
@@ -17,13 +17,21 @@ or a k-means clustering, an object of class \code{"kmeans_fit"} (see
 \item{new_data}{optional new observations, represented as for
 \link[=predict.som_numeric]{predict()}.}
 
+\item{weights}{optional weights of the observations, which act as
+replication counts, as in \code{\link[=fit]{fit()}}: weights of the observations of
+\code{new_data} or, without \code{new_data}, of the training observations,
+replacing those used to fit the map (by default, the weights of the
+training data are used).}
+
 \item{...}{additional arguments passed to
 \link[=predict.som_numeric]{predict()} with \code{new_data}: \code{new_data_norms} for
 a kernel map.}
 }
 \value{
 The quantisation error (a single number) of the map on the data
-used to fit it if \code{new_data} is \code{NULL}, on \code{new_data} otherwise.
+used to fit it if \code{new_data} is \code{NULL} (with \code{weights}, those data must
+have been kept in the fitted map, with \code{keep_data = TRUE} in \code{\link[=fit]{fit()}},
+except for a relational map), on \code{new_data} otherwise.
 }
 \description{
 \code{quantisation_error()} computes the quantisation error of a fitted
@@ -38,10 +46,15 @@ dissimilarities are Euclidean distances and the kernel is the linear one.
 Without \code{new_data}, the result is the quantisation error at the end of the
 training, weighted by the weights of the observations: the last error of
 the \code{trace} component of a fitted map, or of the \code{errors} component of a
-k-means clustering (which does not handle new data). With \code{new_data}, the
-best matching units are given by \link[=predict.som_numeric]{predict()},
-whose documentation describes the representation of new data for each
-type of map.
+k-means clustering (which does not handle new data nor other weights).
+With \code{new_data}, the best matching units are given by
+\link[=predict.som_numeric]{predict()}, whose documentation describes the
+representation of new data for each type of map.
+
+\code{weights} weights the observations of \code{new_data} or, without \code{new_data},
+replaces the weights of the training observations, for instance to
+measure the error on a part of them: zero weights leave observations
+out.
 }
 \examples{
 X <- scale(iris[1:4])
@@ -63,6 +76,10 @@ quantisation_error(rmap, as.matrix(dist(X))[train, -train])
 \code{\link[=som_tune]{som_tune()}} to use it as a tuning criterion.
 
 Other quality measures:
-\code{\link[=kaski_lagus_error]{kaski_lagus_error()}}
+\code{\link[=kaski_lagus_error]{kaski_lagus_error()}},
+\code{\link[=som_energy]{som_energy()}},
+\code{\link[=som_reliability]{som_reliability()}},
+\code{\link[=topographic_error]{topographic_error()}},
+\code{\link[=training_quality]{training_quality()}}
 }
 \concept{quality measures}

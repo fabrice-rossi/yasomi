@@ -249,3 +249,36 @@ test_that("the interpolation reports a singular system", {
   pts <- rbind(c(0, 0), c(0, 0), c(1, 1))
   expect_error(gaussian_rbf_interp(pts, 1:3), "singular")
 })
+
+test_that("the borders are the sides shared by cells of different groups", {
+  for (topology in c("rectangular", "hexagonal")) {
+    grid <- som_grid(5, 4, topology = topology)
+    withr::local_seed(1)
+    groups <- sample(1:3, 20, replace = TRUE)
+    borders <- grid_borders(grid, groups)
+    pairs <- which(abs(grid$dist - 1) < 1e-8 & upper.tri(grid$dist), arr.ind = TRUE)
+    different <- pairs[groups[pairs[, 1]] != groups[pairs[, 2]], , drop = FALSE]
+    expect_identical(nrow(borders), nrow(different))
+    expect_true(all(groups[borders$from] != groups[borders$to]))
+    expect_true(all(borders$from < borders$to))
+    ## both ends of each border are vertices of the two cells
+    cells <- grid_cells(grid)
+    vertex <- function(unit, x, y) {
+      cell <- cells[cells$unit == unit, ]
+      any(abs(cell$x - x) < 1e-8 & abs(cell$y - y) < 1e-8)
+    }
+    for (i in seq_len(nrow(borders))) {
+      for (unit in c(borders$from[i], borders$to[i])) {
+        expect_true(vertex(unit, borders$x[i], borders$y[i]))
+        expect_true(vertex(unit, borders$xend[i], borders$yend[i]))
+      }
+    }
+  }
+  map <- fit(som_model(som_grid(3, 2)), matrix(rnorm(20), 10))
+  expect_identical(nrow(grid_borders(map, rep(1, 6))), 0L)
+  expect_identical(
+    grid_borders(map, c("a", "a", "b", "a", "a", "b")),
+    grid_borders(map$model$grid, c(1, 1, 2, 1, 1, 2))
+  )
+  expect_snapshot(grid_borders(map, 1:3), error = TRUE)
+})

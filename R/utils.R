@@ -14,9 +14,87 @@ cross_distances <- function(x, y) {
   y <- as.matrix(y)
   squared <- matrix(0, nrow(x), nrow(y))
   for (k in seq_len(ncol(x))) {
-    squared <- squared + outer(x[, k], y[, k], "-")^2
+    term <- outer(x[, k], y[, k], "-")^2
+    # missing values are skipped (Cottrell and Letremy, 2005)
+    term[is.na(term)] <- 0
+    squared <- squared + term
   }
   sqrt(squared)
+}
+
+#' Number of threads of the compiled code
+#'
+#' Reads the option `yasomi.threads` (see the section "Package options" of
+#' `?yasomi`).
+#'
+#' @returns The number of threads, a positive integer (1 by default).
+#' @noRd
+yasomi_threads <- function() {
+  threads <- getOption("yasomi.threads", 1L)
+  valid <- is.numeric(threads) && length(threads) == 1L &&
+    !is.na(threads) && threads >= 1 && threads == round(threads)
+  if (!valid) {
+    cli::cli_abort(
+      c("The option {.code yasomi.threads} must be a positive integer",
+        "x" = if (is.atomic(threads) && length(threads) == 1L) {
+          "It is {.val {threads}}."
+        } else {
+          "It is {.obj_type_friendly {threads}}."
+        },
+        "i" = "Set it with {.code options(yasomi.threads = 2)}, for
+               instance."
+      ),
+      call = NULL
+    )
+  }
+  as.integer(threads)
+}
+
+#' Weighted numbers of observations of groups
+#'
+#' @param groups the group of each observation, an integer between 1 and
+#'   `n`.
+#' @param weights the weights of the observations.
+#' @param n the number of groups.
+#' @returns The sum of the weights of the observations of each group (0 for
+#'   a group without observation).
+#' @noRd
+weighted_counts <- function(groups, weights, n) {
+  counts <- double(n)
+  sums <- rowsum(weights, groups)
+  counts[as.integer(rownames(sums))] <- sums[, 1]
+  counts
+}
+
+#' Weighted sums of the observations of each unit
+#'
+#' @param values a matrix, one row per observation.
+#' @param unit the unit of each observation.
+#' @param weights the weights of the observations.
+#' @param units the number of units.
+#' @returns A matrix with one row per unit, the sums of the rows of
+#'   `values` assigned to the unit, multiplied by their weights.
+#' @noRd
+weighted_unit_sums <- function(values, unit, weights, units) {
+  sums <- matrix(0, units, ncol(values))
+  grouped <- rowsum(weights * values, unit)
+  sums[as.integer(rownames(grouped)), ] <- grouped
+  sums
+}
+
+#' Weighted mean
+#'
+#' @param x a numerical vector.
+#' @param weights the weights of the values, or `NULL`.
+#' @returns The mean of `x` weighted by `weights` (the plain mean without
+#'   weights).
+#' @noRd
+weighted_average <- function(x, weights) {
+  if (is.null(weights)) {
+    mean(x)
+  } else {
+    sum(weights * x) / sum(weights)
+  }
 }
 
 #' Prototypes defined by an assignment
@@ -85,4 +163,23 @@ keep_empty_prototypes <- function(inner, norms, empty, previous) {
   inner[empty, ] <- previous$inner[empty, ]
   norms[empty] <- previous$norms[empty]
   list(inner = inner, norms = norms)
+}
+
+#' Names of the training observations of a map
+#'
+#' @param object a fitted map.
+#' @returns The names of its units, or the row names of the data kept in
+#'   the map, or the labels of the dissimilarities kept in the map, or
+#'   `NULL` when none is available.
+#' @noRd
+map_observation_names <- function(object) {
+  names <- names(object$unit)
+  if (is.null(names) && !is.null(object$data)) {
+    names <- if (inherits(object$data, "dist")) {
+      attr(object$data, "Labels")
+    } else {
+      rownames(object$data)
+    }
+  }
+  names
 }

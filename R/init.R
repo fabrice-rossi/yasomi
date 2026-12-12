@@ -8,18 +8,20 @@
 #' `som_init_pca()` positions the prototypes regularly, according to the
 #' prior structure, in the plane spanned by the first two principal axes of
 #' the data. For vector data, they are given by a principal component
-#' analysis ([stats::prcomp()] without weights, [stats::princomp()] on the
-#' weighted covariance matrix with weights); for dissimilarities, by a
-#' classical multidimensional scaling (the doubly centred squared
-#' dissimilarities are weighted by the weights of the observations); for a
-#' kernel, by a kernel principal component analysis (which ignores the
-#' weights). These methods are equivalent when the dissimilarities are the
-#' Euclidean distances between the vectors and the kernel is their inner
-#' product, without weights, up to the direction of the axes and to the
-#' size of the grid ([stats::prcomp()] divides the variances by \eqn{n - 1},
-#' the other methods by \eqn{n}). The first principal axis goes along the
-#' longest side of the grid, within two standard deviations of the centre
-#' of the data, and the second one along the other side. A grid with a
+#' analysis; for dissimilarities, by a classical multidimensional scaling;
+#' for a kernel, by a kernel principal component analysis. The three are
+#' weighted by the weights of the observations: the mean, the variances and
+#' the covariances are weighted, with the total weight as denominator, so
+#' that unit weights give the same prototypes as no weights and integer
+#' weights the same prototypes as replicated observations. They are
+#' equivalent when the dissimilarities are the Euclidean distances between
+#' the vectors and the kernel is their inner product. The first principal
+#' axis goes along the longest side of the grid, within two standard
+#' deviations of the centre of the data, and the second one along the other
+#' side. The sign of a principal axis is arbitrary: each axis is oriented
+#' so that the observation farthest from the centre along it has a positive
+#' coordinate, which makes the initialisation independent of the platform
+#' (of the linear algebra library). A grid with a
 #' single row or column is centred on the second axis, and the grid of
 #' data with a single principal axis (such as data of one variable) is laid
 #' along this axis.
@@ -154,7 +156,7 @@ as_som_init <- function(init, arg = rlang::caller_arg(init),
 initial_prototypes <- function(init, data, grid, weights = NULL) {
   init <- as_som_init(init)
   check_som_grid(grid)
-  data <- prepare_data(data)
+  data <- prepare_data(data, missing = TRUE)
   if (!is.null(weights)) {
     check_weights(weights, data_size(data))
   }
@@ -173,6 +175,12 @@ initial_prototypes <- function(init, data, grid, weights = NULL) {
 #' @noRd
 compute_init <- function(init, data, grid, weights,
                          call = rlang::caller_env()) {
+  if (data_type(data) == "numerical" && anyNA(data)) {
+    # missing values are replaced by the (weighted) means of their variables
+    means <- data_scaling(data, weights, "centre")$centre
+    missing <- which(is.na(data), arr.ind = TRUE)
+    data[missing] <- means[missing[, 2]]
+  }
   if (inherits(init, "som_init_pca")) {
     init_pca(data, grid, weights, call = call)
   } else if (inherits(init, "som_init_random")) {
@@ -326,36 +334,127 @@ pad_axes <- function(axes) {
 
 #' PCA initialisation of vector data
 #'
-#' Without weights, the principal components are computed by
-#' [stats::prcomp()]; with weights, [stats::princomp()] computes them from
-#' the weighted covariance matrix given by [stats::cov.wt()].
+#' The principal components are computed by `weighted_pca()`.
 #'
 #' @inheritParams init_pca
-#' @returns A list with components `prototypes` and `data_pca`, the result
-#'   of [stats::prcomp()] or [stats::princomp()].
+#' @returns A list with a component `prototypes`.
 #' @noRd
 #' @export
 init_pca.default <- function(data, grid, weights,
                              call = rlang::caller_env()) {
   ## we don't scale the data
-  if (is.null(weights)) {
-    data_pca <- prcomp(data)
-  } else {
-    data_pca <- princomp(covmat = cov.wt(data, weights))
-  }
+  data_pca <- weighted_pca(as.matrix(data), weights)
   layout <- pca_grid_layout(data_pca$sdev, grid)
   ## map back the grid to the original space
-  axes <- if (inherits(data_pca, "prcomp")) {
-    data_pca$rotation
-  } else {
-    unclass(data_pca$loadings)
-  }
   mapped <- tcrossprod(
-    layout$coordinates, pad_axes(axes)[, layout$axes, drop = FALSE]
+    layout$coordinates, pad_axes(data_pca$rotation)[, layout$axes, drop = FALSE]
   )
   ## decentering
-  prototypes <- sweep(mapped, 2, data_pca$center, "+")
-  list(prototypes = prototypes, data_pca = data_pca)
+  list(prototypes = sweep(mapped, 2, data_pca$center, "+"))
+}
+
+#' Weighted principal component analysis
+#'
+#' The principal components of the observations weighted by `weights`: the
+#' eigendecomposition of their weighted covariance matrix, whose
+#' denominator is the total weight (the number of observations without
+#' weights), so that unit weights give the same result as no weights,
+#' integer weights the same result as replicated observations, and the
+#' weights act only through their proportions.
+#'
+#' The axes are oriented by `orient_axes()`, so that the initialisation
+#' does not depend on the signs chosen by the linear algebra library.
+#'
+#' @param data a numerical matrix.
+#' @param weights the weights of the observations, or `NULL`.
+#' @returns A list with components `center`, the weighted mean, `sdev`, the
+#'   standard deviations of the principal components (in decreasing
+#'   order), and `rotation`, the principal axes (one per column).
+#' @noRd
+weighted_pca <- function(data, weights) {
+  if (is.null(weights)) {
+    weights <- rep(1, nrow(data))
+  }
+  total <- sum(weights)
+  center <- colSums(data * weights) / total
+  centred <- sweep(data, 2, center)
+  decomposition <- eigen(crossprod(centred * sqrt(weights)) / total,
+    symmetric = TRUE
+  )
+  scores <- centred[weights > 0, , drop = FALSE] %*% decomposition$vectors
+  list(
+    center = center,
+    sdev = sqrt(pmax(decomposition$values, 0)),
+    rotation = orient_axes(decomposition$vectors, scores)
+  )
+}
+
+#' Orient principal axes
+#'
+#' The sign of an eigenvector is arbitrary: linear algebra libraries (the
+#' reference LAPACK, OpenBLAS, Accelerate, MKL) can return either, so that
+#' the PCA initialisation, and the whole training, would depend on the
+#' platform. Each axis is oriented so that the score of largest absolute
+#' value along it is positive (the first one, in the order of the
+#' observations, among those equal up to rounding errors): the observation
+#' farthest from the centre along the axis is on its positive side. The
+#' scores are those of the observations of positive weight, not weighted,
+#' so that integer weights orient the axes as replicated observations, and
+#' the vector and the relational initialisations of the same data agree.
+#'
+#' @param axes a matrix with one axis per column.
+#' @param scores the scores of the observations of positive weight along
+#'   the axes, one column per axis.
+#' @returns `axes`, with the sign of some columns changed.
+#' @noRd
+orient_axes <- function(axes, scores) {
+  signs <- apply(scores, 2, function(score) {
+    largest <- max(abs(score))
+    first <- which(abs(score) >= largest * (1 - 1e-8))[1]
+    if (score[first] < 0) -1 else 1
+  })
+  sweep(axes, 2, signs, "*")
+}
+
+#' Principal axes of a weighted Gram matrix
+#'
+#' The principal components of points known by their Gram matrix `gram`,
+#' centred on the weighted centre of mass of the points: with \eqn{P} the
+#' diagonal matrix of the weights divided by their total, the eigenvalues of
+#' \eqn{P^{1/2} G P^{1/2}} are the variances of the principal components
+#' (with the total weight as denominator, as in `weighted_pca()`), and its
+#' eigenvectors \eqn{v} give the coefficients \eqn{P^{1/2} v /
+#' \sqrt{\lambda}} of the principal axes over the centred points. The
+#' axes are oriented by `orient_axes()`.
+#'
+#' @param gram the Gram matrix of the centred points.
+#' @param weights the weights of the points, or `NULL`.
+#' @returns A list with components `sdev`, the standard deviations of the
+#'   principal components with a positive variance, `axes`, the
+#'   coefficients of the corresponding axes over the centred points (one
+#'   axis per column), and `smallest`, the smallest eigenvalue of
+#'   \eqn{W^{1/2} G W^{1/2}}, with \eqn{W} the diagonal matrix of the
+#'   weights (the smallest eigenvalue of `gram` without weights).
+#' @noRd
+gram_pca <- function(gram, weights) {
+  if (is.null(weights)) {
+    weights <- rep(1, nrow(gram))
+  }
+  total <- sum(weights)
+  root <- sqrt(weights / total)
+  decomposition <- eigen(gram * tcrossprod(root), symmetric = TRUE)
+  positive <- decomposition$values > 0
+  values <- decomposition$values[positive]
+  ## the eigenvectors are the scores of the points multiplied by the
+  ## square roots of their weights, up to a factor
+  vectors <- decomposition$vectors[, positive, drop = FALSE]
+  scores <- vectors[root > 0, , drop = FALSE] / root[root > 0]
+  axes <- orient_axes(vectors, scores) * root
+  list(
+    sdev = sqrt(values),
+    axes = sweep(axes, 2, sqrt(values), "/"),
+    smallest = total * min(decomposition$values)
+  )
 }
 
 #' @rdname init_pca.default
@@ -367,10 +466,10 @@ init_random.default <- function(data, grid, method, weights) {
 
 #' Classical MDS initialisation of dissimilarity data
 #'
-#' Computes the eigendecomposition of the doubly centred matrix of the
-#' squared dissimilarities (weighted by the weights of the observations),
-#' generates a regular grid in the plane spanned by the first two
-#' eigenvectors, and returns the nodes of the grid as linear combinations of
+#' Computes the principal axes of the doubly centred matrix of the squared
+#' dissimilarities (centred on the weighted centre of mass, see
+#' `gram_pca()`), generates a regular grid in the plane spanned by the first
+#' two axes, and returns the nodes of the grid as linear combinations of
 #' the observations. When the dissimilarities are Euclidean distances
 #' between vectors, this is equivalent to `init_pca.default()`.
 #'
@@ -383,32 +482,18 @@ init_random.default <- function(data, grid, method, weights) {
 init_pca.dist <- function(data, grid, weights,
                           call = rlang::caller_env()) {
   D <- as.matrix(data^2, diag = 0)
-  ## we do something very close to MDS and kernel PCA
-  ## first double centering
-  if (is.null(weights)) {
-    d_centred <- -0.5 * double_centering(D)
-  } else {
-    d_centred <- -0.5 * weighted_double_centering(D, weights)
-  }
-  ## then eigenanalysis
-  d_eigen <- eigen(d_centred, symmetric = TRUE)
-  ## normalize (positive eigen values only)
-  positive <- d_eigen$values > 0
-  d_eigen$vectors[, positive] <- sweep(
-    d_eigen$vectors[, positive], 2, sqrt(d_eigen$values[positive]), "/"
-  )
-  ## compute standard deviations
-  sdev <- sqrt(d_eigen$values[positive] / nrow(D))
-
-  layout <- pca_grid_layout(sdev, grid)
+  centring <- if (is.null(weights)) rep(1, nrow(D)) else weights
+  ## classical MDS: the Gram matrix of the centred observations
+  data_pca <- gram_pca(-0.5 * weighted_double_centering(D, centring), weights)
+  layout <- pca_grid_layout(data_pca$sdev, grid)
   ## map back the grid to the dissimilarity space: coefficients over the
   ## observations centred on their (weighted) centre of mass, completed so
   ## that they sum to one
   prototypes <- complete_coefficients(
     tcrossprod(
-      layout$coordinates, d_eigen$vectors[, layout$axes, drop = FALSE]
+      layout$coordinates, pad_axes(data_pca$axes)[, layout$axes, drop = FALSE]
     ),
-    if (is.null(weights)) rep(1, nrow(D)) else weights
+    centring
   )
   list(prototypes = prototypes, D = D)
 }
@@ -422,51 +507,42 @@ init_random.dist <- function(data, grid, method, weights) {
 
 #' Kernel PCA initialisation of kernel data
 #'
-#' Computes the eigendecomposition of the doubly centred kernel matrix,
-#' generates a regular grid in the plane spanned by the first two
-#' eigenvectors, and returns the nodes of the grid as linear combinations of
-#' the images of the observations. When the kernel matrix holds the inner
-#' products of vectors, this is equivalent to `init_pca.default()`. The
-#' weights are not used.
+#' Computes the principal axes of the doubly centred kernel matrix (centred
+#' on the weighted centre of mass, see `gram_pca()`), generates a regular
+#' grid in the plane spanned by the first two axes, and returns the nodes
+#' of the grid as linear combinations of the images of the observations.
+#' When the kernel matrix holds the inner products of vectors, this is
+#' equivalent to `init_pca.default()`.
 #'
 #' @inheritParams init_pca
 #' @returns A list with a component `prototypes`, the coefficients of the
-#'   prototypes over the observations.
+#'   prototypes over the observations, which sum to one.
 #' @noRd
 #' @export
 init_pca.kernel_matrix <- function(data, grid, weights,
                                    call = rlang::caller_env()) {
-  ## we do something very close to MDS and kernel PCA
-  ## first double centering
-  d_centred <- double_centering(data)
-  ## then eigenanalysis
-  d_eigen <- eigen(d_centred, symmetric = TRUE)
-  min.eigenvalue <- min(d_eigen$values)
-  if (min.eigenvalue < -sqrt(.Machine$double.eps)) {
+  centring <- if (is.null(weights)) rep(1, nrow(data)) else weights
+  data_pca <- gram_pca(weighted_double_centering(data, centring), weights)
+  if (data_pca$smallest < -sqrt(.Machine$double.eps)) {
+    # nolint next: object_usage_linter. Used in a cli message.
+    smallest <- data_pca$smallest
     cli::cli_warn(
       c("The centred kernel matrix is not positive semi-definite",
-        "i" = "Its smallest eigenvalue is {.val {min.eigenvalue}}."
+        "i" = "Its smallest eigenvalue is {.val {smallest}}."
       ),
       class = "yasomi_warning_negative",
       call = call
     )
   }
-  ## normalize (positive eigen values only)
-  positive <- d_eigen$values > 0
-  d_eigen$vectors[, positive] <- sweep(
-    d_eigen$vectors[, positive], 2, sqrt(d_eigen$values[positive]), "/"
+  layout <- pca_grid_layout(data_pca$sdev, grid)
+  ## map back the grid to the feature space: coefficients over the centred
+  ## images of the observations, completed so that they sum to one
+  prototypes <- complete_coefficients(
+    tcrossprod(
+      layout$coordinates, pad_axes(data_pca$axes)[, layout$axes, drop = FALSE]
+    ),
+    centring
   )
-  ## and center
-  d_eigen$vectors <- scale(d_eigen$vectors, scale = FALSE)
-  ## compute standard deviations
-  sdev <- sqrt(d_eigen$values[positive] / nrow(data))
-
-  layout <- pca_grid_layout(sdev, grid)
-  ## map back the grid to the dissimilarity space
-  ## and centers at the same time
-  prototypes <- tcrossprod(
-    layout$coordinates, d_eigen$vectors[, layout$axes, drop = FALSE]
-  ) + 1 / nrow(data)
   list(prototypes = prototypes)
 }
 

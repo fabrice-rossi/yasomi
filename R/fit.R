@@ -16,11 +16,21 @@ generics::fit
 #'   dissimilarities between the observations and the prototypes being
 #'   computed from the dissimilarities between the observations by the
 #'   relational formula;
+#' - a list of `"dist"` objects, several dissimilarities between the same
+#'   observations (e.g. computed from different sources of data): the
+#'   *multiple* relational self-organising map (Olteanu and
+#'   Villa-Vialaneix, 2015), the relational map of the dissimilarities
+#'   \eqn{\sqrt{\sum_m \alpha_m d_m^2}}{sqrt(sum_m alpha[m] d[m]^2)}, with
+#'   \eqn{\alpha_m = 1}{alpha[m] = 1} or, with `som_batch(adaptive =
+#'   TRUE)`, weights adapted during the training (see Details);
 #' - a kernel matrix (a `"kernel_matrix"` object, see [as_kernel_matrix()]),
 #'   holding all the evaluations of a positive semi-definite kernel on pairs
 #'   of observations: the *kernel* self-organising map (Boulet et al., 2008),
 #'   which (implicitly) fits a map in the feature space of the kernel, whose
-#'   prototypes are also linear combinations of the observations.
+#'   prototypes are also linear combinations of the observations;
+#' - a two-dimensional contingency table (a `"table"` object): KORRESP,
+#'   which maps the rows and the columns of the table on the same grid (see
+#'   the section "Contingency tables").
 #'
 #' For dissimilarities and kernels, the prototypes are given by their
 #' coefficients over the observations, one row per unit and one column per
@@ -34,15 +44,80 @@ generics::fit
 #' observation of weight 2 has the same influence on the fit as two copies of
 #' this observation.
 #'
+#' Vector data may contain missing values (`NA`), as long as each
+#' observation and each variable has an observed value (Cottrell and
+#' Letrémy, 2005): the distances between an observation and the prototypes
+#' are computed on its observed variables only, and each variable of a
+#' prototype is updated from the observed values of this variable (by the
+#' batch and the online algorithms). The initialisations replace the missing
+#' values by the (weighted) means of their variables. [predict()] and the
+#' quality measures compute the distances in the same way, and
+#' [som_impute()] fills the missing values from the prototypes; the
+#' measures and displays that need the observations themselves (sums of
+#' squares of [super_cluster()], [trustworthiness()], the `"data"` and
+#' `"projection"` displays) use the data completed in this way.
+#'
+#' The weights of several dissimilarities are adapted with
+#' `som_batch(adaptive = TRUE)` as the weights of the variables of vector
+#' data (see the section "Adaptive weights of the variables" of
+#' [som_batch()]), the dispersion of a dissimilarity being computed by the
+#' relational formula; Olteanu and Villa-Vialaneix (2015) adapt the weights
+#' of a convex combination during the online training instead. The fitted
+#' map holds the weights in its `dissimilarity_weights` component, and
+#' [predict()] then needs a list of matrices, one per dissimilarity
+#' (in the same order, or with the same names).
+#'
+#' The online algorithm ([som_online()]) presents the observations in a
+#' random order: set the seed of the random number generator of R with
+#' [set.seed()] to reproduce a fit. The batch algorithm is deterministic,
+#' except for the random initialisations ([som_init_random()]).
+#'
+#' @section Contingency tables:
+#' A two-dimensional contingency table (a `"table"` object, given e.g. by
+#' [table()] or [xtabs()], or a matrix of counts turned into a table by
+#' [as.table()]) is analysed by KORRESP (Cottrell et al., 2004; Cottrell
+#' and Letrémy, 2005), which maps its rows and its columns on the same grid.
+#' With \eqn{p_{ij}}{p[i, j]} the relative frequencies of the table and
+#' \eqn{r_i}{r[i]} and \eqn{c_j}{c[j]} their margins, the row \eqn{i} is
+#' described, as in correspondence analysis, by the vector
+#' \eqn{p_{ij} / (r_i \sqrt{c_j})}{p[i, j] / (r[i] sqrt(c[j]))}, whose
+#' Euclidean distances are the chi-squared distances between the profiles
+#' of the rows, and the columns symmetrically. Each row is extended by the
+#' mean of the vectors of the columns given the row, weighted by the
+#' conditional frequencies \eqn{p_{ij} / r_i}{p[i, j] / r[i]}, and each
+#' column by the mean of the vectors of the rows given the column: the
+#' prototypes have both parts, but a row is compared with the prototypes on
+#' its own part only, and a column on the other part. The batch algorithm
+#' updates the prototypes with the extended vectors of the rows and of the
+#' columns, weighted by their margins; the online algorithm ([som_online()])
+#' presents alternately a row and a column drawn according to their
+#' margins, the row being extended by the vector of a column drawn from its
+#' conditional distribution given the row (and the column by a row drawn in
+#' the same way), as in the original KORRESP.
+#'
+#' The fitted map, of class `"som_korresp"` (and `"som_numeric"`), holds
+#' the extended vectors of the rows, then of the columns, in `data` (always
+#' kept), their margins in `weights`, and their units in `unit`, named by
+#' the labels of the table. [augment()][augment.som_fit()] gives the unit of
+#' each row and column, and the `"labels"` display of
+#' [autoplot()][autoplot.som_fit()] writes them in the cells of the map.
+#' The quality measures compare each row and column with the prototypes on
+#' its own part; [predict()] and the measures on new data are not
+#' implemented. The margins weight the table: `weights` cannot be given.
+#'
 #' @param object a SOM specification, created by [som_model()].
-#' @param data the data: a numeric matrix or data frame, a `"dist"` object or
-#'   a kernel matrix (see Details).
+#' @param data the data: a numeric matrix or data frame, a `"dist"` object, a
+#'   list of `"dist"` objects, a kernel matrix or a contingency table (see
+#'   Details).
 #' @param ... not used.
 #' @param weights optional weights of the observations (see Details).
-#' @param keep_data whether the data (and their weights) are stored in the
-#'   fitted map, which some functions need (e.g. [kaski_lagus_error()] without
+#' @param keep_data whether the data are stored in the fitted map, which
+#'   some functions need (e.g. [kaski_lagus_error()] without
 #'   new data, the `"data"` and `"projection"` displays of
 #'   [autoplot()][autoplot.som_fit()]).
+#' @param keep_history whether the prototypes used by each assignment of
+#'   the observations during the training are stored in the fitted map, for
+#'   [training_quality()].
 #' @param verbose whether to report the training at its end, in messages of
 #'   class `"yasomi_message_training"`: the quantisation error reached with
 #'   each radius and, with the stepwise annealing, the number of epochs and
@@ -58,19 +133,53 @@ generics::fit
 #'   - `trace`: the training trace, a data frame with one row per assignment
 #'     of the observations to the units, with columns `step` (the index of
 #'     the radius), `radius`, `iteration` (the epoch for this radius, `NA`
-#'     for the final assignment), `error` (the quantisation error of the
-#'     assignment), `stable` (whether the assignment did not change) and,
-#'     for dissimilarities and kernels, `oscillating` (whether it came back
-#'     to the previous one);
-#'   - `data` and `weights`: the data (a numeric matrix for vector data) and
-#'     their weights (`NULL` without weights), when `keep_data` is `TRUE`;
+#'     for the final assignment; with [som_online()], the number of
+#'     presentations of observations so far, the last row being the final
+#'     assignment), `error` (the quantisation error of the assignment),
+#'     `stable` (whether the assignment did not change) and, for
+#'     dissimilarities, kernels and the online algorithm, `oscillating`
+#'     (whether it came back to the previous one);
+#'   - `data`: the data (a numeric matrix for vector data, scaled when the
+#'     specification scales them), when `keep_data` is `TRUE`;
+#'   - `weights`: the weights of the observations (`NULL` without weights);
+#'   - `history`: when `keep_history` is `TRUE`, the prototypes used by each
+#'     assignment, an array with one slice per row of `trace` (units x
+#'     variables x assignments for vector data, units x observations x
+#'     assignments for dissimilarities and kernels);
 #'   - `cache`: intermediate results reused by the computations of
-#'     distances to the prototypes of relational and kernel maps.
+#'     distances to the prototypes of relational and kernel maps;
+#'   - `scaling`: for vector data scaled by the specification (the
+#'     `scaling` argument of [som_model()]), a list with components
+#'     `centre` and `scale`, the values subtracted from and dividing the
+#'     variables;
+#'   - `robust_weights`: with the robust updates of [som_batch()], the
+#'     robust weights of the observations computed from the final
+#'     assignment;
+#'   - `variable_weights`: with the adaptive weights of the variables of
+#'     [som_batch()], the final weights of the variables;
+#'   - `medians`: for the median algorithm ([som_median()]), the indices
+#'     of the observations that are the prototypes;
+#'   - `dissimilarity_weights`: for a map fitted to several dissimilarities,
+#'     the weights of the dissimilarities (1 without adaptive weights).
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,
 #'   Springer Series in Information Sciences 30, Springer.
 #'
 #'   Hammer, B. and Hasenfuss, A. (2010) Topographic mapping of large
 #'   dissimilarity data sets, *Neural Computation*, 22(9), 2229--2284.
+#'
+#'   Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
+#'   multiple relational SOM, *Neurocomputing*, 147, 15--30.
+#'
+#'   Cottrell, M. and Letrémy, P. (2005) Missing values: processing with
+#'   the Kohonen algorithm, in: *Proceedings of Applied Stochastic Models
+#'   and Data Analysis (ASMDA 2005)*, pp. 489--496.
+#'
+#'   Cottrell, M., Ibbou, S. and Letrémy, P. (2004) SOM-based algorithms
+#'   for qualitative variables, *Neural Networks*, 17(8--9), 1149--1167.
+#'
+#'   Cottrell, M. and Letrémy, P. (2005) How to use the Kohonen algorithm to
+#'   simultaneously analyze individuals and modalities in a survey,
+#'   *Neurocomputing*, 63, 193--207.
 #'
 #'   Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch kernel SOM
 #'   and related Laplacian methods for social network analysis,
@@ -94,17 +203,19 @@ generics::fit
 #' ggplot2::autoplot(rmap, type = "u_matrix")
 #' @export
 fit.som_model <- function(object, data, ..., weights = NULL, keep_data = TRUE,
-                          verbose = FALSE) {
+                          keep_history = FALSE, verbose = FALSE) {
   rlang::check_dots_empty()
   validate_som_model(object)
   check_flag(keep_data)
+  check_flag(keep_history)
   check_flag(verbose)
-  data <- prepare_data(data)
+  data <- prepare_data(data, missing = TRUE, multiple = TRUE)
+  check_scaling(object, data)
   if (!is.null(weights)) {
     check_weights(weights, data_size(data))
   }
   fit_som(
-    data, object, weights, keep_data, verbose,
+    data, object, weights, keep_data, keep_history, verbose,
     call = rlang::current_env()
   )
 }
@@ -117,12 +228,15 @@ fit.som_model <- function(object, data, ..., weights = NULL, keep_data = TRUE,
 #' @param data the data, prepared by `prepare_data()`.
 #' @param model the SOM specification.
 #' @param weights the weights of the observations, or `NULL`.
-#' @param keep_data whether to store the data and the weights.
+#' @param keep_data whether to store the data.
+#' @param keep_history whether to store the prototypes used by each
+#'   assignment.
 #' @param verbose whether to report the training.
 #' @param call the environment of the call, for the error messages.
 #' @returns A fitted map (see `fit.som_model()`).
 #' @noRd
-fit_som <- function(data, model, weights, keep_data, verbose, call) {
+fit_som <- function(data, model, weights, keep_data, keep_history, verbose,
+                    call) {
   UseMethod("fit_som")
 }
 
@@ -134,15 +248,18 @@ fit_som <- function(data, model, weights, keep_data, verbose, call) {
 #' @param trace the training trace.
 #' @param data,weights the data and their weights, or `NULL`.
 #' @param cache intermediate results of the variant.
+#' @param history the prototypes used by each assignment, or `NULL`.
 #' @param class the class specific to the type of data.
 #' @returns An object of class `class` and `"som_fit"`.
 #' @noRd
 new_som_fit <- function(model, prototypes, unit, trace, data = NULL,
-                        weights = NULL, cache = list(), class) {
+                        weights = NULL, cache = list(), history = NULL,
+                        class) {
   structure(
     list(
       model = model, prototypes = prototypes, unit = as.integer(unit),
-      trace = trace, data = data, weights = weights, cache = cache
+      trace = trace, data = data, weights = weights, cache = cache,
+      history = history
     ),
     class = c(class, "som_fit")
   )
@@ -154,15 +271,33 @@ new_som_fit <- function(model, prototypes, unit, trace, data = NULL,
 #' names of the variables.
 #'
 #' @param data the data.
+#' @param missing whether vector data may contain missing values; each
+#'   observation must then have an observed value (and, with `training`,
+#'   each variable too).
+#' @param training whether the data are training data.
+#' @param multiple whether a list of `"dist"` objects (several
+#'   dissimilarities of the same observations) and a contingency table (a
+#'   `"table"` object) are accepted.
 #' @param arg the name of the argument, for the error messages.
 #' @param call the environment of the call, for the error messages.
-#' @returns A numeric matrix, or `data` itself for a `"dist"` object or a
-#'   kernel matrix.
+#' @returns A numeric matrix, `data` itself for a `"dist"` object, a
+#'   kernel matrix or a contingency table, or a `"dist_list"` object for a
+#'   list of `"dist"` objects.
 #' @noRd
-prepare_data <- function(data, arg = rlang::caller_arg(data),
+prepare_data <- function(data, missing = FALSE, training = TRUE,
+                         multiple = FALSE, arg = rlang::caller_arg(data),
                          call = rlang::caller_env()) {
   if (inherits(data, "dist") || inherits(data, "kernel_matrix")) {
     return(data)
+  }
+  if (multiple && inherits(data, "table")) {
+    check_contingency_table(data, call)
+    return(data)
+  }
+  dist_list <- multiple && is.list(data) && !is.data.frame(data) &&
+    length(data) > 0L && all(vapply(data, inherits, logical(1), "dist"))
+  if (dist_list) {
+    return(prepare_dist_list(data, arg, call))
   }
   if (is.data.frame(data)) {
     numeric <- vapply(data, is.numeric, logical(1))
@@ -193,26 +328,82 @@ prepare_data <- function(data, arg = rlang::caller_arg(data),
     )
   }
   if (anyNA(data)) {
+    if (!missing) {
+      cli::cli_abort(
+        c("{.arg {arg}} must not contain missing values",
+          "x" = "{.arg {arg}} contains {.val {sum(is.na(data))}} missing
+            value{?s}."
+        ),
+        class = "yasomi_error_unsupported",
+        call = call
+      )
+    }
+    check_missing_values(data, training, arg, call)
+  }
+  data
+}
+
+#' Check that the missing values of vector data leave enough values
+#'
+#' @param data a numeric matrix with missing values.
+#' @param training whether the data are training data, whose variables must
+#'   all have an observed value.
+#' @param arg the name of the argument, for the error messages.
+#' @param call the environment of the call, for the error messages.
+#' @returns `NULL` invisibly, or stops.
+#' @noRd
+check_missing_values <- function(data, training, arg, call) {
+  observed <- !is.na(data)
+  # nolint next: object_usage_linter. Used in a cli message.
+  empty_rows <- which(rowSums(observed) == 0)
+  if (length(empty_rows) > 0) {
     cli::cli_abort(
-      c("{.arg {arg}} must not contain missing values",
-        "x" = "{.arg {arg}} contains {.val {sum(is.na(data))}} missing
-          value{?s}."
+      c("Each observation of {.arg {arg}} must have an observed value",
+        "x" = "{cli::qty(length(empty_rows))}Observation{?s} {empty_rows}
+          {cli::qty(length(empty_rows))}{?has/have} only missing values."
       ),
-      class = "yasomi_error_unsupported",
+      class = "yasomi_error_missing_data",
       call = call
     )
   }
-  data
+  empty_columns <- which(colSums(observed) == 0)
+  if (training && length(empty_columns) > 0) {
+    # nolint next: object_usage_linter. Used in a cli message.
+    variables <- if (is.null(colnames(data))) {
+      empty_columns
+    } else {
+      colnames(data)[empty_columns]
+    }
+    cli::cli_abort(
+      c("Each variable of {.arg {arg}} must have an observed value",
+        "x" = "{cli::qty(length(empty_columns))}Variable{?s} {.field
+          {variables}} {cli::qty(length(empty_columns))}{?has/have} only
+          missing values."
+      ),
+      class = "yasomi_error_missing_data",
+      call = call
+    )
+  }
+  invisible(NULL)
 }
 
 #' Number of observations and type of prepared data
 #'
 #' @param data the data, prepared by `prepare_data()`.
 #' @returns `data_size()` returns the number of observations, `data_type()`
-#'   `"numerical"`, `"relational"` or `"kernel"`.
+#'   `"numerical"`, `"relational"`, `"multiple"` (several dissimilarities),
+#'   `"contingency"` or `"kernel"`.
 #' @noRd
 data_size <- function(data) {
-  if (inherits(data, "dist")) attr(data, "Size") else nrow(data)
+  if (inherits(data, "table")) {
+    sum(dim(data))
+  } else if (inherits(data, "dist_list")) {
+    attr(data[[1]], "Size")
+  } else if (inherits(data, "dist")) {
+    attr(data, "Size")
+  } else {
+    nrow(data)
+  }
 }
 
 #' @rdname data_size
@@ -220,6 +411,10 @@ data_size <- function(data) {
 data_type <- function(data) {
   if (inherits(data, "dist")) {
     "relational"
+  } else if (inherits(data, "dist_list")) {
+    "multiple"
+  } else if (inherits(data, "table")) {
+    "contingency"
   } else if (inherits(data, "kernel_matrix")) {
     "kernel"
   } else {

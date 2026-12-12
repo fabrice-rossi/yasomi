@@ -17,8 +17,7 @@ observations, or a kernel matrix (see \code{\link[=kmeans_model]{kmeans_model()}
 \item{weights}{optional weights of the observations, which act as
 replication counts.}
 
-\item{keep_data}{whether the data (and their weights) are kept in the
-result.}
+\item{keep_data}{whether the data are kept in the result.}
 
 \item{verbose}{whether to report the quantisation error of each iteration
 at the end of the clustering, in a message of class
@@ -35,8 +34,8 @@ observations for the kernel k-means);
 \item \code{trace}: the training trace, a data frame with one row per
 assignment of the observations, whose \code{error} column holds the
 quantisation error (see \code{\link[=quantisation_error]{quantisation_error()}});
-\item \code{data}, \code{weights}: the data and the weights (\code{NULL} without weights),
-when \code{keep_data} is \code{TRUE};
+\item \code{data}: the data, when \code{keep_data} is \code{TRUE};
+\item \code{weights}: the weights of the observations (\code{NULL} without weights);
 \item \code{cache}: for the kernel k-means, intermediate results (\code{Kp}, the
 kernel products between the observations and the prototypes, and
 \code{pnorms}, the squared norms of the prototypes).

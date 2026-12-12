@@ -244,18 +244,26 @@ test_that("the projection shows the map in the data space", {
   data <- ggplot2::fortify(map, type = "projection")
   expect_equal(table(data$kind)[["observation"]], nrow(map$data))
   expect_equal(table(data$kind)[["prototype"]], 12)
+  # the axes are oriented so that the largest absolute score of the
+  # observations along each of them is positive
+  signs <- function(scores) {
+    apply(scores, 2, function(score) sign(score[which.max(abs(score))]))
+  }
   pca <- stats::prcomp(map$data)
   expect_equal(
     as.matrix(data[data$kind == "prototype", c("x", "y")]),
-    stats::predict(pca, map$prototypes)[, 1:2],
+    sweep(
+      stats::predict(pca, map$prototypes)[, 1:2], 2, signs(pca$x[, 1:2]), "*"
+    ),
     ignore_attr = TRUE
   )
   # scale() leaves attributes that mislead predict() on the PCA
   scaled <- fit(map$model, scale(reference_data()$train))
   data <- ggplot2::fortify(scaled, type = "projection")
+  scores <- stats::prcomp(scale(reference_data()$train))$x[, 1:2]
   expect_equal(
     as.matrix(data[data$kind == "observation", c("x", "y")]),
-    stats::prcomp(scale(reference_data()$train))$x[, 1:2],
+    sweep(scores, 2, signs(scores), "*"),
     ignore_attr = TRUE
   )
   two <- fit(som_model(reference_grids()$rect), reference_data()$train[, 1:2])
@@ -290,6 +298,102 @@ test_that("the projection shows the map in the data space", {
   )
 })
 
+test_that("the polygons of the u-matrix show the distances (#23)", {
+  skip_if_not_installed("ggplot2")
+  for (grid in c("hex", "rect")) {
+    map <- fit_reference_map("numeric", grid = grid)
+    sg <- map$model$grid
+    pd <- prototype_distances(map)
+    polygons <- ggplot2::fortify(pd, form = "polygon")
+    expect_identical(polygons, ggplot2::fortify(map,
+      type = "u_matrix",
+      form = "polygon"
+    ))
+    n_directions <- if (grid == "hex") 6 else 4
+    expect_equal(nrow(polygons), sg$size * n_directions)
+    expect_equal(polygons$distance, u_matrix(map)$distance[polygons$unit])
+    # naive: the vertex towards each neighbour
+    D <- as.matrix(pd)
+    G <- as.matrix(dist(sg$pts))
+    neighbour <- abs(G - 1) < 1e-8
+    range <- range(D[neighbour & upper.tri(G)])
+    for (unit in seq_len(sg$size)) {
+      vertices <- polygons[polygons$unit == unit, c("x", "y")]
+      offsets <- sweep(as.matrix(vertices), 2, sg$pts[unit, ])
+      shrinks <- numeric()
+      for (other in which(neighbour[unit, ])) {
+        step <- sg$pts[other, ] - sg$pts[unit, ]
+        shrink <- (D[unit, other] - range[1]) / diff(range)
+        shrinks <- c(shrinks, shrink)
+        expected <- step * 0.5 * (1 - 0.9 * shrink)
+        found <- abs(offsets[, 1] - expected[1]) < 1e-8 &
+          abs(offsets[, 2] - expected[2]) < 1e-8
+        expect_identical(sum(found), 1L)
+      }
+      # the directions without a neighbour use the mean
+      radii <- unname(sqrt(rowSums(offsets^2)))
+      expect_equal(
+        sort(radii),
+        sort(c(
+          0.5 * (1 - 0.9 * shrinks),
+          rep(0.5 * (1 - 0.9 * mean(shrinks)), n_directions - length(shrinks))
+        ))
+      )
+    }
+  }
+  # equal distances give full polygons
+  flat <- fit(som_model(reference_grids()$rect), matrix(1, 20, 2))
+  polygons <- ggplot2::fortify(flat, type = "u_matrix", form = "polygon")
+  expect_equal(
+    unname(polygon_areas(polygons, "cell")),
+    rep(0.5, 9)
+  )
+  # a single unit has no neighbour
+  single <- fit(som_model(som_grid(1, 1)), reference_data()$train)
+  polygons <- ggplot2::fortify(single, type = "u_matrix", form = "polygon")
+  expect_equal(polygons$x, c(1.5, 1, 0.5, 1))
+  expect_equal(polygons$y, c(1, 1.5, 1, 0.5))
+})
+
+test_that("the prototypes are placed by multidimensional scaling (#23)", {
+  skip_if_not_installed("ggplot2")
+  for (type in c("numeric", "relational", "kernel")) {
+    map <- fit_reference_map(type)
+    data <- ggplot2::fortify(map, type = "mds")
+    expect_named(data, c("unit", "x", "y", "size"))
+    expect_identical(data$size, tabulate(map$unit, map$model$grid$size))
+    reference <- stats::cmdscale(prototype_distances(map), k = 2)
+    expect_equal(abs(as.matrix(data[c("x", "y")])), abs(reference),
+      ignore_attr = TRUE
+    )
+    # the point farthest along each axis has a positive coordinate
+    expect_gt(data$x[which.max(abs(data$x))], 0)
+    expect_gt(data$y[which.max(abs(data$y))], 0)
+  }
+  map <- fit_reference_map("numeric")
+  # the Euclidean case is the PCA of the prototypes
+  pca <- stats::prcomp(map$prototypes)
+  data <- ggplot2::fortify(map, type = "mds")
+  expect_equal(abs(as.matrix(data[c("x", "y")])), abs(pca$x[, 1:2]),
+    ignore_attr = TRUE
+  )
+  expect_equal(
+    classical_scaling(prototype_distances(map))$share,
+    pca$sdev[1:2]^2 / sum(pca$sdev^2)
+  )
+  filled <- ggplot2::fortify(map, type = "mds", fill = letters[1:12])
+  expect_identical(levels(filled$fill), letters[1:12])
+  plot <- ggplot2::autoplot(map, type = "mds", fill = letters[1:12])
+  expect_no_error(ggplot2::ggplot_build(plot))
+  expect_identical(classical_scaling(dist(rep(0, 3)))$share, c(0, 0))
+  small <- fit(som_model(som_grid(2, 1)), reference_data()$train)
+  expect_snapshot(ggplot2::autoplot(small, type = "mds"), error = TRUE)
+  expect_warning(
+    ggplot2::autoplot(map, type = "mds", form = "full"),
+    class = "yasomi_warning_unused_argument"
+  )
+})
+
 test_that("the arguments of other displays are ignored with a warning", {
   skip_if_not_installed("ggplot2")
   map <- fit_reference_map("numeric")
@@ -305,6 +409,28 @@ test_that("the arguments of other displays are ignored with a warning", {
     class = "yasomi_warning_unused_argument"
   )
   expect_snapshot(ggplot2::autoplot(map, colour = "red"), error = TRUE)
+})
+
+test_that("the displays on the grid draw borders between groups of units", {
+  skip_if_not_installed("ggplot2")
+  map <- fit_reference_map("numeric")
+  groups <- rep(1:3, each = 4)
+  borders <- grid_borders(map, groups)
+  for (type in c("hits", "u_matrix", "components", "prototypes", "data")) {
+    plot <- ggplot2::autoplot(map, type = type, borders = groups)
+    layer <- plot$layers[[length(plot$layers)]]
+    expect_s3_class(layer$geom, "GeomSegment")
+    expect_identical(layer$data, borders)
+    expect_identical(
+      ggplot2::fortify(map, type = type, borders = groups),
+      ggplot2::fortify(map, type = type)
+    )
+  }
+  expect_warning(
+    ggplot2::autoplot(map, type = "projection", borders = groups),
+    class = "yasomi_warning_unused_argument"
+  )
+  expect_snapshot(ggplot2::autoplot(map, borders = 1:3), error = TRUE)
 })
 
 test_that("fortify() describes the tuning results", {
@@ -364,6 +490,66 @@ test_that("the maps have equal scales on both axes (#45)", {
   }
 })
 
+test_that("the labels display writes the observations in their cells", {
+  skip_if_not_installed("ggplot2")
+  data <- scale(as.matrix(iris[1:40, 1:4]))
+  rownames(data) <- paste0("o", 1:40)
+  map <- fit(som_model(som_grid(4, 3)), data)
+  labels <- ggplot2::fortify(map, type = "labels")
+  expect_named(labels, c("label", "observation", "unit", "x", "y"))
+  expect_identical(labels$observation, seq_len(40))
+  expect_identical(labels$unit, map$unit)
+  expect_identical(labels$label, rownames(data))
+  # the labels of a unit are spread in its cell, around its centre
+  grid <- map$model$grid
+  centres <- tapply(labels$y, labels$unit, mean)
+  units <- as.integer(names(centres))
+  expect_equal(unname(c(centres)), unname(grid$pts[units, 2]))
+  expect_equal(labels$x, unname(grid$pts[map$unit, 1]))
+  expect_lte(max(abs(labels$y - grid$pts[map$unit, 2])), 0.35 + 1e-12)
+  custom <- ggplot2::fortify(map, type = "labels", values = map$unit * 2)
+  expect_identical(custom$label, as.character(map$unit * 2))
+  # the missing and empty labels are skipped
+  some <- ifelse(seq_len(40) %% 4 == 0, rownames(data), "")
+  some[1] <- NA
+  sparse <- ggplot2::fortify(map, type = "labels", values = some)
+  expect_identical(sparse$observation, seq(4L, 40L, by = 4L))
+  expect_identical(sparse$label, rownames(data)[sparse$observation])
+  single <- sparse[!duplicated(sparse$unit) &
+    !(sparse$unit %in% sparse$unit[duplicated(sparse$unit)]), ]
+  expect_equal(single$y, unname(grid$pts[single$unit, 2]))
+  # without names, the observations are numbered
+  unnamed <- map
+  unnamed$data <- NULL
+  expect_identical(
+    ggplot2::fortify(unnamed, type = "labels")$label,
+    as.character(seq_along(map$unit))
+  )
+  expect_snapshot(
+    ggplot2::autoplot(map, type = "labels", values = 1:3),
+    error = TRUE
+  )
+  # the labels of dissimilarities and of kernel matrices
+  cities <- suppressWarnings(fit(som_model(som_grid(3, 2)), eurodist))
+  expect_identical(
+    ggplot2::fortify(cities, type = "labels")$label,
+    labels(eurodist)
+  )
+  kernel <- fit(
+    som_model(som_grid(3, 2)),
+    as_kernel_matrix(eurodist, spectrum = "clip")
+  )
+  expect_identical(
+    ggplot2::fortify(kernel, type = "labels")$label,
+    labels(eurodist)
+  )
+  skip_if_not_installed("vdiffr")
+  vdiffr::expect_doppelganger(
+    "labels",
+    ggplot2::autoplot(map, type = "labels")
+  )
+})
+
 test_that("the displays are drawn", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("vdiffr")
@@ -381,7 +567,7 @@ test_that("the displays are drawn", {
       paste("hits", grid, "fill"),
       plot(map, fill = factor(rep(1:3, length.out = sg$size)))
     )
-    for (form in c("mean", "full")) {
+    for (form in c("mean", "full", "polygon")) {
       vdiffr::expect_doppelganger(
         paste("u-matrix", grid, form),
         plot(map, type = "u_matrix", form = form)
@@ -416,7 +602,14 @@ test_that("the displays are drawn", {
       paste("projection", grid),
       plot(map, type = "projection")
     )
+    vdiffr::expect_doppelganger(paste("mds", grid), plot(map, type = "mds"))
   }
+  vdiffr::expect_doppelganger(
+    "mds fill",
+    ggplot2::autoplot(fit_reference_map("relational"),
+      type = "mds", fill = rep(1:3, 4)
+    )
+  )
   data <- reference_data()
   tune <- som_tune(som_model(reference_grids()$hex, steps = 10), data$train,
     max_radius = seq(2, 3, length.out = 3), criterion = kaski_lagus_error

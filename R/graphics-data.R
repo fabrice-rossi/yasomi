@@ -131,6 +131,55 @@ grid_edges <- function(x, positions = NULL) {
   )
 }
 
+#' Borders between groups of units of a self-organising map
+#'
+#' `grid_borders()` gives the sides shared by the cells of neighbouring units
+#' that belong to different groups, e.g. different super-clusters (see
+#' [super_cluster()]): drawn over a display of the map, they delimit the
+#' regions of the groups.
+#'
+#' @inheritParams grid_cells
+#' @param groups the group of each unit, a vector with one value per unit.
+#' @returns A data frame with one row per side between cells of different
+#'   groups and columns `from` and `to` (the indices of the two units, `from
+#'   < to`), `x`, `y`, `xend` and `yend` (the ends of the side), as expected
+#'   by [ggplot2::geom_segment()].
+#' @family plotting data
+#' @examples
+#' grid <- som_grid(4, 3)
+#' grid_borders(grid, groups = rep(1:2, each = 6))
+#' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
+#' library(ggplot2)
+#' groups <- c(1, 1, 2, 2, 1, 1, 2, 2, 3, 3, 3, 2)
+#' ggplot(grid_cells(grid), aes(x, y)) +
+#'   geom_polygon(aes(group = unit, fill = factor(groups[unit]))) +
+#'   geom_segment(aes(xend = xend, yend = yend),
+#'     data = grid_borders(grid, groups), linewidth = 1
+#'   ) +
+#'   coord_equal()
+#' @export
+grid_borders <- function(x, groups) {
+  grid <- data_layer_grid(x)
+  groups <- check_unit_values(groups, grid$size)
+  pairs <- neighbour_pairs(grid)
+  pairs <- pairs[groups[pairs[, 1]] != groups[pairs[, 2]], , drop = FALSE]
+  from <- grid$pts[pairs[, 1], , drop = FALSE]
+  to <- grid$pts[pairs[, 2], , drop = FALSE]
+  middle <- (from + to) / 2
+  ## the shared side is perpendicular to the segment between the centres,
+  ## of length 1 (squares) or 1 / sqrt(3) (hexagons)
+  half <- if (grid$topology == "rectangular") 0.5 else 1 / (2 * sqrt(3))
+  normal <- cbind(-(to[, 2] - from[, 2]), to[, 1] - from[, 1]) * half
+  data.frame(
+    from = pairs[, 1],
+    to = pairs[, 2],
+    x = unname(middle[, 1] - normal[, 1]),
+    y = unname(middle[, 2] - normal[, 2]),
+    xend = unname(middle[, 1] + normal[, 1]),
+    yend = unname(middle[, 2] + normal[, 2])
+  )
+}
+
 #' Pairs of neighbouring units
 #'
 #' @param grid a prior structure.

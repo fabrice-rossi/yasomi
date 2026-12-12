@@ -7,28 +7,32 @@
 \usage{
 \method{autoplot}{som_fit}(
   object,
-  type = c("hits", "u_matrix", "components", "prototypes", "data", "projection"),
+  type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
+    "projection", "mds", "training"),
   fill = NULL,
-  form = c("mean", "full", "smooth"),
+  form = c("mean", "full", "smooth", "polygon"),
   variables = NULL,
   common_scale = FALSE,
   values = NULL,
   glyph = c("lines", "stars", "bars"),
   global_scale = FALSE,
+  borders = NULL,
   ...
 )
 
 \method{fortify}{som_fit}(
   model,
   data,
-  type = c("hits", "u_matrix", "components", "prototypes", "data", "projection"),
+  type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
+    "projection", "mds", "training"),
   fill = NULL,
-  form = c("mean", "full", "smooth"),
+  form = c("mean", "full", "smooth", "polygon"),
   variables = NULL,
   common_scale = FALSE,
   values = NULL,
   glyph = c("lines", "stars", "bars"),
   global_scale = FALSE,
+  borders = NULL,
   ...
 )
 }
@@ -38,12 +42,13 @@
 
 \item{type}{the display (see Details).}
 
-\item{fill}{for \code{"hits"}: \code{NULL} (default) or the values used to colour
-the cells, one per unit (a numerical vector, a factor, or a character or
-logical vector turned into a factor).}
+\item{fill}{for \code{"hits"} and \code{"mds"}: \code{NULL} (default) or the values
+used to colour the cells or the points, one per unit (a numerical
+vector, a factor, or a character or logical vector turned into a
+factor).}
 
-\item{form}{for \code{"u_matrix"}: \code{"mean"}, \code{"full"} or \code{"smooth"} (see
-\code{\link[=autoplot.som_prototype_dist]{autoplot.som_prototype_dist()}}).}
+\item{form}{for \code{"u_matrix"}: \code{"mean"}, \code{"full"}, \code{"smooth"} or
+\code{"polygon"} (see \code{\link[=autoplot.som_prototype_dist]{autoplot.som_prototype_dist()}}).}
 
 \item{variables}{for \code{"components"}: \code{NULL} (default, all the variables)
 or the names or indices of the variables to display.}
@@ -54,7 +59,9 @@ common scale rather than rescaled variable by variable (default).}
 \item{values}{for \code{"prototypes"}: \code{NULL} (default, the prototypes) or a
 matrix or a data frame of numbers with one row per unit. For \code{"data"}:
 \code{NULL} (default, the observations kept in the map) or values with one
-element or row per training observation (see Details).}
+element or row per training observation (see Details). For
+\code{"labels"}: \code{NULL} (default, the names of the observations) or the
+labels, one per training observation.}
 
 \item{glyph}{for \code{"prototypes"} and \code{"data"}: \code{"lines"}, \code{"stars"} or
 \code{"bars"} (see Details).}
@@ -64,13 +71,16 @@ values are rescaled together rather than variable by variable (the
 default, except for the numbers of observations of the levels of a
 factor).}
 
+\item{borders}{for the displays on the grid: \code{NULL} (default) or a group
+for each unit, a vector with one value per unit (see Details).}
+
 \item{...}{not used.}
 
 \item{data}{not used (an argument of the generic).}
 }
 \value{
 \code{autoplot()} returns a ggplot object. \code{fortify()} returns a data
-frame:
+frame (which does not depend on \code{borders}):
 \itemize{
 \item \code{"hits"}: the cells of \code{\link[=grid_cells]{grid_cells()}} of the non-empty units, scaled,
 with a \code{size} column (the number of observations) and a \code{fill} column
@@ -82,9 +92,17 @@ columns \code{variable}, \code{value} and \code{relative} (the value rescaled to
 \item \code{"prototypes"} and \code{"data"}: one row per point of each glyph, with
 columns \code{group} (the glyph), \code{unit}, \code{variable} and \code{x} and \code{y} for
 lines and stars, or \code{xmin}, \code{xmax}, \code{ymin} and \code{ymax} for bars;
+\item \code{"labels"}: one row per label drawn, with columns \code{label},
+\code{observation} (the index of the training observation), \code{unit}, \code{x} and
+\code{y} (the position of the label), and \code{type} (\code{"row"} or \code{"column"})
+for a contingency table;
 \item \code{"projection"}: one row per observation and per prototype, with
 columns \code{kind} (\code{"observation"} or \code{"prototype"}), \code{unit}, \code{x} and
-\code{y}.
+\code{y};
+\item \code{"mds"}: one row per unit, with columns \code{unit}, \code{x} and \code{y} (its
+coordinates), \code{size} (its number of observations) and \code{fill} when
+\code{fill} is given;
+\item \code{"training"}: see \code{\link[=fortify.som_training]{fortify.som_training()}}.
 }
 }
 \description{
@@ -121,18 +139,46 @@ frame with one such column) gives one glyph per unit, from the numbers
 of observations of each level (bars by default, on a common scale). Maps
 fitted to vector data and kept (\code{keep_data = TRUE} in \code{\link[=fit]{fit()}}), or any
 map with \code{values}.
+\item \code{"labels"}: the labels of the observations (by default their names,
+the row names of the data or the labels of the dissimilarities kept in
+the map, or \code{values}, one per training observation, the missing and
+empty ones
+being skipped) written in the cells of their units, the rows and the
+columns of a contingency table in two colours.
+Available for every map.
 \item \code{"projection"}: the map in the data space, with the observations, the
 prototypes, and segments joining the prototypes of neighbouring units
 (see \code{\link[=grid_edges]{grid_edges()}}). Two-dimensional data are shown as they are; other
-data are projected on their first two principal components. Maps fitted
+data are projected on their first two principal components, oriented
+as in \code{\link[=som_init_pca]{som_init_pca()}}. Maps fitted
 to vector data, with at least two variables (the observations are shown
 when they were kept).
+\item \code{"mds"}: the prototypes placed by the classical multidimensional
+scaling of their distances (see \code{\link[=prototype_distances]{prototype_distances()}}), with
+segments joining the prototypes of neighbouring units (see
+\code{\link[=grid_edges]{grid_edges()}}): how the grid folds in the space of the prototypes, for
+every type of data. Each prototype is a point whose area is
+proportional to the number of observations of its unit (empty units are
+crosses), filled by \code{fill} when given. The axes give the share of each
+dimension in the sum of the absolute values of the eigenvalues of the
+scaling (negative eigenvalues come from non-Euclidean dissimilarities).
+\item \code{"training"}: the radius and the quantisation error at each assignment
+of the observations during the training, and the other quality
+measures of \code{\link[=training_quality]{training_quality()}} when the map was fitted with
+\code{keep_history = TRUE} (see \code{\link[=autoplot.som_training]{autoplot.som_training()}}). Available for
+every map.
 }
 
 The glyphs are chosen by \code{glyph}: parallel coordinates (\code{"lines"}, the
 default), star plots (\code{"stars"}) or bar plots (\code{"bars"}, not available for
 numerical observations). Each variable is rescaled to the size of the
 glyphs separately, unless \code{global_scale} is \code{TRUE}.
+
+\code{borders} draws thick lines between the cells of neighbouring units of
+different groups (see \code{\link[=grid_borders]{grid_borders()}}), e.g. different super-clusters
+(see \code{\link[=super_cluster]{super_cluster()}} and \code{\link[=autoplot.som_super_cluster]{autoplot.som_super_cluster()}}), over the
+displays drawn on the grid: \code{"hits"}, \code{"u_matrix"}, \code{"components"},
+\code{"prototypes"} and \code{"data"}.
 
 The maps are drawn with equal scales on both axes and without axes.
 Numerical fills use the viridis scale (\code{\link[ggplot2:scale_fill_viridis_c]{ggplot2::scale_fill_viridis_c()}}),
@@ -172,8 +218,15 @@ Computing Series No. 115.
 }
 \seealso{
 Other graphical tools:
+\code{\link[=autoplot.som_description]{autoplot.som_description()}},
+\code{\link[=autoplot.som_graph]{autoplot.som_graph()}},
 \code{\link[=autoplot.som_grid]{autoplot.som_grid()}},
+\code{\link[=autoplot.som_importance]{autoplot.som_importance()}},
 \code{\link[=autoplot.som_prototype_dist]{autoplot.som_prototype_dist()}},
+\code{\link[=autoplot.som_reliability]{autoplot.som_reliability()}},
+\code{\link[=autoplot.som_super_cluster]{autoplot.som_super_cluster()}},
+\code{\link[=autoplot.som_training]{autoplot.som_training()}},
+\code{\link[=autoplot.som_trustworthiness]{autoplot.som_trustworthiness()}},
 \code{\link[=autoplot.som_tune]{autoplot.som_tune()}},
 \code{\link[=colour_code]{colour_code()}}
 }

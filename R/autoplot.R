@@ -138,17 +138,45 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   of observations of each level (bars by default, on a common scale). Maps
 #'   fitted to vector data and kept (`keep_data = TRUE` in [fit()]), or any
 #'   map with `values`.
+#' - `"labels"`: the labels of the observations (by default their names,
+#'   the row names of the data or the labels of the dissimilarities kept in
+#'   the map, or `values`, one per training observation, the missing and
+#'   empty ones
+#'   being skipped) written in the cells of their units, the rows and the
+#'   columns of a contingency table in two colours.
+#'   Available for every map.
 #' - `"projection"`: the map in the data space, with the observations, the
 #'   prototypes, and segments joining the prototypes of neighbouring units
 #'   (see [grid_edges()]). Two-dimensional data are shown as they are; other
-#'   data are projected on their first two principal components. Maps fitted
+#'   data are projected on their first two principal components, oriented
+#'   as in [som_init_pca()]. Maps fitted
 #'   to vector data, with at least two variables (the observations are shown
 #'   when they were kept).
+#' - `"mds"`: the prototypes placed by the classical multidimensional
+#'   scaling of their distances (see [prototype_distances()]), with
+#'   segments joining the prototypes of neighbouring units (see
+#'   [grid_edges()]): how the grid folds in the space of the prototypes, for
+#'   every type of data. Each prototype is a point whose area is
+#'   proportional to the number of observations of its unit (empty units are
+#'   crosses), filled by `fill` when given. The axes give the share of each
+#'   dimension in the sum of the absolute values of the eigenvalues of the
+#'   scaling (negative eigenvalues come from non-Euclidean dissimilarities).
+#' - `"training"`: the radius and the quantisation error at each assignment
+#'   of the observations during the training, and the other quality
+#'   measures of [training_quality()] when the map was fitted with
+#'   `keep_history = TRUE` (see [autoplot.som_training()]). Available for
+#'   every map.
 #'
 #' The glyphs are chosen by `glyph`: parallel coordinates (`"lines"`, the
 #' default), star plots (`"stars"`) or bar plots (`"bars"`, not available for
 #' numerical observations). Each variable is rescaled to the size of the
 #' glyphs separately, unless `global_scale` is `TRUE`.
+#'
+#' `borders` draws thick lines between the cells of neighbouring units of
+#' different groups (see [grid_borders()]), e.g. different super-clusters
+#' (see [super_cluster()] and [autoplot.som_super_cluster()]), over the
+#' displays drawn on the grid: `"hits"`, `"u_matrix"`, `"components"`,
+#' `"prototypes"` and `"data"`.
 #'
 #' The maps are drawn with equal scales on both axes and without axes.
 #' Numerical fills use the viridis scale ([ggplot2::scale_fill_viridis_c()]),
@@ -160,11 +188,12 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   [fit()]).
 #' @param data not used (an argument of the generic).
 #' @param type the display (see Details).
-#' @param fill for `"hits"`: `NULL` (default) or the values used to colour
-#'   the cells, one per unit (a numerical vector, a factor, or a character or
-#'   logical vector turned into a factor).
-#' @param form for `"u_matrix"`: `"mean"`, `"full"` or `"smooth"` (see
-#'   [autoplot.som_prototype_dist()]).
+#' @param fill for `"hits"` and `"mds"`: `NULL` (default) or the values
+#'   used to colour the cells or the points, one per unit (a numerical
+#'   vector, a factor, or a character or logical vector turned into a
+#'   factor).
+#' @param form for `"u_matrix"`: `"mean"`, `"full"`, `"smooth"` or
+#'   `"polygon"` (see [autoplot.som_prototype_dist()]).
 #' @param variables for `"components"`: `NULL` (default, all the variables)
 #'   or the names or indices of the variables to display.
 #' @param common_scale for `"components"`: whether the values are shown on a
@@ -172,16 +201,20 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' @param values for `"prototypes"`: `NULL` (default, the prototypes) or a
 #'   matrix or a data frame of numbers with one row per unit. For `"data"`:
 #'   `NULL` (default, the observations kept in the map) or values with one
-#'   element or row per training observation (see Details).
+#'   element or row per training observation (see Details). For
+#'   `"labels"`: `NULL` (default, the names of the observations) or the
+#'   labels, one per training observation.
 #' @param glyph for `"prototypes"` and `"data"`: `"lines"`, `"stars"` or
 #'   `"bars"` (see Details).
 #' @param global_scale for `"prototypes"` and `"data"`: whether all the
 #'   values are rescaled together rather than variable by variable (the
 #'   default, except for the numbers of observations of the levels of a
 #'   factor).
+#' @param borders for the displays on the grid: `NULL` (default) or a group
+#'   for each unit, a vector with one value per unit (see Details).
 #' @param ... not used.
 #' @returns `autoplot()` returns a ggplot object. `fortify()` returns a data
-#'   frame:
+#'   frame (which does not depend on `borders`):
 #'
 #'   - `"hits"`: the cells of [grid_cells()] of the non-empty units, scaled,
 #'     with a `size` column (the number of observations) and a `fill` column
@@ -193,9 +226,17 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   - `"prototypes"` and `"data"`: one row per point of each glyph, with
 #'     columns `group` (the glyph), `unit`, `variable` and `x` and `y` for
 #'     lines and stars, or `xmin`, `xmax`, `ymin` and `ymax` for bars;
+#'   - `"labels"`: one row per label drawn, with columns `label`,
+#'   `observation` (the index of the training observation), `unit`, `x` and
+#'   `y` (the position of the label), and `type` (`"row"` or `"column"`)
+#'   for a contingency table;
 #'   - `"projection"`: one row per observation and per prototype, with
 #'     columns `kind` (`"observation"` or `"prototype"`), `unit`, `x` and
-#'     `y`.
+#'     `y`;
+#'   - `"mds"`: one row per unit, with columns `unit`, `x` and `y` (its
+#'     coordinates), `size` (its number of observations) and `fill` when
+#'     `fill` is given;
+#'   - `"training"`: see [fortify.som_training()].
 #' @references Vesanto, J. (2002) *Data Exploration Process Based on the
 #'   Self-Organizing Map*, PhD thesis, Helsinki University of Technology,
 #'   Espoo (Finland), Acta Polytechnica Scandinavica, Mathematics and
@@ -226,15 +267,17 @@ grid_display <- function(grid, fill, labels, fill_label,
 autoplot.som_fit <- function(object,
                              type = c(
                                "hits", "u_matrix", "components",
-                               "prototypes", "data", "projection"
+                               "prototypes", "data", "labels",
+                               "projection", "mds", "training"
                              ),
                              fill = NULL,
-                             form = c("mean", "full", "smooth"),
+                             form = c("mean", "full", "smooth", "polygon"),
                              variables = NULL,
                              common_scale = FALSE,
                              values = NULL,
                              glyph = c("lines", "stars", "bars"),
                              global_scale = FALSE,
+                             borders = NULL,
                              ...) {
   rlang::check_dots_empty()
   ## the labels must be taken before the arguments are evaluated
@@ -245,7 +288,7 @@ autoplot.som_fit <- function(object,
   options <- list(
     fill = fill, form = form, variables = variables,
     common_scale = common_scale, values = values, glyph = glyph,
-    global_scale = global_scale, fill_label = fill_label,
+    global_scale = global_scale, borders = borders, fill_label = fill_label,
     values_label = values_label
   )
   som_fit_display(object, type, options, given)$draw()
@@ -256,15 +299,17 @@ autoplot.som_fit <- function(object,
 fortify.som_fit <- function(model, data,
                             type = c(
                               "hits", "u_matrix", "components",
-                              "prototypes", "data", "projection"
+                              "prototypes", "data", "labels",
+                              "projection", "mds", "training"
                             ),
                             fill = NULL,
-                            form = c("mean", "full", "smooth"),
+                            form = c("mean", "full", "smooth", "polygon"),
                             variables = NULL,
                             common_scale = FALSE,
                             values = NULL,
                             glyph = c("lines", "stars", "bars"),
                             global_scale = FALSE,
+                            borders = NULL,
                             ...) {
   rlang::check_dots_empty()
   type <- match.arg(type)
@@ -272,7 +317,8 @@ fortify.som_fit <- function(model, data,
   options <- list(
     fill = fill, form = form, variables = variables,
     common_scale = common_scale, values = values, glyph = glyph,
-    global_scale = global_scale, fill_label = "fill", values_label = "values"
+    global_scale = global_scale, borders = borders, fill_label = "fill",
+    values_label = "values"
   )
   som_fit_display(model, type, options, given)$data
 }
@@ -285,7 +331,7 @@ fortify.som_fit <- function(model, data,
 display_arguments <- function() {
   c(
     "fill", "form", "variables", "common_scale", "values", "glyph",
-    "global_scale"
+    "global_scale", "borders"
   )
 }
 
@@ -316,12 +362,15 @@ som_fit_display <- function(object, type, options, given,
                             call = rlang::caller_env()) {
   check_som_fit(object, arg = "object", call = call)
   used <- switch(type,
-    hits = "fill",
-    u_matrix = "form",
-    components = c("variables", "common_scale"),
+    hits = c("fill", "borders"),
+    u_matrix = c("form", "borders"),
+    components = c("variables", "common_scale", "borders"),
     prototypes = ,
-    data = c("values", "glyph", "global_scale"),
-    projection = character()
+    data = c("values", "glyph", "global_scale", "borders"),
+    labels = c("values", "borders"),
+    mds = "fill",
+    projection = ,
+    training = character()
   )
   unused <- setdiff(given, used)
   if (length(unused) > 0L) {
@@ -338,11 +387,11 @@ som_fit_display <- function(object, type, options, given,
       call = call
     )
   }
-  switch(type,
+  display <- switch(type,
     hits = hits_display(object, options$fill, options$fill_label, call),
     u_matrix = distances_display(
       prototype_distances(object),
-      match.arg(options$form, c("mean", "full", "smooth"))
+      match.arg(options$form, c("mean", "full", "smooth", "polygon"))
     ),
     components = components_display(
       object, options$variables, options$common_scale, call
@@ -352,8 +401,39 @@ som_fit_display <- function(object, type, options, given,
       object, type, options, "glyph" %in% given,
       "global_scale" %in% given, call
     ),
-    projection = projection_display(object, call)
+    labels = labels_display(object, options$values, call),
+    projection = projection_display(object, call),
+    mds = mds_display(object, options$fill, options$fill_label, call),
+    training = training_display(training_quality(object))
   )
+  if ("borders" %in% used && !is.null(options$borders)) {
+    display <- with_borders(
+      display, object$model$grid, options$borders, call
+    )
+  }
+  display
+}
+
+#' Add the borders between groups of units to a display
+#'
+#' @param display a list with `data` and `draw` (see the top of the file).
+#' @param grid the prior structure of the map.
+#' @param borders the group of each unit.
+#' @param call the environment of the call, for the error messages.
+#' @returns The display, whose `draw()` adds the borders.
+#' @noRd
+with_borders <- function(display, grid, borders, call) {
+  borders <- check_unit_values(borders, grid$size, arg = "borders", call = call)
+  segments <- grid_borders(grid, borders)
+  draw <- display$draw
+  display$draw <- function() {
+    draw() + ggplot2::geom_segment(
+      ggplot2::aes(.data$x, .data$y, xend = .data$xend, yend = .data$yend),
+      data = segments, inherit.aes = FALSE, linewidth = 1,
+      lineend = "round"
+    )
+  }
+  display
 }
 
 #' Hit map
@@ -362,9 +442,11 @@ som_fit_display <- function(object, type, options, given,
 #' @param fill `NULL` or values, one per unit.
 #' @param fill_label the title of the fill legend.
 #' @param call the environment of the call, for the error messages.
+#' @param limits the limits of the scale of numerical values of `fill`,
+#'   `NULL` for their range.
 #' @returns A list with `data` and `draw` (see the top of the file).
 #' @noRd
-hits_display <- function(object, fill, fill_label, call) {
+hits_display <- function(object, fill, fill_label, call, limits = NULL) {
   grid <- object$model$grid
   size <- tabulate(object$unit, grid$size)
   scale <- sqrt(size / max(size))
@@ -386,12 +468,105 @@ hits_display <- function(object, fill, fill_label, call) {
       plot <- plot + ggplot2::geom_polygon()
     } else {
       plot <- plot + ggplot2::geom_polygon(ggplot2::aes(fill = .data$fill)) +
-        fill_scale(fill) +
+        fill_scale(fill, limits) +
         ggplot2::labs(fill = fill_label)
     }
     plot + map_layers()
   }
   list(data = cells, draw = draw)
+}
+
+#' Labels of the observations in the cells of their units
+#'
+#' @param object a fitted map.
+#' @param values `NULL` or the labels of the observations.
+#' @param call the environment of the call, for the error messages.
+#' @returns A list with `data` and `draw` (see the top of the file).
+#' @noRd
+labels_display <- function(object, values, call) {
+  grid <- object$model$grid
+  unit <- unname(object$unit)
+  n <- length(unit)
+  if (is.null(values)) {
+    values <- map_observation_names(object)
+    if (is.null(values)) {
+      values <- seq_len(n)
+    }
+  } else if (!is.atomic(values) || length(values) != n) {
+    cli::cli_abort(
+      c("{.arg values} must give one label per training observation",
+        "x" = "It has length {length(values)}, expected {n}."
+      ),
+      class = "yasomi_error_dimension",
+      call = call
+    )
+  }
+  values <- as.character(values)
+  type <- if (inherits(object, "som_korresp")) {
+    factor(
+      rep(c("row", "column"), c(object$korresp$rows, object$korresp$columns)),
+      levels = c("row", "column")
+    )
+  }
+  # the missing and empty labels are not drawn
+  drawn <- which(!is.na(values) & nzchar(values))
+  unit <- unit[drawn]
+  stacked <- stacked_labels(unit, values[drawn], grid)
+  labels <- data.frame(
+    label = values[drawn], observation = drawn, unit = unit,
+    x = stacked$x, y = stacked$y
+  )
+  if (!is.null(type)) {
+    labels$type <- type[drawn]
+  }
+  size <- stacked$size
+  draw <- function() {
+    mapping <- if (is.null(labels$type)) {
+      ggplot2::aes(.data$x, .data$y, label = .data$label)
+    } else {
+      ggplot2::aes(.data$x, .data$y,
+        label = .data$label, colour = .data$type
+      )
+    }
+    ggplot2::ggplot(labels, mapping) +
+      ggplot2::geom_polygon(
+        ggplot2::aes(.data$x, .data$y, group = .data$unit),
+        data = grid_cells(grid), fill = NA, colour = "grey70",
+        inherit.aes = FALSE
+      ) +
+      ggplot2::geom_text(size = size) +
+      map_layers()
+  }
+  list(data = labels, draw = draw)
+}
+
+#' Positions of labels stacked in the cells of their units
+#'
+#' The labels of a unit are stacked around the centre of its cell, with the
+#' same spacing in all the cells, so that the most crowded one fits.
+#'
+#' @param unit the unit of each label.
+#' @param labels the labels.
+#' @param grid the prior structure.
+#' @param room the number of cells that a label may span.
+#' @returns A list with components `x` and `y` (the position of each
+#'   label) and `size` (the font size, from the most crowded cell and from
+#'   the longest label).
+#' @noRd
+stacked_labels <- function(unit, labels, grid, room = 1) {
+  rank <- stats::ave(seq_along(unit), unit, FUN = seq_along)
+  counts <- tabulate(unit, grid$size)
+  spacing <- min(0.25, 0.7 / max(counts - 1, 1))
+  offset <- spacing * ((counts[unit] - 1) / 2 - (rank - 1))
+  # a label of k characters takes about 0.6 * k * size mm, and a display
+  # of usual width about 130 mm for the width of the grid
+  width <- diff(range(grid$pts[, 1])) + 1
+  longest <- max(nchar(labels), 1)
+  size <- min(3.5, 14 / max(counts, 1), 220 * room / (width * longest))
+  list(
+    x = unname(grid$pts[unit, 1]), y = unname(grid$pts[unit, 2]) + offset,
+    size = max(size, 1.5)
+  )
 }
 
 #' Component planes
@@ -486,7 +661,7 @@ glyph_display <- function(object, type, options, glyph_given, scale_given,
           call = call
         )
       }
-      values <- as.matrix(object$data)
+      values <- completed_data(object)
     } else {
       values <- observation_values(values, observations, call)
     }
@@ -643,7 +818,7 @@ projection_display <- function(object, call) {
       call = call
     )
   }
-  observations <- if (is.null(object$data)) NULL else as.matrix(object$data)
+  observations <- if (is.null(object$data)) NULL else completed_data(object)
   names <- prototype_variable_names(prototypes)
   if (ncol(prototypes) == 2L) {
     projected <- unname(prototypes)
@@ -653,6 +828,8 @@ projection_display <- function(object, call) {
     pca <- stats::prcomp(
       if (is.null(observations)) prototypes else observations
     )
+    ## the signs of the axes do not depend on the platform
+    pca$rotation <- orient_axes(pca$rotation, pca$x)
     ## not predict(): with scale. = FALSE, prcomp() takes its scale from the
     ## "scaled:scale" attribute that scale() leaves on the data, and
     ## predict() would divide by it
@@ -694,6 +871,108 @@ projection_display <- function(object, call) {
   list(data = data, draw = draw)
 }
 
+#' Multidimensional scaling of the prototypes of a map
+#'
+#' @param object a fitted map.
+#' @param fill `NULL` or values, one per unit.
+#' @param fill_label the title of the fill legend.
+#' @param call the environment of the call, for the error messages.
+#' @returns A list with `data` and `draw` (see the top of the file).
+#' @noRd
+mds_display <- function(object, fill, fill_label, call) {
+  grid <- object$model$grid
+  if (grid$size < 3L) {
+    cli::cli_abort(
+      c("The {.val mds} display needs at least three units",
+        "x" = "{.arg object} has {grid$size} unit{?s}."
+      ),
+      class = "yasomi_error_unsupported",
+      call = call
+    )
+  }
+  scaling <- classical_scaling(prototype_distances(object))
+  data <- data.frame(
+    unit = seq_len(grid$size),
+    x = scaling$points[, 1], y = scaling$points[, 2],
+    size = tabulate(object$unit, grid$size)
+  )
+  if (!is.null(fill)) {
+    fill <- check_unit_values(fill, grid$size, arg = "fill", call = call)
+    data$fill <- fill
+  }
+  edges <- grid_edges(object, positions = scaling$points)
+  axes <- sprintf("MDS%d (%.1f%%)", 1:2, 100 * scaling$share)
+  draw <- function() {
+    points <- if (is.null(fill)) {
+      ggplot2::geom_point(
+        ggplot2::aes(size = .data$size),
+        data = data[data$size > 0, ], shape = 21, fill = "grey35",
+        colour = "white"
+      )
+    } else {
+      list(
+        ggplot2::geom_point(
+          ggplot2::aes(size = .data$size, fill = .data$fill),
+          data = data[data$size > 0, ], shape = 21, colour = "white"
+        ),
+        fill_scale(fill),
+        ggplot2::labs(fill = fill_label),
+        ## the keys of the sizes would be white on white, those of the
+        ## levels of a factor too small
+        ggplot2::guides(
+          size = ggplot2::guide_legend(override.aes = list(fill = "grey35")),
+          fill = if (is.numeric(fill)) {
+            "colourbar"
+          } else {
+            ggplot2::guide_legend(override.aes = list(size = 4))
+          }
+        )
+      )
+    }
+    ggplot2::ggplot(data, ggplot2::aes(.data$x, .data$y)) +
+      ggplot2::geom_segment(
+        ggplot2::aes(xend = .data$xend, yend = .data$yend),
+        data = edges, colour = "grey60"
+      ) +
+      ggplot2::geom_point(
+        data = data[data$size == 0, ], shape = 4, colour = "grey35"
+      ) +
+      points +
+      ggplot2::scale_size_area(max_size = 6) +
+      ggplot2::coord_equal() +
+      ggplot2::labs(x = axes[1], y = axes[2], size = "observations")
+  }
+  list(data = data, draw = draw)
+}
+
+#' Classical multidimensional scaling in two dimensions
+#'
+#' The signs of the axes, arbitrary in an eigendecomposition, are chosen so
+#' that the point farthest from the origin along each axis has a positive
+#' coordinate, so that the result does not depend on the platform.
+#'
+#' @param d a `dist` object.
+#' @returns A list with components `points` (a matrix with two columns) and
+#'   `share` (the eigenvalues of the two dimensions divided by the sum of
+#'   the absolute values of all the eigenvalues).
+#' @noRd
+classical_scaling <- function(d) {
+  squared <- as.matrix(d)^2
+  n <- nrow(squared)
+  centring <- diag(n) - 1 / n
+  inner <- -centring %*% squared %*% centring / 2
+  decomposition <- eigen((inner + t(inner)) / 2, symmetric = TRUE)
+  values <- decomposition$values[1:2]
+  points <- decomposition$vectors[, 1:2] %*% diag(sqrt(pmax(values, 0)))
+  farthest <- points[cbind(apply(abs(points), 2, which.max), 1:2)]
+  points <- sweep(points, 2, ifelse(farthest < 0, -1, 1), `*`)
+  total <- sum(abs(decomposition$values))
+  list(
+    points = points,
+    share = if (total > 0) values / total else c(0, 0)
+  )
+}
+
 #' Plot the distances between the prototypes of a self-organising map
 #'
 #' `autoplot()` draws the u-matrix of a fitted self-organising map (Ultsch
@@ -710,6 +989,16 @@ projection_display <- function(object, call) {
 #'   prototypes.
 #' - `"smooth"`: the filled contours of the smooth surface interpolating the
 #'   mean distances (see [distance_surface()]).
+#' - `"polygon"`: a polygon for each unit, coloured as in `"mean"`, with a
+#'   vertex in the direction of each of its neighbours (at distance 1 in the
+#'   prior structure). The vertex is at the middle of the segment joining
+#'   the two units for the smallest distance between neighbouring
+#'   prototypes, and closer to the centre of the unit as the distance
+#'   between their prototypes grows, at a tenth of this length for the
+#'   largest one: the polygons of similar units touch, and gaps separate
+#'   the groups of units. The vertices of the directions without a neighbour,
+#'   on the sides of the grid, are placed by the mean distance to the
+#'   neighbours of the unit. A similar display is offered by SOMbrero.
 #'
 #' The cells are drawn with equal scales on both axes and without axes, with
 #' the viridis scale ([ggplot2::scale_fill_viridis_c()]); adding a fill scale
@@ -719,13 +1008,15 @@ projection_display <- function(object, call) {
 #'   an object of class `"som_prototype_dist"` returned by
 #'   [prototype_distances()].
 #' @param data not used (an argument of the generic).
-#' @param form `"mean"`, `"full"` or `"smooth"` (see Details).
+#' @param form `"mean"`, `"full"`, `"smooth"` or `"polygon"` (see
+#'   Details).
 #' @param ... not used.
 #' @returns `autoplot()` returns a ggplot object. `fortify()` returns a data
-#'   frame: for `"mean"` and `"full"`, one row per vertex of each cell, with
-#'   columns `cell` (the index of the cell), `unit` (the index of the unit,
-#'   `NA` for the cells between units), `x`, `y` and `distance`; for
-#'   `"smooth"`, the surface of [distance_surface()].
+#'   frame: for `"mean"`, `"full"` and `"polygon"`, one row per vertex of
+#'   each cell or polygon, with columns `cell` (the index of the cell),
+#'   `unit` (the index of the unit, `NA` for the cells between units), `x`,
+#'   `y` and `distance`; for `"smooth"`, the surface of
+#'   [distance_surface()].
 #' @references Ultsch, A. and Siemon, H. P. (1990) Kohonen's self organizing
 #'   feature maps for exploratory data analysis, in: *Proceedings of the
 #'   International Neural Network Conference (INNC'90)*.
@@ -740,9 +1031,12 @@ projection_display <- function(object, call) {
 #' autoplot(pd)
 #' autoplot(pd, form = "full")
 #' autoplot(pd, form = "smooth")
+#' autoplot(pd, form = "polygon")
 #' @exportS3Method ggplot2::autoplot
 autoplot.som_prototype_dist <- function(object,
-                                        form = c("mean", "full", "smooth"),
+                                        form = c(
+                                          "mean", "full", "smooth", "polygon"
+                                        ),
                                         ...) {
   rlang::check_dots_empty()
   distances_display(object, match.arg(form))$draw()
@@ -751,7 +1045,9 @@ autoplot.som_prototype_dist <- function(object,
 #' @rdname autoplot.som_prototype_dist
 #' @exportS3Method ggplot2::fortify
 fortify.som_prototype_dist <- function(model, data,
-                                       form = c("mean", "full", "smooth"),
+                                       form = c(
+                                         "mean", "full", "smooth", "polygon"
+                                       ),
                                        ...) {
   rlang::check_dots_empty()
   distances_display(model, match.arg(form))$data
@@ -760,7 +1056,7 @@ fortify.som_prototype_dist <- function(model, data,
 #' Display of the u-matrix
 #'
 #' @param pd the distances between the prototypes.
-#' @param form `"mean"`, `"full"` or `"smooth"`.
+#' @param form `"mean"`, `"full"`, `"smooth"` or `"polygon"`.
 #' @returns A list with `data` and `draw` (see the top of the file).
 #' @noRd
 distances_display <- function(pd, form) {
@@ -779,10 +1075,15 @@ distances_display <- function(pd, form) {
     }
     return(list(data = data, draw = draw))
   }
-  um <- u_matrix(pd, form = form)
-  cells <- cell_polygons(cbind(um$x, um$y), grid$topology,
-    scale = if (form == "mean") 1 else 0.5
-  )
+  if (form == "polygon") {
+    um <- u_matrix(pd)
+    cells <- distance_polygons(pd)
+  } else {
+    um <- u_matrix(pd, form = form)
+    cells <- cell_polygons(cbind(um$x, um$y), grid$topology,
+      scale = if (form == "mean") 1 else 0.5
+    )
+  }
   data <- data.frame(
     cell = cells$cell,
     unit = um$unit[cells$cell],
@@ -799,6 +1100,45 @@ distances_display <- function(pd, form) {
       map_layers()
   }
   list(data = data, draw = draw)
+}
+
+#' Polygons of the distances between neighbouring prototypes
+#'
+#' @param pd the distances between the prototypes.
+#' @returns A data frame with one row per vertex of the polygon of each
+#'   unit, with columns `cell` (the unit), `x` and `y` (see the `"polygon"`
+#'   form of `autoplot.som_prototype_dist()`).
+#' @noRd
+distance_polygons <- function(pd) {
+  grid <- attr(pd, "grid")
+  n_directions <- if (grid$topology == "rectangular") 4L else 6L
+  angles <- 2 * pi * (seq_len(n_directions) - 1) / n_directions
+  pairs <- neighbour_pairs(grid)
+  distances <- as.matrix(pd)[pairs]
+  spread <- if (length(distances) > 0L) diff(range(distances)) else 0
+  relative <- if (spread > 0) {
+    (distances - min(distances)) / spread
+  } else {
+    0 * distances
+  }
+  ## the direction from the first unit of each pair to the second, and back
+  step <- grid$pts[pairs[, 2], , drop = FALSE] -
+    grid$pts[pairs[, 1], , drop = FALSE]
+  direction <- round(atan2(step[, 2], step[, 1]) / (2 * pi / n_directions))
+  shrink <- matrix(NA_real_, grid$size, n_directions)
+  back <- direction + n_directions / 2
+  shrink[cbind(pairs[, 1], direction %% n_directions + 1L)] <- relative
+  shrink[cbind(pairs[, 2], back %% n_directions + 1L)] <- relative
+  mean_shrink <- rowMeans(shrink, na.rm = TRUE)
+  mean_shrink[is.nan(mean_shrink)] <- 0
+  missing <- which(is.na(shrink), arr.ind = TRUE)
+  shrink[missing] <- mean_shrink[missing[, 1]]
+  radius <- 0.5 * (1 - 0.9 * t(shrink))
+  data.frame(
+    cell = rep(seq_len(grid$size), each = n_directions),
+    x = rep(grid$pts[, 1], each = n_directions) + c(radius * cos(angles)),
+    y = rep(grid$pts[, 2], each = n_directions) + c(radius * sin(angles))
+  )
 }
 
 #' Plot the results of the tuning of a self-organising map
@@ -926,11 +1266,17 @@ map_layers <- function() {
 #' Fill scale of values attached to the units
 #'
 #' @param values the values.
+#' @param limits the limits of the scale of numerical values, `NULL` for
+#'   the range of the values.
 #' @returns The viridis scale for numerical values, `NULL` (the default
 #'   scale of ggplot2) otherwise.
 #' @noRd
-fill_scale <- function(values) {
-  if (is.numeric(values)) ggplot2::scale_fill_viridis_c() else NULL
+fill_scale <- function(values, limits = NULL) {
+  if (is.numeric(values)) {
+    ggplot2::scale_fill_viridis_c(limits = limits)
+  } else {
+    NULL
+  }
 }
 
 #' Rescale values to the unit interval

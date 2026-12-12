@@ -50,6 +50,7 @@ ggplot(cells, aes(x, y, group = unit)) +
 \seealso{
 Other plotting data:
 \code{\link[=distance_surface]{distance_surface()}},
+\code{\link[=grid_borders]{grid_borders()}},
 \code{\link[=grid_edges]{grid_edges()}},
 \code{\link[=u_matrix]{u_matrix()}}
 }

@@ -241,7 +241,7 @@ test_that("the compiled training loop needs a radius", {
     cpp_batch_som(
       reference_prototypes("numeric", grid, data), data$train,
       rep(1, nrow(data$train)), 0L, grid$dist, numeric(0), 1L, 0L, FALSE, 0,
-      FALSE
+      FALSE, FALSE
     ),
     "no radius"
   )

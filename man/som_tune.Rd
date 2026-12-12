@@ -85,7 +85,8 @@ deterministic.
 
 The criterion is a function that takes a fitted map and returns a number:
 \code{som_tune()} selects the map with the lowest value. It must not need new
-data, e.g. \code{\link[=quantisation_error]{quantisation_error()}} (default) or \code{\link[=kaski_lagus_error]{kaski_lagus_error()}}.
+data, e.g. \code{\link[=quantisation_error]{quantisation_error()}} (default), \code{\link[=kaski_lagus_error]{kaski_lagus_error()}},
+\code{\link[=topographic_error]{topographic_error()}} or a combination of them.
 The prior structure can be tuned (with \code{grid = list(...)}), but most
 quantisation-related criteria decrease with the size of the grid.
 }
@@ -123,7 +124,9 @@ Other SOM fitting:
 \code{\link[=som_batch]{som_batch()}},
 \code{\link[=som_grid]{som_grid()}},
 \code{\link[=som_init_pca]{som_init_pca()}},
+\code{\link[=som_median]{som_median()}},
 \code{\link[=som_model]{som_model()}},
+\code{\link[=som_online]{som_online()}},
 \code{\link[=update.som_model]{update.som_model()}}
 }
 \concept{SOM fitting}

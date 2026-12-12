@@ -4,13 +4,19 @@
 \alias{kaski_lagus_error}
 \title{Kaski and Lagus' error measure of a self-organising map}
 \usage{
-kaski_lagus_error(object, new_data = NULL, ...)
+kaski_lagus_error(object, new_data = NULL, weights = NULL, ...)
 }
 \arguments{
 \item{object}{a fitted map, an object of class \code{"som_fit"} (see \code{\link[=fit]{fit()}}).}
 
 \item{new_data}{optional new observations, represented as for
 \link[=predict.som_numeric]{predict()}.}
+
+\item{weights}{optional weights of the observations, which act as
+replication counts, as in \code{\link[=fit]{fit()}}: weights of the observations of
+\code{new_data} or, without \code{new_data}, of the training observations,
+replacing those used to fit the map (by default, the weights of the
+training data are used).}
 
 \item{...}{additional arguments passed to
 \link[=predict.som_numeric]{predict()} with \code{new_data}: \code{new_data_norms} for
@@ -36,8 +42,8 @@ observation, in the graph whose nodes are the units, whose edges link
 direct neighbours in the prior structure, and whose edge lengths are the
 distances between the corresponding prototypes (see
 \code{\link[=prototype_distances]{prototype_distances()}}). The measure is the mean of these errors over
-the observations, weighted by the weights of the observations on the
-training data.
+the observations, weighted by the weights of the observations (\code{weights},
+or those of the training data by default).
 
 The distances are computed as for \code{\link[=quantisation_error]{quantisation_error()}}. For a relational
 map, negative squared dissimilarities given by the relational formula are
@@ -71,6 +77,10 @@ Computer Science, Springer, pp. 809--814.
 \code{\link[=som_tune]{som_tune()}} to use it as a tuning criterion.
 
 Other quality measures:
-\code{\link[=quantisation_error.kmeans_fit]{quantisation_error.kmeans_fit()}}
+\code{\link[=quantisation_error.kmeans_fit]{quantisation_error.kmeans_fit()}},
+\code{\link[=som_energy]{som_energy()}},
+\code{\link[=som_reliability]{som_reliability()}},
+\code{\link[=topographic_error]{topographic_error()}},
+\code{\link[=training_quality]{training_quality()}}
 }
 \concept{quality measures}

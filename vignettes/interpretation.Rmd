@@ -1,0 +1,445 @@
+---
+title: "Interpreting a map"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Interpreting a map}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+# the displays need ggplot2, and the graph of the last section igraph,
+# which yasomi only suggests
+has_ggplot2 <- requireNamespace("ggplot2", quietly = TRUE)
+has_igraph <- requireNamespace("igraph", quietly = TRUE)
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 5,
+  out.width = "100%",
+  eval = has_ggplot2
+)
+```
+
+A self-organising map (SOM) summarises the data by prototypes organised on
+a grid. Its displays show how the variables vary across the map (see
+`vignette("yasomi", package = "yasomi")`), but a map with many units and
+variables is easier to read with numbers that say what characterises each
+region of the map. This vignette describes the units and the
+super-clusters of a map by the variables, tests the association of other
+variables with the map, measures the importance of the variables, shows
+the geometry of the prototypes, and projects graphs onto the map.
+
+```{r setup}
+library(yasomi)
+library(ggplot2)
+```
+
+## Data and map
+
+The examples use the `countries` data: 19 development indicators of the
+World Bank for the 121 countries without missing values, the four very
+skewed indicators replaced by their logarithms. The map is that of the
+other vignettes, with the standardisation of the variables done by the
+map itself (`scaling = "unit_variance"`): the map is the same, but it
+describes the units in the units of the variables, not in standard
+deviations.
+
+```{r data}
+indicators <- names(countries)[8:26]
+complete <- countries[complete.cases(countries[indicators]), ]
+skewed <- c("gdp_per_capita", "co2_per_capita", "trade", "infant_mortality")
+complete[skewed] <- log(complete[skewed])
+X <- complete[indicators]
+rownames(X) <- complete$country
+grid <- som_grid(8, 6, topology = "hexagonal")
+model <- som_model(grid,
+  steps = 30, max_radius = 3.4, scaling = "unit_variance"
+)
+som <- fit(model, X)
+clusters <- super_cluster(som, k = 4)
+```
+
+The four super-clusters of `vignette("clustering", package = "yasomi")`
+group the units by the level of development of their countries.
+
+```{r income}
+table(super_cluster = clusters$cluster[som$unit], income = complete$income)
+```
+
+## Describing the units and the super-clusters
+
+### Test values
+
+`describe_units()` compares the observations of each unit, or of each
+super-cluster, with all the observations, variable by variable. For a
+group of $n_g$ observations among $n$, whose mean of a variable is
+$\bar{x}_g$ while the mean of all the observations is $\bar{x}$ and their
+variance $s^2$, the *test value* (Lebart, Piron and Morineau, 2006) is
+$$
+t_g = \frac{\bar{x}_g - \bar{x}}{\sqrt{\frac{s^2}{n_g}
+\frac{n - n_g}{n - 1}}},
+$$
+the standardised deviation of the mean of the group from the mean of a
+group of $n_g$ observations drawn at random without replacement. Its
+absolute value is larger than 2 for a group whose mean differs
+significantly from the overall mean, at a level of about 5%: the larger,
+the more characteristic the variable. As for the F tests of the
+super-clusters, the levels are descriptive, the groups being built from
+the same data. The description also gives the *dispersion* of the variable
+in the group relative to its overall dispersion: a variable with a small
+dispersion is shared by the observations of the group, as in the labels
+of LabelSOM (Rauber and Merkl, 1999).
+
+```{r describe}
+description <- describe_units(som, clusters = clusters)
+head(description[description$group == 4, ], 4)
+```
+
+Super-cluster 4, the 16 poorest countries, has the highest fertility (4.6
+children per woman on average, against 2.3 for all the countries) and the
+largest shares of renewable energy and of agriculture; its lowest test
+values, at the end of its description, are those of the access to
+electricity and to drinking water. The variables in the description of
+the map are those of the training, in their own units (the logarithms of
+the skewed ones).
+
+### Labels on the map
+
+`autoplot()` writes the most characteristic variables of each
+super-cluster on the map, in the cell of its central unit, preceded by `+`
+when the mean of the super-cluster is above the overall mean and by `-`
+otherwise; `n` and `threshold` choose the number of labels and their
+minimal test value.
+
+```{r describe-clusters}
+#| fig.alt: >
+#|   The hexagonal grid of 48 units with thick borders between four
+#|   super-clusters and three labels written in the middle of each of them,
+#|   in red for the variables above the mean and in blue for those below.
+#|   Super-cluster 1, on the left, has the labels -infant_mortality,
+#|   +over_65 and +gdp_per_capita; super-cluster 2, in the middle,
+#|   +electricity, -over_65 and -renewable_energy; super-cluster 3, on the
+#|   right, +infant_mortality, -internet and -gdp_per_capita; super-cluster
+#|   4, at the bottom right, -drinking_water, -electricity and +fertility.
+autoplot(description, n = 3)
+```
+
+The heat map of the test values shows all the variables. The development
+gradient of the map is clear: from super-cluster 4 to super-cluster 1, the
+variables of health, education and infrastructure go from blue to red, and
+those of fertility and agriculture from red to blue. The forest area does
+not characterise any super-cluster.
+
+```{r describe-heatmap, fig.height = 5.5}
+#| fig.alt: >
+#|   A heat map of the test values, with one row per indicator and one
+#|   column per super-cluster, from 1 to 4, coloured from blue (below the
+#|   mean) to red (above). Super-cluster 4 is dark red for the fertility,
+#|   the adolescent fertility, the renewable energy and the agriculture,
+#|   and dark blue for the internet, the electricity and the drinking
+#|   water. Super-cluster 1 has the opposite colours, red for the life
+#|   expectancy, the population over 65 and the GDP per capita. The
+#|   columns of super-clusters 2 and 3 are paler. The row of the forest
+#|   area is almost white.
+autoplot(description, type = "heatmap")
+```
+
+The units are described in the same way, without `clusters`. Their
+descriptions rely on few observations, so that only large deviations
+reach high test values. The description is a data frame: the names of
+the variables can be shortened before writing them in the cells of the
+map.
+
+```{r describe-units}
+#| fig.alt: >
+#|   The hexagonal grid of 48 units, with the most characteristic
+#|   indicator of most units written in its cell, in red when above the
+#|   mean and in blue when below. The units of the bottom right corner have
+#|   low access to water or electricity, those of the top right corner a
+#|   low female labour participation, those of the left part of the map
+#|   high proportions of people over 65, health expenditures, trade or
+#|   forest areas.
+short <- c(
+  life_expectancy = "life", fertility = "fertility",
+  infant_mortality = "infant mort.", adolescent_fertility = "ado. fert.",
+  over_65 = "over 65", population_growth = "pop. growth",
+  urban = "urban", gdp_per_capita = "GDP", agriculture = "agriculture",
+  trade = "trade", secondary_enrolment = "secondary",
+  internet = "internet", electricity = "electricity",
+  drinking_water = "water", health_expenditure = "health exp.",
+  female_labour = "fem. labour", co2_per_capita = "CO2",
+  renewable_energy = "renewable", forest = "forest"
+)
+unit_description <- describe_units(som)
+unit_description$variable <- short[unit_description$variable]
+autoplot(unit_description, n = 1)
+```
+
+## Other variables
+
+### Describing the groups by other variables
+
+`describe_units()` describes the groups by any variables given as `data`,
+one row per training observation: a numerical variable as before, a
+categorical one by the proportion of each of its levels, whose test value
+compares it with the overall proportion (the level is described as the
+indicator variable of its observations).
+
+```{r other}
+others <- data.frame(
+  region = complete$region,
+  income = complete$income,
+  population = log10(complete$population),
+  latitude = abs(complete$latitude)
+)
+other_description <- describe_units(som, others, clusters)
+other_description[
+  other_description$group == 4 & abs(other_description$test_value) > 2,
+  c("variable", "level", "mean", "overall", "test_value")
+]
+```
+
+All the countries of super-cluster 4 are in Sub-Saharan Africa (against
+22% of all the countries), 56% have a low income (against 9%), none has a
+high income, and they are closer to the equator: the mean absolute
+latitude of their capitals is 9°, against 30° overall.
+
+### Association with the map
+
+`som_association()` measures how much each variable is associated with
+the units (or the super-clusters): by the correlation ratio $\eta^2$ for a
+numerical variable, the proportion of its variance explained by the
+groups, and by Cramér's $V$ for a categorical one. Both are between 0 and
+1. Their p-values come from a permutation test: the groups of the
+observations are permuted at random `n_perm` times (999 by default), and
+the p-value is the proportion of the permutations whose association is at
+least that of the data, counting the data themselves.
+
+```{r association}
+set.seed(1)
+som_association(som, others)
+som_association(som, others, clusters)
+```
+
+The income group, the region and the latitude are strongly associated
+with the map, the income group the most, although none of them was used
+to train it. The association of the population is not significant at the
+5% level: the size of a country says little about its development
+indicators. The 48 units explain more of the
+variables than the four super-clusters, as they would by chance: the
+p-values, not the values of the measures, compare variables between
+groupings.
+
+## Importance of the variables
+
+`variable_importance()` permutes each variable of the training data at
+random, the others being kept, assigns the permuted observations to the
+units, and measures how the map responds (Scholbeck et al., 2023): by the
+proportion of the observations assigned to another unit (`changed`) and
+by the relative increase of the quantisation error (`error_increase`),
+averaged over `n_perm` permutations (10 by default).
+
+```{r importance}
+set.seed(2)
+importance <- variable_importance(som)
+head(importance[c("variable", "changed", "error_increase")], 5)
+tail(importance[c("variable", "changed", "error_increase")], 3)
+```
+
+The two measures do not rank the variables in the same way. The
+quantisation error increases most when the variables that vary most
+between the units, as the access to the internet or the GDP per capita,
+are permuted: the map represents them well. But these variables are
+strongly correlated with others, which still locate the observations once
+one of them is permuted: few observations change their units. The forest
+area is not correlated with the other indicators: permuting it moves 22%
+of the observations to another unit, as it distinguishes neighbouring
+units of the map (see the labels of the units above), though the
+quantisation error increases less than for any other variable.
+
+```{r importance-plot, fig.height = 5.5}
+#| fig.alt: >
+#|   A horizontal bar plot of the proportion of the observations assigned
+#|   to another unit when each indicator is permuted, with error bars. The
+#|   forest area comes first, at 0.22, followed by the trade, the female
+#|   labour participation and the health expenditure, at about 0.15; the
+#|   GDP per capita, the agriculture, the internet and the fertility come
+#|   last, at about 0.05.
+autoplot(importance)
+```
+
+## Geometry of the prototypes
+
+The prototypes live in the space of the data, whose geometry the grid
+only partly preserves. The `"mds"` display places the prototypes by the
+classical multidimensional scaling of their distances, which works for
+every type of map: for vector data, it is the principal component
+analysis of the prototypes. The segments join neighbouring units, the
+points are sized by the numbers of observations and filled by `fill`, here
+the super-clusters.
+
+```{r mds}
+#| fig.alt: >
+#|   A scatter plot of the 48 prototypes on the first two dimensions of the
+#|   scaling, which carry 63% and 10% of the variance, joined by segments
+#|   between neighbouring units, the points sized by the number of
+#|   countries and coloured by super-cluster. The prototypes of
+#|   super-cluster 1 are packed on the left, those of super-clusters 2, 3
+#|   and 4 follow from left to right and are more and more spread; the
+#|   grid is stretched on the right.
+autoplot(som, type = "mds", fill = factor(clusters$cluster))
+```
+
+The prototypes of the rich countries of super-cluster 1 are close to
+each other, those of the poorer countries far apart: the map spends many
+units on small differences between rich countries. The `"polygon"` form
+of the u-matrix shows the same information on the grid: the polygon of
+each unit has a vertex in the direction of each neighbour, at the middle
+of the segment joining them for the closest prototypes, and pulled
+towards the centre of the unit as the distance between the prototypes
+grows. Groups of similar units touch, and gaps separate them.
+
+```{r polygon}
+#| fig.alt: >
+#|   The 48 units of the map drawn as polygons coloured by their mean
+#|   distance to their neighbours. The polygons of the left half of the
+#|   map are large, dark and almost touch; those of the right part are
+#|   lighter, smaller and separated by gaps. Two small yellow polygons, in
+#|   the second row from the bottom and at the top right corner, are units
+#|   far from all their neighbours.
+autoplot(som, type = "u_matrix", form = "polygon")
+```
+
+## Graphs and maps
+
+### A graph projected onto a map
+
+`project_graph()` projects a graph between the observations onto the map
+(Olteanu and Villa-Vialaneix, 2015): each non-empty unit, or each
+super-cluster, becomes a vertex, and two vertices are joined by an edge
+weighted by the number of edges (or their total weight) between their
+observations. The graph can be an adjacency matrix, an edge list or an
+igraph object.
+
+Here the graph joins each country to the three countries whose capitals
+are the closest (great-circle distances). The map, trained on the
+development indicators only, is not geographic, but neighbouring countries
+often have similar indicators.
+
+```{r geography}
+radians <- pi / 180
+latitude <- complete$latitude * radians
+longitude <- complete$longitude * radians
+cosines <- outer(sin(latitude), sin(latitude)) +
+  outer(cos(latitude), cos(latitude)) * cos(outer(longitude, longitude, "-"))
+distances <- 6371 * acos(pmin(pmax(cosines, -1), 1))
+diag(distances) <- Inf
+nearest <- t(apply(distances, 1, order))[, 1:3]
+edges <- cbind(rep(seq_len(nrow(complete)), 3), c(nearest))
+by_cluster <- project_graph(som, edges, clusters)
+by_cluster
+by_cluster$edges[c("from", "to", "weight")]
+```
+
+```{r geography-shares, include = FALSE}
+between <- by_cluster$edges
+consecutive <- abs(as.integer(between$from) - as.integer(between$to)) == 1
+shares <- round(100 * c(
+  within = sum(by_cluster$vertices$internal) / nrow(edges),
+  consecutive = sum(between$weight[consecutive]) / sum(between$weight)
+))
+```
+
+`r if (has_ggplot2) shares[["within"]]`% of the edges join countries of
+the same super-cluster, against 31% for random super-clusters of the same
+sizes, and `r if (has_ggplot2) shares[["consecutive"]]`% of the others
+join consecutive super-clusters in the order of development (1 and 2, 2
+and 3, 3 and 4): geographic neighbours have similar levels of
+development. On the display, the width
+of the edges grows with their weight and the area of the vertices with the
+number of observations.
+
+```{r geography-plot}
+#| fig.alt: >
+#|   The hexagonal grid with the borders of the four super-clusters, a
+#|   point at the central unit of each super-cluster, sized by its number
+#|   of countries, and segments between them. The thickest segments join
+#|   super-clusters 1 and 2, and 2 and 3, thinner ones 3 and 4, and 1 and
+#|   3; the segments from super-cluster 4 to super-clusters 1 and 2 are
+#|   very thin.
+autoplot(by_cluster)
+```
+
+### A map of the vertices of a graph
+
+A map can also be trained on the vertices of a graph, by the kernel SOM
+(see `vignette("dissimilarities", package = "yasomi")`) and a kernel
+between the vertices, as in Boulet et al. (2008). The diffusion kernel
+(Kondor and Lafferty, 2002) $K = \exp(-\beta L)$, with $L = I -
+D^{-1/2} A D^{-1/2}$ the normalised Laplacian of the graph of adjacency
+matrix $A$ and degrees $D$, is large for vertices joined by many short
+paths. The example is the karate club of Zachary (1977): 34 members, joined
+when they met outside the club, which split in two around the instructor
+(vertex 1) and the administrator (vertex 34).
+
+```{r karate, eval = has_ggplot2 && has_igraph}
+karate <- igraph::make_graph("Zachary")
+adjacency <- as.matrix(igraph::as_adjacency_matrix(karate))
+degrees <- rowSums(adjacency)
+laplacian <- diag(34) - adjacency / sqrt(outer(degrees, degrees))
+spectrum <- eigen(laplacian, symmetric = TRUE)
+diffusion <- spectrum$vectors %*% diag(exp(-5 * spectrum$values)) %*%
+  t(spectrum$vectors)
+karate_map <- fit(
+  som_model(som_grid(4, 4, topology = "hexagonal")),
+  as_kernel_matrix(diffusion)
+)
+karate_clusters <- super_cluster(karate_map, k = 2)
+split <- karate_clusters$cluster[karate_map$unit]
+split[c(1, 34)]
+table(split)
+```
+
+The two super-clusters separate the instructor and the administrator. The
+projection of the graph shows that the members of each super-cluster are
+densely connected, and the two super-clusters joined by few edges.
+
+```{r karate-projection, eval = has_ggplot2 && has_igraph}
+project_graph(karate_map, karate, karate_clusters)
+```
+
+```{r karate-plot, eval = has_ggplot2 && has_igraph}
+#| fig.alt: >
+#|   The hexagonal grid of 16 units with a point per non-empty unit, sized
+#|   by its number of members, and segments between the units whose
+#|   members are joined in the graph, their width growing with the number
+#|   of edges. The points form a web over the whole grid, with the
+#|   thickest segments between a few units of the left part of the map.
+autoplot(project_graph(karate_map, karate))
+```
+
+## References
+
+- Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch kernel SOM
+  and related Laplacian methods for social network analysis,
+  *Neurocomputing*, 71(7–9), 1257–1273.
+- Kondor, R. I. and Lafferty, J. (2002) Diffusion kernels on graphs and
+  other discrete input spaces, in: *Proceedings of the 19th International
+  Conference on Machine Learning (ICML 2002)*, pp. 315–322.
+- Lebart, L., Piron, M. and Morineau, A. (2006) *Statistique exploratoire
+  multidimensionnelle*, 4th edition, Dunod, Paris.
+- Olteanu, M. and Villa-Vialaneix, N. (2015) Using SOMbrero for clustering
+  and visualizing graphs, *Journal de la Société Française de
+  Statistique*, 156(3), 95–119.
+- Rauber, A. and Merkl, D. (1999) Automatic labeling of self-organizing
+  maps: making a treasure-map reveal its secrets, in: *Methodologies for
+  Knowledge Discovery and Data Mining (PAKDD 1999)*, Lecture Notes in
+  Computer Science 1574, Springer, pp. 228–237.
+- Scholbeck, C. A., Funk, H. and Casalicchio, G. (2023) Algorithm-agnostic
+  feature attributions for clustering, in: *Explainable Artificial
+  Intelligence (xAI 2023)*, Communications in Computer and Information
+  Science 1901, Springer, pp. 217–240.
+- Zachary, W. W. (1977) An information flow model for conflict and fission
+  in small groups, *Journal of Anthropological Research*, 33(4), 452–473.

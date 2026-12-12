@@ -50,18 +50,20 @@ a fit.
 \code{som_init_pca()} positions the prototypes regularly, according to the
 prior structure, in the plane spanned by the first two principal axes of
 the data. For vector data, they are given by a principal component
-analysis (\code{\link[stats:prcomp]{stats::prcomp()}} without weights, \code{\link[stats:princomp]{stats::princomp()}} on the
-weighted covariance matrix with weights); for dissimilarities, by a
-classical multidimensional scaling (the doubly centred squared
-dissimilarities are weighted by the weights of the observations); for a
-kernel, by a kernel principal component analysis (which ignores the
-weights). These methods are equivalent when the dissimilarities are the
-Euclidean distances between the vectors and the kernel is their inner
-product, without weights, up to the direction of the axes and to the
-size of the grid (\code{\link[stats:prcomp]{stats::prcomp()}} divides the variances by \eqn{n - 1},
-the other methods by \eqn{n}). The first principal axis goes along the
-longest side of the grid, within two standard deviations of the centre
-of the data, and the second one along the other side. A grid with a
+analysis; for dissimilarities, by a classical multidimensional scaling;
+for a kernel, by a kernel principal component analysis. The three are
+weighted by the weights of the observations: the mean, the variances and
+the covariances are weighted, with the total weight as denominator, so
+that unit weights give the same prototypes as no weights and integer
+weights the same prototypes as replicated observations. They are
+equivalent when the dissimilarities are the Euclidean distances between
+the vectors and the kernel is their inner product. The first principal
+axis goes along the longest side of the grid, within two standard
+deviations of the centre of the data, and the second one along the other
+side. The sign of a principal axis is arbitrary: each axis is oriented
+so that the observation farthest from the centre along it has a positive
+coordinate, which makes the initialisation independent of the platform
+(of the linear algebra library). A grid with a
 single row or column is centred on the second axis, and the grid of
 data with a single principal axis (such as data of one variable) is laid
 along this axis.
@@ -114,7 +116,9 @@ Other SOM fitting:
 \code{\link[=fit.som_model]{fit.som_model()}},
 \code{\link[=som_batch]{som_batch()}},
 \code{\link[=som_grid]{som_grid()}},
+\code{\link[=som_median]{som_median()}},
 \code{\link[=som_model]{som_model()}},
+\code{\link[=som_online]{som_online()}},
 \code{\link[=som_tune]{som_tune()}},
 \code{\link[=update.som_model]{update.som_model()}}
 }

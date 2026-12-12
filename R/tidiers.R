@@ -40,7 +40,9 @@ generics::glance
 #'
 #'   - `augment()`: `data` with the columns `.unit`, the unit of each
 #'     observation, and `.distance`, the distance between the observation and
-#'     the prototype of its unit;
+#'     the prototype of its unit; for a map of a contingency table without
+#'     `data`, one row per row and per column of the table, with columns
+#'     `.label`, `.type` (`"row"` or `"column"`), `.unit` and `.distance`;
 #'   - `tidy()`: one row per unit, with columns `unit` (its index), `grid_x`
 #'     and `grid_y` (its position in the prior structure), `size` (its
 #'     number of observations) and, for a map fitted to vector data, one
@@ -48,10 +50,11 @@ generics::glance
 #'     they clash with the other names);
 #'   - `glance()`: one row with columns `units` (the number of units),
 #'     `observations` (the number of training observations), `empty_units`
-#'     (the number of units without observations), `quantisation_error` and
-#'     `kaski_lagus_error` (see [quantisation_error()] and
-#'     [kaski_lagus_error()]; `NA` when the training observations needed to
-#'     compute the latter were not kept).
+#'     (the number of units without observations), `quantisation_error`,
+#'     `topographic_error`, `kaski_lagus_error` and `energy` (see
+#'     [quantisation_error()], [topographic_error()], [kaski_lagus_error()]
+#'     and [som_energy()]; the last three are `NA` when the training
+#'     observations needed to compute them were not kept).
 #' @family fitted map tools
 #' @examples
 #' map <- fit(som_model(som_grid(5, 5, topology = "hexagonal")), iris[1:4])
@@ -69,6 +72,17 @@ NULL
 #' @export
 augment.som_fit <- function(x, data = NULL, ...) {
   rlang::check_dots_empty()
+  if (inherits(x, "som_korresp") && is.null(data)) {
+    sizes <- c(x$korresp$rows, x$korresp$columns)
+    return(data.frame(
+      .label = names(x$unit),
+      .type = factor(rep(c("row", "column"), sizes),
+        levels = c("row", "column")
+      ),
+      .unit = unname(x$unit), .distance = training_distances(x),
+      row.names = NULL
+    ))
+  }
   if (is.null(data)) {
     if (!inherits(x, "som_numeric")) {
       # nolint next: object_usage_linter. Used in a cli message.
@@ -141,16 +155,15 @@ tidy.som_fit <- function(x, ...) {
 glance.som_fit <- function(x, ...) {
   rlang::check_dots_empty()
   size <- x$model$grid$size
-  kaski_lagus <- if (inherits(x, "som_relational") || !is.null(x$data)) {
-    kaski_lagus_error(x)
-  } else {
-    NA_real_
-  }
+  available <- inherits(x, "som_relational") || !is.null(x$data)
+  measure <- function(f) if (available) f(x) else NA_real_
   data.frame(
     units = size,
     observations = length(x$unit),
     empty_units = size - length(unique(x$unit)),
     quantisation_error = quantisation_error(x),
-    kaski_lagus_error = kaski_lagus
+    topographic_error = measure(topographic_error),
+    kaski_lagus_error = measure(kaski_lagus_error),
+    energy = measure(som_energy)
   )
 }

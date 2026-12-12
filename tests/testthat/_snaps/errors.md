@@ -188,8 +188,8 @@
       fit(model, rbind(data$train, NA))
     Condition
       Error in `fit()`:
-      ! `data` must not contain missing values
-      x `data` contains 4 missing values.
+      ! Each observation of `data` must have an observed value
+      x Observation 51 has only missing values.
 
 # the relational and kernel SOMs reject Heskes' rule
 

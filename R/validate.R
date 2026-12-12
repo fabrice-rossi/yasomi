@@ -199,6 +199,32 @@ check_weights <- function(weights, n, data_arg = "data",
   invisible(NULL)
 }
 
+#' Weights of the observations of a quality measure
+#'
+#' With `new_data`, the weights given weight the new observations. Without
+#' new data, they replace the weights of the training observations, which
+#' are used by default.
+#'
+#' @param object a fitted map.
+#' @param weights the weights, or `NULL`.
+#' @param new_data the new data, or `NULL`.
+#' @param n the number of observations of `new_data`.
+#' @param call the environment of the call, for the error messages.
+#' @returns The weights to use (`NULL` for equal weights).
+#' @noRd
+measure_weights <- function(object, weights, new_data, n,
+                            call = rlang::caller_env()) {
+  if (is.null(weights)) {
+    return(if (is.null(new_data)) object$weights else NULL)
+  }
+  if (is.null(new_data)) {
+    check_weights(weights, length(object$unit), call = call)
+  } else {
+    check_weights(weights, n, data_arg = "new_data", call = call)
+  }
+  weights
+}
+
 #' Check the dimensions of a matrix
 #'
 #' Checks the number of rows or of columns of a matrix against an expected
@@ -280,6 +306,39 @@ abort_assignment <- function(assignment, data_type,
     class = "yasomi_error_unsupported",
     call = call
   )
+}
+
+#' Abort on robust updates or adaptive weights for data that are not vectors
+#'
+#' @param algorithm the training algorithm.
+#' @param data_type the type of data, for the message.
+#' @param call the environment of the call, for the error message.
+#' @returns `NULL` invisibly when `algorithm` has no robust updates nor
+#'   adaptive weights, or stops.
+#' @noRd
+check_not_robust <- function(algorithm, data_type,
+                             call = rlang::caller_env()) {
+  if (is_adaptive(algorithm$adaptive)) {
+    cli::cli_abort(
+      c("The adaptive weights are not implemented for {data_type}",
+        "i" = "They weight the variables of vector data, or several
+               dissimilarities given as a list of {.cls dist} objects.",
+        "i" = "Use {.code som_batch(adaptive = FALSE)}."
+      ),
+      class = "yasomi_error_unsupported",
+      call = call
+    )
+  }
+  if (robust_code(algorithm) > 0) {
+    cli::cli_abort(
+      c("The robust updates are not implemented for {data_type}",
+        "i" = "Use {.code som_batch(robust = \"none\")}."
+      ),
+      class = "yasomi_error_unsupported",
+      call = call
+    )
+  }
+  invisible(NULL)
 }
 
 #' Abort when the training data are needed but were not kept

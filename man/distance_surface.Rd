@@ -74,6 +74,7 @@ Advances in Geographical Information Systems 2004}, pp. 232--240.
 \code{\link[=autoplot.som_prototype_dist]{autoplot.som_prototype_dist()}} to display it.
 
 Other plotting data:
+\code{\link[=grid_borders]{grid_borders()}},
 \code{\link[=grid_cells]{grid_cells()}},
 \code{\link[=grid_edges]{grid_edges()}},
 \code{\link[=u_matrix]{u_matrix()}}

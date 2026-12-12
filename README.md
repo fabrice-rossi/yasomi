@@ -17,8 +17,9 @@ status](https://fabrice-rossi.r-universe.dev/yasomi/badges/checks)](https://fabr
 <!-- badges: end -->
 
 `yasomi` implements Kohonen’s **self-organising map** (SOM) in its batch
-version, for vector data, for dissimilarity data and for kernel
-matrices, together with tools to assess and display the fitted maps.
+and online versions, for vector data, for dissimilarity data, for kernel
+matrices and for contingency tables, together with tools to assess and
+display the fitted maps.
 
 A self-organising map clusters the data into units arranged on a grid,
 its prior structure, so that units that are close on the grid have
@@ -27,21 +28,45 @@ two-dimensional view of their structure.
 
 `yasomi` provides:
 
-- three variants of the batch SOM with a single interface: vector data
+- three variants of the SOM with a single interface: vector data
   (Kohonen, 2001), dissimilarities with the relational SOM (Hammer and
   Hasenfuss, 2010) and kernel matrices with the kernel SOM (Boulet et
-  al., 2008);
+  al., 2008), each trained by the batch or the online algorithm (Olteanu
+  and Villa-Vialaneix, 2015a), the search of the best matching units
+  running in parallel;
+- vector data with missing values (Cottrell and Letrémy, 2005) and their
+  imputation, scaled by the map, with robust updates (López-Rubio et
+  al., 2015) or adaptive weights of the variables (de Carvalho et al.,
+  2016);
+- the median SOM of dissimilarities (Kohonen and Somervuo, 2002), maps
+  of several dissimilarities, corrections of non-Euclidean
+  dissimilarities, and KORRESP, the map of the rows and the columns of a
+  contingency table (Cottrell et al., 2004);
 - rectangular and hexagonal grids, Gaussian, linear and zero-one
   neighbourhood kernels, annealing schedules of the radius, Heskes’
   assignment rule (Heskes, 1999) and weighted observations;
 - initialisations on the principal plane or at random;
-- quality measures, the quantisation error and the topographic error of
-  Kaski and Lagus (1996), and a grid search over the parameters of a
+- quality measures (quantisation and topographic errors, the error of
+  Kaski and Lagus (1996), Heskes’ energy), measures of the topology
+  preservation (connectivity of the units, topographic function,
+  trustworthiness and continuity, topographic product), the quality of a
+  map along its training, and a grid search over the parameters of a
   map;
+- super-clusters of the units of a map, contiguous or not, with an
+  analysis of their variance (Vesanto and Alhoniemi, 2000), and the
+  reliability of a map and of its super-clusters by bootstrap (de Bodt
+  et al., 2002);
+- the interpretation of a map: test values of the variables in its units
+  and super-clusters (Lebart et al., 2006), shown as labels on the map
+  (Rauber and Merkl, 1999), permutation importance of the variables
+  (Scholbeck et al., 2023), association of other variables with the map,
+  and the projection of graphs onto the map (Olteanu and
+  Villa-Vialaneix, 2015b);
 - displays of the maps with ggplot2 (Vesanto, 2002): hit maps, u-matrix
   (Ultsch and Siemon, 1990), component planes, glyphs of the prototypes
-  and of the data, projection in the data space, and their data as data
-  frames for custom displays; colour coding of the data;
+  and of the data, labels of the observations, projection in the data
+  space, multidimensional scaling of the prototypes, and their data as
+  data frames for custom displays; colour coding of the data;
 - the batch k-means and its kernel version;
 - a [tidyclust](https://tidyclust.tidymodels.org/) model, `som_clust()`,
   to fit, predict and tune maps in tidymodels workflows.
@@ -111,17 +136,17 @@ kaski_lagus_error(som)
 #> [1] 0.7846462
 head(tidy(som))
 #>   unit grid_x   grid_y size Sepal.Length Sepal.Width Petal.Length Petal.Width
-#> 1    1      1 6.196152    3   -1.7786502  0.02341984   -1.4282446 -1.35406600
-#> 2    2      2 6.196152    1   -1.6978608 -0.32106512   -1.3347665 -1.31219291
-#> 3    3      3 6.196152    1   -1.5737311 -1.61871707   -1.3453585 -1.15642984
-#> 4    4      4 6.196152    4   -1.0151646 -1.73188110   -0.2714468 -0.22661388
-#> 5    5      5 6.196152    3   -0.4215874 -1.43163086    0.0414038 -0.08490510
-#> 6    6      6 6.196152    2   -0.1121380 -1.83258336    0.1403244 -0.06034804
+#> 1    1      1 6.196152    4   -0.3598636   2.5473711   -1.3336690  -1.2763247
+#> 2    2      2 6.196152    3   -0.4212436   1.8607846   -1.2423745  -1.0969121
+#> 3    3      3 6.196152    0   -0.3905128   1.5661827   -0.9165729  -0.7600658
+#> 4    4      4 6.196152    1    0.1962295   0.7750372    0.4230737   0.5269174
+#> 5    5      5 6.196152    2    0.6183146   0.4375758    0.4780730   0.4594120
+#> 6    6      6 6.196152    4    1.1816715   0.1570966    0.5198457   0.3312985
 predict(som, X[c(1, 51, 101), ])
 #>   .unit .distance
-#> 1    42 0.1490946
-#> 2    66 0.2829962
-#> 3    68 0.2737928
+#> 1    22 0.1490946
+#> 2     6 0.2829962
+#> 3     8 0.2737928
 ```
 
 ### Displays
@@ -135,7 +160,7 @@ library(ggplot2)
 autoplot(som)
 ```
 
-<img src="man/figures/README-hit-map-1.png" alt="A hexagonal grid of 10 by 7 cells, each with a dark grey hexagon whose area is proportional to the number of observations assigned to the unit. The sizes vary across the grid, the largest hexagon being in the second row, and thirteen cells are empty." width="100%" />
+<img src="man/figures/README-hit-map-1.png" alt="A hexagonal grid of 10 by 7 cells, each with a dark grey hexagon whose area is proportional to the number of observations assigned to the unit. The sizes vary across the grid, the largest hexagon being in the sixth row, and thirteen cells are empty." width="100%" />
 
 The u-matrix shows, for each unit, the mean distance between its
 prototype and those of its neighbours on the grid: dark cells lie in
@@ -147,7 +172,7 @@ the setosa irises from the others (see the species below).
 autoplot(som, type = "u_matrix")
 ```
 
-<img src="man/figures/README-u-matrix-1.png" alt="A hexagonal grid of 10 by 7 cells coloured from dark purple, for small mean distances between neighbouring prototypes, to yellow, for large ones, with a colour key on the right going from 0.4 to 1.6. Most cells are dark blue or purple. A band of green cells in the third and fourth columns crosses the grid from top to bottom, and a yellow cell stands in the bottom right corner." width="100%" />
+<img src="man/figures/README-u-matrix-1.png" alt="A hexagonal grid of 10 by 7 cells coloured from dark purple, for small mean distances between neighbouring prototypes, to yellow, for large ones, with a colour key on the right going from 0.4 to 1.6. Most cells are dark blue or purple. A band of green cells in the third and fourth columns crosses the grid from top to bottom, and a yellow cell stands in the top right corner." width="100%" />
 
 The component planes show one variable of the prototypes on the grid,
 from dark for low values to light for high values. The petals are small
@@ -157,7 +182,7 @@ in the three leftmost columns, where the setosa irises are.
 autoplot(som, type = "components")
 ```
 
-<img src="man/figures/README-component-planes-1.png" alt="Four hexagonal grids, one per variable, coloured from dark purple for low values to yellow for high values. Sepal length increases from the top left to the bottom right corner. Sepal width is low in the top middle of the grid and high in the bottom left corner. Petal length and petal width are low in the three leftmost columns and increase towards the right of the grid." width="100%" />
+<img src="man/figures/README-component-planes-1.png" alt="Four hexagonal grids, one per variable, coloured from dark purple for low values to yellow for high values. Sepal length increases from the bottom left to the top right corner. Sepal width is low in the bottom middle of the grid and high in the top left corner. Petal length and petal width are low in the three leftmost columns and increase towards the right of the grid." width="100%" />
 
 Additional variables can be displayed on the grid, here the numbers of
 irises of each species assigned to each unit, on a common scale.
@@ -173,8 +198,7 @@ autoplot(som, type = "data", values = iris$Species) +
 
 The same specification fits a dissimilarity matrix, with the relational
 SOM, or a kernel matrix, with the kernel SOM. With Euclidean distances
-and the linear kernel, both give the same map as the vector data (up to
-a symmetry of the grid).
+and the linear kernel, both give the same map as the vector data.
 
 ``` r
 relational_som <- fit(som_model(grid), dist(X))
@@ -184,10 +208,14 @@ rbind(
   relational = glance(relational_som),
   kernel = glance(kernel_som)
 )
-#>            units observations empty_units quantisation_error kaski_lagus_error
-#> vector        70          150          13         0.07061093         0.7846462
-#> relational    70          150          13         0.07061093         0.7846462
-#> kernel        70          150          13         0.07061093         0.7846462
+#>            units observations empty_units quantisation_error topographic_error
+#> vector        70          150          13         0.07061093               0.1
+#> relational    70          150          13         0.07061093               0.1
+#> kernel        70          150          13         0.07061093               0.1
+#>            kaski_lagus_error     energy
+#> vector             0.7846462 0.09941532
+#> relational         0.7846462 0.09941532
+#> kernel             0.7846462 0.09941532
 ```
 
 ## Where to go next
@@ -198,9 +226,17 @@ rbind(
 - The vignettes of the package introduce its use
   (`vignette("yasomi", package = "yasomi")`), define the grids, the
   neighbourhood kernels and the annealing of the radii
-  (`vignette("grids", package = "yasomi")`), and present the maps of
-  dissimilarity and kernel data
-  (`vignette("dissimilarities", package = "yasomi")`).
+  (`vignette("grids", package = "yasomi")`), measure the quality of a
+  map (`vignette("quality", package = "yasomi")`), cluster the data with
+  a map and assess its reliability
+  (`vignette("clustering", package = "yasomi")`), interpret a map
+  (`vignette("interpretation", package = "yasomi")`), and present the
+  maps of vector data with missing values or outliers
+  (`vignette("vectors", package = "yasomi")`), of dissimilarity and
+  kernel data (`vignette("dissimilarities", package = "yasomi")`) and of
+  contingency tables (`vignette("contingency", package = "yasomi")`),
+  and the online training algorithm
+  (`vignette("online", package = "yasomi")`).
 - The articles of the website show a map of two-dimensional data and the
   use of yasomi with tidyclust.
 - Other packages implement self-organising maps:
@@ -218,6 +254,21 @@ Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch kernel SOM
 and related Laplacian methods for social network analysis,
 *Neurocomputing*, 71(7–9), 1257–1273.
 
+Cottrell, M., Ibbou, S. and Letrémy, P. (2004) SOM-based algorithms for
+qualitative variables, *Neural Networks*, 17(8–9), 1149–1167.
+
+Cottrell, M. and Letrémy, P. (2005) Missing values: processing with the
+Kohonen algorithm, in: *Proceedings of Applied Stochastic Models and
+Data Analysis (ASMDA 2005)*, pp. 489–496.
+
+de Bodt, E., Cottrell, M. and Verleysen, M. (2002) Statistical tools to
+assess the reliability of self-organizing maps, *Neural Networks*,
+15(8–9), 967–978.
+
+de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016) Batch SOM
+algorithms for interval-valued data with automatic weighting of the
+variables, *Neurocomputing*, 182, 66–81.
+
 Hammer, B. and Hasenfuss, A. (2010) Topographic mapping of large
 dissimilarity data sets, *Neural Computation*, 22(9), 2229–2284.
 
@@ -233,6 +284,32 @@ Computer Science, Springer, pp. 809–814.
 Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition, Springer Series
 in Information Sciences 30, Springer.
 
+Kohonen, T. and Somervuo, P. (2002) How to make large self-organizing
+maps for nonvectorial data, *Neural Networks*, 15(8–9), 945–952.
+
+Lebart, L., Piron, M. and Morineau, A. (2006) *Statistique exploratoire
+multidimensionnelle*, 4th edition, Dunod, Paris.
+
+López-Rubio, E., Palomo, E. J. and Domínguez, E. (2015) Robust
+self-organization with M-estimators, *Neurocomputing*, 151, 408–423.
+
+Olteanu, M. and Villa-Vialaneix, N. (2015a) On-line relational and
+multiple relational SOM, *Neurocomputing*, 147, 15–30.
+
+Olteanu, M. and Villa-Vialaneix, N. (2015b) Using SOMbrero for
+clustering and visualizing graphs, *Journal de la Société Française de
+Statistique*, 156(3), 95–119.
+
+Rauber, A. and Merkl, D. (1999) Automatic labeling of self-organizing
+maps: making a treasure-map reveal its secrets, in: *Methodologies for
+Knowledge Discovery and Data Mining (PAKDD 1999)*, Lecture Notes in
+Computer Science 1574, Springer, pp. 228–237.
+
+Scholbeck, C. A., Funk, H. and Casalicchio, G. (2023) Algorithm-agnostic
+feature attributions for clustering, in: *Explainable Artificial
+Intelligence (xAI 2023)*, Communications in Computer and Information
+Science 1901, Springer, pp. 217–240.
+
 Ultsch, A. and Siemon, H. P. (1990) Kohonen’s self organizing feature
 maps for exploratory data analysis, in: *Proceedings of the
 International Neural Network Conference (INNC’90)*.
@@ -241,3 +318,6 @@ Vesanto, J. (2002) *Data Exploration Process Based on the
 Self-Organizing Map*, PhD thesis, Helsinki University of Technology,
 Espoo (Finland), Acta Polytechnica Scandinavica, Mathematics and
 Computing Series No. 115.
+
+Vesanto, J. and Alhoniemi, E. (2000) Clustering of the self-organizing
+map, *IEEE Transactions on Neural Networks*, 11(3), 586–600.

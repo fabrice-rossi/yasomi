@@ -116,6 +116,9 @@ new_data_units <- function(object, new_data, ..., second_unit = FALSE,
     ))
   }
   rlang::check_dots_empty(call = call)
+  if (inherits(object, "som_korresp")) {
+    abort_korresp_new_data(call)
+  }
   if (inherits(object, "som_relational")) {
     return(assignment_frame(
       relational_cross_distances(object, new_data, call = call),
@@ -130,7 +133,8 @@ new_data_units <- function(object, new_data, ..., second_unit = FALSE,
     unit <- bmu(object$prototypes, new_data)$clusters
   }
   distance <- sqrt(rowSums(
-    (new_data - object$prototypes[unit, , drop = FALSE])^2
+    (new_data - object$prototypes[unit, , drop = FALSE])^2,
+    na.rm = TRUE
   ))
   unit_frame(unit, distance, if (second_unit) winners[, 2])
 }
@@ -146,6 +150,90 @@ kernel_units <- function(object, new_data, new_data_norms, ..., second_unit,
     kernel_cross_distances(object, new_data, new_data_norms, call = call),
     second_unit
   )
+}
+
+#' Squared distances between observations and the prototypes of a map
+#'
+#' The distances of the quality measures that need every unit (topographic
+#' error, energy): Euclidean distances for vector data, the relational
+#' formula for dissimilarities, distances in the feature space for kernels.
+#'
+#' @param object a fitted map.
+#' @param new_data new observations, represented as for `predict()`, or
+#'   `NULL` for the training data (which must have been kept in the map,
+#'   except for a relational map).
+#' @param ... `new_data_norms` for a kernel map with new data, nothing
+#'   otherwise.
+#' @param what the name of the measure, for the error messages.
+#' @param call the environment of the call, for the error messages.
+#' @returns A matrix with one row per observation and one column per unit;
+#'   the negative squared distances that non-Euclidean dissimilarities or
+#'   non positive semi-definite kernels can give are kept.
+#' @noRd
+observation_distances <- function(object, new_data = NULL, ..., what,
+                                  call = rlang::caller_env()) {
+  if (!is.null(new_data)) {
+    if (inherits(object, "som_kernel")) {
+      return(kernel_new_distances(object, new_data, ..., call = call))
+    }
+    rlang::check_dots_empty(call = call)
+    if (inherits(object, "som_korresp")) {
+      abort_korresp_new_data(call)
+    }
+    if (inherits(object, "som_relational")) {
+      return(relational_cross_distances(object, new_data, call = call))
+    }
+    new_data <- prepare_new_vectors(object, new_data,
+      arg = "new_data", call = call
+    )
+    return(t(cross_distances(object$prototypes, new_data))^2)
+  }
+  rlang::check_dots_empty(call = call)
+  if (inherits(object, "som_relational")) {
+    return(sweep(object$cache$Dalpha, 2, object$cache$nf, "-"))
+  }
+  if (inherits(object, "som_korresp")) {
+    return(korresp_distances(object))
+  }
+  if (is.null(object$data)) {
+    abort_missing_data(paste(what, "without {.arg new_data}"), call = call)
+  }
+  if (inherits(object, "som_kernel")) {
+    sweep(-2 * object$cache$Kp, 2, object$cache$pnorms, "+") +
+      diag(object$data)
+  } else {
+    t(cross_distances(object$prototypes, object$data))^2
+  }
+}
+
+#' @rdname observation_distances
+#' @param new_data_norms the squared norms of the new observations in the
+#'   feature space of the kernel.
+#' @noRd
+kernel_new_distances <- function(object, new_data, new_data_norms, ...,
+                                 call) {
+  rlang::check_dots_empty(call = call)
+  kernel_cross_distances(object, new_data, new_data_norms, call = call)
+}
+
+#' Best and second best matching units from squared distances
+#'
+#' Ties are broken in favour of the first unit.
+#'
+#' @param distances the squared distances, one row per observation and one
+#'   column per unit (see `observation_distances()`).
+#' @returns A two-column integer matrix with the best and second best
+#'   matching unit of each observation (`NA` for the second one when there
+#'   is a single unit).
+#' @noRd
+winning_units <- function(distances) {
+  n <- nrow(distances)
+  first <- max.col(-distances, ties.method = "first")
+  if (ncol(distances) < 2L) {
+    return(cbind(first, NA_integer_, deparse.level = 0))
+  }
+  distances[cbind(seq_len(n), first)] <- Inf
+  cbind(first, max.col(-distances, ties.method = "first"), deparse.level = 0)
 }
 
 #' Data frame of the units assigned to observations
@@ -196,12 +284,15 @@ assignment_frame <- function(distances, second_unit) {
 #'
 #' @param object a map fitted to vector data.
 #' @param new_data a matrix or data frame of new observations.
+#' @param scale whether to scale the data as the training data (see the
+#'   `scaling` argument of [som_model()]).
 #' @param arg the name of the argument, for the error messages.
 #' @param call the environment of the call, for the error messages.
 #' @returns A numeric matrix with the variables of the map, selected by name
-#'   when the map and `new_data` have column names.
+#'   when the map and `new_data` have column names, scaled as the training
+#'   data when `scale` is `TRUE`.
 #' @noRd
-prepare_new_vectors <- function(object, new_data,
+prepare_new_vectors <- function(object, new_data, scale = TRUE,
                                 arg = rlang::caller_arg(new_data),
                                 call = rlang::caller_env()) {
   force(arg)
@@ -222,12 +313,15 @@ prepare_new_vectors <- function(object, new_data,
       call = call
     )
   }
-  new_data <- prepare_data(new_data, arg = arg, call = call)
+  new_data <- prepare_data(new_data,
+    missing = TRUE, training = FALSE, arg = arg,
+    call = call
+  )
   check_dimension(new_data, ncol(object$prototypes),
     "one column per variable of the map",
     rows = FALSE, arg = arg, call = call
   )
-  new_data
+  if (scale) apply_scaling(new_data, object$scaling) else new_data
 }
 
 #' Squared distances between new observations and the prototypes
@@ -248,6 +342,7 @@ prepare_new_vectors <- function(object, new_data,
 #' @noRd
 relational_cross_distances <- function(object, new_data,
                                        call = rlang::caller_env()) {
+  new_data <- combine_new_dissimilarities(object, new_data, call)
   check_cross_matrix(object, new_data, "dissimilarities", call = call)
   t(sweep(object$prototypes %*% (new_data^2), 1, object$cache$nf, "-"))
 }
@@ -319,6 +414,8 @@ training_distances <- function(object, call = rlang::caller_env()) {
   index <- cbind(seq_len(n), object$unit)
   if (inherits(object, "som_relational")) {
     squared <- object$cache$Dalpha[index] - object$cache$nf[object$unit]
+  } else if (inherits(object, "som_korresp")) {
+    squared <- korresp_distances(object)[index]
   } else {
     if (is.null(object$data)) {
       abort_missing_data(paste("{.fn augment} on a", som_type(object), "map"),
@@ -331,7 +428,8 @@ training_distances <- function(object, call = rlang::caller_env()) {
         object$cache$pnorms[object$unit]
     } else {
       squared <- rowSums(
-        (object$data - object$prototypes[object$unit, , drop = FALSE])^2
+        (object$data - object$prototypes[object$unit, , drop = FALSE])^2,
+        na.rm = TRUE
       )
     }
   }

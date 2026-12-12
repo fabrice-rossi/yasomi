@@ -26,7 +26,9 @@ A data frame:
 \itemize{
 \item \code{augment()}: \code{data} with the columns \code{.unit}, the unit of each
 observation, and \code{.distance}, the distance between the observation and
-the prototype of its unit;
+the prototype of its unit; for a map of a contingency table without
+\code{data}, one row per row and per column of the table, with columns
+\code{.label}, \code{.type} (\code{"row"} or \code{"column"}), \code{.unit} and \code{.distance};
 \item \code{tidy()}: one row per unit, with columns \code{unit} (its index), \code{grid_x}
 and \code{grid_y} (its position in the prior structure), \code{size} (its
 number of observations) and, for a map fitted to vector data, one
@@ -34,10 +36,11 @@ column per variable with the prototype of the unit (made unique if
 they clash with the other names);
 \item \code{glance()}: one row with columns \code{units} (the number of units),
 \code{observations} (the number of training observations), \code{empty_units}
-(the number of units without observations), \code{quantisation_error} and
-\code{kaski_lagus_error} (see \code{\link[=quantisation_error]{quantisation_error()}} and
-\code{\link[=kaski_lagus_error]{kaski_lagus_error()}}; \code{NA} when the training observations needed to
-compute the latter were not kept).
+(the number of units without observations), \code{quantisation_error},
+\code{topographic_error}, \code{kaski_lagus_error} and \code{energy} (see
+\code{\link[=quantisation_error]{quantisation_error()}}, \code{\link[=topographic_error]{topographic_error()}}, \code{\link[=kaski_lagus_error]{kaski_lagus_error()}}
+and \code{\link[=som_energy]{som_energy()}}; the last three are \code{NA} when the training
+observations needed to compute them were not kept).
 }
 }
 \description{
@@ -76,9 +79,14 @@ with(augment(rmap, iris), table(.unit, Species))
 }
 \seealso{
 Other fitted map tools:
+\code{\link[=describe_units]{describe_units()}},
 \code{\link[=format.som_fit]{format.som_fit()}},
 \code{\link[=predict.som_numeric]{predict.som_numeric()}},
+\code{\link[=project_graph]{project_graph()}},
 \code{\link[=prototype_distances]{prototype_distances()}},
-\code{\link[=split_by_unit]{split_by_unit()}}
+\code{\link[=som_association]{som_association()}},
+\code{\link[=som_impute]{som_impute()}},
+\code{\link[=split_by_unit]{split_by_unit()}},
+\code{\link[=variable_importance]{variable_importance()}}
 }
 \concept{fitted map tools}

@@ -5,16 +5,17 @@
 \alias{fortify.som_prototype_dist}
 \title{Plot the distances between the prototypes of a self-organising map}
 \usage{
-\method{autoplot}{som_prototype_dist}(object, form = c("mean", "full", "smooth"), ...)
+\method{autoplot}{som_prototype_dist}(object, form = c("mean", "full", "smooth", "polygon"), ...)
 
-\method{fortify}{som_prototype_dist}(model, data, form = c("mean", "full", "smooth"), ...)
+\method{fortify}{som_prototype_dist}(model, data, form = c("mean", "full", "smooth", "polygon"), ...)
 }
 \arguments{
 \item{object, model}{the distances between the prototypes of a fitted map,
 an object of class \code{"som_prototype_dist"} returned by
 \code{\link[=prototype_distances]{prototype_distances()}}.}
 
-\item{form}{\code{"mean"}, \code{"full"} or \code{"smooth"} (see Details).}
+\item{form}{\code{"mean"}, \code{"full"}, \code{"smooth"} or \code{"polygon"} (see
+Details).}
 
 \item{...}{not used.}
 
@@ -22,10 +23,11 @@ an object of class \code{"som_prototype_dist"} returned by
 }
 \value{
 \code{autoplot()} returns a ggplot object. \code{fortify()} returns a data
-frame: for \code{"mean"} and \code{"full"}, one row per vertex of each cell, with
-columns \code{cell} (the index of the cell), \code{unit} (the index of the unit,
-\code{NA} for the cells between units), \code{x}, \code{y} and \code{distance}; for
-\code{"smooth"}, the surface of \code{\link[=distance_surface]{distance_surface()}}.
+frame: for \code{"mean"}, \code{"full"} and \code{"polygon"}, one row per vertex of
+each cell or polygon, with columns \code{cell} (the index of the cell),
+\code{unit} (the index of the unit, \code{NA} for the cells between units), \code{x},
+\code{y} and \code{distance}; for \code{"smooth"}, the surface of
+\code{\link[=distance_surface]{distance_surface()}}.
 }
 \description{
 \code{autoplot()} draws the u-matrix of a fitted self-organising map (Ultsch
@@ -43,6 +45,16 @@ size between neighbouring units, coloured by the distance between their
 prototypes.
 \item \code{"smooth"}: the filled contours of the smooth surface interpolating the
 mean distances (see \code{\link[=distance_surface]{distance_surface()}}).
+\item \code{"polygon"}: a polygon for each unit, coloured as in \code{"mean"}, with a
+vertex in the direction of each of its neighbours (at distance 1 in the
+prior structure). The vertex is at the middle of the segment joining
+the two units for the smallest distance between neighbouring
+prototypes, and closer to the centre of the unit as the distance
+between their prototypes grows, at a tenth of this length for the
+largest one: the polygons of similar units touch, and gaps separate
+the groups of units. The vertices of the directions without a neighbour,
+on the sides of the grid, are placed by the mean distance to the
+neighbours of the unit. A similar display is offered by SOMbrero.
 }
 
 The cells are drawn with equal scales on both axes and without axes, with
@@ -58,6 +70,7 @@ pd <- prototype_distances(map)
 autoplot(pd)
 autoplot(pd, form = "full")
 autoplot(pd, form = "smooth")
+autoplot(pd, form = "polygon")
 \dontshow{\}) # examplesIf}
 }
 \references{
@@ -70,8 +83,15 @@ International Neural Network Conference (INNC'90)}.
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}, whose \code{"u_matrix"} display is this one.
 
 Other graphical tools:
+\code{\link[=autoplot.som_description]{autoplot.som_description()}},
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}},
+\code{\link[=autoplot.som_graph]{autoplot.som_graph()}},
 \code{\link[=autoplot.som_grid]{autoplot.som_grid()}},
+\code{\link[=autoplot.som_importance]{autoplot.som_importance()}},
+\code{\link[=autoplot.som_reliability]{autoplot.som_reliability()}},
+\code{\link[=autoplot.som_super_cluster]{autoplot.som_super_cluster()}},
+\code{\link[=autoplot.som_training]{autoplot.som_training()}},
+\code{\link[=autoplot.som_trustworthiness]{autoplot.som_trustworthiness()}},
 \code{\link[=autoplot.som_tune]{autoplot.som_tune()}},
 \code{\link[=colour_code]{colour_code()}}
 }

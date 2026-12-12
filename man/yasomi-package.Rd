@@ -24,10 +24,17 @@ rules. \code{\link[=update]{update()}} changes a specification, \code{\link[=som
 parameters.
 \item \code{\link[=fit]{fit()}} fits a map to vector data, to dissimilarities or to a kernel
 matrix (see \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}).
-\item \code{\link[=quantisation_error]{quantisation_error()}} and \code{\link[=kaski_lagus_error]{kaski_lagus_error()}} measure the quality of a
-fitted map; \code{\link[=predict]{predict()}} (e.g. \code{\link[=predict.som_numeric]{predict.som_numeric()}}) maps new
-observations to its units and \code{\link[=split_by_unit]{split_by_unit()}} maps additional
-variables.
+\item \code{\link[=quantisation_error]{quantisation_error()}}, \code{\link[=topographic_error]{topographic_error()}}, \code{\link[=kaski_lagus_error]{kaski_lagus_error()}}
+and \code{\link[=som_energy]{som_energy()}} measure the quality of a fitted map,
+\code{\link[=training_quality]{training_quality()}} along its training; \code{\link[=connectivity]{connectivity()}},
+\code{\link[=topographic_function]{topographic_function()}}, \code{\link[=trustworthiness]{trustworthiness()}} and
+\code{\link[=topographic_product]{topographic_product()}} measure its topology preservation;
+\code{\link[=predict]{predict()}} (e.g. \code{\link[=predict.som_numeric]{predict.som_numeric()}}) maps new observations to its
+units and \code{\link[=split_by_unit]{split_by_unit()}} maps additional variables.
+\item \code{\link[=super_cluster]{super_cluster()}} groups the units of a map into super-clusters, which
+\link[=summary.som_super_cluster]{summary()} describes;
+\code{\link[=som_reliability]{som_reliability()}} assesses the reliability of a map and of its
+super-clusters by bootstrap.
 \item The \link[=autoplot.som_fit]{autoplot()} methods of ggplot2 display a fitted
 map (hit map, u-matrix, component planes, glyphs of the prototypes or of
 the data, projection in the data space), its prior structure
@@ -50,8 +57,35 @@ package;
 \item \code{vignette("grids", package = "yasomi")}: the prior structures, the
 neighbourhood kernels and the annealing of the radii, with their
 mathematical definitions;
+\item \code{vignette("quality", package = "yasomi")}: the measures of the quality
+and of the topology preservation of a map, and the diagnostics of its
+training;
+\item \code{vignette("clustering", package = "yasomi")}: the super-clusters of a
+map and the reliability of a map and of its super-clusters;
+\item \code{vignette("interpretation", package = "yasomi")}: the description of
+the units and of the super-clusters by the variables, the importance
+of the variables, the geometry of the prototypes and the projection of
+graphs onto a map;
+\item \code{vignette("vectors", package = "yasomi")}: the maps of vector data with
+missing values or outliers, and the adaptive weights of the variables;
 \item \code{vignette("dissimilarities", package = "yasomi")}: the maps of
-dissimilarity and kernel data.
+dissimilarity and kernel data, the median map and the maps of several
+dissimilarities;
+\item \code{vignette("contingency", package = "yasomi")}: the maps of contingency
+tables (KORRESP);
+\item \code{vignette("online", package = "yasomi")}: the online training
+algorithm and maps of larger data.
+}
+}
+
+\section{Package options}{
+
+\itemize{
+\item \code{yasomi.threads}: the number of threads (OpenMP) used to search the
+best matching units of vector data, in the batch training, the
+assignments of the online training, \code{\link[=predict]{predict()}} and the quality
+measures (1 by default). The results do not depend on it. It has no
+effect when yasomi was compiled without OpenMP support.
 }
 }
 

@@ -17,6 +17,7 @@ License: GPL (>= 3)
 Encoding: UTF-8
 Language: en-GB
 Roxygen: list(markdown = TRUE)
+LazyData: true
 Depends:
     R (>= 4.1.0)
 Imports:
@@ -29,6 +30,7 @@ Suggests:
     cluster,
     dials,
     ggplot2,
+    igraph,
     knitr,
     MASS,
     modelenv,

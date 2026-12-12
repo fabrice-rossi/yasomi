@@ -83,3 +83,12 @@
       Error in `match.arg()`:
       ! 'arg' should be one of "mean", "full"
 
+# the borders are the sides shared by cells of different groups
+
+    Code
+      grid_borders(map, 1:3)
+    Condition
+      Error in `grid_borders()`:
+      ! `groups` must have one value per unit
+      x `groups` has length 3, expected 6.
+

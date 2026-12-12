@@ -7,7 +7,12 @@
 \alias{print.som_grid}
 \title{Prior structure of a self-organising map}
 \usage{
-som_grid(xdim, ydim, topology = c("rectangular", "hexagonal"))
+som_grid(
+  xdim,
+  ydim,
+  topology = c("rectangular", "hexagonal"),
+  distance = c("euclidean", "manhattan", "maximum")
+)
 
 \method{summary}{som_grid}(object, ...)
 
@@ -25,6 +30,9 @@ positive integer.}
 \item{topology}{the topology of the grid, \code{"rectangular"} (default) or
 \code{"hexagonal"}.}
 
+\item{distance}{the distance between the units, \code{"euclidean"} (default),
+\code{"manhattan"} or \code{"maximum"} (rectangular grids only); see Details.}
+
 \item{...}{not used.}
 
 \item{x, object}{an object of class \code{"som_grid"}.}
@@ -34,7 +42,7 @@ positive integer.}
 components
 \itemize{
 \item \code{pts}: a two-column matrix of the positions of the units;
-\item \code{xdim}, \code{ydim}, \code{topology}: as in the arguments;
+\item \code{xdim}, \code{ydim}, \code{topology}, \code{distance}: as in the arguments;
 \item \code{size}: the number of units, \code{xdim * ydim};
 \item \code{diam}: the size of the grid (see Details);
 \item \code{dist}: the matrix of the distances between the units.
@@ -56,10 +64,29 @@ other row is shifted by one half, so that each unit is at distance 1 from
 its six direct neighbours. A grid with \code{xdim = 1} is transposed into a
 single row.
 
-The size of the grid, \code{diam}, sets the default radii of the training. It
-is \eqn{\sqrt{xdim^2 + ydim^2}}{sqrt(xdim^2 + ydim^2)} for a rectangular
-grid and the distance between the first and the last unit for a hexagonal
-one.
+The distances between the units are, by default, the Euclidean distances
+between their positions. With \code{distance = "manhattan"}, the distance
+between two units is the number of steps between direct neighbours that
+lead from one to the other: the sum of the absolute differences of their
+coordinates in a rectangular grid, where each unit has four direct
+neighbours, the length of the shortest path on the lattice in a
+hexagonal grid, where each unit has six. With \code{distance = "maximum"}
+(rectangular grids only), it is the largest absolute difference of their
+coordinates: the units at distance 1 from a unit are its eight neighbours,
+diagonals included, and the units within a distance \eqn{r}{r} form a
+square. The neighbourhood kernels of the training (see \code{\link[=som_model]{som_model()}}),
+the topographic error and the other measures based on the distances of
+the grid use these distances; the displays and the measures based on the
+direct neighbours of the units (u-matrix, connectivity, topographic
+function, contiguous super-clusters) use the positions of the units.
+
+The size of the grid, \code{diam}, sets the default radii of the training.
+For a rectangular grid, it is the distance between the corners of the
+rectangle covered by the cells of the units:
+\eqn{\sqrt{xdim^2 + ydim^2}}{sqrt(xdim^2 + ydim^2)} with the Euclidean
+distance, \eqn{xdim + ydim} with the Manhattan distance and
+\eqn{\max(xdim, ydim)}{max(xdim, ydim)} with the maximum distance. For a
+hexagonal grid, it is the distance between the first and the last unit.
 
 The print and summary methods describe the grid;
 \link[=autoplot.som_grid]{autoplot()} draws it with ggplot2.
@@ -71,6 +98,9 @@ sg
 
 # a hexagonal one
 som_grid(9, 11, topology = "hexagonal")
+
+# square neighbourhoods
+som_grid(10, 7, distance = "maximum")$dist[1:4, 1:4]
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 ggplot2::autoplot(som_grid(9, 11, topology = "hexagonal"))
 \dontshow{\}) # examplesIf}
@@ -81,7 +111,9 @@ Other SOM fitting:
 \code{\link[=fit.som_model]{fit.som_model()}},
 \code{\link[=som_batch]{som_batch()}},
 \code{\link[=som_init_pca]{som_init_pca()}},
+\code{\link[=som_median]{som_median()}},
 \code{\link[=som_model]{som_model()}},
+\code{\link[=som_online]{som_online()}},
 \code{\link[=som_tune]{som_tune()}},
 \code{\link[=update.som_model]{update.som_model()}}
 }

@@ -1,0 +1,231 @@
+#' Quality of a self-organising map along its training
+#'
+#' `training_quality()` follows the training of a self-organising map: for
+#' each assignment of the observations to the units, recorded in the `trace`
+#' of the fitted map (see [fit()]), it gives the radius of the neighbourhood
+#' and quality measures of the prototypes used by the assignment.
+#' [autoplot()][autoplot.som_training()] displays them.
+#'
+#' The quantisation error is recorded during the training, in the trace of
+#' every fitted map. The other measures, [topographic_error()],
+#' [kaski_lagus_error()] and [som_energy()], are computed from the
+#' prototypes used by each assignment, which a map keeps when it is fitted
+#' with `keep_history = TRUE`, and from the training data, which it must also
+#' keep (`keep_data = TRUE`, the default). The energy is computed at the
+#' radius of each assignment: with Heskes' rule, unnormalised influences
+#' (`normalised = FALSE`) and the stepwise annealing, it decreases from an
+#' epoch to the next as long as the radius does not change (Heskes, 1999).
+#'
+#' The measures show how the map unfolds: the topographic error is high in
+#' the first assignments, when the prototypes are still close to their
+#' initial values, and decreases while the map organises; in the last
+#' assignments, with small radii, the quantisation error decreases further
+#' while the topographic error can increase again, as the units ignore more
+#' and more their neighbours.
+#'
+#' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
+#' @param measures `NULL` (default) for all the measures available, the
+#'   quantisation error alone when the map was fitted without
+#'   `keep_history = TRUE`; or a subset of `"quantisation_error"`,
+#'   `"topographic_error"`, `"kaski_lagus_error"` and `"energy"`.
+#' @returns An object of class `c("som_training", "data.frame")`, with one
+#'   row per assignment and columns `assignment` (its index), `step`,
+#'   `radius`, `iteration` and `stable` (from the trace of the map, see
+#'   [fit()]), then one column per measure.
+#' @references Heskes, T. (1999) Energy functions for self-organizing maps,
+#'   in: E. Oja and S. Kaski (eds.), *Kohonen Maps*, Elsevier, pp. 303--315.
+#' @seealso [autoplot()][autoplot.som_training()] to display them.
+#' @family quality measures
+#' @examples
+#' X <- scale(na.omit(countries[, 8:26]))
+#' model <- som_model(som_grid(8, 6, topology = "hexagonal"),
+#'   algorithm = som_batch("stepwise")
+#' )
+#' map <- fit(model, X, keep_history = TRUE)
+#' head(training_quality(map))
+#' tail(training_quality(map, c("quantisation_error", "topographic_error")))
+#' @export
+training_quality <- function(object, measures = NULL) {
+  check_som_fit(object)
+  all_measures <- c(
+    "quantisation_error", "topographic_error", "kaski_lagus_error", "energy"
+  )
+  if (is.null(measures)) {
+    measures <- if (is.null(object$history)) {
+      "quantisation_error"
+    } else {
+      all_measures
+    }
+  } else {
+    measures <- unique(match.arg(measures, all_measures, several.ok = TRUE))
+  }
+  trace <- object$trace
+  result <- data.frame(
+    assignment = seq_len(nrow(trace)), step = trace$step,
+    radius = trace$radius, iteration = trace$iteration, stable = trace$stable
+  )
+  if ("quantisation_error" %in% measures) {
+    result$quantisation_error <- trace$error
+  }
+  recomputed <- setdiff(measures, "quantisation_error")
+  if (length(recomputed) > 0L) {
+    if (is.null(object$history)) {
+      cli::cli_abort(
+        c("{.fn training_quality} needs the prototypes of the training for
+          {.val {recomputed}}",
+          "x" = "The map was fitted with {.code keep_history = FALSE}.",
+          "i" = "Fit the map with {.code keep_history = TRUE}."
+        ),
+        class = "yasomi_error_missing_data"
+      )
+    }
+    if (is.null(object$data)) {
+      abort_missing_data("{.fn training_quality}",
+        hint = "Fit the map with {.code keep_data = TRUE}."
+      )
+    }
+    values <- matrix(NA_real_, nrow(trace), length(recomputed),
+      dimnames = list(NULL, recomputed)
+    )
+    squared <- training_squared_data(object)
+    for (k in seq_len(nrow(trace))) {
+      map <- with_prototypes(object, object$history[, , k], squared)
+      values[k, ] <- vapply(recomputed, function(measure) {
+        switch(measure,
+          topographic_error = topographic_error(map),
+          kaski_lagus_error = kaski_lagus_error(map),
+          energy = som_energy(map, radius = trace$radius[k])
+        )
+      }, double(1))
+    }
+    result <- cbind(result, values)
+  }
+  result <- result[c(names(result)[1:5], measures)]
+  class(result) <- c("som_training", "data.frame")
+  result
+}
+
+#' Squared training data of a relational or kernel map
+#'
+#' @param object a fitted map, with its training data.
+#' @returns The matrix of the squared dissimilarities for a relational map,
+#'   the kernel matrix for a kernel map, `NULL` for vector data.
+#' @noRd
+training_squared_data <- function(object) {
+  if (inherits(object, "som_relational")) {
+    as.matrix(object$data^2, diag = 0)
+  } else if (inherits(object, "som_kernel")) {
+    unclass(object$data)
+  }
+}
+
+#' A fitted map with other prototypes
+#'
+#' Replaces the prototypes of a map, and the quantities of its cache that
+#' depend on them, so that the quality measures apply to the new prototypes.
+#'
+#' @param object a fitted map.
+#' @param prototypes the new prototypes.
+#' @param squared the squared dissimilarities or the kernel matrix (see
+#'   `training_squared_data()`).
+#' @returns `object` with `prototypes` and its cache updated; its units and
+#'   trace are not.
+#' @noRd
+with_prototypes <- function(object, prototypes, squared) {
+  dim(prototypes) <- dim(object$prototypes)
+  dimnames(prototypes) <- dimnames(object$prototypes)
+  object$prototypes <- prototypes
+  if (inherits(object, "som_relational")) {
+    d_alpha <- tcrossprod(squared, prototypes)
+    object$cache <- list(
+      Dalpha = d_alpha,
+      nf = 0.5 * rowSums(prototypes * t(d_alpha))
+    )
+  } else if (inherits(object, "som_kernel")) {
+    kp <- tcrossprod(squared, prototypes)
+    object$cache <- list(Kp = kp, pnorms = rowSums(prototypes * t(kp)))
+  }
+  object
+}
+
+#' Plot the quality of a self-organising map along its training
+#'
+#' `autoplot()` displays the result of [training_quality()]: one panel for
+#' the radius of the neighbourhood and one per quality measure, against the
+#' index of the assignment of the observations to the units. The assignments
+#' that left the partition of the observations unchanged are drawn as open
+#' points. `fortify()` gives the data drawn by `autoplot()`.
+#'
+#' @param object,model an object of class `"som_training"` returned by
+#'   [training_quality()].
+#' @param data not used (an argument of the generic).
+#' @param ... not used.
+#' @returns `autoplot()` returns a ggplot object. `fortify()` returns a data
+#'   frame with one row per assignment and per panel, and columns
+#'   `assignment`, `step`, `iteration`, `stable`, `measure` (the radius or
+#'   the measure, a factor) and `value`.
+#' @family graphical tools
+#' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
+#' library(ggplot2)
+#' X <- scale(na.omit(countries[, 8:26]))
+#' model <- som_model(som_grid(8, 6, topology = "hexagonal"),
+#'   algorithm = som_batch("stepwise")
+#' )
+#' map <- fit(model, X, keep_history = TRUE)
+#' autoplot(training_quality(map))
+#'
+#' # the training trace of any map
+#' autoplot(map, type = "training")
+#' @exportS3Method ggplot2::autoplot
+autoplot.som_training <- function(object, ...) {
+  rlang::check_dots_empty()
+  training_display(object)$draw()
+}
+
+#' @rdname autoplot.som_training
+#' @exportS3Method ggplot2::fortify
+fortify.som_training <- function(model, data, ...) {
+  rlang::check_dots_empty()
+  training_display(model)$data
+}
+
+#' Display of the quality of a map along its training
+#'
+#' @param x an object of class `"som_training"`.
+#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`).
+#' @noRd
+training_display <- function(x) {
+  labels <- c(
+    radius = "radius", quantisation_error = "quantisation error",
+    topographic_error = "topographic error",
+    kaski_lagus_error = "Kaski-Lagus error", energy = "energy"
+  )
+  panels <- intersect(names(labels), names(x))
+  n <- nrow(x)
+  data <- data.frame(
+    assignment = rep(x$assignment, times = length(panels)),
+    step = rep(x$step, times = length(panels)),
+    iteration = rep(x$iteration, times = length(panels)),
+    stable = rep(x$stable, times = length(panels)),
+    measure = factor(rep(unname(labels[panels]), each = n),
+      levels = unname(labels[panels])
+    ),
+    value = unlist(lapply(panels, function(name) x[[name]]), use.names = FALSE)
+  )
+  draw <- function() {
+    ggplot2::ggplot(data, ggplot2::aes(.data$assignment, .data$value)) +
+      ggplot2::geom_line() +
+      ggplot2::geom_point(ggplot2::aes(shape = .data$stable), size = 1.5) +
+      ggplot2::scale_shape_manual(
+        values = c("FALSE" = 19, "TRUE" = 1),
+        labels = c("FALSE" = "changed", "TRUE" = "unchanged"),
+        name = "partition"
+      ) +
+      ggplot2::facet_wrap(ggplot2::vars(.data$measure),
+        ncol = 1, scales = "free_y", strip.position = "left"
+      ) +
+      ggplot2::labs(x = "assignment", y = NULL) +
+      ggplot2::theme(strip.placement = "outside")
+  }
+  list(data = data, draw = draw)
+}

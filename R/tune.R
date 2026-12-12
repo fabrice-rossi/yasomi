@@ -22,7 +22,8 @@
 #'
 #' The criterion is a function that takes a fitted map and returns a number:
 #' `som_tune()` selects the map with the lowest value. It must not need new
-#' data, e.g. [quantisation_error()] (default) or [kaski_lagus_error()].
+#' data, e.g. [quantisation_error()] (default), [kaski_lagus_error()],
+#' [topographic_error()] or a combination of them.
 #' The prior structure can be tuned (with `grid = list(...)`), but most
 #' quantisation-related criteria decrease with the size of the grid.
 #'
@@ -289,9 +290,19 @@ tune_label <- function(value) {
   } else if (inherits(value, "som_init")) {
     init_description(value)
   } else if (inherits(value, "som_batch")) {
-    paste0("batch (", value$annealing, ")")
+    robust <- if (robust_code(value) > 0) paste0(", ", value$robust)
+    adaptive <- if (is_adaptive(value$adaptive)) ", adaptive"
+    paste0("batch (", value$annealing, robust, adaptive, ")")
+  } else if (inherits(value, "som_online")) {
+    "online"
+  } else if (inherits(value, "som_median")) {
+    paste0("median (", value$annealing, ")")
   } else if (inherits(value, "som_grid")) {
-    sprintf("%d x %d %s", value$xdim, value$ydim, value$topology)
+    label <- sprintf("%d x %d %s", value$xdim, value$ydim, value$topology)
+    if (!identical(value$distance, "euclidean")) {
+      label <- paste0(label, " (", value$distance, ")")
+    }
+    label
   } else if (is.matrix(value) || inherits(value, "som_fit")) {
     "given prototypes"
   } else if (is.atomic(value) && length(value) == 1L) {
