@@ -47,7 +47,10 @@ or those of the training data by default).
 
 The distances are computed as for \code{\link[=quantisation_error]{quantisation_error()}}. For a relational
 map, negative squared dissimilarities given by the relational formula are
-replaced by zero, with a warning.
+replaced by zero, with a warning. For a map of a contingency table
+(KORRESP), the rows are compared with the prototypes on the part of the
+row profiles, and the lengths of the paths between their units are
+measured on that part too; likewise for the columns.
 }
 \examples{
 X <- scale(iris[1:4])

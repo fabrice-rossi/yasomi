@@ -16,34 +16,44 @@ Implements Kohonen's Self-Organising Map (SOM) with a batch training algorithm, 
 \item \code{\link[=som_grid]{som_grid()}} creates the prior structure of a map, a rectangular or
 hexagonal grid.
 \item \code{\link[=som_model]{som_model()}} specifies a map: its grid, its neighbourhood, its
-annealing schedule, its training algorithm (\code{\link[=som_batch]{som_batch()}}) and the
-initialisation of its prototypes (\code{\link[=som_init_pca]{som_init_pca()}},
-\code{\link[=som_init_random]{som_init_random()}}, \code{\link[=som_init_given]{som_init_given()}}); its documentation describes
-the annealing schedule, the neighbourhood kernels and the assignment
-rules. \code{\link[=update]{update()}} changes a specification, \code{\link[=som_tune]{som_tune()}} selects its
-parameters.
-\item \code{\link[=fit]{fit()}} fits a map to vector data, to dissimilarities or to a kernel
-matrix (see \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}).
+annealing schedule, the scaling of vector data, its training algorithm
+(the batch algorithm \code{\link[=som_batch]{som_batch()}}, with optional robust or adaptive
+weights, the online algorithm \code{\link[=som_online]{som_online()}} or the median map
+\code{\link[=som_median]{som_median()}}) and the initialisation of its prototypes
+(\code{\link[=som_init_pca]{som_init_pca()}}, \code{\link[=som_init_random]{som_init_random()}}, \code{\link[=som_init_given]{som_init_given()}}); its
+documentation describes the annealing schedule, the neighbourhood
+kernels and the assignment rules. \code{\link[=update]{update()}} changes a specification,
+\code{\link[=som_tune]{som_tune()}} selects its parameters.
+\item \code{\link[=fit]{fit()}} fits a map to vector data (possibly with missing values), to
+dissimilarities (one or several), to a kernel matrix (see
+\code{\link[=as_kernel_matrix]{as_kernel_matrix()}}) or to a contingency table (KORRESP).
 \item \code{\link[=quantisation_error]{quantisation_error()}}, \code{\link[=topographic_error]{topographic_error()}}, \code{\link[=kaski_lagus_error]{kaski_lagus_error()}}
 and \code{\link[=som_energy]{som_energy()}} measure the quality of a fitted map,
 \code{\link[=training_quality]{training_quality()}} along its training; \code{\link[=connectivity]{connectivity()}},
 \code{\link[=topographic_function]{topographic_function()}}, \code{\link[=trustworthiness]{trustworthiness()}} and
 \code{\link[=topographic_product]{topographic_product()}} measure its topology preservation;
 \code{\link[=predict]{predict()}} (e.g. \code{\link[=predict.som_numeric]{predict.som_numeric()}}) maps new observations to its
-units and \code{\link[=split_by_unit]{split_by_unit()}} maps additional variables.
+units, \code{\link[=som_impute]{som_impute()}} imputes missing values and \code{\link[=split_by_unit]{split_by_unit()}} maps
+additional variables.
 \item \code{\link[=super_cluster]{super_cluster()}} groups the units of a map into super-clusters, which
 \link[=summary.som_super_cluster]{summary()} describes;
 \code{\link[=som_reliability]{som_reliability()}} assesses the reliability of a map and of its
 super-clusters by bootstrap.
+\item \code{\link[=describe_units]{describe_units()}} describes the units or the super-clusters by the
+variables, \code{\link[=variable_importance]{variable_importance()}} measures the importance of the
+variables, \code{\link[=som_association]{som_association()}} the association of other variables with
+the map, and \code{\link[=project_graph]{project_graph()}} projects a graph of the observations
+onto the map.
 \item The \link[=autoplot.som_fit]{autoplot()} methods of ggplot2 display a fitted
 map (hit map, u-matrix, component planes, glyphs of the prototypes or of
-the data, projection in the data space), its prior structure
+the data, labels, projection in the data space, multidimensional
+scaling of the prototypes), its prior structure
 (\code{\link[=autoplot.som_grid]{autoplot.som_grid()}}), the distances between its prototypes
 (\code{\link[=autoplot.som_prototype_dist]{autoplot.som_prototype_dist()}}, based on \code{\link[=prototype_distances]{prototype_distances()}}) and
-the results of \code{\link[=som_tune]{som_tune()}} (\code{\link[=autoplot.som_tune]{autoplot.som_tune()}}). \code{\link[=grid_cells]{grid_cells()}},
-\code{\link[=grid_edges]{grid_edges()}}, \code{\link[=u_matrix]{u_matrix()}} and \code{\link[=distance_surface]{distance_surface()}} give their data as
-data frames, for custom displays. \code{\link[=colour_code]{colour_code()}} colours data with a
-one-dimensional map.
+the results of the other functions, e.g. \code{\link[=som_tune]{som_tune()}}
+(\code{\link[=autoplot.som_tune]{autoplot.som_tune()}}). \code{\link[=grid_cells]{grid_cells()}}, \code{\link[=grid_edges]{grid_edges()}}, \code{\link[=u_matrix]{u_matrix()}}
+and \code{\link[=distance_surface]{distance_surface()}} give their data as data frames, for custom
+displays. \code{\link[=colour_code]{colour_code()}} colours data with a one-dimensional map.
 \item \code{\link[=kmeans_model]{kmeans_model()}} specifies a batch k-means, which \code{\link[=fit]{fit()}} applies to
 vector data or to a kernel matrix.
 }
@@ -107,4 +117,3 @@ Authors:
 }
 
 }
-\keyword{internal}

@@ -214,3 +214,36 @@ test_that("the rows and columns of a table are drawn (#17)", {
     ggplot2::autoplot(map, type = "labels")
   )
 })
+
+test_that("Kaski and Lagus' error of KORRESP measures each part (#83)", {
+  table <- korresp_table()
+  grid <- som_grid(4, 3, topology = "hexagonal")
+  map <- fit(som_model(grid), table)
+  rows <- 1:7
+  # naive shortest paths between the units, with the distances between
+  # neighbouring prototypes on one part of the profiles
+  naive_paths <- function(part) {
+    lengths <- as.matrix(dist(map$prototypes[, part]))
+    lengths[round(grid$dist, 8) > 1] <- Inf
+    for (k in seq_len(grid$size)) {
+      lengths <- pmin(lengths, outer(lengths[, k], lengths[k, ], "+"))
+    }
+    lengths
+  }
+  naive_error <- function(obs, part) {
+    distances <- t(apply(map$prototypes[, part], 1, function(proto) {
+      sqrt(colSums((t(map$data[obs, part]) - proto)^2))
+    }))
+    winners <- t(apply(distances, 2, order))[, 1:2]
+    distances[cbind(winners[, 1], seq_along(obs))] +
+      naive_paths(part)[winners]
+  }
+  errors <- c(
+    naive_error(rows, 1:6),
+    naive_error(8:13, 6 + rows)
+  )
+  expect_equal(
+    kaski_lagus_error(map),
+    weighted.mean(errors, map$weights)
+  )
+})

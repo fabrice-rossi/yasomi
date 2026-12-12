@@ -36,18 +36,18 @@
 </defs>
 <g clip-path='url(#cpNS40OHw2MDYuNzJ8NzEuMTl8NTIyLjEy)'>
 <rect x='5.48' y='71.19' width='601.24' height='450.93' style='stroke-width: 1.07; stroke: none; fill: #EBEBEB;' />
-<polygon points='32.81,228.33 169.45,228.33 169.45,91.68 32.81,91.68 ' style='stroke-width: 1.07; stroke: #B3B3B3; stroke-linecap: butt; fill: none;' />
-<polygon points='169.45,228.33 306.10,228.33 306.10,91.68 169.45,91.68 ' style='stroke-width: 1.07; stroke: #B3B3B3; stroke-linecap: butt; fill: none;' />
-<polygon points='306.10,228.33 442.75,228.33 442.75,91.68 306.10,91.68 ' style='stroke-width: 1.07; stroke: #B3B3B3; stroke-linecap: butt; fill: none;' />
-<polygon points='442.75,228.33 579.39,228.33 579.39,91.68 442.75,91.68 ' style='stroke-width: 1.07; stroke: #B3B3B3; stroke-linecap: butt; fill: none;' />
-<polygon points='32.81,364.97 169.45,364.97 169.45,228.33 32.81,228.33 ' style='stroke-width: 1.07; stroke: #B3B3B3; stroke-linecap: butt; fill: none;' />
-<polygon points='169.45,364.97 306.10,364.97 306.10,228.33 169.45,228.33 ' style='stroke-width: 1.07; stroke: #B3B3B3; stroke-linecap: butt; fill: none;' />
-<polygon points='306.10,364.97 442.75,364.97 442.75,228.33 306.10,228.33 ' style='stroke-width: 1.07; stroke: #B3B3B3; stroke-linecap: butt; fill: none;' />
-<polygon points='442.75,364.97 579.39,364.97 579.39,228.33 442.75,228.33 ' style='stroke-width: 1.07; stroke: #B3B3B3; stroke-linecap: butt; fill: none;' />
-<polygon points='32.81,501.62 169.45,501.62 169.45,364.97 32.81,364.97 ' style='stroke-width: 1.07; stroke: #B3B3B3; stroke-linecap: butt; fill: none;' />
-<polygon points='169.45,501.62 306.10,501.62 306.10,364.97 169.45,364.97 ' style='stroke-width: 1.07; stroke: #B3B3B3; stroke-linecap: butt; fill: none;' />
-<polygon points='306.10,501.62 442.75,501.62 442.75,364.97 306.10,364.97 ' style='stroke-width: 1.07; stroke: #B3B3B3; stroke-linecap: butt; fill: none;' />
-<polygon points='442.75,501.62 579.39,501.62 579.39,364.97 442.75,364.97 ' style='stroke-width: 1.07; stroke: #B3B3B3; stroke-linecap: butt; fill: none;' />
+<polygon points='32.81,228.33 169.45,228.33 169.45,91.68 32.81,91.68 ' style='stroke-width: 0.64; stroke: #D1D1D1; stroke-linecap: butt; fill: none;' />
+<polygon points='169.45,228.33 306.10,228.33 306.10,91.68 169.45,91.68 ' style='stroke-width: 0.64; stroke: #D1D1D1; stroke-linecap: butt; fill: none;' />
+<polygon points='306.10,228.33 442.75,228.33 442.75,91.68 306.10,91.68 ' style='stroke-width: 0.64; stroke: #D1D1D1; stroke-linecap: butt; fill: none;' />
+<polygon points='442.75,228.33 579.39,228.33 579.39,91.68 442.75,91.68 ' style='stroke-width: 0.64; stroke: #D1D1D1; stroke-linecap: butt; fill: none;' />
+<polygon points='32.81,364.97 169.45,364.97 169.45,228.33 32.81,228.33 ' style='stroke-width: 0.64; stroke: #D1D1D1; stroke-linecap: butt; fill: none;' />
+<polygon points='169.45,364.97 306.10,364.97 306.10,228.33 169.45,228.33 ' style='stroke-width: 0.64; stroke: #D1D1D1; stroke-linecap: butt; fill: none;' />
+<polygon points='306.10,364.97 442.75,364.97 442.75,228.33 306.10,228.33 ' style='stroke-width: 0.64; stroke: #D1D1D1; stroke-linecap: butt; fill: none;' />
+<polygon points='442.75,364.97 579.39,364.97 579.39,228.33 442.75,228.33 ' style='stroke-width: 0.64; stroke: #D1D1D1; stroke-linecap: butt; fill: none;' />
+<polygon points='32.81,501.62 169.45,501.62 169.45,364.97 32.81,364.97 ' style='stroke-width: 0.64; stroke: #D1D1D1; stroke-linecap: butt; fill: none;' />
+<polygon points='169.45,501.62 306.10,501.62 306.10,364.97 169.45,364.97 ' style='stroke-width: 0.64; stroke: #D1D1D1; stroke-linecap: butt; fill: none;' />
+<polygon points='306.10,501.62 442.75,501.62 442.75,364.97 306.10,364.97 ' style='stroke-width: 0.64; stroke: #D1D1D1; stroke-linecap: butt; fill: none;' />
+<polygon points='442.75,501.62 579.39,501.62 579.39,364.97 442.75,364.97 ' style='stroke-width: 0.64; stroke: #D1D1D1; stroke-linecap: butt; fill: none;' />
 <text x='101.13' y='146.35' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='59.51px' lengthAdjust='spacingAndGlyphs'>+Sepal.Width</text>
 <text x='101.13' y='180.51' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='59.24px' lengthAdjust='spacingAndGlyphs'>-Petal.Length</text>
 <text x='374.42' y='146.35' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='64.52px' lengthAdjust='spacingAndGlyphs'>+Sepal.Length</text>

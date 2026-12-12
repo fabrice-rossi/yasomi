@@ -30,8 +30,8 @@ object or a kernel matrix.}
 \item{...}{the candidate values of arguments of \code{\link[=som_model]{som_model()}}, by name
 (see Details).}
 
-\item{n_init}{the number of fits of the configurations with a random
-initialisation.}
+\item{n_init}{the number of fits of the configurations whose fit is
+random: with a random initialisation or the online algorithm.}
 
 \item{criterion}{the error criterion, a function (see Details).}
 
@@ -79,9 +79,10 @@ number of radii follows the initial radius unless \code{steps} is set in
 \code{model}). Without \code{...}, \code{model} is fitted alone, which is useful with a
 random initialisation and \code{n_init > 1}.
 
-The configurations with a random initialisation (\code{\link[=som_init_random]{som_init_random()}}) are
-fitted \code{n_init} times, the other ones once, as their initialisation is
-deterministic.
+The configurations whose fit is random, those with a random
+initialisation (\code{\link[=som_init_random]{som_init_random()}}) or trained by the online algorithm
+(\code{\link[=som_online]{som_online()}}), are fitted \code{n_init} times; the other ones once, as
+their fit is deterministic.
 
 The criterion is a function that takes a fitted map and returns a number:
 \code{som_tune()} selects the map with the lowest value. It must not need new

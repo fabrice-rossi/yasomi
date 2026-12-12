@@ -16,9 +16,10 @@
 #' `model`). Without `...`, `model` is fitted alone, which is useful with a
 #' random initialisation and `n_init > 1`.
 #'
-#' The configurations with a random initialisation ([som_init_random()]) are
-#' fitted `n_init` times, the other ones once, as their initialisation is
-#' deterministic.
+#' The configurations whose fit is random, those with a random
+#' initialisation ([som_init_random()]) or trained by the online algorithm
+#' ([som_online()]), are fitted `n_init` times; the other ones once, as
+#' their fit is deterministic.
 #'
 #' The criterion is a function that takes a fitted map and returns a number:
 #' `som_tune()` selects the map with the lowest value. It must not need new
@@ -33,8 +34,8 @@
 #'   object or a kernel matrix.
 #' @param ... the candidate values of arguments of [som_model()], by name
 #'   (see Details).
-#' @param n_init the number of fits of the configurations with a random
-#'   initialisation.
+#' @param n_init the number of fits of the configurations whose fit is
+#'   random: with a random initialisation or the online algorithm.
 #' @param criterion the error criterion, a function (see Details).
 #' @param weights optional weights of the observations, as for [fit()].
 #' @param verbose whether to show a progress bar during the tuning and to
@@ -124,16 +125,13 @@ som_tune <- function(model, data, ..., n_init = 1,
       }
     )
   })
-  random <- vapply(
-    models, function(m) inherits(m$init, "som_init_random"),
-    logical(1)
-  )
+  random <- vapply(models, random_fit, logical(1))
   if (n_init > 1 && !any(random)) {
     cli::cli_warn(
-      c("The initialisation of every configuration is deterministic:
-        {.arg n_init} is ignored",
+      c("The fit of every configuration is deterministic: {.arg n_init} is
+        ignored",
         "i" = "Use {.fn som_init_random} for several random
-          initialisations."
+          initialisations, or the online algorithm {.fn som_online}."
       ),
       class = "yasomi_warning_deterministic"
     )
@@ -200,6 +198,18 @@ som_tune <- function(model, data, ..., n_init = 1,
     ),
     class = "som_tune"
   )
+}
+
+#' Whether the fit of a specification is random
+#'
+#' @param model a map specification, created by [som_model()].
+#' @returns `TRUE` when two fits of `model` to the same data can differ: with
+#'   a random initialisation or the online algorithm, whose presentations are
+#'   random.
+#' @noRd
+random_fit <- function(model) {
+  inherits(model$init, "som_init_random") ||
+    inherits(model$algorithm, "som_online")
 }
 
 #' Candidate values of the tuned arguments

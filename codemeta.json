@@ -105,6 +105,18 @@
     },
     {
       "@type": "SoftwareApplication",
+      "identifier": "maps",
+      "name": "maps",
+      "provider": {
+        "@id": "https://cran.r-project.org",
+        "@type": "Organization",
+        "name": "Comprehensive R Archive Network (CRAN)",
+        "url": "https://cran.r-project.org"
+      },
+      "sameAs": "https://CRAN.R-project.org/package=maps"
+    },
+    {
+      "@type": "SoftwareApplication",
       "identifier": "MASS",
       "name": "MASS",
       "provider": {
@@ -323,7 +335,7 @@
     },
     "SystemRequirements": null
   },
-  "fileSize": "11402.491KB",
+  "fileSize": "11509.967KB",
   "citation": [
     {
       "@type": "SoftwareSourceCode",

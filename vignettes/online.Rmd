@@ -217,8 +217,10 @@ identical(parallel_map$prototypes, diamond_map$prototypes)
 options(previous)
 ```
 
-The online algorithm presents here five times as many observations as the
-data contain, and gives a map of a similar quality.
+By default, the online algorithm makes the largest of 500 presentations
+per unit and 5 per observation: here 5 per diamond, 269,700 in all. Each
+presentation draws a diamond at random, so that the training amounts to
+five passes over the data. It gives a map of a similar quality.
 
 ```{r diamonds-online}
 online_diamond_model <- som_model(diamond_grid, algorithm = som_online())

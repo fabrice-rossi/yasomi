@@ -65,8 +65,8 @@
       som_tune(model, data$train, n_init = 2)
     Condition
       Warning:
-      The initialisation of every configuration is deterministic: `n_init` is ignored
-      i Use `som_init_random()` for several random initialisations.
+      The fit of every configuration is deterministic: `n_init` is ignored
+      i Use `som_init_random()` for several random initialisations, or the online algorithm `som_online()`.
     Output
       
       -- Tuning of a self-organising map --
