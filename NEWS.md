@@ -161,6 +161,22 @@ given by `fortify()` methods and by functions returning data frames.
 
 ## Super-clusters
 
+* `super_cluster()` groups the units of a fitted map into super-clusters by
+  a hierarchical clustering of their prototypes (Ward's criterion or the
+  complete, average or single linkage), for the three types of data, cut
+  into `k` super-clusters or at a height, or takes a clustering of the
+  units given by the user (#20). With `contiguous = TRUE`, only
+  super-clusters of neighbouring units are merged, so that each one is a
+  connected region of the grid.
+* `summary()` of the super-clusters gives the proportion of variance of the
+  observations they explain (computed from the distances, for the three
+  types of data), their pseudo-F statistic and, for vector data, the
+  analysis of variance of each variable (#20); `predict()` gives the
+  super-clusters of new observations.
+* `autoplot()` of the super-clusters draws the hit map coloured by
+  super-cluster, or any display of the map on the grid, with thick borders
+  between the super-clusters, the dendrogram, coloured by super-cluster,
+  and the explained variance against the number of super-clusters (#20).
 * `grid_borders()` gives the sides between cells of neighbouring units of
   different groups, and the `borders` argument of `autoplot()` draws them
   over the hit map, the u-matrix, the component planes and the glyphs of a

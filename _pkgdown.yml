@@ -46,6 +46,15 @@ reference:
   - trustworthiness
   - autoplot.som_trustworthiness
   - topographic_product
+- title: "Super-clusters"
+  desc: >
+    Functions that group the units of a map into super-clusters, describe
+    them and display them.
+  contents:
+  - super_cluster
+  - summary.som_super_cluster
+  - predict.som_super_cluster
+  - autoplot.som_super_cluster
 - title: "Tuning a map"
   desc: "Functions for choosing the parameters of a map by a grid search."
   contents:
