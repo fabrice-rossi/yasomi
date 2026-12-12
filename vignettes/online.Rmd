@@ -155,6 +155,95 @@ do.call(rbind, comparison)[c(
 )]
 ```
 
+## Letrémy's algorithm
+
+SOMbrero (Villa-Vialaneix et al.) offers, besides the Gaussian
+neighbourhood, the online algorithm of Patrick Letrémy's SAS programs
+(Letrémy, 2005). yasomi gives it with three options of `som_grid()` and
+`som_model()`:
+
+- Letrémy's distance on a rectangular grid (`distance = "letremy"`): the
+  maximum distance, except between the four direct neighbours of a unit,
+  at distance 1/2;
+- the zero-one kernel: all the units within the radius move by the full
+  learning rate;
+- Letrémy's schedule (`decrease = "letremy"`): the radius decreases from
+  half the largest dimension of the grid to 1 during the first half of the
+  training, then the radius 1/2 moves a unit and its four direct
+  neighbours during the third quarter, and the radius 0 the best matching
+  unit alone during the last quarter (see `vignette("grids", package =
+  "yasomi")`).
+
+The learning rate is $0.3 / (1 + 0.2\, t / K)$ for $K$ units, a half-life
+of $5K$ presentations, and the training has $5n$ presentations for $n$
+observations.
+
+```{r letremy}
+rect <- som_grid(8, 6, distance = "letremy")
+letremy_model <- som_model(rect,
+  neighbourhood = "zero_one", decrease = "letremy",
+  algorithm = som_online(iterations = 5 * nrow(X), half_life = 5 * rect$size)
+)
+letremy_model
+letremy_model$radii
+```
+
+Ten fits of Letrémy's algorithm are compared below with ten fits of the
+default online algorithm on the same grid, with the Euclidean distance,
+and with ten fits of Letrémy's algorithm with the default number of
+presentations and the default half-life (a tenth of the presentations).
+The table gives the median of each measure.
+
+```{r letremy-comparison}
+specifications <- list(
+  default = som_model(som_grid(8, 6), algorithm = som_online()),
+  "Letrémy" = letremy_model,
+  "Letrémy, longer" = update(letremy_model, algorithm = som_online())
+)
+set.seed(5)
+medians <- lapply(specifications, function(model) {
+  measures <- lapply(1:10, function(i) glance(fit(model, X)))
+  measures <- do.call(rbind, measures)[c(
+    "quantisation_error", "topographic_error", "kaski_lagus_error"
+  )]
+  vapply(measures, median, numeric(1))
+})
+do.call(rbind, medians)
+```
+
+Letrémy's maps are much better organised than the default ones, with
+topographic errors of 0.07 against 0.30, and their error of Kaski and
+Lagus is the lowest, but they quantise the data less well. Their 605
+presentations are few: during the last quarter of the training, with the
+radius 0, each unit is the best matching unit of about three
+presentations, with a learning rate close to 0.1, so that the prototypes
+still move when the training ends. The quantisation error of the trace
+still decreases at the last assignments.
+
+```{r letremy-training, fig.height = 6}
+#| fig.alt: >
+#|   Five line plots against the 20 assignments of the training: the
+#|   radius, from 4 down to 1 at the sixth assignment, then 0.5 from the
+#|   eleventh and 0 from the sixteenth; the quantisation error, decreasing
+#|   from 9.1 to 3.6 and still decreasing at the last assignments; the
+#|   topographic error, peaking at 0.13 at the third assignment, then
+#|   between 0.01 and 0.05; the error of Kaski and Lagus, between 2.9 and
+#|   3.4, growing from 3.0 to 3.3 during the second half of the training;
+#|   and the energy, decreasing from 390 to about 4. The partition changes
+#|   at every assignment.
+set.seed(4)
+letremy <- fit(letremy_model, X, keep_history = TRUE)
+autoplot(letremy, type = "training")
+```
+
+With more presentations and a slower decrease of the learning rate, the
+last quarter of the training, with the radius 0, refines the prototypes:
+Letrémy's schedule then quantises the data as well as the default one,
+but loses its organisation, with a topographic error of 0.15 and the
+largest error of Kaski and Lagus. As with the half-life above, the
+learning rate and the number of presentations trade the quantisation of
+the data against the organisation of the map.
+
 ## Dissimilarities and kernels
 
 The online algorithm also fits maps of dissimilarities and of kernel
@@ -248,9 +337,15 @@ autoplot(diamond_map, type = "components")
 Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition, Springer Series in
 Information Sciences 30, Springer.
 
+Letrémy, P. (2005) Programmes basés sur l'algorithme de Kohonen et dédiés à
+l'analyse des données, SAS/IML programs.
+
 Mariette, J., Rossi, F., Olteanu, M. and Villa-Vialaneix, N. (2017)
 Accelerating stochastic kernel SOM, in: *Proceedings of the 25th European
 Symposium on Artificial Neural Networks (ESANN 2017)*, pp. 269–274.
 
 Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and multiple
 relational SOM, *Neurocomputing*, 147, 15–30.
+
+Villa-Vialaneix, N. et al. SOMbrero: SOM bound to realize Euclidean and
+relational outputs, R package, <https://CRAN.R-project.org/package=SOMbrero>.
