@@ -9,6 +9,14 @@ name: test-coverage.yaml
 
 permissions: read-all
 
+# A newer run for the same pull request cancels the runs still in progress
+# for it (e.g. after another push, or when its base branch is pushed with
+# it): only the last state of a pull request is checked. Runs on master are
+# never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test-coverage:
     runs-on: ubuntu-latest
