@@ -26,8 +26,9 @@ tools to choose their parameters. This vignette shows the main features of
 the package on vector data; `vignette("grids", package = "yasomi")` defines
 the prior structures and the neighbourhoods of the maps,
 `vignette("quality", package = "yasomi")` the measures of their quality,
-and `vignette("dissimilarities", package = "yasomi")` the maps of
-dissimilarity and kernel data.
+`vignette("clustering", package = "yasomi")` the clustering of their units
+and their reliability, and `vignette("dissimilarities", package =
+"yasomi")` the maps of dissimilarity and kernel data.
 
 ```{r setup}
 library(yasomi)
@@ -264,45 +265,44 @@ bottom.
 ## Clustering the prototypes
 
 Another common practice is to cluster the prototypes of a fitted map, for
-instance with a hierarchical clustering. `prototype_distances()` gives the
-distances between the prototypes in the data space.
+instance with a hierarchical clustering, into super-clusters of units.
+`super_cluster()` clusters the prototypes with Ward's criterion by default
+and cuts the tree into `k` super-clusters.
 
-```{r dendrogram, fig.width = 8, fig.height = 4}
+```{r dendrogram, fig.height = 4}
 #| fig.alt: >
-#|   On the left, the dendrogram of Ward's clustering of the 48 prototypes,
-#|   with two main branches merged at a height of about 26 and four
-#|   rectangles marking the clusters. On the right, a bar plot of the
-#|   heights of the last 20 merges, decreasing quickly from 26.5 to 10.3,
-#|   then slowly below 10.1.
-hc <- hclust(prototype_distances(som), method = "ward.D2")
-op <- par(mfrow = c(1, 2))
-plot(hc, labels = FALSE, hang = -1)
-rect.hclust(hc, k = 4)
-barplot(rev(hc$height)[1:20])
-par(op)
+#|   The dendrogram of Ward's clustering of the 48 prototypes, with two main
+#|   branches merged at a height of about 26. A dashed line at a height of
+#|   about 9.5 cuts the tree into four super-clusters, coloured
+#|   differently: the left branch splits into super-clusters 3 and 4, the
+#|   right one into super-clusters 1 and 2.
+clusters <- super_cluster(som, k = 4)
+autoplot(clusters, type = "dendrogram")
 ```
 
 The dendrogram has two clear clusters of prototypes, with some support
-for four clusters. The hit map can be coloured by these clusters.
+for four clusters. The hit map is coloured by these super-clusters, with
+thick lines between them.
 
 ```{r hits-clusters}
 #| fig.alt: >
-#|   The hit map, with the cells coloured by four clusters of prototypes.
-#|   Cluster 1 covers the top left corner (five cells), cluster 2 the rest
-#|   of the left columns and the bottom left of the map, cluster 3 a band
-#|   in the middle of the map, from its top to its bottom, and cluster 4
-#|   its right part.
-clusters <- factor(cutree(hc, k = 4))
-autoplot(som, fill = clusters)
-table(cluster = clusters[som$unit], income = income)
+#|   The hit map, with the cells coloured by four super-clusters and thick
+#|   lines between them. Super-cluster 1 covers the top left corner (five
+#|   cells), super-cluster 2 the rest of the left part of the map,
+#|   super-cluster 3 a band in the middle of the map, from its top to its
+#|   bottom, and super-cluster 4 its right part.
+autoplot(clusters)
+table(super_cluster = clusters$cluster[som$unit], income = income)
 ```
 
-The clusters are contiguous regions of the map, and follow the income
-groups closely: the first cluster gathers low and lower middle income
+The super-clusters are contiguous regions of the map, and follow the
+income groups closely: the first one gathers low and lower middle income
 countries, the second one mostly lower middle income countries, the
 third one mostly upper middle income countries and the fourth one mostly
-high income countries. The two main clusters of the dendrogram are the
-first two and the last two.
+high income countries. The two main branches of the dendrogram are the
+first two and the last two. `vignette("clustering", package = "yasomi")`
+describes the super-clusters further, chooses their number and assesses
+their stability.
 
 ## Comparison with a principal component analysis
 
@@ -441,6 +441,9 @@ head(augment(som)[c("life_expectancy", "gdp_per_capita", ".unit", ".distance")])
 - `vignette("quality", package = "yasomi")` measures the quality and the
   topology preservation of a map, and follows its training, on development
   indicators of countries.
+- `vignette("clustering", package = "yasomi")` groups the units of a map
+  into super-clusters and assesses the reliability of a map and of its
+  super-clusters by bootstrap.
 - `vignette("dissimilarities", package = "yasomi")` fits maps to data
   described by dissimilarities or by a kernel.
 - The [package website](https://fabrice-rossi.github.io/yasomi/) has articles
