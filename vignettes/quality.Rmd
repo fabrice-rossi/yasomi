@@ -330,10 +330,11 @@ fit, even from the same initialisation, as it presents the observations in
 a random order.
 
 `som_tune()` fits a map with each initialisation for each final radius,
-`n_init` times with the random one; with the topographic error as its
-criterion, its results give both errors of each map. We add 20 maps
-trained by the online algorithm from the PCA initialisation, and compare
-the medians of the errors.
+`n_init` times when the fit is random: with the random initialisation, or
+with the online algorithm, even from the PCA initialisation. With the
+topographic error as its criterion, its results give both errors of each
+map. We compare the medians of the errors of the batch maps and of 20 maps
+trained by the online algorithm from the PCA initialisation.
 
 ```{r starts}
 set.seed(1)
@@ -342,22 +343,23 @@ starts <- som_tune(som_model(grid), X,
   init = list(som_init_pca(), som_init_random()),
   n_init = 20, criterion = topographic_error
 )
-batch <- data.frame(
-  training = ifelse(starts$results$init == "principal component analysis",
+online <- som_tune(som_model(grid, algorithm = som_online()), X,
+  min_radius = c(0, 1), n_init = 20, criterion = topographic_error
+)
+errors <- function(results, training) {
+  data.frame(
+    training = training,
+    results[c("min_radius", "quantisation_error")],
+    topographic_error = results$criterion
+  )
+}
+maps <- rbind(
+  errors(starts$results, ifelse(
+    starts$results$init == "principal component analysis",
     "batch, PCA", "batch, random"
-  ),
-  starts$results[c("min_radius", "quantisation_error")],
-  topographic_error = starts$results$criterion
+  )),
+  errors(online$results, "online, PCA")
 )
-online <- data.frame(
-  training = "online, PCA", min_radius = rep(c(0, 1), each = 20)
-)
-online_maps <- lapply(online$min_radius, function(radius) {
-  fit(som_model(grid, min_radius = radius, algorithm = som_online()), X)
-})
-online$quantisation_error <- sapply(online_maps, quantisation_error)
-online$topographic_error <- sapply(online_maps, topographic_error)
-maps <- rbind(batch, online)
 aggregate(cbind(quantisation_error, topographic_error) ~ training + min_radius,
   data = maps, FUN = median
 )
