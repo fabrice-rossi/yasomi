@@ -118,6 +118,9 @@ given by `fortify()` methods and by functions returning data frames.
   the hit map can be filled by values per unit (`fill`), e.g. a clustering
   of the prototypes; the glyphs show any values per unit or per observation
   (`values`), a factor being shown by its counts in each unit.
+* Star glyphs can be drawn as clocks (`clock = TRUE` in `autoplot()`),
+  starting at the top and turning clockwise, for cyclic variables such as
+  the hours of a day (#101).
 * The `"labels"` display of `autoplot()` writes the names of the
   observations (or any labels, the empty ones being skipped) in the cells
   of their units (#23).
