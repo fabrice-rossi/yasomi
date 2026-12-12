@@ -77,10 +77,7 @@ fit_som.dist_list <- function(data, model, weights, keep_data, keep_history,
     model$grid, weights,
     call = call
   )$prototypes
-  n <- attr(data[[1]], "Size")
-  if (!isTRUE(all.equal(rowSums(prototypes), rep(1, nrow(prototypes))))) {
-    prototypes <- complete_coefficients(prototypes, rep(1, n))
-  }
+  prototypes <- complete_initial_coefficients(prototypes, verbose)
   result <- with_negative_summary(
     multiple_relational_som(
       model$grid, lapply(data, function(d) as.matrix(d)^2), prototypes,

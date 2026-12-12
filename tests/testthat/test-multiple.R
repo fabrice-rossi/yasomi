@@ -116,6 +116,22 @@ test_that("a single dissimilarity gives the relational SOM (#16)", {
   )
   expect_equal(map$trace, reference$trace)
   expect_identical(map$unit, reference$unit)
+  # given coefficients are completed as for a single dissimilarity
+  coefficients <- withr::with_seed(9, matrix(stats::runif(25 * 40), 25))
+  given <- update(model, init = som_init_given(coefficients))
+  reference <- fit(given, D)
+  adaptive <- update(given,
+    algorithm = som_batch("stepwise", 30, adaptive = TRUE)
+  )
+  expect_message(
+    expect_message(
+      map <- fit(adaptive, list(D), verbose = TRUE),
+      "do not sum to one"
+    ),
+    class = "yasomi_message_training"
+  )
+  expect_equal(map$prototypes, reference$prototypes, ignore_attr = TRUE)
+  expect_identical(map$unit, reference$unit)
 })
 
 test_that("the weights of several dissimilarities are adapted (#16)", {

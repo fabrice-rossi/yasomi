@@ -89,6 +89,27 @@ weighted_double_centering <- function(D, weights) {
   sweep(sweep(D, 1, d_rowmean, "-"), 2, d_rowmean, "-") + d_mean
 }
 
+#' Complete initial coefficients that do not sum to one
+#'
+#' Given initial coefficients that do not sum to one are taken as
+#' coefficients over the observations centred on their centre of mass (see
+#' `complete_coefficients()`).
+#'
+#' @param prototypes the initial coefficients, one row per unit.
+#' @param verbose whether to say that the coefficients are completed.
+#' @returns The coefficients, which sum to one.
+#' @noRd
+complete_initial_coefficients <- function(prototypes, verbose) {
+  if (isTRUE(all.equal(rowSums(prototypes), rep(1, nrow(prototypes))))) {
+    return(prototypes)
+  }
+  if (verbose) {
+    cli::cli_inform("The initial prototypes do not sum to one: they are
+                     completed by the centre of mass of the observations.")
+  }
+  complete_coefficients(prototypes, rep(1, ncol(prototypes)))
+}
+
 #' Complete coefficients over centred observations
 #'
 #' Coefficients \eqn{a} over the observations centred on their (weighted)
@@ -459,16 +480,7 @@ fit_som.dist <- function(data, model, weights, keep_data, keep_history,
   } else {
     diss <- init$D
   }
-  sums_to_one <- isTRUE(
-    all.equal(rowSums(prototypes), rep(1, nrow(prototypes)))
-  )
-  if (!sums_to_one) {
-    if (verbose) {
-      cli::cli_inform("The initial prototypes do not sum to one: they are
-                       completed by the centre of mass of the observations.")
-    }
-    prototypes <- complete_coefficients(prototypes, rep(1, nrow(diss)))
-  }
+  prototypes <- complete_initial_coefficients(prototypes, verbose)
   result <- with_negative_summary(
     if (inherits(model$algorithm, "som_online")) {
       online_som_coefficients(
