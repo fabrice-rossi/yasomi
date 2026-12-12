@@ -112,8 +112,8 @@ dimensions of the grid are tuned by 5-fold cross-validation.
 #| fig.alt: >
 #|   Three line plots of a metric against the number of columns of the grid,
 #|   from 2 to 8, with one line per number of rows, from 2 to 6. The average
-#|   silhouette decreases from 0.39 for the grid of 2 by 2 units to about
-#|   0.13 for the largest grids. The ratio of the sums of squares and the
+#|   silhouette decreases from 0.39 for the grid of 2 by 2 units to 0.1 to
+#|   0.17 for the largest grids. The ratio of the sums of squares and the
 #|   sum of squares within the clusters decrease as the number of units
 #|   grows, from 0.20 and 24 for the grid of 2 by 2 units to 0.05 and 7 for
 #|   the largest grids.
