@@ -307,18 +307,23 @@ methods and by functions returning data frames.
   topographic error counts as neighbours the units at distance at most
   1.
 - [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)
-  gains `toroidal`: the grid is then a torus, whose opposite edges are
-  glued, so that every unit has the same neighbourhood
-  ([\#85](https://github.com/fabrice-rossi/yasomi/issues/85)). The
-  distances between the units, the neighbours of the u-matrix, of the
+  gains `wrap`, which glues opposite edges of the map: the left and
+  right edges (`wrap = "horizontal"`) or the top and bottom ones
+  (`wrap = "vertical"`) make a cylinder, both (`wrap = "both"`) a torus
+  ([\#85](https://github.com/fabrice-rossi/yasomi/issues/85),
+  [\#97](https://github.com/fabrice-rossi/yasomi/issues/97)). Along the
+  directions in which the grid wraps, every unit has the same
+  neighbourhood; a single row that wraps is a ring. The distances
+  between the units, the neighbours of the u-matrix, of the
   connectivity, of the topographic function and of the contiguous
   super-clusters, and the shortest paths of Kaski and Lagus’ error wrap
-  around the edges of the map. The displays draw the torus cut along
-  these edges: the borders, connections and values of the full u-matrix
+  around the glued edges. The displays draw the grid cut along these
+  edges: the borders, connections and values of the full u-matrix
   between neighbours across the edges are drawn on the edges, and the
   smooth u-matrix continues across them. The PCA initialisation lays a
   torus on a flat torus, the product of two ellipses in the planes of
-  the first four principal axes.
+  the first four principal axes, and a cylinder on an elliptic cylinder,
+  in the space of the first three.
   [`grid_edges()`](https://fabrice-rossi.github.io/yasomi/reference/grid_edges.md)
   gains a `wrap` column.
 - [`suggest_grid()`](https://fabrice-rossi.github.io/yasomi/reference/suggest_grid.md)
@@ -584,6 +589,11 @@ methods and by functions returning data frames.
   their region, income group, population and capital coordinates
   ([\#60](https://github.com/fabrice-rossi/yasomi/issues/60)). It is
   richer than iris and is used by the examples and the vignettes.
+- `adelaide_demand`, a new dataset of the half-hourly electricity demand
+  of Adelaide for two years, from the fds package: its daily curves and
+  its windows of 24 hours illustrate the cylinders in
+  [`vignette("structures")`](https://fabrice-rossi.github.io/yasomi/articles/structures.md)
+  ([\#97](https://github.com/fabrice-rossi/yasomi/issues/97)).
 
 ### Bug fixes
 
@@ -870,8 +880,9 @@ methods and by functions returning data frames.
     algorithm, the neighbourhood kernels, the annealing schedules of the
     radii and Heskes’ assignment rule;
   - [`vignette("structures")`](https://fabrice-rossi.github.io/yasomi/articles/structures.md),
-    new, compares sheets, tori, lines and rings, and shows which data
-    each of them suits;
+    new, compares sheets, cylinders, tori, lines and rings, and shows
+    which data each of them suits, among which the electricity demand of
+    Adelaide;
   - [`vignette("quality")`](https://fabrice-rossi.github.io/yasomi/articles/quality.md),
     new, measures the quality and the topology preservation of maps, and
     follows their training;

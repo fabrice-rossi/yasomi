@@ -34,7 +34,7 @@ A data frame with one row per pair of neighbouring units and columns
 expected by
 [`ggplot2::geom_segment()`](https://ggplot2.tidyverse.org/reference/geom_segment.html),
 and `wrap`, whether the units are neighbours across the edges of a
-torus.
+cylinder or a torus.
 
 ## Details
 
@@ -44,12 +44,12 @@ for a map fitted to two-dimensional data, or a projection of the
 prototypes (see the examples): the segments then show how the grid folds
 in that space.
 
-The neighbours of a torus include the units across the edges of the map
-(see
+The neighbours of a cylinder or a torus include the units across the
+edges of the map that are glued (see
 [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)):
 their segments, marked by `wrap`, cross the whole map in the positions
 of the grid, but join neighbouring prototypes in the space of the data,
-where they show how the torus closes.
+where they show how the grid closes.
 
 ## See also
 

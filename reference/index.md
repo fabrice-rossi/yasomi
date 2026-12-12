@@ -253,6 +253,8 @@ with tidymodels.
 
 - [`countries`](https://fabrice-rossi.github.io/yasomi/reference/countries.md)
   : Development indicators of countries
+- [`adelaide_demand`](https://fabrice-rossi.github.io/yasomi/reference/adelaide_demand.md)
+  : Half-hourly electricity demand of Adelaide
 
 ## Re-exported functions
 

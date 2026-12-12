@@ -587,7 +587,7 @@ present:
   neighbourhoods](https://fabrice-rossi.github.io/yasomi/articles/grids.md)
   (`"grids"`): the prior structures, the neighbourhood kernels and the
   annealing of the radii;
-- [Sheets, tori, lines and
+- [Sheets, cylinders, tori, lines and
   rings](https://fabrice-rossi.github.io/yasomi/articles/structures.md)
   (`"structures"`): the shapes of the prior structures, and the data
   each of them suits;

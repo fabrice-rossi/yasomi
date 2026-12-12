@@ -92,9 +92,10 @@ returns a ggplot object.
 [`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
 returns the data frame `edges`, with the coordinates of the centres of
 the cells of the units, `x`, `y`, `xend` and `yend` (two rows, ending on
-the edge of the map, for a connection across the edges of a torus).
-[`print()`](https://rdrr.io/r/base/print.html) returns `x` invisibly and
-[`format()`](https://rdrr.io/r/base/format.html) a character vector.
+the edge of the map, for a connection across the edges of a cylinder or
+a torus). [`print()`](https://rdrr.io/r/base/print.html) returns `x`
+invisibly and [`format()`](https://rdrr.io/r/base/format.html) a
+character vector.
 
 ## Details
 
@@ -113,7 +114,7 @@ computed as for
 draws the connections on the prior structure, as in the CONNvis display
 of Taşdemir and Merényi (2009): a segment joins the centres of the cells
 of connected units, with a width that grows with the strength of the
-connection; the violations are coloured. On a torus (see
+connection; the violations are coloured. On a cylinder or a torus (see
 [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)),
 a connection across the edges of the map is drawn as two segments, from
 each unit to the edge of the map.

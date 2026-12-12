@@ -602,6 +602,8 @@ with tidymodels.
 
 - [`countries`](https://fabrice-rossi.github.io/yasomi/reference/countries.md)
   : Development indicators of countries
+- [`adelaide_demand`](https://fabrice-rossi.github.io/yasomi/reference/adelaide_demand.md)
+  : Half-hourly electricity demand of Adelaide
 
 ## Re-exported functions
 
@@ -620,7 +622,7 @@ with tidymodels.
   yasomi](https://fabrice-rossi.github.io/yasomi/articles/yasomi.md):
 - [Prior structures and
   neighbourhoods](https://fabrice-rossi.github.io/yasomi/articles/grids.md):
-- [Sheets, tori, lines and
+- [Sheets, cylinders, tori, lines and
   rings](https://fabrice-rossi.github.io/yasomi/articles/structures.md):
 - [Quality of a
   map](https://fabrice-rossi.github.io/yasomi/articles/quality.md):

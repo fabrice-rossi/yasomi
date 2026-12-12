@@ -136,26 +136,29 @@ A grid with a single column (`xdim = 1`) is transposed into a single
 row: a one-dimensional map is a chain of units, as used by
 [`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md).
 
-With `toroidal = TRUE`, the grid is a torus: its opposite edges are
-glued, the last unit of each row being a neighbour of the first one and
-the last row a neighbour of the first row, so that every unit has the
-same neighbourhood; a torus with a single row is a ring. The distance
-between two units is the shortest distance between the first one and the
-copies of the second one translated by the periods of the torus,
-\\x\_{dim}\\ horizontally and the height of the \\y\_{dim}\\ rows
-vertically, with any of the distances above. Each side of a rectangular
-torus has a single unit or at least three; a hexagonal torus has a
-single row or an even number of rows, at least four, as its rows are
-shifted alternately. The size of a rectangular torus is half that of the
-sheet, and that of a hexagonal torus the largest distance between its
-units.
+The `wrap` argument glues opposite edges of the grid. With
+`wrap = "horizontal"`, the last unit of each row is a neighbour of the
+first one: each row is a ring and the grid a cylinder. With
+`wrap = "vertical"`, the last row is a neighbour of the first row, and
+the grid is a cylinder too. With `wrap = "both"`, the grid is a torus,
+on which every unit has the same neighbourhood; a single row that wraps
+is a ring. The distance between two units is the shortest distance
+between the first one and the copies of the second one translated by the
+periods of the grid, \\x\_{dim}\\ horizontally and the height of the
+\\y\_{dim}\\ rows vertically, with any of the distances above. A grid
+that wraps horizontally has at least three units per row; a rectangular
+grid that wraps vertically has at least three rows, a hexagonal one an
+even number of rows, at least four, as its rows are shifted alternately.
+The size of a rectangular grid that wraps is computed with its sides
+halved in the directions in which it wraps, and that of a hexagonal one
+is the largest distance between its units.
 [`vignette("structures", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/structures.md)
-compares sheets, tori, lines and rings, and shows which data each of
-them suits.
+compares sheets, cylinders, tori, lines and rings, and shows which data
+each of them suits.
 
 ``` r
 
-torus <- som_grid(6, 4, toroidal = TRUE)
+torus <- som_grid(6, 4, wrap = "both")
 torus$dist[1, ]
 #>        1        2        3        4        5        6        7        8 
 #> 0.000000 1.000000 2.000000 3.000000 2.000000 1.000000 1.000000 1.414214 
@@ -165,6 +168,16 @@ torus$dist[1, ]
 #> 2.828427 2.236068 1.000000 1.414214 2.236068 3.162278 2.236068 1.414214
 torus$diam
 #> [1] 3.605551
+cylinder <- som_grid(6, 4, wrap = "horizontal")
+cylinder$dist[1, ]
+#>        1        2        3        4        5        6        7        8 
+#> 0.000000 1.000000 2.000000 3.000000 2.000000 1.000000 1.000000 1.414214 
+#>        9       10       11       12       13       14       15       16 
+#> 2.236068 3.162278 2.236068 1.414214 2.000000 2.236068 2.828427 3.605551 
+#>       17       18       19       20       21       22       23       24 
+#> 2.828427 2.236068 3.000000 3.162278 3.605551 4.242641 3.605551 3.162278
+cylinder$diam
+#> [1] 5
 ```
 
 ## The batch algorithm
@@ -265,7 +278,7 @@ corner of a hexagonal torus of 10 by 10 units.
 
 ``` r
 
-torus <- som_grid(10, 10, topology = "hexagonal", toroidal = TRUE)
+torus <- som_grid(10, 10, topology = "hexagonal", wrap = "both")
 influence <- exp(log(0.01) * torus$dist[1, ]^2 / (r + 1)^2)
 autoplot(torus, fill = influence)
 ```

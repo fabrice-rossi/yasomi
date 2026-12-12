@@ -32,7 +32,7 @@ distance 1 (see som_grid())."><meta property="og:image" content="https://fabrice
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
-    <li><a class="dropdown-item" href="../articles/structures.html">Sheets, tori, lines and rings</a></li>
+    <li><a class="dropdown-item" href="../articles/structures.html">Sheets, cylinders, tori, lines and rings</a></li>
     <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
     <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
@@ -92,7 +92,7 @@ matrix or a data frame with one row per unit and two numerical columns.</p></dd>
 columns <code>from</code> and <code>to</code> (the indices of the two units, <code>from &lt; to</code>), <code>x</code>
 and <code>y</code> (the coordinates of <code>from</code>), <code>xend</code> and <code>yend</code> (those of
 <code>to</code>), as expected by <code><a href="https://ggplot2.tidyverse.org/reference/geom_segment.html" class="external-link">ggplot2::geom_segment()</a></code>, and <code>wrap</code>, whether
-the units are neighbours across the edges of a torus.</p>
+the units are neighbours across the edges of a cylinder or a torus.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -101,10 +101,11 @@ the units are neighbours across the edges of a torus.</p>
 for a map fitted to two-dimensional data, or a projection of the
 prototypes (see the examples): the segments then show how the grid folds
 in that space.</p>
-<p>The neighbours of a torus include the units across the edges of the map
-(see <code><a href="som_grid.html">som_grid()</a></code>): their segments, marked by <code>wrap</code>, cross the whole map
-in the positions of the grid, but join neighbouring prototypes in the
-space of the data, where they show how the torus closes.</p>
+<p>The neighbours of a cylinder or a torus include the units across the
+edges of the map that are glued (see <code><a href="som_grid.html">som_grid()</a></code>): their segments,
+marked by <code>wrap</code>, cross the whole map in the positions of the grid, but
+join neighbouring prototypes in the space of the data, where they show
+how the grid closes.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

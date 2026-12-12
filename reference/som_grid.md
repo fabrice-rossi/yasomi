@@ -14,7 +14,7 @@ som_grid(
   ydim,
   topology = c("rectangular", "hexagonal"),
   distance = c("euclidean", "manhattan", "maximum", "letremy"),
-  toroidal = FALSE
+  wrap = c("none", "horizontal", "vertical", "both")
 )
 
 # S3 method for class 'som_grid'
@@ -49,10 +49,12 @@ print(x, ...)
   `"manhattan"`, `"maximum"` or `"letremy"` (the last two on rectangular
   grids only); see Details.
 
-- toroidal:
+- wrap:
 
-  whether the grid is a torus, whose opposite edges are glued (default
-  `FALSE`); see Details.
+  the edges of the map that are glued: `"none"` (default, a sheet),
+  `"horizontal"` (the left and right edges, a cylinder), `"vertical"`
+  (the top and bottom edges, a cylinder) or `"both"` (a torus); see
+  Details.
 
 - ...:
 
@@ -69,8 +71,11 @@ components
 
 - `pts`: a two-column matrix of the positions of the units;
 
-- `xdim`, `ydim`, `topology`, `distance`, `toroidal`: as in the
-  arguments;
+- `xdim`, `ydim`, `topology`, `distance`: as in the arguments (with
+  `xdim` and `ydim` exchanged for a single column);
+
+- `wrap`: the directions in which the grid wraps, as in the arguments
+  but without the sides of a single unit (`"horizontal"` for a ring);
 
 - `size`: the number of units, `xdim * ydim`;
 
@@ -117,28 +122,35 @@ the grid use these distances; the displays and the measures based on the
 direct neighbours of the units (u-matrix, connectivity, topographic
 function, contiguous super-clusters) use the positions of the units.
 
-With `toroidal = TRUE`, the grid is a torus: its opposite edges are
-glued, so that the last unit of each row is a direct neighbour of the
-first one, and the last row a neighbour of the first row; a grid with a
-single row is a ring. Every unit then has the same neighbourhood: the
-units on the edges of the map are not pulled towards its inside, as the
-units on the edges of a sheet are. The distance between two units is the
-shortest distance between the first one and the copies of the second one
-translated by the periods of the torus, `xdim` horizontally and the
-height of the `ydim` rows vertically, with any of the distances above.
-Each side of a rectangular torus has a single unit or at least three
-units (so that the neighbours across the edges of the map are not direct
-neighbours too); a hexagonal torus has a single row or an even number of
-rows, at least four (its rows are shifted alternately). A torus is drawn
-as the sheet obtained by cutting it along the edges of the map: what
+By default, the grid is a sheet, with edges. `wrap` glues opposite edges
+of the map. With `wrap = "horizontal"`, the left and right edges are
+glued: the last unit of each row is a direct neighbour of the first one,
+each row is a ring and the grid is a cylinder. With `wrap = "vertical"`,
+the top and bottom edges are glued: the last row is a neighbour of the
+first row, each column is a ring and the grid is a cylinder too. With
+`wrap = "both"`, the grid is a torus. A side of a single unit does not
+wrap: a single row that wraps horizontally (or in both directions) is a
+ring, and a single column is laid out as a row, with its wrap. Along a
+direction in which the grid wraps, every unit has the same
+neighbourhood: the units on the edges of the map are not pulled towards
+its inside, as the units on the edges of a sheet are. The distance
+between two units is the shortest distance between the first one and the
+copies of the second one translated by the periods of the grid, `xdim`
+horizontally and the height of the `ydim` rows vertically, with any of
+the distances above. A grid that wraps horizontally has at least three
+units per row; a rectangular grid that wraps vertically has at least
+three rows, a hexagonal one an even number of rows, at least four (its
+rows are shifted alternately): the neighbours across the edges of the
+map are then not direct neighbours too. A cylinder or a torus is drawn
+as the sheet obtained by cutting it along the edges that are glued: what
 lies between neighbours across these edges (borders between
 super-clusters, connections, values of the full u-matrix) is drawn on
 the edges, next to each of the two units (see
 [`grid_edges()`](https://fabrice-rossi.github.io/yasomi/reference/grid_edges.md)
 and
 [`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)).
-The PCA initialisation lays a torus on a flat torus in the space of the
-data (see
+The PCA initialisation lays a torus on a flat torus and a cylinder on an
+elliptic cylinder in the space of the data (see
 [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)).
 
 The size of the grid, `diam`, sets the default radii of the training.
@@ -147,9 +159,10 @@ rectangle covered by the cells of the units: \\\sqrt{xdim^2 + ydim^2}\\
 with the Euclidean distance, \\xdim + ydim\\ with the Manhattan distance
 and \\\max(xdim, ydim)\\ with the maximum distance and Letrémy's. For a
 hexagonal grid, it is the distance between the first and the last unit.
-The size of a rectangular torus is half the size of the sheet, the
-largest distance between two points of the continuous torus; that of a
-hexagonal torus is the largest distance between two of its units.
+The size of a rectangular grid that wraps is computed with its sides
+halved in the directions in which it wraps: the largest distance between
+two points of the continuous cylinder or torus. That of a hexagonal grid
+that wraps is the largest distance between two of its units.
 
 The print and summary methods describe the grid;
 [autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_grid.md)
@@ -210,12 +223,21 @@ som_grid(10, 7, distance = "letremy")$dist[1:4, c(1:4, 11:14)]
 
 # a torus: the first unit is a neighbour of the last unit of its row
 # (10) and of the first unit of the last row (61)
-torus <- som_grid(10, 7, toroidal = TRUE)
+torus <- som_grid(10, 7, wrap = "both")
 torus
-#> Prior structure for a self-organising map: toroidal rectangular grid of 10 x 7
-#> units, diameter 6.103.
+#> Prior structure for a self-organising map: rectangular grid of 10 x 7 units,
+#> wrapped into a torus, diameter 6.103.
 torus$dist[1, c(2, 10, 11, 61)]
 #>  2 10 11 61 
 #>  1  1  1  1 
+
+# a cylinder: each row is a ring, but the first and last rows are apart
+cylinder <- som_grid(10, 7, wrap = "horizontal")
+cylinder
+#> Prior structure for a self-organising map: rectangular grid of 10 x 7 units,
+#> wrapped horizontally into a cylinder, diameter 8.602.
+cylinder$dist[1, c(2, 10, 11, 61)]
+#>  2 10 11 61 
+#>  1  1  1  6 
 ggplot2::autoplot(som_grid(9, 11, topology = "hexagonal"))
 ```

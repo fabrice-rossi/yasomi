@@ -590,7 +590,7 @@ countries on the units of the edges of the display.
 
 ``` r
 
-torus <- som_grid(40, 24, topology = "hexagonal", toroidal = TRUE)
+torus <- som_grid(40, 24, topology = "hexagonal", wrap = "both")
 round_map <- fit(som_model(torus, min_radius = 3), X)
 rbind("sheet" = glance(landscape), "torus" = glance(round_map))
 #>       units observations empty_units quantisation_error topographic_error
@@ -641,8 +641,8 @@ display.](clustering_files/figure-html/torus-landscape-1.png)
 A torus suits such a large map, with many more units than countries. On
 a small map, it folds the countries, which have no periodic structure:
 [`vignette("structures", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/structures.md)
-compares sheets and tori of several sizes, and shows which data each
-prior structure suits.
+compares sheets, cylinders and tori of several sizes, and shows which
+data each prior structure suits.
 
 ## References
 

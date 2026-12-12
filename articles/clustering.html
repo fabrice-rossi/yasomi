@@ -45,7 +45,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
-    <li><a class="dropdown-item" href="../articles/structures.html">Sheets, tori, lines and rings</a></li>
+    <li><a class="dropdown-item" href="../articles/structures.html">Sheets, cylinders, tori, lines and rings</a></li>
     <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
     <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
@@ -528,7 +528,7 @@ arbitrary cut. A hexagonal torus needs an even number of rows: we fit a
 torus of 40 by 24 units, with the same final radius of 3, and count the
 countries on the units of the edges of the display.</p>
 <div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">torus</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">40</span>, <span class="fl">24</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span>, toroidal <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">torus</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">40</span>, <span class="fl">24</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span>, wrap <span class="op">=</span> <span class="st">"both"</span><span class="op">)</span></span>
 <span><span class="va">round_map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">torus</span>, min_radius <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="st">"sheet"</span> <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">)</span>, <span class="st">"torus"</span> <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">round_map</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       units observations empty_units quantisation_error topographic_error</span></span>
@@ -566,8 +566,8 @@ the right, and near Afghanistan and Tajikistan, on the left.</p>
 <p>A torus suits such a large map, with many more units than countries.
 On a small map, it folds the countries, which have no periodic
 structure: <code><a href="../articles/structures.html">vignette("structures", package = "yasomi")</a></code>
-compares sheets and tori of several sizes, and shows which data each
-prior structure suits.</p>
+compares sheets, cylinders and tori of several sizes, and shows which
+data each prior structure suits.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
