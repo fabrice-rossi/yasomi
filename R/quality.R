@@ -222,14 +222,16 @@ kaski_lagus_training_terms <- function(object, call = rlang::caller_env()) {
 #' prototypes, has a low topographic error; a folded or twisted map a high
 #' one.
 #'
-#' Two units are neighbours when they are at distance 1 in the prior
-#' structure (see [som_grid()]): a unit has four neighbours in a rectangular
-#' grid (the diagonal units are not neighbours) and six in a hexagonal one,
-#' fewer on the border of the grid, as in the SOM Toolbox (Vesanto et al.,
-#' 2000). The best and second best matching units are those of the
-#' distances between the observations and all the prototypes, as for
-#' [kaski_lagus_error()]. The proportion is weighted by the weights of the
-#' observations (`weights`, or those of the training data by default).
+#' Two units are neighbours when they are at distance at most 1 in the
+#' prior structure (see [som_grid()]): a unit has four neighbours in a
+#' rectangular grid (the diagonal units are not neighbours) and six in a
+#' hexagonal one, fewer on the border of a grid that is not a torus, as in
+#' the SOM Toolbox (Vesanto et al., 2000); eight in a rectangular grid with
+#' the maximum distance or Letrémy's. The best and second best matching
+#' units are those of the distances between the observations and all the
+#' prototypes, as for [kaski_lagus_error()]. The proportion is weighted by
+#' the weights of the observations (`weights`, or those of the training
+#' data by default).
 #' A map with a single unit has no topographic error.
 #'
 #' @inheritParams quantisation_error
@@ -284,7 +286,7 @@ topographic_error.som_fit <- function(object, new_data = NULL, weights = NULL,
   if (anyNA(winners[, 2])) {
     return(0)
   }
-  separated <- abs(object$model$grid$dist[winners] - 1) > 1e-8
+  separated <- object$model$grid$dist[winners] > 1 + 1e-8
   weighted_average(separated, weights)
 }
 

@@ -42,6 +42,9 @@ lie on a regular grid, which is returned as is unless \code{nx}, \code{ny} or
 \code{outer} asks for another one. Hexagonal grids are not regular grids: their
 surface is always interpolated, by default on a grid with about twice
 (\code{"mean"}) or four times (\code{"full"}) as many lines as the prior structure.
+The interpolation of a torus (see \code{\link[=som_grid]{som_grid()}}) uses the copies of the
+values across the edges of the map, so that the surface continues across
+them.
 
 The interpolation uses radial basis functions on a decomposition of the
 set of points into overlapping boxes, which avoids solving large linear

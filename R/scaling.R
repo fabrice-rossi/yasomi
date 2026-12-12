@@ -68,7 +68,7 @@ undo_scaling <- function(data, scaling) {
 
 #' Refuse the scaling of data that are not vectors
 #'
-#' @param model a SOM specification.
+#' @param model a SOM specification, or a list with a component `scaling`.
 #' @param data the data, prepared by `prepare_data()`.
 #' @param call the environment of the call, for the error message.
 #' @returns `NULL` invisibly, or stops.
@@ -84,9 +84,12 @@ check_scaling <- function(model, data, call = rlang::caller_env()) {
     } else {
       "Use {.code scaling = \"none\"}."
     }
+    # nolint next: object_usage_linter. Used in a cli message.
+    scaling <- model$scaling
     cli::cli_abort(
       c("Only vector data can be scaled",
-        "x" = "The specification scales the data, which are {what}.",
+        "x" = "{.arg scaling} is {.val {scaling}}, but the data are
+          {what}.",
         "i" = hint
       ),
       class = "yasomi_error_unsupported",

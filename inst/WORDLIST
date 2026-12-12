@@ -35,6 +35,7 @@ Hur
 ICANN’
 ICML
 ICNN
+IML
 INNC
 INNC’
 Ibbou
@@ -53,6 +54,7 @@ Lafferty
 Lagus
 Lebart
 Letrémy
+Letrémy's
 Lifecycle
 Longo
 López
@@ -113,10 +115,14 @@ Weiszfeld
 analyze
 arg
 aweSOM
+basés
 batchsom
 bisquare
 bmu
 cli
+des
+données
+dédiés
 ed
 exploratoire
 favicons
@@ -128,11 +134,14 @@ igraph
 ij
 jj
 kohonen
+l'algorithme
+l'analyse
 labeling
 langle
 lceil
 ldots
 leq
+letremy
 ln
 modelenv
 multidimensionnelle
@@ -149,6 +158,7 @@ setosa
 som
 sompdist
 subcompact
+sur
 testthat
 th
 tibble
@@ -163,3 +173,5 @@ versicolor
 virginica
 vol
 xAI
+xdim
+ydim

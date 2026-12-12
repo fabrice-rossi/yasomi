@@ -21,12 +21,18 @@
       som_grid(3, 3, distance = "chebyshev")
     Condition
       Error in `match.arg()`:
-      ! 'arg' should be one of "euclidean", "manhattan", "maximum"
+      ! 'arg' should be one of "euclidean", "manhattan", "maximum", "letremy"
     Code
       som_grid(3, 3, topology = "hexagonal", distance = "maximum")
     Condition
       Error in `som_grid()`:
-      ! The maximum distance is not available on a hexagonal grid
+      ! The distance "maximum" is not available on a hexagonal grid
+      i Use `distance = "euclidean"` or `distance = "manhattan"`.
+    Code
+      som_grid(3, 3, topology = "hexagonal", distance = "letremy")
+    Condition
+      Error in `som_grid()`:
+      ! The distance "letremy" is not available on a hexagonal grid
       i Use `distance = "euclidean"` or `distance = "manhattan"`.
 
 # print() and summary() describe the grid
@@ -57,4 +63,37 @@
     Output
       Prior structure for a self-organising map: rectangular grid of 5 x 4 units
       (maximum distance), diameter 5.
+    Code
+      som_grid(5, 4, distance = "letremy")
+    Output
+      Prior structure for a self-organising map: rectangular grid of 5 x 4 units
+      (Letrémy's distance), diameter 5.
+
+# suggest_grid() checks its arguments
+
+    Code
+      suggest_grid(table(mtcars$cyl, mtcars$gear))
+    Condition
+      Error in `suggest_grid()`:
+      ! `suggest_grid()` does not handle a contingency table
+      i Use vector data, a <dist> object or a kernel matrix.
+    Code
+      suggest_grid(X, units = 0)
+    Condition
+      Error in `suggest_grid()`:
+      ! `units` must be a positive integer
+      x `units` is 0.
+    Code
+      suggest_grid(dist(X), scaling = "centre")
+    Condition
+      Error in `suggest_grid()`:
+      ! Only vector data can be scaled
+      x `scaling` is "centre", but the data are dissimilarities.
+      i Use `scaling = "none"`.
+    Code
+      suggest_grid(X, weights = 1:3)
+    Condition
+      Error in `suggest_grid()`:
+      ! `weights` must have one value per observation of `data`
+      x `weights` has length 3, but there are 150 observations.
 

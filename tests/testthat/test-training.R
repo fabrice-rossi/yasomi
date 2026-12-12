@@ -57,6 +57,11 @@ test_that("the histories of the three types of data agree", {
         training_quality(map)[-1],
         training_quality(ref)[-1]
       )
+      # the spread of the prototypes in the feature space (#75)
+      expect_equal(
+        training_quality(map, "spread")[-1],
+        training_quality(ref, "spread")[-1]
+      )
     }
   }
 })
@@ -105,6 +110,17 @@ test_that("training_quality() gives the measures of each assignment", {
   # without the history, the quantisation error only
   plain <- fit(map$model, data$train)
   expect_named(training_quality(plain), names(quality)[1:6])
+  # the spread of the prototypes, on request (#75)
+  spread <- training_quality(map, "spread")$spread
+  naive <- apply(map$history, 3, function(prototypes) {
+    sqrt(mean(rowSums(sweep(prototypes, 2, colMeans(prototypes))^2)))
+  })
+  expect_equal(spread, naive)
+  # it needs the prototypes of vector data only
+  lean <- fit(map$model, data$train,
+    weights = data$weights, keep_data = FALSE, keep_history = TRUE
+  )
+  expect_equal(training_quality(lean, "spread")$spread, spread)
 })
 
 test_that("training_quality() checks its arguments", {
@@ -126,6 +142,10 @@ test_that("fortify() gives the quality along the training", {
   map <- fit(som_model(reference_grids()$hex), data$train, keep_history = TRUE)
   quality <- training_quality(map)
   displayed <- ggplot2::fortify(quality)
+  expect_identical(
+    levels(ggplot2::fortify(training_quality(map, "spread"))$measure),
+    c("radius", "spread")
+  )
   n <- nrow(quality)
   expect_named(displayed, c(
     "assignment", "step", "iteration", "stable", "measure", "value"

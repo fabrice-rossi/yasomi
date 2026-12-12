@@ -24,8 +24,10 @@
 #' `autoplot()` draws the connections on the prior structure, as in the
 #' CONNvis display of Taşdemir and Merényi (2009): a segment joins the
 #' centres of the cells of connected units, with a width that grows with
-#' the strength of the connection; the violations are coloured. `fortify()`
-#' gives the data drawn by `autoplot()`.
+#' the strength of the connection; the violations are coloured. On a torus
+#' (see [som_grid()]), a connection across the edges of the map is drawn as
+#' two segments, from each unit to the edge of the map. `fortify()` gives
+#' the data drawn by `autoplot()`.
 #'
 #' @inheritParams topographic_error
 #' @param object,model,x for `connectivity()`, a fitted map, an object of
@@ -52,8 +54,9 @@
 #'
 #'   `autoplot()` returns a ggplot object. `fortify()` returns the data frame
 #'   `edges`, with the coordinates of the centres of the cells of the units,
-#'   `x`, `y`, `xend` and `yend`. `print()` returns `x` invisibly and
-#'   `format()` a character vector.
+#'   `x`, `y`, `xend` and `yend` (two rows, ending on the edge of the map,
+#'   for a connection across the edges of a torus). `print()` returns `x`
+#'   invisibly and `format()` a character vector.
 #' @references Taşdemir, K. and Merényi, E. (2009) Exploiting data topology
 #'   in visualization and clustering of self-organizing maps, *IEEE
 #'   Transactions on Neural Networks*, 20(4), 549--562.
@@ -189,10 +192,11 @@ print.som_connectivity <- function(x, ...) {
 #' Steps between the units of a prior structure
 #'
 #' The length of the shortest path between two units in the graph of the
-#' neighbouring units of the prior structure (at distance 1): six neighbours
-#' per unit in a hexagonal grid, four in a rectangular grid, where the
-#' number of steps is the sum of the differences of the coordinates
-#' (Manhattan distance).
+#' neighbouring units of the prior structure (at distance 1, across the
+#' wrap of a torus too, see `neighbour_pairs()`): six neighbours per unit
+#' in a hexagonal grid, four in a rectangular grid, where the number of
+#' steps is the sum of the differences of the coordinates (Manhattan
+#' distance).
 #'
 #' @param grid a prior structure.
 #' @returns The square matrix of the numbers of steps between the units.
@@ -572,12 +576,14 @@ fortify.som_connectivity <- function(model, data, ...) {
 #' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`).
 #' @noRd
 connectivity_display <- function(x) {
-  centres <- x$grid$pts
-  data <- x$edges
-  data$x <- unname(centres[data$unit, 1])
-  data$y <- unname(centres[data$unit, 2])
-  data$xend <- unname(centres[data$other, 1])
-  data$yend <- unname(centres[data$other, 2])
+  ## a connection across the wrap of a torus is drawn as two segments, from
+  ## each unit to the edge of the map
+  segments <- wrapped_segments(x$grid, x$edges$unit, x$edges$other)
+  data <- cbind(
+    x$edges[segments$pair, , drop = FALSE],
+    segments[c("x", "y", "xend", "yend")]
+  )
+  rownames(data) <- NULL
   cells <- grid_cells(x$grid)
   draw <- function() {
     ## the violations are drawn last, above the other connections

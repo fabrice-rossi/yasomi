@@ -256,7 +256,9 @@ print.som_graph <- function(x, ...) {
 #' the cells of the map, with the borders between the super-clusters when
 #' the graph is projected on them, a point for each vertex, whose area is
 #' proportional to its number of observations, and a segment for each
-#' edge, whose width grows with its weight. `fortify()` gives the data
+#' edge, whose width grows with its weight. On a torus (see [som_grid()]),
+#' an edge across the edges of the map is drawn as two segments, from each
+#' of its vertices to the edge of the map. `fortify()` gives the data
 #' drawn by `autoplot()`.
 #'
 #' @param object,model an object of class `"som_graph"` (see
@@ -309,7 +311,8 @@ autoplot.som_graph <- function(object, ...) {
         .data$x, .data$y,
         xend = .data$xend, yend = .data$yend, linewidth = .data$weight
       ),
-      data = object$edges, colour = "grey30", alpha = 0.7, lineend = "round",
+      data = graph_segments(object), colour = "grey30", alpha = 0.7,
+      lineend = "round",
       inherit.aes = FALSE
     ) +
     ggplot2::geom_point(
@@ -328,5 +331,31 @@ fortify.som_graph <- function(model, data, type = c("edges", "vertices"),
                               ...) {
   rlang::check_dots_empty()
   type <- match.arg(type)
-  model[[type]]
+  if (type == "edges") graph_segments(model) else model$vertices
+}
+
+#' Segments of the edges of a projected graph
+#'
+#' @param object an object of class `"som_graph"`.
+#' @returns The `edges` component of `object`, in which an edge across the
+#'   edges of a torus gives two rows, the two segments from its vertices to
+#'   the edge of the map (see `wrapped_segments()`).
+#' @noRd
+graph_segments <- function(object) {
+  edges <- object$edges
+  if (!isTRUE(object$grid$toroidal)) {
+    return(edges)
+  }
+  vertices <- object$vertices
+  segments <- wrapped_segments(
+    object$grid,
+    vertices$unit[match(edges$from, vertices$group)],
+    vertices$unit[match(edges$to, vertices$group)]
+  )
+  result <- cbind(
+    edges[segments$pair, c("from", "to", "weight"), drop = FALSE],
+    segments[c("x", "y", "xend", "yend")]
+  )
+  rownames(result) <- NULL
+  result
 }

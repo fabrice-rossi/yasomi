@@ -27,10 +27,15 @@ naive_online <- function(model, X, weights = NULL) {
   if (is.null(weights)) {
     weights <- rep(1, n)
   }
+  kernel <- switch(model$neighbourhood,
+    gaussian = kernel_gaussian,
+    linear = kernel_linear,
+    zero_one = kernel_zero_one
+  )
   errors <- double(steps)
   for (k in seq_len(steps)) {
-    h <- neighborhood(grid, model$radii[k], kernel_gaussian, normalised = FALSE)
-    heskes <- neighborhood(grid, model$radii[k], kernel_gaussian,
+    h <- neighborhood(grid, model$radii[k], kernel, normalised = FALSE)
+    heskes <- neighborhood(grid, model$radii[k], kernel,
       normalised = model$normalised
     )
     for (s in seq_len(bounds[k + 1] - bounds[k])) {
@@ -96,6 +101,24 @@ test_that("the online SOM matches a naive version", {
   map <- fit(model, d$X, weights = d$weights)
   expect_equal(unname(map$prototypes), expected$prototypes)
   expect_equal(map$trace$error, expected$errors)
+})
+
+test_that("Letrémy's online algorithm matches a naive version (#76)", {
+  d <- online_data()
+  # Letrémy's distance, neighbourhood, schedule and learning rate
+  grid <- som_grid(4, 3, distance = "letremy")
+  model <- som_model(grid,
+    neighbourhood = "zero_one", decrease = "letremy",
+    init = som_init_given(d$init),
+    algorithm = som_online(iterations = 5 * nrow(d$X), half_life = 5 * 12)
+  )
+  withr::local_seed(34)
+  expected <- naive_online(model, d$X)
+  withr::local_seed(34)
+  map <- fit(model, d$X)
+  expect_equal(unname(map$prototypes), expected$prototypes)
+  expect_equal(map$trace$error, expected$errors)
+  expect_equal(map$trace$radius, model$radii)
 })
 
 test_that("the online relational and kernel SOMs match the numerical one", {

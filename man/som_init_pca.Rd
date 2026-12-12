@@ -68,6 +68,15 @@ single row or column is centred on the second axis, and the grid of
 data with a single principal axis (such as data of one variable) is laid
 along this axis.
 
+A torus (see \code{\link[=som_grid]{som_grid()}}) cannot be laid in a plane without tearing it
+apart: its units are laid regularly on a flat torus, the product of two
+ellipses, each within two standard deviations of the centre of the data
+along its axes. The ellipse of the longest side of the grid is in the
+plane of the first two principal axes, that of the other side in the
+plane of the next two, and a ring is laid on the ellipse of the first two
+axes. Data without enough principal axes of positive variance (four, two
+for a ring) get the layout of the sheet.
+
 \code{som_init_random()} draws the prototypes at random, with one of three
 methods:
 \itemize{
@@ -120,6 +129,7 @@ Other SOM fitting:
 \code{\link[=som_model]{som_model()}},
 \code{\link[=som_online]{som_online()}},
 \code{\link[=som_tune]{som_tune()}},
+\code{\link[=suggest_grid]{suggest_grid()}},
 \code{\link[=update.som_model]{update.som_model()}}
 }
 \concept{SOM fitting}

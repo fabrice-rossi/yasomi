@@ -200,13 +200,43 @@ given by `fortify()` methods and by functions returning data frames.
 * `as_kernel_matrix()` gains `cosine`, which normalises a kernel, or the
   kernel derived from dissimilarities, into the cosines of the angles
   between the observations in its feature space (#15).
+* `som_model()` gains Letrémy's annealing schedule (`decrease =
+  "letremy"`), from his SAS programs, as in SOMbrero: the radius decreases
+  from half the largest dimension of the grid to 1 in the first half of
+  the training, then stays at 1/2 in the third quarter and at 0 in the
+  last one, for the batch and online algorithms. With the zero-one kernel
+  and Letrémy's distance (`som_grid(distance = "letremy")`), it gives
+  Letrémy's online algorithm, which `vignette("online")` compares with the
+  default one (#76).
 
 ## Grids and preprocessing
 
 * `som_grid()` gains `distance`, the distance between the units: the
   Euclidean distance (default), the Manhattan distance (the number of steps
-  between direct neighbours, also on hexagonal grids) or the maximum
-  distance (rectangular grids, square neighbourhoods) (#19).
+  between direct neighbours, also on hexagonal grids), the maximum
+  distance (rectangular grids, square neighbourhoods) or Letrémy's distance
+  (rectangular grids: the maximum distance, with the direct neighbours at
+  distance 1/2), which gives Letrémy's neighbourhood with the zero-one
+  kernel, as in his SAS programs and SOMbrero (#19). The topographic error
+  counts as neighbours the units at distance at most 1.
+* `som_grid()` gains `toroidal`: the grid is then a torus, whose opposite
+  edges are glued, so that every unit has the same neighbourhood (#85). The
+  distances between the units, the neighbours of the u-matrix, of the
+  connectivity, of the topographic function and of the contiguous
+  super-clusters, and the shortest paths of Kaski and Lagus' error wrap
+  around the edges of the map. The displays draw the torus cut along these
+  edges: the borders, connections and values of the full u-matrix between
+  neighbours across the edges are drawn on the edges, and the smooth
+  u-matrix continues across them. The PCA initialisation lays a torus on a
+  flat torus, the product of two ellipses in the planes of the first four
+  principal axes. `grid_edges()` gains a `wrap` column.
+* `suggest_grid()` suggests the dimensions of a grid for data, as the SOM
+  Toolbox for Matlab does: by default 5 sqrt(n) units for n observations,
+  with sides in the ratio of the standard deviations of the data along
+  their first two principal axes (principal component analysis, classical
+  multidimensional scaling or kernel principal component analysis, as the
+  PCA initialisation), corrected for the spacing of the rows of hexagonal
+  grids (#86).
 * `som_model()` gains `scaling`, which centres the variables of vector data
   (`"centre"`) and scales them to unit variance (`"unit_variance"`) before
   the training, with weighted means and standard deviations; the fitted
@@ -320,7 +350,13 @@ given by `fortify()` methods and by functions returning data frames.
   `keep_history = TRUE`; `training_quality()` then gives the quantisation,
   topographic and Kaski-Lagus errors and the energy along the training, and
   its `autoplot()` method, or `autoplot(map, type = "training")`, displays
-  them with the radius (#21).
+  them with the radius (#21). On request, it gives the spread of the
+  prototypes too (`measures = "spread"`), which shows how the default
+  initial radius contracts the map in the first updates before it unfolds;
+  the documentation of `som_model()` and `vignette("quality")` explain this
+  contraction, which keeps the arrangement of a PCA initialisation and
+  organises a random one, so that the default initial radius is kept
+  (#75).
 
 * New measures of the topology preservation of a map, for the three types
   of data (#61): `connectivity()` gives the connectivity matrix of the units

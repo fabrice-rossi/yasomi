@@ -9,10 +9,12 @@ training_quality(object, measures = NULL)
 \arguments{
 \item{object}{a fitted map, an object of class \code{"som_fit"} (see \code{\link[=fit]{fit()}}).}
 
-\item{measures}{\code{NULL} (default) for all the measures available, the
+\item{measures}{\code{NULL} (default) for the quantisation error, the
+topographic error, the error of Kaski and Lagus and the energy, the
 quantisation error alone when the map was fitted without
 \code{keep_history = TRUE}; or a subset of \code{"quantisation_error"},
-\code{"topographic_error"}, \code{"kaski_lagus_error"} and \code{"energy"}.}
+\code{"topographic_error"}, \code{"kaski_lagus_error"}, \code{"energy"} and
+\code{"spread"}.}
 }
 \value{
 An object of class \code{c("som_training", "data.frame")}, with one
@@ -38,6 +40,16 @@ radius of each assignment: with Heskes' rule, unnormalised influences
 (\code{normalised = FALSE}) and the stepwise annealing, it decreases from an
 epoch to the next as long as the radius does not change (Heskes, 1999).
 
+The spread of the prototypes (\code{"spread"}, computed on request only) is
+the root mean squared distance between the prototypes and their centre
+of mass, computed from the distances between the prototypes (see
+\code{\link[=prototype_distances]{prototype_distances()}}), for every type of data. It shows the
+contraction of a map in the first steps of its training: with the
+default initial radius (see the section "Annealing and radii" of
+\code{\link[=som_model]{som_model()}}), the first update draws the prototypes towards the centre
+of the data, to less than half of the spread of a PCA initialisation,
+then the map unfolds as the radius decreases.
+
 The measures show how the map unfolds: the topographic error is high in
 the first assignments, when the prototypes are still close to their
 initial values, and decreases while the map organises; in the last
@@ -53,6 +65,8 @@ model <- som_model(som_grid(8, 6, topology = "hexagonal"),
 map <- fit(model, X, keep_history = TRUE)
 head(training_quality(map))
 tail(training_quality(map, c("quantisation_error", "topographic_error")))
+# the contraction of the map in its first steps
+head(training_quality(map, "spread"))
 }
 \references{
 Heskes, T. (1999) Energy functions for self-organizing maps,

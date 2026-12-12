@@ -26,6 +26,15 @@
 #' data with a single principal axis (such as data of one variable) is laid
 #' along this axis.
 #'
+#' A torus (see [som_grid()]) cannot be laid in a plane without tearing it
+#' apart: its units are laid regularly on a flat torus, the product of two
+#' ellipses, each within two standard deviations of the centre of the data
+#' along its axes. The ellipse of the longest side of the grid is in the
+#' plane of the first two principal axes, that of the other side in the
+#' plane of the next two, and a ring is laid on the ellipse of the first two
+#' axes. Data without enough principal axes of positive variance (four, two
+#' for a ring) get the layout of the sheet.
+#'
 #' `som_init_random()` draws the prototypes at random, with one of three
 #' methods:
 #'
@@ -175,12 +184,7 @@ initial_prototypes <- function(init, data, grid, weights = NULL) {
 #' @noRd
 compute_init <- function(init, data, grid, weights,
                          call = rlang::caller_env()) {
-  if (data_type(data) == "numerical" && anyNA(data)) {
-    # missing values are replaced by the (weighted) means of their variables
-    means <- data_scaling(data, weights, "centre")$centre
-    missing <- which(is.na(data), arr.ind = TRUE)
-    data[missing] <- means[missing[, 2]]
-  }
+  data <- fill_missing_means(data, weights)
   if (inherits(init, "som_init_pca")) {
     init_pca(data, grid, weights, call = call)
   } else if (inherits(init, "som_init_random")) {
@@ -270,6 +274,48 @@ init_random <- function(data, grid, method, weights) {
   UseMethod("init_random")
 }
 
+#' Replace the missing values of vector data by the means of their variables
+#'
+#' @param data the data, prepared by `prepare_data()`.
+#' @param weights the weights of the observations, or `NULL`.
+#' @returns `data`, whose missing values, for vector data, are replaced by
+#'   the (weighted) means of the observed values of their variables.
+#' @noRd
+fill_missing_means <- function(data, weights) {
+  if (data_type(data) == "numerical" && anyNA(data)) {
+    means <- data_scaling(data, weights, "centre")$centre
+    missing <- which(is.na(data), arr.ind = TRUE)
+    data[missing] <- means[missing[, 2]]
+  }
+  data
+}
+
+#' Standard deviations along the principal axes of the data
+#'
+#' The principal axes are those of the PCA initialisation (see
+#' `som_init_pca()`): a weighted principal component analysis for vector
+#' data, a classical multidimensional scaling for dissimilarities and a
+#' kernel principal component analysis for a kernel matrix.
+#'
+#' @param data the data, prepared by `prepare_data()`, without missing
+#'   values.
+#' @param weights the weights of the observations, or `NULL`.
+#' @returns The standard deviations along the principal axes, in decreasing
+#'   order.
+#' @noRd
+principal_sdev <- function(data, weights) {
+  if (data_type(data) == "numerical") {
+    return(weighted_pca(data, weights)$sdev)
+  }
+  centring <- if (is.null(weights)) rep(1, data_size(data)) else weights
+  gram <- if (inherits(data, "dist")) {
+    -0.5 * weighted_double_centering(as.matrix(data^2, diag = 0), centring)
+  } else {
+    weighted_double_centering(data, centring)
+  }
+  gram_pca(gram, weights)$sdev
+}
+
 #' Regular grid in a principal plane
 #'
 #' Lays the units of a grid regularly in the plane of two principal axes of
@@ -285,9 +331,18 @@ init_random <- function(data, grid, method, weights) {
 #' @param grid a `"som_grid"` object.
 #' @returns A list with components `coordinates`, a matrix with one row per
 #'   unit and two columns, the coordinates of the units along the two axes,
-#'   and `axes`, the indices of these two principal axes.
+#'   and `axes`, the indices of these two principal axes; for a torus laid
+#'   on a flat torus, see `torus_grid_layout()`.
 #' @noRd
 pca_grid_layout <- function(sdev, grid) {
+  if (isTRUE(grid$toroidal)) {
+    ## a ring needs two principal axes, a torus four
+    needed <- if (min(grid$xdim, grid$ydim) == 1) 2L else 4L
+    padded <- c(sdev, numeric(4))
+    if (grid$size > 1 && padded[needed] > 1e-8 * padded[1]) {
+      return(torus_grid_layout(sdev, grid))
+    }
+  }
   sdev <- c(sdev, 0, 0)[1:2]
   ## the more detailled axis is assigned to the first principal axis
   axes <- if (grid$xdim >= grid$ydim) 1:2 else 2:1
@@ -320,14 +375,59 @@ pca_grid_layout <- function(sdev, grid) {
   list(coordinates = coordinates, axes = axes)
 }
 
-#' Pad a matrix of principal axes to two columns
+#' Flat torus in the principal axes
+#'
+#' A torus cannot be laid in a plane without tearing it: its units are laid
+#' on a flat torus, the product of two ellipses, in the space of the first
+#' four principal axes of the data. Each ellipse spans two standard
+#' deviations from the centre along its two axes; the ellipse of the
+#' longest side of the grid (the dimension with the most units) is in the
+#' plane of the first two axes, the other one in the plane of the next
+#' two. A ring (a torus with a single row or column) is laid on the ellipse
+#' of the first two axes. `pca_grid_layout()` calls it only for data with
+#' enough principal axes of positive variance (four, two for a ring).
+#'
+#' @inheritParams pca_grid_layout
+#' @returns A list with components `coordinates`, a matrix with one row per
+#'   unit and one column per principal axis (two for a ring, four
+#'   otherwise), and `axes`, the indices of these axes.
+#' @noRd
+torus_grid_layout <- function(sdev, grid) {
+  sdev <- c(sdev, numeric(4))[1:4]
+  hexagonal <- grid$topology == "hexagonal" && grid$ydim > 1
+  height <- if (hexagonal) sqrt(3) / 2 else 1
+  ## the angles of the units along the rows and the columns of the torus
+  along_rows <- 2 * pi * (grid$pts[, 1] - min(grid$pts[, 1])) / grid$xdim
+  along_columns <- 2 * pi * (max(grid$pts[, 2]) - grid$pts[, 2]) /
+    (grid$ydim * height)
+  angles <- if (grid$xdim >= grid$ydim) {
+    cbind(along_rows, along_columns)
+  } else {
+    cbind(along_columns, along_rows)
+  }
+  if (min(grid$xdim, grid$ydim) == 1) {
+    coordinates <- 2 * cbind(
+      sdev[1] * cos(angles[, 1]), sdev[2] * sin(angles[, 1])
+    )
+    return(list(coordinates = unname(coordinates), axes = 1:2))
+  }
+  coordinates <- 2 * cbind(
+    sdev[1] * cos(angles[, 1]), sdev[2] * sin(angles[, 1]),
+    sdev[3] * cos(angles[, 2]), sdev[4] * sin(angles[, 2])
+  )
+  list(coordinates = unname(coordinates), axes = 1:4)
+}
+
+#' Pad a matrix of principal axes with zero columns
 #'
 #' @param axes a matrix with one principal axis per column.
-#' @returns `axes`, with zero columns added when it has fewer than two.
+#' @param columns the number of columns needed.
+#' @returns `axes`, with zero columns added when it has fewer than
+#'   `columns`.
 #' @noRd
-pad_axes <- function(axes) {
-  if (ncol(axes) < 2L) {
-    axes <- cbind(axes, matrix(0, nrow(axes), 2L - ncol(axes)))
+pad_axes <- function(axes, columns = 2L) {
+  if (ncol(axes) < columns) {
+    axes <- cbind(axes, matrix(0, nrow(axes), columns - ncol(axes)))
   }
   axes
 }
@@ -347,7 +447,8 @@ init_pca.default <- function(data, grid, weights,
   layout <- pca_grid_layout(data_pca$sdev, grid)
   ## map back the grid to the original space
   mapped <- tcrossprod(
-    layout$coordinates, pad_axes(data_pca$rotation)[, layout$axes, drop = FALSE]
+    layout$coordinates,
+    pad_axes(data_pca$rotation, max(layout$axes))[, layout$axes, drop = FALSE]
   )
   ## decentering
   list(prototypes = sweep(mapped, 2, data_pca$center, "+"))
@@ -491,7 +592,8 @@ init_pca.dist <- function(data, grid, weights,
   ## that they sum to one
   prototypes <- complete_coefficients(
     tcrossprod(
-      layout$coordinates, pad_axes(data_pca$axes)[, layout$axes, drop = FALSE]
+      layout$coordinates,
+      pad_axes(data_pca$axes, max(layout$axes))[, layout$axes, drop = FALSE]
     ),
     centring
   )
@@ -539,7 +641,8 @@ init_pca.kernel_matrix <- function(data, grid, weights,
   ## images of the observations, completed so that they sum to one
   prototypes <- complete_coefficients(
     tcrossprod(
-      layout$coordinates, pad_axes(data_pca$axes)[, layout$axes, drop = FALSE]
+      layout$coordinates,
+      pad_axes(data_pca$axes, max(layout$axes))[, layout$axes, drop = FALSE]
     ),
     centring
   )

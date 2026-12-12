@@ -69,6 +69,26 @@ test_that("som_grid() measures the distances between the units (#19)", {
   expect_identical(som_grid(4, 3)$distance, "euclidean")
 })
 
+test_that("Letrémy's distance puts the direct neighbours at 1/2 (#19)", {
+  letremy <- som_grid(4, 3, distance = "letremy")
+  coordinates <- letremy$pts
+  naive <- matrix(0, 12, 12)
+  for (i in 1:12) {
+    for (j in 1:12) {
+      differences <- abs(coordinates[i, ] - coordinates[j, ])
+      naive[i, j] <- if (sum(differences) == 1) 0.5 else max(differences)
+    }
+  }
+  expect_equal(letremy$dist, naive, ignore_attr = TRUE)
+  expect_equal(letremy$diam, 4)
+  # the neighbourhoods of the zero-one kernel: the unit alone, with its
+  # four direct neighbours, with its eight neighbours, the whole grid
+  expect_equal(
+    vapply(c(0, 0.5, 1, 2), function(r) sum(letremy$dist[6, ] <= r), 1),
+    c(1, 5, 9, 12)
+  )
+})
+
 test_that("the grid distances drive the neighbourhoods of the training", {
   X <- scale(iris[1:4])
   grid <- som_grid(5, 4, distance = "maximum")
@@ -80,6 +100,16 @@ test_that("the grid distances drive the neighbourhoods of the training", {
   pred <- predict(map, X, second_unit = TRUE)
   separated <- grid$dist[cbind(pred$.unit, pred$.second_unit)] > 1
   expect_equal(topographic_error(map), mean(separated))
+  # Letrémy's distance (#19): the same neighbours for the topographic error
+  letremy <- som_grid(5, 4, distance = "letremy")
+  model <- som_model(letremy, algorithm = som_batch("stepwise"))
+  map <- fit(model, X)
+  slow <- fit_som_r(model, X)
+  expect_equal(map$prototypes, slow$prototypes, ignore_attr = TRUE)
+  pred <- predict(map, X, second_unit = TRUE)
+  separated <- grid$dist[cbind(pred$.unit, pred$.second_unit)] > 1
+  expect_equal(topographic_error(map), mean(separated))
+  expect_gt(mean(separated), 0)
 })
 
 test_that("som_grid() checks its arguments", {
@@ -89,6 +119,7 @@ test_that("som_grid() checks its arguments", {
     som_grid(3, 3, topology = "triangular")
     som_grid(3, 3, distance = "chebyshev")
     som_grid(3, 3, topology = "hexagonal", distance = "maximum")
+    som_grid(3, 3, topology = "hexagonal", distance = "letremy")
   })
 })
 
@@ -100,7 +131,20 @@ test_that("print() and summary() describe the grid", {
   expect_snapshot({
     som_grid(5, 4, distance = "manhattan")
     som_grid(5, 4, distance = "maximum")
+    som_grid(5, 4, distance = "letremy")
   })
+})
+
+test_that("the distances between units have names (#19)", {
+  expect_identical(
+    vapply(
+      c("euclidean", "manhattan", "maximum", "letremy"), distance_name, ""
+    ),
+    c(
+      euclidean = "Euclidean distance", manhattan = "Manhattan distance",
+      maximum = "maximum distance", letremy = "Letr\u00e9my's distance"
+    )
+  )
 })
 
 test_that("the labels of som_tune() give the grid distances", {
@@ -109,4 +153,62 @@ test_that("the labels of som_tune() give the grid distances", {
     tune_label(som_grid(3, 2, distance = "maximum")),
     "3 x 2 rectangular (maximum)"
   )
+})
+
+test_that("suggest_grid() follows the principal standard deviations (#86)", {
+  X <- scale(iris[1:4])
+  sdev <- prcomp(X)$sdev
+  ratio <- sdev[1] / sdev[2]
+  units <- ceiling(5 * sqrt(150))
+  grid <- suggest_grid(X)
+  ydim <- round(sqrt(units / ratio))
+  expect_equal(c(grid$xdim, grid$ydim), c(round(units / ydim), ydim))
+  expect_identical(grid$topology, "rectangular")
+  # the rows of a hexagonal grid are sqrt(3) / 2 apart: the width of the
+  # grid is about ratio times its height
+  hex <- suggest_grid(X, units = 200, topology = "hexagonal")
+  ydim <- round(sqrt(200 / (ratio * sqrt(3) / 2)))
+  expect_equal(c(hex$xdim, hex$ydim), c(round(200 / ydim), ydim))
+  expect_lt(abs(hex$xdim / (hex$ydim * sqrt(3) / 2) / ratio - 1), 0.1)
+  expect_identical(hex$topology, "hexagonal")
+  expect_identical(suggest_grid(X, distance = "letremy")$distance, "letremy")
+  # the dissimilarities and the kernel of the same data
+  expect_equal(suggest_grid(dist(X), units = 40), suggest_grid(X, units = 40))
+  expect_equal(
+    suggest_grid(as_kernel_matrix(tcrossprod(X)), units = 40),
+    suggest_grid(X, units = 40)
+  )
+  # integer weights act as replicated observations
+  w <- rep(1:3, 50)
+  replicated <- X[rep(seq_len(150), w), ]
+  expect_equal(
+    suggest_grid(X, units = 40, weights = w),
+    suggest_grid(replicated, units = 40)
+  )
+  expect_equal(
+    suggest_grid(dist(X), units = 40, weights = w),
+    suggest_grid(replicated, units = 40)
+  )
+  # the scaling of som_model()
+  expect_equal(suggest_grid(iris[1:4], scaling = "unit_variance"), grid)
+  # missing values are replaced by the means of their variables
+  missing <- filled <- X
+  missing[1, 1] <- NA
+  filled[1, 1] <- mean(X[-1, 1])
+  expect_equal(suggest_grid(missing), suggest_grid(filled))
+  # a single principal axis gives a chain, constant data a square
+  chain <- suggest_grid(iris$Sepal.Length)
+  expect_equal(c(chain$xdim, chain$ydim), c(62, 1))
+  square <- suggest_grid(matrix(1, 25, 2))
+  expect_equal(c(square$xdim, square$ydim), c(5, 5))
+})
+
+test_that("suggest_grid() checks its arguments", {
+  X <- scale(iris[1:4])
+  expect_snapshot(error = TRUE, {
+    suggest_grid(table(mtcars$cyl, mtcars$gear))
+    suggest_grid(X, units = 0)
+    suggest_grid(dist(X), scaling = "centre")
+    suggest_grid(X, weights = 1:3)
+  })
 })

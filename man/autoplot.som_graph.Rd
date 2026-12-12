@@ -29,7 +29,9 @@
 the cells of the map, with the borders between the super-clusters when
 the graph is projected on them, a point for each vertex, whose area is
 proportional to its number of observations, and a segment for each
-edge, whose width grows with its weight. \code{fortify()} gives the data
+edge, whose width grows with its weight. On a torus (see \code{\link[=som_grid]{som_grid()}}),
+an edge across the edges of the map is drawn as two segments, from each
+of its vertices to the edge of the map. \code{fortify()} gives the data
 drawn by \code{autoplot()}.
 }
 \examples{

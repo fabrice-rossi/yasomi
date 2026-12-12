@@ -99,6 +99,6 @@
     Condition
       Error in `fit()`:
       ! Only vector data can be scaled
-      x The specification scales the data, which are a contingency table.
+      x `scaling` is "centre", but the data are a contingency table.
       i Use `scaling = "none"`.
 

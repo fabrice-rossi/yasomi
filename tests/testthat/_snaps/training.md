@@ -34,7 +34,7 @@
       training_quality(plain, "distortion")
     Condition
       Error in `match.arg()`:
-      ! 'arg' should be one of "quantisation_error", "topographic_error", "kaski_lagus_error", "energy"
+      ! 'arg' should be one of "quantisation_error", "topographic_error", "kaski_lagus_error", "energy", "spread"
 
 ---
 

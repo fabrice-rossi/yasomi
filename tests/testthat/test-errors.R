@@ -35,6 +35,14 @@ test_that("the power schedule needs min_radius <= max_radius - 1 (#51)", {
   expect_no_error(fit(linear, reference_data()$train))
 })
 
+test_that("Letrémy's schedule checks its radii (#76)", {
+  grid <- reference_grids()$hex
+  expect_snapshot(error = TRUE, {
+    som_model(grid, decrease = "letremy", min_radius = 1)
+    som_model(grid, decrease = "letremy", max_radius = 0.5)
+  })
+})
+
 test_that("update() changes only arguments of som_model()", {
   model <- som_model(reference_grids()$hex)
   expect_snapshot(error = TRUE, {
