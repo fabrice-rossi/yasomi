@@ -54,13 +54,13 @@
       -- Reliability of a self-organising map --
       
       * 10 bootstrap samples; neighbours: units at most 1 apart.
-      * Pairs of observations neighbours by chance: 36.3%; pairs whose neighbourhood
-        differs from chance: 66.4%.
+      * Pairs of observations neighbours by chance: 36.4%; pairs whose neighbourhood
+        differs from chance: 66%.
       * Mean stability of the neighbourhoods of the observations: 0.826.
-      * Quantisation error: 0.3031 (whole data), 0.248 in the bag and 0.5272 out of
+      * Quantisation error: 0.3031 (whole data), 0.2422 in the bag and 0.5193 out of
         the bag (means).
-      * Stability of the super-clusters (mean Jaccard similarity): 1.00, 0.72, and
-        0.84.
+      * Stability of the super-clusters (mean Jaccard similarity): 1.00, 0.88, and
+        0.71.
 
 ---
 
@@ -71,10 +71,10 @@
       -- Reliability of a self-organising map --
       
       * 3 bootstrap samples; neighbours: units at most 1 apart.
-      * Pairs of observations neighbours by chance: 37%; pairs whose neighbourhood
+      * Pairs of observations neighbours by chance: 37.2%; pairs whose neighbourhood
         differs from chance: 0%.
-      * Mean stability of the neighbourhoods of the observations: 0.835.
-      * Quantisation error: 0.3031 (whole data), 0.2262 in the bag and 0.5729 out of
+      * Mean stability of the neighbourhoods of the observations: 0.836.
+      * Quantisation error: 0.3031 (whole data), 0.2069 in the bag and 0.5464 out of
         the bag (means).
 
 # the displays of the reliability give their data
