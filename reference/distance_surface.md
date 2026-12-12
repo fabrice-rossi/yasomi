@@ -82,6 +82,7 @@ Advances in Geographical Information Systems 2004*, pp. 232–240.
 to display it.
 
 Other plotting data:
+[`grid_borders()`](https://fabrice-rossi.github.io/yasomi/reference/grid_borders.md),
 [`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md),
 [`grid_edges()`](https://fabrice-rossi.github.io/yasomi/reference/grid_edges.md),
 [`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)
@@ -94,12 +95,12 @@ map <- fit(som_model(som_grid(6, 5, topology = "hexagonal")), X)
 surface <- distance_surface(map, nx = 30, ny = 30)
 head(surface)
 #>          x y distance
-#> 1 1.000000 1 1.211514
-#> 2 1.189655 1 1.278721
-#> 3 1.379310 1 1.285818
-#> 4 1.568966 1 1.281750
-#> 5 1.758621 1 1.295827
-#> 6 1.948276 1 1.326270
+#> 1 1.000000 1 0.935715
+#> 2 1.189655 1 1.081012
+#> 3 1.379310 1 1.221836
+#> 4 1.568966 1 1.371469
+#> 5 1.758621 1 1.512637
+#> 6 1.948276 1 1.603870
 library(ggplot2)
 ggplot(surface, aes(x, y, z = distance)) +
   geom_contour_filled() +

@@ -153,6 +153,17 @@ methods and by functions returning data frames.
   map can be filled by values per unit (`fill`), e.g. a clustering of
   the prototypes; the glyphs show any values per unit or per observation
   (`values`), a factor being shown by its counts in each unit.
+- The `"labels"` display of
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  writes the names of the observations (or any labels, the empty ones
+  being skipped) in the cells of their units
+  ([\#23](https://github.com/fabrice-rossi/yasomi/issues/23)).
+- The `"mds"` display of
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  places the prototypes of any map by the classical multidimensional
+  scaling of their distances, with the segments between neighbouring
+  units, the points sized by the numbers of observations and filled by
+  `fill` ([\#23](https://github.com/fabrice-rossi/yasomi/issues/23)).
 - [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
   on a prior structure draws its cells, optionally filled by values per
   unit and labelled by the numbers of the units. It replaces
@@ -160,12 +171,15 @@ methods and by functions returning data frames.
   [`identify()`](https://rdrr.io/r/graphics/identify.html) on prior
   structures.
 - [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
-  on prototype distances draws the u-matrix in three forms (`form`): the
+  on prototype distances draws the u-matrix in four forms (`form`): the
   mean distance of each unit to its neighbours (`"mean"`), the distance
-  between each pair of neighbouring units between their cells (`"full"`)
-  or a smooth interpolated surface (`"smooth"`). It replaces
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) on these
-  distances and the display of `distance.grid()` with
+  between each pair of neighbouring units between their cells
+  (`"full"`), a smooth interpolated surface (`"smooth"`) or polygons
+  whose vertices move away from the neighbours whose prototypes are
+  distant (`"polygon"`,
+  [\#23](https://github.com/fabrice-rossi/yasomi/issues/23)). It
+  replaces [`plot()`](https://rdrr.io/r/graphics/plot.default.html) on
+  these distances and the display of `distance.grid()` with
   [`filled.contour()`](https://rdrr.io/r/graphics/filled.contour.html).
 - [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
   on tuning results draws the quantisation error and the criterion of
@@ -222,6 +236,294 @@ methods and by functions returning data frames.
   and
   [`max_radius()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)
   are the dials parameters of the main arguments, for tuning.
+
+### Contingency tables
+
+- [`fit()`](https://generics.r-lib.org/reference/fit.html) maps the rows
+  and the columns of a contingency table (a `"table"` object) on the
+  same grid with KORRESP (Cottrell et al., 2004), in the chi-squared
+  geometry of correspondence analysis, by the batch or the online
+  algorithm ([\#17](https://github.com/fabrice-rossi/yasomi/issues/17)).
+  The `"labels"` display of
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  writes the rows and the columns in two colours, and
+  [`augment()`](https://generics.r-lib.org/reference/augment.html) gives
+  their units.
+
+### Online training
+
+- [`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md)
+  gives the online (stochastic) training algorithm of a map, for
+  `som_model(algorithm = )`: the observations are presented one at a
+  time, drawn at random with probabilities proportional to their
+  weights, and the prototypes move towards each one, with a learning
+  rate that decreases with the number of presentations (inverse or
+  linear decay) and the radii of the annealing schedule; the single and
+  Heskes’ assignment rules are available for vector data
+  ([\#14](https://github.com/fabrice-rossi/yasomi/issues/14)). The
+  training runs in compiled code; `keep_history` and `verbose` record
+  one assignment of all the observations per radius.
+- The online algorithm fits maps of dissimilarities and kernel matrices
+  too, whose prototypes are linear combinations of the observations: the
+  distances between the observations and the prototypes are updated
+  incrementally, in O(n) operations per prototype and presentation
+  (Olteanu and Villa-Vialaneix, 2015; Mariette et al., 2017)
+  ([\#15](https://github.com/fabrice-rossi/yasomi/issues/15)).
+- [`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md)
+  gains `cosine`, which normalises a kernel, or the kernel derived from
+  dissimilarities, into the cosines of the angles between the
+  observations in its feature space
+  ([\#15](https://github.com/fabrice-rossi/yasomi/issues/15)).
+
+### Grids and preprocessing
+
+- [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)
+  gains `distance`, the distance between the units: the Euclidean
+  distance (default), the Manhattan distance (the number of steps
+  between direct neighbours, also on hexagonal grids) or the maximum
+  distance (rectangular grids, square neighbourhoods)
+  ([\#19](https://github.com/fabrice-rossi/yasomi/issues/19)).
+- [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
+  gains `scaling`, which centres the variables of vector data
+  (`"centre"`) and scales them to unit variance (`"unit_variance"`)
+  before the training, with weighted means and standard deviations; the
+  fitted map keeps them in its `scaling` component, and
+  [`predict()`](https://rdrr.io/r/stats/predict.html) and the measures
+  computed on new data scale the new data in the same way
+  ([\#19](https://github.com/fabrice-rossi/yasomi/issues/19)).
+
+### Missing values
+
+- Maps of vector data can be fitted to data with missing values
+  (Cottrell and Letrémy, 2005): the distances between an observation and
+  the prototypes are computed on its observed variables, and each
+  variable of a prototype is updated from its observed values, by the
+  batch and the online algorithms (in compiled code). The
+  initialisations replace the missing values by the means of their
+  variables; [`predict()`](https://rdrr.io/r/stats/predict.html) and the
+  quality measures accept new data with missing values
+  ([\#18](https://github.com/fabrice-rossi/yasomi/issues/18)).
+- [`som_impute()`](https://fabrice-rossi.github.io/yasomi/reference/som_impute.md)
+  fills the missing values of the training data or of new data with the
+  corresponding values of the prototypes of their best matching units
+  ([\#18](https://github.com/fabrice-rossi/yasomi/issues/18)).
+
+### Robust maps
+
+- [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)
+  gains `robust` and `tuning`: the batch updates of maps of vector data
+  become those of M-estimators, computed by iteratively reweighted means
+  (López-Rubio et al., 2015), with Huber’s weights, Tukey’s biweight or
+  the weights of spatial medians (`"absolute"`); the fitted map holds
+  the robust weights of the observations, which point at its outliers
+  ([\#63](https://github.com/fabrice-rossi/yasomi/issues/63)).
+- [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)
+  gains `adaptive`, which adapts the weights of the variables of vector
+  data during the batch training, by the closed form of de Carvalho et
+  al. (2016) (weights of product 1): the variables that organise the map
+  receive large weights. The fitted map holds them in `variable_weights`
+  and lives in the space of the weighted variables, so that
+  [`predict()`](https://rdrr.io/r/stats/predict.html) and the quality
+  measures use the weighted distances; `adaptive` may also give the
+  group of each variable, the variables of a group sharing their weight
+  ([\#64](https://github.com/fabrice-rossi/yasomi/issues/64)).
+
+### Dissimilarities
+
+- [`fit()`](https://generics.r-lib.org/reference/fit.html) accepts a
+  list of `"dist"` objects, several dissimilarities between the same
+  observations: the *multiple* relational SOM (Olteanu and
+  Villa-Vialaneix, 2015) fits the relational map of their combination,
+  whose weights are adapted during the batch training with
+  `som_batch(adaptive = TRUE)` (the fitted map holds them in
+  `dissimilarity_weights`);
+  [`predict()`](https://rdrr.io/r/stats/predict.html) then takes a list
+  of matrices
+  ([\#16](https://github.com/fabrice-rossi/yasomi/issues/16)).
+- [`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md)
+  gives the median training algorithm of maps of dissimilarities, whose
+  prototypes are observations (generalised medians, Kohonen and
+  Somervuo, 2002), with the fast computation of Conan-Guez et
+  al. (2006); it needs no property of the dissimilarities. A fitted
+  median map is a relational map whose prototypes are single
+  observations
+  ([\#65](https://github.com/fabrice-rossi/yasomi/issues/65)).
+- [`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md)
+  gains `spectrum`, which corrects the negative eigenvalues of the
+  kernel matrix of non-Euclidean dissimilarities or of an indefinite
+  kernel by clipping, flipping or shifting them (Schleif and Tino, 2015)
+  ([\#65](https://github.com/fabrice-rossi/yasomi/issues/65)).
+
+### Speed
+
+- The best matching units of vector data are searched in parallel with
+  OpenMP, in the batch training, the assignments of the online training,
+  [`predict()`](https://rdrr.io/r/stats/predict.html) and the quality
+  measures, with the number of threads given by the option
+  `yasomi.threads` (1 by default); the results do not depend on it
+  ([\#67](https://github.com/fabrice-rossi/yasomi/issues/67)).
+- The compiled loops index large matrices with 64-bit integers
+  ([\#67](https://github.com/fabrice-rossi/yasomi/issues/67)).
+
+### Super-clusters
+
+- [`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md)
+  groups the units of a fitted map into super-clusters by a hierarchical
+  clustering of their prototypes (Ward’s criterion or the complete,
+  average or single linkage), for the three types of data, cut into `k`
+  super-clusters or at a height, or takes a clustering of the units
+  given by the user
+  ([\#20](https://github.com/fabrice-rossi/yasomi/issues/20)). With
+  `contiguous = TRUE`, only super-clusters of neighbouring units are
+  merged, so that each one is a connected region of the grid.
+- [`summary()`](https://rdrr.io/r/base/summary.html) of the
+  super-clusters gives the proportion of variance of the observations
+  they explain (computed from the distances, for the three types of
+  data), their pseudo-F statistic and, for vector data, the analysis of
+  variance of each variable
+  ([\#20](https://github.com/fabrice-rossi/yasomi/issues/20));
+  [`predict()`](https://rdrr.io/r/stats/predict.html) gives the
+  super-clusters of new observations.
+- [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  of the super-clusters draws the hit map coloured by super-cluster, or
+  any display of the map on the grid, with thick borders between the
+  super-clusters, the dendrogram, coloured by super-cluster, and the
+  explained variance against the number of super-clusters
+  ([\#20](https://github.com/fabrice-rossi/yasomi/issues/20)).
+- [`grid_borders()`](https://fabrice-rossi.github.io/yasomi/reference/grid_borders.md)
+  gives the sides between cells of neighbouring units of different
+  groups, and the `borders` argument of
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  draws them over the hit map, the u-matrix, the component planes and
+  the glyphs of a map
+  ([\#20](https://github.com/fabrice-rossi/yasomi/issues/20)).
+
+### Reliability of a map
+
+- [`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)
+  fits a map to bootstrap samples of the data (de Bodt, Cottrell and
+  Verleysen, 2002) and measures how often the pairs of observations stay
+  neighbours on the map, compared with chance, the stability of the
+  neighbourhood of each observation, the quantisation errors in and out
+  of the bag and, with a function that groups the units, the stability
+  of the super-clusters (Jaccard similarities, Hennig, 2007)
+  ([\#62](https://github.com/fabrice-rossi/yasomi/issues/62)).
+  [`glance()`](https://generics.r-lib.org/reference/glance.html)
+  summarises it in one row, to compare maps of different sizes;
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  draws the stability of the units on the hit map, the bootstrap errors
+  and the stability of the super-clusters.
+
+### Quality and diagnostics of a map
+
+- [`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md)
+  computes the topographic error of a map (the proportion of the
+  observations whose best and second best matching units are not
+  neighbours) and
+  [`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md)
+  its energy (Heskes’ criterion, the error minimised by the batch
+  algorithm with Heskes’ rule), for the three types of data, on the
+  training data or on new data;
+  [`glance()`](https://generics.r-lib.org/reference/glance.html) reports
+  both ([\#21](https://github.com/fabrice-rossi/yasomi/issues/21)).
+
+- [`fit()`](https://generics.r-lib.org/reference/fit.html) keeps the
+  prototypes used by each assignment of the training with
+  `keep_history = TRUE`;
+  [`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md)
+  then gives the quantisation, topographic and Kaski-Lagus errors and
+  the energy along the training, and its
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  method, or `autoplot(map, type = "training")`, displays them with the
+  radius ([\#21](https://github.com/fabrice-rossi/yasomi/issues/21)).
+
+- New measures of the topology preservation of a map, for the three
+  types of data
+  ([\#61](https://github.com/fabrice-rossi/yasomi/issues/61)):
+  [`connectivity()`](https://fabrice-rossi.github.io/yasomi/reference/connectivity.md)
+  gives the connectivity matrix of the units (the strengths of the pairs
+  of best and second best matching units of the observations) and the
+  topology violations, which its
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  method draws on the grid (CONNvis);
+  [`topographic_function()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_function.md)
+  gives the profile of the violations by their lengths;
+  [`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md)
+  gives the trustworthiness and the continuity of the map as a
+  projection, against the size of the neighbourhoods;
+  [`topographic_product()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_product.md)
+  compares the orders of the units in the data space and in the prior
+  structure.
+
+- The quality measures take `weights`: weights of the observations of
+  `new_data` ([\#13](https://github.com/fabrice-rossi/yasomi/issues/13))
+  or, without new data, weights of the training observations that
+  replace those used to fit the map, so that they can be measured on a
+  part of the training data, zero weights leaving observations out
+  ([\#62](https://github.com/fabrice-rossi/yasomi/issues/62)).
+  [`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md)
+  takes the weights of the data
+  ([\#13](https://github.com/fabrice-rossi/yasomi/issues/13)).
+
+- Fitted maps and k-means clusterings keep the weights of the
+  observations even with `keep_data = FALSE`: the quality measures of a
+  relational map computed without the data ignored them
+  ([\#13](https://github.com/fabrice-rossi/yasomi/issues/13)).
+
+- The documentation of
+  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
+  and
+  [`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md)
+  states that the normalisation of the influences (`normalised = TRUE`)
+  applies to Heskes’ assignment rule and to the energy only: the batch
+  and online updates use the unnormalised influences, so that the energy
+  can increase slightly from an epoch to the next with normalised
+  influences
+  ([\#68](https://github.com/fabrice-rossi/yasomi/issues/68)).
+
+### Interpretation of a map
+
+- [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md)
+  describes each unit of a map, or each super-cluster, by the variables
+  whose means (or the levels whose proportions) in its observations
+  differ most from those of all the observations, with test values
+  (Lebart et al., 2006) and the relative dispersion of the numerical
+  variables (as LabelSOM, Rauber and Merkl, 1999): the training
+  variables of a map of vector data, in their original units, or any
+  variables. Its
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  method writes the characteristic variables on the map or draws the
+  test values as a heat map
+  ([\#66](https://github.com/fabrice-rossi/yasomi/issues/66)).
+- [`variable_importance()`](https://fabrice-rossi.github.io/yasomi/reference/variable_importance.md)
+  measures the importance of the variables of a map of vector data by
+  permutation, as the proportion of the observations assigned to another
+  unit and as the increase of the quantisation error (Scholbeck et al.,
+  2023), with an
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  method ([\#66](https://github.com/fabrice-rossi/yasomi/issues/66)).
+- [`som_association()`](https://fabrice-rossi.github.io/yasomi/reference/som_association.md)
+  measures the association of variables with the units or the
+  super-clusters of a map (correlation ratio or Cramér’s V) and tests it
+  by permutation
+  ([\#66](https://github.com/fabrice-rossi/yasomi/issues/66)).
+- [`project_graph()`](https://fabrice-rossi.github.io/yasomi/reference/project_graph.md)
+  projects a graph between the observations (an igraph object, an
+  adjacency matrix or an edge list) onto the units or the super-clusters
+  of a map: one vertex per non-empty unit or super-cluster, edges
+  weighted by the total weight of the edges between their observations
+  (Olteanu and Villa-Vialaneix, 2015). Its
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  method draws it on the map
+  ([\#22](https://github.com/fabrice-rossi/yasomi/issues/22)).
+
+### Data
+
+- `countries`, a new dataset of 172 countries described by 19
+  development indicators of the World Bank, some of them missing, with
+  their region, income group, population and capital coordinates
+  ([\#60](https://github.com/fabrice-rossi/yasomi/issues/60)). It is
+  richer than iris and is used by the examples and the vignettes.
 
 ### Bug fixes
 
@@ -314,6 +616,26 @@ methods and by functions returning data frames.
   relational map trained for a single epoch therefore keeps its initial
   prototypes, as the numerical SOM does, instead of updating them once
   ([\#26](https://github.com/fabrice-rossi/yasomi/issues/26)).
+- The PCA initialisations compute the same weighted principal component
+  analysis for the three types of data, with the total weight as
+  denominator: unit weights give the same prototypes as no weights,
+  integer weights the same prototypes as replicated observations, and
+  the three types give the same prototypes on equivalent data. The PCA
+  of dissimilarities was not weighted correctly, the kernel PCA ignored
+  the weights, and the PCA of vector data used
+  [`prcomp()`](https://rdrr.io/r/stats/prcomp.html) (whose variances are
+  divided by n - 1) without weights and the unbiased weighted covariance
+  with weights: the initial grid of vector data is now slightly smaller,
+  by a factor `sqrt((n - 1) / n)` without weights
+  ([\#13](https://github.com/fabrice-rossi/yasomi/issues/13)).
+- The principal axes of the PCA initialisations and of the
+  `"projection"` display are oriented so that the observation farthest
+  from the centre along each axis has a positive score: their signs
+  depended on the linear algebra library, so that a map fitted on macOS
+  or Windows could be the mirror image of the same map fitted on Linux.
+  The vector, relational and kernel initialisations of equivalent data
+  orient the axes in the same way, and give the same map (they could be
+  mirror images).
 - In relational and kernel SOMs, a unit whose neighbourhood holds no
   observation (with a compactly supported neighbourhood, linear or
   zero-one) keeps its prototype, as in the numerical SOM, and can
@@ -456,16 +778,36 @@ methods and by functions returning data frames.
 - The vignettes are written in R Markdown
   ([\#9](https://github.com/fabrice-rossi/yasomi/issues/9)):
   - [`vignette("yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/yasomi.md)
-    (formerly `vignette("introduction")`) gets started with the package,
-    with the new API and the ggplot2 displays, and includes the colour
-    coding of the former demo on the `iris` data;
+    (formerly `vignette("introduction")`) gets started with the package
+    on the `countries` data, with the new API and the ggplot2 displays,
+    and includes the colour coding of the former demo;
   - [`vignette("grids")`](https://fabrice-rossi.github.io/yasomi/articles/grids.md)
     defines the prior structures (a section that was empty), the batch
     algorithm, the neighbourhood kernels, the annealing schedules of the
     radii and Heskes’ assignment rule;
+  - [`vignette("quality")`](https://fabrice-rossi.github.io/yasomi/articles/quality.md),
+    new, measures the quality and the topology preservation of maps, and
+    follows their training;
+  - [`vignette("clustering")`](https://fabrice-rossi.github.io/yasomi/articles/clustering.md),
+    new, groups the units of maps into super-clusters and assesses the
+    reliability of maps by bootstrap;
+  - [`vignette("interpretation")`](https://fabrice-rossi.github.io/yasomi/articles/interpretation.md),
+    new, describes the units and the super-clusters of maps by the
+    variables, measures the importance of the variables, shows the
+    geometry of the prototypes and projects graphs onto maps;
+  - [`vignette("vectors")`](https://fabrice-rossi.github.io/yasomi/articles/vectors.md),
+    new, fits maps to data with missing values, imputes them, and
+    presents the robust updates and the adaptive weights of the
+    variables;
   - [`vignette("dissimilarities")`](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.md),
     new, presents the relational and kernel SOMs, on the road distances
-    between European cities and on a Gaussian kernel.
+    between European cities and on a Gaussian kernel, the corrections of
+    dissimilarities that are not Euclidean, the median SOM and the maps
+    of several dissimilarities;
+  - [`vignette("contingency")`](https://fabrice-rossi.github.io/yasomi/articles/contingency.md),
+    new, maps the manufacturers and the classes of cars with KORRESP;
+  - [`vignette("online")`](https://fabrice-rossi.github.io/yasomi/articles/online.md),
+    new, presents the online algorithm, on larger data.
 - The website has two articles, on a map of two-dimensional data (the
   former demo `som-two-dim`) and on the use of yasomi with tidyclust
   ([\#9](https://github.com/fabrice-rossi/yasomi/issues/9)).

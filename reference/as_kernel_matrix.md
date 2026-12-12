@@ -13,10 +13,20 @@ kernel k-means
 as_kernel_matrix(data, ...)
 
 # S3 method for class 'matrix'
-as_kernel_matrix(data, ...)
+as_kernel_matrix(
+  data,
+  cosine = FALSE,
+  spectrum = c("none", "clip", "flip", "shift"),
+  ...
+)
 
 # S3 method for class 'dist'
-as_kernel_matrix(data, ...)
+as_kernel_matrix(
+  data,
+  cosine = FALSE,
+  spectrum = c("none", "clip", "flip", "shift"),
+  ...
+)
 
 # S3 method for class 'kernel_matrix'
 as.dist(m, diag = FALSE, upper = FALSE)
@@ -31,6 +41,15 @@ as.dist(m, diag = FALSE, upper = FALSE)
 - ...:
 
   not used.
+
+- cosine:
+
+  whether to normalise the kernel into cosines (see Details).
+
+- spectrum:
+
+  the correction of the eigenvalues of the kernel matrix, `"none"`
+  (default), `"clip"`, `"flip"` or `"shift"` (see Details).
 
 - m:
 
@@ -61,9 +80,51 @@ multidimensional scaling. For Euclidean distances, this is the Gram
 matrix of the centred observations. It is positive semi-definite only
 when the dissimilarities are Euclidean.
 
+Dissimilarities that are not Euclidean give a kernel matrix with
+negative eigenvalues, which the kernel SOM cannot use as such (it gives
+negative squared distances), and with which the relational SOM gives
+negative squared distances too. `spectrum` corrects the eigenvalues
+\\\lambda_k\\ of the kernel matrix (Schleif and Tino, 2015):
+
+- `"clip"` sets the negative eigenvalues to zero (the closest positive
+  semi-definite matrix);
+
+- `"flip"` replaces them by their absolute values, which keeps the
+  information carried by the negative part of the spectrum;
+
+- `"shift"` subtracts the smallest eigenvalue, when it is negative, from
+  all the eigenvalues: it adds a constant to the diagonal of the kernel
+  matrix, and twice this constant to the squared dissimilarities between
+  different observations (a classical additive constant), which keeps
+  the order of the dissimilarities.
+
+The corrected kernel induces Euclidean distances, given by
+[`as.dist()`](https://rdrr.io/r/stats/dist.html), for the relational
+SOM. The correction is applied before the cosine normalisation.
+
+With `cosine = TRUE`, the kernel is normalised into the cosine of the
+angles between the observations in its feature space, \\K\_{ij} /
+\sqrt{K\_{ii} K\_{jj}}\\, so that all the observations have a unit norm:
+only their directions count, as in the cosine preprocessing of
+dissimilarities (Ben-Hur and Weston, 2010; Olteanu and Villa-Vialaneix,
+2015). The diagonal of the kernel matrix must then be positive.
+
 Conversely, the [`as.dist()`](https://rdrr.io/r/stats/dist.html) method
 for kernel matrices computes the distances induced by the kernel in its
 feature space, \\\sqrt{K\_{ii} + K\_{jj} - 2K\_{ij}}\\.
+
+## References
+
+Ben-Hur, A. and Weston, J. (2010) A user's guide to support vector
+machines, in: O. Carugo and F. Eisenhaber (eds.), *Data Mining
+Techniques for the Life Sciences*, vol. 609 of Methods in Molecular
+Biology, Humana Press, pp. 223–239.
+
+Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
+multiple relational SOM, *Neurocomputing*, 147, 15–30.
+
+Schleif, F.-M. and Tino, P. (2015) Indefinite proximity learning: a
+review, *Neural Computation*, 27(10), 2039–2096.
 
 ## See also
 
@@ -72,7 +133,9 @@ Other SOM fitting:
 [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md),
 [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md),
 [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
+[`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md),
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
+[`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md),
 [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md),
 [`update.som_model()`](https://fabrice-rossi.github.io/yasomi/reference/update.som_model.md)
 
@@ -88,4 +151,19 @@ K2 <- as_kernel_matrix(dist(scale(iris[1:4])))
 # the distances induced by the kernel are the Euclidean distances
 all.equal(c(as.dist(K2)), c(dist(scale(iris[1:4]))))
 #> [1] TRUE
+
+# the cosine kernel: the observations have a unit norm
+K3 <- as_kernel_matrix(dist(scale(iris[1:4])), cosine = TRUE)
+range(diag(K3))
+#> [1] 1 1
+
+# road distances are not Euclidean: corrected kernels
+range(eigen(as_kernel_matrix(eurodist))$values)
+#> [1] -2251844 19538377
+range(eigen(as_kernel_matrix(eurodist, spectrum = "clip"))$values)
+#> [1] -7.781995e-10  1.953838e+07
+# Euclidean distances that keep the order of the road distances
+shifted <- as.dist(as_kernel_matrix(eurodist, spectrum = "shift"))
+cor(c(eurodist), c(shifted), method = "spearman")
+#> [1] 0.9999997
 ```

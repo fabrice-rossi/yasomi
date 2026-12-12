@@ -28,7 +28,13 @@ self-organising map with data frames:"><meta property="og:image" content="https:
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
+    <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
+    <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
+    <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
+    <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul></li>
@@ -86,7 +92,9 @@ row per observation (see Details).</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data frame:</p><ul><li><p><code><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment()</a></code>: <code>data</code> with the columns <code>.unit</code>, the unit of each
 observation, and <code>.distance</code>, the distance between the observation and
-the prototype of its unit;</p></li>
+the prototype of its unit; for a map of a contingency table without
+<code>data</code>, one row per row and per column of the table, with columns
+<code>.label</code>, <code>.type</code> (<code>"row"</code> or <code>"column"</code>), <code>.unit</code> and <code>.distance</code>;</p></li>
 <li><p><code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>: one row per unit, with columns <code>unit</code> (its index), <code>grid_x</code>
 and <code>grid_y</code> (its position in the prior structure), <code>size</code> (its
 number of observations) and, for a map fitted to vector data, one
@@ -94,10 +102,11 @@ column per variable with the prototype of the unit (made unique if
 they clash with the other names);</p></li>
 <li><p><code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>: one row with columns <code>units</code> (the number of units),
 <code>observations</code> (the number of training observations), <code>empty_units</code>
-(the number of units without observations), <code>quantisation_error</code> and
-<code>kaski_lagus_error</code> (see <code><a href="quantisation_error.html">quantisation_error()</a></code> and
-<code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code>; <code>NA</code> when the training observations needed to
-compute the latter were not kept).</p></li>
+(the number of units without observations), <code>quantisation_error</code>,
+<code>topographic_error</code>, <code>kaski_lagus_error</code> and <code>energy</code> (see
+<code><a href="quantisation_error.html">quantisation_error()</a></code>, <code><a href="topographic_error.html">topographic_error()</a></code>, <code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code>
+and <code><a href="som_energy.html">som_energy()</a></code>; the last three are <code>NA</code> when the training
+observations needed to compute them were not kept).</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -120,10 +129,15 @@ zero, with a warning.</p>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other fitted map tools:
+<code><a href="describe_units.html">describe_units()</a></code>,
 <code><a href="format.som_fit.html">format.som_fit()</a></code>,
 <code><a href="predict.som_numeric.html">predict.som_numeric()</a></code>,
+<code><a href="project_graph.html">project_graph()</a></code>,
 <code><a href="prototype_distances.html">prototype_distances()</a></code>,
-<code><a href="split_by_unit.html">split_by_unit()</a></code></p></div>
+<code><a href="som_association.html">som_association()</a></code>,
+<code><a href="som_impute.html">som_impute()</a></code>,
+<code><a href="split_by_unit.html">split_by_unit()</a></code>,
+<code><a href="variable_importance.html">variable_importance()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -131,23 +145,25 @@ zero, with a warning.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">5</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span>, <span class="va">iris</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Sepal.Length Sepal.Width Petal.Length Petal.Width .unit .distance</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1          5.1         3.5          1.4         0.2    16 0.1114210</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2          4.9         3.0          1.4         0.2    21 0.2340863</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3          4.7         3.2          1.3         0.2    21 0.1839593</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4          4.6         3.1          1.5         0.2    21 0.1223289</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5          5.0         3.6          1.4         0.2    16 0.1479319</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6          5.4         3.9          1.7         0.4    22 0.2627432</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1          5.1         3.5          1.4         0.2     6 0.1114210</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2          4.9         3.0          1.4         0.2     1 0.2340863</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3          4.7         3.2          1.3         0.2     1 0.1839593</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4          4.6         3.1          1.5         0.2     1 0.1223289</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5          5.0         3.6          1.4         0.2     6 0.1479319</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6          5.4         3.9          1.7         0.4     2 0.2627432</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   unit grid_x   grid_y size Sepal.Length Sepal.Width Petal.Length Petal.Width</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1    1.0 4.464102    4     5.012471    2.304404     3.287041    1.028117</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    2    2.0 4.464102    6     5.548632    2.441546     3.934139    1.200805</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    3    3.0 4.464102    5     5.440002    2.774667     4.473715    1.437524</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    4    4.0 4.464102    6     6.013571    2.939903     4.917124    1.764135</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    5    5.0 4.464102    5     5.756675    2.706383     5.047776    2.034623</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    6    1.5 3.598076    3     5.586152    2.645542     3.581225    1.091382</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1    1.0 4.464102   17     4.673191    3.056630     1.412102   0.2006949</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    2    2.0 4.464102   12     5.387623    3.836853     1.476925   0.2769936</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    3    3.0 4.464102    0     5.953816    3.492283     2.942307   0.8346194</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    4    4.0 4.464102    5     6.818993    3.040310     4.831398   1.5083345</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    5    5.0 4.464102    5     7.238176    2.984497     6.009300   1.8443801</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    6    1.5 3.598076   13     5.000225    3.452879     1.387511   0.2091257</span>
 <span class="r-in"><span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   units observations empty_units quantisation_error kaski_lagus_error</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    25          150           3          0.1071364         0.9234896</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   units observations empty_units quantisation_error topographic_error</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    25          150           3          0.1071364         0.1733333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   kaski_lagus_error  energy</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1         0.9234896 0.15447</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># a relational map: the observations are given to augment()</span></span></span>
 <span class="r-in"><span><span class="va">rmap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span></span>

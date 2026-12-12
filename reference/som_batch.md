@@ -14,7 +14,10 @@ unit of the prototype (Kohonen, 2001).
 som_batch(
   annealing = c("continuous", "stepwise"),
   max_iter = NULL,
-  cut = 1e-07
+  cut = 1e-07,
+  robust = c("none", "huber", "bisquare", "absolute"),
+  tuning = NULL,
+  adaptive = FALSE
 )
 ```
 
@@ -35,10 +38,28 @@ som_batch(
   the minimal influence taken into account by the SOM for vector data
   (the variants for dissimilarities and kernels use all the influences).
 
+- robust:
+
+  the robust weights of the updates, `"none"` (default), `"huber"`,
+  `"bisquare"` or `"absolute"` (see the section "Robust updates").
+
+- tuning:
+
+  the tuning constant of the robust weights (2 for `"huber"` and 7 for
+  `"bisquare"` by default).
+
+- adaptive:
+
+  whether the weights of the variables of vector data are adapted during
+  the training: `FALSE` (default), `TRUE` (one weight per variable), or
+  a vector giving the group of each variable (one weight per group, see
+  the section "Adaptive weights of the variables").
+
 ## Value
 
 An object of class `"som_batch"` and `"som_algorithm"`, a list with
-components `annealing`, `max_iter` and `cut`.
+components `annealing`, `max_iter`, `cut`, `robust`, `tuning` and
+`adaptive`.
 
 ## Details
 
@@ -54,10 +75,87 @@ annealing, the prototypes are not updated after the last epoch, and a
 final assignment, which repeats it, is recorded in the training trace
 when this epoch changed the assignment.
 
+## Robust updates
+
+The batch algorithm minimises the weighted sum of the squared distances
+between the observations and the prototypes, weighted by the influences
+of the units: an outlier can pull the prototypes of its unit and of its
+neighbours far from the other observations. With `robust`, the updates
+are those of an M-estimator, computed by iteratively reweighted means
+(López-Rubio et al., 2015): after each assignment, every observation
+\\i\\ receives a robust weight \\\rho(u_i)\\, which multiplies its
+weight in the next update, where \\u_i\\ is the distance between the
+observation and the prototype of its unit divided by the weighted median
+of these distances over all the observations, and \\c\\ = `tuning`:
+
+- `"huber"` (Huber's weights): \\\rho(u) = 1\\ for \\u \le c\\, \\c /
+  u\\ otherwise (`tuning` 2 by default);
+
+- `"bisquare"` (Tukey's biweight): \\\rho(u) = (1 - (u/c)^2)^2\\ for \\u
+  \< c\\, 0 otherwise: the observations too far from their prototypes
+  are ignored (`tuning` 7 by default);
+
+- `"absolute"`: \\\rho(u) = 1 / u\\, so that the algorithm minimises the
+  weighted sum of the distances (not squared) between the observations
+  and the prototypes, whose minima are spatial medians, by the
+  iterations of Weiszfeld (`tuning` is not used).
+
+For a single variable with Gaussian residuals, whose median absolute
+value is about 0.674 standard deviations, the default `tuning` values
+are close to the classical constants 1.345 (Huber) and 4.685 (bisquare)
+in standard deviations. The fitted map holds the robust weights of the
+observations computed from the final assignment, `robust_weights`: the
+observations of low weight are the outliers of the map. The robust
+updates are implemented for vector data only.
+
+## Adaptive weights of the variables
+
+With `adaptive = TRUE`, the squared distances between the observations
+and the prototypes of vector data are weighted sums of the squared
+differences of their variables, \\\sum_j \lambda_j (x_j - m_j)^2\\,
+whose weights are adapted during the training (de Carvalho et al.,
+2016): after each update of the prototypes, the weights minimise the sum
+over the observations and the units of the influences times the weighted
+squared distances, under the constraint that their product is 1, which
+gives \\\lambda_j = (\prod_l S_l)^{1/p} / S_j\\, where \\S_j\\ is this
+sum restricted to the variable \\j\\ and \\p\\ the number of variables.
+A variable that varies little within the neighbourhoods of the map,
+which it therefore organises well, receives a large weight. The fitted
+map holds the weights in its `variable_weights` component; its
+prototypes and data are in the space of the weighted variables (each
+variable multiplied by the square root of its weight), as the scaling of
+the data (see the `scaling` argument of
+[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)),
+which includes these weights, so that
+[`predict()`](https://rdrr.io/r/stats/predict.html) and the quality
+measures use the weighted distances.
+
+With `adaptive` a vector giving the group of each variable (in the order
+of the columns of the data), the variables of a group share their
+weight, adapted in the same way from the sum of their dispersions, under
+the constraint that the product of the weights of the groups is 1 (e.g.
+the indicators coming from the same source, or the dummy variables
+coding the same factor).
+
+The adaptive weights are implemented for vector data without missing
+values and for several dissimilarities (a list of `"dist"` objects, see
+[fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md),
+whose groups are then given in the order of the list), with the single
+assignment rule and without robust updates; a variable that is constant
+within the neighbourhoods would receive an infinite weight (it is
+bounded): remove the constant variables.
+
 ## References
 
 Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition, Springer Series
 in Information Sciences 30, Springer.
+
+López-Rubio, E., Palomo, E. J. and Domínguez, E. (2015) Robust
+self-organization with M-estimators, *Neurocomputing*, 151, 408–423.
+
+de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016) Batch SOM
+algorithms for interval-valued data with automatic weighting of the
+variables, *Neurocomputing*, 182, 66–81.
 
 ## See also
 
@@ -66,7 +164,9 @@ Other SOM fitting:
 [`fit.som_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md),
 [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md),
 [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
+[`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md),
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
+[`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md),
 [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md),
 [`update.som_model()`](https://fabrice-rossi.github.io/yasomi/reference/update.som_model.md)
 
@@ -76,4 +176,19 @@ Other SOM fitting:
 som_batch()
 #> Batch algorithm, continuous annealing (one epoch per radius).
 model <- som_model(som_grid(6, 5), algorithm = som_batch("stepwise"))
+
+# robust updates
+som_batch(robust = "huber")
+#> Batch algorithm, continuous annealing (one epoch per radius), Huber's robust
+#> weights (tuning 2).
+
+# adaptive weights of the variables
+model <- som_model(som_grid(6, 5),
+  algorithm = som_batch(adaptive = TRUE),
+  scaling = "unit_variance"
+)
+map <- fit(model, iris[1:4])
+map$variable_weights
+#> Sepal.Length  Sepal.Width Petal.Length  Petal.Width 
+#>    0.7517867    0.3171728    2.2584705    1.8569276 
 ```

@@ -32,7 +32,13 @@ given in ..., and keeps the best one."><meta property="og:image" content="https:
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
+    <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
+    <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
+    <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
+    <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul></li>
@@ -152,7 +158,8 @@ fitted <code>n_init</code> times, the other ones once, as their initialisation i
 deterministic.</p>
 <p>The criterion is a function that takes a fitted map and returns a number:
 <code>som_tune()</code> selects the map with the lowest value. It must not need new
-data, e.g. <code><a href="quantisation_error.html">quantisation_error()</a></code> (default) or <code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code>.
+data, e.g. <code><a href="quantisation_error.html">quantisation_error()</a></code> (default), <code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code>,
+<code><a href="topographic_error.html">topographic_error()</a></code> or a combination of them.
 The prior structure can be tuned (with <code>grid = list(...)</code>), but most
 quantisation-related criteria decrease with the size of the grid.</p>
     </div>
@@ -169,7 +176,9 @@ quantisation-related criteria decrease with the size of the grid.</p>
 <code><a href="som_batch.html">som_batch()</a></code>,
 <code><a href="som_grid.html">som_grid()</a></code>,
 <code><a href="som_init_pca.html">som_init_pca()</a></code>,
+<code><a href="som_median.html">som_median()</a></code>,
 <code><a href="som_model.html">som_model()</a></code>,
+<code><a href="som_online.html">som_online()</a></code>,
 <code><a href="update.som_model.html">update.som_model()</a></code></p></div>
     </div>
 
@@ -188,29 +197,29 @@ quantisation-related criteria decrease with the size of the grid.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Tuning of a self-organising map</span> ──</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">5</span> fits, tuning `max_radius`.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Best fit: <span style="color: #0000BB;">1</span>, with kaski_lagus_error <span style="color: #0000BB;">0.792522</span> and quantisation error</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">0.0669278</span>.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Best setting: `max_radius = 2`.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Best fit: <span style="color: #0000BB;">3</span>, with kaski_lagus_error <span style="color: #0000BB;">0.803939</span> and quantisation error</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">0.0735785</span>.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Best setting: `max_radius = 4`.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Best map:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   • Grid: hexagonal grid of 8 x 8 units, diameter 9.644.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   • Training: batch algorithm, continuous annealing with 20 radii from <span style="color: #0000BB;">1</span> down</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   • Training: batch algorithm, continuous annealing with 20 radii from <span style="color: #0000BB;">3</span> down</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   to <span style="color: #0000BB;">0</span>.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   • Neighbourhood: gaussian kernel, not normalised, single assignment rule.</span>
 <span class="r-in"><span><span class="va">tuned</span><span class="op">$</span><span class="va">results</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   max_radius run criterion quantisation_error</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1          2   1 0.7925219         0.06692778</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2          3   1 0.8867277         0.06220104</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3          4   1 0.8803966         0.06386663</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4          5   1 0.8442690         0.06807013</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5          6   1 0.8507624         0.06392244</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1          2   1 0.8304094         0.06915644</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2          3   1 0.8496748         0.06635052</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3          4   1 0.8039386         0.07357850</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4          5   1 0.8978832         0.07508150</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5          6   1 0.8251828         0.06876669</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="u_matrix.html">u_matrix</a></span><span class="op">(</span><span class="va">tuned</span><span class="op">$</span><span class="va">best</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   unit x        y  distance</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1 1 7.062178 0.8066121</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    2 2 7.062178 1.4137073</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    3 3 7.062178 1.1618656</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    4 4 7.062178 0.4717898</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    5 5 7.062178 0.6071427</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    6 6 7.062178 1.0787523</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1 1 7.062178 0.8699654</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    2 2 7.062178 0.6740595</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    3 3 7.062178 1.1092855</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    4 4 7.062178 1.2453668</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    5 5 7.062178 0.6414316</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    6 6 7.062178 0.7073755</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># compare neighbourhood kernels and initialisations, with weights</span></span></span>
 <span class="r-in"><span><span class="va">tuned</span> <span class="op">&lt;-</span> <span class="fu">som_tune</span><span class="op">(</span><span class="va">model</span>, <span class="va">X</span>,</span></span>
@@ -224,11 +233,11 @@ quantisation-related criteria decrease with the size of the grid.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1      gaussian principal component analysis   1 0.05803108         0.05803108</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2        linear principal component analysis   1 0.05832446         0.05832446</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3      gaussian        random (observations)   1 0.05418321         0.05418321</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4      gaussian        random (observations)   2 0.05426447         0.05426447</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5      gaussian        random (observations)   3 0.06017750         0.06017750</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6        linear        random (observations)   1 0.05449047         0.05449047</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7        linear        random (observations)   2 0.08351913         0.08351913</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8        linear        random (observations)   3 0.07679920         0.07679920</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4      gaussian        random (observations)   2 0.05369628         0.05369628</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      gaussian        random (observations)   3 0.05637577         0.05637577</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6        linear        random (observations)   1 0.06150819         0.06150819</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7        linear        random (observations)   2 0.05294258         0.05294258</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8        linear        random (observations)   3 0.05839237         0.05839237</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

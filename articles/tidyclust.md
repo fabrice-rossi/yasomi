@@ -88,38 +88,38 @@ extract_cluster_assignment(fitted)
 #>    .cluster  
 #>    <fct>     
 #>  1 Cluster_13
-#>  2 Cluster_1 
-#>  3 Cluster_7 
-#>  4 Cluster_1 
+#>  2 Cluster_25
+#>  3 Cluster_19
+#>  4 Cluster_25
 #>  5 Cluster_13
-#>  6 Cluster_26
-#>  7 Cluster_7 
+#>  6 Cluster_2 
+#>  7 Cluster_19
 #>  8 Cluster_13
-#>  9 Cluster_1 
-#> 10 Cluster_1 
+#>  9 Cluster_25
+#> 10 Cluster_25
 #> # ℹ 140 more rows
 extract_centroids(fitted)
 #> # A tibble: 30 × 5
 #>    .cluster   Sepal.Length Sepal.Width Petal.Length Petal.Width
 #>    <fct>             <dbl>       <dbl>        <dbl>       <dbl>
-#>  1 Cluster_1       -1.37       -0.0673       -1.32      -1.33  
-#>  2 Cluster_2       -1.56       -1.46         -1.35      -1.17  
-#>  3 Cluster_3       -1.000      -1.72         -0.264     -0.223 
-#>  4 Cluster_4       -0.508      -1.43          0.128      0.0648
-#>  5 Cluster_5        0.368      -1.76          0.456      0.220 
-#>  6 Cluster_6        0.0769     -0.953         0.768      0.804 
-#>  7 Cluster_7       -1.35        0.427        -1.35      -1.29  
-#>  8 Cluster_8       -0.704      -0.414        -0.418     -0.436 
-#>  9 Cluster_9       -0.261      -0.917         0.138     -0.0151
-#> 10 Cluster_10       0.145      -0.996         0.324      0.167 
+#>  1 Cluster_1        -0.361      2.54         -1.33       -1.28 
+#>  2 Cluster_2        -0.651      1.78         -1.21       -1.13 
+#>  3 Cluster_3         0.336      0.675         0.434       0.483
+#>  4 Cluster_4         0.277      0.0164        0.714       0.789
+#>  5 Cluster_5         0.735      0.550         1.01        1.43 
+#>  6 Cluster_6         2.07       1.46          1.48        1.35 
+#>  7 Cluster_7        -0.637      1.36         -1.31       -1.24 
+#>  8 Cluster_8        -0.354      0.636        -0.460      -0.443
+#>  9 Cluster_9         0.200     -0.199         0.388       0.352
+#> 10 Cluster_10        1.06       0.130         0.544       0.416
 #> # ℹ 20 more rows
 predict(fitted, measures[c(1, 51, 101), ])
 #> # A tibble: 3 × 1
 #>   .pred_cluster
 #>   <fct>        
 #> 1 Cluster_13   
-#> 2 Cluster_22   
-#> 3 Cluster_29
+#> 2 Cluster_10   
+#> 3 Cluster_5
 ```
 
 The `prefix` argument of
@@ -214,7 +214,7 @@ tune::show_best(results, metric = "silhouette_avg", n = 3)
 #>    xdim  ydim .metric        .estimator  mean     n std_err .config         
 #>   <int> <int> <chr>          <chr>      <dbl> <int>   <dbl> <chr>           
 #> 1     2     2 silhouette_avg standard   0.387     5 0.00842 pre0_mod01_post0
-#> 2     3     2 silhouette_avg standard   0.326     5 0.0144  pre0_mod02_post0
+#> 2     3     2 silhouette_avg standard   0.294     5 0.0281  pre0_mod02_post0
 #> 3     3     3 silhouette_avg standard   0.281     5 0.0306  pre0_mod03_post0
 autoplot(results)
 ```
@@ -222,7 +222,7 @@ autoplot(results)
 ![Three line plots of a metric against the number of columns of the
 grid, from 2 to 8, with one line per number of rows, from 2 to 6. The
 average silhouette decreases from 0.39 for the grid of 2 by 2 units to
-about 0.13 for the largest grids. The ratio of the sums of squares and
+0.1 to 0.17 for the largest grids. The ratio of the sums of squares and
 the sum of squares within the clusters decrease as the number of units
 grows, from 0.20 and 24 for the grid of 2 by 2 units to 0.05 and 7 for
 the largest grids.](tidyclust_files/figure-html/tuning-1.png)

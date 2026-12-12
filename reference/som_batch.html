@@ -36,7 +36,13 @@ the units of the observations on the unit of the prototype (Kohonen,
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
+    <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
+    <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
+    <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
+    <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul></li>
@@ -70,7 +76,10 @@ the units of the observations on the unit of the prototype (Kohonen,
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">som_batch</span><span class="op">(</span></span>
 <span>  annealing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"continuous"</span>, <span class="st">"stepwise"</span><span class="op">)</span>,</span>
 <span>  max_iter <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  cut <span class="op">=</span> <span class="fl">1e-07</span></span>
+<span>  cut <span class="op">=</span> <span class="fl">1e-07</span>,</span>
+<span>  robust <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"huber"</span>, <span class="st">"bisquare"</span>, <span class="st">"absolute"</span><span class="op">)</span>,</span>
+<span>  tuning <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  adaptive <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -94,11 +103,30 @@ the <code>"continuous"</code> annealing).</p></dd>
 data (the variants for dissimilarities and kernels use all the
 influences).</p></dd>
 
+
+<dt id="arg-robust">robust<a class="anchor" aria-label="anchor" href="#arg-robust"></a></dt>
+<dd><p>the robust weights of the updates, <code>"none"</code> (default),
+<code>"huber"</code>, <code>"bisquare"</code> or <code>"absolute"</code> (see the section "Robust
+updates").</p></dd>
+
+
+<dt id="arg-tuning">tuning<a class="anchor" aria-label="anchor" href="#arg-tuning"></a></dt>
+<dd><p>the tuning constant of the robust weights (2 for
+<code>"huber"</code> and 7 for <code>"bisquare"</code> by default).</p></dd>
+
+
+<dt id="arg-adaptive">adaptive<a class="anchor" aria-label="anchor" href="#arg-adaptive"></a></dt>
+<dd><p>whether the weights of the variables of vector data are
+adapted during the training: <code>FALSE</code> (default), <code>TRUE</code> (one weight per
+variable), or a vector giving the group of each variable (one weight
+per group, see the section "Adaptive weights of the variables").</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>"som_batch"</code> and <code>"som_algorithm"</code>, a list
-with components <code>annealing</code>, <code>max_iter</code> and <code>cut</code>.</p>
+with components <code>annealing</code>, <code>max_iter</code>, <code>cut</code>, <code>robust</code>, <code>tuning</code> and
+<code>adaptive</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -115,9 +143,78 @@ assignment, which repeats it, is recorded in the training trace when this
 epoch changed the assignment.</p>
     </div>
     <div class="section level2">
+    <h2 id="robust-updates">Robust updates<a class="anchor" aria-label="anchor" href="#robust-updates"></a></h2>
+
+
+<p>The batch algorithm minimises the weighted sum of the squared distances
+between the observations and the prototypes, weighted by the influences
+of the units: an outlier can pull the prototypes of its unit and of its
+neighbours far from the other observations. With <code>robust</code>, the updates
+are those of an M-estimator, computed by iteratively reweighted means
+(López-Rubio et al., 2015): after each assignment, every observation
+\(i\) receives a robust weight \(\rho(u_i)\), which
+multiplies its weight in the next update, where \(u_i\) is the
+distance between the observation and the prototype of its unit divided by
+the weighted median of these distances over all the observations, and
+\(c\) = <code>tuning</code>:</p><ul><li><p><code>"huber"</code> (Huber's weights): \(\rho(u) = 1\) for \(u \le c\), \(c / u\) otherwise (<code>tuning</code> 2 by default);</p></li>
+<li><p><code>"bisquare"</code> (Tukey's biweight): \(\rho(u) = (1 - (u/c)^2)^2\) for
+\(u &lt; c\), 0 otherwise: the observations too far from their
+prototypes are ignored (<code>tuning</code> 7 by default);</p></li>
+<li><p><code>"absolute"</code>: \(\rho(u) = 1 / u\), so that the
+algorithm minimises the weighted sum of the distances (not squared)
+between the observations and the prototypes, whose minima are spatial
+medians, by the iterations of Weiszfeld (<code>tuning</code> is not used).</p></li>
+</ul><p>For a single variable with Gaussian residuals, whose median absolute
+value is about 0.674 standard deviations, the default <code>tuning</code> values
+are close to the classical constants 1.345 (Huber) and 4.685 (bisquare)
+in standard deviations. The fitted map holds the robust weights of the
+observations computed from the final assignment, <code>robust_weights</code>: the
+observations of low weight are the outliers of the map. The robust
+updates are implemented for vector data only.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="adaptive-weights-of-the-variables">Adaptive weights of the variables<a class="anchor" aria-label="anchor" href="#adaptive-weights-of-the-variables"></a></h2>
+
+
+<p>With <code>adaptive = TRUE</code>, the squared distances between the observations
+and the prototypes of vector data are weighted sums of the squared
+differences of their variables, \(\sum_j \lambda_j (x_j -
+m_j)^2\), whose weights are adapted
+during the training (de Carvalho et al., 2016): after each update of the
+prototypes, the weights minimise the sum over the observations and the
+units of the influences times the weighted squared distances, under the
+constraint that their product is 1, which gives
+\(\lambda_j = (\prod_l S_l)^{1/p} / S_j\), where \(S_j\) is this sum restricted to the variable
+\(j\) and \(p\) the number of variables. A variable that varies
+little within the neighbourhoods of the map, which it therefore
+organises well, receives a large weight. The fitted map holds the
+weights in its <code>variable_weights</code> component; its prototypes and data are
+in the space of the weighted variables (each variable multiplied by the
+square root of its weight), as the scaling of the data (see the
+<code>scaling</code> argument of <code><a href="som_model.html">som_model()</a></code>), which includes these weights, so
+that <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and the quality measures use the weighted distances.</p>
+<p>With <code>adaptive</code> a vector giving the group of each variable (in the order
+of the columns of the data), the variables of a group share their
+weight, adapted in the same way from the sum of their dispersions,
+under the constraint that the product of the weights of the groups is 1
+(e.g. the indicators coming from the same source, or the dummy
+variables coding the same factor).</p>
+<p>The adaptive weights are implemented for vector data without missing
+values and for several dissimilarities (a list of <code>"dist"</code> objects, see
+<a href="fit.som_model.html">fit()</a>, whose groups are then given in the order of
+the list), with the single assignment rule and without robust updates;
+a variable that is constant within the neighbourhoods would receive an
+infinite weight (it is bounded): remove the constant variables.</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Kohonen, T. (2001) <em>Self-Organizing Maps</em>, 3rd edition,
 Springer Series in Information Sciences 30, Springer.</p>
+<p>López-Rubio, E., Palomo, E. J. and Domínguez, E. (2015) Robust
+self-organization with M-estimators, <em>Neurocomputing</em>, 151, 408–423.</p>
+<p>de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016) Batch SOM
+algorithms for interval-valued data with automatic weighting of the
+variables, <em>Neurocomputing</em>, 182, 66–81.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -126,7 +223,9 @@ Springer Series in Information Sciences 30, Springer.</p>
 <code><a href="fit.som_model.html">fit.som_model()</a></code>,
 <code><a href="som_grid.html">som_grid()</a></code>,
 <code><a href="som_init_pca.html">som_init_pca()</a></code>,
+<code><a href="som_median.html">som_median()</a></code>,
 <code><a href="som_model.html">som_model()</a></code>,
+<code><a href="som_online.html">som_online()</a></code>,
 <code><a href="som_tune.html">som_tune()</a></code>,
 <code><a href="update.som_model.html">update.som_model()</a></code></p></div>
     </div>
@@ -136,6 +235,21 @@ Springer Series in Information Sciences 30, Springer.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">som_batch</span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Batch algorithm, continuous annealing (one epoch per radius).</span>
 <span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">5</span><span class="op">)</span>, algorithm <span class="op">=</span> <span class="fu">som_batch</span><span class="op">(</span><span class="st">"stepwise"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># robust updates</span></span></span>
+<span class="r-in"><span><span class="fu">som_batch</span><span class="op">(</span>robust <span class="op">=</span> <span class="st">"huber"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Batch algorithm, continuous annealing (one epoch per radius), Huber's robust</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> weights (tuning 2).</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># adaptive weights of the variables</span></span></span>
+<span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">5</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  algorithm <span class="op">=</span> <span class="fu">som_batch</span><span class="op">(</span>adaptive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  scaling <span class="op">=</span> <span class="st">"unit_variance"</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">iris</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">map</span><span class="op">$</span><span class="va">variable_weights</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Sepal.Length  Sepal.Width Petal.Length  Petal.Width </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    0.7517867    0.3171728    2.2584705    1.8569276 </span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

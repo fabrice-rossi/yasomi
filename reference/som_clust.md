@@ -182,41 +182,41 @@ predict(fitted, X[c(1, 51, 101), ])
 #> # A tibble: 3 × 1
 #>   .pred_cluster
 #>   <fct>        
-#> 1 Cluster_12   
-#> 2 Cluster_18   
-#> 3 Cluster_19   
+#> 1 Cluster_6    
+#> 2 Cluster_4    
+#> 3 Cluster_5    
 extract_centroids(fitted)
 #> # A tibble: 20 × 5
 #>    .cluster   Sepal.Length Sepal.Width Petal.Length Petal.Width
 #>    <fct>             <dbl>       <dbl>        <dbl>       <dbl>
-#>  1 Cluster_1       -1.40        0.0394      -1.32      -1.33   
-#>  2 Cluster_2       -1.49       -1.36        -1.26      -1.11   
-#>  3 Cluster_3       -0.713      -1.48        -0.0201    -0.0231 
-#>  4 Cluster_4        0.305      -1.84         0.400      0.171  
-#>  5 Cluster_5        0.138      -0.991        0.752      0.753  
-#>  6 Cluster_6       -1.10        0.681       -1.26      -1.23   
-#>  7 Cluster_7       -0.612      -0.273       -0.444     -0.460  
-#>  8 Cluster_8       -0.0742     -0.798        0.219      0.00910
-#>  9 Cluster_9        0.708      -0.594        0.592      0.470  
-#> 10 Cluster_10       0.593      -0.697        0.978      1.08   
-#> 11 Cluster_11      -0.934       1.47        -1.29      -1.25   
-#> 12 Cluster_12      -0.762       0.943       -1.29      -1.18   
-#> 13 Cluster_13      -0.228      -0.186        0.229      0.210  
-#> 14 Cluster_14       0.385      -0.226        0.496      0.437  
-#> 15 Cluster_15       0.964      -0.0197       0.894      1.08   
-#> 16 Cluster_16      -0.392       2.23        -1.30      -1.20   
-#> 17 Cluster_17      -0.161       0.823       -0.486     -0.452  
-#> 18 Cluster_18       0.767       0.320        0.510      0.455  
-#> 19 Cluster_19       0.943       0.537        1.09       1.50   
-#> 20 Cluster_20       1.98        0.0600       1.44       1.07   
+#>  1 Cluster_1        -0.579      1.94        -1.27       -1.20  
+#>  2 Cluster_2        -0.613      0.902       -1.28       -1.24  
+#>  3 Cluster_3         0.367      0.488        0.471       0.534 
+#>  4 Cluster_4         1.10       0.0724       0.542       0.407 
+#>  5 Cluster_5         1.24       0.831        1.22        1.44  
+#>  6 Cluster_6        -1.09       0.908       -1.29       -1.22  
+#>  7 Cluster_7        -0.499      0.373       -0.459      -0.426 
+#>  8 Cluster_8         0.210     -0.169        0.526       0.567 
+#>  9 Cluster_9         0.938      0.0293       0.919       1.19  
+#> 10 Cluster_10        1.89      -0.296        1.41        1.04  
+#> 11 Cluster_11       -1.38       0.0617      -1.33       -1.33  
+#> 12 Cluster_12       -0.994     -0.0857      -0.806      -0.786 
+#> 13 Cluster_13       -0.309     -0.422        0.240       0.183 
+#> 14 Cluster_14        0.551     -0.525        0.492       0.252 
+#> 15 Cluster_15        0.666     -0.710        0.911       0.931 
+#> 16 Cluster_16       -1.54      -1.50        -1.30       -1.13  
+#> 17 Cluster_17       -0.796     -1.60        -0.0643     -0.0634
+#> 18 Cluster_18       -0.153     -1.15         0.131      -0.0861
+#> 19 Cluster_19        0.423     -1.51         0.641       0.418 
+#> 20 Cluster_20       -0.108     -0.827        0.728       1.09  
 sse_ratio(fitted)
 #> # A tibble: 1 × 3
 #>   .metric   .estimator .estimate
 #>   <chr>     <chr>          <dbl>
-#> 1 sse_ratio standard      0.0612
+#> 1 sse_ratio standard      0.0571
 
 # the fitted map, with the tools of yasomi
 map <- extract_fit_engine(fitted)
 quantisation_error(map)
-#> [1] 0.2433602
+#> [1] 0.2268344
 ```

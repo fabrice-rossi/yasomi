@@ -26,7 +26,13 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
+    <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
+    <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
+    <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
+    <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul></li>
@@ -81,6 +87,20 @@
 
         </dt>
         <dd>Batch training algorithm of a self-organising map</dd>
+
+        <dt>
+
+          <code><a href="som_online.html">som_online()</a></code>
+
+        </dt>
+        <dd>Online training algorithm of a self-organising map</dd>
+
+        <dt>
+
+          <code><a href="som_median.html">som_median()</a></code>
+
+        </dt>
+        <dd>Median training algorithm of a self-organising map</dd>
 
         <dt>
 
@@ -139,6 +159,13 @@
 
         </dt>
         <dd>Map additional variables to the units of a self-organising map</dd>
+
+        <dt>
+
+          <code><a href="som_impute.html">som_impute()</a></code>
+
+        </dt>
+        <dd>Impute missing values with a self-organising map</dd>
       </dl></div><div class="section level2">
       <h2 id="quality-of-a-map">Quality of a map<a class="anchor" aria-label="anchor" href="#quality-of-a-map"></a></h2>
 
@@ -165,10 +192,200 @@
 
         <dt>
 
+          <code><a href="topographic_error.html">topographic_error()</a></code>
+
+        </dt>
+        <dd>Topographic error of a self-organising map</dd>
+
+        <dt>
+
+          <code><a href="som_energy.html">som_energy()</a></code>
+
+        </dt>
+        <dd>Energy of a self-organising map</dd>
+
+        <dt>
+
+          <code><a href="training_quality.html">training_quality()</a></code>
+
+        </dt>
+        <dd>Quality of a self-organising map along its training</dd>
+
+        <dt>
+
+          <code><a href="autoplot.som_training.html">autoplot(<i>&lt;som_training&gt;</i>)</a></code> <code><a href="autoplot.som_training.html">fortify(<i>&lt;som_training&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot the quality of a self-organising map along its training</dd>
+
+        <dt>
+
           <code><a href="prototype_distances.html">prototype_distances()</a></code> <code><a href="prototype_distances.html">as.matrix(<i>&lt;som_prototype_dist&gt;</i>)</a></code>
 
         </dt>
         <dd>Distances between the prototypes of a self-organising map</dd>
+      </dl></div><div class="section level2">
+      <h2 id="topology-preservation">Topology preservation<a class="anchor" aria-label="anchor" href="#topology-preservation"></a></h2>
+
+      <div class="section-desc"><p>Functions that measure how a map preserves the topology of the data: the connectivity of its units, the topographic function, the trustworthiness and continuity of the map as a projection, the topographic product.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="connectivity.html">connectivity()</a></code> <code><a href="connectivity.html">format(<i>&lt;som_connectivity&gt;</i>)</a></code> <code><a href="connectivity.html">print(<i>&lt;som_connectivity&gt;</i>)</a></code> <code><a href="connectivity.html">autoplot(<i>&lt;som_connectivity&gt;</i>)</a></code> <code><a href="connectivity.html">fortify(<i>&lt;som_connectivity&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Connectivity of the units of a self-organising map</dd>
+
+        <dt>
+
+          <code><a href="topographic_function.html">topographic_function()</a></code> <code><a href="topographic_function.html">autoplot(<i>&lt;som_topographic_function&gt;</i>)</a></code> <code><a href="topographic_function.html">fortify(<i>&lt;som_topographic_function&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Topographic function of a self-organising map</dd>
+
+        <dt>
+
+          <code><a href="trustworthiness.html">trustworthiness()</a></code>
+
+        </dt>
+        <dd>Trustworthiness and continuity of a self-organising map</dd>
+
+        <dt>
+
+          <code><a href="autoplot.som_trustworthiness.html">autoplot(<i>&lt;som_trustworthiness&gt;</i>)</a></code> <code><a href="autoplot.som_trustworthiness.html">fortify(<i>&lt;som_trustworthiness&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot the trustworthiness and the continuity of a map</dd>
+
+        <dt>
+
+          <code><a href="topographic_product.html">topographic_product()</a></code>
+
+        </dt>
+        <dd>Topographic product of a self-organising map</dd>
+      </dl></div><div class="section level2">
+      <h2 id="super-clusters">Super-clusters<a class="anchor" aria-label="anchor" href="#super-clusters"></a></h2>
+
+      <div class="section-desc"><p>Functions that group the units of a map into super-clusters, describe them and display them.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="super_cluster.html">super_cluster()</a></code> <code><a href="super_cluster.html">format(<i>&lt;som_super_cluster&gt;</i>)</a></code> <code><a href="super_cluster.html">print(<i>&lt;som_super_cluster&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Super-clusters of the prototypes of a map</dd>
+
+        <dt>
+
+          <code><a href="summary.som_super_cluster.html">summary(<i>&lt;som_super_cluster&gt;</i>)</a></code> <code><a href="summary.som_super_cluster.html">format(<i>&lt;summary_som_super_cluster&gt;</i>)</a></code> <code><a href="summary.som_super_cluster.html">print(<i>&lt;summary_som_super_cluster&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Summarise the super-clusters of a map</dd>
+
+        <dt>
+
+          <code><a href="predict.som_super_cluster.html">predict(<i>&lt;som_super_cluster&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Super-clusters of new observations</dd>
+
+        <dt>
+
+          <code><a href="autoplot.som_super_cluster.html">autoplot(<i>&lt;som_super_cluster&gt;</i>)</a></code> <code><a href="autoplot.som_super_cluster.html">fortify(<i>&lt;som_super_cluster&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot the super-clusters of a map</dd>
+      </dl></div><div class="section level2">
+      <h2 id="interpreting-a-map">Interpreting a map<a class="anchor" aria-label="anchor" href="#interpreting-a-map"></a></h2>
+
+      <div class="section-desc"><p>Describe the units and the super-clusters by the variables, measure the importance of the variables, test the association of other variables with the map and project a graph of the observations onto it.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="describe_units.html">describe_units()</a></code>
+
+        </dt>
+        <dd>Describe the units or the super-clusters of a map</dd>
+
+        <dt>
+
+          <code><a href="autoplot.som_description.html">autoplot(<i>&lt;som_description&gt;</i>)</a></code> <code><a href="autoplot.som_description.html">fortify(<i>&lt;som_description&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Display the description of the units of a map</dd>
+
+        <dt>
+
+          <code><a href="variable_importance.html">variable_importance()</a></code>
+
+        </dt>
+        <dd>Importance of the variables in the assignments of a map</dd>
+
+        <dt>
+
+          <code><a href="autoplot.som_importance.html">autoplot(<i>&lt;som_importance&gt;</i>)</a></code> <code><a href="autoplot.som_importance.html">fortify(<i>&lt;som_importance&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Display the importance of the variables of a map</dd>
+
+        <dt>
+
+          <code><a href="som_association.html">som_association()</a></code>
+
+        </dt>
+        <dd>Association of variables with the units of a map</dd>
+
+        <dt>
+
+          <code><a href="project_graph.html">project_graph()</a></code>
+
+        </dt>
+        <dd>Project a graph onto a self-organising map</dd>
+
+        <dt>
+
+          <code><a href="autoplot.som_graph.html">autoplot(<i>&lt;som_graph&gt;</i>)</a></code> <code><a href="autoplot.som_graph.html">fortify(<i>&lt;som_graph&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Display a graph projected onto a self-organising map</dd>
+      </dl></div><div class="section level2">
+      <h2 id="reliability-of-a-map">Reliability of a map<a class="anchor" aria-label="anchor" href="#reliability-of-a-map"></a></h2>
+
+      <div class="section-desc"><p>Functions that assess the reliability of a map by fitting it to bootstrap samples of the data.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="som_reliability.html">som_reliability()</a></code> <code><a href="som_reliability.html">format(<i>&lt;som_reliability&gt;</i>)</a></code> <code><a href="som_reliability.html">glance(<i>&lt;som_reliability&gt;</i>)</a></code> <code><a href="som_reliability.html">print(<i>&lt;som_reliability&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Reliability of a self-organising map</dd>
+
+        <dt>
+
+          <code><a href="autoplot.som_reliability.html">autoplot(<i>&lt;som_reliability&gt;</i>)</a></code> <code><a href="autoplot.som_reliability.html">fortify(<i>&lt;som_reliability&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot the reliability of a self-organising map</dd>
       </dl></div><div class="section level2">
       <h2 id="tuning-a-map">Tuning a map<a class="anchor" aria-label="anchor" href="#tuning-a-map"></a></h2>
 
@@ -255,6 +472,13 @@
 
         <dt>
 
+          <code><a href="grid_borders.html">grid_borders()</a></code>
+
+        </dt>
+        <dd>Borders between groups of units of a self-organising map</dd>
+
+        <dt>
+
           <code><a href="u_matrix.html">u_matrix()</a></code>
 
         </dt>
@@ -319,6 +543,22 @@
 
         </dt>
         <dd>Tuning parameters of a self-organising map</dd>
+      </dl></div><div class="section level2">
+      <h2 id="data">Data<a class="anchor" aria-label="anchor" href="#data"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="countries.html">countries</a></code>
+
+        </dt>
+        <dd>Development indicators of countries</dd>
       </dl></div><div class="section level2">
       <h2 id="re-exported-functions">Re-exported functions<a class="anchor" aria-label="anchor" href="#re-exported-functions"></a></h2>
 

@@ -6,8 +6,20 @@
   yasomi](https://fabrice-rossi.github.io/yasomi/articles/yasomi.md):
 - [Prior structures and
   neighbourhoods](https://fabrice-rossi.github.io/yasomi/articles/grids.md):
+- [Quality of a
+  map](https://fabrice-rossi.github.io/yasomi/articles/quality.md):
+- [Clustering with a map, and its
+  reliability](https://fabrice-rossi.github.io/yasomi/articles/clustering.md):
+- [Interpreting a
+  map](https://fabrice-rossi.github.io/yasomi/articles/interpretation.md):
+- [Incomplete data, outliers and the weights of the
+  variables](https://fabrice-rossi.github.io/yasomi/articles/vectors.md):
 - [Maps of dissimilarity and kernel
   data](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.md):
+- [Maps of contingency
+  tables](https://fabrice-rossi.github.io/yasomi/articles/contingency.md):
+- [Online training and large
+  data](https://fabrice-rossi.github.io/yasomi/articles/online.md):
 
 ### Examples
 

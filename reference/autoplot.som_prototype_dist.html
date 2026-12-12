@@ -30,7 +30,13 @@ gives the data drawn by autoplot()."><meta property="og:image" content="https://
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
+    <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
+    <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
+    <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
+    <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul></li>
@@ -59,10 +65,10 @@ gives the data drawn by <code><a href="https://ggplot2.tidyverse.org/reference/a
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="co"># S3 method for class 'som_prototype_dist'</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">object</span>, form <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mean"</span>, <span class="st">"full"</span>, <span class="st">"smooth"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">object</span>, form <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mean"</span>, <span class="st">"full"</span>, <span class="st">"smooth"</span>, <span class="st">"polygon"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'som_prototype_dist'</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">data</span>, form <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mean"</span>, <span class="st">"full"</span>, <span class="st">"smooth"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">data</span>, form <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mean"</span>, <span class="st">"full"</span>, <span class="st">"smooth"</span>, <span class="st">"polygon"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -76,7 +82,8 @@ an object of class <code>"som_prototype_dist"</code> returned by
 
 
 <dt id="arg-form">form<a class="anchor" aria-label="anchor" href="#arg-form"></a></dt>
-<dd><p><code>"mean"</code>, <code>"full"</code> or <code>"smooth"</code> (see Details).</p></dd>
+<dd><p><code>"mean"</code>, <code>"full"</code>, <code>"smooth"</code> or <code>"polygon"</code> (see
+Details).</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -90,10 +97,11 @@ an object of class <code>"som_prototype_dist"</code> returned by
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> returns a ggplot object. <code><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify()</a></code> returns a data
-frame: for <code>"mean"</code> and <code>"full"</code>, one row per vertex of each cell, with
-columns <code>cell</code> (the index of the cell), <code>unit</code> (the index of the unit,
-<code>NA</code> for the cells between units), <code>x</code>, <code>y</code> and <code>distance</code>; for
-<code>"smooth"</code>, the surface of <code><a href="distance_surface.html">distance_surface()</a></code>.</p>
+frame: for <code>"mean"</code>, <code>"full"</code> and <code>"polygon"</code>, one row per vertex of
+each cell or polygon, with columns <code>cell</code> (the index of the cell),
+<code>unit</code> (the index of the unit, <code>NA</code> for the cells between units), <code>x</code>,
+<code>y</code> and <code>distance</code>; for <code>"smooth"</code>, the surface of
+<code><a href="distance_surface.html">distance_surface()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -105,6 +113,16 @@ size between neighbouring units, coloured by the distance between their
 prototypes.</p></li>
 <li><p><code>"smooth"</code>: the filled contours of the smooth surface interpolating the
 mean distances (see <code><a href="distance_surface.html">distance_surface()</a></code>).</p></li>
+<li><p><code>"polygon"</code>: a polygon for each unit, coloured as in <code>"mean"</code>, with a
+vertex in the direction of each of its neighbours (at distance 1 in the
+prior structure). The vertex is at the middle of the segment joining
+the two units for the smallest distance between neighbouring
+prototypes, and closer to the centre of the unit as the distance
+between their prototypes grows, at a tenth of this length for the
+largest one: the polygons of similar units touch, and gaps separate
+the groups of units. The vertices of the directions without a neighbour,
+on the sides of the grid, are placed by the mean distance to the
+neighbours of the unit. A similar display is offered by SOMbrero.</p></li>
 </ul><p>The cells are drawn with equal scales on both axes and without axes, with
 the viridis scale (<code><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">ggplot2::scale_fill_viridis_c()</a></code>); adding a fill scale
 to the plot replaces it.</p>
@@ -120,8 +138,15 @@ International Neural Network Conference (INNC'90)</em>.</p>
     <div class="dont-index"><p><code><a href="u_matrix.html">u_matrix()</a></code> and <code><a href="distance_surface.html">distance_surface()</a></code> for the values, and
 <code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>, whose <code>"u_matrix"</code> display is this one.</p>
 <p>Other graphical tools:
+<code><a href="autoplot.som_description.html">autoplot.som_description()</a></code>,
 <code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>,
+<code><a href="autoplot.som_graph.html">autoplot.som_graph()</a></code>,
 <code><a href="autoplot.som_grid.html">autoplot.som_grid()</a></code>,
+<code><a href="autoplot.som_importance.html">autoplot.som_importance()</a></code>,
+<code><a href="autoplot.som_reliability.html">autoplot.som_reliability()</a></code>,
+<code><a href="autoplot.som_super_cluster.html">autoplot.som_super_cluster()</a></code>,
+<code><a href="autoplot.som_training.html">autoplot.som_training()</a></code>,
+<code><a href="autoplot.som_trustworthiness.html">autoplot.som_trustworthiness()</a></code>,
 <code><a href="autoplot.som_tune.html">autoplot.som_tune()</a></code>,
 <code><a href="colour_code.html">colour_code()</a></code></p></div>
     </div>
@@ -138,6 +163,8 @@ International Neural Network Conference (INNC'90)</em>.</p>
 <span class="r-plt img"><img src="autoplot.som_prototype_dist-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pd</span>, form <span class="op">=</span> <span class="st">"smooth"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="autoplot.som_prototype_dist-3.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pd</span>, form <span class="op">=</span> <span class="st">"polygon"</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="autoplot.som_prototype_dist-4.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

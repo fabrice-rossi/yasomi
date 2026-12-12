@@ -1,0 +1,77 @@
+# Plot the quality of a self-organising map along its training
+
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+displays the result of
+[`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md):
+one panel for the radius of the neighbourhood and one per quality
+measure, against the index of the assignment of the observations to the
+units. The assignments that left the partition of the observations
+unchanged are drawn as open points.
+[`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
+gives the data drawn by
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).
+
+## Usage
+
+``` r
+# S3 method for class 'som_training'
+autoplot(object, ...)
+
+# S3 method for class 'som_training'
+fortify(model, data, ...)
+```
+
+## Arguments
+
+- object, model:
+
+  an object of class `"som_training"` returned by
+  [`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md).
+
+- ...:
+
+  not used.
+
+- data:
+
+  not used (an argument of the generic).
+
+## Value
+
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+returns a ggplot object.
+[`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
+returns a data frame with one row per assignment and per panel, and
+columns `assignment`, `step`, `iteration`, `stable`, `measure` (the
+radius or the measure, a factor) and `value`.
+
+## See also
+
+Other graphical tools:
+[`autoplot.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_description.md),
+[`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md),
+[`autoplot.som_graph()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_graph.md),
+[`autoplot.som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_grid.md),
+[`autoplot.som_importance()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_importance.md),
+[`autoplot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md),
+[`autoplot.som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_reliability.md),
+[`autoplot.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_super_cluster.md),
+[`autoplot.som_trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_trustworthiness.md),
+[`autoplot.som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_tune.md),
+[`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md)
+
+## Examples
+
+``` r
+library(ggplot2)
+X <- scale(na.omit(countries[, 8:26]))
+model <- som_model(som_grid(8, 6, topology = "hexagonal"),
+  algorithm = som_batch("stepwise")
+)
+map <- fit(model, X, keep_history = TRUE)
+autoplot(training_quality(map))
+
+
+# the training trace of any map
+autoplot(map, type = "training")
+```

@@ -1,0 +1,129 @@
+# Plot the super-clusters of a map
+
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+draws the super-clusters of a map: on the map, as a tree, or through the
+variance they explain.
+[`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
+gives the data drawn by
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).
+
+## Usage
+
+``` r
+# S3 method for class 'som_super_cluster'
+autoplot(
+  object,
+  type = c("hits", "dendrogram", "variance", "u_matrix", "components", "prototypes",
+    "data"),
+  ...
+)
+
+# S3 method for class 'som_super_cluster'
+fortify(
+  model,
+  data,
+  type = c("hits", "dendrogram", "variance", "u_matrix", "components", "prototypes",
+    "data"),
+  ...
+)
+```
+
+## Arguments
+
+- object, model:
+
+  an object of class `"som_super_cluster"` (see
+  [`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md)).
+
+- type:
+
+  the display (see Details).
+
+- ...:
+
+  for the displays of the map, arguments of
+  [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md);
+  nothing otherwise.
+
+- data:
+
+  not used (an argument of the generic).
+
+## Value
+
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+returns a ggplot object.
+[`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
+returns a data frame: for the displays of the map, that of
+[`fortify.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md);
+for `"dendrogram"`, one row per segment of the tree, with columns `x`,
+`y`, `xend`, `yend` and `super_cluster` (`NA` for the branches above the
+cut); for `"variance"`, columns `k` and `r_squared`.
+
+## Details
+
+The display is chosen by `type`:
+
+- `"hits"` (default): the hit map (see
+  [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)),
+  the cells coloured by super-cluster (unless `fill` is given in `...`),
+  with thick borders between the super-clusters;
+
+- `"u_matrix"`, `"components"`, `"prototypes"` and `"data"`: the display
+  of the map (see
+  [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)),
+  with the borders between the super-clusters;
+
+- `"dendrogram"`: the tree of the hierarchical clustering of the
+  prototypes, its leaves (the units) and the branches of each
+  super-cluster coloured by super-cluster, with the height of the cut as
+  a dashed line;
+
+- `"variance"`: the proportion of the variance of the training data
+  explained by the super-clusters (see
+  [`summary.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/summary.som_super_cluster.md)),
+  against their number, from 1 to 20 (or to the number of units, or to
+  `k` when it is larger); the dashed line is the proportion explained by
+  the units of the map, the circle the chosen number.
+
+The displays of the map need a cut of the tree; `"dendrogram"` and
+`"variance"` need a tree (not a clustering given by the user), and
+`"variance"` the training data of the map.
+
+## See also
+
+Other clustering:
+[`predict.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/predict.som_super_cluster.md),
+[`summary.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/summary.som_super_cluster.md),
+[`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md)
+
+Other graphical tools:
+[`autoplot.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_description.md),
+[`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md),
+[`autoplot.som_graph()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_graph.md),
+[`autoplot.som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_grid.md),
+[`autoplot.som_importance()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_importance.md),
+[`autoplot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md),
+[`autoplot.som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_reliability.md),
+[`autoplot.som_training()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_training.md),
+[`autoplot.som_trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_trustworthiness.md),
+[`autoplot.som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_tune.md),
+[`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md)
+
+## Examples
+
+``` r
+library(ggplot2)
+X <- scale(iris[1:4])
+map <- fit(som_model(som_grid(8, 6, topology = "hexagonal")), X)
+clusters <- super_cluster(map, k = 3)
+autoplot(clusters)
+
+autoplot(clusters, type = "dendrogram")
+
+autoplot(clusters, type = "variance")
+
+autoplot(clusters, type = "components")
+
+autoplot(clusters, type = "data", values = iris$Species)
+```

@@ -32,7 +32,13 @@ fits the map to data; update() changes some of its arguments."><meta property="o
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
+    <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
+    <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
+    <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
+    <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul></li>
@@ -71,7 +77,8 @@ fits the map to data; <code><a href="https://rdrr.io/r/stats/update.html" class=
 <span>  steps <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  decrease <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"power"</span>, <span class="st">"linear"</span><span class="op">)</span>,</span>
 <span>  algorithm <span class="op">=</span> <span class="fu"><a href="som_batch.html">som_batch</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  init <span class="op">=</span> <span class="fu"><a href="som_init_pca.html">som_init_pca</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  init <span class="op">=</span> <span class="fu"><a href="som_init_pca.html">som_init_pca</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"centre"</span>, <span class="st">"unit_variance"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -125,7 +132,8 @@ it depends on the algorithm, see the section "Annealing and radii").</p></dd>
 
 
 <dt id="arg-algorithm">algorithm<a class="anchor" aria-label="anchor" href="#arg-algorithm"></a></dt>
-<dd><p>the training algorithm, as given by <code><a href="som_batch.html">som_batch()</a></code>.</p></dd>
+<dd><p>the training algorithm, as given by <code><a href="som_batch.html">som_batch()</a></code>
+(default), <code><a href="som_online.html">som_online()</a></code> or, for dissimilarities, <code><a href="som_median.html">som_median()</a></code>.</p></dd>
 
 
 <dt id="arg-init">init<a class="anchor" aria-label="anchor" href="#arg-init"></a></dt>
@@ -134,24 +142,31 @@ it depends on the algorithm, see the section "Annealing and radii").</p></dd>
 a matrix of prototypes or a fitted map are also accepted, as
 with <code><a href="som_init_pca.html">som_init_given()</a></code>.</p></dd>
 
+
+<dt id="arg-scaling">scaling<a class="anchor" aria-label="anchor" href="#arg-scaling"></a></dt>
+<dd><p>the scaling of vector data before the training (see the
+section "Scaling"): <code>"none"</code> (default), <code>"centre"</code> or
+<code>"unit_variance"</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>"som_model"</code>, a list with components <code>grid</code>,
 <code>neighbourhood</code>, <code>normalised</code>, <code>assignment</code>, <code>max_radius</code>, <code>min_radius</code>,
-<code>steps</code>, <code>decrease</code>, <code>algorithm</code> and <code>init</code>, with their defaults
+<code>steps</code>, <code>decrease</code>, <code>algorithm</code>, <code>init</code> and <code>scaling</code>, with their defaults
 resolved, <code>radii</code>, the radii of the annealing, and <code>args</code>, the arguments
 as given (used by <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The batch algorithm (Kohonen, 2001), the only one available for now,
-alternates the assignment of every observation to its best matching unit and
-the replacement of every prototype by a weighted mean of the observations, in
+    <p>The batch algorithm (Kohonen, 2001), the default, alternates the
+assignment of every observation to its best matching unit and the
+replacement of every prototype by a weighted mean of the observations, in
 which the weight of an observation depends on the distance in the prior
 structure between the unit of the prototype and the unit of the observation
-(see <code><a href="som_batch.html">som_batch()</a></code>). <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> gives the variants for dissimilarities and
-kernels.</p>
+(see <code><a href="som_batch.html">som_batch()</a></code>). The online algorithm presents the observations one at
+a time and moves the prototypes towards each one (see <code><a href="som_online.html">som_online()</a></code>).
+<code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> gives the variants for dissimilarities and kernels.</p>
 <p>The defaults that depend on the other arguments (the radii, the number of
 radii, the normalisation) are resolved when the specification is created,
 and again by <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code>, so that printing a specification shows the radii
@@ -174,8 +189,9 @@ which decreases geometrically from \(R_{max} - 1\) to
 spaced from \(R_{max}\) to \(R_{min}\).</p>
 <p>The default <code>max_radius</code> is two thirds of the diameter of the prior
 structure plus one (see <code><a href="som_grid.html">som_grid()</a></code>), the default <code>min_radius</code> is 0. The
-default number of radii depends on the algorithm: <code>max(20, ceiling(5 * max_radius))</code> with the <code>"continuous"</code> annealing of <code><a href="som_batch.html">som_batch()</a></code> and
-<code>max(2, ceiling(2 * max_radius))</code> with its <code>"stepwise"</code> annealing.</p>
+default number of radii depends on the algorithm: <code>max(20, ceiling(5 * max_radius))</code> with the <code>"continuous"</code> annealing of <code><a href="som_batch.html">som_batch()</a></code> and with
+<code><a href="som_online.html">som_online()</a></code>, and <code>max(2, ceiling(2 * max_radius))</code> with the
+<code>"stepwise"</code> annealing of <code><a href="som_batch.html">som_batch()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="neighbourhood-kernels">Neighbourhood kernels<a class="anchor" aria-label="anchor" href="#neighbourhood-kernels"></a></h2>
@@ -186,7 +202,20 @@ structure, for a radius \(r\), is given by the neighbourhood kernel:</p><ul><li>
 <li><p><code>"linear"</code>: \(1 - d / (r + 1)\) when \(d &lt; r + 1\), 0 otherwise;</p></li>
 <li><p><code>"zero_one"</code>: 1 when \(d \le r\), 0 otherwise.</p></li>
 </ul><p>When <code>normalised</code> is <code>TRUE</code>, the influences of the units on a given unit
-are divided by their sum. The vignette on grids (<code><a href="../articles/grids.html">vignette("grids", package = "yasomi")</a></code>) illustrates the three kernels.</p>
+are divided by their sum, in Heskes' assignment rule (see the section
+"Assignment rules") and in the energy (<code><a href="som_energy.html">som_energy()</a></code>). The updates of
+the prototypes, batch and online, use the unnormalised influences: the
+batch update of a prototype is a mean of the observations weighted by
+the influences on its unit, in which dividing these influences by their
+sum would change nothing. The update that minimises the energy with
+normalised influences for fixed assignments would instead weight each
+observation by the inverse of the sum of the influences of its own unit
+(Heskes, 1999), giving more weight to the units of the border of the
+grid, which have fewer neighbours; yasomi does not implement it, so that
+with normalised influences the energy can increase slightly from an
+epoch to the next at a fixed radius. The vignette on grids
+(<code><a href="../articles/grids.html">vignette("grids", package = "yasomi")</a></code>) illustrates the three
+kernels.</p>
     </div>
     <div class="section level2">
     <h2 id="assignment-rules">Assignment rules<a class="anchor" aria-label="anchor" href="#assignment-rules"></a></h2>
@@ -201,6 +230,21 @@ the prototype of the best matching unit and the prototypes of its
 neighbours must all be close to the observation. Heskes' rule is
 implemented for vector data only; <code>normalised</code> defaults to <code>TRUE</code> with
 this rule and to <code>FALSE</code> otherwise.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="scaling">Scaling<a class="anchor" aria-label="anchor" href="#scaling"></a></h2>
+
+
+<p>With <code>scaling = "centre"</code>, <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> centres the variables of vector data
+on their (weighted) means before the training; with <code>scaling = "unit_variance"</code>, it also divides them by their (weighted) standard
+deviations, so that all the variables have the same influence on the
+map (a constant variable is only centred). The fitted map keeps these
+centres and scales in its <code>scaling</code> component: its prototypes, and the
+data it keeps, are in the space of the scaled data, and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and
+the measures computed on new data scale them in the same way. Given
+initial prototypes (<code><a href="som_init_pca.html">som_init_given()</a></code>) must be in the space of the
+scaled data. Dissimilarities and kernel matrices cannot be scaled (see
+the <code>cosine</code> argument of <code><a href="as_kernel_matrix.html">as_kernel_matrix()</a></code>).</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -219,6 +263,8 @@ parameters.</p>
 <code><a href="som_batch.html">som_batch()</a></code>,
 <code><a href="som_grid.html">som_grid()</a></code>,
 <code><a href="som_init_pca.html">som_init_pca()</a></code>,
+<code><a href="som_median.html">som_median()</a></code>,
+<code><a href="som_online.html">som_online()</a></code>,
 <code><a href="som_tune.html">som_tune()</a></code>,
 <code><a href="update.som_model.html">update.som_model()</a></code></p></div>
     </div>

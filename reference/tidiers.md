@@ -39,7 +39,9 @@ A data frame:
 - [`augment()`](https://generics.r-lib.org/reference/augment.html):
   `data` with the columns `.unit`, the unit of each observation, and
   `.distance`, the distance between the observation and the prototype of
-  its unit;
+  its unit; for a map of a contingency table without `data`, one row per
+  row and per column of the table, with columns `.label`, `.type`
+  (`"row"` or `"column"`), `.unit` and `.distance`;
 
 - [`tidy()`](https://generics.r-lib.org/reference/tidy.html): one row
   per unit, with columns `unit` (its index), `grid_x` and `grid_y` (its
@@ -51,13 +53,15 @@ A data frame:
 - [`glance()`](https://generics.r-lib.org/reference/glance.html): one
   row with columns `units` (the number of units), `observations` (the
   number of training observations), `empty_units` (the number of units
-  without observations), `quantisation_error` and `kaski_lagus_error`
-  (see
-  [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md)
+  without observations), `quantisation_error`, `topographic_error`,
+  `kaski_lagus_error` and `energy` (see
+  [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md),
+  [`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md),
+  [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)
   and
-  [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md);
-  `NA` when the training observations needed to compute the latter were
-  not kept).
+  [`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md);
+  the last three are `NA` when the training observations needed to
+  compute them were not kept).
 
 ## Details
 
@@ -88,10 +92,15 @@ by zero, with a warning.
 ## See also
 
 Other fitted map tools:
+[`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md),
 [`format.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/format.som_fit.md),
 [`predict.som_numeric()`](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md),
+[`project_graph()`](https://fabrice-rossi.github.io/yasomi/reference/project_graph.md),
 [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md),
-[`split_by_unit()`](https://fabrice-rossi.github.io/yasomi/reference/split_by_unit.md)
+[`som_association()`](https://fabrice-rossi.github.io/yasomi/reference/som_association.md),
+[`som_impute()`](https://fabrice-rossi.github.io/yasomi/reference/som_impute.md),
+[`split_by_unit()`](https://fabrice-rossi.github.io/yasomi/reference/split_by_unit.md),
+[`variable_importance()`](https://fabrice-rossi.github.io/yasomi/reference/variable_importance.md)
 
 ## Examples
 
@@ -99,23 +108,25 @@ Other fitted map tools:
 map <- fit(som_model(som_grid(5, 5, topology = "hexagonal")), iris[1:4])
 head(augment(map))
 #>   Sepal.Length Sepal.Width Petal.Length Petal.Width .unit .distance
-#> 1          5.1         3.5          1.4         0.2    16 0.1114210
-#> 2          4.9         3.0          1.4         0.2    21 0.2340863
-#> 3          4.7         3.2          1.3         0.2    21 0.1839593
-#> 4          4.6         3.1          1.5         0.2    21 0.1223289
-#> 5          5.0         3.6          1.4         0.2    16 0.1479319
-#> 6          5.4         3.9          1.7         0.4    22 0.2627432
+#> 1          5.1         3.5          1.4         0.2     6 0.1114210
+#> 2          4.9         3.0          1.4         0.2     1 0.2340863
+#> 3          4.7         3.2          1.3         0.2     1 0.1839593
+#> 4          4.6         3.1          1.5         0.2     1 0.1223289
+#> 5          5.0         3.6          1.4         0.2     6 0.1479319
+#> 6          5.4         3.9          1.7         0.4     2 0.2627432
 head(tidy(map))
 #>   unit grid_x   grid_y size Sepal.Length Sepal.Width Petal.Length Petal.Width
-#> 1    1    1.0 4.464102    4     5.012471    2.304404     3.287041    1.028117
-#> 2    2    2.0 4.464102    6     5.548632    2.441546     3.934139    1.200805
-#> 3    3    3.0 4.464102    5     5.440002    2.774667     4.473715    1.437524
-#> 4    4    4.0 4.464102    6     6.013571    2.939903     4.917124    1.764135
-#> 5    5    5.0 4.464102    5     5.756675    2.706383     5.047776    2.034623
-#> 6    6    1.5 3.598076    3     5.586152    2.645542     3.581225    1.091382
+#> 1    1    1.0 4.464102   17     4.673191    3.056630     1.412102   0.2006949
+#> 2    2    2.0 4.464102   12     5.387623    3.836853     1.476925   0.2769936
+#> 3    3    3.0 4.464102    0     5.953816    3.492283     2.942307   0.8346194
+#> 4    4    4.0 4.464102    5     6.818993    3.040310     4.831398   1.5083345
+#> 5    5    5.0 4.464102    5     7.238176    2.984497     6.009300   1.8443801
+#> 6    6    1.5 3.598076   13     5.000225    3.452879     1.387511   0.2091257
 glance(map)
-#>   units observations empty_units quantisation_error kaski_lagus_error
-#> 1    25          150           3          0.1071364         0.9234896
+#>   units observations empty_units quantisation_error topographic_error
+#> 1    25          150           3          0.1071364         0.1733333
+#>   kaski_lagus_error  energy
+#> 1         0.9234896 0.15447
 
 # a relational map: the observations are given to augment()
 rmap <- fit(som_model(som_grid(5, 5)), dist(iris[1:4]))

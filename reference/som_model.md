@@ -20,7 +20,8 @@ som_model(
   steps = NULL,
   decrease = c("power", "linear"),
   algorithm = som_batch(),
-  init = som_init_pca()
+  init = som_init_pca(),
+  scaling = c("none", "centre", "unit_variance")
 )
 ```
 
@@ -73,7 +74,11 @@ som_model(
 - algorithm:
 
   the training algorithm, as given by
-  [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md).
+  [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)
+  (default),
+  [`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md)
+  or, for dissimilarities,
+  [`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md).
 
 - init:
 
@@ -86,23 +91,32 @@ som_model(
   a matrix of prototypes or a fitted map are also accepted, as with
   [`som_init_given()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md).
 
+- scaling:
+
+  the scaling of vector data before the training (see the section
+  "Scaling"): `"none"` (default), `"centre"` or `"unit_variance"`.
+
 ## Value
 
 An object of class `"som_model"`, a list with components `grid`,
 `neighbourhood`, `normalised`, `assignment`, `max_radius`, `min_radius`,
-`steps`, `decrease`, `algorithm` and `init`, with their defaults
-resolved, `radii`, the radii of the annealing, and `args`, the arguments
-as given (used by [`update()`](https://rdrr.io/r/stats/update.html)).
+`steps`, `decrease`, `algorithm`, `init` and `scaling`, with their
+defaults resolved, `radii`, the radii of the annealing, and `args`, the
+arguments as given (used by
+[`update()`](https://rdrr.io/r/stats/update.html)).
 
 ## Details
 
-The batch algorithm (Kohonen, 2001), the only one available for now,
-alternates the assignment of every observation to its best matching unit
-and the replacement of every prototype by a weighted mean of the
-observations, in which the weight of an observation depends on the
-distance in the prior structure between the unit of the prototype and
-the unit of the observation (see
+The batch algorithm (Kohonen, 2001), the default, alternates the
+assignment of every observation to its best matching unit and the
+replacement of every prototype by a weighted mean of the observations,
+in which the weight of an observation depends on the distance in the
+prior structure between the unit of the prototype and the unit of the
+observation (see
 [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)).
+The online algorithm presents the observations one at a time and moves
+the prototypes towards each one (see
+[`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md)).
 [`fit()`](https://generics.r-lib.org/reference/fit.html) gives the
 variants for dissimilarities and kernels.
 
@@ -130,7 +144,10 @@ the default `min_radius` is 0. The default number of radii depends on
 the algorithm: `max(20, ceiling(5 * max_radius))` with the
 `"continuous"` annealing of
 [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)
-and `max(2, ceiling(2 * max_radius))` with its `"stepwise"` annealing.
+and with
+[`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md),
+and `max(2, ceiling(2 * max_radius))` with the `"stepwise"` annealing of
+[`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md).
 
 ## Neighbourhood kernels
 
@@ -145,7 +162,20 @@ structure, for a radius \\r\\, is given by the neighbourhood kernel:
 - `"zero_one"`: 1 when \\d \le r\\, 0 otherwise.
 
 When `normalised` is `TRUE`, the influences of the units on a given unit
-are divided by their sum. The vignette on grids
+are divided by their sum, in Heskes' assignment rule (see the section
+"Assignment rules") and in the energy
+([`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md)).
+The updates of the prototypes, batch and online, use the unnormalised
+influences: the batch update of a prototype is a mean of the
+observations weighted by the influences on its unit, in which dividing
+these influences by their sum would change nothing. The update that
+minimises the energy with normalised influences for fixed assignments
+would instead weight each observation by the inverse of the sum of the
+influences of its own unit (Heskes, 1999), giving more weight to the
+units of the border of the grid, which have fewer neighbours; yasomi
+does not implement it, so that with normalised influences the energy can
+increase slightly from an epoch to the next at a fixed radius. The
+vignette on grids
 ([`vignette("grids", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/grids.md))
 illustrates the three kernels.
 
@@ -160,6 +190,24 @@ prototype of the best matching unit and the prototypes of its neighbours
 must all be close to the observation. Heskes' rule is implemented for
 vector data only; `normalised` defaults to `TRUE` with this rule and to
 `FALSE` otherwise.
+
+## Scaling
+
+With `scaling = "centre"`,
+[`fit()`](https://generics.r-lib.org/reference/fit.html) centres the
+variables of vector data on their (weighted) means before the training;
+with `scaling = "unit_variance"`, it also divides them by their
+(weighted) standard deviations, so that all the variables have the same
+influence on the map (a constant variable is only centred). The fitted
+map keeps these centres and scales in its `scaling` component: its
+prototypes, and the data it keeps, are in the space of the scaled data,
+and [`predict()`](https://rdrr.io/r/stats/predict.html) and the measures
+computed on new data scale them in the same way. Given initial
+prototypes
+([`som_init_given()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md))
+must be in the space of the scaled data. Dissimilarities and kernel
+matrices cannot be scaled (see the `cosine` argument of
+[`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md)).
 
 ## References
 
@@ -182,6 +230,8 @@ Other SOM fitting:
 [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md),
 [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md),
 [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
+[`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md),
+[`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md),
 [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md),
 [`update.som_model()`](https://fabrice-rossi.github.io/yasomi/reference/update.som_model.md)
 

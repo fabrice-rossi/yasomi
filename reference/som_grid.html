@@ -32,7 +32,13 @@ neighbourhood relations between the units (see som_model())."><meta property="og
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
+    <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
+    <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
+    <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
+    <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul></li>
@@ -61,7 +67,12 @@ neighbourhood relations between the units (see <code><a href="som_model.html">so
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">som_grid</span><span class="op">(</span><span class="va">xdim</span>, <span class="va">ydim</span>, topology <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rectangular"</span>, <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">som_grid</span><span class="op">(</span></span>
+<span>  <span class="va">xdim</span>,</span>
+<span>  <span class="va">ydim</span>,</span>
+<span>  topology <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rectangular"</span>, <span class="st">"hexagonal"</span><span class="op">)</span>,</span>
+<span>  distance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"euclidean"</span>, <span class="st">"manhattan"</span>, <span class="st">"maximum"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'som_grid'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span>
@@ -92,6 +103,11 @@ positive integer.</p></dd>
 <code>"hexagonal"</code>.</p></dd>
 
 
+<dt id="arg-distance">distance<a class="anchor" aria-label="anchor" href="#arg-distance"></a></dt>
+<dd><p>the distance between the units, <code>"euclidean"</code> (default),
+<code>"manhattan"</code> or <code>"maximum"</code> (rectangular grids only); see Details.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>not used.</p></dd>
 
@@ -104,7 +120,7 @@ positive integer.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>som_grid()</code> returns an object of class <code>"som_grid"</code>, a list with
 components</p><ul><li><p><code>pts</code>: a two-column matrix of the positions of the units;</p></li>
-<li><p><code>xdim</code>, <code>ydim</code>, <code>topology</code>: as in the arguments;</p></li>
+<li><p><code>xdim</code>, <code>ydim</code>, <code>topology</code>, <code>distance</code>: as in the arguments;</p></li>
 <li><p><code>size</code>: the number of units, <code>xdim * ydim</code>;</p></li>
 <li><p><code>diam</code>: the size of the grid (see Details);</p></li>
 <li><p><code>dist</code>: the matrix of the distances between the units.</p></li>
@@ -118,10 +134,28 @@ hexagonal grid, the rows are \(\sqrt{3}/2\) apart and every
 other row is shifted by one half, so that each unit is at distance 1 from
 its six direct neighbours. A grid with <code>xdim = 1</code> is transposed into a
 single row.</p>
-<p>The size of the grid, <code>diam</code>, sets the default radii of the training. It
-is \(\sqrt{xdim^2 + ydim^2}\) for a rectangular
-grid and the distance between the first and the last unit for a hexagonal
-one.</p>
+<p>The distances between the units are, by default, the Euclidean distances
+between their positions. With <code>distance = "manhattan"</code>, the distance
+between two units is the number of steps between direct neighbours that
+lead from one to the other: the sum of the absolute differences of their
+coordinates in a rectangular grid, where each unit has four direct
+neighbours, the length of the shortest path on the lattice in a
+hexagonal grid, where each unit has six. With <code>distance = "maximum"</code>
+(rectangular grids only), it is the largest absolute difference of their
+coordinates: the units at distance 1 from a unit are its eight neighbours,
+diagonals included, and the units within a distance \(r\) form a
+square. The neighbourhood kernels of the training (see <code><a href="som_model.html">som_model()</a></code>),
+the topographic error and the other measures based on the distances of
+the grid use these distances; the displays and the measures based on the
+direct neighbours of the units (u-matrix, connectivity, topographic
+function, contiguous super-clusters) use the positions of the units.</p>
+<p>The size of the grid, <code>diam</code>, sets the default radii of the training.
+For a rectangular grid, it is the distance between the corners of the
+rectangle covered by the cells of the units:
+\(\sqrt{xdim^2 + ydim^2}\) with the Euclidean
+distance, \(xdim + ydim\) with the Manhattan distance and
+\(\max(xdim, ydim)\) with the maximum distance. For a
+hexagonal grid, it is the distance between the first and the last unit.</p>
 <p>The print and summary methods describe the grid;
 <a href="autoplot.som_grid.html">autoplot()</a> draws it with ggplot2.</p>
     </div>
@@ -132,7 +166,9 @@ one.</p>
 <code><a href="fit.som_model.html">fit.som_model()</a></code>,
 <code><a href="som_batch.html">som_batch()</a></code>,
 <code><a href="som_init_pca.html">som_init_pca()</a></code>,
+<code><a href="som_median.html">som_median()</a></code>,
 <code><a href="som_model.html">som_model()</a></code>,
+<code><a href="som_online.html">som_online()</a></code>,
 <code><a href="som_tune.html">som_tune()</a></code>,
 <code><a href="update.som_model.html">update.som_model()</a></code></p></div>
     </div>
@@ -149,6 +185,14 @@ one.</p>
 <span class="r-in"><span><span class="fu">som_grid</span><span class="op">(</span><span class="fl">9</span>, <span class="fl">11</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Prior structure for a self-organising map: hexagonal grid of 9 x 11 units,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> diameter 11.79.</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># square neighbourhoods</span></span></span>
+<span class="r-in"><span><span class="fu">som_grid</span><span class="op">(</span><span class="fl">10</span>, <span class="fl">7</span>, distance <span class="op">=</span> <span class="st">"maximum"</span><span class="op">)</span><span class="op">$</span><span class="va">dist</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   1 2 3 4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0 1 2 3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 1 0 1 2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 2 1 0 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 3 2 1 0</span>
 <span class="r-in"><span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu">som_grid</span><span class="op">(</span><span class="fl">9</span>, <span class="fl">11</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="som_grid-1.png" alt="" width="700" height="433"></span>
 </code></pre></div>

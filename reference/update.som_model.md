@@ -38,7 +38,9 @@ Other SOM fitting:
 [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md),
 [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md),
 [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
+[`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md),
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
+[`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md),
 [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
 
 ## Examples

@@ -30,7 +30,13 @@ prototype, its best matching unit."><meta property="og:image" content="https://f
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
+    <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
+    <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
+    <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
+    <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul></li>
@@ -131,10 +137,15 @@ semi-definite: they are replaced by zero, with a warning.</p>
     <div class="dont-index"><p><a href="tidiers.html">augment()</a> to add the units to a data frame,
 <code><a href="quantisation_error.html">quantisation_error()</a></code> for the mean of the squared distances.</p>
 <p>Other fitted map tools:
+<code><a href="describe_units.html">describe_units()</a></code>,
 <code><a href="format.som_fit.html">format.som_fit()</a></code>,
+<code><a href="project_graph.html">project_graph()</a></code>,
 <code><a href="prototype_distances.html">prototype_distances()</a></code>,
+<code><a href="som_association.html">som_association()</a></code>,
+<code><a href="som_impute.html">som_impute()</a></code>,
 <code><a href="split_by_unit.html">split_by_unit()</a></code>,
-<code><a href="tidiers.html">tidiers</a></code></p></div>
+<code><a href="tidiers.html">tidiers</a></code>,
+<code><a href="variable_importance.html">variable_importance()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -147,24 +158,24 @@ semi-definite: they are replaced by zero, with a warning.</p>
 <span class="r-in"><span><span class="va">map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">X</span><span class="op">[</span><span class="va">train</span>, <span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">map</span>, <span class="va">X</span><span class="op">[</span><span class="op">-</span><span class="va">train</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .unit .distance</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     2 0.2906380</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    16 0.1800407</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3     2 0.2819174</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4     1 0.6518617</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5     2 0.2776632</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6     2 0.3727371</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    11 0.3140946</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     2 0.5156954</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    11 0.2924065</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4     2 0.2961706</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5     6 0.1555877</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6     2 0.6604547</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># dissimilarities: between the training and the new observations</span></span></span>
 <span class="r-in"><span><span class="va">rmap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span>, <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">X</span><span class="op">[</span><span class="va">train</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">cross</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="va">train</span>, <span class="op">-</span><span class="va">train</span><span class="op">]</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">rmap</span>, <span class="va">cross</span>, second_unit <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .unit .distance .second_unit</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    22 0.2906380           21</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     6 0.1800407           12</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    22 0.2819174           16</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    21 0.6518617           22</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    22 0.2776632           16</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    22 0.3727371           16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    11 0.3140946           16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     2 0.5156954            1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    11 0.2924065            6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4     2 0.2961706            6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5     6 0.1555877            2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6     2 0.6604547            1</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># linear kernel</span></span></span>
 <span class="r-in"><span><span class="va">kmap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span>, <span class="fu"><a href="as_kernel_matrix.html">as_kernel_matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/crossprod.html" class="external-link">tcrossprod</a></span><span class="op">(</span><span class="va">X</span><span class="op">[</span><span class="va">train</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
@@ -172,12 +183,12 @@ semi-definite: they are replaced by zero, with a warning.</p>
 <span class="r-in"><span>  new_data_norms <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">X</span><span class="op">[</span><span class="op">-</span><span class="va">train</span>, <span class="op">]</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .unit .distance</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    22 0.2906380</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     6 0.1800407</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    22 0.2819174</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    21 0.6518617</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    22 0.2776632</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    22 0.3727371</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    11 0.3140946</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     2 0.5156954</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    11 0.2924065</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4     2 0.2961706</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5     6 0.1555877</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6     2 0.6604547</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

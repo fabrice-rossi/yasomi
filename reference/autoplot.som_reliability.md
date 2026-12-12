@@ -1,0 +1,101 @@
+# Plot the reliability of a self-organising map
+
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+draws the results of
+[`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md).
+[`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
+gives the data drawn by
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).
+
+## Usage
+
+``` r
+# S3 method for class 'som_reliability'
+autoplot(object, type = c("stability", "errors", "clusters"), ...)
+
+# S3 method for class 'som_reliability'
+fortify(model, data, type = c("stability", "errors", "clusters"), ...)
+```
+
+## Arguments
+
+- object, model:
+
+  an object of class `"som_reliability"` (see
+  [`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)).
+
+- type:
+
+  the display (see Details).
+
+- ...:
+
+  not used.
+
+- data:
+
+  not used (an argument of the generic).
+
+## Value
+
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+returns a ggplot object.
+[`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
+returns a data frame: for `"stability"`, that of the hit map (see
+[`fortify.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)),
+with a `fill` column, the mean stability of the unit; for `"errors"`,
+one row per bootstrap map and sample, with columns `boot`, `sample`
+(`"in the bag"` or `"out of the bag"`) and `error`; for `"clusters"`,
+one row per bootstrap map and super-cluster, with columns `boot`,
+`super_cluster` and `jaccard`.
+
+## Details
+
+The display is chosen by `type`:
+
+- `"stability"` (default): the hit map of the reference map (see
+  [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)),
+  the cells coloured by the mean stability of the neighbourhoods of the
+  observations of the units;
+
+- `"errors"`: the quantisation errors of the bootstrap maps, on the
+  observations of the samples (in the bag) and on the other ones (out of
+  the bag), as box plots, with the error of the reference map as a
+  dashed line;
+
+- `"clusters"`: the Jaccard similarities of the super-clusters of the
+  reference map with those of the bootstrap maps, as box plots, with
+  dashed lines at 0.5 and 0.75 (needs `clusters` in
+  [`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)).
+
+## See also
+
+Other graphical tools:
+[`autoplot.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_description.md),
+[`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md),
+[`autoplot.som_graph()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_graph.md),
+[`autoplot.som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_grid.md),
+[`autoplot.som_importance()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_importance.md),
+[`autoplot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md),
+[`autoplot.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_super_cluster.md),
+[`autoplot.som_training()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_training.md),
+[`autoplot.som_trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_trustworthiness.md),
+[`autoplot.som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_tune.md),
+[`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md)
+
+## Examples
+
+``` r
+library(ggplot2)
+X <- scale(iris[1:4])
+model <- som_model(som_grid(6, 5, topology = "hexagonal"))
+reliability <- som_reliability(model, X,
+  n_boot = 20,
+  clusters = function(map) super_cluster(map, k = 3)
+)
+autoplot(reliability)
+
+autoplot(reliability, type = "errors")
+
+autoplot(reliability, type = "clusters")
+```

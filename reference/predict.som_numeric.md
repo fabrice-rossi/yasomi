@@ -92,10 +92,15 @@ to add the units to a data frame,
 for the mean of the squared distances.
 
 Other fitted map tools:
+[`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md),
 [`format.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/format.som_fit.md),
+[`project_graph()`](https://fabrice-rossi.github.io/yasomi/reference/project_graph.md),
 [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md),
+[`som_association()`](https://fabrice-rossi.github.io/yasomi/reference/som_association.md),
+[`som_impute()`](https://fabrice-rossi.github.io/yasomi/reference/som_impute.md),
 [`split_by_unit()`](https://fabrice-rossi.github.io/yasomi/reference/split_by_unit.md),
-[`tidiers`](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
+[`tidiers`](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md),
+[`variable_importance()`](https://fabrice-rossi.github.io/yasomi/reference/variable_importance.md)
 
 ## Examples
 
@@ -108,24 +113,24 @@ model <- som_model(som_grid(5, 5, topology = "hexagonal"))
 map <- fit(model, X[train, ])
 head(predict(map, X[-train, ]))
 #>   .unit .distance
-#> 1     2 0.2906380
-#> 2    16 0.1800407
-#> 3     2 0.2819174
-#> 4     1 0.6518617
-#> 5     2 0.2776632
-#> 6     2 0.3727371
+#> 1    11 0.3140946
+#> 2     2 0.5156954
+#> 3    11 0.2924065
+#> 4     2 0.2961706
+#> 5     6 0.1555877
+#> 6     2 0.6604547
 
 # dissimilarities: between the training and the new observations
 rmap <- fit(model, dist(X[train, ]))
 cross <- as.matrix(dist(X))[train, -train]
 head(predict(rmap, cross, second_unit = TRUE))
 #>   .unit .distance .second_unit
-#> 1    22 0.2906380           21
-#> 2     6 0.1800407           12
-#> 3    22 0.2819174           16
-#> 4    21 0.6518617           22
-#> 5    22 0.2776632           16
-#> 6    22 0.3727371           16
+#> 1    11 0.3140946           16
+#> 2     2 0.5156954            1
+#> 3    11 0.2924065            6
+#> 4     2 0.2961706            6
+#> 5     6 0.1555877            2
+#> 6     2 0.6604547            1
 
 # linear kernel
 kmap <- fit(model, as_kernel_matrix(tcrossprod(X[train, ])))
@@ -133,10 +138,10 @@ head(predict(kmap, tcrossprod(X[train, ], X[-train, ]),
   new_data_norms = rowSums(X[-train, ]^2)
 ))
 #>   .unit .distance
-#> 1    22 0.2906380
-#> 2     6 0.1800407
-#> 3    22 0.2819174
-#> 4    21 0.6518617
-#> 5    22 0.2776632
-#> 6    22 0.3727371
+#> 1    11 0.3140946
+#> 2     2 0.5156954
+#> 3    11 0.2924065
+#> 4     2 0.2961706
+#> 5     6 0.1555877
+#> 6     2 0.6604547
 ```

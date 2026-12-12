@@ -68,23 +68,24 @@ tuning
 #> ── Tuning of a self-organising map ──
 #> 
 #> • 20 fits, tuning `max_radius`.
-#> • Best fit: 2, with kaski_lagus_error 0.160411 and quantisation error
-#> 0.00220282.
-#> • Best setting: `max_radius = 3.011221`.
+#> • Best fit: 17, with kaski_lagus_error 0.161565 and quantisation error
+#> 0.00242659.
+#> • Best setting: `max_radius = 18.17954`.
 #> Best map:
 #>   • Grid: rectangular grid of 15 x 15 units, diameter 21.21.
-#>   • Training: batch algorithm, continuous annealing with 30 radii from 2.011
+#>   • Training: batch algorithm, continuous annealing with 30 radii from 17.18
 #>   down to 0.
 #>   • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
 autoplot(tuning)
 ```
 
 ![Two line plots of an error against the initial radius, from 2 to 21.2.
-On the left, the quantisation error varies between 0.0022 and 0.0029; on
-the right, Kaski and Lagus' error varies between 0.160 and 0.173. The
-best map, circled in orange on both plots, has an initial radius of
-about 3: it has the lowest value of both
-errors.](two-dimensions_files/figure-html/tuning-1.png)
+On the left, the quantisation error varies irregularly between 0.0024
+and 0.0029; on the right, Kaski and Lagus' error varies irregularly
+between 0.161 and 0.174. The best map, circled in orange on both plots,
+has an initial radius of about 18: it has the lowest Kaski and Lagus'
+error and the second lowest quantisation
+error.](two-dimensions_files/figure-html/tuning-1.png)
 
 ``` r
 
@@ -132,16 +133,16 @@ groups.](two-dimensions_files/figure-html/smooth-1.png)
 
 c(best = quantisation_error(som), smooth = quantisation_error(smooth))
 #>        best      smooth 
-#> 0.002202822 0.017464162
+#> 0.002426589 0.017464162
 ```
 
 ## Displays on the grid
 
 The component planes show the values of the two variables over the
-prototypes: `x1` decreases from the left to the right of the grid and
-`x2` increases, so that the Gaussian cloud is mapped to the left
-columns, the elongated cloud to the middle ones and the uniform
-rectangle to the right ones.
+prototypes: `x1` increases from the left to the right of the grid and
+`x2` decreases, so that the uniform rectangle is mapped to the left
+columns, the elongated cloud to the middle ones and the Gaussian cloud
+to the right ones.
 
 ``` r
 
@@ -150,10 +151,10 @@ autoplot(som, type = "components")
 
 ![Two square grids of 15 by 15 cells, for the variables x1 and x2, with
 cells coloured from dark purple (minimum) to yellow (maximum). For x1,
-the left columns are yellow and green, and the colour darkens towards
-the right columns. For x2, the pattern is reversed: dark on the left,
+the right columns are yellow and green, and the colour darkens towards
+the left columns. For x2, the pattern is reversed: dark on the right,
 green and yellow on the
-right.](two-dimensions_files/figure-html/components-1.png)
+left.](two-dimensions_files/figure-html/components-1.png)
 
 The hit map shows the number of observations of each unit: 25 of the 225
 units are empty.
@@ -168,10 +169,10 @@ cell whose area is proportional to the number of observations of the
 unit; the empty cells are scattered, several of them in the columns
 between the three groups.](two-dimensions_files/figure-html/hits-1.png)
 
-The u-matrix shows the separation between the groups: two vertical bands
-of large distances between neighbouring prototypes separate the three
-regions of the map, the region of the dense uniform rectangle, on the
-right, having the smallest distances.
+The u-matrix shows the separation between the groups: two bands of large
+distances between neighbouring prototypes separate the three regions of
+the map, the region of the dense uniform rectangle, on the left, having
+the smallest distances.
 
 ``` r
 
@@ -179,11 +180,13 @@ autoplot(som, type = "u_matrix")
 ```
 
 ![A square grid of 15 by 15 cells coloured from dark purple, for small
-mean distances between neighbouring prototypes, to yellow, for 1.1. Two
-vertical bands of blue and green cells, around the fifth and the
-eleventh columns, separate three dark regions; the right region is the
-darkest. The cells of the top left corner and of the bottom right corner
-are the lightest.](two-dimensions_files/figure-html/u-matrix-1.png)
+mean distances between neighbouring prototypes, to yellow, for 0.7. Two
+bands of green cells separate three dark regions: a vertical band around
+the ninth and tenth columns, in the upper half of the grid, and an
+oblique band from the middle of the grid to its bottom left corner; the
+top left region is the darkest. The cells of the top right corner and of
+the bottom left corner are the
+lightest.](two-dimensions_files/figure-html/u-matrix-1.png)
 
 ## Colour coding
 
@@ -202,10 +205,10 @@ ggplot(data.frame(X, code), aes(x1, x2, colour = code)) +
 ```
 
 ![The scatter plot of the data, with the points coloured by their code,
-from dark purple (1) to yellow (50). The Gaussian cloud is purple, the
-elongated cloud goes from blue to green, from its bottom left end to its
-top right end, and the uniform rectangle is green and
-yellow.](two-dimensions_files/figure-html/colour-code-1.png)
+from dark purple (1) to yellow (50). The Gaussian cloud is yellow, the
+elongated cloud goes from green to blue, from its bottom left end to its
+top right end, and the uniform rectangle is dark
+purple.](two-dimensions_files/figure-html/colour-code-1.png)
 
-The chain of units follows the groups from the Gaussian cloud to the
-uniform rectangle through the elongated cloud.
+The chain of units follows the groups from the uniform rectangle to the
+Gaussian cloud through the elongated cloud.

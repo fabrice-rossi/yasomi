@@ -1,0 +1,121 @@
+# Display the description of the units of a map
+
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+draws the description of the units or of the super-clusters of a map
+given by
+[`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md);
+[`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
+gives the data drawn by
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).
+
+## Usage
+
+``` r
+# S3 method for class 'som_description'
+autoplot(object, type = c("labels", "heatmap"), n = 2, threshold = 2, ...)
+
+# S3 method for class 'som_description'
+fortify(model, data, type = c("labels", "heatmap"), n = 2, threshold = 2, ...)
+```
+
+## Arguments
+
+- object, model:
+
+  an object of class `"som_description"` (see
+  [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md)),
+  or a subset of its rows.
+
+- type:
+
+  the display (see Details).
+
+- n:
+
+  for `"labels"`, the maximal number of labels of each group.
+
+- threshold:
+
+  for `"labels"`, the minimal absolute test value of the labels.
+
+- ...:
+
+  not used.
+
+- data:
+
+  not used (an argument of the generic).
+
+## Value
+
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+returns a ggplot object.
+[`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
+returns a data frame: for `"labels"`, one row per label, with columns
+`group`, `label`, `sign` (`"+"` or `"-"`), `test_value`, `unit` (where
+the label is written), `x` and `y` (its position); for `"heatmap"`, the
+description with a `label` column (the variable or the level).
+
+## Details
+
+The display is chosen by `type`:
+
+- `"labels"` (default): the cells of the map, with the `n` variables (or
+  levels, written `variable=level`) of largest test values in absolute
+  value, if above `threshold`, preceded by `+` when the mean of the
+  group is above the overall mean and by `-` otherwise, in two colours,
+  as the labels of LabelSOM (Rauber and Merkl, 1999). The labels of a
+  unit are written in its cell; those of a super-cluster in the cell of
+  its unit closest to the centre of its units, the borders between the
+  super-clusters being drawn.
+
+- `"heatmap"`: the test values of all the variables or levels (rows, in
+  the order of the data) and groups (columns), as tiles coloured from
+  blue (negative) to red (positive).
+
+The description is a data frame: its `variable` column can be changed,
+e.g. to abbreviate long names that would overflow the cells of the map
+(see the examples).
+
+## References
+
+Rauber, A. and Merkl, D. (1999) Automatic labeling of self-organizing
+maps: making a treasure-map reveal its secrets, in: N. Zhong and L. Zhou
+(eds.), *Methodologies for Knowledge Discovery and Data Mining (PAKDD
+1999)*, vol. 1574 of Lecture Notes in Computer Science, Springer, pp.
+228–237.
+
+## See also
+
+Other graphical tools:
+[`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md),
+[`autoplot.som_graph()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_graph.md),
+[`autoplot.som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_grid.md),
+[`autoplot.som_importance()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_importance.md),
+[`autoplot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md),
+[`autoplot.som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_reliability.md),
+[`autoplot.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_super_cluster.md),
+[`autoplot.som_training()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_training.md),
+[`autoplot.som_trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_trustworthiness.md),
+[`autoplot.som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_tune.md),
+[`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md)
+
+## Examples
+
+``` r
+library(ggplot2)
+X <- scale(iris[1:4])
+map <- fit(som_model(som_grid(5, 4, topology = "hexagonal")), X)
+autoplot(describe_units(map))
+
+clusters <- super_cluster(map, k = 3)
+autoplot(describe_units(map, clusters = clusters), n = 4)
+
+autoplot(describe_units(map, clusters = clusters), type = "heatmap")
+
+# shorter names
+description <- describe_units(map)
+description$variable <- sub("Sepal.", "S.", description$variable)
+description$variable <- sub("Petal.", "P.", description$variable)
+autoplot(description, n = 1)
+```

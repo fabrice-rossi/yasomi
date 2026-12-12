@@ -31,15 +31,33 @@ hit maps, colour coding of the prior structure).
   vector data, to dissimilarities or to a kernel matrix (see
   [`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md)).
 
-- [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md)
-  and
+- [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md),
+  [`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md),
   [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)
-  measure the quality of a fitted map;
+  and
+  [`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md)
+  measure the quality of a fitted map,
+  [`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md)
+  along its training;
+  [`connectivity()`](https://fabrice-rossi.github.io/yasomi/reference/connectivity.md),
+  [`topographic_function()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_function.md),
+  [`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md)
+  and
+  [`topographic_product()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_product.md)
+  measure its topology preservation;
   [`predict()`](https://rdrr.io/r/stats/predict.html) (e.g.
   [`predict.som_numeric()`](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md))
   maps new observations to its units and
   [`split_by_unit()`](https://fabrice-rossi.github.io/yasomi/reference/split_by_unit.md)
   maps additional variables.
+
+- [`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md)
+  groups the units of a map into super-clusters, which
+  [summary()](https://fabrice-rossi.github.io/yasomi/reference/summary.som_super_cluster.md)
+  describes;
+  [`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)
+  assesses the reliability of a map and of its super-clusters by
+  bootstrap.
 
 - The
   [autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)
@@ -77,8 +95,41 @@ hit maps, colour coding of the prior structure).
   the prior structures, the neighbourhood kernels and the annealing of
   the radii, with their mathematical definitions;
 
+- [`vignette("quality", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/quality.md):
+  the measures of the quality and of the topology preservation of a map,
+  and the diagnostics of its training;
+
+- [`vignette("clustering", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/clustering.md):
+  the super-clusters of a map and the reliability of a map and of its
+  super-clusters;
+
+- [`vignette("interpretation", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/interpretation.md):
+  the description of the units and of the super-clusters by the
+  variables, the importance of the variables, the geometry of the
+  prototypes and the projection of graphs onto a map;
+
+- [`vignette("vectors", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/vectors.md):
+  the maps of vector data with missing values or outliers, and the
+  adaptive weights of the variables;
+
 - [`vignette("dissimilarities", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.md):
-  the maps of dissimilarity and kernel data.
+  the maps of dissimilarity and kernel data, the median map and the maps
+  of several dissimilarities;
+
+- [`vignette("contingency", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/contingency.md):
+  the maps of contingency tables (KORRESP);
+
+- [`vignette("online", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/online.md):
+  the online training algorithm and maps of larger data.
+
+## Package options
+
+- `yasomi.threads`: the number of threads (OpenMP) used to search the
+  best matching units of vector data, in the batch training, the
+  assignments of the online training,
+  [`predict()`](https://rdrr.io/r/stats/predict.html) and the quality
+  measures (1 by default). The results do not depend on it. It has no
+  effect when yasomi was compiled without OpenMP support.
 
 ## See also
 

@@ -36,7 +36,13 @@ on a som_grid() and fits it with fit()."><meta property="og:image" content="http
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
+    <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
+    <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
+    <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
+    <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul></li>
@@ -219,43 +225,43 @@ supported.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 3 × 1</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .pred_cluster</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> Cluster_12   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> Cluster_18   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> Cluster_19   </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> Cluster_6    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> Cluster_4    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> Cluster_5    </span>
 <span class="r-in"><span><span class="fu"><a href="https://tidyclust.tidymodels.org/reference/extract_centroids.html" class="external-link">extract_centroids</a></span><span class="op">(</span><span class="va">fitted</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 20 × 5</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    .cluster   Sepal.Length Sepal.Width Petal.Length Petal.Width</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> Cluster_1       -<span style="color: #BB0000;">1.40</span>        0.039<span style="text-decoration: underline;">4</span>      -<span style="color: #BB0000;">1.32</span>      -<span style="color: #BB0000;">1.33</span>   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> Cluster_2       -<span style="color: #BB0000;">1.49</span>       -<span style="color: #BB0000;">1.36</span>        -<span style="color: #BB0000;">1.26</span>      -<span style="color: #BB0000;">1.11</span>   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> Cluster_3       -<span style="color: #BB0000;">0.713</span>      -<span style="color: #BB0000;">1.48</span>        -<span style="color: #BB0000;">0.020</span><span style="color: #BB0000; text-decoration: underline;">1</span>    -<span style="color: #BB0000;">0.023</span><span style="color: #BB0000; text-decoration: underline;">1</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> Cluster_4        0.305      -<span style="color: #BB0000;">1.84</span>         0.400      0.171  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> Cluster_5        0.138      -<span style="color: #BB0000;">0.991</span>        0.752      0.753  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> Cluster_6       -<span style="color: #BB0000;">1.10</span>        0.681       -<span style="color: #BB0000;">1.26</span>      -<span style="color: #BB0000;">1.23</span>   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> Cluster_7       -<span style="color: #BB0000;">0.612</span>      -<span style="color: #BB0000;">0.273</span>       -<span style="color: #BB0000;">0.444</span>     -<span style="color: #BB0000;">0.460</span>  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> Cluster_8       -<span style="color: #BB0000;">0.074</span><span style="color: #BB0000; text-decoration: underline;">2</span>     -<span style="color: #BB0000;">0.798</span>        0.219      0.009<span style="text-decoration: underline;">10</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> Cluster_9        0.708      -<span style="color: #BB0000;">0.594</span>        0.592      0.470  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> Cluster_10       0.593      -<span style="color: #BB0000;">0.697</span>        0.978      1.08   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">11</span> Cluster_11      -<span style="color: #BB0000;">0.934</span>       1.47        -<span style="color: #BB0000;">1.29</span>      -<span style="color: #BB0000;">1.25</span>   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">12</span> Cluster_12      -<span style="color: #BB0000;">0.762</span>       0.943       -<span style="color: #BB0000;">1.29</span>      -<span style="color: #BB0000;">1.18</span>   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">13</span> Cluster_13      -<span style="color: #BB0000;">0.228</span>      -<span style="color: #BB0000;">0.186</span>        0.229      0.210  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">14</span> Cluster_14       0.385      -<span style="color: #BB0000;">0.226</span>        0.496      0.437  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">15</span> Cluster_15       0.964      -<span style="color: #BB0000;">0.019</span><span style="color: #BB0000; text-decoration: underline;">7</span>       0.894      1.08   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">16</span> Cluster_16      -<span style="color: #BB0000;">0.392</span>       2.23        -<span style="color: #BB0000;">1.30</span>      -<span style="color: #BB0000;">1.20</span>   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">17</span> Cluster_17      -<span style="color: #BB0000;">0.161</span>       0.823       -<span style="color: #BB0000;">0.486</span>     -<span style="color: #BB0000;">0.452</span>  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">18</span> Cluster_18       0.767       0.320        0.510      0.455  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">19</span> Cluster_19       0.943       0.537        1.09       1.50   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">20</span> Cluster_20       1.98        0.060<span style="text-decoration: underline;">0</span>       1.44       1.07   </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> Cluster_1        -<span style="color: #BB0000;">0.579</span>      1.94        -<span style="color: #BB0000;">1.27</span>       -<span style="color: #BB0000;">1.20</span>  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> Cluster_2        -<span style="color: #BB0000;">0.613</span>      0.902       -<span style="color: #BB0000;">1.28</span>       -<span style="color: #BB0000;">1.24</span>  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> Cluster_3         0.367      0.488        0.471       0.534 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> Cluster_4         1.10       0.072<span style="text-decoration: underline;">4</span>       0.542       0.407 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> Cluster_5         1.24       0.831        1.22        1.44  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> Cluster_6        -<span style="color: #BB0000;">1.09</span>       0.908       -<span style="color: #BB0000;">1.29</span>       -<span style="color: #BB0000;">1.22</span>  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> Cluster_7        -<span style="color: #BB0000;">0.499</span>      0.373       -<span style="color: #BB0000;">0.459</span>      -<span style="color: #BB0000;">0.426</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> Cluster_8         0.210     -<span style="color: #BB0000;">0.169</span>        0.526       0.567 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> Cluster_9         0.938      0.029<span style="text-decoration: underline;">3</span>       0.919       1.19  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> Cluster_10        1.89      -<span style="color: #BB0000;">0.296</span>        1.41        1.04  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">11</span> Cluster_11       -<span style="color: #BB0000;">1.38</span>       0.061<span style="text-decoration: underline;">7</span>      -<span style="color: #BB0000;">1.33</span>       -<span style="color: #BB0000;">1.33</span>  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">12</span> Cluster_12       -<span style="color: #BB0000;">0.994</span>     -<span style="color: #BB0000;">0.085</span><span style="color: #BB0000; text-decoration: underline;">7</span>      -<span style="color: #BB0000;">0.806</span>      -<span style="color: #BB0000;">0.786</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">13</span> Cluster_13       -<span style="color: #BB0000;">0.309</span>     -<span style="color: #BB0000;">0.422</span>        0.240       0.183 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">14</span> Cluster_14        0.551     -<span style="color: #BB0000;">0.525</span>        0.492       0.252 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">15</span> Cluster_15        0.666     -<span style="color: #BB0000;">0.710</span>        0.911       0.931 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">16</span> Cluster_16       -<span style="color: #BB0000;">1.54</span>      -<span style="color: #BB0000;">1.50</span>        -<span style="color: #BB0000;">1.30</span>       -<span style="color: #BB0000;">1.13</span>  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">17</span> Cluster_17       -<span style="color: #BB0000;">0.796</span>     -<span style="color: #BB0000;">1.60</span>        -<span style="color: #BB0000;">0.064</span><span style="color: #BB0000; text-decoration: underline;">3</span>     -<span style="color: #BB0000;">0.063</span><span style="color: #BB0000; text-decoration: underline;">4</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">18</span> Cluster_18       -<span style="color: #BB0000;">0.153</span>     -<span style="color: #BB0000;">1.15</span>         0.131      -<span style="color: #BB0000;">0.086</span><span style="color: #BB0000; text-decoration: underline;">1</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">19</span> Cluster_19        0.423     -<span style="color: #BB0000;">1.51</span>         0.641       0.418 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">20</span> Cluster_20       -<span style="color: #BB0000;">0.108</span>     -<span style="color: #BB0000;">0.827</span>        0.728       1.09  </span>
 <span class="r-in"><span><span class="fu"><a href="https://tidyclust.tidymodels.org/reference/sse_ratio.html" class="external-link">sse_ratio</a></span><span class="op">(</span><span class="va">fitted</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 3</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .metric   .estimator .estimate</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> sse_ratio standard      0.061<span style="text-decoration: underline;">2</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> sse_ratio standard      0.057<span style="text-decoration: underline;">1</span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># the fitted map, with the tools of yasomi</span></span></span>
 <span class="r-in"><span><span class="va">map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://hardhat.tidymodels.org/reference/hardhat-extract.html" class="external-link">extract_fit_engine</a></span><span class="op">(</span><span class="va">fitted</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="quantisation_error.html">quantisation_error</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.2433602</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.2268344</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

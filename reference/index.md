@@ -17,6 +17,10 @@ initialisation of its prototypes.
   : Change the arguments of a SOM specification
 - [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)
   : Batch training algorithm of a self-organising map
+- [`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md)
+  : Online training algorithm of a self-organising map
+- [`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md)
+  : Median training algorithm of a self-organising map
 - [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
   [`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
   [`som_init_given()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
@@ -49,6 +53,8 @@ matrix, assigning new data to its units and describing it.
   : Describe a fitted self-organising map
 - [`split_by_unit()`](https://fabrice-rossi.github.io/yasomi/reference/split_by_unit.md)
   : Map additional variables to the units of a self-organising map
+- [`som_impute()`](https://fabrice-rossi.github.io/yasomi/reference/som_impute.md)
+  : Impute missing values with a self-organising map
 
 ## Quality of a map
 
@@ -59,9 +65,99 @@ its prototypes.
   : Quantisation error of a self-organising map
 - [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)
   : Kaski and Lagus' error measure of a self-organising map
+- [`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md)
+  : Topographic error of a self-organising map
+- [`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md)
+  : Energy of a self-organising map
+- [`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md)
+  : Quality of a self-organising map along its training
+- [`autoplot(`*`<som_training>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_training.md)
+  [`fortify(`*`<som_training>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_training.md)
+  : Plot the quality of a self-organising map along its training
 - [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md)
   [`as.matrix(`*`<som_prototype_dist>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md)
   : Distances between the prototypes of a self-organising map
+
+## Topology preservation
+
+Functions that measure how a map preserves the topology of the data: the
+connectivity of its units, the topographic function, the trustworthiness
+and continuity of the map as a projection, the topographic product.
+
+- [`connectivity()`](https://fabrice-rossi.github.io/yasomi/reference/connectivity.md)
+  [`format(`*`<som_connectivity>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/connectivity.md)
+  [`print(`*`<som_connectivity>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/connectivity.md)
+  [`autoplot(`*`<som_connectivity>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/connectivity.md)
+  [`fortify(`*`<som_connectivity>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/connectivity.md)
+  : Connectivity of the units of a self-organising map
+- [`topographic_function()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_function.md)
+  [`autoplot(`*`<som_topographic_function>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/topographic_function.md)
+  [`fortify(`*`<som_topographic_function>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/topographic_function.md)
+  : Topographic function of a self-organising map
+- [`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md)
+  : Trustworthiness and continuity of a self-organising map
+- [`autoplot(`*`<som_trustworthiness>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_trustworthiness.md)
+  [`fortify(`*`<som_trustworthiness>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_trustworthiness.md)
+  : Plot the trustworthiness and the continuity of a map
+- [`topographic_product()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_product.md)
+  : Topographic product of a self-organising map
+
+## Super-clusters
+
+Functions that group the units of a map into super-clusters, describe
+them and display them.
+
+- [`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md)
+  [`format(`*`<som_super_cluster>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md)
+  [`print(`*`<som_super_cluster>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md)
+  : Super-clusters of the prototypes of a map
+- [`summary(`*`<som_super_cluster>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/summary.som_super_cluster.md)
+  [`format(`*`<summary_som_super_cluster>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/summary.som_super_cluster.md)
+  [`print(`*`<summary_som_super_cluster>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/summary.som_super_cluster.md)
+  : Summarise the super-clusters of a map
+- [`predict(`*`<som_super_cluster>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/predict.som_super_cluster.md)
+  : Super-clusters of new observations
+- [`autoplot(`*`<som_super_cluster>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_super_cluster.md)
+  [`fortify(`*`<som_super_cluster>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_super_cluster.md)
+  : Plot the super-clusters of a map
+
+## Interpreting a map
+
+Describe the units and the super-clusters by the variables, measure the
+importance of the variables, test the association of other variables
+with the map and project a graph of the observations onto it.
+
+- [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md)
+  : Describe the units or the super-clusters of a map
+- [`autoplot(`*`<som_description>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_description.md)
+  [`fortify(`*`<som_description>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_description.md)
+  : Display the description of the units of a map
+- [`variable_importance()`](https://fabrice-rossi.github.io/yasomi/reference/variable_importance.md)
+  : Importance of the variables in the assignments of a map
+- [`autoplot(`*`<som_importance>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_importance.md)
+  [`fortify(`*`<som_importance>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_importance.md)
+  : Display the importance of the variables of a map
+- [`som_association()`](https://fabrice-rossi.github.io/yasomi/reference/som_association.md)
+  : Association of variables with the units of a map
+- [`project_graph()`](https://fabrice-rossi.github.io/yasomi/reference/project_graph.md)
+  : Project a graph onto a self-organising map
+- [`autoplot(`*`<som_graph>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_graph.md)
+  [`fortify(`*`<som_graph>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_graph.md)
+  : Display a graph projected onto a self-organising map
+
+## Reliability of a map
+
+Functions that assess the reliability of a map by fitting it to
+bootstrap samples of the data.
+
+- [`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)
+  [`format(`*`<som_reliability>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)
+  [`glance(`*`<som_reliability>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)
+  [`print(`*`<som_reliability>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)
+  : Reliability of a self-organising map
+- [`autoplot(`*`<som_reliability>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_reliability.md)
+  [`fortify(`*`<som_reliability>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_reliability.md)
+  : Plot the reliability of a self-organising map
 
 ## Tuning a map
 
@@ -105,6 +201,8 @@ displays.
   : Cells of the prior structure of a self-organising map
 - [`grid_edges()`](https://fabrice-rossi.github.io/yasomi/reference/grid_edges.md)
   : Edges between neighbouring units of a self-organising map
+- [`grid_borders()`](https://fabrice-rossi.github.io/yasomi/reference/grid_borders.md)
+  : Borders between groups of units of a self-organising map
 - [`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)
   : U-matrix of a self-organising map
 - [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)
@@ -140,6 +238,11 @@ with tidymodels.
   [`neighbourhood()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)
   [`max_radius()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)
   : Tuning parameters of a self-organising map
+
+## Data
+
+- [`countries`](https://fabrice-rossi.github.io/yasomi/reference/countries.md)
+  : Development indicators of countries
 
 ## Re-exported functions
 

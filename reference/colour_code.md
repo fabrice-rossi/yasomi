@@ -10,7 +10,7 @@ linking between views of the data (Vesanto, 2002).
 ## Usage
 
 ``` r
-colour_code(data, n_colours)
+colour_code(data, n_colours, weights = NULL)
 ```
 
 ## Arguments
@@ -22,6 +22,11 @@ colour_code(data, n_colours)
 - n_colours:
 
   the number of colours, i.e. of units of the map.
+
+- weights:
+
+  optional weights of the observations, as in
+  [`fit()`](https://generics.r-lib.org/reference/fit.html).
 
 ## Value
 
@@ -38,15 +43,23 @@ Computing Series No. 115.
 ## See also
 
 Other graphical tools:
+[`autoplot.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_description.md),
 [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md),
+[`autoplot.som_graph()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_graph.md),
 [`autoplot.som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_grid.md),
+[`autoplot.som_importance()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_importance.md),
 [`autoplot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md),
+[`autoplot.som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_reliability.md),
+[`autoplot.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_super_cluster.md),
+[`autoplot.som_training()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_training.md),
+[`autoplot.som_trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_trustworthiness.md),
 [`autoplot.som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_tune.md)
 
 ## Examples
 
 ``` r
-X <- scale(iris[1:4])
+indicators <- c("life_expectancy", "fertility", "internet", "urban")
+X <- scale(na.omit(countries[indicators]))
 code <- colour_code(X, 50)
-pairs(X, bg = rainbow(50)[code], pch = 21)
+pairs(X, bg = hcl.colors(50)[code], pch = 21)
 ```

@@ -87,10 +87,15 @@ for the distances between neighbouring units, and
 to display them.
 
 Other fitted map tools:
+[`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md),
 [`format.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/format.som_fit.md),
 [`predict.som_numeric()`](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md),
+[`project_graph()`](https://fabrice-rossi.github.io/yasomi/reference/project_graph.md),
+[`som_association()`](https://fabrice-rossi.github.io/yasomi/reference/som_association.md),
+[`som_impute()`](https://fabrice-rossi.github.io/yasomi/reference/som_impute.md),
 [`split_by_unit()`](https://fabrice-rossi.github.io/yasomi/reference/split_by_unit.md),
-[`tidiers`](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
+[`tidiers`](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md),
+[`variable_importance()`](https://fabrice-rossi.github.io/yasomi/reference/variable_importance.md)
 
 ## Examples
 

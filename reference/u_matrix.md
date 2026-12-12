@@ -68,6 +68,7 @@ to display them.
 
 Other plotting data:
 [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md),
+[`grid_borders()`](https://fabrice-rossi.github.io/yasomi/reference/grid_borders.md),
 [`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md),
 [`grid_edges()`](https://fabrice-rossi.github.io/yasomi/reference/grid_edges.md)
 
@@ -77,13 +78,13 @@ Other plotting data:
 X <- scale(iris[1:4])
 map <- fit(som_model(som_grid(6, 5, topology = "hexagonal")), X)
 head(u_matrix(map))
-#>   unit x        y  distance
-#> 1    1 1 4.464102 0.9357150
-#> 2    2 2 4.464102 1.6152171
-#> 3    3 3 4.464102 1.2235589
-#> 4    4 4 4.464102 0.7953333
-#> 5    5 5 4.464102 1.0334292
-#> 6    6 6 4.464102 0.7671450
+#>   unit x        y distance
+#> 1    1 1 4.464102 1.211514
+#> 2    2 2 4.464102 1.335569
+#> 3    3 3 4.464102 1.462901
+#> 4    4 4 4.464102 0.749631
+#> 5    5 5 4.464102 1.119263
+#> 6    6 6 4.464102 1.721610
 um <- u_matrix(map, form = "full")
 table(is.na(um$unit))
 #> 

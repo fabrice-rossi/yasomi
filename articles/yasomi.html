@@ -45,7 +45,13 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
+    <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
+    <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
+    <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
+    <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul>
@@ -84,24 +90,44 @@ dissimilarity matrix or a kernel matrix. It includes the classical
 displays of the fitted maps and tools to choose their parameters. This
 vignette shows the main features of the package on vector data;
 <code><a href="../articles/grids.html">vignette("grids", package = "yasomi")</a></code> defines the prior
-structures and the neighbourhoods of the maps, and
-<code><a href="../articles/dissimilarities.html">vignette("dissimilarities", package = "yasomi")</a></code> the maps of
-dissimilarity and kernel data.</p>
+structures and the neighbourhoods of the maps,
+<code><a href="../articles/quality.html">vignette("quality", package = "yasomi")</a></code> the measures of
+their quality, <code><a href="../articles/clustering.html">vignette("clustering", package = "yasomi")</a></code>
+the clustering of their units and their reliability,
+<code><a href="../articles/interpretation.html">vignette("interpretation", package = "yasomi")</a></code> their
+interpretation, <code><a href="../articles/vectors.html">vignette("vectors", package = "yasomi")</a></code> the
+maps of incomplete data, with outliers or with weighted variables, and
+<code><a href="../articles/dissimilarities.html">vignette("dissimilarities", package = "yasomi")</a></code> and
+<code><a href="../articles/contingency.html">vignette("contingency", package = "yasomi")</a></code> the maps of
+other types of data.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://fabrice-rossi.github.io/yasomi/">yasomi</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
 <h2 id="data">Data<a class="anchor" aria-label="anchor" href="#data"></a>
 </h2>
-<p>The examples use the four numerical variables of the
-<code>iris</code> data set: the species of the irises is kept aside to
-assess the maps. The SOM is based on the Euclidean distance and assumes
-therefore that the variables have comparable scales: unless some prior
-knowledge suggests to emphasise some of the variables, the data should
-be scaled.</p>
+<p>The examples use the <code>countries</code> data: 19 development
+indicators of the World Bank (demography, health, economy, education,
+environment; see <code><a href="../reference/countries.html">?countries</a></code>) for 172 countries. To keep
+things simple, we keep the 121 countries without missing values (the SOM
+of yasomi can also be fitted to data with missing values, see
+<code><a href="../articles/vectors.html">vignette("vectors", package = "yasomi")</a></code>). The SOM is based
+on the Euclidean distance and assumes therefore that the variables have
+comparable scales: unless some prior knowledge suggests to emphasise
+some of them, the data should be scaled. Four positive indicators are
+very skewed, with a few very large values: we take their logarithms
+before standardising all the indicators. The income group and the region
+of the countries are kept aside to interpret the maps.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="va">species</span> <span class="op">&lt;-</span> <span class="va">iris</span><span class="op">$</span><span class="va">Species</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">indicators</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">countries</span><span class="op">)</span><span class="op">[</span><span class="fl">8</span><span class="op">:</span><span class="fl">26</span><span class="op">]</span></span>
+<span><span class="va">complete</span> <span class="op">&lt;-</span> <span class="va">countries</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/stats/complete.cases.html" class="external-link">complete.cases</a></span><span class="op">(</span><span class="va">countries</span><span class="op">[</span><span class="va">indicators</span><span class="op">]</span><span class="op">)</span>, <span class="op">]</span></span>
+<span><span class="va">skewed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gdp_per_capita"</span>, <span class="st">"co2_per_capita"</span>, <span class="st">"trade"</span>, <span class="st">"infant_mortality"</span><span class="op">)</span></span>
+<span><span class="va">complete</span><span class="op">[</span><span class="va">skewed</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">complete</span><span class="op">[</span><span class="va">skewed</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">complete</span><span class="op">[</span><span class="va">indicators</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">complete</span><span class="op">$</span><span class="va">country</span></span>
+<span><span class="va">income</span> <span class="op">&lt;-</span> <span class="va">complete</span><span class="op">$</span><span class="va">income</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 121  19</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="the-prior-structure">The prior structure<a class="anchor" aria-label="anchor" href="#the-prior-structure"></a>
@@ -109,14 +135,14 @@ be scaled.</p>
 <p>A self-organising map clusters the data into units arranged on a
 grid, its prior structure, so that units that are close on the grid have
 similar prototypes. <code><a href="../reference/som_grid.html">som_grid()</a></code> creates the grid: here, a
-hexagonal grid of 10 by 10 units.</p>
+hexagonal grid of 8 by 6 units, about 2.5 countries per unit.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">10</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">6</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span></span>
 <span><span class="va">grid</span></span>
-<span><span class="co">#&gt; Prior structure for a self-organising map: hexagonal grid of 10 x 10 units,</span></span>
-<span><span class="co">#&gt; diameter 12.29.</span></span>
+<span><span class="co">#&gt; Prior structure for a self-organising map: hexagonal grid of 8 x 6 units,</span></span>
+<span><span class="co">#&gt; diameter 8.66.</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span></span></code></pre></div>
-<p><img src="yasomi_files/figure-html/grid-1.png" class="r-plt" alt="A grid of 10 rows of 10 empty hexagonal cells, every other row shifted by half a cell." width="100%"></p>
+<p><img src="yasomi_files/figure-html/grid-1.png" class="r-plt" alt="A grid of 6 rows of 8 empty hexagonal cells, every other row shifted by half a cell." width="100%"></p>
 <p>The grid alone is not very useful, but it supports the displays of
 the fitted map: each cell is associated with a unit and its prototype,
 and neighbouring cells correspond to similar prototypes. Filling the
@@ -149,41 +175,42 @@ topology.</p>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Tuning of a self-organising map</span> ──</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; • <span style="color: #0000BB;">20</span> fits, tuning `max_radius`.</span></span>
-<span><span class="co">#&gt; • Best fit: <span style="color: #0000BB;">7</span>, with kaski_lagus_error <span style="color: #0000BB;">0.636675</span> and quantisation error</span></span>
-<span><span class="co">#&gt; <span style="color: #0000BB;">0.0478448</span>.</span></span>
-<span><span class="co">#&gt; • Best setting: `max_radius = 5.248907`.</span></span>
+<span><span class="co">#&gt; • Best fit: <span style="color: #0000BB;">5</span>, with kaski_lagus_error <span style="color: #0000BB;">3.72784</span> and quantisation error <span style="color: #0000BB;">2.51029</span>.</span></span>
+<span><span class="co">#&gt; • Best setting: `max_radius = 3.402159`.</span></span>
 <span><span class="co">#&gt; Best map:</span></span>
-<span><span class="co">#&gt;   • Grid: hexagonal grid of 10 x 10 units, diameter 12.29.</span></span>
-<span><span class="co">#&gt;   • Training: batch algorithm, continuous annealing with 30 radii from <span style="color: #0000BB;">4.249</span></span></span>
+<span><span class="co">#&gt;   • Grid: hexagonal grid of 8 x 6 units, diameter 8.66.</span></span>
+<span><span class="co">#&gt;   • Training: batch algorithm, continuous annealing with 30 radii from <span style="color: #0000BB;">2.402</span></span></span>
 <span><span class="co">#&gt;   down to <span style="color: #0000BB;">0</span>.</span></span>
 <span><span class="co">#&gt;   • Neighbourhood: gaussian kernel, not normalised, single assignment rule.</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">tuning</span><span class="op">)</span></span></code></pre></div>
-<p><img src="yasomi_files/figure-html/tuning-1.png" class="r-plt" alt="Two line plots of an error against the initial radius, from 2 to 12.3. On the left, the quantisation error varies irregularly between 0.030 and 0.048; on the right, Kaski and Lagus' error varies between 0.64 and 0.75. The best map, circled in orange on both plots, has an initial radius of about 5.2: it has the lowest Kaski and Lagus' error and the highest quantisation error." width="100%"></p>
-<p>The best map according to Kaski and Lagus’ error has the highest
-quantisation error of all the maps: a map that represents the topology
-of the data faithfully generally quantises them less precisely than a
-map with less topology preservation. The fitted map records the
-quantisation error reached with each radius during its training.</p>
+<p><img src="yasomi_files/figure-html/tuning-1.png" class="r-plt" alt="Two line plots of an error against the initial radius, from 2 to 8.7. On the left, the quantisation error varies irregularly between 2.37 and 2.82; on the right, Kaski and Lagus' error varies irregularly between 3.73 and 4.25. The best map, circled in orange on both plots, has an initial radius of about 3.4: it has the lowest Kaski and Lagus' error, and a quantisation error in the middle of the range." width="100%"></p>
+<p>Both errors vary irregularly with the radius, and the best map
+according to Kaski and Lagus’ error does not have the lowest
+quantisation error: a map that represents the topology of the data
+faithfully generally quantises them less precisely than a map with less
+topology preservation.</p>
+<p>The fitted map records the radius and the quantisation error of each
+step of its training, which the <code>"training"</code> display
+shows.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">som</span> <span class="op">&lt;-</span> <span class="va">tuning</span><span class="op">$</span><span class="va">best</span></span>
 <span><span class="va">som</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Self-organising map</span> ──</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; • Grid: hexagonal grid of 10 x 10 units, diameter 12.29.</span></span>
-<span><span class="co">#&gt; • Training: batch algorithm, continuous annealing with 30 radii from <span style="color: #0000BB;">4.249</span> down</span></span>
+<span><span class="co">#&gt; • Grid: hexagonal grid of 8 x 6 units, diameter 8.66.</span></span>
+<span><span class="co">#&gt; • Training: batch algorithm, continuous annealing with 30 radii from <span style="color: #0000BB;">2.402</span> down</span></span>
 <span><span class="co">#&gt; to <span style="color: #0000BB;">0</span>.</span></span>
 <span><span class="co">#&gt; • Neighbourhood: gaussian kernel, not normalised, single assignment rule.</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">som</span><span class="op">$</span><span class="va">trace</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">step</span>, <span class="va">error</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Step"</span>, y <span class="op">=</span> <span class="st">"Quantisation error"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="yasomi_files/figure-html/trace-1.png" class="r-plt" alt="A line plot of the quantisation error against the step of the training, from 1 to 30. The error rises from 0.23 to 0.33 between the first two steps, then decreases steadily to 0.05." width="100%"></p>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"training"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="yasomi_files/figure-html/trace-1.png" class="r-plt" alt="Two line plots against the assignment of the training, from 1 to 31. On top, the radius decreases from 2.4 to 0. Below, the quantisation error decreases from 6.5 to 2.5, quickly over the first three assignments, then steadily. Filled points mark the assignments that changed the partition of the data, empty points those that did not, such as the last ones." width="100%"></p>
 <p>The first step is the assignment of the data to the initial
-prototypes, which are spread over the principal plane of the data. The
-large initial radius then pulls all the prototypes towards the centre of
-the data, which increases the error, before the shrinking radius lets
-the prototypes spread again.</p>
+prototypes, which are spread over the principal plane of the data. As
+the radius shrinks, the prototypes are less and less tied to their
+neighbours and fit the data more and more closely: the quantisation
+error decreases. <code><a href="../articles/quality.html">vignette("quality", package = "yasomi")</a></code>
+presents other measures of the quality of a map, and how to follow them
+during the training.</p>
 </div>
 <div class="section level2">
 <h2 id="displaying-the-map">Displaying the map<a class="anchor" aria-label="anchor" href="#displaying-the-map"></a>
@@ -195,21 +222,27 @@ represented by glyphs: here star glyphs, parallel coordinates and bar
 plots being the other choices.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"prototypes"</span>, glyph <span class="op">=</span> <span class="st">"stars"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="yasomi_files/figure-html/prototypes-1.png" class="r-plt" alt="The hexagonal grid with a star glyph in each cell. The glyphs grow from left to right and from top to bottom. In the three left columns, they are thin and elongated; in the other columns, they are larger and more symmetric." width="100%"></p>
+<p><img src="yasomi_files/figure-html/prototypes-1.png" class="r-plt" alt="The hexagonal grid with a star glyph of the 19 indicators in each cell. The glyphs of neighbouring cells are similar, and their shape changes gradually across the grid: in the right columns, they are made of long, thin spikes; towards the left, they become fuller polygons, with a few long rays in the top left corner." width="100%"></p>
 <p>The display shows the well-known ordering property of the SOM: the
-glyphs grow from left to right and from top to bottom. It also shows two
-groups of glyphs: thin elongated ones in the three left columns, larger
-and more symmetric ones on the right.</p>
-<p>Star glyphs are not always easy to read, especially in high
-dimension. The component planes give a colour-coded display of each
-variable over the prototypes of the map.</p>
+prototypes of neighbouring units are similar, and they change gradually
+from one side of the map to the other.</p>
+<p>With 19 variables, the glyphs are hard to read. The component planes
+give a colour-coded display of each variable over the prototypes of the
+map, here for six of them.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"components"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="yasomi_files/figure-html/components-1.png" class="r-plt" alt="Four hexagonal grids, one per variable, with cells coloured from dark purple (minimum) to yellow (maximum). Petal length and petal width have almost the same pattern: low values in the three left columns, high values in the bottom right corner. Sepal length increases from the top left corner to the bottom right one. Sepal width is high in the left columns and in the bottom left corner, and low at the top of the middle columns." width="100%"></p>
-<p>The petal variables (lower row) are strongly correlated and separate
-the three left columns from the rest of the map, consistently with the
-star glyphs. The sepal width is somewhat negatively correlated with the
-petal variables.</p>
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"components"</span>,</span>
+<span>  variables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    <span class="st">"life_expectancy"</span>, <span class="st">"fertility"</span>, <span class="st">"gdp_per_capita"</span>,</span>
+<span>    <span class="st">"internet"</span>, <span class="st">"agriculture"</span>, <span class="st">"forest"</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><img src="yasomi_files/figure-html/components-1.png" class="r-plt" alt="Six hexagonal grids, one per indicator, with cells coloured from dark purple (minimum) to yellow (maximum). Life expectancy, GDP per capita and the use of the internet increase from the right columns to the left ones; fertility and the share of agriculture decrease in the same direction. The forest cover follows another pattern: high in the bottom rows, low in the top ones." width="100%"></p>
+<p>The horizontal axis of the map is an axis of development: life
+expectancy, wealth and the use of the internet increase from right to
+left, while fertility and the share of agriculture in the economy
+decrease. The vertical axis carries other indicators, such as the forest
+cover, high in the bottom rows and low in the top ones.</p>
 <p>While the SOM clusters the data, some units may have no observation.
 Displaying the number of observations of each unit gives an idea of the
 distribution of the data, by emphasising dense and empty areas. The
@@ -217,91 +250,106 @@ default display of a fitted map, the hit map, shows it by the area of
 the cells.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span><span class="op">)</span></span></code></pre></div>
-<p><img src="yasomi_files/figure-html/hits-1.png" class="r-plt" alt="The hexagonal grid with a dark hexagon in 76 of the 100 cells, whose area is proportional to the number of observations of the unit. The fourth column is almost empty; the other empty cells are scattered over the right part of the grid." width="100%"></p>
-<p>The fourth column, almost empty, separates the three left columns
-from the rest of the map. The right part has no such clear structure:
-its empty units are scattered. Another view of the clustering shows the
-observations assigned to each unit, here with parallel coordinates,
-which are easier to read than superposed star glyphs.</p>
+<p><img src="yasomi_files/figure-html/hits-1.png" class="r-plt" alt="The hexagonal grid with a dark hexagon in 46 of the 48 cells, whose area is proportional to the number of countries of the unit, from 1 to 7. The largest hexagons are in the bottom left and bottom right corners; the two empty cells are the fourth cell of the second row and the seventh cell of the fifth row." width="100%"></p>
+<p>The countries are spread rather evenly over the map: the bottom
+corners gather the largest groups of similar countries, 7 at the bottom
+left and 6 at the bottom right, and only two units are empty.</p>
+<p>The same display shows the distribution over the units of a variable
+that was not used to fit the map, such as the income group of the
+countries.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"data"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="yasomi_files/figure-html/data-1.png" class="r-plt" alt="The hexagonal grid with, in each non-empty cell, the parallel coordinates of the observations of the unit, drawn as superposed broken lines over the four variables. The lines of a cell are very close to each other. In the three left columns, they rise from the first to the second variable then fall; elsewhere, most of them rise from left to right." width="100%"></p>
-<p>The observations of each unit are very similar: the simplification
-done by the map does not impair the understanding of the data. The same
-display shows the distribution over the units of a variable that was not
-used to fit the map, such as the species of the irises.</p>
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"data"</span>, values <span class="op">=</span> <span class="va">income</span><span class="op">)</span></span></code></pre></div>
+<p><img src="yasomi_files/figure-html/income-1.png" class="r-plt" alt="The hexagonal grid with, in each non-empty cell, bars of the numbers of countries of the unit in each income group: low income (red), lower middle income (green), upper middle income (blue) and high income (purple). The low income countries are in the two right columns, the lower middle income countries in the right half of the map, the upper middle income countries in its middle and the high income countries in its left columns." width="100%"></p>
+<p>Without knowing the income groups of the World Bank, the map orders
+them from right to left, consistently with the component planes;
+neighbouring groups share some units at their boundaries.</p>
+<p>The <code>"labels"</code> display writes labels of the observations
+(by default their names) in the cells of their units, here the ISO codes
+of the countries. Each display is built on a data frame, which
+<code><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify()</a></code> gives, with the same arguments, for custom
+displays.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"data"</span>, values <span class="op">=</span> <span class="va">species</span><span class="op">)</span></span></code></pre></div>
-<p><img src="yasomi_files/figure-html/species-1.png" class="r-plt" alt="The hexagonal grid with, in each non-empty cell, bars of the numbers of setosa (red), versicolor (green) and virginica (blue) irises of the unit. The setosa irises are in the three left columns only, the versicolor irises in the middle columns and the virginica irises in the right ones; a few units at the boundary between the last two regions have both versicolor and virginica irises." width="100%"></p>
-<p>Using only the measurements of the flowers, the map has organised the
-species: the setosa irises occupy the three left columns, separated from
-the others, while the versicolor and virginica irises occupy distinct
-regions of the rest of the map, with a few units mixing them at their
-boundary.</p>
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"labels"</span>, values <span class="op">=</span> <span class="va">complete</span><span class="op">$</span><span class="va">iso3</span><span class="op">)</span></span></code></pre></div>
+<p><img src="yasomi_files/figure-html/names-1.png" class="r-plt" alt="The hexagonal grid with, in each cell, the ISO codes of the countries of the unit. The bottom right cell holds Burkina Faso, Chad, the Democratic Republic of the Congo, Madagascar, Malawi and Niger; the bottom left cell Austria, Estonia, Finland, Japan, South Korea, Slovenia and Sweden. The top row goes from Afghanistan, Nepal, Tajikistan, Egypt, India and Sri Lanka on the right to Kazakhstan, Oman, Saudi Arabia, Bahrain, Qatar, the United Arab Emirates, Luxembourg and Singapore on the left." width="100%"></p>
+<p>From right to left, the bottom row of the map goes from the poorest
+countries of Africa to the richest countries of Europe and Asia, through
+Latin America; the top row from Afghanistan, Nepal and India to North
+Africa, the Gulf states and two wealthy city states, Luxembourg and
+Singapore. At similar levels of development, the vertical axis of the
+map separates countries of different structures: forested countries of
+the tropics and of the north at the bottom, dry countries of the Middle
+East and of Central Asia at the top.</p>
 </div>
 <div class="section level2">
 <h2 id="clustering-the-prototypes">Clustering the prototypes<a class="anchor" aria-label="anchor" href="#clustering-the-prototypes"></a>
 </h2>
 <p>Another common practice is to cluster the prototypes of a fitted map,
-for instance with a hierarchical clustering.
-<code><a href="../reference/prototype_distances.html">prototype_distances()</a></code> gives the distances between the
-prototypes in the data space.</p>
+for instance with a hierarchical clustering, into super-clusters of
+units. <code><a href="../reference/super_cluster.html">super_cluster()</a></code> clusters the prototypes with Ward’s
+criterion by default and cuts the tree into <code>k</code>
+super-clusters.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">hc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">hclust</a></span><span class="op">(</span><span class="fu"><a href="../reference/prototype_distances.html">prototype_distances</a></span><span class="op">(</span><span class="va">som</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"ward.D2"</span><span class="op">)</span></span>
-<span><span class="va">op</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">hc</span>, labels <span class="op">=</span> <span class="cn">FALSE</span>, hang <span class="op">=</span> <span class="op">-</span><span class="fl">1</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/rect.hclust.html" class="external-link">rect.hclust</a></span><span class="op">(</span><span class="va">hc</span>, k <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">barplot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rev.html" class="external-link">rev</a></span><span class="op">(</span><span class="va">hc</span><span class="op">$</span><span class="va">height</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">20</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
-<p><img src="yasomi_files/figure-html/dendrogram-1.png" class="r-plt" alt="On the left, the dendrogram of Ward's clustering of the 100 prototypes, with two main branches merged at a height of about 20 and five rectangles marking the clusters. On the right, a bar plot of the heights of the last 20 merges, decreasing quickly from 20.4 to 8.6, 6.3, 4.8 and 4.5, then slowly below 3.1." width="100%"></p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">clusters</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/super_cluster.html">super_cluster</a></span><span class="op">(</span><span class="va">som</span>, k <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">clusters</span>, type <span class="op">=</span> <span class="st">"dendrogram"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="yasomi_files/figure-html/dendrogram-1.png" class="r-plt" alt="The dendrogram of Ward's clustering of the 48 prototypes, with two main branches merged at a height of about 26. A dashed line at a height of about 9.5 cuts the tree into four super-clusters, coloured differently: the left branch splits into super-clusters 1 and 2, the right one into super-clusters 3 and 4." width="100%"></p>
 <p>The dendrogram has two clear clusters of prototypes, with some
-support for up to five clusters. The hit map can be coloured by these
-clusters.</p>
+support for four clusters. The hit map is coloured by these
+super-clusters, with thick lines between them.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">clusters</span><span class="op">)</span></span></code></pre></div>
+<p><img src="yasomi_files/figure-html/hits-clusters-1.png" class="r-plt" alt="The hit map, with the cells coloured by four super-clusters and thick lines between them. Super-cluster 1 covers the left part of the map, super-cluster 2 a band in its middle, from its top to its bottom, super-cluster 3 the rest of the right part of the map, and super-cluster 4 the bottom right corner (five cells)." width="100%"></p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">clusters</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/cutree.html" class="external-link">cutree</a></span><span class="op">(</span><span class="va">hc</span>, k <span class="op">=</span> <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, fill <span class="op">=</span> <span class="va">clusters</span><span class="op">)</span></span></code></pre></div>
-<p><img src="yasomi_files/figure-html/hits-clusters-1.png" class="r-plt" alt="The hit map, with the cells coloured by five clusters of prototypes. Clusters 1 and 3 share the three left columns, cluster 1 at the top and cluster 3 at the bottom. Cluster 2 covers the top of the right part of the map, cluster 4 its middle and bottom, and cluster 5 its bottom right corner." width="100%"></p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>cluster <span class="op">=</span> <span class="va">clusters</span><span class="op">[</span><span class="va">som</span><span class="op">$</span><span class="va">unit</span><span class="op">]</span>, species <span class="op">=</span> <span class="va">species</span><span class="op">)</span></span>
-<span><span class="co">#&gt;        species</span></span>
-<span><span class="co">#&gt; cluster setosa versicolor virginica</span></span>
-<span><span class="co">#&gt;       1     18          0         0</span></span>
-<span><span class="co">#&gt;       2      0         31        16</span></span>
-<span><span class="co">#&gt;       3     32          0         0</span></span>
-<span><span class="co">#&gt;       4      0         19         7</span></span>
-<span><span class="co">#&gt;       5      0          0        27</span></span></code></pre></div>
-<p>The setosa irises are split into two clusters, and the clustering of
-the prototypes does not recover the separation between the versicolor
-and virginica irises: only the fifth cluster contains a single
-species.</p>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>super_cluster <span class="op">=</span> <span class="va">clusters</span><span class="op">$</span><span class="va">cluster</span><span class="op">[</span><span class="va">som</span><span class="op">$</span><span class="va">unit</span><span class="op">]</span>, income <span class="op">=</span> <span class="va">income</span><span class="op">)</span></span>
+<span><span class="co">#&gt;              income</span></span>
+<span><span class="co">#&gt; super_cluster Low income Lower middle income Upper middle income High income</span></span>
+<span><span class="co">#&gt;             1          0                   0                  11          44</span></span>
+<span><span class="co">#&gt;             2          0                   6                  21           3</span></span>
+<span><span class="co">#&gt;             3          2                  14                   4           0</span></span>
+<span><span class="co">#&gt;             4          9                   7                   0           0</span></span></code></pre></div>
+<p>The super-clusters are contiguous regions of the map, and follow the
+income groups closely: the first one gathers mostly high income
+countries, the second one mostly upper middle income countries, the
+third one mostly lower middle income countries and the fourth one low
+and lower middle income countries. The two main branches of the
+dendrogram are the first two and the last two.
+<code><a href="../articles/clustering.html">vignette("clustering", package = "yasomi")</a></code> describes the
+super-clusters further, chooses their number and assesses their
+stability.</p>
 </div>
 <div class="section level2">
 <h2 id="comparison-with-a-principal-component-analysis">Comparison with a principal component analysis<a class="anchor" aria-label="anchor" href="#comparison-with-a-principal-component-analysis"></a>
 </h2>
 <p>A principal component analysis (PCA) of the same data gives a related
 view: the observations are projected on the plane of the first two
-principal components, the species being used to colour them.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+principal components, the income groups being used to colour them.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pca</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">prcomp</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">pca</span><span class="op">$</span><span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, species <span class="op">=</span> <span class="va">species</span><span class="op">)</span>,</span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">PC1</span>, <span class="va">PC2</span>, colour <span class="op">=</span> <span class="va">species</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">pca</span><span class="op">$</span><span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, income <span class="op">=</span> <span class="va">income</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">PC1</span>, <span class="va">PC2</span>, colour <span class="op">=</span> <span class="va">income</span><span class="op">)</span></span>
 <span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="yasomi_files/figure-html/pca-1.png" class="r-plt" alt="A scatter plot of the irises on their first two principal components, coloured by species. The setosa irises form a separate group on the left; the versicolor and virginica irises form a second group on the right, in which they overlap partly." width="100%"></p>
-<p>Both analyses show two clearly separated groups and the partial
-overlap of the versicolor and virginica irises. As the PCA projects the
-observations, it can also introduce spurious neighbourhood relations
-between them, while the SOM preserves the topology of the data more
-closely. Conversely, the map can be drawn in the data space: the
-projection display shows the observations (grey) and the prototypes
-(black) on the principal plane, the segments joining the prototypes of
-neighbouring units.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<p><img src="yasomi_files/figure-html/pca-1.png" class="r-plt" alt="A scatter plot of the countries on their first two principal components, coloured by income group. The income groups follow one another along the first component, from the low income countries on the left to the high income countries on the right, with some overlap; the second component spreads each group vertically." width="100%"></p>
+<p>The first principal component, which explains 59% of the variance, is
+the axis of development found on the map, and orders the income groups
+in the same way. The second one explains only 9% of the variance: the
+principal plane is a rough summary of the 19 indicators, while the map,
+which bends to follow the data, is not restricted to a plane.
+Conversely, the map can be drawn in the data space: the projection
+display shows the observations (grey) and the prototypes (black) on the
+principal plane, the segments joining the prototypes of neighbouring
+units.</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"projection"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="yasomi_files/figure-html/projection-1.png" class="r-plt" alt="A scatter plot on the first two principal components of the data, which explain 73.0% and 22.9% of the variance, with the observations as grey dots and the prototypes as black dots, joined by segments between neighbouring units. The map covers both groups of observations and stretches across the gap between them." width="100%"></p>
+<p><img src="yasomi_files/figure-html/projection-1.png" class="r-plt" alt="A scatter plot on the first two principal components of the data, which explain 58.8% and 9.4% of the variance, with the countries as grey dots and the prototypes as black dots, joined by segments between neighbouring units. The map stretches along the first component, denser on the left where the countries are many, and many of its segments cross." width="100%"></p>
+<p>The map stretches along the first component, and its segments cross:
+its second dimension does not follow the second principal component, but
+other directions of the data space, which the principal plane does not
+show. The signs of the principal components are arbitrary: the display
+orients each of them so that the observation farthest from the centre
+along it is on its positive side, which reverses here the first
+component of the previous plot.</p>
 </div>
 <div class="section level2">
 <h2 id="distances-between-the-prototypes">Distances between the prototypes<a class="anchor" aria-label="anchor" href="#distances-between-the-prototypes"></a>
@@ -311,15 +359,20 @@ between the prototypes in the data space, which carry information on the
 relations between the clusters. The u-matrix shows, for each unit, the
 mean distance between its prototype and those of its neighbours on the
 grid.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="yasomi_files/figure-html/u-matrix-1.png" class="r-plt" alt="The hexagonal grid with cells coloured from dark purple, for a mean distance of 0.4 between neighbouring prototypes, to yellow, for 1.3. A band of green and yellow cells in the third and fourth columns separates the two left columns from the rest of the map, which is mostly dark, except for the bottom right corner." width="100%"></p>
-<p>The band of large distances confirms the separation of the setosa
-irises from the other ones. The smooth form of the u-matrix interpolates
-the distances between the prototypes over the whole grid.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<p><img src="yasomi_files/figure-html/u-matrix-1.png" class="r-plt" alt="The hexagonal grid with cells coloured from dark purple, for a mean distance of 1.5 between neighbouring prototypes, to yellow, for 5. Two isolated cells are yellow: the fourth cell of the fifth row and the last cell of the top row. The right part of the map is lighter than its left part, which is dark, especially at the bottom left." width="100%"></p>
+<p>The u-matrix shows no clear border between clusters: the countries
+change progressively from one end of the map to the other. The largest
+distances isolate two units of a single country each, Ukraine and
+Afghanistan, whose indicators differ from those of all the other
+countries; the prototypes are closer to each other in the left part of
+the map, where the high income countries are many and similar. The
+smooth form of the u-matrix interpolates the distances between the
+prototypes over the whole grid.</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span>, form <span class="op">=</span> <span class="st">"smooth"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="yasomi_files/figure-html/u-matrix-smooth-1.png" class="r-plt" alt="Filled contours of the distances between neighbouring prototypes over the grid, from dark purple (0.2) to yellow (1.5). A vertical band of green to yellow contours, in the left third of the map, separates a dark region on the left from a large dark region on the right; lighter contours also appear in the bottom right corner." width="100%"></p>
+<p><img src="yasomi_files/figure-html/u-matrix-smooth-1.png" class="r-plt" alt="Filled contours of the distances between neighbouring prototypes over the grid, from dark purple (1 to 1.5) to yellow (5 to 5.5). Two peaks of yellow and green contours stand out, near the middle of the bottom edge and in the top right corner; a dark valley runs across the middle and the left of the map." width="100%"></p>
 </div>
 <div class="section level2">
 <h2 id="colour-coding">Colour coding<a class="anchor" aria-label="anchor" href="#colour-coding"></a>
@@ -327,11 +380,19 @@ the distances between the prototypes over the whole grid.</p>
 <p><code><a href="../reference/colour_code.html">colour_code()</a></code> gives an organised colour coding of the
 data, by fitting a one-dimensional map to them: close observations
 receive close colours. The colours link different views of the data, for
-instance the scatter plots of all the pairs of variables.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+instance a map of the world, on which each country is drawn at the
+position of its capital.</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">code</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/colour_code.html">colour_code</a></span><span class="op">(</span><span class="va">X</span>, <span class="fl">50</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/pairs.html" class="external-link">pairs</a></span><span class="op">(</span><span class="va">X</span>, bg <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">hcl.colors</a></span><span class="op">(</span><span class="fl">50</span><span class="op">)</span><span class="op">[</span><span class="va">code</span><span class="op">]</span>, pch <span class="op">=</span> <span class="fl">21</span><span class="op">)</span></span></code></pre></div>
-<p><img src="yasomi_files/figure-html/colour-code-1.png" class="r-plt" alt="A matrix of scatter plots of the four scaled variables, each point coloured on a gradient from dark purple to yellow. The colours vary consistently in all the plots: the setosa irises, separated in the plots involving the petal variables, are dark purple, and the colour moves to yellow as the petals and the sepals become longer." width="100%"></p>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">complete</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">longitude</span>, <span class="va">latitude</span>, colour <span class="op">=</span> <span class="va">code</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_colour_viridis_c</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p><img src="yasomi_files/figure-html/colour-code-1.png" class="r-plt" alt="A scatter plot of the capitals of the countries by longitude and latitude, forming a rough map of the world, each point coloured by the code of its country, from dark purple (1) to yellow (50). Sub-Saharan Africa is yellow, South Asia and most of Latin America green, the Middle East and East Asia green to blue, Europe blue and dark purple, and North America, Chile, Uruguay, Japan, South Korea, Australia and New Zealand dark purple." width="100%"></p>
+<p>The colour code is a one-dimensional summary of the 19 indicators,
+close to the axis of development of the map: on the map of the world, it
+draws the gradient from Sub-Saharan Africa to Europe, North America and
+Oceania.</p>
 </div>
 <div class="section level2">
 <h2 id="using-the-fitted-map">Using the fitted map<a class="anchor" aria-label="anchor" href="#using-the-fitted-map"></a>
@@ -339,35 +400,52 @@ instance the scatter plots of all the pairs of variables.</p>
 <p>The fitted map assigns new observations to their best matching units
 with <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>, which also gives the distance to the
 closest prototype (and the second best matching unit with
-<code>second_unit = TRUE</code>). The tidiers of the broom family
-describe the units (<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>), the map as a whole
-(<code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>) and the observations
-(<code><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment()</a></code>).</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">som</span>, <span class="va">X</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">51</span>, <span class="fl">101</span><span class="op">)</span>, <span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   .unit  .distance</span></span>
-<span><span class="co">#&gt; 1    62 0.06305439</span></span>
-<span><span class="co">#&gt; 2    75 0.28905754</span></span>
-<span><span class="co">#&gt; 3    97 0.27783663</span></span>
+<code>second_unit = TRUE</code>). <code><a href="../reference/split_by_unit.html">split_by_unit()</a></code> splits a
+variable by unit, here the names of the countries of the four corners of
+the map. The tidiers of the broom family describe the units
+(<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>), the map as a whole (<code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>) and
+the observations (<code><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment()</a></code>).</p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">som</span>, <span class="va">X</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"France"</span>, <span class="st">"Brazil"</span>, <span class="st">"India"</span><span class="op">)</span>, <span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   .unit .distance</span></span>
+<span><span class="co">#&gt; 1    25 0.7748354</span></span>
+<span><span class="co">#&gt; 2    44 1.1230013</span></span>
+<span><span class="co">#&gt; 3     6 1.1419276</span></span>
+<span><span class="fu"><a href="../reference/split_by_unit.html">split_by_unit</a></span><span class="op">(</span><span class="va">som</span>, <span class="va">complete</span><span class="op">$</span><span class="va">country</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">8</span>, <span class="fl">41</span>, <span class="fl">48</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt; [[1]]</span></span>
+<span><span class="co">#&gt; [1] "Luxembourg" "Singapore" </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; [[2]]</span></span>
+<span><span class="co">#&gt; [1] "Afghanistan"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; [[3]]</span></span>
+<span><span class="co">#&gt; [1] "Austria"     "Estonia"     "Finland"     "Japan"       "Korea, Rep."</span></span>
+<span><span class="co">#&gt; [6] "Slovenia"    "Sweden"     </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; [[4]]</span></span>
+<span><span class="co">#&gt; [1] "Burkina Faso"     "Chad"             "Congo, Dem. Rep." "Madagascar"      </span></span>
+<span><span class="co">#&gt; [5] "Malawi"           "Niger"</span></span>
 <span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">som</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   units observations empty_units quantisation_error kaski_lagus_error</span></span>
-<span><span class="co">#&gt; 1   100          150          24         0.04784483         0.6366748</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">som</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   unit grid_x   grid_y size Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
-<span><span class="co">#&gt; 1    1      1 8.794229    2   -1.8016047  -0.1315384   -1.4476446 -1.37599899</span></span>
-<span><span class="co">#&gt; 2    2      2 8.794229    1   -1.7361146  -0.3631507   -1.3379094 -1.31230169</span></span>
-<span><span class="co">#&gt; 3    3      3 8.794229    1   -1.6038496  -1.7134939   -1.3578700 -1.15736877</span></span>
-<span><span class="co">#&gt; 4    4      4 8.794229    3   -1.0602855  -1.8859438   -0.2241116 -0.26107794</span></span>
-<span><span class="co">#&gt; 5    5      5 8.794229    1   -1.1015285  -1.3018318    0.3813467  0.59304485</span></span>
-<span><span class="co">#&gt; 6    6      6 8.794229    3   -0.4138312  -1.5793347    0.0450811 -0.08444351</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment</a></span><span class="op">(</span><span class="va">som</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Sepal.Length Sepal.Width Petal.Length Petal.Width .unit   .distance</span></span>
-<span><span class="co">#&gt; 1   -0.8976739  1.01560199    -1.335752   -1.311052    62 0.063054393</span></span>
-<span><span class="co">#&gt; 2   -1.1392005 -0.13153881    -1.335752   -1.311052    23 0.056559077</span></span>
-<span><span class="co">#&gt; 3   -1.3807271  0.32731751    -1.392399   -1.311052    31 0.086015231</span></span>
-<span><span class="co">#&gt; 4   -1.5014904  0.09788935    -1.279104   -1.311052    11 0.009009653</span></span>
-<span><span class="co">#&gt; 5   -1.0184372  1.24503015    -1.335752   -1.311052    61 0.211748626</span></span>
-<span><span class="co">#&gt; 6   -0.5353840  1.93331463    -1.165809   -1.048667    82 0.112904439</span></span></code></pre></div>
+<span><span class="co">#&gt;   units observations empty_units quantisation_error topographic_error</span></span>
+<span><span class="co">#&gt; 1    48          121           2           2.510294         0.1239669</span></span>
+<span><span class="co">#&gt;   kaski_lagus_error   energy</span></span>
+<span><span class="co">#&gt; 1          3.727842 2.936369</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">som</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">7</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   unit grid_x   grid_y size life_expectancy   fertility infant_mortality</span></span>
+<span><span class="co">#&gt; 1    1      1 5.330127    2      1.25004247 -0.95470659      -1.48774420</span></span>
+<span><span class="co">#&gt; 2    2      2 5.330127    3      1.09944690 -0.56680426      -0.59659897</span></span>
+<span><span class="co">#&gt; 3    3      3 5.330127    3      0.45674409  0.24469549      -0.34497730</span></span>
+<span><span class="co">#&gt; 4    4      4 5.330127    2      0.01657433 -0.14509980       0.08390872</span></span>
+<span><span class="co">#&gt; 5    5      5 5.330127    4      0.30096911 -0.04157092       0.40487051</span></span>
+<span><span class="co">#&gt; 6    6      6 5.330127    3     -0.13645419 -0.03799434       0.36757649</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment</a></span><span class="op">(</span><span class="va">som</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"life_expectancy"</span>, <span class="st">"gdp_per_capita"</span>, <span class="st">".unit"</span>, <span class="st">".distance"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;             life_expectancy gdp_per_capita .unit .distance</span></span>
+<span><span class="co">#&gt; Afghanistan      -1.2617244    -2.00178531     8 0.2284296</span></span>
+<span><span class="co">#&gt; Albania           0.7249810     0.10443614    28 1.3183613</span></span>
+<span><span class="co">#&gt; Algeria           0.2357363    -0.16781826     5 1.5364517</span></span>
+<span><span class="co">#&gt; Angola           -1.4693716    -0.67928472    47 1.6205732</span></span>
+<span><span class="co">#&gt; Armenia           0.4121710     0.05475373    20 1.4162568</span></span>
+<span><span class="co">#&gt; Australia         1.2300730     1.08309889    33 1.4604157</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="going-further">Going further<a class="anchor" aria-label="anchor" href="#going-further"></a>
@@ -378,8 +456,32 @@ describe the units (<code><a href="https://generics.r-lib.org/reference/tidy.htm
 structures, the neighbourhood kernels and the annealing of the
 radii.</li>
 <li>
+<code><a href="../articles/quality.html">vignette("quality", package = "yasomi")</a></code> measures the
+quality and the topology preservation of a map, and follows its
+training, on development indicators of countries.</li>
+<li>
+<code><a href="../articles/clustering.html">vignette("clustering", package = "yasomi")</a></code> groups the
+units of a map into super-clusters and assesses the reliability of a map
+and of its super-clusters by bootstrap.</li>
+<li>
+<code><a href="../articles/interpretation.html">vignette("interpretation", package = "yasomi")</a></code>
+describes the units and the super-clusters of a map by the variables,
+measures the importance of the variables and projects graphs onto a
+map.</li>
+<li>
+<code><a href="../articles/vectors.html">vignette("vectors", package = "yasomi")</a></code> fits maps to
+data with missing values or outliers, and adapts the weights of the
+variables.</li>
+<li>
 <code><a href="../articles/dissimilarities.html">vignette("dissimilarities", package = "yasomi")</a></code> fits
-maps to data described by dissimilarities or by a kernel.</li>
+maps to data described by dissimilarities, several of them, or by a
+kernel.</li>
+<li>
+<code><a href="../articles/contingency.html">vignette("contingency", package = "yasomi")</a></code> maps the
+rows and the columns of a contingency table.</li>
+<li>
+<code><a href="../articles/online.html">vignette("online", package = "yasomi")</a></code> presents the
+online training algorithm and fits maps to larger data.</li>
 <li>The <a href="https://fabrice-rossi.github.io/yasomi/">package
 website</a> has articles on a map of two-dimensional data and on the use
 of yasomi with tidyclust, and the reference index of the functions,

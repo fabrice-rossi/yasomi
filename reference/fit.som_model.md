@@ -9,7 +9,15 @@ to data. The type of the data selects the variant of the map:
 
 ``` r
 # S3 method for class 'som_model'
-fit(object, data, ..., weights = NULL, keep_data = TRUE, verbose = FALSE)
+fit(
+  object,
+  data,
+  ...,
+  weights = NULL,
+  keep_data = TRUE,
+  keep_history = FALSE,
+  verbose = FALSE
+)
 ```
 
 ## Arguments
@@ -21,8 +29,9 @@ fit(object, data, ..., weights = NULL, keep_data = TRUE, verbose = FALSE)
 
 - data:
 
-  the data: a numeric matrix or data frame, a `"dist"` object or a
-  kernel matrix (see Details).
+  the data: a numeric matrix or data frame, a `"dist"` object, a list of
+  `"dist"` objects, a kernel matrix or a contingency table (see
+  Details).
 
 - ...:
 
@@ -34,11 +43,17 @@ fit(object, data, ..., weights = NULL, keep_data = TRUE, verbose = FALSE)
 
 - keep_data:
 
-  whether the data (and their weights) are stored in the fitted map,
-  which some functions need (e.g.
+  whether the data are stored in the fitted map, which some functions
+  need (e.g.
   [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)
   without new data, the `"data"` and `"projection"` displays of
   [autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)).
+
+- keep_history:
+
+  whether the prototypes used by each assignment of the observations
+  during the training are stored in the fitted map, for
+  [`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md).
 
 - verbose:
 
@@ -63,16 +78,48 @@ with components
 - `trace`: the training trace, a data frame with one row per assignment
   of the observations to the units, with columns `step` (the index of
   the radius), `radius`, `iteration` (the epoch for this radius, `NA`
-  for the final assignment), `error` (the quantisation error of the
+  for the final assignment; with
+  [`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md),
+  the number of presentations of observations so far, the last row being
+  the final assignment), `error` (the quantisation error of the
   assignment), `stable` (whether the assignment did not change) and, for
-  dissimilarities and kernels, `oscillating` (whether it came back to
-  the previous one);
+  dissimilarities, kernels and the online algorithm, `oscillating`
+  (whether it came back to the previous one);
 
-- `data` and `weights`: the data (a numeric matrix for vector data) and
-  their weights (`NULL` without weights), when `keep_data` is `TRUE`;
+- `data`: the data (a numeric matrix for vector data, scaled when the
+  specification scales them), when `keep_data` is `TRUE`;
+
+- `weights`: the weights of the observations (`NULL` without weights);
+
+- `history`: when `keep_history` is `TRUE`, the prototypes used by each
+  assignment, an array with one slice per row of `trace` (units x
+  variables x assignments for vector data, units x observations x
+  assignments for dissimilarities and kernels);
 
 - `cache`: intermediate results reused by the computations of distances
-  to the prototypes of relational and kernel maps.
+  to the prototypes of relational and kernel maps;
+
+- `scaling`: for vector data scaled by the specification (the `scaling`
+  argument of
+  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)),
+  a list with components `centre` and `scale`, the values subtracted
+  from and dividing the variables;
+
+- `robust_weights`: with the robust updates of
+  [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md),
+  the robust weights of the observations computed from the final
+  assignment;
+
+- `variable_weights`: with the adaptive weights of the variables of
+  [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md),
+  the final weights of the variables;
+
+- `medians`: for the median algorithm
+  ([`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md)),
+  the indices of the observations that are the prototypes;
+
+- `dissimilarity_weights`: for a map fitted to several dissimilarities,
+  the weights of the dissimilarities (1 without adaptive weights).
 
 ## Details
 
@@ -87,13 +134,25 @@ with components
   computed from the dissimilarities between the observations by the
   relational formula;
 
+- a list of `"dist"` objects, several dissimilarities between the same
+  observations (e.g. computed from different sources of data): the
+  *multiple* relational self-organising map (Olteanu and
+  Villa-Vialaneix, 2015), the relational map of the dissimilarities
+  \\\sqrt{\sum_m \alpha_m d_m^2}\\, with \\\alpha_m = 1\\ or, with
+  `som_batch(adaptive = TRUE)`, weights adapted during the training (see
+  Details);
+
 - a kernel matrix (a `"kernel_matrix"` object, see
   [`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md)),
   holding all the evaluations of a positive semi-definite kernel on
   pairs of observations: the *kernel* self-organising map (Boulet et
   al., 2008), which (implicitly) fits a map in the feature space of the
   kernel, whose prototypes are also linear combinations of the
-  observations.
+  observations;
+
+- a two-dimensional contingency table (a `"table"` object): KORRESP,
+  which maps the rows and the columns of the table on the same grid (see
+  the section "Contingency tables").
 
 For dissimilarities and kernels, the prototypes are given by their
 coefficients over the observations, one row per unit and one column per
@@ -107,6 +166,83 @@ The optional `weights` of the observations act as replication counts: an
 observation of weight 2 has the same influence on the fit as two copies
 of this observation.
 
+Vector data may contain missing values (`NA`), as long as each
+observation and each variable has an observed value (Cottrell and
+Letrémy, 2005): the distances between an observation and the prototypes
+are computed on its observed variables only, and each variable of a
+prototype is updated from the observed values of this variable (by the
+batch and the online algorithms). The initialisations replace the
+missing values by the (weighted) means of their variables.
+[`predict()`](https://rdrr.io/r/stats/predict.html) and the quality
+measures compute the distances in the same way, and
+[`som_impute()`](https://fabrice-rossi.github.io/yasomi/reference/som_impute.md)
+fills the missing values from the prototypes; the measures and displays
+that need the observations themselves (sums of squares of
+[`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md),
+[`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md),
+the `"data"` and `"projection"` displays) use the data completed in this
+way.
+
+The weights of several dissimilarities are adapted with
+`som_batch(adaptive = TRUE)` as the weights of the variables of vector
+data (see the section "Adaptive weights of the variables" of
+[`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)),
+the dispersion of a dissimilarity being computed by the relational
+formula; Olteanu and Villa-Vialaneix (2015) adapt the weights of a
+convex combination during the online training instead. The fitted map
+holds the weights in its `dissimilarity_weights` component, and
+[`predict()`](https://rdrr.io/r/stats/predict.html) then needs a list of
+matrices, one per dissimilarity (in the same order, or with the same
+names).
+
+The online algorithm
+([`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md))
+presents the observations in a random order: set the seed of the random
+number generator of R with
+[`set.seed()`](https://rdrr.io/r/base/Random.html) to reproduce a fit.
+The batch algorithm is deterministic, except for the random
+initialisations
+([`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)).
+
+## Contingency tables
+
+A two-dimensional contingency table (a `"table"` object, given e.g. by
+[`table()`](https://rdrr.io/r/base/table.html) or
+[`xtabs()`](https://rdrr.io/r/stats/xtabs.html), or a matrix of counts
+turned into a table by
+[`as.table()`](https://rdrr.io/r/base/table.html)) is analysed by
+KORRESP (Cottrell et al., 2004; Cottrell and Letrémy, 2005), which maps
+its rows and its columns on the same grid. With \\p\_{ij}\\ the relative
+frequencies of the table and \\r_i\\ and \\c_j\\ their margins, the row
+\\i\\ is described, as in correspondence analysis, by the vector
+\\p\_{ij} / (r_i \sqrt{c_j})\\, whose Euclidean distances are the
+chi-squared distances between the profiles of the rows, and the columns
+symmetrically. Each row is extended by the mean of the vectors of the
+columns given the row, weighted by the conditional frequencies \\p\_{ij}
+/ r_i\\, and each column by the mean of the vectors of the rows given
+the column: the prototypes have both parts, but a row is compared with
+the prototypes on its own part only, and a column on the other part. The
+batch algorithm updates the prototypes with the extended vectors of the
+rows and of the columns, weighted by their margins; the online algorithm
+([`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md))
+presents alternately a row and a column drawn according to their
+margins, the row being extended by the vector of a column drawn from its
+conditional distribution given the row (and the column by a row drawn in
+the same way), as in the original KORRESP.
+
+The fitted map, of class `"som_korresp"` (and `"som_numeric"`), holds
+the extended vectors of the rows, then of the columns, in `data` (always
+kept), their margins in `weights`, and their units in `unit`, named by
+the labels of the table.
+[augment()](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
+gives the unit of each row and column, and the `"labels"` display of
+[autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)
+writes them in the cells of the map. The quality measures compare each
+row and column with the prototypes on its own part;
+[`predict()`](https://rdrr.io/r/stats/predict.html) and the measures on
+new data are not implemented. The margins weight the table: `weights`
+cannot be given.
+
 ## References
 
 Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition, Springer Series
@@ -114,6 +250,20 @@ in Information Sciences 30, Springer.
 
 Hammer, B. and Hasenfuss, A. (2010) Topographic mapping of large
 dissimilarity data sets, *Neural Computation*, 22(9), 2229–2284.
+
+Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
+multiple relational SOM, *Neurocomputing*, 147, 15–30.
+
+Cottrell, M. and Letrémy, P. (2005) Missing values: processing with the
+Kohonen algorithm, in: *Proceedings of Applied Stochastic Models and
+Data Analysis (ASMDA 2005)*, pp. 489–496.
+
+Cottrell, M., Ibbou, S. and Letrémy, P. (2004) SOM-based algorithms for
+qualitative variables, *Neural Networks*, 17(8–9), 1149–1167.
+
+Cottrell, M. and Letrémy, P. (2005) How to use the Kohonen algorithm to
+simultaneously analyze individuals and modalities in a survey,
+*Neurocomputing*, 63, 193–207.
 
 Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch kernel SOM
 and related Laplacian methods for social network analysis,
@@ -133,7 +283,9 @@ Other SOM fitting:
 [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md),
 [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md),
 [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
+[`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md),
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
+[`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md),
 [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md),
 [`update.som_model()`](https://fabrice-rossi.github.io/yasomi/reference/update.som_model.md)
 
@@ -167,12 +319,12 @@ summary(map)
 rmap <- fit(update(model, init = som_init_random("partition")), dist(X))
 head(u_matrix(rmap))
 #>   unit x        y  distance
-#> 1    1 1 6.196152 0.4416712
-#> 2    2 2 6.196152 0.4539390
-#> 3    3 3 6.196152 0.6997157
-#> 4    4 4 6.196152 1.5267557
-#> 5    5 5 6.196152 1.5316435
-#> 6    6 6 6.196152 1.0270304
+#> 1    1 1 6.196152 0.8924056
+#> 2    2 2 6.196152 0.9212821
+#> 3    3 3 6.196152 1.4570571
+#> 4    4 4 6.196152 1.1397413
+#> 5    5 5 6.196152 0.7495907
+#> 6    6 6 6.196152 0.9316816
 ggplot2::autoplot(map)
 
 ggplot2::autoplot(rmap, type = "u_matrix")

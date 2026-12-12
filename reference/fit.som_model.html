@@ -28,7 +28,13 @@ The type of the data selects the variant of the map:"><meta property="og:image" 
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
+    <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
+    <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
+    <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
+    <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul></li>
@@ -56,7 +62,15 @@ The type of the data selects the variant of the map:</p>
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="co"># S3 method for class 'som_model'</span></span>
-<span><span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">object</span>, <span class="va">data</span>, <span class="va">...</span>, weights <span class="op">=</span> <span class="cn">NULL</span>, keep_data <span class="op">=</span> <span class="cn">TRUE</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
+<span>  <span class="va">object</span>,</span>
+<span>  <span class="va">data</span>,</span>
+<span>  <span class="va">...</span>,</span>
+<span>  weights <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  keep_data <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  keep_history <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -68,8 +82,9 @@ The type of the data selects the variant of the map:</p>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
-<dd><p>the data: a numeric matrix or data frame, a <code>"dist"</code> object or
-a kernel matrix (see Details).</p></dd>
+<dd><p>the data: a numeric matrix or data frame, a <code>"dist"</code> object, a
+list of <code>"dist"</code> objects, a kernel matrix or a contingency table (see
+Details).</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -81,10 +96,16 @@ a kernel matrix (see Details).</p></dd>
 
 
 <dt id="arg-keep-data">keep_data<a class="anchor" aria-label="anchor" href="#arg-keep-data"></a></dt>
-<dd><p>whether the data (and their weights) are stored in the
-fitted map, which some functions need (e.g. <code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code> without
+<dd><p>whether the data are stored in the fitted map, which
+some functions need (e.g. <code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code> without
 new data, the <code>"data"</code> and <code>"projection"</code> displays of
 <a href="autoplot.som_fit.html">autoplot()</a>).</p></dd>
+
+
+<dt id="arg-keep-history">keep_history<a class="anchor" aria-label="anchor" href="#arg-keep-history"></a></dt>
+<dd><p>whether the prototypes used by each assignment of
+the observations during the training are stored in the fitted map, for
+<code><a href="training_quality.html">training_quality()</a></code>.</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
@@ -105,14 +126,34 @@ representation);</p></li>
 <li><p><code>trace</code>: the training trace, a data frame with one row per assignment
 of the observations to the units, with columns <code>step</code> (the index of
 the radius), <code>radius</code>, <code>iteration</code> (the epoch for this radius, <code>NA</code>
-for the final assignment), <code>error</code> (the quantisation error of the
-assignment), <code>stable</code> (whether the assignment did not change) and,
-for dissimilarities and kernels, <code>oscillating</code> (whether it came back
-to the previous one);</p></li>
-<li><p><code>data</code> and <code>weights</code>: the data (a numeric matrix for vector data) and
-their weights (<code>NULL</code> without weights), when <code>keep_data</code> is <code>TRUE</code>;</p></li>
+for the final assignment; with <code><a href="som_online.html">som_online()</a></code>, the number of
+presentations of observations so far, the last row being the final
+assignment), <code>error</code> (the quantisation error of the assignment),
+<code>stable</code> (whether the assignment did not change) and, for
+dissimilarities, kernels and the online algorithm, <code>oscillating</code>
+(whether it came back to the previous one);</p></li>
+<li><p><code>data</code>: the data (a numeric matrix for vector data, scaled when the
+specification scales them), when <code>keep_data</code> is <code>TRUE</code>;</p></li>
+<li><p><code>weights</code>: the weights of the observations (<code>NULL</code> without weights);</p></li>
+<li><p><code>history</code>: when <code>keep_history</code> is <code>TRUE</code>, the prototypes used by each
+assignment, an array with one slice per row of <code>trace</code> (units x
+variables x assignments for vector data, units x observations x
+assignments for dissimilarities and kernels);</p></li>
 <li><p><code>cache</code>: intermediate results reused by the computations of
-distances to the prototypes of relational and kernel maps.</p></li>
+distances to the prototypes of relational and kernel maps;</p></li>
+<li><p><code>scaling</code>: for vector data scaled by the specification (the
+<code>scaling</code> argument of <code><a href="som_model.html">som_model()</a></code>), a list with components
+<code>centre</code> and <code>scale</code>, the values subtracted from and dividing the
+variables;</p></li>
+<li><p><code>robust_weights</code>: with the robust updates of <code><a href="som_batch.html">som_batch()</a></code>, the
+robust weights of the observations computed from the final
+assignment;</p></li>
+<li><p><code>variable_weights</code>: with the adaptive weights of the variables of
+<code><a href="som_batch.html">som_batch()</a></code>, the final weights of the variables;</p></li>
+<li><p><code>medians</code>: for the median algorithm (<code><a href="som_median.html">som_median()</a></code>), the indices
+of the observations that are the prototypes;</p></li>
+<li><p><code>dissimilarity_weights</code>: for a map fitted to several dissimilarities,
+the weights of the dissimilarities (1 without adaptive weights).</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -126,11 +167,20 @@ prototypes are virtual linear combinations of the observations, the
 dissimilarities between the observations and the prototypes being
 computed from the dissimilarities between the observations by the
 relational formula;</p></li>
+<li><p>a list of <code>"dist"</code> objects, several dissimilarities between the same
+observations (e.g. computed from different sources of data): the
+<em>multiple</em> relational self-organising map (Olteanu and
+Villa-Vialaneix, 2015), the relational map of the dissimilarities
+\(\sqrt{\sum_m \alpha_m d_m^2}\), with
+\(\alpha_m = 1\) or, with <code>som_batch(adaptive = TRUE)</code>, weights adapted during the training (see Details);</p></li>
 <li><p>a kernel matrix (a <code>"kernel_matrix"</code> object, see <code><a href="as_kernel_matrix.html">as_kernel_matrix()</a></code>),
 holding all the evaluations of a positive semi-definite kernel on pairs
 of observations: the <em>kernel</em> self-organising map (Boulet et al., 2008),
 which (implicitly) fits a map in the feature space of the kernel, whose
-prototypes are also linear combinations of the observations.</p></li>
+prototypes are also linear combinations of the observations;</p></li>
+<li><p>a two-dimensional contingency table (a <code>"table"</code> object): KORRESP,
+which maps the rows and the columns of the table on the same grid (see
+the section "Contingency tables").</p></li>
 </ul><p>For dissimilarities and kernels, the prototypes are given by their
 coefficients over the observations, one row per unit and one column per
 observation. The coefficients of each prototype sum to one, as the
@@ -141,6 +191,66 @@ implemented for vector data only.</p>
 <p>The optional <code>weights</code> of the observations act as replication counts: an
 observation of weight 2 has the same influence on the fit as two copies of
 this observation.</p>
+<p>Vector data may contain missing values (<code>NA</code>), as long as each
+observation and each variable has an observed value (Cottrell and
+Letrémy, 2005): the distances between an observation and the prototypes
+are computed on its observed variables only, and each variable of a
+prototype is updated from the observed values of this variable (by the
+batch and the online algorithms). The initialisations replace the missing
+values by the (weighted) means of their variables. <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and the
+quality measures compute the distances in the same way, and
+<code><a href="som_impute.html">som_impute()</a></code> fills the missing values from the prototypes; the
+measures and displays that need the observations themselves (sums of
+squares of <code><a href="super_cluster.html">super_cluster()</a></code>, <code><a href="trustworthiness.html">trustworthiness()</a></code>, the <code>"data"</code> and
+<code>"projection"</code> displays) use the data completed in this way.</p>
+<p>The weights of several dissimilarities are adapted with
+<code>som_batch(adaptive = TRUE)</code> as the weights of the variables of vector
+data (see the section "Adaptive weights of the variables" of
+<code><a href="som_batch.html">som_batch()</a></code>), the dispersion of a dissimilarity being computed by the
+relational formula; Olteanu and Villa-Vialaneix (2015) adapt the weights
+of a convex combination during the online training instead. The fitted
+map holds the weights in its <code>dissimilarity_weights</code> component, and
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> then needs a list of matrices, one per dissimilarity
+(in the same order, or with the same names).</p>
+<p>The online algorithm (<code><a href="som_online.html">som_online()</a></code>) presents the observations in a
+random order: set the seed of the random number generator of R with
+<code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> to reproduce a fit. The batch algorithm is deterministic,
+except for the random initialisations (<code><a href="som_init_pca.html">som_init_random()</a></code>).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="contingency-tables">Contingency tables<a class="anchor" aria-label="anchor" href="#contingency-tables"></a></h2>
+
+
+<p>A two-dimensional contingency table (a <code>"table"</code> object, given e.g. by
+<code><a href="https://rdrr.io/r/base/table.html" class="external-link">table()</a></code> or <code><a href="https://rdrr.io/r/stats/xtabs.html" class="external-link">xtabs()</a></code>, or a matrix of counts turned into a table by
+<code><a href="https://rdrr.io/r/base/table.html" class="external-link">as.table()</a></code>) is analysed by KORRESP (Cottrell et al., 2004; Cottrell
+and Letrémy, 2005), which maps its rows and its columns on the same grid.
+With \(p_{ij}\) the relative frequencies of the table and
+\(r_i\) and \(c_j\) their margins, the row \(i\) is
+described, as in correspondence analysis, by the vector
+\(p_{ij} / (r_i \sqrt{c_j})\), whose
+Euclidean distances are the chi-squared distances between the profiles
+of the rows, and the columns symmetrically. Each row is extended by the
+mean of the vectors of the columns given the row, weighted by the
+conditional frequencies \(p_{ij} / r_i\), and each
+column by the mean of the vectors of the rows given the column: the
+prototypes have both parts, but a row is compared with the prototypes on
+its own part only, and a column on the other part. The batch algorithm
+updates the prototypes with the extended vectors of the rows and of the
+columns, weighted by their margins; the online algorithm (<code><a href="som_online.html">som_online()</a></code>)
+presents alternately a row and a column drawn according to their
+margins, the row being extended by the vector of a column drawn from its
+conditional distribution given the row (and the column by a row drawn in
+the same way), as in the original KORRESP.</p>
+<p>The fitted map, of class <code>"som_korresp"</code> (and <code>"som_numeric"</code>), holds
+the extended vectors of the rows, then of the columns, in <code>data</code> (always
+kept), their margins in <code>weights</code>, and their units in <code>unit</code>, named by
+the labels of the table. <a href="tidiers.html">augment()</a> gives the unit of
+each row and column, and the <code>"labels"</code> display of
+<a href="autoplot.som_fit.html">autoplot()</a> writes them in the cells of the map.
+The quality measures compare each row and column with the prototypes on
+its own part; <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and the measures on new data are not
+implemented. The margins weight the table: <code>weights</code> cannot be given.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -148,6 +258,16 @@ this observation.</p>
 Springer Series in Information Sciences 30, Springer.</p>
 <p>Hammer, B. and Hasenfuss, A. (2010) Topographic mapping of large
 dissimilarity data sets, <em>Neural Computation</em>, 22(9), 2229–2284.</p>
+<p>Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
+multiple relational SOM, <em>Neurocomputing</em>, 147, 15–30.</p>
+<p>Cottrell, M. and Letrémy, P. (2005) Missing values: processing with
+the Kohonen algorithm, in: <em>Proceedings of Applied Stochastic Models
+and Data Analysis (ASMDA 2005)</em>, pp. 489–496.</p>
+<p>Cottrell, M., Ibbou, S. and Letrémy, P. (2004) SOM-based algorithms
+for qualitative variables, <em>Neural Networks</em>, 17(8–9), 1149–1167.</p>
+<p>Cottrell, M. and Letrémy, P. (2005) How to use the Kohonen algorithm to
+simultaneously analyze individuals and modalities in a survey,
+<em>Neurocomputing</em>, 63, 193–207.</p>
 <p>Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch kernel SOM
 and related Laplacian methods for social network analysis,
 <em>Neurocomputing</em>, 71(7–9), 1257–1273.</p>
@@ -162,7 +282,9 @@ and related Laplacian methods for social network analysis,
 <code><a href="som_batch.html">som_batch()</a></code>,
 <code><a href="som_grid.html">som_grid()</a></code>,
 <code><a href="som_init_pca.html">som_init_pca()</a></code>,
+<code><a href="som_median.html">som_median()</a></code>,
 <code><a href="som_model.html">som_model()</a></code>,
+<code><a href="som_online.html">som_online()</a></code>,
 <code><a href="som_tune.html">som_tune()</a></code>,
 <code><a href="update.som_model.html">update.som_model()</a></code></p></div>
     </div>
@@ -196,12 +318,12 @@ and related Laplacian methods for social network analysis,
 <span class="r-in"><span><span class="va">rmap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, init <span class="op">=</span> <span class="fu"><a href="som_init_pca.html">som_init_random</a></span><span class="op">(</span><span class="st">"partition"</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="u_matrix.html">u_matrix</a></span><span class="op">(</span><span class="va">rmap</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   unit x        y  distance</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1 1 6.196152 0.4416712</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    2 2 6.196152 0.4539390</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    3 3 6.196152 0.6997157</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    4 4 6.196152 1.5267557</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    5 5 6.196152 1.5316435</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    6 6 6.196152 1.0270304</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1 1 6.196152 0.8924056</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    2 2 6.196152 0.9212821</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    3 3 6.196152 1.4570571</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    4 4 6.196152 1.1397413</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    5 5 6.196152 0.7495907</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    6 6 6.196152 0.9316816</span>
 <span class="r-in"><span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="fit.som_model-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">rmap</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span></span></span>

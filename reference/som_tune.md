@@ -120,10 +120,12 @@ The criterion is a function that takes a fitted map and returns a
 number: `som_tune()` selects the map with the lowest value. It must not
 need new data, e.g.
 [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md)
-(default) or
-[`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md).
-The prior structure can be tuned (with `grid = list(...)`), but most
-quantisation-related criteria decrease with the size of the grid.
+(default),
+[`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md),
+[`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md)
+or a combination of them. The prior structure can be tuned (with
+`grid = list(...)`), but most quantisation-related criteria decrease
+with the size of the grid.
 
 ## Note
 
@@ -142,7 +144,9 @@ Other SOM fitting:
 [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md),
 [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md),
 [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
+[`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md),
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
+[`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md),
 [`update.som_model()`](https://fabrice-rossi.github.io/yasomi/reference/update.som_model.md)
 
 ## Examples
@@ -161,29 +165,29 @@ tuned
 #> ── Tuning of a self-organising map ──
 #> 
 #> • 5 fits, tuning `max_radius`.
-#> • Best fit: 1, with kaski_lagus_error 0.792522 and quantisation error
-#> 0.0669278.
-#> • Best setting: `max_radius = 2`.
+#> • Best fit: 3, with kaski_lagus_error 0.803939 and quantisation error
+#> 0.0735785.
+#> • Best setting: `max_radius = 4`.
 #> Best map:
 #>   • Grid: hexagonal grid of 8 x 8 units, diameter 9.644.
-#>   • Training: batch algorithm, continuous annealing with 20 radii from 1 down
+#>   • Training: batch algorithm, continuous annealing with 20 radii from 3 down
 #>   to 0.
 #>   • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
 tuned$results
 #>   max_radius run criterion quantisation_error
-#> 1          2   1 0.7925219         0.06692778
-#> 2          3   1 0.8867277         0.06220104
-#> 3          4   1 0.8803966         0.06386663
-#> 4          5   1 0.8442690         0.06807013
-#> 5          6   1 0.8507624         0.06392244
+#> 1          2   1 0.8304094         0.06915644
+#> 2          3   1 0.8496748         0.06635052
+#> 3          4   1 0.8039386         0.07357850
+#> 4          5   1 0.8978832         0.07508150
+#> 5          6   1 0.8251828         0.06876669
 head(u_matrix(tuned$best))
 #>   unit x        y  distance
-#> 1    1 1 7.062178 0.8066121
-#> 2    2 2 7.062178 1.4137073
-#> 3    3 3 7.062178 1.1618656
-#> 4    4 4 7.062178 0.4717898
-#> 5    5 5 7.062178 0.6071427
-#> 6    6 6 7.062178 1.0787523
+#> 1    1 1 7.062178 0.8699654
+#> 2    2 2 7.062178 0.6740595
+#> 3    3 3 7.062178 1.1092855
+#> 4    4 4 7.062178 1.2453668
+#> 5    5 5 7.062178 0.6414316
+#> 6    6 6 7.062178 0.7073755
 
 # compare neighbourhood kernels and initialisations, with weights
 tuned <- som_tune(model, X,
@@ -197,9 +201,9 @@ tuned$results
 #> 1      gaussian principal component analysis   1 0.05803108         0.05803108
 #> 2        linear principal component analysis   1 0.05832446         0.05832446
 #> 3      gaussian        random (observations)   1 0.05418321         0.05418321
-#> 4      gaussian        random (observations)   2 0.05426447         0.05426447
-#> 5      gaussian        random (observations)   3 0.06017750         0.06017750
-#> 6        linear        random (observations)   1 0.05449047         0.05449047
-#> 7        linear        random (observations)   2 0.08351913         0.08351913
-#> 8        linear        random (observations)   3 0.07679920         0.07679920
+#> 4      gaussian        random (observations)   2 0.05369628         0.05369628
+#> 5      gaussian        random (observations)   3 0.05637577         0.05637577
+#> 6        linear        random (observations)   1 0.06150819         0.06150819
+#> 7        linear        random (observations)   2 0.05294258         0.05294258
+#> 8        linear        random (observations)   3 0.05839237         0.05839237
 ```

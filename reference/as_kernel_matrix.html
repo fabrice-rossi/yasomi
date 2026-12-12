@@ -32,7 +32,13 @@ and the kernel k-means (kmeans_model())."><meta property="og:image" content="htt
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
+    <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
+    <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
+    <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
+    <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul></li>
@@ -64,10 +70,20 @@ and the kernel k-means (<code><a href="kmeans_model.html">kmeans_model()</a></co
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">as_kernel_matrix</span><span class="op">(</span><span class="va">data</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'matrix'</span></span>
-<span><span class="fu">as_kernel_matrix</span><span class="op">(</span><span class="va">data</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">as_kernel_matrix</span><span class="op">(</span></span>
+<span>  <span class="va">data</span>,</span>
+<span>  cosine <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  spectrum <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"clip"</span>, <span class="st">"flip"</span>, <span class="st">"shift"</span><span class="op">)</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'dist'</span></span>
-<span><span class="fu">as_kernel_matrix</span><span class="op">(</span><span class="va">data</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">as_kernel_matrix</span><span class="op">(</span></span>
+<span>  <span class="va">data</span>,</span>
+<span>  cosine <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  spectrum <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"clip"</span>, <span class="st">"flip"</span>, <span class="st">"shift"</span><span class="op">)</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'kernel_matrix'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist</a></span><span class="op">(</span><span class="va">m</span>, diag <span class="op">=</span> <span class="cn">FALSE</span>, upper <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
@@ -83,6 +99,16 @@ and the kernel k-means (<code><a href="kmeans_model.html">kmeans_model()</a></co
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>not used.</p></dd>
+
+
+<dt id="arg-cosine">cosine<a class="anchor" aria-label="anchor" href="#arg-cosine"></a></dt>
+<dd><p>whether to normalise the kernel into cosines (see
+Details).</p></dd>
+
+
+<dt id="arg-spectrum">spectrum<a class="anchor" aria-label="anchor" href="#arg-spectrum"></a></dt>
+<dd><p>the correction of the eigenvalues of the kernel matrix,
+<code>"none"</code> (default), <code>"clip"</code>, <code>"flip"</code> or <code>"shift"</code> (see Details).</p></dd>
 
 
 <dt id="arg-m">m<a class="anchor" aria-label="anchor" href="#arg-m"></a></dt>
@@ -110,9 +136,44 @@ checked).</p>
 centring matrix, the kernel matrix is \(-\frac{1}{2} J D^2 J\), as in classical multidimensional scaling. For Euclidean distances,
 this is the Gram matrix of the centred observations. It is positive
 semi-definite only when the dissimilarities are Euclidean.</p>
+<p>Dissimilarities that are not Euclidean give a kernel matrix with negative
+eigenvalues, which the kernel SOM cannot use as such (it gives negative
+squared distances), and with which the relational SOM gives negative
+squared distances too. <code>spectrum</code> corrects the eigenvalues
+\(\lambda_k\) of the kernel matrix (Schleif and Tino,
+2015):</p><ul><li><p><code>"clip"</code> sets the negative eigenvalues to zero (the closest positive
+semi-definite matrix);</p></li>
+<li><p><code>"flip"</code> replaces them by their absolute values, which keeps the
+information carried by the negative part of the spectrum;</p></li>
+<li><p><code>"shift"</code> subtracts the smallest eigenvalue, when it is negative, from
+all the eigenvalues: it adds a constant to the diagonal of the kernel
+matrix, and twice this constant to the squared dissimilarities between
+different observations (a classical additive constant), which keeps the
+order of the dissimilarities.</p></li>
+</ul><p>The corrected kernel induces Euclidean distances, given by <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist()</a></code>,
+for the relational SOM. The correction is applied before the cosine
+normalisation.</p>
+<p>With <code>cosine = TRUE</code>, the kernel is normalised into the cosine of the
+angles between the observations in its feature space,
+\(K_{ij} / \sqrt{K_{ii} K_{jj}}\), so
+that all the observations have a unit norm: only their directions
+count, as in the cosine preprocessing of dissimilarities (Ben-Hur and
+Weston, 2010; Olteanu and Villa-Vialaneix, 2015). The diagonal of the
+kernel matrix must then be positive.</p>
 <p>Conversely, the <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist()</a></code> method for kernel matrices computes the
 distances induced by the kernel in its feature space,
 \(\sqrt{K_{ii} + K_{jj} - 2K_{ij}}\).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Ben-Hur, A. and Weston, J. (2010) A user's guide to support
+vector machines, in: O. Carugo and F. Eisenhaber (eds.), <em>Data Mining
+Techniques for the Life Sciences</em>, vol. 609 of Methods in Molecular
+Biology, Humana Press, pp. 223–239.</p>
+<p>Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
+multiple relational SOM, <em>Neurocomputing</em>, 147, 15–30.</p>
+<p>Schleif, F.-M. and Tino, P. (2015) Indefinite proximity learning: a
+review, <em>Neural Computation</em>, 27(10), 2039–2096.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -121,7 +182,9 @@ distances induced by the kernel in its feature space,
 <code><a href="som_batch.html">som_batch()</a></code>,
 <code><a href="som_grid.html">som_grid()</a></code>,
 <code><a href="som_init_pca.html">som_init_pca()</a></code>,
+<code><a href="som_median.html">som_median()</a></code>,
 <code><a href="som_model.html">som_model()</a></code>,
+<code><a href="som_online.html">som_online()</a></code>,
 <code><a href="som_tune.html">som_tune()</a></code>,
 <code><a href="update.som_model.html">update.som_model()</a></code></p></div>
     </div>
@@ -137,6 +200,21 @@ distances induced by the kernel in its feature space,
 <span class="r-in"><span><span class="co"># the distances induced by the kernel are the Euclidean distances</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist</a></span><span class="op">(</span><span class="va">K2</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># the cosine kernel: the observations have a unit norm</span></span></span>
+<span class="r-in"><span><span class="va">K3</span> <span class="op">&lt;-</span> <span class="fu">as_kernel_matrix</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>, cosine <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="va">K3</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1 1</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># road distances are not Euclidean: corrected kernels</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/eigen.html" class="external-link">eigen</a></span><span class="op">(</span><span class="fu">as_kernel_matrix</span><span class="op">(</span><span class="va">eurodist</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">values</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -2251844 19538377</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/eigen.html" class="external-link">eigen</a></span><span class="op">(</span><span class="fu">as_kernel_matrix</span><span class="op">(</span><span class="va">eurodist</span>, spectrum <span class="op">=</span> <span class="st">"clip"</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">values</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -7.781995e-10  1.953838e+07</span>
+<span class="r-in"><span><span class="co"># Euclidean distances that keep the order of the road distances</span></span></span>
+<span class="r-in"><span><span class="va">shifted</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist</a></span><span class="op">(</span><span class="fu">as_kernel_matrix</span><span class="op">(</span><span class="va">eurodist</span>, spectrum <span class="op">=</span> <span class="st">"shift"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">eurodist</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">shifted</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"spearman"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.9999997</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

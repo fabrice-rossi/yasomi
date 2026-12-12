@@ -45,7 +45,13 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
+    <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
+    <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
+    <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
+    <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul>
@@ -87,7 +93,9 @@ et al., 2008). In both variants, the prototypes are linear combinations
 of the observations. yasomi implements the batch version of both
 variants: <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> chooses the variant according to the class
 of the data, a <code>"dist"</code> object for the relational SOM and a
-<code>"kernel_matrix"</code> object for the kernel SOM. The
+<code>"kernel_matrix"</code> object for the kernel SOM. It also
+implements the median SOM, whose prototypes are observations, and the
+SOM of several dissimilarities between the same observations. The
 specification of the map is the same as for vector data (see
 <code><a href="../articles/yasomi.html">vignette("yasomi", package = "yasomi")</a></code> and
 <code><a href="../articles/grids.html">vignette("grids", package = "yasomi")</a></code>).</p>
@@ -119,9 +127,9 @@ When the dissimilarities are Euclidean distances between vectors, the
 relational SOM gives therefore the same map as the SOM of the vectors
 (exactly so when the vector SOM takes all the influences into account,
 with <code>cut = 0</code> in <code><a href="../reference/som_batch.html">som_batch()</a></code>, and from the same
-initial prototypes: the initialisations by principal component analysis
-can orient the principal components differently, which gives the same
-map up to a symmetry of the grid).</p>
+initial prototypes, which the initialisations by principal component
+analysis give: they orient the principal components in the same way for
+the three types of data).</p>
 <div class="section level3">
 <h3 id="a-map-of-european-cities">A map of European cities<a class="anchor" aria-label="anchor" href="#a-map-of-european-cities"></a>
 </h3>
@@ -150,16 +158,16 @@ the units of the cities show.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/labels.html" class="external-link">labels</a></span><span class="op">(</span><span class="va">eurodist</span><span class="op">)</span>, <span class="va">cities</span><span class="op">$</span><span class="va">unit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $`1`</span></span>
-<span><span class="co">#&gt; [1] "Gibraltar" "Lisbon"    "Madrid"   </span></span>
+<span><span class="co">#&gt; [1] "Cherbourg" "Paris"    </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $`2`</span></span>
-<span><span class="co">#&gt; [1] "Barcelona"  "Marseilles"</span></span>
+<span><span class="co">#&gt; [1] "Brussels" "Calais"  </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $`3`</span></span>
-<span><span class="co">#&gt; [1] "Geneva" "Milan" </span></span>
+<span><span class="co">#&gt; [1] "Cologne"         "Hook of Holland"</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $`4`</span></span>
-<span><span class="co">#&gt; [1] "Athens" "Rome"  </span></span>
+<span><span class="co">#&gt; [1] "Copenhagen" "Hamburg"    "Stockholm" </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $`6`</span></span>
 <span><span class="co">#&gt; [1] "Lyons"</span></span>
@@ -171,42 +179,31 @@ the units of the cities show.</p>
 <span><span class="co">#&gt; [1] "Vienna"</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $`9`</span></span>
-<span><span class="co">#&gt; [1] "Cherbourg" "Paris"    </span></span>
+<span><span class="co">#&gt; [1] "Gibraltar" "Lisbon"    "Madrid"   </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $`10`</span></span>
-<span><span class="co">#&gt; [1] "Brussels" "Calais"  </span></span>
+<span><span class="co">#&gt; [1] "Barcelona"  "Marseilles"</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $`11`</span></span>
-<span><span class="co">#&gt; [1] "Cologne"         "Hook of Holland"</span></span>
+<span><span class="co">#&gt; [1] "Geneva" "Milan" </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $`12`</span></span>
-<span><span class="co">#&gt; [1] "Copenhagen" "Hamburg"    "Stockholm"</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] "Athens" "Rome"</span></span></code></pre></div>
 <p>The displays that do not need the prototypes as vectors are available
-for relational maps. The displays of the cells of the grid can also be
-completed with ggplot2 layers, here with the names of the cities of each
-unit placed at the positions of the units (the <code>pts</code>
-component of the grid).</p>
+for relational maps. The <code>"labels"</code> display writes the names
+of the observations, here the labels of the <code>"dist"</code> object,
+in the cells of their units.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">city_names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">grid</span><span class="op">$</span><span class="va">size</span><span class="op">)</span>,</span>
-<span>  <span class="kw">function</span><span class="op">(</span><span class="va">u</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/labels.html" class="external-link">labels</a></span><span class="op">(</span><span class="va">eurodist</span><span class="op">)</span><span class="op">[</span><span class="va">cities</span><span class="op">$</span><span class="va">unit</span> <span class="op">==</span> <span class="va">u</span><span class="op">]</span>, collapse <span class="op">=</span> <span class="st">"\n"</span><span class="op">)</span>,</span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_text.html" class="external-link">geom_text</a></span><span class="op">(</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, label <span class="op">=</span> <span class="va">label</span><span class="op">)</span>,</span>
-<span>    data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">grid</span><span class="op">$</span><span class="va">pts</span>, label <span class="op">=</span> <span class="va">city_names</span><span class="op">)</span>,</span>
-<span>    size <span class="op">=</span> <span class="fl">3</span>, inherit.aes <span class="op">=</span> <span class="cn">FALSE</span></span>
-<span>  <span class="op">)</span></span></code></pre></div>
-<p><img src="dissimilarities_files/figure-html/cities-map-1.png" class="r-plt" alt="A hexagonal grid of 3 rows of 4 cells, with the names of the cities of each unit. Top row: Gibraltar, Lisbon and Madrid; Barcelona and Marseilles; Geneva and Milan; Athens and Rome. Middle row: an empty cell; Lyons; Munich; Vienna. Bottom row: Cherbourg and Paris; Brussels and Calais; Cologne and Hook of Holland; Copenhagen, Hamburg and Stockholm." width="100%"></p>
-<p>The map reproduces roughly the geography of Europe, with the south on
-the top row and the north on the bottom row, the west on the left and
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">cities</span>, type <span class="op">=</span> <span class="st">"labels"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="dissimilarities_files/figure-html/cities-map-1.png" class="r-plt" alt="A hexagonal grid of 3 rows of 4 cells, with the names of the cities of each unit. Top row: Cherbourg and Paris; Brussels and Calais; Cologne and Hook of Holland; Copenhagen, Hamburg and Stockholm. Middle row: an empty cell; Lyons; Munich; Vienna. Bottom row: Gibraltar, Lisbon and Madrid; Barcelona and Marseilles; Geneva and Milan; Athens and Rome." width="100%"></p>
+<p>The map reproduces roughly the geography of Europe, with the north on
+the top row and the south on the bottom row, the west on the left and
 the east on the right. The u-matrix of the map shows the mean distance
 (in km) between the prototype of each unit and those of its
 neighbours.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">cities</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="dissimilarities_files/figure-html/cities-u-matrix-1.png" class="r-plt" alt="The hexagonal grid of 3 rows of 4 cells, coloured from dark purple, for a mean distance of 520 km between neighbouring prototypes, to yellow, for 1640 km. The top right cell, Athens and Rome, is yellow; the cells of Gibraltar, Lisbon and Madrid, of Vienna, and of Copenhagen, Hamburg and Stockholm are green; the other cells, in the centre and on the bottom left, are dark." width="100%"></p>
+<p><img src="dissimilarities_files/figure-html/cities-u-matrix-1.png" class="r-plt" alt="The hexagonal grid of 3 rows of 4 cells, coloured from dark purple, for a mean distance of 520 km between neighbouring prototypes, to yellow, for 1640 km. The bottom right cell, Athens and Rome, is yellow; the cells of Gibraltar, Lisbon and Madrid, of Vienna, and of Copenhagen, Hamburg and Stockholm are green; the other cells, in the centre and on the top left, are dark." width="100%"></p>
 <p>The prototypes of the remote cities are far from their neighbours on
 the map, while the cities of western and central Europe are close to
 each other.</p>
@@ -230,16 +227,13 @@ units.</p>
 <span><span class="co">#&gt;   Euclidean.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="va">known</span>, <span class="va">map</span><span class="op">$</span><span class="va">unit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $`1`</span></span>
-<span><span class="co">#&gt; [1] "Gibraltar" "Madrid"   </span></span>
+<span><span class="co">#&gt; [1] "Calais"    "Cherbourg" "Paris"    </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $`2`</span></span>
-<span><span class="co">#&gt; [1] "Barcelona"  "Marseilles"</span></span>
+<span><span class="co">#&gt; [1] "Brussels"        "Cologne"         "Hook of Holland"</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $`3`</span></span>
-<span><span class="co">#&gt; [1] "Geneva" "Lyons"  "Milan" </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $`4`</span></span>
-<span><span class="co">#&gt; [1] "Rome"</span></span>
+<span><span class="co">#&gt; [1] "Copenhagen" "Hamburg"   </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $`7`</span></span>
 <span><span class="co">#&gt; [1] "Munich"</span></span>
@@ -248,21 +242,144 @@ units.</p>
 <span><span class="co">#&gt; [1] "Athens"</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $`9`</span></span>
-<span><span class="co">#&gt; [1] "Calais"    "Cherbourg" "Paris"    </span></span>
+<span><span class="co">#&gt; [1] "Gibraltar" "Madrid"   </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $`10`</span></span>
-<span><span class="co">#&gt; [1] "Brussels"        "Cologne"         "Hook of Holland"</span></span>
+<span><span class="co">#&gt; [1] "Barcelona"  "Marseilles"</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $`11`</span></span>
-<span><span class="co">#&gt; [1] "Copenhagen" "Hamburg"</span></span>
+<span><span class="co">#&gt; [1] "Geneva" "Lyons"  "Milan" </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $`12`</span></span>
+<span><span class="co">#&gt; [1] "Rome"</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">map</span>, <span class="va">distances</span><span class="op">[</span><span class="va">known</span>, <span class="va">new</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   .unit .distance</span></span>
-<span><span class="co">#&gt; 1     1  580.3956</span></span>
-<span><span class="co">#&gt; 2    11  797.4179</span></span>
+<span><span class="co">#&gt; 1     9  580.3956</span></span>
+<span><span class="co">#&gt; 2     3  797.4179</span></span>
 <span><span class="co">#&gt; 3     7  452.1497</span></span></code></pre></div>
 <p>Lisbon goes to the unit of Gibraltar and Madrid, Stockholm to the
 unit of Copenhagen and Hamburg and Vienna to the unit of Munich.</p>
 </div>
+<div class="section level3">
+<h3 id="dissimilarities-that-are-not-euclidean">Dissimilarities that are not Euclidean<a class="anchor" aria-label="anchor" href="#dissimilarities-that-are-not-euclidean"></a>
+</h3>
+<p>The relational formula holds for Euclidean distances only.
+Dissimilarities that are not Euclidean can be corrected beforehand
+(Schleif and Tino, 2015). <code><a href="../reference/as_kernel_matrix.html">as_kernel_matrix()</a></code> turns
+dissimilarities into a kernel matrix by double centring their squares,
+as in classical multidimensional scaling (see below): this matrix is
+positive semi-definite only when the dissimilarities are Euclidean, and
+its negative eigenvalues measure how far from Euclidean they are. Its
+<code>spectrum</code> argument corrects them: <code>"clip"</code> sets
+them to zero, <code>"flip"</code> replaces them by their absolute values
+and <code>"shift"</code> subtracts the smallest one from all the
+eigenvalues (which adds a constant to all the squared dissimilarities,
+and keeps their order). <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist()</a></code> turns the corrected
+kernel matrix into the Euclidean distances that it induces.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/eigen.html" class="external-link">eigen</a></span><span class="op">(</span><span class="fu"><a href="../reference/as_kernel_matrix.html">as_kernel_matrix</a></span><span class="op">(</span><span class="va">eurodist</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">values</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] -2251844 19538377</span></span>
+<span><span class="va">clipped</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist</a></span><span class="op">(</span><span class="fu"><a href="../reference/as_kernel_matrix.html">as_kernel_matrix</a></span><span class="op">(</span><span class="va">eurodist</span>, spectrum <span class="op">=</span> <span class="st">"clip"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">eurodist</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">clipped</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 0.9874319</span></span>
+<span><span class="va">clipped_cities</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="va">clipped</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/labels.html" class="external-link">labels</a></span><span class="op">(</span><span class="va">eurodist</span><span class="op">)</span>, <span class="va">clipped_cities</span><span class="op">$</span><span class="va">unit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; $`1`</span></span>
+<span><span class="co">#&gt; [1] "Cherbourg"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $`2`</span></span>
+<span><span class="co">#&gt; [1] "Brussels" "Calais"   "Paris"   </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $`3`</span></span>
+<span><span class="co">#&gt; [1] "Cologne"         "Hook of Holland"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $`4`</span></span>
+<span><span class="co">#&gt; [1] "Copenhagen" "Hamburg"    "Stockholm" </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $`6`</span></span>
+<span><span class="co">#&gt; [1] "Lyons"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $`7`</span></span>
+<span><span class="co">#&gt; [1] "Munich"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $`8`</span></span>
+<span><span class="co">#&gt; [1] "Vienna"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $`9`</span></span>
+<span><span class="co">#&gt; [1] "Gibraltar" "Lisbon"    "Madrid"   </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $`10`</span></span>
+<span><span class="co">#&gt; [1] "Barcelona"  "Marseilles"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $`11`</span></span>
+<span><span class="co">#&gt; [1] "Geneva" "Milan" </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $`12`</span></span>
+<span><span class="co">#&gt; [1] "Athens" "Rome"</span></span></code></pre></div>
+<p>The clipped distances are very close to the road distances, and the
+map fitted to them, without negative squared distances, is almost the
+same: only Paris has moved, to the unit of Brussels and Calais.</p>
+</div>
+</div>
+<div class="section level2">
+<h2 id="the-median-som">The median SOM<a class="anchor" aria-label="anchor" href="#the-median-som"></a>
+</h2>
+<p>The prototypes of the relational SOM are virtual observations, linear
+combinations of the observations. The median SOM (Kohonen and Somervuo,
+1998, 2002) restricts them to the observations themselves: at each
+epoch, after the assignment of the observations, the prototype of each
+unit becomes the <em>generalised median</em> of the observations, the
+one that minimises the sum of its dissimilarities to the others,
+weighted by their influences on the unit. It needs no property of the
+dissimilarities, and its prototypes, being actual observations, are easy
+to interpret. <code><a href="../reference/som_median.html">som_median()</a></code> gives this algorithm, for
+<code><a href="../reference/som_model.html">som_model()</a></code>.</p>
+<p>The Gower dissimilarity (Gower, 1971) compares two observations on
+the variables observed in both: it is the mean of the absolute
+differences of their values, divided by the ranges of the variables.
+Computed by <code>daisy()</code> of the cluster package on the
+indicators of the <code>countries</code> data (the skewed ones on a
+logarithmic scale, see
+<code><a href="../articles/yasomi.html">vignette("yasomi", package = "yasomi")</a></code>), it compares all
+the countries, including those with missing values.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">indicators</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">countries</span><span class="op">)</span><span class="op">[</span><span class="fl">8</span><span class="op">:</span><span class="fl">26</span><span class="op">]</span></span>
+<span><span class="va">skewed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gdp_per_capita"</span>, <span class="st">"co2_per_capita"</span>, <span class="st">"trade"</span>, <span class="st">"infant_mortality"</span><span class="op">)</span></span>
+<span><span class="va">profiles</span> <span class="op">&lt;-</span> <span class="va">countries</span><span class="op">[</span><span class="va">indicators</span><span class="op">]</span></span>
+<span><span class="va">profiles</span><span class="op">[</span><span class="va">skewed</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">profiles</span><span class="op">[</span><span class="va">skewed</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">profiles</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">countries</span><span class="op">$</span><span class="va">country</span></span>
+<span><span class="va">gower</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist</a></span><span class="op">(</span><span class="fu">cluster</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/cluster/man/daisy.html" class="external-link">daisy</a></span><span class="op">(</span><span class="va">profiles</span>, metric <span class="op">=</span> <span class="st">"gower"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">median_grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">5</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span></span>
+<span><span class="va">medians</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">median_grid</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_median.html">som_median</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span>, <span class="va">gower</span><span class="op">)</span></span>
+<span><span class="va">medians</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; ── <span style="font-weight: bold;">Relational self-organising map (dissimilarity data)</span> ──</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; • Grid: hexagonal grid of 6 x 5 units, diameter 6.083.</span></span>
+<span><span class="co">#&gt; • Training: median algorithm, continuous annealing with 26 radii from <span style="color: #0000BB;">4.055</span></span></span>
+<span><span class="co">#&gt; down to <span style="color: #0000BB;">0</span>.</span></span>
+<span><span class="co">#&gt; • Neighbourhood: gaussian kernel, not normalised, single assignment rule.</span></span></code></pre></div>
+<p>The fitted map holds the indices of the observations that are its
+prototypes in its <code>medians</code> component. The displays of the
+grid can be completed with ggplot2 layers, here with the names of the
+prototypes at the positions of the units (the <code>pts</code> component
+of the grid).</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">prototype_names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">profiles</span><span class="op">)</span><span class="op">[</span><span class="va">medians</span><span class="op">$</span><span class="va">medians</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">median_grid</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_text.html" class="external-link">geom_text</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, label <span class="op">=</span> <span class="va">label</span><span class="op">)</span>,</span>
+<span>    data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">median_grid</span><span class="op">$</span><span class="va">pts</span>, label <span class="op">=</span> <span class="va">prototype_names</span><span class="op">)</span>,</span>
+<span>    size <span class="op">=</span> <span class="fl">2.5</span>, inherit.aes <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  <span class="op">)</span></span></code></pre></div>
+<p><img src="dissimilarities_files/figure-html/median-map-1.png" class="r-plt" alt="A hexagonal grid of 5 rows of 6 cells, with the name of the country that is the prototype of each unit. Top row, from left to right: Spain, Lithuania, Georgia, Ghana, Togo and Togo. Second row: Czechia, Georgia, Ecuador, Ghana, Togo, Cameroon. Third row: Bahrain, Serbia, Ecuador, the Philippines, the Philippines, Senegal. Fourth row: Cyprus, Armenia, Mexico, the Philippines, Senegal, Senegal. Bottom row: Cyprus, Armenia, Azerbaijan, Morocco, Morocco, Senegal." width="100%"></p>
+<p>The map goes from the rich countries, on the left, to the poorest
+ones, on the right, through middle income countries of Latin America,
+Asia and Africa. Neighbouring units can share their prototype: the
+observations are then assigned to the first of them, and the others are
+empty (13 units here). A median map is a relational map whose prototypes
+have a single non-zero coefficient: <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>, the quality
+measures and the displays of relational maps apply to it.</p>
 </div>
 <div class="section level2">
 <h2 id="the-kernel-som">The kernel SOM<a class="anchor" aria-label="anchor" href="#the-kernel-som"></a>
@@ -287,7 +404,7 @@ kernel into a <code>"kernel_matrix"</code> object, which
 <span class="math inline">\(K(x, y) = \exp(-\|x - y\|^2 / 2)\)</span>
 (not to be confused with the Gaussian neighbourhood kernel of the grid)
 is computed on the scaled <code>iris</code> data.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">K</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_kernel_matrix.html">as_kernel_matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">kernel_map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">8</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span>, <span class="va">K</span><span class="op">)</span></span>
@@ -301,19 +418,85 @@ is computed on the scaled <code>iris</code> data.</p>
 <span><span class="co">#&gt; • Neighbourhood: gaussian kernel, not normalised, single assignment rule.</span></span>
 <span><span class="va">species</span> <span class="op">&lt;-</span> <span class="va">iris</span><span class="op">$</span><span class="va">Species</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">kernel_map</span>, type <span class="op">=</span> <span class="st">"data"</span>, values <span class="op">=</span> <span class="va">species</span><span class="op">)</span></span></code></pre></div>
-<p><img src="dissimilarities_files/figure-html/kernel-1.png" class="r-plt" alt="A hexagonal grid of 8 by 8 cells with, in each non-empty cell, bars of the numbers of setosa (red), versicolor (green) and virginica (blue) irises of the unit. The setosa irises are in the two left columns, the versicolor irises in the top right part of the grid and the virginica irises in its bottom right part, a few units of the middle having both versicolor and virginica irises." width="100%"></p>
+<p><img src="dissimilarities_files/figure-html/kernel-1.png" class="r-plt" alt="A hexagonal grid of 8 by 8 cells with, in each non-empty cell, bars of the numbers of setosa (red), versicolor (green) and virginica (blue) irises of the unit. The setosa irises are in the two right columns, the versicolor irises in the bottom left part of the grid and the virginica irises in its top left part, a few units of the middle having both versicolor and virginica irises." width="100%"></p>
 <p><code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> assigns new observations to the units of a
 kernel map from the values of the kernel between the training
 observations (in rows) and the new observations (in columns), and from
 the values of the kernel on the new observations themselves, <span class="math inline">\(K(y, y)\)</span>, their squared norms in the
 feature space (always 1 for the Gaussian kernel). Here for three of the
 training observations:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">kernel_map</span>, <span class="va">K</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">51</span>, <span class="fl">101</span><span class="op">)</span><span class="op">]</span>, new_data_norms <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   .unit .distance</span></span>
-<span><span class="co">#&gt; 1    33 0.2059299</span></span>
-<span><span class="co">#&gt; 2    48 0.4667406</span></span>
-<span><span class="co">#&gt; 3    64 0.2888914</span></span></code></pre></div>
+<span><span class="co">#&gt; 1    32 0.2059299</span></span>
+<span><span class="co">#&gt; 2    17 0.4667406</span></span>
+<span><span class="co">#&gt; 3     1 0.2888914</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="several-dissimilarities">Several dissimilarities<a class="anchor" aria-label="anchor" href="#several-dissimilarities"></a>
+</h2>
+<p>The observations can be described by several dissimilarities,
+computed for instance from different sources of data. Fitted to a list
+of <code>"dist"</code> objects, a map is the multiple relational SOM
+(Olteanu and Villa-Vialaneix, 2015): the relational map of the combined
+dissimilarities <span class="math inline">\(d^2 = \sum_m \alpha_m
+d_m^2\)</span>. The weights <span class="math inline">\(\alpha_m\)</span> are 1, or, with
+<code>som_batch(adaptive = TRUE)</code>, adapted during the training as
+the weights of the variables of vector data (see
+<code><a href="../articles/vectors.html">vignette("vectors", package = "yasomi")</a></code>): the weight of a
+dissimilarity is inversely proportional to its dispersion within the
+neighbourhoods of the map, the product of the weights being 1.</p>
+<p>Here, the countries are described by their indicators, with the Gower
+dissimilarity, and by their positions, with the great-circle distances
+between their capitals. Neither is Euclidean: their spectra are clipped.
+The adaptive weights compensate for the scales of the dissimilarities:
+to make them comparable, each dissimilarity is divided by its root mean
+square. The West Bank and Gaza, whose capital has no coordinates in the
+data, is left out.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">great_circle</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">longitude</span>, <span class="va">latitude</span>, <span class="va">radius</span> <span class="op">=</span> <span class="fl">6371</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">lon</span> <span class="op">&lt;-</span> <span class="va">longitude</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">/</span> <span class="fl">180</span></span>
+<span>  <span class="va">lat</span> <span class="op">&lt;-</span> <span class="va">latitude</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">/</span> <span class="fl">180</span></span>
+<span>  <span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="va">lat</span>, <span class="va">lat</span>, <span class="st">"-"</span><span class="op">)</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">cos</a></span><span class="op">(</span><span class="va">lat</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">cos</a></span><span class="op">(</span><span class="va">lat</span><span class="op">)</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="va">lon</span>, <span class="va">lon</span>, <span class="st">"-"</span><span class="op">)</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span></span>
+<span>  <span class="fl">2</span> <span class="op">*</span> <span class="va">radius</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">asin</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="va">a</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">euclidean</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">d</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist</a></span><span class="op">(</span><span class="fu"><a href="../reference/as_kernel_matrix.html">as_kernel_matrix</a></span><span class="op">(</span><span class="va">d</span>, spectrum <span class="op">=</span> <span class="st">"clip"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">d</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">d</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">located</span> <span class="op">&lt;-</span> <span class="va">countries</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">countries</span><span class="op">$</span><span class="va">longitude</span><span class="op">)</span>, <span class="op">]</span></span>
+<span><span class="va">positions</span> <span class="op">&lt;-</span> <span class="fu">great_circle</span><span class="op">(</span><span class="va">located</span><span class="op">$</span><span class="va">longitude</span>, <span class="va">located</span><span class="op">$</span><span class="va">latitude</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/dimnames.html" class="external-link">dimnames</a></span><span class="op">(</span><span class="va">positions</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">located</span><span class="op">$</span><span class="va">country</span>, <span class="va">located</span><span class="op">$</span><span class="va">country</span><span class="op">)</span></span>
+<span><span class="va">profiles_gower</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">gower</span><span class="op">)</span><span class="op">[</span><span class="va">located</span><span class="op">$</span><span class="va">country</span>, <span class="va">located</span><span class="op">$</span><span class="va">country</span><span class="op">]</span></span>
+<span><span class="va">sources</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  indicators <span class="op">=</span> <span class="fu">euclidean</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist</a></span><span class="op">(</span><span class="va">profiles_gower</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  geography <span class="op">=</span> <span class="fu">euclidean</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist</a></span><span class="op">(</span><span class="va">positions</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">mixed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">6</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span>,</span>
+<span>    algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>adaptive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  <span class="va">sources</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">mixed</span><span class="op">$</span><span class="va">dissimilarity_weights</span></span>
+<span><span class="co">#&gt; indicators  geography </span></span>
+<span><span class="co">#&gt;  0.6542955  1.5283614</span></span></code></pre></div>
+<p>The geography weighs more than the indicators. The hit map, with each
+unit coloured by the main region of its countries, shows that the
+regions of the world occupy contiguous areas of the map, which the
+indicators order from the richest countries, on the left, to the poorest
+ones, on the right.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">units</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">mixed</span><span class="op">$</span><span class="va">unit</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">mixed</span><span class="op">$</span><span class="va">model</span><span class="op">$</span><span class="va">grid</span><span class="op">$</span><span class="va">size</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">main_region</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">located</span><span class="op">$</span><span class="va">region</span>, <span class="va">units</span>, <span class="kw">function</span><span class="op">(</span><span class="va">region</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">region</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">mixed</span>, fill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">main_region</span>, <span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">located</span><span class="op">$</span><span class="va">region</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"main region"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guides.html" class="external-link">guides</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guide_legend.html" class="external-link">guide_legend</a></span><span class="op">(</span>ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="dissimilarities_files/figure-html/multiple-map-1.png" class="r-plt" alt="A hexagonal grid of 6 rows of 8 cells, each cell drawn with an area proportional to the number of countries of its unit and coloured by the main region of its countries. Europe and Central Asia fill the top left corner; North America one unit and Latin America and the Caribbean four units of the top two rows, in the middle; sub-Saharan Africa the right side. The Middle East and North Africa are in the centre and at the left end of the fifth row, South Asia in two units of the fifth row, and East Asia and the Pacific in most of the bottom row." width="100%"></p>
 </div>
 <div class="section level2">
 <h2 id="relations-between-the-variants">Relations between the variants<a class="anchor" aria-label="anchor" href="#relations-between-the-variants"></a>
@@ -326,7 +509,7 @@ then equivalent to the relational SOM of the dissimilarities, even when
 they are not Euclidean (the kernel matrix is then not positive
 semi-definite, and its initialisation by principal component analysis
 warns about it).</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">kernel_cities</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="fu"><a href="../reference/as_kernel_matrix.html">as_kernel_matrix</a></span><span class="op">(</span><span class="va">eurodist</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
@@ -335,24 +518,27 @@ warns about it).</p>
 <p>Similarly, for vector data, the relational SOM of the Euclidean
 distances and the kernel SOM of the linear kernel (the matrix of the
 inner products, <code>tcrossprod(X)</code>) give the same map as the SOM
-of the vectors (with <code>cut = 0</code>, up to a symmetry of the
-grid). The vector SOM is however much faster, as the cost of the
-relational and kernel SOMs grows with the square of the number of
-observations.</p>
+of the vectors (with <code>cut = 0</code>). The vector SOM is however
+much faster, as the cost of the relational and kernel SOMs grows with
+the square of the number of observations.</p>
 </div>
 <div class="section level2">
 <h2 id="displays-and-quality-measures">Displays and quality measures<a class="anchor" aria-label="anchor" href="#displays-and-quality-measures"></a>
 </h2>
 <p>The relational and kernel maps have the displays of yasomi that do
-not need the prototypes as vectors: the hit map, the u-matrix, and the
-glyphs of values given for each unit or for each observation (the
-<code>values</code> argument of <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>). The component
-planes and the projection of the map need vector data. The distances
-between the prototypes (<code><a href="../reference/prototype_distances.html">prototype_distances()</a></code>) are computed
-by the relational formula or with the kernel, and the quality measures,
-<code><a href="../reference/quantisation_error.html">quantisation_error()</a></code> and <code><a href="../reference/kaski_lagus_error.html">kaski_lagus_error()</a></code>,
-are available for all the maps; like the training, they replace negative
-squared distances by zero with a warning.</p>
+not need the prototypes as vectors: the hit map, the u-matrix, the
+labels of the observations, and the glyphs of values given for each unit
+or for each observation (the <code>values</code> argument of
+<code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>). The component planes and the projection of the
+map need vector data. The distances between the prototypes
+(<code><a href="../reference/prototype_distances.html">prototype_distances()</a></code>) are computed by the relational
+formula or with the kernel, and the quality measures
+(<code><a href="../reference/quantisation_error.html">quantisation_error()</a></code>, <code><a href="../reference/topographic_error.html">topographic_error()</a></code>,
+<code><a href="../reference/kaski_lagus_error.html">kaski_lagus_error()</a></code>, <code><a href="../reference/som_energy.html">som_energy()</a></code>, and those
+of the topology preservation, see
+<code><a href="../articles/quality.html">vignette("quality", package = "yasomi")</a></code>) are available for
+all the maps; like the training, they replace negative squared distances
+by zero with a warning.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
@@ -360,9 +546,20 @@ squared distances by zero with a warning.</p>
 <p>Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch kernel
 SOM and related Laplacian methods for social network analysis,
 <em>Neurocomputing</em>, 71(7–9), 1257–1273.</p>
+<p>Gower, J. C. (1971) A general coefficient of similarity and some of
+its properties, <em>Biometrics</em>, 27(4), 857–871.</p>
 <p>Hammer, B. and Hasenfuss, A. (2010) Topographic mapping of large
 dissimilarity data sets, <em>Neural Computation</em>, 22(9),
 2229–2284.</p>
+<p>Kohonen, T. and Somervuo, P. (1998) Self-organizing maps of symbol
+strings, <em>Neurocomputing</em>, 21(1–3), 19–30.</p>
+<p>Kohonen, T. and Somervuo, P. (2002) How to make large self-organizing
+maps for nonvectorial data, <em>Neural Networks</em>, 15(8–9),
+945–952.</p>
+<p>Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
+multiple relational SOM, <em>Neurocomputing</em>, 147, 15–30.</p>
+<p>Schleif, F.-M. and Tino, P. (2015) Indefinite proximity learning: a
+review, <em>Neural Computation</em>, 27(10), 2039–2096.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

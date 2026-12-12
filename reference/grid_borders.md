@@ -1,0 +1,62 @@
+# Borders between groups of units of a self-organising map
+
+`grid_borders()` gives the sides shared by the cells of neighbouring
+units that belong to different groups, e.g. different super-clusters
+(see
+[`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md)):
+drawn over a display of the map, they delimit the regions of the groups.
+
+## Usage
+
+``` r
+grid_borders(x, groups)
+```
+
+## Arguments
+
+- x:
+
+  a prior structure, an object of class `"som_grid"` (see
+  [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)),
+  or a fitted map, an object of class `"som_fit"` (see
+  [`fit()`](https://generics.r-lib.org/reference/fit.html)).
+
+- groups:
+
+  the group of each unit, a vector with one value per unit.
+
+## Value
+
+A data frame with one row per side between cells of different groups and
+columns `from` and `to` (the indices of the two units, `from < to`),
+`x`, `y`, `xend` and `yend` (the ends of the side), as expected by
+[`ggplot2::geom_segment()`](https://ggplot2.tidyverse.org/reference/geom_segment.html).
+
+## See also
+
+Other plotting data:
+[`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md),
+[`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md),
+[`grid_edges()`](https://fabrice-rossi.github.io/yasomi/reference/grid_edges.md),
+[`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)
+
+## Examples
+
+``` r
+grid <- som_grid(4, 3)
+grid_borders(grid, groups = rep(1:2, each = 6))
+#>   from to   x   y xend yend
+#> 1    3  7 2.5 2.5  3.5  2.5
+#> 2    4  8 3.5 2.5  4.5  2.5
+#> 3    5  9 0.5 1.5  1.5  1.5
+#> 4    6  7 2.5 1.5  2.5  2.5
+#> 5    6 10 1.5 1.5  2.5  1.5
+library(ggplot2)
+groups <- c(1, 1, 2, 2, 1, 1, 2, 2, 3, 3, 3, 2)
+ggplot(grid_cells(grid), aes(x, y)) +
+  geom_polygon(aes(group = unit, fill = factor(groups[unit]))) +
+  geom_segment(aes(xend = xend, yend = yend),
+    data = grid_borders(grid, groups), linewidth = 1
+  ) +
+  coord_equal()
+```

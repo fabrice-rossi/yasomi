@@ -34,7 +34,13 @@ borders between groups."><meta property="og:image" content="https://fabrice-ross
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
+    <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
+    <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
+    <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
+    <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul></li>
@@ -116,6 +122,7 @@ International Neural Network Conference (INNC'90)</em>.</p>
 <code><a href="autoplot.som_prototype_dist.html">autoplot.som_prototype_dist()</a></code> to display them.</p>
 <p>Other plotting data:
 <code><a href="distance_surface.html">distance_surface()</a></code>,
+<code><a href="grid_borders.html">grid_borders()</a></code>,
 <code><a href="grid_cells.html">grid_cells()</a></code>,
 <code><a href="grid_edges.html">grid_edges()</a></code></p></div>
     </div>
@@ -125,13 +132,13 @@ International Neural Network Conference (INNC'90)</em>.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">5</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">u_matrix</span><span class="op">(</span><span class="va">map</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   unit x        y  distance</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1 1 4.464102 0.9357150</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    2 2 4.464102 1.6152171</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    3 3 4.464102 1.2235589</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    4 4 4.464102 0.7953333</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    5 5 4.464102 1.0334292</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    6 6 4.464102 0.7671450</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   unit x        y distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1 1 4.464102 1.211514</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    2 2 4.464102 1.335569</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    3 3 4.464102 1.462901</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    4 4 4.464102 0.749631</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    5 5 4.464102 1.119263</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    6 6 4.464102 1.721610</span>
 <span class="r-in"><span><span class="va">um</span> <span class="op">&lt;-</span> <span class="fu">u_matrix</span><span class="op">(</span><span class="va">map</span>, form <span class="op">=</span> <span class="st">"full"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">um</span><span class="op">$</span><span class="va">unit</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

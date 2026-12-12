@@ -45,7 +45,13 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
+    <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
+    <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
+    <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
+    <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul>
@@ -133,16 +139,16 @@ topographic error, as in <code><a href="../articles/yasomi.html">vignette("yasom
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Tuning of a self-organising map</span> ──</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; • <span style="color: #0000BB;">20</span> fits, tuning `max_radius`.</span></span>
-<span><span class="co">#&gt; • Best fit: <span style="color: #0000BB;">2</span>, with kaski_lagus_error <span style="color: #0000BB;">0.160411</span> and quantisation error</span></span>
-<span><span class="co">#&gt; <span style="color: #0000BB;">0.00220282</span>.</span></span>
-<span><span class="co">#&gt; • Best setting: `max_radius = 3.011221`.</span></span>
+<span><span class="co">#&gt; • Best fit: <span style="color: #0000BB;">17</span>, with kaski_lagus_error <span style="color: #0000BB;">0.161565</span> and quantisation error</span></span>
+<span><span class="co">#&gt; <span style="color: #0000BB;">0.00242659</span>.</span></span>
+<span><span class="co">#&gt; • Best setting: `max_radius = 18.17954`.</span></span>
 <span><span class="co">#&gt; Best map:</span></span>
 <span><span class="co">#&gt;   • Grid: rectangular grid of 15 x 15 units, diameter 21.21.</span></span>
-<span><span class="co">#&gt;   • Training: batch algorithm, continuous annealing with 30 radii from <span style="color: #0000BB;">2.011</span></span></span>
+<span><span class="co">#&gt;   • Training: batch algorithm, continuous annealing with 30 radii from <span style="color: #0000BB;">17.18</span></span></span>
 <span><span class="co">#&gt;   down to <span style="color: #0000BB;">0</span>.</span></span>
 <span><span class="co">#&gt;   • Neighbourhood: gaussian kernel, not normalised, single assignment rule.</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">tuning</span><span class="op">)</span></span></code></pre></div>
-<p><img src="two-dimensions_files/figure-html/tuning-1.png" class="r-plt" alt="Two line plots of an error against the initial radius, from 2 to 21.2. On the left, the quantisation error varies between 0.0022 and 0.0029; on the right, Kaski and Lagus' error varies between 0.160 and 0.173. The best map, circled in orange on both plots, has an initial radius of about 3: it has the lowest value of both errors." width="100%"></p>
+<p><img src="two-dimensions_files/figure-html/tuning-1.png" class="r-plt" alt="Two line plots of an error against the initial radius, from 2 to 21.2. On the left, the quantisation error varies irregularly between 0.0024 and 0.0029; on the right, Kaski and Lagus' error varies irregularly between 0.161 and 0.174. The best map, circled in orange on both plots, has an initial radius of about 18: it has the lowest Kaski and Lagus' error and the second lowest quantisation error." width="100%"></p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">som</span> <span class="op">&lt;-</span> <span class="va">tuning</span><span class="op">$</span><span class="va">best</span></span></code></pre></div>
 </div>
@@ -168,31 +174,31 @@ precisely.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>best <span class="op">=</span> <span class="fu"><a href="../reference/quantisation_error.html">quantisation_error</a></span><span class="op">(</span><span class="va">som</span><span class="op">)</span>, smooth <span class="op">=</span> <span class="fu"><a href="../reference/quantisation_error.html">quantisation_error</a></span><span class="op">(</span><span class="va">smooth</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        best      smooth </span></span>
-<span><span class="co">#&gt; 0.002202822 0.017464162</span></span></code></pre></div>
+<span><span class="co">#&gt; 0.002426589 0.017464162</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="displays-on-the-grid">Displays on the grid<a class="anchor" aria-label="anchor" href="#displays-on-the-grid"></a>
 </h2>
 <p>The component planes show the values of the two variables over the
-prototypes: <code>x1</code> decreases from the left to the right of the
-grid and <code>x2</code> increases, so that the Gaussian cloud is mapped
-to the left columns, the elongated cloud to the middle ones and the
-uniform rectangle to the right ones.</p>
+prototypes: <code>x1</code> increases from the left to the right of the
+grid and <code>x2</code> decreases, so that the uniform rectangle is
+mapped to the left columns, the elongated cloud to the middle ones and
+the Gaussian cloud to the right ones.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"components"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="two-dimensions_files/figure-html/components-1.png" class="r-plt" alt="Two square grids of 15 by 15 cells, for the variables x1 and x2, with cells coloured from dark purple (minimum) to yellow (maximum). For x1, the left columns are yellow and green, and the colour darkens towards the right columns. For x2, the pattern is reversed: dark on the left, green and yellow on the right." width="100%"></p>
+<p><img src="two-dimensions_files/figure-html/components-1.png" class="r-plt" alt="Two square grids of 15 by 15 cells, for the variables x1 and x2, with cells coloured from dark purple (minimum) to yellow (maximum). For x1, the right columns are yellow and green, and the colour darkens towards the left columns. For x2, the pattern is reversed: dark on the right, green and yellow on the left." width="100%"></p>
 <p>The hit map shows the number of observations of each unit: 25 of the
 225 units are empty.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span><span class="op">)</span></span></code></pre></div>
 <p><img src="two-dimensions_files/figure-html/hits-1.png" class="r-plt" alt="A square grid of 15 by 15 cells, with a dark square in each non-empty cell whose area is proportional to the number of observations of the unit; the empty cells are scattered, several of them in the columns between the three groups." width="100%"></p>
-<p>The u-matrix shows the separation between the groups: two vertical
-bands of large distances between neighbouring prototypes separate the
-three regions of the map, the region of the dense uniform rectangle, on
-the right, having the smallest distances.</p>
+<p>The u-matrix shows the separation between the groups: two bands of
+large distances between neighbouring prototypes separate the three
+regions of the map, the region of the dense uniform rectangle, on the
+left, having the smallest distances.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="two-dimensions_files/figure-html/u-matrix-1.png" class="r-plt" alt="A square grid of 15 by 15 cells coloured from dark purple, for small mean distances between neighbouring prototypes, to yellow, for 1.1. Two vertical bands of blue and green cells, around the fifth and the eleventh columns, separate three dark regions; the right region is the darkest. The cells of the top left corner and of the bottom right corner are the lightest." width="100%"></p>
+<p><img src="two-dimensions_files/figure-html/u-matrix-1.png" class="r-plt" alt="A square grid of 15 by 15 cells coloured from dark purple, for small mean distances between neighbouring prototypes, to yellow, for 0.7. Two bands of green cells separate three dark regions: a vertical band around the ninth and tenth columns, in the upper half of the grid, and an oblique band from the middle of the grid to its bottom left corner; the top left region is the darkest. The cells of the top right corner and of the bottom left corner are the lightest." width="100%"></p>
 </div>
 <div class="section level2">
 <h2 id="colour-coding">Colour coding<a class="anchor" aria-label="anchor" href="#colour-coding"></a>
@@ -206,9 +212,9 @@ close points receive close colours.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_colour_viridis_c</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="two-dimensions_files/figure-html/colour-code-1.png" class="r-plt" alt="The scatter plot of the data, with the points coloured by their code, from dark purple (1) to yellow (50). The Gaussian cloud is purple, the elongated cloud goes from blue to green, from its bottom left end to its top right end, and the uniform rectangle is green and yellow." width="100%"></p>
-<p>The chain of units follows the groups from the Gaussian cloud to the
-uniform rectangle through the elongated cloud.</p>
+<p><img src="two-dimensions_files/figure-html/colour-code-1.png" class="r-plt" alt="The scatter plot of the data, with the points coloured by their code, from dark purple (1) to yellow (50). The Gaussian cloud is yellow, the elongated cloud goes from green to blue, from its bottom left end to its top right end, and the uniform rectangle is dark purple." width="100%"></p>
+<p>The chain of units follows the groups from the uniform rectangle to
+the Gaussian cloud through the elongated cloud.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

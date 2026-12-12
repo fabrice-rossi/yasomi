@@ -30,7 +30,13 @@ kernel k-means."><meta property="og:image" content="https://fabrice-rossi.github
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
+    <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
+    <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
+    <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
+    <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul></li>
@@ -85,8 +91,7 @@ replication counts.</p></dd>
 
 
 <dt id="arg-keep-data">keep_data<a class="anchor" aria-label="anchor" href="#arg-keep-data"></a></dt>
-<dd><p>whether the data (and their weights) are kept in the
-result.</p></dd>
+<dd><p>whether the data are kept in the result.</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
@@ -105,8 +110,8 @@ observations for the kernel k-means);</p></li>
 <li><p><code>trace</code>: the training trace, a data frame with one row per
 assignment of the observations, whose <code>error</code> column holds the
 quantisation error (see <code><a href="quantisation_error.html">quantisation_error()</a></code>);</p></li>
-<li><p><code>data</code>, <code>weights</code>: the data and the weights (<code>NULL</code> without weights),
-when <code>keep_data</code> is <code>TRUE</code>;</p></li>
+<li><p><code>data</code>: the data, when <code>keep_data</code> is <code>TRUE</code>;</p></li>
+<li><p><code>weights</code>: the weights of the observations (<code>NULL</code> without weights);</p></li>
 <li><p><code>cache</code>: for the kernel k-means, intermediate results (<code>Kp</code>, the
 kernel products between the observations and the prototypes, and
 <code>pnorms</code>, the squared norms of the prototypes).</p></li>
@@ -132,13 +137,13 @@ is then the assignment of the observations to the last prototypes.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Batch k-means clustering</span> ──</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">3</span> clusters of <span style="color: #0000BB;">150</span> observations.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Quantisation error: <span style="color: #0000BB;">0.927328</span>, after <span style="color: #0000BB;">7</span> iterations.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Quantisation error: <span style="color: #0000BB;">0.933081</span>, after <span style="color: #0000BB;">7</span> iterations.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">km</span><span class="op">$</span><span class="va">cluster</span>, <span class="va">iris</span><span class="op">$</span><span class="va">Species</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     setosa versicolor virginica</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   1     50          0         0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   2      0         39        17</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   3      0         11        33</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   1      0         13        42</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   2     49          0         0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   3      1         37         8</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

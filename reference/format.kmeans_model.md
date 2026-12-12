@@ -60,5 +60,5 @@ fit(model, scale(iris[1:4]))
 #> ── Batch k-means clustering ──
 #> 
 #> • 3 clusters of 150 observations.
-#> • Quantisation error: 1.26501, after 5 iterations.
+#> • Quantisation error: 1.26501, after 6 iterations.
 ```

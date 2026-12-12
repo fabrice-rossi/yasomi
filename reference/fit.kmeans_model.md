@@ -36,7 +36,7 @@ fit(object, data, ..., weights = NULL, keep_data = TRUE, verbose = FALSE)
 
 - keep_data:
 
-  whether the data (and their weights) are kept in the result.
+  whether the data are kept in the result.
 
 - verbose:
 
@@ -60,8 +60,9 @@ An object of class `"kmeans_fit"` and `"kmeans_numeric"` or
   (see
   [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md));
 
-- `data`, `weights`: the data and the weights (`NULL` without weights),
-  when `keep_data` is `TRUE`;
+- `data`: the data, when `keep_data` is `TRUE`;
+
+- `weights`: the weights of the observations (`NULL` without weights);
 
 - `cache`: for the kernel k-means, intermediate results (`Kp`, the
   kernel products between the observations and the prototypes, and
@@ -88,11 +89,11 @@ km
 #> ── Batch k-means clustering ──
 #> 
 #> • 3 clusters of 150 observations.
-#> • Quantisation error: 0.927328, after 7 iterations.
+#> • Quantisation error: 0.933081, after 7 iterations.
 table(km$cluster, iris$Species)
 #>    
 #>     setosa versicolor virginica
-#>   1     50          0         0
-#>   2      0         39        17
-#>   3      0         11        33
+#>   1      0         13        42
+#>   2     49          0         0
+#>   3      1         37         8
 ```

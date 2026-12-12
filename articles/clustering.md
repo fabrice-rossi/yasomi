@@ -1,0 +1,480 @@
+# Clustering with a map, and its reliability
+
+A self-organising map (SOM) has more units than the data have clusters:
+it summarises the data by many prototypes, organised on its grid. To
+cluster the data, the units are themselves grouped into
+*super-clusters*, a two-level approach to clustering (Vesanto and
+Alhoniemi, 2000) that keeps the map as a display of the clusters. This
+vignette groups the units of a map, describes the super-clusters, and
+then assesses how much the map and its super-clusters depend on the
+sample of observations, by fitting the map to bootstrap samples (de
+Bodt, Cottrell and Verleysen, 2002).
+
+``` r
+
+library(yasomi)
+library(ggplot2)
+```
+
+## Data and map
+
+The examples use the `countries` data, as
+[`vignette("yasomi", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/yasomi.md):
+19 development indicators of the World Bank for the 121 countries
+without missing values, the four very skewed indicators replaced by
+their logarithms, all of them standardised. The income group of the
+countries is kept aside to interpret the clusters.
+
+``` r
+
+indicators <- names(countries)[8:26]
+complete <- countries[complete.cases(countries[indicators]), ]
+skewed <- c("gdp_per_capita", "co2_per_capita", "trade", "infant_mortality")
+complete[skewed] <- log(complete[skewed])
+X <- scale(complete[indicators])
+rownames(X) <- complete$country
+income <- complete$income
+```
+
+The map is that of the getting started vignette: 48 units on a hexagonal
+grid, trained from an initial radius of 3.4.
+
+``` r
+
+grid <- som_grid(8, 6, topology = "hexagonal")
+model <- som_model(grid, steps = 30, max_radius = 3.4)
+som <- fit(model, X)
+```
+
+## Super-clusters
+
+### A hierarchical clustering of the prototypes
+
+[`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md)
+clusters the prototypes of the map hierarchically, with Ward’s criterion
+by default (the complete, average and single linkages are also
+available), and cuts the tree into `k` super-clusters (or at a height
+`h`). Its dendrogram shows the merges of the units, the branches
+coloured by super-cluster and the cut as a dashed line.
+
+``` r
+
+clusters <- super_cluster(som, k = 4)
+clusters
+#> 
+#> ── Super-clusters of a self-organising map ──
+#> 
+#> • Hierarchical clustering of the prototypes: "ward.D2" method.
+#> • 4 super-clusters, with 19, 12, 12, and 5 units.
+#> • Map: hexagonal grid of 8 x 6 units, diameter 8.66.
+autoplot(clusters, type = "dendrogram")
+```
+
+![The dendrogram of the 48 prototypes, with two main branches merged at
+a height of about 26. A dashed line at a height of about 9.5 cuts the
+tree into four super-clusters, coloured differently: the left branch
+splits into super-clusters 1 and 2, the right one into super-clusters 3
+and 4.](clustering_files/figure-html/dendrogram-1.png)
+
+The number of super-clusters is a choice of the analyst. The proportion
+of the variance of the observations explained by the super-clusters
+helps: when the super-clusters group the observations of the units into
+\\k\\ groups \\C_1, \ldots, C_k\\, their within sum of squares is \\ W_k
+= \sum\_{c = 1}^k \frac{1}{2 n_c} \sum\_{i \in C_c} \sum\_{j \in C_c}
+d^2(x_i, x_j), \\ with \\n_c\\ the number of observations of \\C_c\\ and
+\\d\\ the distance between observations, and the explained variance is
+\\R^2_k = 1 - W_k / W_1\\. Computed from the distances (Anderson, 2001),
+it is defined for the maps of dissimilarity and kernel data too. It
+grows with \\k\\ up to the proportion explained by the units themselves,
+the dashed line of the display.
+
+``` r
+
+autoplot(clusters, type = "variance")
+```
+
+![A line plot of the explained variance against the number of
+super-clusters, from 1 to 20. It jumps from 0 to 0.43 with two
+super-clusters, then grows more and more slowly: 0.52 with three
+super-clusters, 0.58 with four (circled in orange), 0.71 with ten and
+0.80 with twenty. A dashed horizontal line at 0.87 marks the variance
+explained by the 48 units.](clustering_files/figure-html/variance-1.png)
+
+The largest gain comes from the second super-cluster, and the curve
+bends again after four super-clusters, which we keep.
+
+### Describing the super-clusters
+
+The super-clusters are groups of units, displayed on the map: the hit
+map is coloured by super-cluster, and thick lines separate the
+super-clusters. Any display of the map takes these borders, for instance
+the component planes.
+
+``` r
+
+autoplot(clusters)
+```
+
+![The hit map of the 48 units, the cells coloured by super-cluster, with
+thick lines between the super-clusters. Super-cluster 1 covers the left
+part of the map, super-cluster 2 a band in the middle, from the top to
+the bottom of the map, super-cluster 3 the rest of the right part of the
+map, and super-cluster 4 five cells of the bottom right
+corner.](clustering_files/figure-html/clusters-hits-1.png)
+
+``` r
+
+autoplot(clusters,
+  type = "components",
+  variables = c("gdp_per_capita", "life_expectancy", "fertility", "forest")
+)
+```
+
+![Four component planes, for the GDP per capita, the life expectancy,
+the fertility and the forest area, with the borders of the four
+super-clusters. The GDP per capita and the life expectancy grow from the
+right to the left of the map, the fertility decreases from the right to
+the left; the forest area is largest at the bottom of the map and
+smallest at its top, across the
+super-clusters.](clustering_files/figure-html/clusters-components-1.png)
+
+The super-clusters follow the income groups closely.
+
+``` r
+
+table(super_cluster = clusters$cluster[som$unit], income = income)
+#>              income
+#> super_cluster Low income Lower middle income Upper middle income High income
+#>             1          0                   0                  11          44
+#>             2          0                   6                  21           3
+#>             3          2                  14                   4           0
+#>             4          9                   7                   0           0
+```
+
+[`summary()`](https://rdrr.io/r/base/summary.html) measures how well the
+super-clusters separate the observations: their explained variance,
+compared with that of the units, the pseudo-F statistic of Caliński and
+Harabasz (1974), \\F = \frac{R^2_k / (k - 1)}{(1 - R^2_k) / (n - k)}\\
+for \\n\\ observations, which compares clusterings with different
+numbers of clusters (the larger, the better), and, for vector data, an
+analysis of variance of each variable.
+
+``` r
+
+cluster_summary <- summary(clusters)
+cluster_summary
+#> 
+#> ── Super-clusters of a self-organising map ──
+#> 
+#> • 4 super-clusters, with 55, 30, 20, and 16 observations.
+#> • Explained variance: 58.1% (86.7% for the units of the map).
+#> • Pseudo-F: 54.14.
+#> 
+#> Analysis of variance of the variables:
+#>                             F  p.value    R2
+#> life_expectancy      125.4000  < 2e-16 0.763
+#> fertility            119.7000  < 2e-16 0.754
+#> infant_mortality     154.2000  < 2e-16 0.798
+#> adolescent_fertility 121.8000  < 2e-16 0.758
+#> over_65               74.8700  < 2e-16 0.658
+#> population_growth      7.5660 0.000114 0.162
+#> urban                 31.7800 4.23e-15 0.449
+#> gdp_per_capita       150.7000  < 2e-16 0.794
+#> agriculture           82.1000  < 2e-16 0.678
+#> trade                 15.6700 1.24e-08 0.287
+#> secondary_enrolment   69.4400  < 2e-16 0.640
+#> internet             239.5000  < 2e-16 0.860
+#> electricity          135.3000  < 2e-16 0.776
+#> drinking_water       189.2000  < 2e-16 0.829
+#> health_expenditure    13.1700 1.82e-07 0.252
+#> female_labour         14.3800 4.86e-08 0.269
+#> co2_per_capita       124.7000  < 2e-16 0.762
+#> renewable_energy      45.5800  < 2e-16 0.539
+#> forest                 0.6216 0.602377 0.016
+```
+
+The four super-clusters explain 58% of the variance, against 87% for the
+48 units. The variables that separate them best are the access to the
+internet and to drinking water, the infant mortality and the GDP per
+capita, with more than 79% of their variance explained; the forest area
+is not related to them at all. The F statistics and their p-values are
+descriptive: the super-clusters are built from the same data, so that
+they separate the observations better than random groups would, and the
+p-values of the tests are too small.
+
+A k-means clustering of the data into four clusters explains a similar
+proportion of their variance, 60%, but its clusters are not organised on
+a map.
+
+``` r
+
+set.seed(1)
+kmeans_fit <- fit(kmeans_model(4), X)
+1 - quantisation_error(kmeans_fit) / mean(rowSums(scale(X, scale = FALSE)^2))
+#> [1] 0.5972515
+```
+
+### Contiguous super-clusters
+
+The units of a super-cluster need not be neighbours on the grid, even if
+the organisation of the map makes it likely. With `contiguous = TRUE`,
+the hierarchical clustering only merges super-clusters that have
+neighbouring units (Murtagh, 1985): each super-cluster is then a
+connected region of the map.
+
+``` r
+
+contiguous <- super_cluster(som, k = 4, contiguous = TRUE)
+autoplot(contiguous)
+```
+
+![The hit map coloured by four contiguous super-clusters. Super-cluster
+1 covers the left part of the map, super-cluster 2 a band in its middle,
+super-cluster 3 its top right part, and super-cluster 4 five cells of
+the bottom right corner.](clustering_files/figure-html/contiguous-1.png)
+
+``` r
+
+table(ward = clusters$cluster, contiguous = contiguous$cluster)
+#>     contiguous
+#> ward  1  2  3  4
+#>    1 19  0  0  0
+#>    2  2 10  0  0
+#>    3  0  3  8  1
+#>    4  0  0  0  5
+summary(contiguous)$r_squared
+#> [1] 0.5791337
+```
+
+Here, the constraint changes the super-clusters but hardly their
+quality: the units of the third super-cluster of Ward’s clustering are
+spread between three contiguous super-clusters, which explain 57.9% of
+the variance instead of 58.1%.
+
+## Reliability
+
+A map is fitted to a sample of observations: another sample would give
+another map, with other super-clusters.
+[`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)
+measures how much the map depends on the sample by bootstrap, following
+de Bodt, Cottrell and Verleysen (2002). It fits the map to `n_boot`
+samples of \\n\\ observations drawn with replacement from the \\n\\
+observations of the data (100 by default), assigns all the observations
+to the units of each map, and measures:
+
+- the frequency \\f\_{ij}\\ with which two observations \\i\\ and \\j\\
+  are neighbours on the maps, their units being at most at a distance
+  `radius` apart on the grid (1 by default: the same or adjacent units).
+  If the observations were assigned at random to the units, with the
+  frequencies \\h_u\\ of the units, two observations would be neighbours
+  with the probability \\p = \sum\_{u, v : \delta(u, v) \leq r} h_u
+  h_v\\, and \\B f\_{ij}\\ would follow a binomial distribution of
+  parameters \\B\\ (the number of samples) and \\p\\. The proportion of
+  pairs whose frequency differs significantly from chance (two-sided
+  tests at level 5%) measures the reliability of the map as a whole;
+- the *stability* of each observation: the mean frequency \\f\_{ij}\\
+  over the observations \\j\\ that are its neighbours on the map fitted
+  to the whole data, the reference map;
+- the quantisation errors of the bootstrap maps on the observations of
+  their sample (in the bag) and on the others (out of the bag);
+- with a function that groups the units of a map into super-clusters,
+  the stability of each super-cluster \\C\\ of the reference map: on
+  each sample, its largest Jaccard similarity \\\|C \cap D\| / \|C \cup
+  D\|\\ with the super-clusters \\D\\ of the bootstrap map, computed on
+  the observations of the sample, averaged over the samples (Hennig,
+  2007).
+
+``` r
+
+set.seed(42)
+reliability <- som_reliability(model, X,
+  clusters = function(map) super_cluster(map, k = 4)
+)
+reliability
+#> 
+#> ── Reliability of a self-organising map ──
+#> 
+#> • 100 bootstrap samples; neighbours: units at most 1 apart.
+#> • Pairs of observations neighbours by chance: 13%; pairs whose neighbourhood
+#>   differs from chance: 89.6%.
+#> • Mean stability of the neighbourhoods of the observations: 0.606.
+#> • Quantisation error: 2.51 (whole data), 1.468 in the bag and 5.724 out of the
+#>   bag (means).
+#> • Stability of the super-clusters (mean Jaccard similarity): 0.78, 0.54, 0.56,
+#>   and 0.85.
+```
+
+Two countries are neighbours by chance with a probability of 13% on this
+map. The neighbourhoods of 90% of the pairs of countries differ
+significantly from chance: the map organises the countries in a
+reproducible way. On average, a country stays neighbour of 61% of its
+neighbours on the reference map: the neighbourhoods are far from
+perfectly stable, as expected from a map of 48 units for 121 countries.
+The stability of each country is on the hit map of the reference map:
+the cells are coloured by the mean stability of their countries.
+
+``` r
+
+autoplot(reliability)
+```
+
+![The hit map of the reference map, the cells coloured by the mean
+stability of their countries on a scale from 0 to 1, between 0.41 and
+0.80: the most stable units are in the top left and bottom right
+corners, the least stable ones in the middle of the map and in the
+bottom row.](clustering_files/figure-html/stability-1.png)
+
+``` r
+
+observations <- reliability$observations
+head(observations[order(observations$stability), ])
+#>                    observation unit stability
+#> Uruguay                    119   43 0.3460000
+#> Guatemala                   50   14 0.3683333
+#> Nepal                       81    7 0.4087500
+#> Russian Federation          96   43 0.4220000
+#> Albania                      2   28 0.4260000
+#> Azerbaijan                   8   21 0.4487500
+tapply(observations$stability, clusters$cluster[observations$unit], mean)
+#>         1         2         3         4 
+#> 0.6250713 0.5676193 0.5505127 0.6834318
+```
+
+The least stable countries are mostly upper middle income countries: the
+countries of the two middle super-clusters have the least stable
+neighbourhoods.
+
+The quantisation errors of the bootstrap maps show the overfitting of a
+map with many units: each unit represents a few observations of the
+sample precisely, much less precisely the observations left out of it.
+
+``` r
+
+autoplot(reliability, type = "errors")
+```
+
+![Two box plots of the quantisation errors of the bootstrap maps: in the
+bag, between about 1 and 2.2, around 1.5; out of the bag, between about
+4.5 and 6.8, around 5.7. A dashed line at 2.5 marks the error of the
+reference map on the whole
+data.](clustering_files/figure-html/errors-1.png)
+
+The super-clusters at both ends of the map are stable: those of the
+richest countries (1) and of the poorest ones (4) are found again on
+almost every bootstrap map, with mean Jaccard similarities of 0.78 and
+0.85. The two middle super-clusters are not: their mean similarities are
+about 0.55, and they are dissolved (a similarity below 0.5) on more than
+30% of the samples. Their border is not well defined by the data, which
+change gradually from one to the other.
+
+``` r
+
+autoplot(reliability, type = "clusters")
+```
+
+![Box plots of the Jaccard similarities of the four super-clusters with
+those of the bootstrap maps, with dashed lines at 0.5 and 0.75. Those of
+super-clusters 1 and 4 lie mostly above 0.7, with medians of about 0.80
+and 0.90; those of super-clusters 2 and 3 spread between 0.2 and 1, with
+medians of about 0.55.](clustering_files/figure-html/jaccard-1.png)
+
+``` r
+
+reliability$clusters
+#>   super_cluster   jaccard dissolved
+#> 1             1 0.7767963      0.01
+#> 2             2 0.5385262      0.36
+#> 3             3 0.5575464      0.40
+#> 4             4 0.8506487      0.04
+```
+
+The stability of the super-clusters helps to choose their number: with
+two super-clusters, both are stable; with three or four, only the
+super-clusters at the ends of the map are, and with five, only that of
+the poorest countries.
+
+``` r
+
+set.seed(42)
+for (k in 2:5) {
+  stability <- som_reliability(model, X,
+    n_boot = 50,
+    clusters = function(map) super_cluster(map, k = k)
+  )
+  jaccard <- format(stability$clusters$jaccard, digits = 2)
+  cat(k, "super-clusters:", jaccard, "\n")
+}
+#> 2 super-clusters: 0.88 0.74 
+#> 3 super-clusters: 0.72 0.46 0.73 
+#> 4 super-clusters: 0.76 0.52 0.55 0.87 
+#> 5 super-clusters: 0.42 0.55 0.58 0.64 0.88
+```
+
+## The size of the map
+
+The reliability also guides the choice of the size of the map, the
+number of its units.
+[`glance()`](https://generics.r-lib.org/reference/glance.html)
+summarises the reliability in one row; we compare hexagonal maps of 6 to
+80 units, with their default radii.
+
+``` r
+
+set.seed(42)
+sizes <- list(c(3, 2), c(4, 3), c(6, 4), c(8, 6), c(10, 8))
+comparison <- do.call(rbind, lapply(sizes, function(dims) {
+  grid <- som_grid(dims[1], dims[2], topology = "hexagonal")
+  reliability <- som_reliability(som_model(grid), X,
+    clusters = function(map) super_cluster(map, k = 4)
+  )
+  cbind(units = grid$size, glance(reliability))
+}))
+print(comparison[c(
+  "units", "chance", "significant", "stability", "quantisation_error",
+  "in_bag", "out_of_bag", "jaccard"
+)], digits = 3)
+#>   units chance significant stability quantisation_error in_bag out_of_bag
+#> 1     6 0.6580       0.909     0.917               6.44  6.100       8.10
+#> 2    12 0.4001       0.911     0.826               5.15  4.409       7.01
+#> 3    24 0.2297       0.907     0.714               3.63  2.934       6.23
+#> 4    48 0.1286       0.898     0.619               2.55  1.659       5.72
+#> 5    80 0.0837       0.878     0.562               1.69  0.932       5.32
+#>   jaccard
+#> 1   0.659
+#> 2   0.649
+#> 3   0.683
+#> 4   0.658
+#> 5   0.581
+```
+
+A larger map quantises the data more precisely, but the gap between the
+errors in and out of the bag grows with the number of units: from 2 with
+6 units to more than 4 with 48 or 80 units. The neighbourhoods of all
+the maps differ from chance for about 90% of the pairs of countries, and
+their stability decreases with the size of the map, more slowly than the
+probability to be neighbours by chance. The super-clusters are the most
+stable with 24 units, and the least stable with 80 units. No size is the
+best by all these measures: a small map gives a reliable but coarse
+summary of the data, a large one a precise but less reproducible one.
+Maps of 12 to 48 units are a reasonable compromise here, 121 countries.
+
+## References
+
+Anderson, M. J. (2001) A new method for non-parametric multivariate
+analysis of variance, *Austral Ecology*, 26(1), 32–46.
+
+Caliński, T. and Harabasz, J. (1974) A dendrite method for cluster
+analysis, *Communications in Statistics*, 3(1), 1–27.
+
+de Bodt, E., Cottrell, M. and Verleysen, M. (2002) Statistical tools to
+assess the reliability of self-organizing maps, *Neural Networks*,
+15(8–9), 967–978.
+
+Hennig, C. (2007) Cluster-wise assessment of cluster stability,
+*Computational Statistics & Data Analysis*, 52(1), 258–271.
+
+Murtagh, F. (1985) A survey of algorithms for contiguity-constrained
+clustering and related problems, *The Computer Journal*, 28(1), 82–88.
+
+Vesanto, J. and Alhoniemi, E. (2000) Clustering of the self-organizing
+map, *IEEE Transactions on Neural Networks*, 11(3), 586–600.

@@ -30,7 +30,13 @@ such as ggplot2::geom_raster() or ggplot2::geom_contour_filled()."><meta propert
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
+    <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
+    <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
+    <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
+    <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul></li>
@@ -124,6 +130,7 @@ Advances in Geographical Information Systems 2004</em>, pp. 232–240.</p>
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="autoplot.som_prototype_dist.html">autoplot.som_prototype_dist()</a></code> to display it.</p>
 <p>Other plotting data:
+<code><a href="grid_borders.html">grid_borders()</a></code>,
 <code><a href="grid_cells.html">grid_cells()</a></code>,
 <code><a href="grid_edges.html">grid_edges()</a></code>,
 <code><a href="u_matrix.html">u_matrix()</a></code></p></div>
@@ -136,12 +143,12 @@ Advances in Geographical Information Systems 2004</em>, pp. 232–240.</p>
 <span class="r-in"><span><span class="va">surface</span> <span class="op">&lt;-</span> <span class="fu">distance_surface</span><span class="op">(</span><span class="va">map</span>, nx <span class="op">=</span> <span class="fl">30</span>, ny <span class="op">=</span> <span class="fl">30</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">surface</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          x y distance</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 1.000000 1 1.211514</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 1.189655 1 1.278721</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 1.379310 1 1.285818</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 1.568966 1 1.281750</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 1.758621 1 1.295827</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 1.948276 1 1.326270</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 1.000000 1 0.935715</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 1.189655 1 1.081012</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 1.379310 1 1.221836</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 1.568966 1 1.371469</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 1.758621 1 1.512637</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 1.948276 1 1.603870</span>
 <span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">surface</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, z <span class="op">=</span> <span class="va">distance</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_contour.html" class="external-link">geom_contour_filled</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span></span>

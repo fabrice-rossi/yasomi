@@ -11,10 +11,10 @@ gives the data drawn by
 
 ``` r
 # S3 method for class 'som_prototype_dist'
-autoplot(object, form = c("mean", "full", "smooth"), ...)
+autoplot(object, form = c("mean", "full", "smooth", "polygon"), ...)
 
 # S3 method for class 'som_prototype_dist'
-fortify(model, data, form = c("mean", "full", "smooth"), ...)
+fortify(model, data, form = c("mean", "full", "smooth", "polygon"), ...)
 ```
 
 ## Arguments
@@ -27,7 +27,7 @@ fortify(model, data, form = c("mean", "full", "smooth"), ...)
 
 - form:
 
-  `"mean"`, `"full"` or `"smooth"` (see Details).
+  `"mean"`, `"full"`, `"smooth"` or `"polygon"` (see Details).
 
 - ...:
 
@@ -42,10 +42,10 @@ fortify(model, data, form = c("mean", "full", "smooth"), ...)
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 returns a ggplot object.
 [`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
-returns a data frame: for `"mean"` and `"full"`, one row per vertex of
-each cell, with columns `cell` (the index of the cell), `unit` (the
-index of the unit, `NA` for the cells between units), `x`, `y` and
-`distance`; for `"smooth"`, the surface of
+returns a data frame: for `"mean"`, `"full"` and `"polygon"`, one row
+per vertex of each cell or polygon, with columns `cell` (the index of
+the cell), `unit` (the index of the unit, `NA` for the cells between
+units), `x`, `y` and `distance`; for `"smooth"`, the surface of
 [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md).
 
 ## Details
@@ -64,6 +64,18 @@ There are three forms:
 - `"smooth"`: the filled contours of the smooth surface interpolating
   the mean distances (see
   [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)).
+
+- `"polygon"`: a polygon for each unit, coloured as in `"mean"`, with a
+  vertex in the direction of each of its neighbours (at distance 1 in
+  the prior structure). The vertex is at the middle of the segment
+  joining the two units for the smallest distance between neighbouring
+  prototypes, and closer to the centre of the unit as the distance
+  between their prototypes grows, at a tenth of this length for the
+  largest one: the polygons of similar units touch, and gaps separate
+  the groups of units. The vertices of the directions without a
+  neighbour, on the sides of the grid, are placed by the mean distance
+  to the neighbours of the unit. A similar display is offered by
+  SOMbrero.
 
 The cells are drawn with equal scales on both axes and without axes,
 with the viridis scale
@@ -86,8 +98,15 @@ for the values, and
 whose `"u_matrix"` display is this one.
 
 Other graphical tools:
+[`autoplot.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_description.md),
 [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md),
+[`autoplot.som_graph()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_graph.md),
 [`autoplot.som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_grid.md),
+[`autoplot.som_importance()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_importance.md),
+[`autoplot.som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_reliability.md),
+[`autoplot.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_super_cluster.md),
+[`autoplot.som_training()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_training.md),
+[`autoplot.som_trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_trustworthiness.md),
 [`autoplot.som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_tune.md),
 [`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md)
 
@@ -103,4 +122,6 @@ autoplot(pd)
 autoplot(pd, form = "full")
 
 autoplot(pd, form = "smooth")
+
+autoplot(pd, form = "polygon")
 ```

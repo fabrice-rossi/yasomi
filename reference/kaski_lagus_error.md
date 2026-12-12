@@ -9,7 +9,7 @@ structure.
 ## Usage
 
 ``` r
-kaski_lagus_error(object, new_data = NULL, ...)
+kaski_lagus_error(object, new_data = NULL, weights = NULL, ...)
 ```
 
 ## Arguments
@@ -23,6 +23,14 @@ kaski_lagus_error(object, new_data = NULL, ...)
 
   optional new observations, represented as for
   [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md).
+
+- weights:
+
+  optional weights of the observations, which act as replication counts,
+  as in [`fit()`](https://generics.r-lib.org/reference/fit.html):
+  weights of the observations of `new_data` or, without `new_data`, of
+  the training observations, replacing those used to fit the map (by
+  default, the weights of the training data are used).
 
 - ...:
 
@@ -48,7 +56,8 @@ direct neighbours in the prior structure, and whose edge lengths are the
 distances between the corresponding prototypes (see
 [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md)).
 The measure is the mean of these errors over the observations, weighted
-by the weights of the observations on the training data.
+by the weights of the observations (`weights`, or those of the training
+data by default).
 
 The distances are computed as for
 [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md).
@@ -69,7 +78,11 @@ Computer Science, Springer, pp. 809–814.
 to use it as a tuning criterion.
 
 Other quality measures:
-[`quantisation_error.kmeans_fit()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md)
+[`quantisation_error.kmeans_fit()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md),
+[`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md),
+[`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md),
+[`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md),
+[`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md)
 
 ## Examples
 
@@ -80,16 +93,16 @@ grid <- som_grid(8, 8, topology = "hexagonal")
 # random initialisation (generally of medium quality)
 map <- fit(som_model(grid, init = som_init_random()), X)
 quantisation_error(map)
-#> [1] 0.07192455
+#> [1] 0.06800349
 kaski_lagus_error(map)
-#> [1] 0.7789356
+#> [1] 0.8885018
 
 # PCA initialisation (generally better)
 map <- fit(som_model(grid), X)
 quantisation_error(map)
-#> [1] 0.06535708
+#> [1] 0.07234037
 kaski_lagus_error(map)
-#> [1] 0.8857193
+#> [1] 0.846079
 
 # the same map on the Euclidean distances
 kaski_lagus_error(fit(som_model(grid), dist(X)))

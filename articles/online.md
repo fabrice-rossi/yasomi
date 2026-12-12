@@ -1,0 +1,291 @@
+# Online training and large data
+
+yasomi fits self-organising maps (SOM) with the batch algorithm by
+default (see
+[`vignette("grids", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/grids.md)):
+at each epoch, all the observations are assigned to the units, then all
+the prototypes are updated at once. Kohonen’s original algorithm is
+*online*: it presents the observations one at a time, and moves the
+prototypes after each one. This vignette describes the online algorithm,
+compares it with the batch one, and fits maps to a larger data set.
+
+``` r
+
+library(yasomi)
+library(ggplot2)
+```
+
+## The online algorithm
+
+[`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md)
+gives the online algorithm to
+[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md).
+At the presentation \\t\\, an observation \\x\\ is drawn at random among
+the \\n\\ observations (with probabilities proportional to their
+weights), and assigned to its best matching unit \\c\\; then the
+prototype \\m_v\\ of every unit \\v\\ moves towards it: \\ m_v \gets
+m_v + \alpha_t \\ h_r(c, v) \\ (x - m_v), \\ where \\h_r(c, v)\\ is the
+influence of \\c\\ on \\v\\ for the current radius \\r\\ (the
+neighbourhood kernel of the specification, equal to 1 for \\v = c\\),
+and \\\alpha_t\\ the learning rate. The learning rate decreases with the
+number of presentations, from its initial value \\\alpha_0\\
+(`learning_rate`, 0.3 by default): with the default inverse decay, \\
+\alpha_t = \frac{\alpha_0}{1 + t / \tau}, \\ where \\\tau\\
+(`half_life`) is the number of presentations after which the rate is
+halved, a tenth of the presentations by default; with the linear decay,
+\\\alpha_t = \alpha_0 (1 - t / T)\\ for \\T\\ presentations. The
+presentations are divided evenly between the radii of the annealing
+schedule, from the largest to the smallest. The number of presentations
+\\T\\ (`iterations`) is by default the largest of 500 times the number
+of units and 5 times the number of observations.
+
+The batch algorithm replaces each prototype by the mean of the
+observations weighted by the influences of their units, the point where
+the average online update vanishes: both algorithms aim at the same
+maps, but the online algorithm reaches them through a random sequence of
+small steps, whose size decreases. Its result depends on the random
+number generator: [`set.seed()`](https://rdrr.io/r/base/Random.html)
+makes it reproducible.
+
+## Batch and online maps
+
+We use the `countries` data, as in
+[`vignette("yasomi", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/yasomi.md):
+19 development indicators for 121 countries, four of them replaced by
+their logarithms, all standardised.
+
+``` r
+
+indicators <- names(countries)[8:26]
+complete <- countries[complete.cases(countries[indicators]), ]
+skewed <- c("gdp_per_capita", "co2_per_capita", "trade", "infant_mortality")
+complete[skewed] <- log(complete[skewed])
+X <- scale(complete[indicators])
+```
+
+The two algorithms fit the same specification, a hexagonal grid of 48
+units with the default radii.
+
+``` r
+
+grid <- som_grid(8, 6, topology = "hexagonal")
+batch <- fit(som_model(grid), X)
+online_model <- som_model(grid, algorithm = som_online())
+online_model
+#> 
+#> ── Self-organising map specification ──
+#> 
+#> • Grid: hexagonal grid of 8 x 6 units, diameter 8.66.
+#> • Training: online algorithm with 34 radii from 5.774 down to 0.
+#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Initialisation: principal component analysis.
+set.seed(1)
+online <- fit(online_model, X, keep_history = TRUE)
+rbind(batch = glance(batch), online = glance(online))
+#>        units observations empty_units quantisation_error topographic_error
+#> batch     48          121           3           2.547765         0.1322314
+#> online    48          121           1           2.340262         0.1487603
+#>        kaski_lagus_error   energy
+#> batch           3.815316 2.967398
+#> online          3.938526 2.749791
+```
+
+The two maps have similar qualities: the online map quantises the data
+slightly better, with a slightly larger topographic error. After the
+presentations of each radius, all the observations are assigned to the
+units: these assignments form the training trace of the map, and, with
+`keep_history = TRUE`, the quality measures can be computed along the
+training.
+
+``` r
+
+autoplot(online, type = "training")
+```
+
+![Five line plots against the 34 assignments of the training: the
+radius, decreasing from 5.8 to 0; the quantisation error, decreasing
+from about 7.2 to 2.3; the topographic error, irregular between 0 and
+0.18 during the first half of the training, then growing to about 0.15;
+the error of Kaski and Lagus, close to 3 during the first two thirds of
+the training, then growing to 3.9; and the energy, decreasing from 150
+to about 3. The partition does not change at some of the last
+assignments.](online_files/figure-html/training-1.png)
+
+The quantisation error decreases with the radius, while the topology is
+best preserved at intermediate radii: the error of Kaski and Lagus and
+the topographic error grow during the last radii, when the prototypes
+adapt to the local structure of the data.
+
+The online algorithm is random: different seeds give different maps. Ten
+online fits have the following quality measures, while the batch
+algorithm, initialised on the principal plane of the data, always gives
+the same map.
+
+``` r
+
+set.seed(2)
+fits <- lapply(1:10, function(i) glance(fit(online_model, X)))
+fits <- do.call(rbind, fits)
+summary(fits[c("quantisation_error", "topographic_error", "kaski_lagus_error")])
+#>  quantisation_error topographic_error kaski_lagus_error
+#>  Min.   :2.201      Min.   :0.1322    Min.   :3.672    
+#>  1st Qu.:2.299      1st Qu.:0.1488    1st Qu.:3.925    
+#>  Median :2.335      Median :0.1736    Median :4.054    
+#>  Mean   :2.339      Mean   :0.1727    Mean   :4.024    
+#>  3rd Qu.:2.409      3rd Qu.:0.1901    3rd Qu.:4.184    
+#>  Max.   :2.436      Max.   :0.2231    Max.   :4.262
+```
+
+The learning rate controls the size of the steps. With a short
+half-life, the rate is small when the radius becomes small: the
+prototypes hardly move during the last radii, and the map stays close to
+the smooth map of the large radii, with a lower topographic error and a
+higher quantisation error. A larger initial rate has the opposite
+effect.
+
+The ten online maps quantise the data better than the batch map, with
+quantisation errors between 2.20 and 2.44 against 2.55, and have
+topographic errors between 0.13 and 0.22, against 0.13.
+
+``` r
+
+schedules <- list(
+  "half-life 1/10" = som_online(),
+  "half-life 1/100" = som_online(half_life = 240),
+  "linear decay" = som_online(decay = "linear"),
+  "rate 0.6" = som_online(learning_rate = 0.6)
+)
+set.seed(3)
+comparison <- lapply(schedules, function(algorithm) {
+  glance(fit(update(online_model, algorithm = algorithm), X))
+})
+do.call(rbind, comparison)[c(
+  "quantisation_error", "topographic_error", "kaski_lagus_error"
+)]
+#>                 quantisation_error topographic_error kaski_lagus_error
+#> half-life 1/10            2.295467        0.20661157          4.135732
+#> half-life 1/100           3.256080        0.04958678          3.204245
+#> linear decay              2.266593        0.13223140          3.761231
+#> rate 0.6                  2.101243        0.18181818          4.358329
+```
+
+## Dissimilarities and kernels
+
+The online algorithm also fits maps of dissimilarities and of kernel
+matrices (see
+[`vignette("dissimilarities", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.md)),
+whose prototypes are linear combinations of the observations, \\m_v =
+\sum\_{i=1}^n \beta\_{v,i} x_i\\. Moving \\m_v\\ towards the observation
+\\x_j\\ by \\\lambda = \alpha_t h_r(c, v)\\ multiplies its coefficients
+by \\1 - \lambda\\ and adds \\\lambda\\ to \\\beta\_{v,j}\\; the
+products of the dissimilarities with the coefficients, and the norms of
+the prototypes, which give the distances between the observations and
+the prototypes, are updated in the same way, in \\O(n)\\ operations per
+prototype (Olteanu and Villa-Vialaneix, 2015; Mariette et al., 2017).
+With the Euclidean distances between the countries, the relational map
+is the map of the vectors, given the same initial prototypes and the
+same presentations.
+
+``` r
+
+coefficients <- initial_prototypes(som_init_pca(), dist(X), grid)
+relational_model <- update(online_model, init = coefficients)
+set.seed(4)
+relational <- fit(relational_model, dist(X))
+vector_model <- update(online_model, init = coefficients %*% X)
+set.seed(4)
+vectors <- fit(vector_model, X)
+all.equal(relational$prototypes %*% X, vectors$prototypes,
+  check.attributes = FALSE
+)
+#> [1] TRUE
+```
+
+Each presentation costs \\O(n)\\ operations per prototype instead of
+\\O(p)\\ for vector data with \\p\\ variables, so that the online
+relational algorithm is slower than the batch one on large data sets,
+but its memory needs are those of the dissimilarity matrix.
+
+## Larger data
+
+The `diamonds` data of ggplot2 describe 53,940 diamonds. We map their
+price and weight (in carats), both on a logarithmic scale, and the depth
+and table (the width of the top) of their cut, in percent.
+
+``` r
+
+diamond_data <- with(diamonds, cbind(
+  log_price = log(price), log_carat = log(carat), depth = depth,
+  table = table
+))
+Y <- scale(diamond_data)
+diamond_grid <- som_grid(12, 10, topology = "hexagonal")
+system.time(diamond_map <- fit(som_model(diamond_grid), Y))
+#>    user  system elapsed 
+#>   1.118   0.001   1.120
+```
+
+Most of the time of the batch algorithm goes to the search of the best
+matching units, which runs in parallel when the option `yasomi.threads`
+gives more than one thread (if yasomi was compiled with OpenMP). The
+observations are handled independently, so that the map does not depend
+on the number of threads.
+
+``` r
+
+previous <- options(yasomi.threads = 2)
+system.time(parallel_map <- fit(som_model(diamond_grid), Y))
+#>    user  system elapsed 
+#>   1.168   0.000   0.588
+identical(parallel_map$prototypes, diamond_map$prototypes)
+#> [1] TRUE
+options(previous)
+```
+
+The online algorithm presents here five times as many observations as
+the data contain, and gives a map of a similar quality.
+
+``` r
+
+online_diamond_model <- som_model(diamond_grid, algorithm = som_online())
+set.seed(5)
+system.time(online_diamonds <- fit(online_diamond_model, Y))
+#>    user  system elapsed 
+#>   1.512   0.006   1.519
+rbind(batch = glance(diamond_map), online = glance(online_diamonds))
+#>        units observations empty_units quantisation_error topographic_error
+#> batch    120        53940           0          0.2648075         0.2301631
+#> online   120        53940           0          0.2632565         0.2363367
+#>        kaski_lagus_error    energy
+#> batch           1.649546 0.3235435
+#> online          1.699995 0.3194403
+```
+
+The component planes of the batch map show the strong relation between
+the price and the weight of the diamonds; the depth and the table of
+their cut vary across the map independently of them.
+
+``` r
+
+autoplot(diamond_map, type = "components")
+```
+
+![Four component planes of a hexagonal map of 12 by 10 units, for the
+logarithms of the price and of the weight, the depth and the table of
+the diamonds. The price and the weight vary together, from high values
+on the right of the map to low values on its left; the depth is largest
+at the bottom of the map and the table at its
+top.](online_files/figure-html/components-1.png)
+
+## References
+
+Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition, Springer Series
+in Information Sciences 30, Springer.
+
+Mariette, J., Rossi, F., Olteanu, M. and Villa-Vialaneix, N. (2017)
+Accelerating stochastic kernel SOM, in: *Proceedings of the 25th
+European Symposium on Artificial Neural Networks (ESANN 2017)*,
+pp. 269–274.
+
+Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
+multiple relational SOM, *Neurocomputing*, 147, 15–30.

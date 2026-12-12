@@ -94,7 +94,7 @@ km
 #> ── Batch k-means clustering ──
 #> 
 #> • 3 clusters of 600 observations.
-#> • Quantisation error: 0.310201, after 5 iterations.
+#> • Quantisation error: 0.283522, after 13 iterations.
 plot(U, col = km$cluster, cex = 0.5)
 points(km$prototypes, col = 1:3, pch = 20, cex = 2)
 

@@ -32,7 +32,13 @@ a fit."><meta property="og:image" content="https://fabrice-rossi.github.io/yasom
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
+    <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
+    <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
+    <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
+    <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
+    <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul></li>
@@ -115,18 +121,20 @@ over the observations for dissimilarities and kernels.</p>
     <p><code>som_init_pca()</code> positions the prototypes regularly, according to the
 prior structure, in the plane spanned by the first two principal axes of
 the data. For vector data, they are given by a principal component
-analysis (<code><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">stats::prcomp()</a></code> without weights, <code><a href="https://rdrr.io/r/stats/princomp.html" class="external-link">stats::princomp()</a></code> on the
-weighted covariance matrix with weights); for dissimilarities, by a
-classical multidimensional scaling (the doubly centred squared
-dissimilarities are weighted by the weights of the observations); for a
-kernel, by a kernel principal component analysis (which ignores the
-weights). These methods are equivalent when the dissimilarities are the
-Euclidean distances between the vectors and the kernel is their inner
-product, without weights, up to the direction of the axes and to the
-size of the grid (<code><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">stats::prcomp()</a></code> divides the variances by \(n - 1\),
-the other methods by \(n\)). The first principal axis goes along the
-longest side of the grid, within two standard deviations of the centre
-of the data, and the second one along the other side. A grid with a
+analysis; for dissimilarities, by a classical multidimensional scaling;
+for a kernel, by a kernel principal component analysis. The three are
+weighted by the weights of the observations: the mean, the variances and
+the covariances are weighted, with the total weight as denominator, so
+that unit weights give the same prototypes as no weights and integer
+weights the same prototypes as replicated observations. They are
+equivalent when the dissimilarities are the Euclidean distances between
+the vectors and the kernel is their inner product. The first principal
+axis goes along the longest side of the grid, within two standard
+deviations of the centre of the data, and the second one along the other
+side. The sign of a principal axis is arbitrary: each axis is oriented
+so that the observation farthest from the centre along it has a positive
+coordinate, which makes the initialisation independent of the platform
+(of the linear algebra library). A grid with a
 single row or column is centred on the second axis, and the grid of
 data with a single principal axis (such as data of one variable) is laid
 along this axis.</p>
@@ -159,7 +167,9 @@ their coefficients over the observations, one column per observation
 <code><a href="fit.som_model.html">fit.som_model()</a></code>,
 <code><a href="som_batch.html">som_batch()</a></code>,
 <code><a href="som_grid.html">som_grid()</a></code>,
+<code><a href="som_median.html">som_median()</a></code>,
 <code><a href="som_model.html">som_model()</a></code>,
+<code><a href="som_online.html">som_online()</a></code>,
 <code><a href="som_tune.html">som_tune()</a></code>,
 <code><a href="update.som_model.html">update.som_model()</a></code></p></div>
     </div>
