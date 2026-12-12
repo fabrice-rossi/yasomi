@@ -30,7 +30,11 @@ borders between groups.
 The neighbours are the direct neighbours of the prior structure: the six
 neighbours of a unit in a hexagonal grid, the eight neighbours (diagonals
 included) in a rectangular grid. The distances between the prototypes are
-those of \code{\link[=prototype_distances]{prototype_distances()}}.
+those of \code{\link[=prototype_distances]{prototype_distances()}}, in the space of the prototypes: the
+scaled (and weighted, for adaptive weights) data, the dissimilarity (the
+weighted combination of several dissimilarities), the feature space of a
+kernel, or the space of the row and column profiles of a contingency
+table (see \code{\link[=prototype_distances]{prototype_distances()}}).
 
 There are two forms:
 \itemize{

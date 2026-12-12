@@ -61,7 +61,9 @@ removed without deprecated aliases.
   as for `predict()`.
 * `prototype_distances()` replaces `prototype.distances()` and the
   `as.dist()` and `as.matrix()` methods for fitted maps: it returns the
-  distances between all the prototypes, a `"dist"` object of class
+  distances between all the prototypes (its documentation, and that of the
+  displays built on it, describes their geometry for each type of map,
+  #83), a `"dist"` object of class
   `"som_prototype_dist"` that also holds the prior structure (was the
   distances between neighbouring units, an object of class `"sompdist"`).
   `as.matrix(x, path = TRUE)` gives the lengths of the shortest paths along
