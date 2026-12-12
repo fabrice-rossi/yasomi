@@ -392,7 +392,8 @@ test_that("the labels display writes the observations in their cells", {
   rownames(data) <- paste0("o", 1:40)
   map <- fit(som_model(som_grid(4, 3)), data)
   labels <- ggplot2::fortify(map, type = "labels")
-  expect_named(labels, c("label", "unit", "x", "y"))
+  expect_named(labels, c("label", "observation", "unit", "x", "y"))
+  expect_identical(labels$observation, seq_len(40))
   expect_identical(labels$unit, map$unit)
   expect_identical(labels$label, rownames(data))
   # the labels of a unit are spread in its cell, around its centre
@@ -404,6 +405,15 @@ test_that("the labels display writes the observations in their cells", {
   expect_lte(max(abs(labels$y - grid$pts[map$unit, 2])), 0.35 + 1e-12)
   custom <- ggplot2::fortify(map, type = "labels", values = map$unit * 2)
   expect_identical(custom$label, as.character(map$unit * 2))
+  # the missing and empty labels are skipped
+  some <- ifelse(seq_len(40) %% 4 == 0, rownames(data), "")
+  some[1] <- NA
+  sparse <- ggplot2::fortify(map, type = "labels", values = some)
+  expect_identical(sparse$observation, seq(4L, 40L, by = 4L))
+  expect_identical(sparse$label, rownames(data)[sparse$observation])
+  single <- sparse[!duplicated(sparse$unit) &
+    !(sparse$unit %in% sparse$unit[duplicated(sparse$unit)]), ]
+  expect_equal(single$y, unname(grid$pts[single$unit, 2]))
   # without names, the observations are numbered
   unnamed <- map
   unnamed$data <- NULL

@@ -91,9 +91,10 @@ columns \code{variable}, \code{value} and \code{relative} (the value rescaled to
 \item \code{"prototypes"} and \code{"data"}: one row per point of each glyph, with
 columns \code{group} (the glyph), \code{unit}, \code{variable} and \code{x} and \code{y} for
 lines and stars, or \code{xmin}, \code{xmax}, \code{ymin} and \code{ymax} for bars;
-\item \code{"labels"}: one row per training observation, with columns \code{label},
-\code{unit}, \code{x} and \code{y} (the position of the label), and \code{type} (\code{"row"}
-or \code{"column"}) for a contingency table;
+\item \code{"labels"}: one row per label drawn, with columns \code{label},
+\code{observation} (the index of the training observation), \code{unit}, \code{x} and
+\code{y} (the position of the label), and \code{type} (\code{"row"} or \code{"column"})
+for a contingency table;
 \item \code{"projection"}: one row per observation and per prototype, with
 columns \code{kind} (\code{"observation"} or \code{"prototype"}), \code{unit}, \code{x} and
 \code{y};
@@ -135,8 +136,9 @@ of observations of each level (bars by default, on a common scale). Maps
 fitted to vector data and kept (\code{keep_data = TRUE} in \code{\link[=fit]{fit()}}), or any
 map with \code{values}.
 \item \code{"labels"}: the labels of the observations (their names by default, or
-\code{values}, one per training observation) written in the cells of their
-units, the rows and the columns of a contingency table in two colours.
+\code{values}, one per training observation, the missing and empty ones
+being skipped) written in the cells of their units, the rows and the
+columns of a contingency table in two colours.
 Available for every map.
 \item \code{"projection"}: the map in the data space, with the observations, the
 prototypes, and segments joining the prototypes of neighbouring units

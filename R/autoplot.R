@@ -139,8 +139,9 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   fitted to vector data and kept (`keep_data = TRUE` in [fit()]), or any
 #'   map with `values`.
 #' - `"labels"`: the labels of the observations (their names by default, or
-#'   `values`, one per training observation) written in the cells of their
-#'   units, the rows and the columns of a contingency table in two colours.
+#'   `values`, one per training observation, the missing and empty ones
+#'   being skipped) written in the cells of their units, the rows and the
+#'   columns of a contingency table in two colours.
 #'   Available for every map.
 #' - `"projection"`: the map in the data space, with the observations, the
 #'   prototypes, and segments joining the prototypes of neighbouring units
@@ -212,9 +213,10 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   - `"prototypes"` and `"data"`: one row per point of each glyph, with
 #'     columns `group` (the glyph), `unit`, `variable` and `x` and `y` for
 #'     lines and stars, or `xmin`, `xmax`, `ymin` and `ymax` for bars;
-#'   - `"labels"`: one row per training observation, with columns `label`,
-#'   `unit`, `x` and `y` (the position of the label), and `type` (`"row"`
-#'   or `"column"`) for a contingency table;
+#'   - `"labels"`: one row per label drawn, with columns `label`,
+#'   `observation` (the index of the training observation), `unit`, `x` and
+#'   `y` (the position of the label), and `type` (`"row"` or `"column"`)
+#'   for a contingency table;
 #'   - `"projection"`: one row per observation and per prototype, with
 #'     columns `kind` (`"observation"` or `"prototype"`), `unit`, `x` and
 #'     `y`;
@@ -484,22 +486,29 @@ labels_display <- function(object, values, call) {
       call = call
     )
   }
-  # the labels of a unit are spread vertically in its cell
-  rank <- stats::ave(seq_len(n), unit, FUN = seq_along)
-  count <- tabulate(unit, grid$size)[unit]
-  offset <- 0.35 - 0.7 * (rank - 1) / pmax(count - 1, 1)
-  offset[count == 1] <- 0
-  labels <- data.frame(
-    label = as.character(values), unit = unit,
-    x = unname(grid$pts[unit, 1]), y = unname(grid$pts[unit, 2]) + offset
-  )
-  if (inherits(object, "som_korresp")) {
-    labels$type <- factor(
+  values <- as.character(values)
+  type <- if (inherits(object, "som_korresp")) {
+    factor(
       rep(c("row", "column"), c(object$korresp$rows, object$korresp$columns)),
       levels = c("row", "column")
     )
   }
-  size <- min(3.5, max(1.5, 14 / max(count)))
+  # the missing and empty labels are not drawn
+  drawn <- which(!is.na(values) & nzchar(values))
+  unit <- unit[drawn]
+  # the labels of a unit are spread vertically in its cell
+  rank <- stats::ave(seq_along(unit), unit, FUN = seq_along)
+  count <- tabulate(unit, grid$size)[unit]
+  offset <- 0.35 - 0.7 * (rank - 1) / pmax(count - 1, 1)
+  offset[count == 1] <- 0
+  labels <- data.frame(
+    label = values[drawn], observation = drawn, unit = unit,
+    x = unname(grid$pts[unit, 1]), y = unname(grid$pts[unit, 2]) + offset
+  )
+  if (!is.null(type)) {
+    labels$type <- type[drawn]
+  }
+  size <- min(3.5, max(1.5, 14 / max(count, 1)))
   draw <- function() {
     mapping <- if (is.null(labels$type)) {
       ggplot2::aes(.data$x, .data$y, label = .data$label)
