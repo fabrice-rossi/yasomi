@@ -200,6 +200,14 @@ given by `fortify()` methods and by functions returning data frames.
 * `as_kernel_matrix()` gains `cosine`, which normalises a kernel, or the
   kernel derived from dissimilarities, into the cosines of the angles
   between the observations in its feature space (#15).
+* `som_model()` gains Letrémy's annealing schedule (`decrease =
+  "letremy"`), from his SAS programs, as in SOMbrero: the radius decreases
+  from half the largest dimension of the grid to 1 in the first half of
+  the training, then stays at 1/2 in the third quarter and at 0 in the
+  last one, for the batch and online algorithms. With the zero-one kernel
+  and Letrémy's distance (`som_grid(distance = "letremy")`), it gives
+  Letrémy's online algorithm, which `vignette("online")` compares with the
+  default one (#76).
 
 ## Grids and preprocessing
 

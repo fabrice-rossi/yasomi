@@ -33,8 +33,31 @@
 #' `max_radius - 1`; with `decrease = "linear"`, the radii are evenly
 #' spaced from \eqn{R_{max}}{Rmax} to \eqn{R_{min}}{Rmin}.
 #'
+#' With `decrease = "letremy"`, the radii follow the schedule of Letrémy's
+#' SAS programs (Letrémy, 2005), as in SOMbrero. The radius of step
+#' \eqn{k}, which starts at the fraction \eqn{u = (k - 1) / S} of the
+#' training, is
+#' \deqn{r_k = \left\lceil \frac{R_{max}}{1 + 4 (R_{max} - 1) u}
+#'   \right\rceil}{r[k] = ceiling(Rmax / (1 + 4 (Rmax - 1) u))}
+#' in the first half of the training (\eqn{u < 1/2}), from
+#' \eqn{R_{max}}{Rmax} down to 1, then 1/2 until \eqn{u = 3/4}, then 0: the
+#' radii repeat, and the last quarter of the training updates the best
+#' matching units only. `min_radius` must be 0. With the zero-one kernel
+#' and Letrémy's distance (see [som_grid()]), the radius 1/2 moves a unit
+#' and its four direct neighbours. Letrémy's online algorithm, for `n`
+#' observations, is
+#' `som_model(som_grid(xdim, ydim, distance = "letremy"), neighbourhood =
+#' "zero_one", decrease = "letremy", algorithm = som_online(iterations = 5
+#' * n, half_life = 5 * xdim * ydim))`, whose learning rate at presentation
+#' \eqn{t} is \eqn{0.3 / (1 + 0.2 t / K)}{0.3 / (1 + 0.2 t / K)} for
+#' \eqn{K} units. Its radius changes at each presentation, the radii of
+#' yasomi at each of the `steps` steps: a larger `steps` follows the
+#' schedule more closely.
+#'
 #' The default `max_radius` is two thirds of the diameter of the prior
-#' structure plus one (see [som_grid()]), the default `min_radius` is 0. The
+#' structure plus one (see [som_grid()]), or, with `decrease = "letremy"`,
+#' half the largest dimension of the grid rounded down (at least 1, as in
+#' Letrémy's programs); the default `min_radius` is 0. The
 #' default number of radii depends on the algorithm: `max(20, ceiling(5 *
 #' max_radius))` with the `"continuous"` annealing of [som_batch()] and with
 #' [som_online()], and `max(2, ceiling(2 * max_radius))` with the
@@ -109,14 +132,16 @@
 #'   observation during training, `"single"` (default) or `"heskes"` (see the
 #'   section "Assignment rules").
 #' @param max_radius the initial neighbourhood radius (two thirds of the
-#'   diameter of the prior structure plus one by default).
+#'   diameter of the prior structure plus one by default, half its largest
+#'   dimension with Letrémy's schedule).
 #' @param min_radius the final neighbourhood radius (0 by default), at most
-#'   `max_radius - 1` with the `"power"` decrease (see the section "Annealing
-#'   and radii").
+#'   `max_radius - 1` with the `"power"` decrease and 0 with the `"letremy"`
+#'   one (see the section "Annealing and radii").
 #' @param steps the number of radii used during the annealing (by default,
 #'   it depends on the algorithm, see the section "Annealing and radii").
 #' @param decrease the formula that generates the `steps` radii from
-#'   `max_radius` to `min_radius`, `"power"` (default) or `"linear"`.
+#'   `max_radius` to `min_radius`, `"power"` (default), `"linear"` or
+#'   `"letremy"` (see the section "Annealing and radii").
 #' @param algorithm the training algorithm, as given by [som_batch()]
 #'   (default), [som_online()] or, for dissimilarities, [som_median()].
 #' @param init the initialisation of the prototypes, as given by
@@ -136,6 +161,9 @@
 #'
 #'   Heskes, T. (1999) Energy functions for self-organizing maps, in: E. Oja
 #'   and S. Kaski (eds.), *Kohonen Maps*, Elsevier, pp. 303--315.
+#'
+#'   Letrémy, P. (2005) Programmes basés sur l'algorithme de Kohonen et
+#'   dédiés à l'analyse des données, SAS/IML programs.
 #' @seealso [fit()] to fit the map to data, [som_tune()] to choose its
 #'   parameters.
 #' @family SOM fitting
@@ -153,7 +181,7 @@ som_model <- function(grid,
                       normalised = NULL,
                       assignment = c("single", "heskes"),
                       max_radius = NULL, min_radius = 0, steps = NULL,
-                      decrease = c("power", "linear"),
+                      decrease = c("power", "linear", "letremy"),
                       algorithm = som_batch(), init = som_init_pca(),
                       scaling = c("none", "centre", "unit_variance")) {
   check_som_grid(grid)
@@ -170,10 +198,17 @@ som_model <- function(grid,
     algorithm = algorithm, init = init, scaling = scaling
   )
   if (is.null(max_radius)) {
-    max_radius <- 2 / 3 * grid$diam + 1
+    max_radius <- if (decrease == "letremy") {
+      max(1, floor(max(grid$xdim, grid$ydim) / 2))
+    } else {
+      2 / 3 * grid$diam + 1
+    }
   }
   check_number(min_radius)
   check_number(max_radius, positive = TRUE)
+  if (decrease == "letremy") {
+    check_letremy_radii(min_radius, max_radius)
+  }
   if (max_radius <= min_radius) {
     cli::cli_abort(
       c("{.arg max_radius} must be larger than {.arg min_radius}",
@@ -211,7 +246,8 @@ som_model <- function(grid,
   }
   radii <- switch(decrease,
     linear = radius_linear(min_radius, max_radius, steps),
-    power = radius_power(min_radius, max_radius, steps)
+    power = radius_power(min_radius, max_radius, steps),
+    letremy = radius_letremy(max_radius, steps)
   )
   new_som_model(
     grid = grid, neighbourhood = neighbourhood, normalised = normalised,
@@ -726,4 +762,52 @@ radius_power <- function(min, max, steps) {
 #' @noRd
 radius_linear <- function(min, max, steps) {
   seq(max, min, length.out = steps)
+}
+
+#' Radii of Letrémy's annealing schedule
+#'
+#' @param max the initial radius.
+#' @param steps the number of radii.
+#' @returns The radii of Letrémy's schedule at the start of each step, from
+#'   `max` down to 1 in the first half of the training, then 1/2, then 0
+#'   in its last quarter (see the section "Annealing and radii" of
+#'   `som_model()`).
+#' @noRd
+radius_letremy <- function(max, steps) {
+  u <- (seq_len(steps) - 1) / steps
+  # the tolerance keeps the whole quotients whole
+  radii <- pmin(max, ceiling(max / (1 + 4 * (max - 1) * u) - 1e-8))
+  radii[u >= 1 / 2] <- 0.5
+  radii[u >= 3 / 4] <- 0
+  radii
+}
+
+#' Check the radii of Letrémy's schedule
+#'
+#' @param min_radius,max_radius the final and initial radii.
+#' @param call the environment of the call, for the error messages.
+#' @returns `NULL` invisibly, or stops: Letrémy's schedule ends at 0 and
+#'   starts at 1 or more.
+#' @noRd
+check_letremy_radii <- function(min_radius, max_radius,
+                                call = rlang::caller_env()) {
+  if (min_radius != 0) {
+    cli::cli_abort(
+      c("Letr\u00e9my's schedule ends at the radius 0",
+        "x" = "{.arg min_radius} is {.val {min_radius}}.",
+        "i" = "Leave {.arg min_radius} at 0, or use another
+          {.arg decrease}."
+      ),
+      call = call
+    )
+  }
+  if (max_radius < 1) {
+    cli::cli_abort(
+      c("Letr\u00e9my's schedule starts at a radius of 1 or more",
+        "x" = "{.arg max_radius} is {.val {max_radius}}."
+      ),
+      call = call
+    )
+  }
+  invisible(NULL)
 }

@@ -12,7 +12,7 @@ som_model(
   max_radius = NULL,
   min_radius = 0,
   steps = NULL,
-  decrease = c("power", "linear"),
+  decrease = c("power", "linear", "letremy"),
   algorithm = som_batch(),
   init = som_init_pca(),
   scaling = c("none", "centre", "unit_variance")
@@ -36,17 +36,19 @@ observation during training, \code{"single"} (default) or \code{"heskes"} (see t
 section "Assignment rules").}
 
 \item{max_radius}{the initial neighbourhood radius (two thirds of the
-diameter of the prior structure plus one by default).}
+diameter of the prior structure plus one by default, half its largest
+dimension with Letrémy's schedule).}
 
 \item{min_radius}{the final neighbourhood radius (0 by default), at most
-\code{max_radius - 1} with the \code{"power"} decrease (see the section "Annealing
-and radii").}
+\code{max_radius - 1} with the \code{"power"} decrease and 0 with the \code{"letremy"}
+one (see the section "Annealing and radii").}
 
 \item{steps}{the number of radii used during the annealing (by default,
 it depends on the algorithm, see the section "Annealing and radii").}
 
 \item{decrease}{the formula that generates the \code{steps} radii from
-\code{max_radius} to \code{min_radius}, \code{"power"} (default) or \code{"linear"}.}
+\code{max_radius} to \code{min_radius}, \code{"power"} (default), \code{"linear"} or
+\code{"letremy"} (see the section "Annealing and radii").}
 
 \item{algorithm}{the training algorithm, as given by \code{\link[=som_batch]{som_batch()}}
 (default), \code{\link[=som_online]{som_online()}} or, for dissimilarities, \code{\link[=som_median]{som_median()}}.}
@@ -103,8 +105,30 @@ which decreases geometrically from \eqn{R_{max} - 1}{Rmax - 1} to
 \code{max_radius - 1}; with \code{decrease = "linear"}, the radii are evenly
 spaced from \eqn{R_{max}}{Rmax} to \eqn{R_{min}}{Rmin}.
 
+With \code{decrease = "letremy"}, the radii follow the schedule of Letrémy's
+SAS programs (Letrémy, 2005), as in SOMbrero. The radius of step
+\eqn{k}, which starts at the fraction \eqn{u = (k - 1) / S} of the
+training, is
+\deqn{r_k = \left\lceil \frac{R_{max}}{1 + 4 (R_{max} - 1) u}
+  \right\rceil}{r[k] = ceiling(Rmax / (1 + 4 (Rmax - 1) u))}
+in the first half of the training (\eqn{u < 1/2}), from
+\eqn{R_{max}}{Rmax} down to 1, then 1/2 until \eqn{u = 3/4}, then 0: the
+radii repeat, and the last quarter of the training updates the best
+matching units only. \code{min_radius} must be 0. With the zero-one kernel
+and Letrémy's distance (see \code{\link[=som_grid]{som_grid()}}), the radius 1/2 moves a unit
+and its four direct neighbours. Letrémy's online algorithm, for \code{n}
+observations, is
+`som_model(som_grid(xdim, ydim, distance = "letremy"), neighbourhood =
+"zero_one", decrease = "letremy", algorithm = som_online(iterations = 5
+\itemize{
+\item n, half_life = 5 * xdim * ydim))\verb{, whose learning rate at presentation \eqn{t} is \eqn{0.3 / (1 + 0.2 t / K)}{0.3 / (1 + 0.2 t / K)} for \eqn{K} units. Its radius changes at each presentation, the radii of yasomi at each of the }steps\verb{steps: a larger}steps` follows the
+schedule more closely.
+}
+
 The default \code{max_radius} is two thirds of the diameter of the prior
-structure plus one (see \code{\link[=som_grid]{som_grid()}}), the default \code{min_radius} is 0. The
+structure plus one (see \code{\link[=som_grid]{som_grid()}}), or, with \code{decrease = "letremy"},
+half the largest dimension of the grid rounded down (at least 1, as in
+Letrémy's programs); the default \code{min_radius} is 0. The
 default number of radii depends on the algorithm: \code{max(20, ceiling(5 * max_radius))} with the \code{"continuous"} annealing of \code{\link[=som_batch]{som_batch()}} and with
 \code{\link[=som_online]{som_online()}}, and \code{max(2, ceiling(2 * max_radius))} with the
 \code{"stepwise"} annealing of \code{\link[=som_batch]{som_batch()}}.
@@ -187,6 +211,9 @@ Springer Series in Information Sciences 30, Springer.
 
 Heskes, T. (1999) Energy functions for self-organizing maps, in: E. Oja
 and S. Kaski (eds.), \emph{Kohonen Maps}, Elsevier, pp. 303--315.
+
+Letrémy, P. (2005) Programmes basés sur l'algorithme de Kohonen et
+dédiés à l'analyse des données, SAS/IML programs.
 }
 \seealso{
 \code{\link[=fit]{fit()}} to fit the map to data, \code{\link[=som_tune]{som_tune()}} to choose its

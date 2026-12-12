@@ -132,14 +132,20 @@ som_cli_items <- function(model, all_radii = FALSE) {
       robust_description(model$algorithm)
     )
   }
+  # nolint next: object_usage_linter. Used in a cli message.
+  schedule <- if (identical(model$decrease, "letremy")) {
+    " (Letr\u00e9my's schedule)"
+  } else {
+    ""
+  }
   if (all_radii || n_radii < 6) {
     cli::cli_li("Training: {training} with
                      {if (n_radii == 1) \"radius\" else \"radii\"}
-                     {.val {radii}}.")
+                     {.val {radii}}{schedule}.")
   } else {
     cli::cli_li("Training: {training} with
                      {n_radii} radii from {.val {radii[1]}} down to
-                     {.val {radii[n_radii]}}.")
+                     {.val {radii[n_radii]}}{schedule}.")
   }
   cli::cli_li("Neighbourhood: {model$neighbourhood} kernel, {if
                  (model$normalised) \"normalised\" else \"not normalised\"},

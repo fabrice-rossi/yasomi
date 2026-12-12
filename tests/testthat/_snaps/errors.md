@@ -105,6 +105,22 @@
       ! `prototypes` must not contain missing values
       x `prototypes` contains 48 missing values.
 
+# Letrémy's schedule checks its radii (#76)
+
+    Code
+      som_model(grid, decrease = "letremy", min_radius = 1)
+    Condition
+      Error in `som_model()`:
+      ! Letrémy's schedule ends at the radius 0
+      x `min_radius` is 1.
+      i Leave `min_radius` at 0, or use another `decrease`.
+    Code
+      som_model(grid, decrease = "letremy", max_radius = 0.5)
+    Condition
+      Error in `som_model()`:
+      ! Letrémy's schedule starts at a radius of 1 or more
+      x `max_radius` is 0.5.
+
 # update() changes only arguments of som_model()
 
     Code

@@ -21,6 +21,55 @@ test_that("som_model() resolves the defaults of the annealing", {
   expect_equal(linear$radii, c(3, 2.5, 2, 1.5, 1))
 })
 
+test_that("som_model() gives Letrémy's annealing schedule (#76)", {
+  # Letrémy's radius at the start of each step: from 4 down to 1 in the
+  # first half of the training, 1/2 in the third quarter, 0 in the last
+  model <- som_model(som_grid(8, 6), decrease = "letremy")
+  expect_equal(model$max_radius, 4)
+  expect_equal(model$min_radius, 0)
+  expect_equal(model$steps, 20)
+  expect_equal(
+    model$radii,
+    c(4, 3, 2, 2, 2, 1, 1, 1, 1, 1, rep(0.5, 5), rep(0, 5))
+  )
+  # the default initial radius: half the largest dimension, at least 1
+  expect_equal(som_model(som_grid(9, 3), decrease = "letremy")$max_radius, 4)
+  small <- som_model(som_grid(1, 1), decrease = "letremy", steps = 4)
+  expect_equal(small$radii, c(1, 1, 0.5, 0))
+  # a given initial radius, not necessarily whole
+  stepwise <- som_model(som_grid(8, 6),
+    decrease = "letremy", max_radius = 3.5,
+    algorithm = som_batch("stepwise")
+  )
+  expect_equal(stepwise$steps, 7)
+  expect_equal(stepwise$radii, c(3.5, 2, 1, 1, 0.5, 0.5, 0))
+  # the radius j lasts from u = (R / j - 1) / (4 (R - 1)) on
+  long <- som_model(som_grid(20, 20), decrease = "letremy", steps = 720)
+  u <- (seq_len(720) - 1) / 720
+  first_half <- u < 1 / 2
+  starts <- vapply(
+    1:10, function(j) min(u[first_half & long$radii == j]), 1
+  )
+  expect_equal(starts, ceiling(720 * (10 / (1:10) - 1) / 36) / 720)
+  expect_identical(update(model, decrease = NULL)$decrease, "power")
+})
+
+test_that("Letrémy's schedule trains batch and online maps (#76)", {
+  X <- reference_data()$train
+  grid <- som_grid(4, 3, distance = "letremy")
+  model <- som_model(grid, decrease = "letremy")
+  map <- fit(model, X)
+  expect_equal(map$model$radii, model$radii)
+  # one epoch per radius, then the final assignment
+  expect_equal(map$trace$radius, c(model$radii, 0))
+  stepwise <- update(model, algorithm = som_batch("stepwise"))
+  expect_equal(
+    fit(stepwise, X)$prototypes, fit_som_r(stepwise, X)$prototypes,
+    ignore_attr = TRUE
+  )
+  expect_snapshot(model)
+})
+
 test_that("update() resolves the defaults again", {
   grid <- reference_grids()$hex
   model <- som_model(grid, steps = 7)
