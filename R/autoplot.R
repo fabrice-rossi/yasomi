@@ -141,7 +141,8 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' - `"projection"`: the map in the data space, with the observations, the
 #'   prototypes, and segments joining the prototypes of neighbouring units
 #'   (see [grid_edges()]). Two-dimensional data are shown as they are; other
-#'   data are projected on their first two principal components. Maps fitted
+#'   data are projected on their first two principal components, oriented
+#'   as in [som_init_pca()]. Maps fitted
 #'   to vector data, with at least two variables (the observations are shown
 #'   when they were kept).
 #' - `"training"`: the radius and the quantisation error at each assignment
@@ -663,6 +664,8 @@ projection_display <- function(object, call) {
     pca <- stats::prcomp(
       if (is.null(observations)) prototypes else observations
     )
+    ## the signs of the axes do not depend on the platform
+    pca$rotation <- orient_axes(pca$rotation, pca$x)
     ## not predict(): with scale. = FALSE, prcomp() takes its scale from the
     ## "scaled:scale" attribute that scale() leaves on the data, and
     ## predict() would divide by it

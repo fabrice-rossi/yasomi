@@ -127,7 +127,8 @@ map with \code{values}.
 \item \code{"projection"}: the map in the data space, with the observations, the
 prototypes, and segments joining the prototypes of neighbouring units
 (see \code{\link[=grid_edges]{grid_edges()}}). Two-dimensional data are shown as they are; other
-data are projected on their first two principal components. Maps fitted
+data are projected on their first two principal components, oriented
+as in \code{\link[=som_init_pca]{som_init_pca()}}. Maps fitted
 to vector data, with at least two variables (the observations are shown
 when they were kept).
 \item \code{"training"}: the radius and the quantisation error at each assignment

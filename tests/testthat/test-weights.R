@@ -66,6 +66,36 @@ test_that("the PCA initialisations agree on the three data types with weights (#
   }
 })
 
+test_that("the principal axes do not depend on the linear algebra library", {
+  X <- as.matrix(iris[1:40, 1:4])
+  weights <- c(0, rep(1:3, length.out = 39))
+  for (w in list(NULL, weights)) {
+    pca <- weighted_pca(X, w)
+    centred <- sweep(X, 2, pca$center)
+    kept <- if (is.null(w)) seq_len(nrow(X)) else which(w > 0)
+    scores <- centred[kept, ] %*% pca$rotation
+    # the largest absolute score along each axis is positive
+    for (axis in 1:4) {
+      expect_gt(scores[which.max(abs(scores[, axis])), axis], 0)
+    }
+    # whatever the signs returned by eigen()
+    flipped <- sweep(pca$rotation, 2, c(-1, 1, -1, 1), "*")
+    expect_equal(
+      orient_axes(flipped, centred[kept, ] %*% flipped), pca$rotation
+    )
+    # the axes of the Gram matrix are the same
+    gram <- gram_pca(tcrossprod(centred), w)
+    expect_equal(
+      unname(crossprod(centred, gram$axes[, 1:4])), pca$rotation
+    )
+  }
+  # an axis whose scores are equal up to rounding errors in absolute value
+  # is oriented by the first of them
+  tied <- cbind(c(1, -1 + 1e-12, 0.5))
+  expect_equal(orient_axes(tied, tied), tied)
+  expect_equal(orient_axes(-tied, -tied), tied)
+})
+
 test_that("the quality measures of new data accept weights (#13)", {
   withr::local_seed(14)
   d <- equivalence_data()
