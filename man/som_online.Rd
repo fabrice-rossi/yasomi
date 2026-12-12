@@ -104,6 +104,7 @@ Other SOM fitting:
 \code{\link[=som_batch]{som_batch()}},
 \code{\link[=som_grid]{som_grid()}},
 \code{\link[=som_init_pca]{som_init_pca()}},
+\code{\link[=som_median]{som_median()}},
 \code{\link[=som_model]{som_model()}},
 \code{\link[=som_tune]{som_tune()}},
 \code{\link[=update.som_model]{update.som_model()}}

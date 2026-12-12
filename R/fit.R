@@ -97,7 +97,9 @@ generics::fit
 #'   - `scaling`: for vector data scaled by the specification (the
 #'     `scaling` argument of [som_model()]), a list with components
 #'     `centre` and `scale`, the values subtracted from and dividing the
-#'     variables.
+#'     variables;
+#'   - `medians`: for the median algorithm ([som_median()]), the indices
+#'     of the observations that are the prototypes.
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,
 #'   Springer Series in Information Sciences 30, Springer.
 #'

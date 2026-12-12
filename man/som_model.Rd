@@ -49,7 +49,7 @@ it depends on the algorithm, see the section "Annealing and radii").}
 \code{max_radius} to \code{min_radius}, \code{"power"} (default) or \code{"linear"}.}
 
 \item{algorithm}{the training algorithm, as given by \code{\link[=som_batch]{som_batch()}}
-(default) or \code{\link[=som_online]{som_online()}}.}
+(default), \code{\link[=som_online]{som_online()}} or, for dissimilarities, \code{\link[=som_median]{som_median()}}.}
 
 \item{init}{the initialisation of the prototypes, as given by
 \code{\link[=som_init_pca]{som_init_pca()}} (default), \code{\link[=som_init_random]{som_init_random()}} or \code{\link[=som_init_given]{som_init_given()}};
@@ -178,6 +178,7 @@ Other SOM fitting:
 \code{\link[=som_batch]{som_batch()}},
 \code{\link[=som_grid]{som_grid()}},
 \code{\link[=som_init_pca]{som_init_pca()}},
+\code{\link[=som_median]{som_median()}},
 \code{\link[=som_online]{som_online()}},
 \code{\link[=som_tune]{som_tune()}},
 \code{\link[=update.som_model]{update.som_model()}}

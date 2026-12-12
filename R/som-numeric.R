@@ -81,6 +81,9 @@ bmu_heskes <- function(prototypes, data, nv, weights) {
 #' @export
 fit_som.default <- function(data, model, weights, keep_data, keep_history,
                             verbose, call) {
+  if (inherits(model$algorithm, "som_median")) {
+    abort_median(data, call)
+  }
   control <- model_control(model, keep_history)
   scaling <- data_scaling(data, weights, model$scaling)
   data <- apply_scaling(data, scaling)

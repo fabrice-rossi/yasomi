@@ -298,6 +298,9 @@ kernel_bmu <- function(prototypes, K, weights) {
 #' @export
 fit_som.kernel_matrix <- function(data, model, weights, keep_data,
                                   keep_history, verbose, call) {
+  if (inherits(model$algorithm, "som_median")) {
+    abort_median(data, call)
+  }
   if (model$assignment != "single") {
     abort_assignment(model$assignment, "kernel data", call = call)
   }

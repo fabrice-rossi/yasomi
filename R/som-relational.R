@@ -440,6 +440,19 @@ fit_som.dist <- function(data, model, weights, keep_data, keep_history,
   control <- model_control(model, keep_history)
   init <- compute_init(model$init, data, model$grid, weights, call = call)
   prototypes <- init$prototypes
+  if (inherits(model$algorithm, "som_median")) {
+    result <- median_som(model$grid, data, prototypes, weights, control)
+    if (verbose) {
+      report_training(result$trace, model)
+    }
+    map <- new_som_fit(model, result$prototypes, result$unit, result$trace,
+      data = if (keep_data) data, weights = weights,
+      cache = result$cache, history = result$history,
+      class = "som_relational"
+    )
+    map$medians <- result$medians
+    return(map)
+  }
   if (is.null(init$D)) {
     diss <- as.matrix(data^2, diag = 0)
   } else {

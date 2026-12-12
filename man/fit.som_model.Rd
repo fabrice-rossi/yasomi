@@ -68,7 +68,9 @@ distances to the prototypes of relational and kernel maps;
 \item \code{scaling}: for vector data scaled by the specification (the
 \code{scaling} argument of \code{\link[=som_model]{som_model()}}), a list with components
 \code{centre} and \code{scale}, the values subtracted from and dividing the
-variables.
+variables;
+\item \code{medians}: for the median algorithm (\code{\link[=som_median]{som_median()}}), the indices
+of the observations that are the prototypes.
 }
 }
 \description{
@@ -163,6 +165,7 @@ Other SOM fitting:
 \code{\link[=som_batch]{som_batch()}},
 \code{\link[=som_grid]{som_grid()}},
 \code{\link[=som_init_pca]{som_init_pca()}},
+\code{\link[=som_median]{som_median()}},
 \code{\link[=som_model]{som_model()}},
 \code{\link[=som_online]{som_online()}},
 \code{\link[=som_tune]{som_tune()}},

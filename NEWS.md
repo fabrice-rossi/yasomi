@@ -206,6 +206,12 @@ given by `fortify()` methods and by functions returning data frames.
 
 ## Dissimilarities
 
+* `som_median()` gives the median training algorithm of maps of
+  dissimilarities, whose prototypes are observations (generalised
+  medians, Kohonen and Somervuo, 2002), with the fast computation of
+  Conan-Guez et al. (2006); it needs no property of the dissimilarities.
+  A fitted median map is a relational map whose prototypes are single
+  observations (#65).
 * `as_kernel_matrix()` gains `spectrum`, which corrects the negative
   eigenvalues of the kernel matrix of non-Euclidean dissimilarities or of
   an indefinite kernel by clipping, flipping or shifting them (Schleif and

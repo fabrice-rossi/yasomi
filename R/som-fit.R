@@ -123,7 +123,10 @@ som_cli_items <- function(model, all_radii = FALSE) {
   training <- if (inherits(model$algorithm, "som_online")) {
     "online algorithm"
   } else {
-    paste0("batch algorithm, ", model$algorithm$annealing, " annealing")
+    paste0(
+      if (inherits(model$algorithm, "som_median")) "median" else "batch",
+      " algorithm, ", model$algorithm$annealing, " annealing"
+    )
   }
   if (all_radii || n_radii < 6) {
     cli::cli_li("Training: {training} with

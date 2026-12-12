@@ -99,7 +99,7 @@
 #' @param decrease the formula that generates the `steps` radii from
 #'   `max_radius` to `min_radius`, `"power"` (default) or `"linear"`.
 #' @param algorithm the training algorithm, as given by [som_batch()]
-#'   (default) or [som_online()].
+#'   (default), [som_online()] or, for dissimilarities, [som_median()].
 #' @param init the initialisation of the prototypes, as given by
 #'   [som_init_pca()] (default), [som_init_random()] or [som_init_given()];
 #'   a matrix of prototypes or a fitted map are also accepted, as
@@ -463,10 +463,14 @@ algorithm_description <- function(algorithm) {
       iterations, format(algorithm$learning_rate), algorithm$decay
     )
   } else if (algorithm$annealing == "continuous") {
-    "Batch algorithm, continuous annealing (one epoch per radius)."
+    sprintf(
+      "%s algorithm, continuous annealing (one epoch per radius).",
+      if (inherits(algorithm, "som_median")) "Median" else "Batch"
+    )
   } else {
     sprintf(
-      "Batch algorithm, stepwise annealing (at most %d epoch%s per radius).",
+      "%s algorithm, stepwise annealing (at most %d epoch%s per radius).",
+      if (inherits(algorithm, "som_median")) "Median" else "Batch",
       as.integer(algorithm$max_iter), if (algorithm$max_iter > 1) "s" else ""
     )
   }

@@ -14,6 +14,7 @@ reference:
   - update.som_model
   - som_batch
   - som_online
+  - som_median
   - som_init_pca
 - title: "Fitting and using a map"
   desc: >
