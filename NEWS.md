@@ -644,7 +644,8 @@ given by `fortify()` methods and by functions returning data frames.
   - `vignette("contingency")`, new, maps the manufacturers and the classes
     of cars with KORRESP;
   - `vignette("online")`, new, presents the online algorithm, on larger
-    data.
+    data, and compares Letrémy's online algorithm with the default one,
+    which organises the maps less well but quantises the data better.
 * The website has two articles, on a map of two-dimensional data (the former
   demo `som-two-dim`) and on the use of yasomi with tidyclust (#9).
 * The demos are removed: their content is in the vignettes and the
