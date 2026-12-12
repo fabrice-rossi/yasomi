@@ -84,22 +84,13 @@
 
     
     
-<p>yasomi implements Kohonen’s self-organising map (SOM) in its batch
-version, for standard vector data and for data described by a
-dissimilarity matrix or a kernel matrix. It includes the classical
-displays of the fitted maps and tools to choose their parameters. This
-vignette shows the main features of the package on vector data;
-<code><a href="../articles/grids.html">vignette("grids", package = "yasomi")</a></code> defines the prior
-structures and the neighbourhoods of the maps,
-<code><a href="../articles/quality.html">vignette("quality", package = "yasomi")</a></code> the measures of
-their quality, <code><a href="../articles/clustering.html">vignette("clustering", package = "yasomi")</a></code>
-the clustering of their units and their reliability,
-<code><a href="../articles/interpretation.html">vignette("interpretation", package = "yasomi")</a></code> their
-interpretation, <code><a href="../articles/vectors.html">vignette("vectors", package = "yasomi")</a></code> the
-maps of incomplete data, with outliers or with weighted variables, and
-<code><a href="../articles/dissimilarities.html">vignette("dissimilarities", package = "yasomi")</a></code> and
-<code><a href="../articles/contingency.html">vignette("contingency", package = "yasomi")</a></code> the maps of
-other types of data.</p>
+<p>yasomi implements Kohonen’s self-organising map (SOM), trained by the
+batch or the online algorithm, for vector data, possibly incomplete, for
+data described by dissimilarities or by a kernel, and for contingency
+tables. It includes the classical displays of the fitted maps, measures
+of their quality and tools to choose their parameters, to cluster their
+units and to interpret them. This vignette shows the main features of
+the package on vector data; the other vignettes, listed <a href="#going-further">at its end</a>, go further.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://fabrice-rossi.github.io/yasomi/">yasomi</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span></code></pre></div>
@@ -315,6 +306,41 @@ dendrogram are the first two and the last two.
 <code><a href="../articles/clustering.html">vignette("clustering", package = "yasomi")</a></code> describes the
 super-clusters further, chooses their number and assesses their
 stability.</p>
+<p>The countries can also be coloured by their super-clusters on a world
+map, drawn by <code><a href="https://ggplot2.tidyverse.org/reference/map_data.html" class="external-link">ggplot2::map_data()</a></code> (with the maps package)
+and located by the ISO codes of <code>countries</code>
+(<code>iso3</code>), matched with those of the map by
+<code><a href="https://rdrr.io/pkg/maps/man/iso3166.html" class="external-link">maps::iso3166</a></code>. The super-clusters have the colours of the
+hit map; the countries in grey have missing values, or are not in the
+data.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">world</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/map_data.html" class="external-link">map_data</a></span><span class="op">(</span><span class="st">"world"</span><span class="op">)</span></span>
+<span><span class="va">world</span><span class="op">$</span><span class="va">iso3</span> <span class="op">&lt;-</span> <span class="fu">maps</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/maps/man/iso3166.html" class="external-link">iso3166</a></span><span class="op">$</span><span class="va">a3</span><span class="op">[</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">world</span><span class="op">$</span><span class="va">region</span>, <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"\\(\\?!.*"</span>, <span class="st">""</span>, <span class="fu">maps</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/maps/man/iso3166.html" class="external-link">iso3166</a></span><span class="op">$</span><span class="va">mapname</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">]</span></span>
+<span><span class="va">country_cluster</span> <span class="op">&lt;-</span> <span class="va">clusters</span><span class="op">$</span><span class="va">cluster</span><span class="op">[</span><span class="va">som</span><span class="op">$</span><span class="va">unit</span><span class="op">]</span></span>
+<span><span class="va">world</span><span class="op">$</span><span class="va">super_cluster</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span></span>
+<span>  <span class="va">country_cluster</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">world</span><span class="op">$</span><span class="va">iso3</span>, <span class="va">complete</span><span class="op">$</span><span class="va">iso3</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>  levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">clusters</span><span class="op">$</span><span class="va">k</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">world</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">long</span>, <span class="va">lat</span>, group <span class="op">=</span> <span class="va">group</span>, fill <span class="op">=</span> <span class="va">super_cluster</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_polygon.html" class="external-link">geom_polygon</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"white"</span>, linewidth <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_colour_discrete.html" class="external-link">scale_fill_discrete</a></span><span class="op">(</span></span>
+<span>    na.value <span class="op">=</span> <span class="st">"grey85"</span>,</span>
+<span>    labels <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">breaks</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">breaks</span><span class="op">)</span>, <span class="st">"not mapped"</span>, <span class="va">breaks</span><span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_map.html" class="external-link">coord_quickmap</a></span><span class="op">(</span>ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">56</span>, <span class="fl">84</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"super-cluster"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p><img src="yasomi_files/figure-html/world-map-1.png" class="r-plt" alt="A map of the world without Antarctica, with the countries coloured by their super-clusters. Super-cluster 1 covers North America, Europe except Russia, Kazakhstan, Saudi Arabia and the Gulf states, Japan, Korea, Thailand, Australia, New Zealand and Chile; super-cluster 2 Russia, Mongolia, Türkiye, Iran, Mexico, most of South America, Algeria, Morocco, South Africa and most of South-East Asia; super-cluster 3 South Asia, Egypt, Botswana, Namibia, Gabon and countries of West Africa; super-cluster 4 most of the rest of sub-Saharan Africa. China, Argentina, Venezuela, Ethiopia, Nigeria, Sudan, Libya, Greenland and other countries are grey." width="100%"></p>
+<p>The super-clusters draw a geography of development: super-cluster 1
+gathers North America, Europe (except Russia), Japan, Korea, Australia,
+New Zealand, the Gulf states and Chile, super-cluster 2 most of Latin
+America, Russia, Türkiye, Iran, most of central and South-East Asia,
+North Africa (except Egypt) and South Africa, super-cluster 3 South
+Asia, Egypt, Guatemala, Honduras and countries of western and southern
+Africa, and super-cluster 4 the other countries of sub-Saharan
+Africa.</p>
 </div>
 <div class="section level2">
 <h2 id="comparison-with-a-principal-component-analysis">Comparison with a principal component analysis<a class="anchor" aria-label="anchor" href="#comparison-with-a-principal-component-analysis"></a>
@@ -322,7 +348,7 @@ stability.</p>
 <p>A principal component analysis (PCA) of the same data gives a related
 view: the observations are projected on the plane of the first two
 principal components, the income groups being used to colour them.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pca</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">prcomp</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">pca</span><span class="op">$</span><span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, income <span class="op">=</span> <span class="va">income</span><span class="op">)</span>,</span>
@@ -340,7 +366,7 @@ Conversely, the map can be drawn in the data space: the projection
 display shows the observations (grey) and the prototypes (black) on the
 principal plane, the segments joining the prototypes of neighbouring
 units.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"projection"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="yasomi_files/figure-html/projection-1.png" class="r-plt" alt="A scatter plot on the first two principal components of the data, which explain 58.8% and 9.4% of the variance, with the countries as grey dots and the prototypes as black dots, joined by segments between neighbouring units. The map stretches along the first component, denser on the left where the countries are many, and many of its segments cross." width="100%"></p>
 <p>The map stretches along the first component, and its segments cross:
@@ -359,7 +385,7 @@ between the prototypes in the data space, which carry information on the
 relations between the clusters. The u-matrix shows, for each unit, the
 mean distance between its prototype and those of its neighbours on the
 grid.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="yasomi_files/figure-html/u-matrix-1.png" class="r-plt" alt="The hexagonal grid with cells coloured from dark purple, for a mean distance of 1.5 between neighbouring prototypes, to yellow, for 5. Two isolated cells are yellow: the fourth cell of the fifth row and the last cell of the top row. The right part of the map is lighter than its left part, which is dark, especially at the bottom left." width="100%"></p>
 <p>The u-matrix shows no clear border between clusters: the countries
@@ -370,9 +396,13 @@ countries; the prototypes are closer to each other in the left part of
 the map, where the high income countries are many and similar. The
 smooth form of the u-matrix interpolates the distances between the
 prototypes over the whole grid.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span>, form <span class="op">=</span> <span class="st">"smooth"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="yasomi_files/figure-html/u-matrix-smooth-1.png" class="r-plt" alt="Filled contours of the distances between neighbouring prototypes over the grid, from dark purple (1 to 1.5) to yellow (5 to 5.5). Two peaks of yellow and green contours stand out, near the middle of the bottom edge and in the top right corner; a dark valley runs across the middle and the left of the map." width="100%"></p>
+<p>A map with many more units than countries, whose empty units
+interpolate between the countries, draws a more detailed landscape:
+<code><a href="../articles/clustering.html">vignette("clustering", package = "yasomi")</a></code> fits one of 1000
+units.</p>
 </div>
 <div class="section level2">
 <h2 id="colour-coding">Colour coding<a class="anchor" aria-label="anchor" href="#colour-coding"></a>
@@ -382,7 +412,7 @@ data, by fitting a one-dimensional map to them: close observations
 receive close colours. The colours link different views of the data, for
 instance a map of the world, on which each country is drawn at the
 position of its capital.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">code</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/colour_code.html">colour_code</a></span><span class="op">(</span><span class="va">X</span>, <span class="fl">50</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">complete</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">longitude</span>, <span class="va">latitude</span>, colour <span class="op">=</span> <span class="va">code</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
@@ -405,7 +435,7 @@ variable by unit, here the names of the countries of the four corners of
 the map. The tidiers of the broom family describe the units
 (<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>), the map as a whole (<code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>) and
 the observations (<code><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment()</a></code>).</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">som</span>, <span class="va">X</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"France"</span>, <span class="st">"Brazil"</span>, <span class="st">"India"</span><span class="op">)</span>, <span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   .unit .distance</span></span>
 <span><span class="co">#&gt; 1    25 0.7748354</span></span>
@@ -450,43 +480,49 @@ the observations (<code><a href="https://generics.r-lib.org/reference/augment.ht
 <div class="section level2">
 <h2 id="going-further">Going further<a class="anchor" aria-label="anchor" href="#going-further"></a>
 </h2>
+<p>The other vignettes of yasomi, also opened from R with
+<code><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette()</a></code> (e.g.
+<code><a href="../articles/grids.html">vignette("grids", package = "yasomi")</a></code>), present:</p>
 <ul>
 <li>
-<code><a href="../articles/grids.html">vignette("grids", package = "yasomi")</a></code> defines the prior
-structures, the neighbourhood kernels and the annealing of the
-radii.</li>
+<a href="grids.html">Prior structures and neighbourhoods</a>
+(<code>"grids"</code>): the prior structures, the neighbourhood kernels
+and the annealing of the radii;</li>
 <li>
-<code><a href="../articles/quality.html">vignette("quality", package = "yasomi")</a></code> measures the
-quality and the topology preservation of a map, and follows its
-training, on development indicators of countries.</li>
+<a href="quality.html">Quality of a map</a>
+(<code>"quality"</code>): the measures of the quality and of the
+topology preservation of a map, and how to follow its training;</li>
 <li>
-<code><a href="../articles/clustering.html">vignette("clustering", package = "yasomi")</a></code> groups the
-units of a map into super-clusters and assesses the reliability of a map
-and of its super-clusters by bootstrap.</li>
+<a href="clustering.html">Clustering with a map, and its
+reliability</a> (<code>"clustering"</code>): the super-clusters of the
+units of a map, and the reliability of a map and of its super-clusters
+by bootstrap;</li>
 <li>
-<code><a href="../articles/interpretation.html">vignette("interpretation", package = "yasomi")</a></code>
-describes the units and the super-clusters of a map by the variables,
-measures the importance of the variables and projects graphs onto a
-map.</li>
+<a href="interpretation.html">Interpreting a map</a>
+(<code>"interpretation"</code>): the descriptions of the units and of
+the super-clusters by the variables, the importance of the variables and
+the projection of graphs onto a map;</li>
 <li>
-<code><a href="../articles/vectors.html">vignette("vectors", package = "yasomi")</a></code> fits maps to
-data with missing values or outliers, and adapts the weights of the
-variables.</li>
+<a href="vectors.html">Incomplete data, outliers and the weights of
+the variables</a> (<code>"vectors"</code>): maps of data with missing
+values or outliers, and adaptive weights of the variables;</li>
 <li>
-<code><a href="../articles/dissimilarities.html">vignette("dissimilarities", package = "yasomi")</a></code> fits
-maps to data described by dissimilarities, several of them, or by a
-kernel.</li>
+<a href="dissimilarities.html">Maps of dissimilarity and kernel
+data</a> (<code>"dissimilarities"</code>): maps of data described by
+dissimilarities, several of them, or by a kernel;</li>
 <li>
-<code><a href="../articles/contingency.html">vignette("contingency", package = "yasomi")</a></code> maps the
-rows and the columns of a contingency table.</li>
+<a href="contingency.html">Maps of contingency tables</a>
+(<code>"contingency"</code>): maps of the rows and the columns of a
+contingency table;</li>
 <li>
-<code><a href="../articles/online.html">vignette("online", package = "yasomi")</a></code> presents the
-online training algorithm and fits maps to larger data.</li>
-<li>The <a href="https://fabrice-rossi.github.io/yasomi/">package
-website</a> has articles on a map of two-dimensional data and on the use
-of yasomi with tidyclust, and the reference index of the functions,
-grouped by task.</li>
+<a href="online.html">Online training and large data</a>
+(<code>"online"</code>): the online training algorithm, and maps of
+larger data.</li>
 </ul>
+<p>The <a href="https://fabrice-rossi.github.io/yasomi/">package
+website</a> also has articles on a map of two-dimensional data and on
+the use of yasomi with tidyclust, and the reference index of the
+functions, grouped by task.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

@@ -169,7 +169,7 @@ new <- c("Lisbon", "Stockholm", "Vienna")
 known <- setdiff(labels(eurodist), new)
 map <- fit(som_model(grid), as.dist(distances[known, known]))
 #> Warning in fit(som_model(grid), as.dist(distances[known, known])): Negative squared dissimilarities replaced by zero during the training
-#> ℹ The smallest value is -329823.808669469: the dissimilarities may not be
+#> ℹ The smallest value is -329823.80866947: the dissimilarities may not be
 #>   Euclidean.
 split(known, map$unit)
 #> $`1`
@@ -524,14 +524,12 @@ number of observations.
 ## Displays and quality measures
 
 The relational and kernel maps have the displays of yasomi that do not
-need the prototypes as vectors: the hit map, the u-matrix, the labels of
-the observations, and the glyphs of values given for each unit or for
+need the prototypes as vectors: the hit map, the u-matrix, the
+multidimensional scaling of the prototypes (`type = "mds"`), the labels
+of the observations, and the glyphs of values given for each unit or for
 each observation (the `values` argument of
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)).
 The component planes and the projection of the map need vector data. The
-distances between the prototypes
-([`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md))
-are computed by the relational formula or with the kernel, and the
 quality measures
 ([`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md),
 [`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md),
@@ -539,8 +537,28 @@ quality measures
 [`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md),
 and those of the topology preservation, see
 [`vignette("quality", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/quality.md))
-are available for all the maps; like the training, they replace negative
-squared distances by zero with a warning.
+are available for all the maps.
+
+The displays built on the distances between the prototypes
+([`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md):
+the u-matrix, the multidimensional scaling, the super-clusters) use the
+geometry in which the map was trained. With the notations of the
+relational SOM above, the squared distance between the prototypes
+\\p_u\\ and \\p_v\\ of a relational map is given by the relational
+formula too (Rossi, 2014): \\ \\p_u - p_v\\^2 = -\frac{1}{2} (\alpha_u -
+\alpha_v)^T D (\alpha_u - \alpha_v). \\ It is the distance between the
+two combinations of the observations when the dissimilarities are
+Euclidean distances; otherwise, negative squared distances can appear,
+which the displays and the measures replace by zero with a warning, as
+the training does. The prototypes of a kernel map are compared in the
+feature space, \\\\p_u - p_v\\^2 = (\alpha_u - \alpha_v)^T K (\alpha_u -
+\alpha_v)\\, which gives the same distances as the relational formula
+for the kernel derived from the dissimilarities by
+[`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md).
+The prototypes of a median map are observations: the distances between
+them are the dissimilarities between these observations. Those of a map
+of several dissimilarities are computed on their combination, weighted
+by the weights of the map (`dissimilarity_weights`, see above).
 
 ## References
 
@@ -562,6 +580,12 @@ maps for nonvectorial data, *Neural Networks*, 15(8–9), 945–952.
 
 Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
 multiple relational SOM, *Neurocomputing*, 147, 15–30.
+
+Rossi, F. (2014) How many dissimilarity/kernel self organizing map
+variants do we need?, in: T. Villmann, F.-M. Schleif, M. Kaden and M.
+Lange (eds.), *Advances in Self-Organizing Maps and Learning Vector
+Quantization (WSOM 2014)*, vol. 295 of Advances in Intelligent Systems
+and Computing, Springer, pp. 3–23.
 
 Schleif, F.-M. and Tino, P. (2015) Indefinite proximity learning: a
 review, *Neural Computation*, 27(10), 2039–2096.

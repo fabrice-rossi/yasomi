@@ -14,8 +14,13 @@ hit maps, colour coding of the prior structure).
 
 - [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
   specifies a map: its grid, its neighbourhood, its annealing schedule,
-  its training algorithm
-  ([`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md))
+  the scaling of vector data, its training algorithm (the batch
+  algorithm
+  [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md),
+  with optional robust or adaptive weights, the online algorithm
+  [`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md)
+  or the median map
+  [`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md))
   and the initialisation of its prototypes
   ([`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
   [`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
@@ -28,8 +33,10 @@ hit maps, colour coding of the prior structure).
   selects its parameters.
 
 - [`fit()`](https://generics.r-lib.org/reference/fit.html) fits a map to
-  vector data, to dissimilarities or to a kernel matrix (see
-  [`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md)).
+  vector data (possibly with missing values), to dissimilarities (one or
+  several), to a kernel matrix (see
+  [`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md))
+  or to a contingency table (KORRESP).
 
 - [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md),
   [`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md),
@@ -47,7 +54,9 @@ hit maps, colour coding of the prior structure).
   measure its topology preservation;
   [`predict()`](https://rdrr.io/r/stats/predict.html) (e.g.
   [`predict.som_numeric()`](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md))
-  maps new observations to its units and
+  maps new observations to its units,
+  [`som_impute()`](https://fabrice-rossi.github.io/yasomi/reference/som_impute.md)
+  imputes missing values and
   [`split_by_unit()`](https://fabrice-rossi.github.io/yasomi/reference/split_by_unit.md)
   maps additional variables.
 
@@ -59,17 +68,27 @@ hit maps, colour coding of the prior structure).
   assesses the reliability of a map and of its super-clusters by
   bootstrap.
 
+- [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md)
+  describes the units or the super-clusters by the variables,
+  [`variable_importance()`](https://fabrice-rossi.github.io/yasomi/reference/variable_importance.md)
+  measures the importance of the variables,
+  [`som_association()`](https://fabrice-rossi.github.io/yasomi/reference/som_association.md)
+  the association of other variables with the map, and
+  [`project_graph()`](https://fabrice-rossi.github.io/yasomi/reference/project_graph.md)
+  projects a graph of the observations onto the map.
+
 - The
   [autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)
   methods of ggplot2 display a fitted map (hit map, u-matrix, component
-  planes, glyphs of the prototypes or of the data, projection in the
-  data space), its prior structure
+  planes, glyphs of the prototypes or of the data, labels, projection in
+  the data space, multidimensional scaling of the prototypes), its prior
+  structure
   ([`autoplot.som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_grid.md)),
   the distances between its prototypes
   ([`autoplot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md),
   based on
   [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md))
-  and the results of
+  and the results of the other functions, e.g.
   [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
   ([`autoplot.som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_tune.md)).
   [`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md),

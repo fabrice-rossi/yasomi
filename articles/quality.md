@@ -159,6 +159,35 @@ connectivity also gives the violations of each unit (`units`) and the
 connected pairs (`edges`), from which the connectivity matrix `conn` can
 be used as a graph of the prototypes, for instance to cluster them.
 
+The u-matrix (see
+[`vignette("yasomi", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/yasomi.md))
+shows the boundaries between groups of units in another way: the mean
+distance between the prototype of each unit and those of its neighbours,
+whatever the observations between them.
+
+``` r
+
+autoplot(smooth, type = "u_matrix")
+```
+
+![The u-matrix of the map with a final radius of 1: the hexagonal cells
+are coloured from dark purple, for a mean distance of about 1 to the
+neighbouring prototypes, to yellow, for 2.4. The cells are darkest in
+the bottom left part and the centre of the grid, teal on its right edge
+and in its top left corner, and light green to yellow in its bottom
+right corner.](quality_files/figure-html/u-matrix-smooth-1.png)
+
+The two views agree on the whole: the neighbouring units that are not
+connected have, on average, more distant prototypes than the connected
+ones, and the largest values of the u-matrix, in the bottom right
+corner, are those of units whose prototypes are far apart, in a sparse
+region of the data. The connectivity shows in addition where the
+observations lie: an empty unit of that corner has no connection at all,
+while its prototype, interpolated between those of its neighbours, has
+large distances to them; and a few neighbouring units with close
+prototypes are not connected, as no observation lies between them, which
+the u-matrix cannot show.
+
 ### Topographic function
 
 The topographic function of Villmann et al. (1997) summarises the
@@ -313,7 +342,9 @@ would raise the topographic error again, as the first map shows. Open
 points mark the assignments that did not change the partition of the
 observations, after which the annealing moves to the next radius.
 
-## Choosing the final radius
+## Choosing the radii
+
+### The final radius
 
 The measures quantify the trade-off between the quantisation and the
 organisation of a map, controlled by the final radius of the
@@ -345,10 +376,116 @@ at radius 1, then stays below
 
 A final radius between 0.5 and 1 keeps the map organised at a moderate
 cost in quantisation.
+
+### The initial radius
+
+The initial radius is set by `max_radius`, by default two thirds of the
+diameter of the grid plus one, here 6.8: with the default `"power"`
+schedule, the radii decrease from `max_radius - 1` to `min_radius` (see
+[`vignette("grids", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/grids.md)).
+As the training of the previous section showed, the first update with a
+large radius draws the prototypes towards the centre of the data, and
+the map then unfolds. The *spread* of the prototypes, the square root of
+the sum of their variances, measures this contraction along the training
+(`keep_history = TRUE`), here for maps with a final radius of 1 and
+three values of `max_radius` (with `max_radius = 2`, the radius stays at
+1).
+
+``` r
+
+spread <- function(map) {
+  apply(map$history, 3, function(prototypes) {
+    sqrt(sum(apply(prototypes, 2, var)))
+  })
+}
+initial <- list("2" = 2, "4" = 4, "6.8 (default)" = NULL)
+spreads <- do.call(rbind, lapply(names(initial), function(radius) {
+  model <- som_model(grid, min_radius = 1, max_radius = initial[[radius]])
+  values <- spread(fit(model, X, keep_history = TRUE))
+  data.frame(
+    max_radius = radius, assignment = seq_along(values), spread = values
+  )
+}))
+ggplot(spreads, aes(assignment, spread, colour = max_radius)) +
+  geom_line() +
+  geom_point(size = 0.8)
+```
+
+![The spread of the prototypes against the index of the assignment, for
+three values of max_radius. All the maps start from a spread of 4.5,
+that of the PCA initialisation. With max_radius = 2, the spread falls to
+3.7 at the second assignment and stays there; with 4, it falls to 2.9,
+then rises to 3.4; with the default, 6.8, it falls to 1.8, then rises
+slowly to 3.3 over 35
+assignments.](quality_files/figure-html/spread-1.png)
+
+``` r
+
+# the smallest spread, relative to the initial one
+round(tapply(spreads$spread, spreads$max_radius, function(s) {
+  min(s) / s[1]
+}), 2)
+#>             2             4 6.8 (default) 
+#>          0.82          0.64          0.40
+```
+
+With the default `max_radius`, the map contracts to 40% of the spread of
+its initialisation before it unfolds; with `max_radius = 2`, it keeps
+82% of it.
 [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
-automates such searches with any criterion, for instance Kaski and
-Lagus’ error, or a combination of the quantisation and topographic
-errors.
+compares the values of `max_radius` and `min_radius` together, here with
+Kaski and Lagus’ error, its results giving the quantisation error of
+each map too.
+
+``` r
+
+radii <- som_tune(som_model(grid), X,
+  max_radius = 2:8, min_radius = c(0, 0.5, 1),
+  criterion = kaski_lagus_error
+)
+radii
+#> 
+#> ── Tuning of a self-organising map ──
+#> 
+#> • 21 fits, tuning `max_radius` and `min_radius`.
+#> • Best fit: 20, with kaski_lagus_error 2.99791 and quantisation error 3.80749.
+#> • Best setting: `max_radius = 7, min_radius = 1`.
+#> Best map:
+#>   • Grid: hexagonal grid of 8 x 6 units, diameter 8.66.
+#>   • Training: batch algorithm, continuous annealing with 35 radii from 6 down
+#>   to 1.
+#>   • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+errors <- rbind(
+  data.frame(radii$results[c("max_radius", "min_radius")],
+    measure = "Kaski and Lagus' error", value = radii$results$criterion
+  ),
+  data.frame(radii$results[c("max_radius", "min_radius")],
+    measure = "quantisation error",
+    value = radii$results$quantisation_error
+  )
+)
+ggplot(errors, aes(max_radius, value, colour = factor(min_radius))) +
+  geom_vline(xintercept = 2 / 3 * grid$diam + 1, linetype = "dashed") +
+  geom_line() +
+  geom_point() +
+  facet_wrap(vars(measure), scales = "free_y") +
+  labs(y = NULL, colour = "min_radius")
+```
+
+![Two panels against max_radius, from 2 to 8, with one line per final
+radius (0, 0.5 and 1), a dashed vertical line marking the default
+max_radius. Kaski and Lagus' error is about 3.8 to 4.1 with a final
+radius of 0, 3.2 with 0.5 and 3.0 with 1, and varies little and
+irregularly with max_radius. The quantisation error is about 2.5 to 2.7,
+3.0 to 3.3 and 3.7 to 3.8 respectively, with irregular variations
+too.](quality_files/figure-html/radii-1.png)
+
+The final radius sets the trade-off between the quantisation and the
+organisation of the map; the initial radius matters much less, and its
+effect is irregular. Here, the best map according to Kaski and Lagus’
+error has `max_radius = 7`, close to the default, and a final radius of
+1: the contraction of the first steps does not harm the final map, the
+batch algorithm rebuilding its organisation as the radius decreases.
 
 ## The initialisation
 
@@ -368,10 +505,11 @@ it presents the observations in a random order.
 
 [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
 fits a map with each initialisation for each final radius, `n_init`
-times with the random one; with the topographic error as its criterion,
-its results give both errors of each map. We add 20 maps trained by the
-online algorithm from the PCA initialisation, and compare the medians of
-the errors.
+times when the fit is random: with the random initialisation, or with
+the online algorithm, even from the PCA initialisation. With the
+topographic error as its criterion, its results give both errors of each
+map. We compare the medians of the errors of the batch maps and of 20
+maps trained by the online algorithm from the PCA initialisation.
 
 ``` r
 
@@ -381,22 +519,23 @@ starts <- som_tune(som_model(grid), X,
   init = list(som_init_pca(), som_init_random()),
   n_init = 20, criterion = topographic_error
 )
-batch <- data.frame(
-  training = ifelse(starts$results$init == "principal component analysis",
+online <- som_tune(som_model(grid, algorithm = som_online()), X,
+  min_radius = c(0, 1), n_init = 20, criterion = topographic_error
+)
+errors <- function(results, training) {
+  data.frame(
+    training = training,
+    results[c("min_radius", "quantisation_error")],
+    topographic_error = results$criterion
+  )
+}
+maps <- rbind(
+  errors(starts$results, ifelse(
+    starts$results$init == "principal component analysis",
     "batch, PCA", "batch, random"
-  ),
-  starts$results[c("min_radius", "quantisation_error")],
-  topographic_error = starts$results$criterion
+  )),
+  errors(online$results, "online, PCA")
 )
-online <- data.frame(
-  training = "online, PCA", min_radius = rep(c(0, 1), each = 20)
-)
-online_maps <- lapply(online$min_radius, function(radius) {
-  fit(som_model(grid, min_radius = radius, algorithm = som_online()), X)
-})
-online$quantisation_error <- sapply(online_maps, quantisation_error)
-online$topographic_error <- sapply(online_maps, topographic_error)
-maps <- rbind(batch, online)
 aggregate(cbind(quantisation_error, topographic_error) ~ training + min_radius,
   data = maps, FUN = median
 )

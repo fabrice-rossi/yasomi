@@ -67,34 +67,44 @@ Implements Kohonen's Self-Organising Map (SOM) with a batch training algorithm, 
 <ul><li><p><code><a href="som_grid.html">som_grid()</a></code> creates the prior structure of a map, a rectangular or
 hexagonal grid.</p></li>
 <li><p><code><a href="som_model.html">som_model()</a></code> specifies a map: its grid, its neighbourhood, its
-annealing schedule, its training algorithm (<code><a href="som_batch.html">som_batch()</a></code>) and the
-initialisation of its prototypes (<code><a href="som_init_pca.html">som_init_pca()</a></code>,
-<code><a href="som_init_pca.html">som_init_random()</a></code>, <code><a href="som_init_pca.html">som_init_given()</a></code>); its documentation describes
-the annealing schedule, the neighbourhood kernels and the assignment
-rules. <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> changes a specification, <code><a href="som_tune.html">som_tune()</a></code> selects its
-parameters.</p></li>
-<li><p><code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> fits a map to vector data, to dissimilarities or to a kernel
-matrix (see <code><a href="as_kernel_matrix.html">as_kernel_matrix()</a></code>).</p></li>
+annealing schedule, the scaling of vector data, its training algorithm
+(the batch algorithm <code><a href="som_batch.html">som_batch()</a></code>, with optional robust or adaptive
+weights, the online algorithm <code><a href="som_online.html">som_online()</a></code> or the median map
+<code><a href="som_median.html">som_median()</a></code>) and the initialisation of its prototypes
+(<code><a href="som_init_pca.html">som_init_pca()</a></code>, <code><a href="som_init_pca.html">som_init_random()</a></code>, <code><a href="som_init_pca.html">som_init_given()</a></code>); its
+documentation describes the annealing schedule, the neighbourhood
+kernels and the assignment rules. <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> changes a specification,
+<code><a href="som_tune.html">som_tune()</a></code> selects its parameters.</p></li>
+<li><p><code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> fits a map to vector data (possibly with missing values), to
+dissimilarities (one or several), to a kernel matrix (see
+<code><a href="as_kernel_matrix.html">as_kernel_matrix()</a></code>) or to a contingency table (KORRESP).</p></li>
 <li><p><code><a href="quantisation_error.html">quantisation_error()</a></code>, <code><a href="topographic_error.html">topographic_error()</a></code>, <code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code>
 and <code><a href="som_energy.html">som_energy()</a></code> measure the quality of a fitted map,
 <code><a href="training_quality.html">training_quality()</a></code> along its training; <code><a href="connectivity.html">connectivity()</a></code>,
 <code><a href="topographic_function.html">topographic_function()</a></code>, <code><a href="trustworthiness.html">trustworthiness()</a></code> and
 <code><a href="topographic_product.html">topographic_product()</a></code> measure its topology preservation;
 <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> (e.g. <code><a href="predict.som_numeric.html">predict.som_numeric()</a></code>) maps new observations to its
-units and <code><a href="split_by_unit.html">split_by_unit()</a></code> maps additional variables.</p></li>
+units, <code><a href="som_impute.html">som_impute()</a></code> imputes missing values and <code><a href="split_by_unit.html">split_by_unit()</a></code> maps
+additional variables.</p></li>
 <li><p><code><a href="super_cluster.html">super_cluster()</a></code> groups the units of a map into super-clusters, which
 <a href="summary.som_super_cluster.html">summary()</a> describes;
 <code><a href="som_reliability.html">som_reliability()</a></code> assesses the reliability of a map and of its
 super-clusters by bootstrap.</p></li>
+<li><p><code><a href="describe_units.html">describe_units()</a></code> describes the units or the super-clusters by the
+variables, <code><a href="variable_importance.html">variable_importance()</a></code> measures the importance of the
+variables, <code><a href="som_association.html">som_association()</a></code> the association of other variables with
+the map, and <code><a href="project_graph.html">project_graph()</a></code> projects a graph of the observations
+onto the map.</p></li>
 <li><p>The <a href="autoplot.som_fit.html">autoplot()</a> methods of ggplot2 display a fitted
 map (hit map, u-matrix, component planes, glyphs of the prototypes or of
-the data, projection in the data space), its prior structure
+the data, labels, projection in the data space, multidimensional
+scaling of the prototypes), its prior structure
 (<code><a href="autoplot.som_grid.html">autoplot.som_grid()</a></code>), the distances between its prototypes
 (<code><a href="autoplot.som_prototype_dist.html">autoplot.som_prototype_dist()</a></code>, based on <code><a href="prototype_distances.html">prototype_distances()</a></code>) and
-the results of <code><a href="som_tune.html">som_tune()</a></code> (<code><a href="autoplot.som_tune.html">autoplot.som_tune()</a></code>). <code><a href="grid_cells.html">grid_cells()</a></code>,
-<code><a href="grid_edges.html">grid_edges()</a></code>, <code><a href="u_matrix.html">u_matrix()</a></code> and <code><a href="distance_surface.html">distance_surface()</a></code> give their data as
-data frames, for custom displays. <code><a href="colour_code.html">colour_code()</a></code> colours data with a
-one-dimensional map.</p></li>
+the results of the other functions, e.g. <code><a href="som_tune.html">som_tune()</a></code>
+(<code><a href="autoplot.som_tune.html">autoplot.som_tune()</a></code>). <code><a href="grid_cells.html">grid_cells()</a></code>, <code><a href="grid_edges.html">grid_edges()</a></code>, <code><a href="u_matrix.html">u_matrix()</a></code>
+and <code><a href="distance_surface.html">distance_surface()</a></code> give their data as data frames, for custom
+displays. <code><a href="colour_code.html">colour_code()</a></code> colours data with a one-dimensional map.</p></li>
 <li><p><code><a href="kmeans_model.html">kmeans_model()</a></code> specifies a batch k-means, which <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> applies to
 vector data or to a kernel matrix.</p></li>
 </ul></div>

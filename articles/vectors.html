@@ -173,6 +173,33 @@ in the units of its left side.</p>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, fill <span class="op">=</span> <span class="va">incomplete</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"incomplete\ncountries"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="vectors_files/figure-html/missing-hits-1.png" class="r-plt" alt="A hexagonal grid of 6 rows of 8 cells, each cell drawn with an area proportional to the number of countries of its unit and coloured by the number of countries with missing values in the unit, from 0 (dark purple) to 6 (yellow). Most units have at most two incomplete countries; the unit of the bottom right corner has six, the last unit of the fourth row four, and two units of the top row and one of the fifth row three." width="100%"></p>
+<p>The incomplete countries do not disorganise the map. Its component
+planes are close to those of the map of the 121 complete countries. The
+next display shows the planes of four indicators, each rescaled from its
+minimum to its maximum on its map. To compare maps, we gather their
+planes, given by <code><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify()</a></code>, in a single display.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">compare_components</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">maps</span>, <span class="va">variables</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">planes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">maps</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify</a></span><span class="op">(</span><span class="va">maps</span><span class="op">[[</span><span class="va">name</span><span class="op">]</span><span class="op">]</span>, type <span class="op">=</span> <span class="st">"components"</span>, variables <span class="op">=</span> <span class="va">variables</span><span class="op">)</span></span>
+<span>    <span class="va">data</span><span class="op">$</span><span class="va">map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">name</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">maps</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="va">data</span></span>
+<span>  <span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">planes</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">.data</span><span class="op">$</span><span class="va">x</span>, <span class="va">.data</span><span class="op">$</span><span class="va">y</span>, group <span class="op">=</span> <span class="va">.data</span><span class="op">$</span><span class="va">unit</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_polygon.html" class="external-link">geom_polygon</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="va">.data</span><span class="op">$</span><span class="va">relative</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_grid.html" class="external-link">facet_grid</a></span><span class="op">(</span><span class="va">map</span> <span class="op">~</span> <span class="va">variable</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_c</a></span><span class="op">(</span><span class="st">"value"</span>, breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"min"</span>, <span class="st">"max"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">complete_data</span> <span class="op">&lt;-</span> <span class="va">X</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/stats/complete.cases.html" class="external-link">complete.cases</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span>, <span class="op">]</span></span>
+<span><span class="va">standard</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">complete_data</span><span class="op">)</span></span>
+<span><span class="fu">compare_components</span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"complete countries"</span> <span class="op">=</span> <span class="va">standard</span>, <span class="st">"all countries"</span> <span class="op">=</span> <span class="va">map</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gdp_per_capita"</span>, <span class="st">"life_expectancy"</span>, <span class="st">"fertility"</span>, <span class="st">"forest"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><img src="vectors_files/figure-html/missing-components-1.png" class="r-plt" alt="Two rows of four component planes, of GDP per capita, life expectancy, fertility and forest, coloured from dark purple (minimum) to yellow (maximum): on top for the map of the complete countries, below for the map of all the countries. The two rows are alike: GDP per capita and life expectancy are highest on the left of the maps and lowest in their bottom right corner, fertility the reverse, and the share of forest is patchy, with its highest values in the lower half of the maps." width="100%"></p>
 </div>
 <div class="section level3">
 <h3 id="imputation">Imputation<a class="anchor" aria-label="anchor" href="#imputation"></a>
@@ -180,7 +207,7 @@ in the units of its left side.</p>
 <p><code><a href="../reference/som_impute.html">som_impute()</a></code> fills the missing values of the training
 data (or of new data) with the values of the prototypes of the units of
 the observations, in the original units of the data.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">imputed</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_impute.html">som_impute</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span></span>
 <span><span class="va">missing_gdp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">X</span><span class="op">[</span>, <span class="st">"gdp_per_capita"</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">imputed</span><span class="op">[</span><span class="va">missing_gdp</span>, <span class="st">"gdp_per_capita"</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
@@ -196,7 +223,7 @@ complete countries, we remove 10% of the values at random, fit the map,
 impute them, and compare the imputations with the hidden values, in
 standard deviations of their variables. The imputation by the means of
 the variables is the reference.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">complete</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/complete.cases.html" class="external-link">complete.cases</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">scales</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">X</span>, <span class="fl">2</span>, <span class="va">sd</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
@@ -240,7 +267,7 @@ default), and decreasing weights beyond; <code>"bisquare"</code>
 (Tukey’s biweight) decreases smoothly to 0 at <code>tuning</code> times
 the median distance (7 by default); <code>"absolute"</code> makes the
 prototypes spatial medians.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">robust</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>robust <span class="op">=</span> <span class="st">"bisquare"</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="va">robust</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -254,7 +281,7 @@ prototypes spatial medians.</p>
 <p>The fitted map holds the robust weights of the observations computed
 from its final assignment: the countries of lowest weights are those
 that the map represents least well.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">robust_weights</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">robust</span><span class="op">$</span><span class="va">robust_weights</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="va">robust_weights</span><span class="op">)</span>, <span class="fl">10</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       Somalia, Fed. Rep.                    Sudan     Syrian Arab Republic </span></span>
@@ -265,7 +292,7 @@ that the map represents least well.</p>
 <span><span class="co">#&gt;                     0.82                     0.82                     0.83 </span></span>
 <span><span class="co">#&gt;                    Niger </span></span>
 <span><span class="co">#&gt;                     0.85</span></span></code></pre></div>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">outliers</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rank.html" class="external-link">rank</a></span><span class="op">(</span><span class="va">robust_weights</span><span class="op">)</span> <span class="op">&lt;=</span> <span class="fl">10</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">robust</span>,</span>
 <span>  type <span class="op">=</span> <span class="st">"labels"</span>,</span>
@@ -274,7 +301,28 @@ that the map represents least well.</p>
 <p><img src="vectors_files/figure-html/robust-map-1.png" class="r-plt" alt="A hexagonal grid of 6 rows of 8 cells, with the names of the ten countries of lowest robust weights in the cells of their units. The unit of the bottom right corner holds the Central African Republic, Liberia, Niger, Somalia and South Sudan; Mauritania and Sudan share a unit of the right column, below that of the Syrian Arab Republic in the top right corner; Ukraine is on the bottom row, on the left, and Qatar in the second cell of the top row." width="100%"></p>
 <p>They are some of the poorest countries, several of them at war, and
 Qatar, whose indicators combine unusually; with the robust updates, they
-influence the prototypes less than the other countries.</p>
+influence the prototypes less than the other countries. The u-matrices
+of the map without and with robust updates show the difference. On the
+first one, the two largest values are near the top right corner, close
+to the units of Sudan, of the Syrian Arab Republic and of Mauritania,
+which pull the prototypes of their units away from those of their
+neighbours; the robust updates lower them markedly. The rest of the two
+u-matrices is alike.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">u_matrices</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"standard"</span>, <span class="st">"robust"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>standard <span class="op">=</span> <span class="va">map</span>, robust <span class="op">=</span> <span class="va">robust</span><span class="op">)</span><span class="op">[[</span><span class="va">name</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>    type <span class="op">=</span> <span class="st">"u_matrix"</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="va">data</span><span class="op">$</span><span class="va">map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">name</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"standard"</span>, <span class="st">"robust"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">data</span></span>
+<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">u_matrices</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, group <span class="op">=</span> <span class="va">unit</span>, fill <span class="op">=</span> <span class="va">distance</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_polygon.html" class="external-link">geom_polygon</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_c</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p><img src="vectors_files/figure-html/robust-u-matrix-1.png" class="r-plt" alt="Two u-matrices side by side, the map without robust updates on the left and the map with them on the right, coloured from dark purple (mean distance 1.6) to yellow (3.9). They are alike, dark on the left and lighter on the right, except near the top right corner: the third cell from the right of the top row and the last cell of the second row are yellow on the first map, green on the second one." width="100%"></p>
 </div>
 <div class="section level2">
 <h2 id="adaptive-weights-of-the-variables">Adaptive weights of the variables<a class="anchor" aria-label="anchor" href="#adaptive-weights-of-the-variables"></a>
@@ -288,9 +336,8 @@ dispersion within the neighbourhoods of the map, the product of the
 weights being 1. A variable that varies little within the
 neighbourhoods, which the map organises well, receives a large weight.
 The adaptive weights need complete data.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">complete_data</span> <span class="op">&lt;-</span> <span class="va">X</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/stats/complete.cases.html" class="external-link">complete.cases</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span>, <span class="op">]</span></span>
-<span><span class="va">adaptive_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>adaptive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">adaptive_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>adaptive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">adaptive</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">adaptive_model</span>, <span class="va">complete_data</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="va">adaptive</span><span class="op">$</span><span class="va">variable_weights</span>, decreasing <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt;             internet          electricity              over_65 </span></span>
@@ -307,7 +354,7 @@ The adaptive weights need complete data.</p>
 <span><span class="co">#&gt;                 0.39                 0.36                 0.34 </span></span>
 <span><span class="co">#&gt;               forest </span></span>
 <span><span class="co">#&gt;                 0.25</span></span></code></pre></div>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">weights</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  indicator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">adaptive</span><span class="op">$</span><span class="va">variable_weights</span><span class="op">)</span>,</span>
 <span>  weight <span class="op">=</span> <span class="va">adaptive</span><span class="op">$</span><span class="va">variable_weights</span></span>
@@ -326,10 +373,24 @@ keeps are multiplied by the square roots of the weights, which its
 scaling includes, so that <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and the quality
 measures use the weighted distances (and are not comparable with those
 of the map without weights).</p>
+<p>The component planes explain the weights: on the map without weights
+of the complete countries, as on the adaptive map, the two most weighted
+indicators vary smoothly across the map, while the two least weighted
+ones are patchier: they vary more within the neighbourhoods. The
+adaptive weights change the map little here: its planes are close to
+those of the map without weights, those of the most weighted indicators
+slightly smoother.</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ranked</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="va">adaptive</span><span class="op">$</span><span class="va">variable_weights</span>, decreasing <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">compare_components</span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>standard <span class="op">=</span> <span class="va">standard</span>, adaptive <span class="op">=</span> <span class="va">adaptive</span><span class="op">)</span>,</span>
+<span>  <span class="va">ranked</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">ranked</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">ranked</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><img src="vectors_files/figure-html/adaptive-components-1.png" class="r-plt" alt="Two rows of four component planes, of internet, electricity, female labour and forest, coloured from dark purple (minimum) to yellow (maximum): on top for the map without weights of the complete countries, below for the adaptive map. On both maps, internet and electricity are high on most of the map and decrease smoothly towards its right edge, while female labour and forest are patchier, with cells of quite different colours side by side." width="100%"></p>
 <p>The weights can also be shared by groups of variables, given by a
 vector with the group of each variable: here, the domains of the
 indicators.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">domains</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  life_expectancy <span class="op">=</span> <span class="st">"health"</span>, fertility <span class="op">=</span> <span class="st">"demography"</span>,</span>
 <span>  infant_mortality <span class="op">=</span> <span class="st">"health"</span>, adolescent_fertility <span class="op">=</span> <span class="st">"demography"</span>,</span>

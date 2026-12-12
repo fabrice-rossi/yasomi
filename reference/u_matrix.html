@@ -99,7 +99,11 @@ position of the value in the coordinates of the prior structure) and
     <p>The neighbours are the direct neighbours of the prior structure: the six
 neighbours of a unit in a hexagonal grid, the eight neighbours (diagonals
 included) in a rectangular grid. The distances between the prototypes are
-those of <code><a href="prototype_distances.html">prototype_distances()</a></code>.</p>
+those of <code><a href="prototype_distances.html">prototype_distances()</a></code>, in the space of the prototypes: the
+scaled (and weighted, for adaptive weights) data, the dissimilarity (the
+weighted combination of several dissimilarities), the feature space of a
+kernel, or the space of the row and column profiles of a contingency
+table (see <code><a href="prototype_distances.html">prototype_distances()</a></code>).</p>
 <p>There are two forms:</p><ul><li><p><code>"mean"</code> (default): one value per unit, the mean distance at the
 position of the unit.</p></li>
 <li><p><code>"full"</code>: the values of <code>"mean"</code>, plus the distance between the

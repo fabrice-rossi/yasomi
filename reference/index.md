@@ -1,5 +1,13 @@
 # Package index
 
+## The package
+
+Overview of the package, its vignettes and its options.
+
+- [`yasomi`](https://fabrice-rossi.github.io/yasomi/reference/yasomi-package.md)
+  [`yasomi-package`](https://fabrice-rossi.github.io/yasomi/reference/yasomi-package.md)
+  : yasomi: Yet Another Self-Organising Map Implementation
+
 ## Specifying a self-organising map
 
 Functions for describing a map before fitting it: its prior structure,

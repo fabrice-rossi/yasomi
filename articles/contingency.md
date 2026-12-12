@@ -169,7 +169,7 @@ glance(map)
 #>   units observations empty_units quantisation_error topographic_error
 #> 1    20           22          11          0.2150725                 0
 #>   kaski_lagus_error    energy
-#> 1         0.9893717 0.2499188
+#> 1         0.7998258 0.2499188
 ```
 
 The batch algorithm of yasomi updates the prototypes with all the rows
@@ -193,7 +193,7 @@ glance(online)
 #>   units observations empty_units quantisation_error topographic_error
 #> 1    20           22           6          0.1104932        0.07264957
 #>   kaski_lagus_error    energy
-#> 1          1.238843 0.1539796
+#> 1         0.8127753 0.1539796
 ```
 
 ``` r

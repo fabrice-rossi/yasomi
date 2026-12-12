@@ -108,13 +108,30 @@ its <code>"grid"</code> attribute. <code><a href="https://rdrr.io/r/base/matrix.
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The distances are Euclidean distances for a map fitted to vector data.
-For a relational map, they are given by the relational formula, which can
-give negative squared distances when the dissimilarities are not
-Euclidean; for a kernel map, they are computed in the feature space of the
-kernel, where negative squared distances can appear when the kernel is not
-positive semi-definite. Negative squared distances are replaced by zero,
-with a warning.</p>
+    <p>The distances are computed in the space where the map was trained, that
+of its prototypes:</p><ul><li><p>for vector data, the Euclidean distances between the prototypes, in
+the space of the data scaled by <code>scaling</code> (see <code><a href="som_model.html">som_model()</a></code>) and, for
+a map with adaptive weights (<code><a href="som_batch.html">som_batch()</a></code>), weighted by the weights of
+the variables, which are folded into the scaling;</p></li>
+<li><p>for a relational map, the distances given by the relational formula
+(Rossi, 2014), which can give negative squared distances when the
+dissimilarities are not Euclidean. For a map of several dissimilarities,
+the dissimilarity is their combination with the weights of the map
+(<code>dissimilarity_weights</code>, all equal to 1 without adaptive weights); for
+a median map (<code><a href="som_median.html">som_median()</a></code>), whose prototypes are observations, the
+distances are the dissimilarities between these observations;</p></li>
+<li><p>for a kernel map, the distances in the feature space of the kernel,
+where negative squared distances can appear when the kernel is not
+positive semi-definite;</p></li>
+<li><p>for a map of a contingency table (KORRESP), the distances between the
+whole prototypes, on the parts of the row and of the column profiles
+together: the rows and the columns of the table are compared with the
+prototypes on their own part only, but the prototypes describe both.</p></li>
+</ul><p>Negative squared distances are replaced by zero, with a warning. The
+displays and the measures built on the distances between the prototypes
+(the u-matrix, the distance surfaces, the projections of the prototypes
+of <a href="autoplot.som_fit.html">autoplot()</a>, the super-clusters of
+<code><a href="super_cluster.html">super_cluster()</a></code>, <code><a href="topographic_product.html">topographic_product()</a></code>) share this geometry.</p>
 <p>The result is a <code>"dist"</code> object, which also holds the prior structure of
 the map. With <code>path = TRUE</code>, its <code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix()</a></code> method gives instead the
 distances along the prior structure: the length of the shortest path
@@ -130,6 +147,11 @@ in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen and B. Sendhoff
 (eds.), <em>Proceedings of the International Conference on Artificial Neural
 Networks (ICANN'96, Bochum, Germany)</em>, vol. 1112 of Lecture Notes in
 Computer Science, Springer, pp. 809–814.</p>
+<p>Rossi, F. (2014) How many dissimilarity/kernel self organizing map
+variants do we need?, in: T. Villmann, F.-M. Schleif, M. Kaden and M.
+Lange (eds.), <em>Advances in Self-Organizing Maps and Learning Vector
+Quantization (WSOM 2014)</em>, vol. 295 of Advances in Intelligent Systems
+and Computing, Springer, pp. 3–23.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

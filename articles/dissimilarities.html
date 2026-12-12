@@ -223,7 +223,7 @@ units.</p>
 <span><span class="va">known</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/labels.html" class="external-link">labels</a></span><span class="op">(</span><span class="va">eurodist</span><span class="op">)</span>, <span class="va">new</span><span class="op">)</span></span>
 <span><span class="va">map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist</a></span><span class="op">(</span><span class="va">distances</span><span class="op">[</span><span class="va">known</span>, <span class="va">known</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning in fit(som_model(grid), as.dist(distances[known, known])): Negative squared dissimilarities replaced by zero during the training</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> The smallest value is <span style="color: #0000BB;">-329823.808669469</span>: the dissimilarities may not be</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> The smallest value is <span style="color: #0000BB;">-329823.80866947</span>: the dissimilarities may not be</span></span>
 <span><span class="co">#&gt;   Euclidean.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="va">known</span>, <span class="va">map</span><span class="op">$</span><span class="va">unit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $`1`</span></span>
@@ -527,18 +527,37 @@ the square of the number of observations.</p>
 </h2>
 <p>The relational and kernel maps have the displays of yasomi that do
 not need the prototypes as vectors: the hit map, the u-matrix, the
-labels of the observations, and the glyphs of values given for each unit
-or for each observation (the <code>values</code> argument of
+multidimensional scaling of the prototypes (<code>type = "mds"</code>),
+the labels of the observations, and the glyphs of values given for each
+unit or for each observation (the <code>values</code> argument of
 <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>). The component planes and the projection of the
-map need vector data. The distances between the prototypes
-(<code><a href="../reference/prototype_distances.html">prototype_distances()</a></code>) are computed by the relational
-formula or with the kernel, and the quality measures
+map need vector data. The quality measures
 (<code><a href="../reference/quantisation_error.html">quantisation_error()</a></code>, <code><a href="../reference/topographic_error.html">topographic_error()</a></code>,
 <code><a href="../reference/kaski_lagus_error.html">kaski_lagus_error()</a></code>, <code><a href="../reference/som_energy.html">som_energy()</a></code>, and those
 of the topology preservation, see
 <code><a href="../articles/quality.html">vignette("quality", package = "yasomi")</a></code>) are available for
-all the maps; like the training, they replace negative squared distances
-by zero with a warning.</p>
+all the maps.</p>
+<p>The displays built on the distances between the prototypes
+(<code><a href="../reference/prototype_distances.html">prototype_distances()</a></code>: the u-matrix, the multidimensional
+scaling, the super-clusters) use the geometry in which the map was
+trained. With the notations of the relational SOM above, the squared
+distance between the prototypes <span class="math inline">\(p_u\)</span>
+and <span class="math inline">\(p_v\)</span> of a relational map is
+given by the relational formula too (Rossi, 2014): <span class="math display">\[
+\|p_u - p_v\|^2 = -\frac{1}{2} (\alpha_u - \alpha_v)^T D (\alpha_u -
+\alpha_v).
+\]</span> It is the distance between the two combinations of the
+observations when the dissimilarities are Euclidean distances;
+otherwise, negative squared distances can appear, which the displays and
+the measures replace by zero with a warning, as the training does. The
+prototypes of a kernel map are compared in the feature space, <span class="math inline">\(\|p_u - p_v\|^2 = (\alpha_u - \alpha_v)^T K
+(\alpha_u - \alpha_v)\)</span>, which gives the same distances as the
+relational formula for the kernel derived from the dissimilarities by
+<code><a href="../reference/as_kernel_matrix.html">as_kernel_matrix()</a></code>. The prototypes of a median map are
+observations: the distances between them are the dissimilarities between
+these observations. Those of a map of several dissimilarities are
+computed on their combination, weighted by the weights of the map
+(<code>dissimilarity_weights</code>, see above).</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
@@ -558,6 +577,11 @@ maps for nonvectorial data, <em>Neural Networks</em>, 15(8–9),
 945–952.</p>
 <p>Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
 multiple relational SOM, <em>Neurocomputing</em>, 147, 15–30.</p>
+<p>Rossi, F. (2014) How many dissimilarity/kernel self organizing map
+variants do we need?, in: T. Villmann, F.-M. Schleif, M. Kaden and M.
+Lange (eds.), <em>Advances in Self-Organizing Maps and Learning Vector
+Quantization (WSOM 2014)</em>, vol. 295 of Advances in Intelligent
+Systems and Computing, Springer, pp. 3–23.</p>
 <p>Schleif, F.-M. and Tino, P. (2015) Indefinite proximity learning: a
 review, <em>Neural Computation</em>, 27(10), 2039–2096.</p>
 </div>

@@ -117,7 +117,10 @@ the observations, weighted by the weights of the observations (<code>weights</co
 or those of the training data by default).</p>
 <p>The distances are computed as for <code><a href="quantisation_error.html">quantisation_error()</a></code>. For a relational
 map, negative squared dissimilarities given by the relational formula are
-replaced by zero, with a warning.</p>
+replaced by zero, with a warning. For a map of a contingency table
+(KORRESP), the rows are compared with the prototypes on the part of the
+row profiles, and the lengths of the paths between their units are
+measured on that part too; likewise for the columns.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

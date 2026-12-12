@@ -52,13 +52,45 @@ matrix.
 
 ## Details
 
-The distances are Euclidean distances for a map fitted to vector data.
-For a relational map, they are given by the relational formula, which
-can give negative squared distances when the dissimilarities are not
-Euclidean; for a kernel map, they are computed in the feature space of
-the kernel, where negative squared distances can appear when the kernel
-is not positive semi-definite. Negative squared distances are replaced
-by zero, with a warning.
+The distances are computed in the space where the map was trained, that
+of its prototypes:
+
+- for vector data, the Euclidean distances between the prototypes, in
+  the space of the data scaled by `scaling` (see
+  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md))
+  and, for a map with adaptive weights
+  ([`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)),
+  weighted by the weights of the variables, which are folded into the
+  scaling;
+
+- for a relational map, the distances given by the relational formula
+  (Rossi, 2014), which can give negative squared distances when the
+  dissimilarities are not Euclidean. For a map of several
+  dissimilarities, the dissimilarity is their combination with the
+  weights of the map (`dissimilarity_weights`, all equal to 1 without
+  adaptive weights); for a median map
+  ([`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md)),
+  whose prototypes are observations, the distances are the
+  dissimilarities between these observations;
+
+- for a kernel map, the distances in the feature space of the kernel,
+  where negative squared distances can appear when the kernel is not
+  positive semi-definite;
+
+- for a map of a contingency table (KORRESP), the distances between the
+  whole prototypes, on the parts of the row and of the column profiles
+  together: the rows and the columns of the table are compared with the
+  prototypes on their own part only, but the prototypes describe both.
+
+Negative squared distances are replaced by zero, with a warning. The
+displays and the measures built on the distances between the prototypes
+(the u-matrix, the distance surfaces, the projections of the prototypes
+of
+[autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md),
+the super-clusters of
+[`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md),
+[`topographic_product()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_product.md))
+share this geometry.
 
 The result is a `"dist"` object, which also holds the prior structure of
 the map. With `path = TRUE`, its
@@ -76,6 +108,12 @@ von der Malsburg, W. von Seelen, J. Vorbrüggen and B. Sendhoff (eds.),
 *Proceedings of the International Conference on Artificial Neural
 Networks (ICANN'96, Bochum, Germany)*, vol. 1112 of Lecture Notes in
 Computer Science, Springer, pp. 809–814.
+
+Rossi, F. (2014) How many dissimilarity/kernel self organizing map
+variants do we need?, in: T. Villmann, F.-M. Schleif, M. Kaden and M.
+Lange (eds.), *Advances in Self-Organizing Maps and Learning Vector
+Quantization (WSOM 2014)*, vol. 295 of Advances in Intelligent Systems
+and Computing, Springer, pp. 3–23.
 
 ## See also
 

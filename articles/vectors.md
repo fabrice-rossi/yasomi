@@ -111,6 +111,47 @@ the unit of the bottom right corner has six, the last unit of the fourth
 row four, and two units of the top row and one of the fifth row
 three.](vectors_files/figure-html/missing-hits-1.png)
 
+The incomplete countries do not disorganise the map. Its component
+planes are close to those of the map of the 121 complete countries. The
+next display shows the planes of four indicators, each rescaled from its
+minimum to its maximum on its map. To compare maps, we gather their
+planes, given by
+[`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html), in
+a single display.
+
+``` r
+
+compare_components <- function(maps, variables) {
+  planes <- do.call(rbind, lapply(names(maps), function(name) {
+    data <- fortify(maps[[name]], type = "components", variables = variables)
+    data$map <- factor(name, levels = names(maps))
+    data
+  }))
+  ggplot(planes, aes(.data$x, .data$y, group = .data$unit)) +
+    geom_polygon(aes(fill = .data$relative)) +
+    facet_grid(map ~ variable) +
+    scale_fill_viridis_c("value", breaks = c(0, 1), labels = c("min", "max")) +
+    coord_equal() +
+    theme_void() +
+    theme(legend.position = "bottom")
+}
+complete_data <- X[complete.cases(X), ]
+standard <- fit(model, complete_data)
+compare_components(
+  list("complete countries" = standard, "all countries" = map),
+  c("gdp_per_capita", "life_expectancy", "fertility", "forest")
+)
+```
+
+![Two rows of four component planes, of GDP per capita, life expectancy,
+fertility and forest, coloured from dark purple (minimum) to yellow
+(maximum): on top for the map of the complete countries, below for the
+map of all the countries. The two rows are alike: GDP per capita and
+life expectancy are highest on the left of the maps and lowest in their
+bottom right corner, fertility the reverse, and the share of forest is
+patchy, with its highest values in the lower half of the
+maps.](vectors_files/figure-html/missing-components-1.png)
+
 ### Imputation
 
 [`som_impute()`](https://fabrice-rossi.github.io/yasomi/reference/som_impute.md)
@@ -232,7 +273,38 @@ second cell of the top row.](vectors_files/figure-html/robust-map-1.png)
 
 They are some of the poorest countries, several of them at war, and
 Qatar, whose indicators combine unusually; with the robust updates, they
-influence the prototypes less than the other countries.
+influence the prototypes less than the other countries. The u-matrices
+of the map without and with robust updates show the difference. On the
+first one, the two largest values are near the top right corner, close
+to the units of Sudan, of the Syrian Arab Republic and of Mauritania,
+which pull the prototypes of their units away from those of their
+neighbours; the robust updates lower them markedly. The rest of the two
+u-matrices is alike.
+
+``` r
+
+u_matrices <- do.call(rbind, lapply(c("standard", "robust"), function(name) {
+  data <- fortify(list(standard = map, robust = robust)[[name]],
+    type = "u_matrix"
+  )
+  data$map <- factor(name, levels = c("standard", "robust"))
+  data
+}))
+ggplot(u_matrices, aes(x, y, group = unit, fill = distance)) +
+  geom_polygon() +
+  facet_wrap(vars(map)) +
+  scale_fill_viridis_c() +
+  coord_equal() +
+  theme_void()
+```
+
+![Two u-matrices side by side, the map without robust updates on the
+left and the map with them on the right, coloured from dark purple (mean
+distance 1.6) to yellow (3.9). They are alike, dark on the left and
+lighter on the right, except near the top right corner: the third cell
+from the right of the top row and the last cell of the second row are
+yellow on the first map, green on the second
+one.](vectors_files/figure-html/robust-u-matrix-1.png)
 
 ## Adaptive weights of the variables
 
@@ -248,7 +320,6 @@ The adaptive weights need complete data.
 
 ``` r
 
-complete_data <- X[complete.cases(X), ]
 adaptive_model <- update(model, algorithm = som_batch(adaptive = TRUE))
 adaptive <- fit(adaptive_model, complete_data)
 round(sort(adaptive$variable_weights, decreasing = TRUE), 2)
@@ -295,6 +366,32 @@ are multiplied by the square roots of the weights, which its scaling
 includes, so that [`predict()`](https://rdrr.io/r/stats/predict.html)
 and the quality measures use the weighted distances (and are not
 comparable with those of the map without weights).
+
+The component planes explain the weights: on the map without weights of
+the complete countries, as on the adaptive map, the two most weighted
+indicators vary smoothly across the map, while the two least weighted
+ones are patchier: they vary more within the neighbourhoods. The
+adaptive weights change the map little here: its planes are close to
+those of the map without weights, those of the most weighted indicators
+slightly smoother.
+
+``` r
+
+ranked <- names(sort(adaptive$variable_weights, decreasing = TRUE))
+compare_components(
+  list(standard = standard, adaptive = adaptive),
+  ranked[c(1, 2, length(ranked) - 1, length(ranked))]
+)
+```
+
+![Two rows of four component planes, of internet, electricity, female
+labour and forest, coloured from dark purple (minimum) to yellow
+(maximum): on top for the map without weights of the complete countries,
+below for the adaptive map. On both maps, internet and electricity are
+high on most of the map and decrease smoothly towards its right edge,
+while female labour and forest are patchier, with cells of quite
+different colours side by
+side.](vectors_files/figure-html/adaptive-components-1.png)
 
 The weights can also be shared by groups of variables, given by a vector
 with the group of each variable: here, the domains of the indicators.

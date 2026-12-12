@@ -1,25 +1,13 @@
 # Getting started with yasomi
 
-yasomi implements Kohonen’s self-organising map (SOM) in its batch
-version, for standard vector data and for data described by a
-dissimilarity matrix or a kernel matrix. It includes the classical
-displays of the fitted maps and tools to choose their parameters. This
-vignette shows the main features of the package on vector data;
-[`vignette("grids", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/grids.md)
-defines the prior structures and the neighbourhoods of the maps,
-[`vignette("quality", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/quality.md)
-the measures of their quality,
-[`vignette("clustering", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/clustering.md)
-the clustering of their units and their reliability,
-[`vignette("interpretation", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/interpretation.md)
-their interpretation,
-[`vignette("vectors", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/vectors.md)
-the maps of incomplete data, with outliers or with weighted variables,
-and
-[`vignette("dissimilarities", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.md)
-and
-[`vignette("contingency", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/contingency.md)
-the maps of other types of data.
+yasomi implements Kohonen’s self-organising map (SOM), trained by the
+batch or the online algorithm, for vector data, possibly incomplete, for
+data described by dissimilarities or by a kernel, and for contingency
+tables. It includes the classical displays of the fitted maps, measures
+of their quality and tools to choose their parameters, to cluster their
+units and to interpret them. This vignette shows the main features of
+the package on vector data; the other vignettes, listed [at its
+end](#going-further), go further.
 
 ``` r
 
@@ -351,6 +339,56 @@ dendrogram are the first two and the last two.
 describes the super-clusters further, chooses their number and assesses
 their stability.
 
+The countries can also be coloured by their super-clusters on a world
+map, drawn by
+[`ggplot2::map_data()`](https://ggplot2.tidyverse.org/reference/map_data.html)
+(with the maps package) and located by the ISO codes of `countries`
+(`iso3`), matched with those of the map by
+[`maps::iso3166`](https://rdrr.io/pkg/maps/man/iso3166.html). The
+super-clusters have the colours of the hit map; the countries in grey
+have missing values, or are not in the data.
+
+``` r
+
+world <- map_data("world")
+world$iso3 <- maps::iso3166$a3[
+  match(world$region, sub("\\(\\?!.*", "", maps::iso3166$mapname))
+]
+country_cluster <- clusters$cluster[som$unit]
+world$super_cluster <- factor(
+  country_cluster[match(world$iso3, complete$iso3)],
+  levels = seq_len(clusters$k)
+)
+ggplot(world, aes(long, lat, group = group, fill = super_cluster)) +
+  geom_polygon(colour = "white", linewidth = 0.1) +
+  scale_fill_discrete(
+    na.value = "grey85",
+    labels = function(breaks) ifelse(is.na(breaks), "not mapped", breaks)
+  ) +
+  coord_quickmap(ylim = c(-56, 84)) +
+  labs(fill = "super-cluster") +
+  theme_void()
+```
+
+![A map of the world without Antarctica, with the countries coloured by
+their super-clusters. Super-cluster 1 covers North America, Europe
+except Russia, Kazakhstan, Saudi Arabia and the Gulf states, Japan,
+Korea, Thailand, Australia, New Zealand and Chile; super-cluster 2
+Russia, Mongolia, Türkiye, Iran, Mexico, most of South America, Algeria,
+Morocco, South Africa and most of South-East Asia; super-cluster 3 South
+Asia, Egypt, Botswana, Namibia, Gabon and countries of West Africa;
+super-cluster 4 most of the rest of sub-Saharan Africa. China,
+Argentina, Venezuela, Ethiopia, Nigeria, Sudan, Libya, Greenland and
+other countries are grey.](yasomi_files/figure-html/world-map-1.png)
+
+The super-clusters draw a geography of development: super-cluster 1
+gathers North America, Europe (except Russia), Japan, Korea, Australia,
+New Zealand, the Gulf states and Chile, super-cluster 2 most of Latin
+America, Russia, Türkiye, Iran, most of central and South-East Asia,
+North Africa (except Egypt) and South Africa, super-cluster 3 South
+Asia, Egypt, Guatemala, Honduras and countries of western and southern
+Africa, and super-cluster 4 the other countries of sub-Saharan Africa.
+
 ## Comparison with a principal component analysis
 
 A principal component analysis (PCA) of the same data gives a related
@@ -445,6 +483,11 @@ yellow and green contours stand out, near the middle of the bottom edge
 and in the top right corner; a dark valley runs across the middle and
 the left of the map.](yasomi_files/figure-html/u-matrix-smooth-1.png)
 
+A map with many more units than countries, whose empty units interpolate
+between the countries, draws a more detailed landscape:
+[`vignette("clustering", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/clustering.md)
+fits one of 1000 units.
+
 ## Colour coding
 
 [`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md)
@@ -535,30 +578,44 @@ head(augment(som)[c("life_expectancy", "gdp_per_capita", ".unit", ".distance")])
 
 ## Going further
 
-- [`vignette("grids", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/grids.md)
-  defines the prior structures, the neighbourhood kernels and the
-  annealing of the radii.
-- [`vignette("quality", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/quality.md)
-  measures the quality and the topology preservation of a map, and
-  follows its training, on development indicators of countries.
-- [`vignette("clustering", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/clustering.md)
-  groups the units of a map into super-clusters and assesses the
-  reliability of a map and of its super-clusters by bootstrap.
-- [`vignette("interpretation", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/interpretation.md)
-  describes the units and the super-clusters of a map by the variables,
-  measures the importance of the variables and projects graphs onto a
-  map.
-- [`vignette("vectors", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/vectors.md)
-  fits maps to data with missing values or outliers, and adapts the
-  weights of the variables.
-- [`vignette("dissimilarities", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.md)
-  fits maps to data described by dissimilarities, several of them, or by
-  a kernel.
-- [`vignette("contingency", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/contingency.md)
-  maps the rows and the columns of a contingency table.
-- [`vignette("online", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/online.md)
-  presents the online training algorithm and fits maps to larger data.
-- The [package website](https://fabrice-rossi.github.io/yasomi/) has
-  articles on a map of two-dimensional data and on the use of yasomi
-  with tidyclust, and the reference index of the functions, grouped by
-  task.
+The other vignettes of yasomi, also opened from R with
+[`vignette()`](https://rdrr.io/r/utils/vignette.html) (e.g.
+[`vignette("grids", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/grids.md)),
+present:
+
+- [Prior structures and
+  neighbourhoods](https://fabrice-rossi.github.io/yasomi/articles/grids.md)
+  (`"grids"`): the prior structures, the neighbourhood kernels and the
+  annealing of the radii;
+- [Quality of a
+  map](https://fabrice-rossi.github.io/yasomi/articles/quality.md)
+  (`"quality"`): the measures of the quality and of the topology
+  preservation of a map, and how to follow its training;
+- [Clustering with a map, and its
+  reliability](https://fabrice-rossi.github.io/yasomi/articles/clustering.md)
+  (`"clustering"`): the super-clusters of the units of a map, and the
+  reliability of a map and of its super-clusters by bootstrap;
+- [Interpreting a
+  map](https://fabrice-rossi.github.io/yasomi/articles/interpretation.md)
+  (`"interpretation"`): the descriptions of the units and of the
+  super-clusters by the variables, the importance of the variables and
+  the projection of graphs onto a map;
+- [Incomplete data, outliers and the weights of the
+  variables](https://fabrice-rossi.github.io/yasomi/articles/vectors.md)
+  (`"vectors"`): maps of data with missing values or outliers, and
+  adaptive weights of the variables;
+- [Maps of dissimilarity and kernel
+  data](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.md)
+  (`"dissimilarities"`): maps of data described by dissimilarities,
+  several of them, or by a kernel;
+- [Maps of contingency
+  tables](https://fabrice-rossi.github.io/yasomi/articles/contingency.md)
+  (`"contingency"`): maps of the rows and the columns of a contingency
+  table;
+- [Online training and large
+  data](https://fabrice-rossi.github.io/yasomi/articles/online.md)
+  (`"online"`): the online training algorithm, and maps of larger data.
+
+The [package website](https://fabrice-rossi.github.io/yasomi/) also has
+articles on a map of two-dimensional data and on the use of yasomi with
+tidyclust, and the reference index of the functions, grouped by task.

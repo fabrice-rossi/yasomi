@@ -438,6 +438,91 @@ one. Maps of 12 to 48 units are a reasonable compromise here, 121
 countries.</p>
 </div>
 <div class="section level2">
+<h2 id="a-very-large-map">A very large map<a class="anchor" aria-label="anchor" href="#a-very-large-map"></a>
+</h2>
+<p>A map with many more units than observations, an <em>emergent</em>
+SOM (Ultsch, 2003), does not cluster the data into its units: most of
+its units are empty, and their prototypes interpolate between the
+observations, so that its u-matrix draws the structure of the data as a
+landscape, with valleys of similar observations separated by ridges. We
+fit two maps of 1000 units, about eight per country, which take about a
+second each: one with the default final radius, 0, the other with a
+final radius of 3, about the distance between the units of neighbouring
+countries on such a grid.</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">large</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">40</span>, <span class="fl">25</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span></span>
+<span><span class="va">lookup</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">large</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
+<span><span class="va">landscape</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">large</span>, min_radius <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
+<span>  <span class="st">"final radius 0"</span> <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">lookup</span><span class="op">)</span>,</span>
+<span>  <span class="st">"final radius 3"</span> <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt;                units observations empty_units quantisation_error</span></span>
+<span><span class="co">#&gt; final radius 0  1000          121         879       1.649521e-12</span></span>
+<span><span class="co">#&gt; final radius 3  1000          121         883       4.202775e-01</span></span>
+<span><span class="co">#&gt;                topographic_error kaski_lagus_error       energy</span></span>
+<span><span class="co">#&gt; final radius 0       0.016528926        0.04815666  0.008533636</span></span>
+<span><span class="co">#&gt; final radius 3       0.008264463        0.97027762 24.943671853</span></span></code></pre></div>
+<p>The final radius controls the interpolation. With a final radius of
+0, each country has a unit of its own, whose prototype is the country
+itself, and the empty units around it copy this prototype: the Gaussian
+neighbourhood decreases so fast that the closest country dominates the
+updates of the other units. The map is a lookup table of the countries,
+and its u-matrix shows a well at each country, with jumps between
+them.</p>
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">on_units</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">large</span><span class="op">$</span><span class="va">pts</span><span class="op">[</span><span class="va">map</span><span class="op">$</span><span class="va">unit</span>, <span class="op">]</span>, income <span class="op">=</span> <span class="va">income</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">lookup</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, colour <span class="op">=</span> <span class="va">income</span><span class="op">)</span>,</span>
+<span>    data <span class="op">=</span> <span class="fu">on_units</span><span class="op">(</span><span class="va">lookup</span><span class="op">)</span>, inherit.aes <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_colour_brewer</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Reds"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="clustering_files/figure-html/large-lookup-1.png" class="r-plt" alt="The u-matrix of a hexagonal grid of 40 by 25 units, the map with a final radius of 0, coloured from dark purple (mean distance 0) to yellow (3), with a point on the unit of each country, coloured by its income group from light pink (low income) to dark red (high income). The countries are spread over the whole grid, each one on a dark cell among lighter ones; high income countries are on the left, low income ones on the right. A few yellow cells stand near the top right corner, on the bottom edge left of its middle, and in the lower right part." width="100%"></p>
+<p>With a final radius of 3, the empty units interpolate between the
+countries, which are still represented closely (the quantisation error
+is 0.42, against 2.55 for the map of 48 units above), and the u-matrix
+becomes a landscape. The high income countries, similar to each other,
+lie in a dark valley on the left of the map; the distances are larger
+among the poorer countries, on its right.</p>
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">landscape</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, colour <span class="op">=</span> <span class="va">income</span><span class="op">)</span>,</span>
+<span>    data <span class="op">=</span> <span class="fu">on_units</span><span class="op">(</span><span class="va">landscape</span><span class="op">)</span>, inherit.aes <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_colour_brewer</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Reds"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="clustering_files/figure-html/large-landscape-1.png" class="r-plt" alt="The u-matrix of the map with a final radius of 3, coloured from dark purple (0.2) to yellow (1.7), with the countries as points coloured by income group. The left part of the grid, where the high income countries are, is dark; the right part, with the lower middle and low income countries, is lighter. A ring of green cells surrounds a single country in the middle of the map, and the lightest cells are near the top right corner and the bottom edge." width="100%"></p>
+<p>The smooth form of the u-matrix interpolates this landscape further:
+its contours show the relief, with peaks around the countries whose
+indicators differ most from those of their neighbours on the map.
+Ukraine is isolated in the middle of the map, as on the map of 48 units,
+and the Democratic Republic of the Congo, Gabon, Tajikistan and
+Afghanistan stand on the border.</p>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">isolated</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  <span class="st">"Ukraine"</span>, <span class="st">"Gabon"</span>, <span class="st">"Congo, Dem. Rep."</span>, <span class="st">"Tajikistan"</span>, <span class="st">"Afghanistan"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">countries_units</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  <span class="va">large</span><span class="op">$</span><span class="va">pts</span><span class="op">[</span><span class="va">landscape</span><span class="op">$</span><span class="va">unit</span>, <span class="op">]</span>,</span>
+<span>  country <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">landscape</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span>, form <span class="op">=</span> <span class="st">"smooth"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span><span class="op">)</span>,</span>
+<span>    data <span class="op">=</span> <span class="va">countries_units</span>, inherit.aes <span class="op">=</span> <span class="cn">FALSE</span>, colour <span class="op">=</span> <span class="st">"white"</span>,</span>
+<span>    size <span class="op">=</span> <span class="fl">0.8</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_text.html" class="external-link">geom_label</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, label <span class="op">=</span> <span class="va">country</span><span class="op">)</span>,</span>
+<span>    data <span class="op">=</span> <span class="va">countries_units</span><span class="op">[</span><span class="va">countries_units</span><span class="op">$</span><span class="va">country</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">isolated</span>, <span class="op">]</span>,</span>
+<span>    inherit.aes <span class="op">=</span> <span class="cn">FALSE</span>, size <span class="op">=</span> <span class="fl">3</span>, hjust <span class="op">=</span> <span class="st">"inward"</span>, vjust <span class="op">=</span> <span class="st">"inward"</span></span>
+<span>  <span class="op">)</span></span></code></pre></div>
+<p><img src="clustering_files/figure-html/large-smooth-1.png" class="r-plt" alt="Filled contours of the u-matrix of the map with a final radius of 3, from dark purple (0.2 to 0.4) to yellow (1.6 to 1.8), with a white point on the unit of each country and the names of five countries. A wide dark valley covers the left half of the map; a ring of green contours surrounds Ukraine, in the middle; yellow peaks stand at the bottom edge, near Gabon and the Democratic Republic of the Congo, and at the right edge, near Tajikistan and Afghanistan." width="100%"></p>
+<p>Many countries are on the border of the grid (47 of the 121): the
+units of the border have fewer neighbours, which pull their prototypes
+less towards the centre of the data, so that they attract the most
+extreme observations.</p>
+</div>
+<div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <p>Anderson, M. J. (2001) A new method for non-parametric multivariate
@@ -453,6 +538,9 @@ Networks</em>, 15(8–9), 967–978.</p>
 <p>Murtagh, F. (1985) A survey of algorithms for contiguity-constrained
 clustering and related problems, <em>The Computer Journal</em>, 28(1),
 82–88.</p>
+<p>Ultsch, A. (2003) Maps for the visualization of high-dimensional data
+spaces, in: <em>Proceedings of the Workshop on Self-Organizing Maps
+(WSOM 2003)</em>, Kitakyushu, Japan, pp. 225–230.</p>
 <p>Vesanto, J. and Alhoniemi, E. (2000) Clustering of the
 self-organizing map, <em>IEEE Transactions on Neural Networks</em>,
 11(3), 586–600.</p>

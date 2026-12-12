@@ -161,7 +161,7 @@ range(diag(K3))
 range(eigen(as_kernel_matrix(eurodist))$values)
 #> [1] -2251844 19538377
 range(eigen(as_kernel_matrix(eurodist, spectrum = "clip"))$values)
-#> [1] -7.781995e-10  1.953838e+07
+#> [1] -5.645350e-10  1.953838e+07
 # Euclidean distances that keep the order of the road distances
 shifted <- as.dist(as_kernel_matrix(eurodist, spectrum = "shift"))
 cor(c(eurodist), c(shifted), method = "spearman")

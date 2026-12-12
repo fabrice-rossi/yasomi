@@ -104,8 +104,8 @@ object or a kernel matrix.</p></dd>
 
 
 <dt id="arg-n-init">n_init<a class="anchor" aria-label="anchor" href="#arg-n-init"></a></dt>
-<dd><p>the number of fits of the configurations with a random
-initialisation.</p></dd>
+<dd><p>the number of fits of the configurations whose fit is
+random: with a random initialisation or the online algorithm.</p></dd>
 
 
 <dt id="arg-criterion">criterion<a class="anchor" aria-label="anchor" href="#arg-criterion"></a></dt>
@@ -153,9 +153,10 @@ so that the defaults of the other arguments follow (for instance, the
 number of radii follows the initial radius unless <code>steps</code> is set in
 <code>model</code>). Without <code>...</code>, <code>model</code> is fitted alone, which is useful with a
 random initialisation and <code>n_init &gt; 1</code>.</p>
-<p>The configurations with a random initialisation (<code><a href="som_init_pca.html">som_init_random()</a></code>) are
-fitted <code>n_init</code> times, the other ones once, as their initialisation is
-deterministic.</p>
+<p>The configurations whose fit is random, those with a random
+initialisation (<code><a href="som_init_pca.html">som_init_random()</a></code>) or trained by the online algorithm
+(<code><a href="som_online.html">som_online()</a></code>), are fitted <code>n_init</code> times; the other ones once, as
+their fit is deterministic.</p>
 <p>The criterion is a function that takes a fitted map and returns a number:
 <code>som_tune()</code> selects the map with the lowest value. It must not need new
 data, e.g. <code><a href="quantisation_error.html">quantisation_error()</a></code> (default), <code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code>,

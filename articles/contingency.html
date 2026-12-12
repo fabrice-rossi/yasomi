@@ -215,7 +215,7 @@ prototypes on its own part:</p>
 <span><span class="co">#&gt;   units observations empty_units quantisation_error topographic_error</span></span>
 <span><span class="co">#&gt; 1    20           22          11          0.2150725                 0</span></span>
 <span><span class="co">#&gt;   kaski_lagus_error    energy</span></span>
-<span><span class="co">#&gt; 1         0.9893717 0.2499188</span></span></code></pre></div>
+<span><span class="co">#&gt; 1         0.7998258 0.2499188</span></span></code></pre></div>
 <p>The batch algorithm of yasomi updates the prototypes with all the
 rows and columns at once, each extended by the mean profile of the other
 dimension. The original KORRESP is an online algorithm: it presents
@@ -234,7 +234,7 @@ depend on the random draws:</p>
 <span><span class="co">#&gt;   units observations empty_units quantisation_error topographic_error</span></span>
 <span><span class="co">#&gt; 1    20           22           6          0.1104932        0.07264957</span></span>
 <span><span class="co">#&gt;   kaski_lagus_error    energy</span></span>
-<span><span class="co">#&gt; 1          1.238843 0.1539796</span></span></code></pre></div>
+<span><span class="co">#&gt; 1         0.8127753 0.1539796</span></span></code></pre></div>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">online</span>, type <span class="op">=</span> <span class="st">"labels"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="contingency_files/figure-html/online-labels-1.png" class="r-plt" alt="The hexagonal grid of 4 rows of 5 cells with the manufacturers and the classes of the map fitted by the online algorithm. Top row, from left to right: audi and compact; toyota; an empty cell; chevrolet and 2seater; jeep, land rover, lincoln and mercury. Second row: volkswagen; midsize; nissan and pontiac; an empty cell; suv. Third row: hyundai on the left. Bottom row: honda and subcompact; subaru; ford; pickup; dodge and minivan." width="100%"></p>
