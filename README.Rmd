@@ -39,7 +39,7 @@ their structure.
   (Kohonen, 2001), dissimilarities with the relational SOM (Hammer and
   Hasenfuss, 2010) and kernel matrices with the kernel SOM (Boulet et al.,
   2008), each trained by the batch or the online algorithm (Olteanu and
-  Villa-Vialaneix, 2015), the search of the best matching units running in
+  Villa-Vialaneix, 2015a), the search of the best matching units running in
   parallel;
 - vector data with missing values (Cottrell and Letrémy, 2005) and their
   imputation, scaled by the map, with robust updates
@@ -61,10 +61,17 @@ their structure.
 - super-clusters of the units of a map, contiguous or not, with an analysis
   of their variance (Vesanto and Alhoniemi, 2000), and the reliability of a
   map and of its super-clusters by bootstrap (de Bodt et al., 2002);
+- the interpretation of a map: test values of the variables in its units
+  and super-clusters (Lebart et al., 2006), shown as labels on the map
+  (Rauber and Merkl, 1999), permutation importance of the variables
+  (Scholbeck et al., 2023), association of other variables with the map,
+  and the projection of graphs onto the map (Olteanu and Villa-Vialaneix,
+  2015b);
 - displays of the maps with ggplot2 (Vesanto, 2002): hit maps, u-matrix
   (Ultsch and Siemon, 1990), component planes, glyphs of the prototypes and of
-  the data, labels of the observations, projection in the data space, and
-  their data as data frames for custom displays; colour coding of the data;
+  the data, labels of the observations, projection in the data space,
+  multidimensional scaling of the prototypes, and their data as data
+  frames for custom displays; colour coding of the data;
 - the batch k-means and its kernel version;
 - a [tidyclust](https://tidyclust.tidymodels.org/) model, `som_clust()`, to
   fit, predict and tune maps in tidymodels workflows.
@@ -218,7 +225,8 @@ rbind(
   (`vignette("grids", package = "yasomi")`), measure the quality of a map
   (`vignette("quality", package = "yasomi")`), cluster the data with a map
   and assess its reliability
-  (`vignette("clustering", package = "yasomi")`), and present the maps of
+  (`vignette("clustering", package = "yasomi")`), interpret a map
+  (`vignette("interpretation", package = "yasomi")`), and present the maps of
   vector data with missing values or outliers
   (`vignette("vectors", package = "yasomi")`), of dissimilarity and kernel
   data (`vignette("dissimilarities", package = "yasomi")`) and of
@@ -272,11 +280,28 @@ Information Sciences 30, Springer.
 Kohonen, T. and Somervuo, P. (2002) How to make large self-organizing maps
 for nonvectorial data, *Neural Networks*, 15(8–9), 945–952.
 
+Lebart, L., Piron, M. and Morineau, A. (2006) *Statistique exploratoire
+multidimensionnelle*, 4th edition, Dunod, Paris.
+
 López-Rubio, E., Palomo, E. J. and Domínguez, E. (2015) Robust
 self-organization with M-estimators, *Neurocomputing*, 151, 408–423.
 
-Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and multiple
+Olteanu, M. and Villa-Vialaneix, N. (2015a) On-line relational and multiple
 relational SOM, *Neurocomputing*, 147, 15–30.
+
+Olteanu, M. and Villa-Vialaneix, N. (2015b) Using SOMbrero for clustering
+and visualizing graphs, *Journal de la Société Française de Statistique*,
+156(3), 95–119.
+
+Rauber, A. and Merkl, D. (1999) Automatic labeling of self-organizing maps:
+making a treasure-map reveal its secrets, in: *Methodologies for Knowledge
+Discovery and Data Mining (PAKDD 1999)*, Lecture Notes in Computer Science
+1574, Springer, pp. 228–237.
+
+Scholbeck, C. A., Funk, H. and Casalicchio, G. (2023) Algorithm-agnostic
+feature attributions for clustering, in: *Explainable Artificial
+Intelligence (xAI 2023)*, Communications in Computer and Information
+Science 1901, Springer, pp. 217–240.
 
 Ultsch, A. and Siemon, H. P. (1990) Kohonen’s self organizing feature maps for
 exploratory data analysis, in: *Proceedings of the International Neural

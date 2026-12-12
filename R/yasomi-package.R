@@ -46,6 +46,10 @@
 #'   training;
 #' - `vignette("clustering", package = "yasomi")`: the super-clusters of a
 #'   map and the reliability of a map and of its super-clusters;
+#' - `vignette("interpretation", package = "yasomi")`: the description of
+#'   the units and of the super-clusters by the variables, the importance
+#'   of the variables, the geometry of the prototypes and the projection of
+#'   graphs onto a map;
 #' - `vignette("vectors", package = "yasomi")`: the maps of vector data with
 #'   missing values or outliers, and the adaptive weights of the variables;
 #' - `vignette("dissimilarities", package = "yasomi")`: the maps of

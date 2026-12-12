@@ -62,6 +62,10 @@ and of the topology preservation of a map, and the diagnostics of its
 training;
 \item \code{vignette("clustering", package = "yasomi")}: the super-clusters of a
 map and the reliability of a map and of its super-clusters;
+\item \code{vignette("interpretation", package = "yasomi")}: the description of
+the units and of the super-clusters by the variables, the importance
+of the variables, the geometry of the prototypes and the projection of
+graphs onto a map;
 \item \code{vignette("vectors", package = "yasomi")}: the maps of vector data with
 missing values or outliers, and the adaptive weights of the variables;
 \item \code{vignette("dissimilarities", package = "yasomi")}: the maps of
