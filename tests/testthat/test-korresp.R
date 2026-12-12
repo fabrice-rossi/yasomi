@@ -162,6 +162,13 @@ test_that("maps of tables have their own methods (#17)", {
   expect_snapshot(quantisation_error(map, new_data = unclass(table)),
     error = TRUE
   )
+  expect_error(
+    topographic_error(map, new_data = unclass(table)),
+    class = "yasomi_error_unsupported"
+  )
+  expect_message(fit(model, table, verbose = TRUE),
+    class = "yasomi_message_training"
+  )
 })
 
 test_that("contingency tables are checked (#17)", {

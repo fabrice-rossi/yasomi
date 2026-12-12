@@ -439,6 +439,11 @@ test_that("the labels display writes the observations in their cells", {
     ggplot2::fortify(kernel, type = "labels")$label,
     labels(eurodist)
   )
+  skip_if_not_installed("vdiffr")
+  vdiffr::expect_doppelganger(
+    "labels",
+    ggplot2::autoplot(map, type = "labels")
+  )
 })
 
 test_that("the displays are drawn", {

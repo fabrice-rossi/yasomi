@@ -112,6 +112,9 @@ test_that("a median map is a relational map whose prototypes are observations", 
   withr::local_seed(73)
   drawn <- initial_prototypes(som_init_random(), d, model$grid)
   expect_equal(random$history[, , 1], drawn, ignore_attr = TRUE)
+  expect_message(fit(model, d, verbose = TRUE),
+    class = "yasomi_message_training"
+  )
 })
 
 test_that("the median SOM accepts non Euclidean dissimilarities", {

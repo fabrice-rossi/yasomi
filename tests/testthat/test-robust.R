@@ -1,3 +1,8 @@
+weighted_median <- function(x, w) {
+  order <- order(x)
+  x[order][which(cumsum(w[order]) >= sum(w) / 2)[1]]
+}
+
 # Naive robust batch SOM (continuous annealing, Gaussian kernel, single
 # assignment rule)
 naive_robust <- function(model, X, weights = NULL) {
@@ -12,10 +17,6 @@ naive_robust <- function(model, X, weights = NULL) {
     bisquare = function(u) ifelse(u < c, (1 - (u / c)^2)^2, 0),
     absolute = function(u) 1 / pmax(u, 1e-8)
   )
-  weighted_median <- function(x, w) {
-    order <- order(x)
-    x[order][which(cumsum(w[order]) >= sum(w) / 2)[1]]
-  }
   prototypes <- unname(model$init$prototypes)
   reweight <- function(prototypes) {
     distances <- t(apply(X, 1, function(x) colSums((t(prototypes) - x)^2)))
@@ -65,6 +66,22 @@ test_that("the robust batch SOM reweights the observations (#63)", {
     # the outliers have low weights
     expect_true(all(tail(map$robust_weights, 2) < 0.1))
   }
+  # with Heskes' rule, the weights come from the distances to the
+  # prototypes of the units, which the final assignment gives as usual
+  model <- som_model(grid,
+    init = d$init, assignment = "heskes",
+    algorithm = som_batch(robust = "huber")
+  )
+  map <- fit(model, d$X)
+  residual <- sqrt(rowSums((d$X - map$prototypes[map$unit, ])^2))
+  u <- residual / weighted_median(residual, rep(1, nrow(d$X)))
+  expect_equal(map$robust_weights, ifelse(u <= 2, 1, 2 / u))
+  expect_true(all(tail(map$robust_weights, 2) < 0.1))
+  huge <- update(model, algorithm = som_batch(robust = "huber", tuning = 1e300))
+  expect_identical(
+    fit(huge, d$X)$prototypes,
+    fit(update(model, algorithm = som_batch()), d$X)$prototypes
+  )
 })
 
 test_that("the robust updates reduce to the batch SOM without outliers", {

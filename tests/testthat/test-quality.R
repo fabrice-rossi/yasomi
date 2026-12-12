@@ -182,4 +182,12 @@ test_that("the topographic error and the energy check their arguments", {
   expect_snapshot(topographic_error(map, data$test, extra = 1), error = TRUE)
   kmap <- fit(model, as_kernel_matrix(tcrossprod(data$train)))
   expect_snapshot(topographic_error(kmap, tcrossprod(data$train)), error = TRUE)
+  # Kaski and Lagus' error of a kernel map needs its kernel matrix
+  lean_kernel <- fit(model, as_kernel_matrix(tcrossprod(data$train)),
+    keep_data = FALSE
+  )
+  expect_error(
+    kaski_lagus_error(lean_kernel),
+    class = "yasomi_error_missing_data"
+  )
 })
