@@ -93,3 +93,48 @@ test_that("cross_distances() computes the distances between two sets", {
     ignore_attr = TRUE
   )
 })
+
+test_that("as_kernel_matrix() corrects the spectrum of indefinite kernels (#65)", {
+  raw <- as_kernel_matrix(eurodist)
+  decomposition <- eigen(raw, symmetric = TRUE)
+  values <- decomposition$values
+  expect_lt(min(values), 0)
+  rebuild <- function(v) {
+    decomposition$vectors %*% (v * t(decomposition$vectors))
+  }
+  clipped <- as_kernel_matrix(eurodist, spectrum = "clip")
+  expect_s3_class(clipped, "kernel_matrix")
+  expect_equal(unclass(clipped), rebuild(pmax(values, 0)), ignore_attr = TRUE)
+  expect_true(isSymmetric(unclass(clipped)))
+  flipped <- as_kernel_matrix(eurodist, spectrum = "flip")
+  expect_equal(unclass(flipped), rebuild(abs(values)), ignore_attr = TRUE)
+  shifted <- as_kernel_matrix(eurodist, spectrum = "shift")
+  shift <- -min(values)
+  expect_equal(unclass(shifted), unclass(raw) + diag(shift, 21),
+    ignore_attr = TRUE
+  )
+  # an additive constant on the squared dissimilarities
+  expect_equal(c(as.dist(shifted))^2, c(eurodist)^2 + 2 * shift)
+  for (corrected in list(clipped, flipped, shifted)) {
+    expect_gt(min(eigen(corrected, only.values = TRUE)$values), -1e-6)
+  }
+  # the matrix method, before the cosine normalisation
+  expect_equal(
+    as_kernel_matrix(unclass(raw), spectrum = "clip", cosine = TRUE),
+    as_kernel_matrix(unclass(clipped), cosine = TRUE)
+  )
+  # Euclidean distances are left unchanged
+  euclidean <- dist(scale(iris[1:4]))
+  for (spectrum in c("clip", "flip", "shift")) {
+    expect_equal(
+      as_kernel_matrix(euclidean, spectrum = spectrum),
+      as_kernel_matrix(euclidean)
+    )
+  }
+  # the kernel SOM of the corrected kernel has no negative distances
+  model <- som_model(som_grid(3, 2))
+  expect_no_warning(fit(model, clipped))
+  expect_snapshot(as_kernel_matrix(eurodist, spectrum = "square"),
+    error = TRUE
+  )
+})

@@ -9,9 +9,19 @@
 \usage{
 as_kernel_matrix(data, ...)
 
-\method{as_kernel_matrix}{matrix}(data, cosine = FALSE, ...)
+\method{as_kernel_matrix}{matrix}(
+  data,
+  cosine = FALSE,
+  spectrum = c("none", "clip", "flip", "shift"),
+  ...
+)
 
-\method{as_kernel_matrix}{dist}(data, cosine = FALSE, ...)
+\method{as_kernel_matrix}{dist}(
+  data,
+  cosine = FALSE,
+  spectrum = c("none", "clip", "flip", "shift"),
+  ...
+)
 
 \method{as.dist}{kernel_matrix}(m, diag = FALSE, upper = FALSE)
 }
@@ -22,6 +32,9 @@ as_kernel_matrix(data, ...)
 
 \item{cosine}{whether to normalise the kernel into cosines (see
 Details).}
+
+\item{spectrum}{the correction of the eigenvalues of the kernel matrix,
+\code{"none"} (default), \code{"clip"}, \code{"flip"} or \code{"shift"} (see Details).}
 
 \item{m}{a \code{"kernel_matrix"} object.}
 
@@ -51,6 +64,28 @@ D^2 J}, as in classical multidimensional scaling. For Euclidean distances,
 this is the Gram matrix of the centred observations. It is positive
 semi-definite only when the dissimilarities are Euclidean.
 
+Dissimilarities that are not Euclidean give a kernel matrix with negative
+eigenvalues, which the kernel SOM cannot use as such (it gives negative
+squared distances), and with which the relational SOM gives negative
+squared distances too. \code{spectrum} corrects the eigenvalues
+\eqn{\lambda_k}{lambda[k]} of the kernel matrix (Schleif and Tino,
+2015):
+\itemize{
+\item \code{"clip"} sets the negative eigenvalues to zero (the closest positive
+semi-definite matrix);
+\item \code{"flip"} replaces them by their absolute values, which keeps the
+information carried by the negative part of the spectrum;
+\item \code{"shift"} subtracts the smallest eigenvalue, when it is negative, from
+all the eigenvalues: it adds a constant to the diagonal of the kernel
+matrix, and twice this constant to the squared dissimilarities between
+different observations (a classical additive constant), which keeps the
+order of the dissimilarities.
+}
+
+The corrected kernel induces Euclidean distances, given by \code{as.dist()},
+for the relational SOM. The correction is applied before the cosine
+normalisation.
+
 With \code{cosine = TRUE}, the kernel is normalised into the cosine of the
 angles between the observations in its feature space,
 \eqn{K_{ij} / \sqrt{K_{ii} K_{jj}}}{K[i, j] / sqrt(K[i, i] K[j, j])}, so
@@ -76,6 +111,13 @@ all.equal(c(as.dist(K2)), c(dist(scale(iris[1:4]))))
 # the cosine kernel: the observations have a unit norm
 K3 <- as_kernel_matrix(dist(scale(iris[1:4])), cosine = TRUE)
 range(diag(K3))
+
+# road distances are not Euclidean: corrected kernels
+range(eigen(as_kernel_matrix(eurodist))$values)
+range(eigen(as_kernel_matrix(eurodist, spectrum = "clip"))$values)
+# Euclidean distances that keep the order of the road distances
+shifted <- as.dist(as_kernel_matrix(eurodist, spectrum = "shift"))
+cor(c(eurodist), c(shifted), method = "spearman")
 }
 \references{
 Ben-Hur, A. and Weston, J. (2010) A user's guide to support
@@ -85,6 +127,9 @@ Biology, Humana Press, pp. 223–239.
 
 Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
 multiple relational SOM, \emph{Neurocomputing}, 147, 15–30.
+
+Schleif, F.-M. and Tino, P. (2015) Indefinite proximity learning: a
+review, \emph{Neural Computation}, 27(10), 2039–2096.
 }
 \seealso{
 Other SOM fitting:
@@ -92,6 +137,7 @@ Other SOM fitting:
 \code{\link[=som_batch]{som_batch()}},
 \code{\link[=som_grid]{som_grid()}},
 \code{\link[=som_init_pca]{som_init_pca()}},
+\code{\link[=som_median]{som_median()}},
 \code{\link[=som_model]{som_model()}},
 \code{\link[=som_online]{som_online()}},
 \code{\link[=som_tune]{som_tune()}},

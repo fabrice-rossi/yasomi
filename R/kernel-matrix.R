@@ -16,6 +16,27 @@
 #' this is the Gram matrix of the centred observations. It is positive
 #' semi-definite only when the dissimilarities are Euclidean.
 #'
+#' Dissimilarities that are not Euclidean give a kernel matrix with negative
+#' eigenvalues, which the kernel SOM cannot use as such (it gives negative
+#' squared distances), and with which the relational SOM gives negative
+#' squared distances too. `spectrum` corrects the eigenvalues
+#' \eqn{\lambda_k}{lambda[k]} of the kernel matrix (Schleif and Tino,
+#' 2015):
+#'
+#' - `"clip"` sets the negative eigenvalues to zero (the closest positive
+#'   semi-definite matrix);
+#' - `"flip"` replaces them by their absolute values, which keeps the
+#'   information carried by the negative part of the spectrum;
+#' - `"shift"` subtracts the smallest eigenvalue, when it is negative, from
+#'   all the eigenvalues: it adds a constant to the diagonal of the kernel
+#'   matrix, and twice this constant to the squared dissimilarities between
+#'   different observations (a classical additive constant), which keeps the
+#'   order of the dissimilarities.
+#'
+#' The corrected kernel induces Euclidean distances, given by `as.dist()`,
+#' for the relational SOM. The correction is applied before the cosine
+#' normalisation.
+#'
 #' With `cosine = TRUE`, the kernel is normalised into the cosine of the
 #' angles between the observations in its feature space,
 #' \eqn{K_{ij} / \sqrt{K_{ii} K_{jj}}}{K[i, j] / sqrt(K[i, i] K[j, j])}, so
@@ -31,6 +52,8 @@
 #' @param data a symmetric matrix or a `"dist"` object.
 #' @param cosine whether to normalise the kernel into cosines (see
 #'   Details).
+#' @param spectrum the correction of the eigenvalues of the kernel matrix,
+#'   `"none"` (default), `"clip"`, `"flip"` or `"shift"` (see Details).
 #' @param m a `"kernel_matrix"` object.
 #' @param diag,upper whether the diagonal and the upper triangle of the
 #'   distance matrix are printed (see [stats::as.dist()]).
@@ -45,6 +68,9 @@
 #'
 #'   Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
 #'   multiple relational SOM, *Neurocomputing*, 147, 15–30.
+#'
+#'   Schleif, F.-M. and Tino, P. (2015) Indefinite proximity learning: a
+#'   review, *Neural Computation*, 27(10), 2039–2096.
 #' @family SOM fitting
 #' @examples
 #' # the linear kernel on the iris data set
@@ -59,6 +85,13 @@
 #' # the cosine kernel: the observations have a unit norm
 #' K3 <- as_kernel_matrix(dist(scale(iris[1:4])), cosine = TRUE)
 #' range(diag(K3))
+#'
+#' # road distances are not Euclidean: corrected kernels
+#' range(eigen(as_kernel_matrix(eurodist))$values)
+#' range(eigen(as_kernel_matrix(eurodist, spectrum = "clip"))$values)
+#' # Euclidean distances that keep the order of the road distances
+#' shifted <- as.dist(as_kernel_matrix(eurodist, spectrum = "shift"))
+#' cor(c(eurodist), c(shifted), method = "spearman")
 #' @export
 as_kernel_matrix <- function(data, ...) {
   UseMethod("as_kernel_matrix")
@@ -66,7 +99,11 @@ as_kernel_matrix <- function(data, ...) {
 
 #' @rdname as_kernel_matrix
 #' @export
-as_kernel_matrix.matrix <- function(data, cosine = FALSE, ...) {
+as_kernel_matrix.matrix <- function(data, cosine = FALSE,
+                                    spectrum = c(
+                                      "none", "clip", "flip",
+                                      "shift"
+                                    ), ...) {
   ### FIXME: check for positivity
   if (!is.matrix(data) || !is.numeric(data)) {
     cli::cli_abort(c("{.arg data} must be a numeric matrix",
@@ -77,6 +114,8 @@ as_kernel_matrix.matrix <- function(data, cosine = FALSE, ...) {
     cli::cli_abort("{.arg data} must be a symmetric matrix")
   }
   check_flag(cosine)
+  spectrum <- rlang::arg_match(spectrum)
+  data <- correct_spectrum(data, spectrum)
   if (cosine) {
     data <- cosine_kernel(unclass(data))
   }
@@ -86,15 +125,47 @@ as_kernel_matrix.matrix <- function(data, cosine = FALSE, ...) {
 
 #' @rdname as_kernel_matrix
 #' @export
-as_kernel_matrix.dist <- function(data, cosine = FALSE, ...) {
-  ### FIXME: check for positivity
+as_kernel_matrix.dist <- function(data, cosine = FALSE,
+                                  spectrum = c(
+                                    "none", "clip", "flip",
+                                    "shift"
+                                  ), ...) {
   check_flag(cosine)
+  spectrum <- rlang::arg_match(spectrum)
   result <- -0.5 * double_centering(as.matrix(data^2, diag = 0))
+  result <- correct_spectrum(result, spectrum)
   if (cosine) {
     result <- cosine_kernel(result)
   }
   class(result) <- c("kernel_matrix", class(result))
   result
+}
+
+#' Correct the spectrum of an indefinite kernel matrix
+#'
+#' @param kernel a symmetric matrix.
+#' @param spectrum `"none"`, `"clip"`, `"flip"` or `"shift"` (see
+#'   `as_kernel_matrix()`).
+#' @returns The corrected matrix, with the attributes of `kernel`.
+#' @noRd
+correct_spectrum <- function(kernel, spectrum) {
+  if (spectrum == "none") {
+    return(kernel)
+  }
+  if (spectrum == "shift") {
+    values <- eigen(unclass(kernel), symmetric = TRUE, only.values = TRUE)
+    shift <- max(-min(values$values), 0)
+    diag(kernel) <- diag(kernel) + shift
+    return(kernel)
+  }
+  decomposition <- eigen(unclass(kernel), symmetric = TRUE)
+  values <- decomposition$values
+  values <- if (spectrum == "clip") pmax(values, 0) else abs(values)
+  vectors <- decomposition$vectors
+  corrected <- vectors %*% (values * t(vectors))
+  # exactly symmetric
+  kernel[] <- (corrected + t(corrected)) / 2
+  kernel
 }
 
 #' Cosine normalisation of a kernel matrix

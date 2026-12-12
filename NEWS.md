@@ -204,6 +204,13 @@ given by `fortify()` methods and by functions returning data frames.
   data with the corresponding values of the prototypes of their best
   matching units (#18).
 
+## Dissimilarities
+
+* `as_kernel_matrix()` gains `spectrum`, which corrects the negative
+  eigenvalues of the kernel matrix of non-Euclidean dissimilarities or of
+  an indefinite kernel by clipping, flipping or shifting them (Schleif and
+  Tino, 2015) (#65).
+
 ## Speed
 
 * The best matching units of vector data are searched in parallel with

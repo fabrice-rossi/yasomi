@@ -25,3 +25,11 @@
       ! `cosine` must be `TRUE` or `FALSE`
       x `cosine` is NA.
 
+# as_kernel_matrix() corrects the spectrum of indefinite kernels (#65)
+
+    Code
+      as_kernel_matrix(eurodist, spectrum = "square")
+    Condition
+      Error in `as_kernel_matrix()`:
+      ! `spectrum` must be one of "none", "clip", "flip", or "shift", not "square".
+
