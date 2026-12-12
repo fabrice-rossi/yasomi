@@ -60,8 +60,8 @@ that joins units that are not neighbours;
 \code{autoplot()} returns a ggplot object. \code{fortify()} returns the data frame
 \code{edges}, with the coordinates of the centres of the cells of the units,
 \code{x}, \code{y}, \code{xend} and \code{yend} (two rows, ending on the edge of the map,
-for a connection across the edges of a torus). \code{print()} returns \code{x}
-invisibly and \code{format()} a character vector.
+for a connection across the edges of a cylinder or a torus).
+\code{print()} returns \code{x} invisibly and \code{format()} a character vector.
 }
 \description{
 \code{connectivity()} computes the connectivity matrix of a fitted
@@ -89,9 +89,10 @@ The best and second best matching units are computed as for
 \code{autoplot()} draws the connections on the prior structure, as in the
 CONNvis display of Taşdemir and Merényi (2009): a segment joins the
 centres of the cells of connected units, with a width that grows with
-the strength of the connection; the violations are coloured. On a torus
-(see \code{\link[=som_grid]{som_grid()}}), a connection across the edges of the map is drawn as
-two segments, from each unit to the edge of the map. \code{fortify()} gives
+the strength of the connection; the violations are coloured. On a
+cylinder or a torus (see \code{\link[=som_grid]{som_grid()}}), a connection across the edges of
+the map is drawn as two segments, from each unit to the edge of the
+map. \code{fortify()} gives
 the data drawn by \code{autoplot()}.
 }
 \examples{

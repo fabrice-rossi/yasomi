@@ -41,7 +41,7 @@ one.
 Two units are neighbours when they are at distance at most 1 in the
 prior structure (see \code{\link[=som_grid]{som_grid()}}): a unit has four neighbours in a
 rectangular grid (the diagonal units are not neighbours) and six in a
-hexagonal one, fewer on the border of a grid that is not a torus, as in
+hexagonal one, fewer on the edges of a grid that do not wrap, as in
 the SOM Toolbox (Vesanto et al., 2000); eight in a rectangular grid with
 the maximum distance or Letrémy's. The best and second best matching
 units are those of the distances between the observations and all the

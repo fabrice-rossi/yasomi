@@ -19,7 +19,7 @@ A data frame with one row per pair of neighbouring units and
 columns \code{from} and \code{to} (the indices of the two units, \code{from < to}), \code{x}
 and \code{y} (the coordinates of \code{from}), \code{xend} and \code{yend} (those of
 \code{to}), as expected by \code{\link[ggplot2:geom_segment]{ggplot2::geom_segment()}}, and \code{wrap}, whether
-the units are neighbours across the edges of a torus.
+the units are neighbours across the edges of a cylinder or a torus.
 }
 \description{
 \code{grid_edges()} gives the segments joining the direct neighbours of a
@@ -34,10 +34,11 @@ for a map fitted to two-dimensional data, or a projection of the
 prototypes (see the examples): the segments then show how the grid folds
 in that space.
 
-The neighbours of a torus include the units across the edges of the map
-(see \code{\link[=som_grid]{som_grid()}}): their segments, marked by \code{wrap}, cross the whole map
-in the positions of the grid, but join neighbouring prototypes in the
-space of the data, where they show how the torus closes.
+The neighbours of a cylinder or a torus include the units across the
+edges of the map that are glued (see \code{\link[=som_grid]{som_grid()}}): their segments,
+marked by \code{wrap}, cross the whole map in the positions of the grid, but
+join neighbouring prototypes in the space of the data, where they show
+how the grid closes.
 }
 \examples{
 grid_edges(som_grid(3, 2))

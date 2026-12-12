@@ -1,8 +1,8 @@
 ---
-title: "Sheets, tori, lines and rings"
+title: "Sheets, cylinders, tori, lines and rings"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Sheets, tori, lines and rings}
+  %\VignetteIndexEntry{Sheets, cylinders, tori, lines and rings}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -21,20 +21,22 @@ knitr::opts_chunk$set(
 
 The grid of a self-organising map, its *prior structure*, says which units
 are neighbours, hence which prototypes should be close in the data space.
-`som_grid()` gives four shapes of grids (see `vignette("grids", package =
+`som_grid()` gives five shapes of grids (see `vignette("grids", package =
 "yasomi")` for their distances):
 
 - a *sheet*, the rectangular or hexagonal grid by default, with its
   borders;
-- a *torus* (`toroidal = TRUE`), whose opposite edges are glued, so that
+- a *cylinder*, whose left and right edges (`wrap = "horizontal"`) or top
+  and bottom edges (`wrap = "vertical"`) are glued;
+- a *torus* (`wrap = "both"`), whose opposite edges are all glued, so that
   every unit has the same neighbourhood;
 - a *line*, a grid of a single row or column;
-- a *ring*, a line whose two ends are glued (a torus of a single row or
-  column).
+- a *ring*, a line whose two ends are glued (a single row that wraps).
 
 A map preserves the topology of the data only when their structure
-resembles its own: elsewhere, it folds. This vignette compares the four
-shapes on data that suit them, or not.
+resembles its own: elsewhere, it folds. This vignette compares the five
+shapes on data that suit them, or not, and on the electricity demand of a
+city.
 
 ```{r setup}
 library(yasomi)
@@ -67,7 +69,7 @@ torus of 10 by 10 units is ten times that of the sheet.
 set.seed(1)
 square <- cbind(x = runif(1000), y = runif(1000))
 flat <- fit(som_model(som_grid(10, 10)), square)
-round <- fit(som_model(som_grid(10, 10, toroidal = TRUE)), square)
+round <- fit(som_model(som_grid(10, 10, wrap = "both")), square)
 rbind(sheet = glance(flat)[errors], torus = glance(round)[errors])
 ```
 
@@ -120,7 +122,7 @@ it is less well organised.
 
 ```{r countries}
 sheet <- fit(som_model(som_grid(8, 6, topology = "hexagonal")), X)
-small_torus <- som_grid(8, 6, topology = "hexagonal", toroidal = TRUE)
+small_torus <- som_grid(8, 6, topology = "hexagonal", wrap = "both")
 torus <- fit(som_model(small_torus), X)
 rbind(sheet = glance(sheet)[errors], torus = glance(torus)[errors])
 ```
@@ -167,7 +169,7 @@ better.
 
 ```{r countries-large}
 large_sheet <- fit(som_model(som_grid(20, 12, topology = "hexagonal")), X)
-large_grid <- som_grid(20, 12, topology = "hexagonal", toroidal = TRUE)
+large_grid <- som_grid(20, 12, topology = "hexagonal", wrap = "both")
 large_torus <- fit(som_model(large_grid), X)
 rbind(
   sheet = glance(large_sheet)[errors], torus = glance(large_torus)[errors]
@@ -214,7 +216,7 @@ second <- runif(1000, 0, 2 * pi)
 cycles <- cbind(2 * cos(first), 2 * sin(first), cos(second), sin(second))
 cycles <- cycles + matrix(rnorm(4000, sd = 0.05), 1000)
 cycle_sheet <- fit(som_model(som_grid(12, 6, topology = "hexagonal")), cycles)
-cycle_grid <- som_grid(12, 6, topology = "hexagonal", toroidal = TRUE)
+cycle_grid <- som_grid(12, 6, topology = "hexagonal", wrap = "both")
 cycle_torus <- fit(som_model(cycle_grid), cycles)
 rbind(sheet = glance(cycle_sheet)[errors], torus = glance(cycle_torus)[errors])
 ```
@@ -266,6 +268,265 @@ columns: its neighbouring units are close on both cycles, and its
 topographic error is zero. The sheet lays the first cycle around its
 centre, and breaks the second into patches, in which the same angles come
 back at units far apart.
+
+## Data with one periodic component
+
+Data that are periodic in one way only, and spread along another
+direction, suit a cylinder. The observations below lie near the surface
+of a tube: an angle, coded by its cosine and its sine on a circle of
+radius 2, and a height between -1.5 and 1.5, as measures would be by the
+time of the day and by a trend. A cylinder that wraps horizontally
+(`wrap = "horizontal"`) glues the left and right edges of the map: each
+row is a ring. It is compared with a sheet and a torus of the same size.
+
+```{r tube}
+set.seed(4)
+turn <- runif(1000, 0, 2 * pi)
+height <- runif(1000, -1.5, 1.5)
+tube <- cbind(2 * cos(turn), 2 * sin(turn), height)
+tube <- tube + matrix(rnorm(3000, sd = 0.05), 1000)
+shapes <- c(sheet = "none", cylinder = "horizontal", torus = "both")
+tube_maps <- lapply(shapes, function(wrap) {
+  fit(som_model(som_grid(12, 6, topology = "hexagonal", wrap = wrap)), tube)
+})
+do.call(rbind, lapply(tube_maps, function(map) glance(map)[errors]))
+```
+
+The cylinder is the best organised map, and quantises the data best. The
+angles of the prototypes, on a cyclic scale of colours, show how each map
+lays the periodic component.
+
+```{r tube-angles, fig.height = 5}
+#| fig.alt: >
+#|   Three hexagonal grids of 12 by 6 units, for the sheet (top), the
+#|   cylinder (middle) and the torus (bottom), whose cells are coloured by
+#|   the angle of their prototypes on a cyclic scale of hues. On the
+#|   cylinder, the angle makes one turn along the rows, from the left to the
+#|   right, and is constant down the columns. On the sheet and on the torus,
+#|   the angle turns around the centre of the map, from pink at the top left
+#|   to olive at the top right, and from purple at the bottom left to cyan
+#|   and green at the bottom right.
+tube_coordinates <- function(map, name) {
+  prototypes <- map$prototypes
+  cells <- grid_cells(map)
+  degrees <- atan2(prototypes[, 2], prototypes[, 1]) * 180 / pi
+  cbind(cells,
+    angle = degrees[cells$unit], height = prototypes[cells$unit, 3],
+    map = factor(name, levels = names(shapes))
+  )
+}
+coordinates <- do.call(
+  rbind, Map(tube_coordinates, tube_maps, names(tube_maps))
+)
+ggplot(coordinates, aes(x, y, group = unit, fill = angle)) +
+  geom_polygon() +
+  facet_grid(rows = vars(map)) +
+  scale_fill_gradientn(
+    colours = hcl(seq(0, 360, length.out = 13), c = 60, l = 70),
+    limits = c(-180, 180), breaks = c(-180, -90, 0, 90, 180)
+  ) +
+  coord_equal() +
+  theme_void()
+```
+
+The heights of the prototypes show how each map lays the other
+direction.
+
+```{r tube-heights, fig.height = 5}
+#| fig.alt: >
+#|   The same three grids, whose cells are coloured by the height of their
+#|   prototypes, from dark blue (-1.2) to yellow (1.2). On the cylinder, the
+#|   height increases from the top row to the bottom one, and is constant
+#|   along the rows. On the sheet, the heights form patches and bands that
+#|   cross the map in several directions. On the torus, the height is high
+#|   on the left and right edges and low in the middle of the map.
+ggplot(coordinates, aes(x, y, group = unit, fill = height)) +
+  geom_polygon() +
+  facet_grid(rows = vars(map)) +
+  scale_fill_viridis_c() +
+  coord_equal() +
+  theme_void()
+```
+
+The cylinder lays the angle around its rows and the height down its
+columns: its neighbouring units are close in the data in both directions.
+The sheet must curl the angle around a centre, and the height then
+crosses the map in patches and bands. The torus wraps in two directions,
+whereas the data have a single cycle: it curls the angle as the sheet
+does, and folds the height, highest on both its left and right edges,
+which are glued, and lowest in its middle.
+
+## Electricity demand
+
+The `adelaide_demand` data give the electricity demand of Adelaide (South
+Australia) every half-hour for two years, from April 2005 to March 2007.
+The demand has several cycles: it follows the time of the day, the day of
+the week and the seasons. Which of them can a cylinder or a torus use?
+
+### Daily curves
+
+A usual analysis cuts the series into daily curves, here 730 curves of 48
+half-hours (in gigawatts), and maps them. The seasons come back every
+year, so that a cylinder that wraps them, or a torus, may seem natural.
+Yet the sheet is the best organised map.
+
+```{r demand-days}
+days <- matrix(adelaide_demand$demand / 1000, ncol = 48, byrow = TRUE)
+day_shapes <- c(
+  sheet = "none", "horizontal cylinder" = "horizontal",
+  "vertical cylinder" = "vertical", torus = "both"
+)
+day_maps <- lapply(day_shapes, function(wrap) {
+  fit(som_model(som_grid(8, 6, topology = "hexagonal", wrap = wrap)), days)
+})
+do.call(rbind, lapply(day_maps, function(map) glance(map)[errors]))
+```
+
+The numbers of days of each season (of the southern hemisphere) in the
+units of the sheet show why.
+
+```{r demand-seasons}
+#| fig.alt: >
+#|   Four copies of the hexagonal sheet of 8 by 6 units, one per season,
+#|   whose cells are coloured by the number of days of the season they
+#|   hold, from dark blue (none) to yellow (about 18). The summer days fill
+#|   the top three rows, the winter days the bottom two rows. The autumn and
+#|   spring days fill mostly the same units, in the middle rows, most of
+#|   them in the same two or three units left of the centre.
+month <- as.integer(format(unique(adelaide_demand$date), "%m"))
+seasons <- c("summer", "autumn", "winter", "spring")
+season <- factor(seasons[(month %/% 3) %% 4 + 1], levels = seasons)
+hits <- table(factor(day_maps$sheet$unit, levels = 1:48), season)
+cells <- grid_cells(day_maps$sheet)
+by_season <- do.call(rbind, lapply(seasons, function(name) {
+  cbind(cells,
+    season = factor(name, levels = seasons), days = hits[cells$unit, name]
+  )
+}))
+ggplot(by_season, aes(x, y, group = unit, fill = days)) +
+  geom_polygon(colour = "white") +
+  facet_wrap(vars(season)) +
+  scale_fill_viridis_c() +
+  coord_equal() +
+  theme_void()
+```
+
+The overlap of two seasons, the sum over the units of the smaller of
+their proportions of days, is 1 when they fill the units alike and 0 when
+they share none.
+
+```{r demand-overlap}
+shares <- sweep(hits, 2, colSums(hits), "/")
+overlap <- function(first, second) sum(pmin(shares[, first], shares[, second]))
+overlaps <- outer(seasons, seasons, Vectorize(overlap))
+dimnames(overlaps) <- list(seasons, seasons)
+round(overlaps, 2)
+```
+
+Autumn and spring overlap much more than any two other seasons, and
+summer and winter hardly at all. The demand follows the temperature, which
+is about the same in autumn and in spring: the daily curves go from
+summer to winter and back along the same path. The year is cyclic, its daily curves are not: a sheet
+suits them, and a map that wraps the year folds them.
+
+### Times of the day
+
+The time of the day is a true cycle of the demand. The windows of 24
+hours of the series, started every hour, are the vectors of past values
+from which a series is forecast; as their start goes around the clock,
+they come back to the same shape after a day, and turn around a loop.
+Their level, the mean demand, which changes with the season and the
+temperature, spreads them along another direction: they lie near the
+surface of a cylinder. The windows of the first year are mapped by a
+cylinder that wraps horizontally, a sheet and a torus.
+
+```{r demand-windows}
+series <- adelaide_demand$demand / 1000
+starts <- seq(1, 365 * 48, by = 2)
+windows <- t(vapply(starts, function(i) series[i:(i + 47)], numeric(48)))
+start_hour <- (adelaide_demand$half_hour[starts] - 1) / 2
+window_shapes <- c(sheet = "none", cylinder = "horizontal", torus = "both")
+window_maps <- lapply(window_shapes, function(wrap) {
+  fit(
+    som_model(som_grid(12, 6, topology = "hexagonal", wrap = wrap)),
+    windows
+  )
+})
+do.call(rbind, lapply(window_maps, function(map) glance(map)[errors]))
+```
+
+The cylinder is the best organised map. The mean start time of the
+windows of each unit, on a cyclic scale of colours, shows how each map
+lays the time of the day.
+
+```{r demand-hours, fig.height = 5}
+#| fig.alt: >
+#|   Three hexagonal grids of 12 by 6 units, for the sheet (top), the
+#|   cylinder (middle) and the torus (bottom), whose cells are coloured by
+#|   the mean start time of the windows of their units, on a cyclic scale of
+#|   hues from 0 to 24 hours. On the cylinder, the start time makes one turn
+#|   along the rows, decreasing from midnight on the left edge to 18, 12 and
+#|   6 hours and back to midnight on the right edge, and changes little down
+#|   the columns. On the sheet, the start time turns around the centre of
+#|   the map. On the torus, it forms bands that twist across the map, and
+#|   one grey unit holds no window.
+window_units <- function(map, name) {
+  angle <- 2 * pi * start_hour / 24
+  units <- factor(map$unit, levels = seq_len(map$model$grid$size))
+  mean_angle <- tapply(angle, units, function(a) {
+    atan2(mean(sin(a)), mean(cos(a)))
+  })
+  cells <- grid_cells(map)
+  cbind(cells,
+    hour = ((mean_angle %% (2 * pi)) * 24 / (2 * pi))[cells$unit],
+    demand = rowMeans(map$prototypes)[cells$unit],
+    map = factor(name, levels = names(window_shapes))
+  )
+}
+units <- do.call(rbind, Map(window_units, window_maps, names(window_maps)))
+ggplot(units, aes(x, y, group = unit, fill = hour)) +
+  geom_polygon() +
+  facet_grid(rows = vars(map)) +
+  scale_fill_gradientn("start (hour)",
+    colours = hcl(seq(0, 360, length.out = 13), c = 60, l = 70),
+    limits = c(0, 24), breaks = c(0, 6, 12, 18, 24)
+  ) +
+  coord_equal() +
+  theme_void()
+```
+
+The mean demand of the prototypes shows how they lay the level of the
+windows.
+
+```{r demand-levels, fig.height = 5}
+#| fig.alt: >
+#|   The same three grids, whose cells are coloured by the mean demand of
+#|   their prototypes, from dark blue (1.3 gigawatts) to yellow (2.2
+#|   gigawatts). On the cylinder, the demand decreases from the top row,
+#|   about 2 gigawatts, to the bottom row, about 1.3, and is about constant
+#|   along the rows. On the sheet, the demand is lowest in the top left
+#|   corner and highest on the right edge. On the torus, it is highest on
+#|   the left and right edges and lowest in the middle of the map.
+ggplot(units, aes(x, y, group = unit, fill = demand)) +
+  geom_polygon() +
+  facet_grid(rows = vars(map)) +
+  scale_fill_viridis_c("mean demand\n(GW)") +
+  coord_equal() +
+  theme_void()
+```
+
+The cylinder lays the time of the day around its rows, one turn from the
+left edge to the right one, and the level down its columns, from the
+highest demand on the top row to the lowest on the bottom row: its
+neighbouring units hold windows close in both time and level. The sheet
+must curl the time of the day around a point. The torus wraps in two
+directions, whereas the windows have a single cycle: it folds their
+level, highest on both its left and right edges, which are glued.
+
+The demand has other cycles than the time of the day, but they are not
+cycles of these windows or of the daily curves: the seasons come back
+along the same path, as above, and the working days, the Saturdays and
+the Sundays differ by their level and their shape, without a loop.
 
 ## Lines
 
@@ -327,7 +588,7 @@ link the observations across several displays of the data.
 
 ## Rings
 
-A torus of a single row or column is a ring, for cyclic data. On points
+A single row or column that wraps is a ring, for cyclic data. On points
 spread around a circle, a line must break the circle somewhere: its two
 ends are close in the data, but far apart on the line. A ring closes the
 circle.
@@ -337,7 +598,7 @@ set.seed(3)
 angle <- runif(500, 0, 2 * pi)
 circle <- cbind(x = cos(angle), y = sin(angle)) * (1 + rnorm(500, sd = 0.05))
 open <- fit(som_model(som_grid(20, 1)), circle)
-closed <- fit(som_model(som_grid(20, 1, toroidal = TRUE)), circle)
+closed <- fit(som_model(som_grid(20, 1, wrap = "horizontal")), circle)
 rbind(line = glance(open)[errors], ring = glance(closed)[errors])
 ```
 
@@ -359,9 +620,14 @@ of organisation, whereas the ring has no topographic error.
 
 - A sheet suits most data, which spread along a few main directions: it
   is the default.
+- A cylinder suits data with one periodic component, such as the time of
+  the day, spread along another direction.
 - A torus suits data with two periodic components, and large maps, whose
   borders would distort the distances between the prototypes; on a small
   map of data without periodic components, it folds them.
+- A cycle of the phenomenon is not always a cycle of the data: the
+  seasons come back, but the daily curves of the electricity demand come
+  back along the same path, and suit a sheet.
 - A line orders the observations along their main direction: it gives a
   seriation of the observations, or a colour code.
 - A ring suits cyclic data, such as directions, or the times of a day or

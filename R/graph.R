@@ -256,10 +256,10 @@ print.som_graph <- function(x, ...) {
 #' the cells of the map, with the borders between the super-clusters when
 #' the graph is projected on them, a point for each vertex, whose area is
 #' proportional to its number of observations, and a segment for each
-#' edge, whose width grows with its weight. On a torus (see [som_grid()]),
-#' an edge across the edges of the map is drawn as two segments, from each
-#' of its vertices to the edge of the map. `fortify()` gives the data
-#' drawn by `autoplot()`.
+#' edge, whose width grows with its weight. On a cylinder or a torus (see
+#' [som_grid()]), an edge across the edges of the map is drawn as two
+#' segments, from each of its vertices to the edge of the map. `fortify()`
+#' gives the data drawn by `autoplot()`.
 #'
 #' @param object,model an object of class `"som_graph"` (see
 #'   [project_graph()]).
@@ -338,12 +338,12 @@ fortify.som_graph <- function(model, data, type = c("edges", "vertices"),
 #'
 #' @param object an object of class `"som_graph"`.
 #' @returns The `edges` component of `object`, in which an edge across the
-#'   edges of a torus gives two rows, the two segments from its vertices to
-#'   the edge of the map (see `wrapped_segments()`).
+#'   edges of a cylinder or a torus gives two rows, the two segments from
+#'   its vertices to the edge of the map (see `wrapped_segments()`).
 #' @noRd
 graph_segments <- function(object) {
   edges <- object$edges
-  if (!isTRUE(object$grid$toroidal)) {
+  if (!is_wrapped(object$grid)) {
     return(edges)
   }
   vertices <- object$vertices

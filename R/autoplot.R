@@ -1123,7 +1123,7 @@ distance_polygons <- function(pd) {
     0 * distances
   }
   ## the direction from the first unit of each pair to the second (to its
-  ## copy across the wrap of a torus), and back
+  ## copy across the edges of a cylinder or a torus), and back
   step <- grid$pts[pairs[, 2], , drop = FALSE] + attr(pairs, "shift") -
     grid$pts[pairs[, 1], , drop = FALSE]
   direction <- round(atan2(step[, 2], step[, 1]) / (2 * pi / n_directions))

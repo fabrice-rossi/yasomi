@@ -64,3 +64,38 @@
 #' summary(countries$life_expectancy)
 #' table(countries$income)
 "countries"
+
+#' Half-hourly electricity demand of Adelaide
+#'
+#' The electricity demand of Adelaide (South Australia) every half-hour
+#' for two years, from 1 April 2005 to 31 March 2007: an aggregated load,
+#' whose daily curves vary with the season (heating in winter, air
+#' conditioning in summer, when the demand depends strongly on the
+#' temperature) and with the day of the week.
+#'
+#' These are the last two years of the data of the fds package, which
+#' start on 6 July 1997, with the demand rounded to the megawatt (at most
+#' 0.5 MW from the values of fds).
+#'
+#' @format A data frame with 35,040 rows (730 days of 48 half-hours, in
+#'   time order) and 3 columns:
+#'
+#' - `date`: the day (class `"Date"`);
+#' - `half_hour`: the half-hour of the day, from 1 to 48;
+#' - `demand`: the electricity demand (megawatts).
+#'
+#' @source The data set `SAelectdemand` of the fds package, Shang, H. L.
+#'   and Hyndman, R. J., *fds: Functional Data Sets*,
+#'   <https://CRAN.R-project.org/package=fds>, licence GPL (>= 2), made into
+#'   this data set by the script `data-raw/adelaide_demand.R` of the source
+#'   repository of yasomi.
+#' @references Magnano, L., Boland, J. W. and Hyndman, R. J. (2008).
+#'   Generation of synthetic sequences of half-hourly temperature.
+#'   *Environmetrics*, 19(8), 818–835.
+#' @examples
+#' # the daily curves, one row per day
+#' days <- matrix(adelaide_demand$demand, ncol = 48, byrow = TRUE)
+#' dim(days)
+#' # the mean demand of each half-hour of the day
+#' round(colMeans(days))
+"adelaide_demand"

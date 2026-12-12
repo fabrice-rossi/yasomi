@@ -88,10 +88,11 @@ cell_polygons <- function(centres, topology, scale = 1) {
 #' prototypes (see the examples): the segments then show how the grid folds
 #' in that space.
 #'
-#' The neighbours of a torus include the units across the edges of the map
-#' (see [som_grid()]): their segments, marked by `wrap`, cross the whole map
-#' in the positions of the grid, but join neighbouring prototypes in the
-#' space of the data, where they show how the torus closes.
+#' The neighbours of a cylinder or a torus include the units across the
+#' edges of the map that are glued (see [som_grid()]): their segments,
+#' marked by `wrap`, cross the whole map in the positions of the grid, but
+#' join neighbouring prototypes in the space of the data, where they show
+#' how the grid closes.
 #'
 #' @inheritParams grid_cells
 #' @param positions `NULL` (default) or the coordinates of the units, a
@@ -100,7 +101,7 @@ cell_polygons <- function(centres, topology, scale = 1) {
 #'   columns `from` and `to` (the indices of the two units, `from < to`), `x`
 #'   and `y` (the coordinates of `from`), `xend` and `yend` (those of
 #'   `to`), as expected by [ggplot2::geom_segment()], and `wrap`, whether
-#'   the units are neighbours across the edges of a torus.
+#'   the units are neighbours across the edges of a cylinder or a torus.
 #' @family plotting data
 #' @examples
 #' grid_edges(som_grid(3, 2))
@@ -144,13 +145,14 @@ grid_edges <- function(x, positions = NULL) {
 #' that belong to different groups, e.g. different super-clusters (see
 #' [super_cluster()]): drawn over a display of the map, they delimit the
 #' regions of the groups. The side shared by neighbours across the edges of
-#' a torus (see [som_grid()]) is drawn twice, on the edge of the map next to
-#' each of the two cells.
+#' a cylinder or a torus (see [som_grid()]) is drawn twice, on the edge of
+#' the map next to each of the two cells.
 #'
 #' @inheritParams grid_cells
 #' @param groups the group of each unit, a vector with one value per unit.
 #' @returns A data frame with one row per side between cells of different
-#'   groups (two for the neighbours across the edges of a torus) and columns
+#'   groups (two for the neighbours across the edges of a cylinder or a
+#'   torus) and columns
 #'   `from` and `to` (the indices of the two units, `from < to`), `x`, `y`,
 #'   `xend` and `yend` (the ends of the side), as expected by
 #'   [ggplot2::geom_segment()].
@@ -177,8 +179,8 @@ grid_borders <- function(x, groups) {
   pairs <- pairs[different, , drop = FALSE]
   from <- grid$pts[pairs[, 1], , drop = FALSE]
   to <- grid$pts[pairs[, 2], , drop = FALSE] + shift
-  ## the side shared with a neighbour across the wrap of a torus is on the
-  ## edge of the map, next to each of the two units
+  ## the side shared with a neighbour across the edges of a cylinder or a
+  ## torus is on the edge of the map, next to each of the two units
   wrap <- which(rowSums(abs(shift)) > 0)
   index <- c(seq_len(nrow(pairs)), wrap)
   back <- grid$pts[pairs[wrap, 1], , drop = FALSE] -
@@ -206,8 +208,8 @@ grid_borders <- function(x, groups) {
 #' Pairs of neighbouring units
 #'
 #' The neighbours of a unit are the units at distance 1 of its position, or
-#' of the position of one of its copies for a torus (see `grid_shifts()`):
-#' the neighbours across the wrap of a torus.
+#' of the position of one of its copies for a cylinder or a torus (see
+#' `grid_shifts()`): the neighbours across the edges that are glued.
 #'
 #' @param grid a prior structure.
 #' @param diagonals whether the diagonal neighbours of a rectangular grid (at
@@ -215,7 +217,8 @@ grid_borders <- function(x, groups) {
 #' @returns A two-column integer matrix with one row per pair of
 #'   neighbouring units `i < j`, sorted by `i` then `j`, with an attribute
 #'   `shift`: a two-column matrix whose rows give the translation of the
-#'   copy of `j` next to `i` (zero, except across the wrap of a torus).
+#'   copy of `j` next to `i` (zero, except across the edges of a cylinder
+#'   or a torus).
 #' @noRd
 neighbour_pairs <- function(grid, diagonals = FALSE) {
   shifts <- grid_shifts(grid)
@@ -241,13 +244,13 @@ neighbour_pairs <- function(grid, diagonals = FALSE) {
   pairs
 }
 
-#' Segments between units, across the wrap of a torus
+#' Segments between units, across the edges of a cylinder or a torus
 #'
 #' The segment between two units joins the first unit to the nearest copy
 #' of the second one (see `grid_shifts()`). When this copy is not the unit
-#' itself, the segment crosses the wrap of a torus: it is drawn as two
-#' parts, from each unit towards the nearest copy of the other one, up to
-#' the edge of the map (see `torus_box()`).
+#' itself, the segment crosses the edges of a cylinder or a torus: it is
+#' drawn as two parts, from each unit towards the nearest copy of the other
+#' one, up to the edge of the map (see `wrap_box()`).
 #'
 #' @param grid a prior structure.
 #' @param from,to the indices of the units at the ends of the segments.
@@ -268,7 +271,7 @@ wrapped_segments <- function(grid, from, to) {
   if (!any(wrap)) {
     return(direct)
   }
-  box <- torus_box(grid)
+  box <- wrap_box(grid)
   there <- clip_to_box(
     start[wrap, , drop = FALSE], end[wrap, , drop = FALSE] +
       shift[wrap, , drop = FALSE], box
@@ -290,18 +293,18 @@ wrapped_segments <- function(grid, from, to) {
   result
 }
 
-#' The period of a torus around its units
+#' The period of a cylinder or a torus around its units
 #'
-#' @param grid a toroidal prior structure.
+#' @param grid a prior structure that wraps.
 #' @returns A list with components `x` and `y`, the ranges of a rectangle
-#'   centred on the units, whose sides are the periods of the torus (see
-#'   `grid_shifts()`): it holds each unit once, and none of their copies.
+#'   centred on the units, whose sides are the periods of the grid (see
+#'   `grid_shifts()`), infinite in a direction in which it does not wrap:
+#'   it holds each unit once, and none of their copies.
 #' @noRd
-torus_box <- function(grid) {
+wrap_box <- function(grid) {
   shifts <- grid_shifts(grid)
   periods <- c(max(shifts[, 1]), max(shifts[, 2]))
-  ## a ring has no vertical period: any height holding its row will do
-  periods[periods == 0] <- 1
+  periods[periods == 0] <- Inf
   centre <- c(mean(range(grid$pts[, 1])), mean(range(grid$pts[, 2])))
   list(
     x = centre[1] + c(-1, 1) * periods[1] / 2,
@@ -338,7 +341,7 @@ clip_to_box <- function(start, end, box) {
 #' @param from,to the indices of pairs of units.
 #' @returns A two-column matrix whose rows give the translation of the copy
 #'   of `to` nearest to `from` (see `grid_shifts()`): zero for a grid that
-#'   is not a torus, and for the units closer on the sheet than across the
+#'   does not wrap, and for the units closer on the sheet than across the
 #'   wrap.
 #' @noRd
 nearest_shifts <- function(grid, from, to) {
@@ -387,8 +390,9 @@ nearest_shifts <- function(grid, from, to) {
 #'   distances. The values lie on a grid twice as fine as the prior
 #'   structure: they are displayed by cells of half size (see
 #'   [autoplot.som_prototype_dist()]). The middles between neighbours across
-#'   the edges of a torus (see [som_grid()]) are on the edges of the map:
-#'   their values are given on both edges, and at the four corners.
+#'   the edges of a cylinder or a torus (see [som_grid()]) are on the edges
+#'   of the map: their values are given on both edges (and at the four
+#'   corners of a torus).
 #'
 #' @param x a fitted map, an object of class `"som_fit"` (see [fit()]), or the
 #'   distances between its prototypes, an object of class
@@ -434,12 +438,13 @@ u_matrix <- function(x, form = c("mean", "full")) {
   shift <- attr(pairs, "shift")
   ends <- grid$pts[pairs[, 2], , drop = FALSE] + shift
   middles <- (grid$pts[pairs[, 1], , drop = FALSE] + ends) / 2
-  if (isTRUE(grid$toroidal)) {
-    ## the middle between neighbours across the wrap of a torus is on the
-    ## edge of the map: it is drawn on every edge where a copy of it falls,
-    ## next to each of the two units, at the four corners of the map
+  if (is_wrapped(grid)) {
+    ## the middle between neighbours across the edges of a cylinder or a
+    ## torus is on an edge of the map: it is drawn on every edge where a
+    ## copy of it falls, next to each of the two units (at the four corners
+    ## of the map of a torus)
     height <- if (grid$topology == "hexagonal") sqrt(3) / 2 else 1
-    copies <- torus_copies(grid, middles, margin = c(0.5, height / 2))
+    copies <- wrap_copies(grid, middles, margin = c(0.5, height / 2))
     middles <- rbind(middles, copies$points)
     pair_distances <- c(pair_distances, pair_distances[copies$index])
   }
@@ -470,8 +475,9 @@ u_matrix <- function(x, form = c("mean", "full")) {
 #' `outer` asks for another one. Hexagonal grids are not regular grids: their
 #' surface is always interpolated, by default on a grid with about twice
 #' (`"mean"`) or four times (`"full"`) as many lines as the prior structure.
-#' The interpolation of a torus (see [som_grid()]) uses the copies of the
-#' values across the edges of the map, so that the surface continues across
+#' The interpolation of a cylinder or a torus (see [som_grid()]) uses the
+#' copies of the values across the edges of the map, so that the surface
+#' continues across
 #' them. A single row of units (a line or a ring, see [som_grid()]) has no
 #' height: its values are interpolated along the row, and the surface
 #' repeats them over the height of a unit, half a unit on each side of the
@@ -582,10 +588,10 @@ distance_surface <- function(x, form = c("mean", "full"), nx = NULL,
   }
   points <- cbind(values$x, values$y)
   distances <- values$distance
-  if (isTRUE(grid$toroidal)) {
+  if (is_wrapped(grid)) {
     ## the copies of the values around the map continue the surface across
-    ## the wrap of a torus
-    copies <- torus_copies(grid, points, margin = 2)
+    ## the edges of a cylinder or a torus
+    copies <- wrap_copies(grid, points, margin = 2)
     points <- rbind(points, copies$points)
     distances <- c(distances, distances[copies$index])
     ## the values on the edges of the "full" form are already copied
@@ -608,19 +614,19 @@ distance_surface <- function(x, form = c("mean", "full"), nx = NULL,
   )
 }
 
-#' Copies of points around a torus
+#' Copies of points around a cylinder or a torus
 #'
-#' @param grid a toroidal prior structure.
+#' @param grid a prior structure that wraps.
 #' @param points a two-column matrix of positions on the map.
 #' @param margin the width of the band around the units in which the
 #'   copies are kept, horizontally and vertically (a single value for
 #'   both).
 #' @returns A list with components `points`, the copies of `points`
-#'   translated by the periods of the torus (see `grid_shifts()`) that fall
+#'   translated by the periods of the grid (see `grid_shifts()`) that fall
 #'   within `margin` of the positions of the units (up to rounding errors),
 #'   and `index`, the index of the original of each copy.
 #' @noRd
-torus_copies <- function(grid, points, margin) {
+wrap_copies <- function(grid, points, margin) {
   shifts <- grid_shifts(grid)
   shifts <- shifts[rowSums(abs(shifts)) > 0, , drop = FALSE]
   margin <- rep_len(margin, 2) + 1e-8

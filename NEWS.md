@@ -219,17 +219,21 @@ given by `fortify()` methods and by functions returning data frames.
   distance 1/2), which gives Letrémy's neighbourhood with the zero-one
   kernel, as in his SAS programs and SOMbrero (#19). The topographic error
   counts as neighbours the units at distance at most 1.
-* `som_grid()` gains `toroidal`: the grid is then a torus, whose opposite
-  edges are glued, so that every unit has the same neighbourhood (#85). The
+* `som_grid()` gains `wrap`, which glues opposite edges of the map: the
+  left and right edges (`wrap = "horizontal"`) or the top and bottom ones
+  (`wrap = "vertical"`) make a cylinder, both (`wrap = "both"`) a torus
+  (#85, #97). Along the directions in which the grid wraps, every unit
+  has the same neighbourhood; a single row that wraps is a ring. The
   distances between the units, the neighbours of the u-matrix, of the
   connectivity, of the topographic function and of the contiguous
   super-clusters, and the shortest paths of Kaski and Lagus' error wrap
-  around the edges of the map. The displays draw the torus cut along these
+  around the glued edges. The displays draw the grid cut along these
   edges: the borders, connections and values of the full u-matrix between
   neighbours across the edges are drawn on the edges, and the smooth
-  u-matrix continues across them. The PCA initialisation lays a torus on a
-  flat torus, the product of two ellipses in the planes of the first four
-  principal axes. `grid_edges()` gains a `wrap` column.
+  u-matrix continues across them. The PCA initialisation lays a torus on
+  a flat torus, the product of two ellipses in the planes of the first
+  four principal axes, and a cylinder on an elliptic cylinder, in the
+  space of the first three. `grid_edges()` gains a `wrap` column.
 * `suggest_grid()` suggests the dimensions of a grid for data, as the SOM
   Toolbox for Matlab does: by default 5 sqrt(n) units for n observations,
   with sides in the ratio of the standard deviations of the data along
@@ -415,6 +419,10 @@ given by `fortify()` methods and by functions returning data frames.
   indicators of the World Bank, some of them missing, with their region,
   income group, population and capital coordinates (#60). It is richer than
   iris and is used by the examples and the vignettes.
+* `adelaide_demand`, a new dataset of the half-hourly electricity demand
+  of Adelaide for two years, from the fds package: its daily curves and
+  its windows of 24 hours illustrate the cylinders in
+  `vignette("structures")` (#97).
 
 ## Bug fixes
 
@@ -624,8 +632,9 @@ given by `fortify()` methods and by functions returning data frames.
   - `vignette("grids")` defines the prior structures (a section that was
     empty), the batch algorithm, the neighbourhood kernels, the annealing
     schedules of the radii and Heskes' assignment rule;
-  - `vignette("structures")`, new, compares sheets, tori, lines and rings,
-    and shows which data each of them suits;
+  - `vignette("structures")`, new, compares sheets, cylinders, tori,
+    lines and rings, and shows which data each of them suits, among which
+    the electricity demand of Adelaide;
   - `vignette("quality")`, new, measures the quality and the topology
     preservation of maps, and follows their training;
   - `vignette("clustering")`, new, groups the units of maps into

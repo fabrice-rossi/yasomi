@@ -72,7 +72,7 @@ test_that("a single unit is the mean of the observations", {
 test_that("the surface of a single row repeats its profile", {
   X <- scale(iris[1:4])
   grids <- list(
-    som_grid(6, 1), som_grid(1, 6), som_grid(6, 1, toroidal = TRUE),
+    som_grid(6, 1), som_grid(1, 6), som_grid(6, 1, wrap = "horizontal"),
     som_grid(6, 1, topology = "hexagonal")
   )
   for (grid in grids) {
@@ -104,11 +104,11 @@ test_that("the surface of a single row repeats its profile", {
 
 test_that("the measures of a line and a ring count the steps along them", {
   X <- scale(iris[1:4])
-  for (toroidal in c(FALSE, TRUE)) {
-    map <- fit(som_model(som_grid(10, 1, toroidal = toroidal)), X)
+  for (wrap in c("none", "horizontal")) {
+    map <- fit(som_model(som_grid(10, 1, wrap = wrap)), X)
     pred <- predict(map, X, second_unit = TRUE)
     steps <- abs(pred$.unit - pred$.second_unit)
-    if (toroidal) {
+    if (wrap == "horizontal") {
       steps <- pmin(steps, 10 - steps)
     }
     expect_equal(topographic_error(map), mean(steps > 1))
@@ -122,7 +122,7 @@ test_that("the measures of a line and a ring count the steps along them", {
 test_that("the displays of lines and of a single unit draw without warning", {
   skip_if_not_installed("ggplot2")
   X <- scale(iris[1:4])
-  for (grid in list(som_grid(8, 1), som_grid(8, 1, toroidal = TRUE))) {
+  for (grid in list(som_grid(8, 1), som_grid(8, 1, wrap = "horizontal"))) {
     map <- fit(som_model(grid), X)
     expect_no_warning(ggplot2::ggplot_build(
       ggplot2::autoplot(map, type = "u_matrix", form = "smooth")
