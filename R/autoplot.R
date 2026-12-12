@@ -502,11 +502,12 @@ labels_display <- function(object, values, call) {
   # the missing and empty labels are not drawn
   drawn <- which(!is.na(values) & nzchar(values))
   unit <- unit[drawn]
-  # the labels of a unit are spread vertically in its cell
+  # the labels of a unit are stacked around the centre of its cell, with the
+  # same spacing in all the cells, so that the most crowded one fits
   rank <- stats::ave(seq_along(unit), unit, FUN = seq_along)
-  count <- tabulate(unit, grid$size)[unit]
-  offset <- 0.35 - 0.7 * (rank - 1) / pmax(count - 1, 1)
-  offset[count == 1] <- 0
+  counts <- tabulate(unit, grid$size)
+  spacing <- min(0.25, 0.7 / max(counts - 1, 1))
+  offset <- spacing * ((counts[unit] - 1) / 2 - (rank - 1))
   labels <- data.frame(
     label = values[drawn], observation = drawn, unit = unit,
     x = unname(grid$pts[unit, 1]), y = unname(grid$pts[unit, 2]) + offset
@@ -514,7 +515,7 @@ labels_display <- function(object, values, call) {
   if (!is.null(type)) {
     labels$type <- type[drawn]
   }
-  size <- min(3.5, max(1.5, 14 / max(count, 1)))
+  size <- min(3.5, max(1.5, 14 / max(counts, 1)))
   draw <- function() {
     mapping <- if (is.null(labels$type)) {
       ggplot2::aes(.data$x, .data$y, label = .data$label)

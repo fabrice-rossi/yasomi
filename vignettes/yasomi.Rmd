@@ -225,10 +225,10 @@ Without knowing the income groups of the World Bank, the map orders them
 from left to right, consistently with the component planes; neighbouring
 groups share some units at their boundaries.
 
-The displays are built on data frames that the data layer of yasomi gives
-for custom displays: `grid_cells()` gives the polygons of the cells, and
-`tidy()` the positions of the units on the grid. Here, the ISO codes of the
-countries are written in the cells of their units.
+The `"labels"` display writes labels of the observations (by default their
+names) in the cells of their units, here the ISO codes of the countries.
+Each display is built on a data frame, which `fortify()` gives, with the
+same arguments, for custom displays.
 
 ```{r names}
 #| fig.alt: >
@@ -240,17 +240,7 @@ countries are written in the cells of their units.
 #|   Egypt, India and Sri Lanka on the left to Kazakhstan, Oman, Saudi
 #|   Arabia, Bahrain, Qatar, the United Arab Emirates, Luxembourg and
 #|   Singapore on the right.
-units <- tidy(som)[c("unit", "grid_x", "grid_y")]
-units$codes <- tapply(complete$iso3, factor(som$unit, units$unit), paste,
-  collapse = "\n", default = ""
-)
-ggplot(grid_cells(som$model$grid), aes(x, y)) +
-  geom_polygon(aes(group = unit), fill = "white", colour = "grey70") +
-  geom_text(aes(grid_x, grid_y, label = codes),
-    data = units, size = 2.2, lineheight = 0.8
-  ) +
-  coord_equal() +
-  theme_void()
+autoplot(som, type = "labels", values = complete$iso3)
 ```
 
 The top row of the map goes from the poorest countries of Africa to the
