@@ -83,6 +83,28 @@ test_that("som_tune() tunes several initialisation methods (#39)", {
   expect_identical(results$max_radius, res$radii[c(1:3, 1, 1, 2, 2, 3, 3)])
 })
 
+test_that("som_tune() repeats the online fits, even from the PCA (#84)", {
+  data <- reference_data()
+  model <- som_model(reference_grids()$hex, steps = 3)
+  withr::local_seed(3)
+  expect_no_warning(
+    res <- som_tune(model, data$train,
+      algorithm = list(som_batch(), som_online(iterations = 200)),
+      n_init = 3
+    )
+  )
+  results <- res$results
+  # the batch map from the PCA once, the online one three times
+  expect_identical(
+    results$algorithm,
+    rep(c("batch (continuous)", "online"), c(1, 3))
+  )
+  expect_identical(results$run, c(1L, 1:3))
+  # the online fits differ: their presentations are random
+  online <- results$criterion[results$algorithm == "online"]
+  expect_gt(length(unique(online)), 1L)
+})
+
 test_that("som_tune() fits a model alone and describes other values", {
   data <- reference_data()
   grid <- reference_grids()$hex

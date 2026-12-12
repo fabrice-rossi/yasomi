@@ -75,8 +75,8 @@ removed without deprecated aliases.
   `som_model()` (e.g. `max_radius = c(2, 3, 4)`, `neighbourhood =
   c("gaussian", "linear")` or `init = list(som_init_pca(),
   som_init_random())`), every combination is fitted (`n_init` times with a
-  random initialisation) and the best map according to `criterion` is
-  kept. The result, of class `"som_tune"`, holds the best map in `best`
+  random initialisation or the online algorithm, #84) and the best map
+  according to `criterion` is kept. The result, of class `"som_tune"`, holds the best map in `best`
   (was `best.som`) and one row per fitted map in the data frame `results`
   (was separate vectors). It uses the assignment rule (`som.tune()` ignored
   it) (#30) and tunes several initialisation methods together (`som.tune()`
