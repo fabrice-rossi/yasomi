@@ -3,6 +3,11 @@ template:
   bootstrap: 5
   math-rendering: mathjax
 reference:
+- title: "The package"
+  desc: >
+    Overview of the package, its vignettes and its options.
+  contents:
+  - yasomi-package
 - title: "Specifying a self-organising map"
   desc: >
     Functions for describing a map before fitting it: its prior structure,

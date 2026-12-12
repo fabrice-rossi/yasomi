@@ -3,34 +3,44 @@
 #' - [som_grid()] creates the prior structure of a map, a rectangular or
 #'   hexagonal grid.
 #' - [som_model()] specifies a map: its grid, its neighbourhood, its
-#'   annealing schedule, its training algorithm ([som_batch()]) and the
-#'   initialisation of its prototypes ([som_init_pca()],
-#'   [som_init_random()], [som_init_given()]); its documentation describes
-#'   the annealing schedule, the neighbourhood kernels and the assignment
-#'   rules. [update()] changes a specification, [som_tune()] selects its
-#'   parameters.
-#' - [fit()] fits a map to vector data, to dissimilarities or to a kernel
-#'   matrix (see [as_kernel_matrix()]).
+#'   annealing schedule, the scaling of vector data, its training algorithm
+#'   (the batch algorithm [som_batch()], with optional robust or adaptive
+#'   weights, the online algorithm [som_online()] or the median map
+#'   [som_median()]) and the initialisation of its prototypes
+#'   ([som_init_pca()], [som_init_random()], [som_init_given()]); its
+#'   documentation describes the annealing schedule, the neighbourhood
+#'   kernels and the assignment rules. [update()] changes a specification,
+#'   [som_tune()] selects its parameters.
+#' - [fit()] fits a map to vector data (possibly with missing values), to
+#'   dissimilarities (one or several), to a kernel matrix (see
+#'   [as_kernel_matrix()]) or to a contingency table (KORRESP).
 #' - [quantisation_error()], [topographic_error()], [kaski_lagus_error()]
 #'   and [som_energy()] measure the quality of a fitted map,
 #'   [training_quality()] along its training; [connectivity()],
 #'   [topographic_function()], [trustworthiness()] and
 #'   [topographic_product()] measure its topology preservation;
 #'   [predict()] (e.g. [predict.som_numeric()]) maps new observations to its
-#'   units and [split_by_unit()] maps additional variables.
+#'   units, [som_impute()] imputes missing values and [split_by_unit()] maps
+#'   additional variables.
 #' - [super_cluster()] groups the units of a map into super-clusters, which
 #'   [summary()][summary.som_super_cluster()] describes;
 #'   [som_reliability()] assesses the reliability of a map and of its
 #'   super-clusters by bootstrap.
+#' - [describe_units()] describes the units or the super-clusters by the
+#'   variables, [variable_importance()] measures the importance of the
+#'   variables, [som_association()] the association of other variables with
+#'   the map, and [project_graph()] projects a graph of the observations
+#'   onto the map.
 #' - The [autoplot()][autoplot.som_fit()] methods of ggplot2 display a fitted
 #'   map (hit map, u-matrix, component planes, glyphs of the prototypes or of
-#'   the data, projection in the data space), its prior structure
+#'   the data, labels, projection in the data space, multidimensional
+#'   scaling of the prototypes), its prior structure
 #'   ([autoplot.som_grid()]), the distances between its prototypes
 #'   ([autoplot.som_prototype_dist()], based on [prototype_distances()]) and
-#'   the results of [som_tune()] ([autoplot.som_tune()]). [grid_cells()],
-#'   [grid_edges()], [u_matrix()] and [distance_surface()] give their data as
-#'   data frames, for custom displays. [colour_code()] colours data with a
-#'   one-dimensional map.
+#'   the results of the other functions, e.g. [som_tune()]
+#'   ([autoplot.som_tune()]). [grid_cells()], [grid_edges()], [u_matrix()]
+#'   and [distance_surface()] give their data as data frames, for custom
+#'   displays. [colour_code()] colours data with a one-dimensional map.
 #' - [kmeans_model()] specifies a batch k-means, which [fit()] applies to
 #'   vector data or to a kernel matrix.
 #'
@@ -68,7 +78,6 @@
 #'   measures (1 by default). The results do not depend on it. It has no
 #'   effect when yasomi was compiled without OpenMP support.
 #'
-#' @keywords internal
 "_PACKAGE"
 
 ## usethis namespace: start
