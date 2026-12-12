@@ -574,7 +574,9 @@ given by `fortify()` methods and by functions returning data frames.
   - `vignette("quality")`, new, measures the quality and the topology
     preservation of maps, and follows their training;
   - `vignette("clustering")`, new, groups the units of maps into
-    super-clusters and assesses the reliability of maps by bootstrap;
+    super-clusters, assesses the reliability of maps by bootstrap, and
+    shows the u-matrix of a map of 1000 units, whose empty units
+    interpolate between the observations;
   - `vignette("interpretation")`, new, describes the units and the
     super-clusters of maps by the variables, measures the importance of
     the variables, shows the geometry of the prototypes and projects

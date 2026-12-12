@@ -430,6 +430,10 @@ prototypes over the whole grid.
 autoplot(som, type = "u_matrix", form = "smooth")
 ```
 
+A map with many more units than countries, whose empty units interpolate
+between the countries, draws a more detailed landscape:
+`vignette("clustering", package = "yasomi")` fits one of 1000 units.
+
 ## Colour coding
 
 `colour_code()` gives an organised colour coding of the data, by fitting a

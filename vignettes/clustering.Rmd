@@ -351,6 +351,116 @@ best by all these measures: a small map gives a reliable but coarse
 summary of the data, a large one a precise but less reproducible one. Maps
 of 12 to 48 units are a reasonable compromise here, 121 countries.
 
+## A very large map
+
+A map with many more units than observations, an *emergent* SOM (Ultsch,
+2003), does not cluster the data into its units: most of its units are
+empty, and their prototypes interpolate between the observations, so that
+its u-matrix draws the structure of the data as a landscape, with valleys
+of similar observations separated by ridges. We fit two maps of 1000 units,
+about eight per country, which take about a second each: one with the
+default final radius, 0, the other with a final radius of 3, about the
+distance between the units of neighbouring countries on such a grid.
+
+```{r large}
+large <- som_grid(40, 25, topology = "hexagonal")
+lookup <- fit(som_model(large), X)
+landscape <- fit(som_model(large, min_radius = 3), X)
+rbind(
+  "final radius 0" = glance(lookup),
+  "final radius 3" = glance(landscape)
+)
+```
+
+The final radius controls the interpolation. With a final radius of 0,
+each country has a unit of its own, whose prototype is the country itself,
+and the empty units around it copy this prototype: the Gaussian
+neighbourhood decreases so fast that the closest country dominates the
+updates of the other units. The map is a lookup table of the countries,
+and its u-matrix shows a well at each country, with jumps between them.
+
+```{r large-lookup, fig.height = 4.5}
+#| fig.alt: >
+#|   The u-matrix of a hexagonal grid of 40 by 25 units, the map with a
+#|   final radius of 0, coloured from dark purple (mean distance 0) to
+#|   yellow (3), with a point on the unit of each country, coloured by its
+#|   income group from light pink (low income) to dark red (high income).
+#|   The countries are spread over the whole grid, each one on a dark cell
+#|   among lighter ones; high income countries are on the left, low income
+#|   ones on the right. A few yellow cells stand near the top right corner,
+#|   on the bottom edge left of its middle, and in the lower right part.
+on_units <- function(map) {
+  data.frame(large$pts[map$unit, ], income = income)
+}
+autoplot(lookup, type = "u_matrix") +
+  geom_point(aes(x, y, colour = income),
+    data = on_units(lookup), inherit.aes = FALSE
+  ) +
+  scale_colour_brewer(palette = "Reds")
+```
+
+With a final radius of 3, the empty units interpolate between the
+countries, which are still represented closely (the quantisation error is
+0.42, against 2.55 for the map of 48 units above), and the u-matrix
+becomes a landscape. The high income countries, similar to each other, lie
+in a dark valley on the left of the map; the distances are larger among
+the poorer countries, on its right.
+
+```{r large-landscape, fig.height = 4.5}
+#| fig.alt: >
+#|   The u-matrix of the map with a final radius of 3, coloured from dark
+#|   purple (0.2) to yellow (1.7), with the countries as points coloured by
+#|   income group. The left part of the grid, where the high income
+#|   countries are, is dark; the right part, with the lower middle and low
+#|   income countries, is lighter. A ring of green cells surrounds a single
+#|   country in the middle of the map, and the lightest cells are near the
+#|   top right corner and the bottom edge.
+autoplot(landscape, type = "u_matrix") +
+  geom_point(aes(x, y, colour = income),
+    data = on_units(landscape), inherit.aes = FALSE
+  ) +
+  scale_colour_brewer(palette = "Reds")
+```
+
+The smooth form of the u-matrix interpolates this landscape further: its
+contours show the relief, with peaks around the countries whose
+indicators differ most from those of their neighbours on the map. Ukraine
+is isolated in the middle of the map, as on the map of 48 units, and the
+Democratic Republic of the Congo, Gabon, Tajikistan and Afghanistan stand
+on the border.
+
+```{r large-smooth, fig.height = 4.5}
+#| fig.alt: >
+#|   Filled contours of the u-matrix of the map with a final radius of 3,
+#|   from dark purple (0.2 to 0.4) to yellow (1.6 to 1.8), with a white
+#|   point on the unit of each country and the names of five countries. A
+#|   wide dark valley covers the left half of the map; a ring of green
+#|   contours surrounds Ukraine, in the middle; yellow peaks stand at the
+#|   bottom edge, near Gabon and the Democratic Republic of the Congo, and
+#|   at the right edge, near Tajikistan and Afghanistan.
+isolated <- c(
+  "Ukraine", "Gabon", "Congo, Dem. Rep.", "Tajikistan", "Afghanistan"
+)
+countries_units <- data.frame(
+  large$pts[landscape$unit, ],
+  country = rownames(X)
+)
+autoplot(landscape, type = "u_matrix", form = "smooth") +
+  geom_point(aes(x, y),
+    data = countries_units, inherit.aes = FALSE, colour = "white",
+    size = 0.8
+  ) +
+  geom_label(aes(x, y, label = country),
+    data = countries_units[countries_units$country %in% isolated, ],
+    inherit.aes = FALSE, size = 3, hjust = "inward", vjust = "inward"
+  )
+```
+
+Many countries are on the border of the grid (47 of the 121): the units of
+the border have fewer neighbours, which pull their prototypes less towards
+the centre of the data, so that they attract the most extreme
+observations.
+
 ## References
 
 Anderson, M. J. (2001) A new method for non-parametric multivariate
@@ -368,6 +478,10 @@ Hennig, C. (2007) Cluster-wise assessment of cluster stability,
 
 Murtagh, F. (1985) A survey of algorithms for contiguity-constrained
 clustering and related problems, *The Computer Journal*, 28(1), 82–88.
+
+Ultsch, A. (2003) Maps for the visualization of high-dimensional data
+spaces, in: *Proceedings of the Workshop on Self-Organizing Maps (WSOM
+2003)*, Kitakyushu, Japan, pp. 225–230.
 
 Vesanto, J. and Alhoniemi, E. (2000) Clustering of the self-organizing map,
 *IEEE Transactions on Neural Networks*, 11(3), 586–600.
