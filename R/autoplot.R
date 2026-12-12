@@ -556,11 +556,11 @@ stacked_labels <- function(unit, labels, grid) {
   counts <- tabulate(unit, grid$size)
   spacing <- min(0.25, 0.7 / max(counts - 1, 1))
   offset <- spacing * ((counts[unit] - 1) / 2 - (rank - 1))
-  # a label of k characters takes about k * size / 2 mm, and a display of
-  # usual width about 150 mm for the width of the grid
+  # a label of k characters takes about 0.6 * k * size mm, and a display
+  # of usual width about 130 mm for the width of the grid
   width <- diff(range(grid$pts[, 1])) + 1
   longest <- max(nchar(labels), 1)
-  size <- min(3.5, 14 / max(counts, 1), 300 / (width * longest))
+  size <- min(3.5, 14 / max(counts, 1), 220 / (width * longest))
   list(
     x = unname(grid$pts[unit, 1]), y = unname(grid$pts[unit, 2]) + offset,
     size = max(size, 1.5)
