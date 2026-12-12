@@ -472,14 +472,7 @@ labels_display <- function(object, values, call) {
   unit <- unname(object$unit)
   n <- length(unit)
   if (is.null(values)) {
-    values <- names(object$unit)
-    if (is.null(values) && !is.null(object$data)) {
-      values <- if (inherits(object$data, "dist")) {
-        attr(object$data, "Labels")
-      } else {
-        rownames(object$data)
-      }
-    }
+    values <- observation_names(object)
     if (is.null(values)) {
       values <- seq_len(n)
     }

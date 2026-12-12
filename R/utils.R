@@ -164,3 +164,22 @@ keep_empty_prototypes <- function(inner, norms, empty, previous) {
   norms[empty] <- previous$norms[empty]
   list(inner = inner, norms = norms)
 }
+
+#' Names of the training observations of a map
+#'
+#' @param object a fitted map.
+#' @returns The names of its units, or the row names of the data kept in
+#'   the map, or the labels of the dissimilarities kept in the map, or
+#'   `NULL` when none is available.
+#' @noRd
+observation_names <- function(object) {
+  names <- names(object$unit)
+  if (is.null(names) && !is.null(object$data)) {
+    names <- if (inherits(object$data, "dist")) {
+      attr(object$data, "Labels")
+    } else {
+      rownames(object$data)
+    }
+  }
+  names
+}
