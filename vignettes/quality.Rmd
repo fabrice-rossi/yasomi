@@ -309,7 +309,9 @@ topographic error again, as the first map shows. Open points mark the
 assignments that did not change the partition of the observations, after
 which the annealing moves to the next radius.
 
-## Choosing the final radius
+## Choosing the radii
+
+### The final radius
 
 The measures quantify the trade-off between the quantisation and the
 organisation of a map, controlled by the final radius of the
@@ -339,9 +341,96 @@ ggplot(tradeoff, aes(radius, value)) +
 ```
 
 A final radius between 0.5 and 1 keeps the map organised at a moderate
-cost in quantisation. `som_tune()` automates such searches with any
-criterion, for instance Kaski and Lagus' error, or a combination of the
-quantisation and topographic errors.
+cost in quantisation.
+
+### The initial radius
+
+The initial radius is set by `max_radius`, by default two thirds of the
+diameter of the grid plus one, here `r round(2 / 3 * grid$diam + 1, 1)`:
+with the default `"power"` schedule, the radii decrease from `max_radius -
+1` to `min_radius` (see `vignette("grids", package = "yasomi")`). As the
+training of the previous section showed, the first update with a large
+radius draws the prototypes towards the centre of the data, and the map
+then unfolds. The *spread* of the prototypes, the square root of the sum
+of their variances, measures this contraction along the training
+(`keep_history = TRUE`), here for maps with a final radius of 1 and three
+values of `max_radius` (with `max_radius = 2`, the radius stays at 1).
+
+```{r spread}
+#| fig.height: 4
+#| fig.alt: >
+#|   The spread of the prototypes against the index of the assignment, for
+#|   three values of max_radius. All the maps start from a spread of 4.5,
+#|   that of the PCA initialisation. With max_radius = 2, the spread falls
+#|   to 3.7 at the second assignment and stays there; with 4, it falls to
+#|   2.9, then rises to 3.4; with the default, 6.8, it falls to 1.8, then
+#|   rises slowly to 3.3 over 35 assignments.
+spread <- function(map) {
+  apply(map$history, 3, function(prototypes) {
+    sqrt(sum(apply(prototypes, 2, var)))
+  })
+}
+initial <- list("2" = 2, "4" = 4, "6.8 (default)" = NULL)
+spreads <- do.call(rbind, lapply(names(initial), function(radius) {
+  model <- som_model(grid, min_radius = 1, max_radius = initial[[radius]])
+  values <- spread(fit(model, X, keep_history = TRUE))
+  data.frame(
+    max_radius = radius, assignment = seq_along(values), spread = values
+  )
+}))
+ggplot(spreads, aes(assignment, spread, colour = max_radius)) +
+  geom_line() +
+  geom_point(size = 0.8)
+# the smallest spread, relative to the initial one
+round(tapply(spreads$spread, spreads$max_radius, function(s) {
+  min(s) / s[1]
+}), 2)
+```
+
+With the default `max_radius`, the map contracts to 40% of the spread of
+its initialisation before it unfolds; with `max_radius = 2`, it keeps 82%
+of it. `som_tune()` compares the values of `max_radius` and `min_radius`
+together, here with Kaski and Lagus' error, its results giving the
+quantisation error of each map too.
+
+```{r radii}
+#| fig.height: 4
+#| fig.alt: >
+#|   Two panels against max_radius, from 2 to 8, with one line per final
+#|   radius (0, 0.5 and 1), a dashed vertical line marking the default
+#|   max_radius. Kaski and Lagus' error is about 3.8 to 4.1 with a
+#|   final radius of 0, 3.2 with 0.5 and 3.0 with 1, and varies little and
+#|   irregularly with max_radius. The quantisation error is about
+#|   2.5 to 2.7, 3.0 to 3.3 and 3.7 to 3.8 respectively, with irregular
+#|   variations too.
+radii <- som_tune(som_model(grid), X,
+  max_radius = 2:8, min_radius = c(0, 0.5, 1),
+  criterion = kaski_lagus_error
+)
+radii
+errors <- rbind(
+  data.frame(radii$results[c("max_radius", "min_radius")],
+    measure = "Kaski and Lagus' error", value = radii$results$criterion
+  ),
+  data.frame(radii$results[c("max_radius", "min_radius")],
+    measure = "quantisation error",
+    value = radii$results$quantisation_error
+  )
+)
+ggplot(errors, aes(max_radius, value, colour = factor(min_radius))) +
+  geom_vline(xintercept = 2 / 3 * grid$diam + 1, linetype = "dashed") +
+  geom_line() +
+  geom_point() +
+  facet_wrap(vars(measure), scales = "free_y") +
+  labs(y = NULL, colour = "min_radius")
+```
+
+The final radius sets the trade-off between the quantisation and the
+organisation of the map; the initial radius matters much less, and its
+effect is irregular. Here, the best map according to Kaski and Lagus'
+error has `max_radius = 7`, close to the default, and a final radius of 1:
+the contraction of the first steps does not harm the final map, the batch
+algorithm rebuilding its organisation as the radius decreases.
 
 ## The initialisation
 
