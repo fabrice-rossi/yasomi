@@ -39,10 +39,12 @@ library(ggplot2)
 
 The `countries` data give 19 development indicators of the World Bank for
 172 countries (demography, health, economy, education, environment; see
-`?countries`). yasomi needs complete data: we keep the 121 countries without
-missing values. Four positive indicators are very skewed (a few countries
-have very large values): we take their logarithms, then standardise all the
-indicators, so that each one counts equally in the distances.
+`?countries`). To keep things simple, we keep the 121 countries without
+missing values (the SOM of yasomi can also be fitted to data with missing
+values, see `vignette("vectors", package = "yasomi")`). Four positive
+indicators are very skewed (a few countries have very large values): we
+take their logarithms, then standardise all the indicators, so that each
+one counts equally in the distances.
 
 ```{r data}
 indicators <- names(countries)[8:26]
