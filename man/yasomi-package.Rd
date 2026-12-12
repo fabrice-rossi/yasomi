@@ -62,8 +62,13 @@ and of the topology preservation of a map, and the diagnostics of its
 training;
 \item \code{vignette("clustering", package = "yasomi")}: the super-clusters of a
 map and the reliability of a map and of its super-clusters;
+\item \code{vignette("vectors", package = "yasomi")}: the maps of vector data with
+missing values or outliers, and the adaptive weights of the variables;
 \item \code{vignette("dissimilarities", package = "yasomi")}: the maps of
-dissimilarity and kernel data;
+dissimilarity and kernel data, the median map and the maps of several
+dissimilarities;
+\item \code{vignette("contingency", package = "yasomi")}: the maps of contingency
+tables (KORRESP);
 \item \code{vignette("online", package = "yasomi")}: the online training
 algorithm and maps of larger data.
 }

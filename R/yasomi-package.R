@@ -46,8 +46,13 @@
 #'   training;
 #' - `vignette("clustering", package = "yasomi")`: the super-clusters of a
 #'   map and the reliability of a map and of its super-clusters;
+#' - `vignette("vectors", package = "yasomi")`: the maps of vector data with
+#'   missing values or outliers, and the adaptive weights of the variables;
 #' - `vignette("dissimilarities", package = "yasomi")`: the maps of
-#'   dissimilarity and kernel data;
+#'   dissimilarity and kernel data, the median map and the maps of several
+#'   dissimilarities;
+#' - `vignette("contingency", package = "yasomi")`: the maps of contingency
+#'   tables (KORRESP);
 #' - `vignette("online", package = "yasomi")`: the online training
 #'   algorithm and maps of larger data.
 #'

@@ -117,7 +117,9 @@ articles:
   - grids
   - quality
   - clustering
+  - vectors
   - dissimilarities
+  - contingency
   - online
 - title: "Examples"
   contents:

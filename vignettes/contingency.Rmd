@@ -1,0 +1,168 @@
+---
+title: "Maps of contingency tables"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Maps of contingency tables}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 5,
+  out.width = "100%",
+  # the displays and the data need ggplot2, which yasomi only suggests
+  eval = requireNamespace("ggplot2", quietly = TRUE)
+)
+```
+
+A contingency table crosses two categorical variables: its rows and its
+columns are the levels of the variables, and its cells count the
+observations of each pair of levels. Correspondence analysis represents the
+rows and the columns in the same low-dimensional space, so that the
+associated rows and columns are close. KORRESP (Cottrell et al., 2004;
+Cottrell and Letrémy, 2005) does the same on the grid of a self-organising
+map: the rows and the columns are assigned to its units, the associated
+ones to the same or to neighbouring units.
+
+```{r setup}
+library(yasomi)
+library(ggplot2)
+```
+
+## Manufacturers and classes of cars
+
+The `mpg` data of ggplot2 describe 234 cars of 38 popular models, sold in
+1999 and 2008. We cross their manufacturers with their classes.
+
+```{r data}
+cars <- table(mpg$manufacturer, mpg$class)
+cars
+```
+
+## Fitting a map
+
+`fit()` fits a KORRESP map to a two-dimensional contingency table, an object
+of class `"table"` (as given by `table()` or `xtabs()`, or by `as.table()`
+on a matrix of counts). The specification of the map is the usual one.
+
+```{r fit}
+map <- fit(som_model(som_grid(5, 4, topology = "hexagonal")), cars)
+map
+```
+
+As in correspondence analysis, each row is described by its profile, the
+distribution of its counts over the columns, scaled so that the Euclidean
+distances between the rows are the chi-squared distances between their
+profiles, and the same for the columns. Each row is extended by the mean
+profile of the columns given the row, and each column by the mean profile of
+the rows given the column: the prototypes have a part for the rows and a
+part for the columns. A row is assigned to a unit by its own part only, and
+a column by the other part, but the updates move the whole prototypes, so
+that the two parts are learnt together. The rows and the columns are
+weighted by their margins (`fit()` refuses other weights).
+
+`augment()` gives the unit of each row and of each column:
+
+```{r augment}
+augment(map)
+```
+
+## The map of the rows and the columns
+
+The `"labels"` display writes the rows and the columns in the cells of
+their units, in two colours.
+
+```{r labels}
+#| fig.alt: >
+#|   A hexagonal grid of 4 rows of 5 cells, with the manufacturers in red
+#|   and the classes of cars in blue in the cells of their units. Top row,
+#|   from left to right: suv; jeep, land rover, lincoln and mercury;
+#|   chevrolet and 2seater; an empty cell; nissan, pontiac and midsize.
+#|   Second row: toyota alone on the right. Third row: dodge, minivan and
+#|   pickup on the left; subaru in the middle. Bottom row: ford; honda,
+#|   hyundai and subcompact; audi, volkswagen and compact on the right.
+autoplot(map, type = "labels")
+```
+
+The map separates the sport-utility vehicles, on the top left, next to the
+manufacturers that make only them (Jeep, Land Rover, Lincoln, Mercury), the
+minivans and pickups of Dodge, the subcompact cars of Honda and Hyundai,
+the compact cars of Audi and Volkswagen and the mid-size cars of Nissan and
+Pontiac. The manufacturers with a mixed range lie between some of the
+classes they make: Ford between the pickups and the subcompact cars, Toyota
+between the mid-size and the compact cars, Subaru near the subcompact and
+the compact cars. The two-seat cars, all made by Chevrolet, are with
+Chevrolet.
+
+The other displays of maps of vector data apply to the prototypes, whose
+variables are the coordinates of the profiles of the rows (the columns of
+the table) and of the columns (its rows): for instance, the component
+planes of the classes show the share of each class in the manufacturers of
+each unit.
+
+```{r components}
+#| fig.alt: >
+#|   Seven small hexagonal grids of 4 rows of 5 cells, one per class of
+#|   cars, each cell coloured by the value of the class in the prototype of
+#|   the unit, from dark purple (low) to yellow (high). Each class is high
+#|   in the region of the map where it lies: suv on the top left, 2seater
+#|   around chevrolet, midsize on the top right, compact on the bottom
+#|   right, subcompact at the bottom, minivan and pickup on the left.
+autoplot(map, type = "components", variables = colnames(cars))
+```
+
+## Quality and the online algorithm
+
+The quality measures compare each row and each column with the prototypes
+on its own part:
+
+```{r glance}
+glance(map)
+```
+
+The batch algorithm of yasomi updates the prototypes with all the rows and
+columns at once, each extended by the mean profile of the other dimension.
+The original KORRESP is an online algorithm: it presents alternately a row
+and a column, drawn according to their margins, and extends the row by the
+profile of a single column, drawn from the conditional distribution of the
+columns given the row (and the same for a column). `som_online()` gives
+this algorithm, whose results depend on the random draws:
+
+```{r online}
+set.seed(2)
+online <- fit(
+  som_model(som_grid(5, 4, topology = "hexagonal"), algorithm = som_online()),
+  cars
+)
+glance(online)
+```
+
+```{r online-labels}
+#| fig.alt: >
+#|   The hexagonal grid of 4 rows of 5 cells with the manufacturers and the
+#|   classes of the map fitted by the online algorithm. Top row, from left
+#|   to right: chevrolet and 2seater; jeep, land rover, lincoln and mercury;
+#|   subaru; ford; honda and subcompact. Second row: suv; hyundai on the
+#|   right. Third row: pickup on the left; nissan, pontiac and midsize;
+#|   volkswagen. Bottom row: dodge and minivan; toyota; audi and compact on
+#|   the right.
+autoplot(online, type = "labels")
+```
+
+The main groups are found again, at other places of the grid. The online
+map is less tidy: with a finite number of random presentations, Hyundai
+and Volkswagen are a unit away from the classes they share with Honda and
+Audi.
+
+## References
+
+Cottrell, M., Ibbou, S. and Letrémy, P. (2004) SOM-based algorithms for
+qualitative variables, *Neural Networks*, 17(8–9), 1149–1167.
+
+Cottrell, M. and Letrémy, P. (2005) How to use the Kohonen algorithm to
+simultaneously analyze individuals and modalities in a survey,
+*Neurocomputing*, 63, 193–207.

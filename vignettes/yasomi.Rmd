@@ -27,8 +27,11 @@ the package on vector data; `vignette("grids", package = "yasomi")` defines
 the prior structures and the neighbourhoods of the maps,
 `vignette("quality", package = "yasomi")` the measures of their quality,
 `vignette("clustering", package = "yasomi")` the clustering of their units
-and their reliability, and `vignette("dissimilarities", package =
-"yasomi")` the maps of dissimilarity and kernel data.
+and their reliability, `vignette("vectors", package = "yasomi")` the maps
+of incomplete data, with outliers or with weighted variables, and
+`vignette("dissimilarities", package = "yasomi")` and
+`vignette("contingency", package = "yasomi")` the maps of other types of
+data.
 
 ```{r setup}
 library(yasomi)
@@ -39,8 +42,10 @@ library(ggplot2)
 
 The examples use the `countries` data: 19 development indicators of the
 World Bank (demography, health, economy, education, environment; see
-`?countries`) for 172 countries. The SOM needs complete data: we keep the
-121 countries without missing values. The SOM is based on the Euclidean
+`?countries`) for 172 countries. To keep things simple, we keep the 121
+countries without missing values (the SOM of yasomi can also be fitted to
+data with missing values, see `vignette("vectors", package = "yasomi")`).
+The SOM is based on the Euclidean
 distance and assumes therefore that the variables have comparable scales:
 unless some prior knowledge suggests to emphasise some of them, the data
 should be scaled. Four positive indicators are very skewed, with a few very
@@ -434,8 +439,12 @@ head(augment(som)[c("life_expectancy", "gdp_per_capita", ".unit", ".distance")])
 - `vignette("clustering", package = "yasomi")` groups the units of a map
   into super-clusters and assesses the reliability of a map and of its
   super-clusters by bootstrap.
+- `vignette("vectors", package = "yasomi")` fits maps to data with missing
+  values or outliers, and adapts the weights of the variables.
 - `vignette("dissimilarities", package = "yasomi")` fits maps to data
-  described by dissimilarities or by a kernel.
+  described by dissimilarities, several of them, or by a kernel.
+- `vignette("contingency", package = "yasomi")` maps the rows and the
+  columns of a contingency table.
 - `vignette("online", package = "yasomi")` presents the online training
   algorithm and fits maps to larger data.
 - The [package website](https://fabrice-rossi.github.io/yasomi/) has articles

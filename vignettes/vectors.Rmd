@@ -1,0 +1,283 @@
+---
+title: "Incomplete data, outliers and the weights of the variables"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Incomplete data, outliers and the weights of the variables}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 5,
+  out.width = "100%",
+  # the displays need ggplot2, which yasomi only suggests
+  eval = requireNamespace("ggplot2", quietly = TRUE)
+)
+```
+
+The self-organising map (SOM) of vector data compares the observations with
+the prototypes of its units by the Euclidean distance. It therefore assumes
+that every variable is observed, that the variables have comparable scales,
+and that they matter equally; and as its prototypes are weighted means of
+observations, a few atypical observations can pull them. This vignette
+presents the options of yasomi that relax these assumptions, on the
+`countries` data (see `vignette("yasomi", package = "yasomi")`):
+
+- the scaling of the variables by the specification of the map;
+- the training on data with missing values, and their imputation;
+- the robust updates, which limit the influence of the outliers;
+- the adaptive weights of the variables, which measure how much each of
+  them organises the map.
+
+```{r setup}
+library(yasomi)
+library(ggplot2)
+```
+
+## Data and scaling
+
+The 19 indicators of the `countries` data have very different scales. As in
+the other vignettes, we take the logarithms of the four very skewed ones,
+but we keep all the countries, including those with missing values.
+
+```{r data}
+indicators <- names(countries)[8:26]
+skewed <- c("gdp_per_capita", "co2_per_capita", "trade", "infant_mortality")
+X <- as.matrix(countries[indicators])
+X[, skewed] <- log(X[, skewed])
+rownames(X) <- countries$country
+c(
+  missing_values = sum(is.na(X)),
+  incomplete_countries = sum(!complete.cases(X))
+)
+```
+
+Instead of scaling the data before fitting the map, the specification can
+scale them itself, with its `scaling` argument: `"centre"` centres the
+variables, `"unit_variance"` also divides them by their standard deviations
+(both weighted by the weights of the observations, when they are given). The
+fitted map keeps the centres and the scales: `predict()` and the quality
+measures apply them to new data, given in their original units.
+
+```{r model}
+model <- som_model(som_grid(8, 6, topology = "hexagonal"),
+  scaling = "unit_variance"
+)
+model
+```
+
+## Missing values
+
+### Training with missing values
+
+The SOM of yasomi accepts data with missing values (`NA`), as long as each
+observation and each variable has an observed value (Cottrell and Letrémy,
+2005): the distance between an observation and a prototype is computed on
+the observed variables of the observation only, and each variable of a
+prototype is updated from the observed values of this variable. The
+initialisations replace the missing values by the means of their variables.
+
+```{r missing-fit}
+map <- fit(model, X)
+glance(map)
+```
+
+The quality measures and `predict()` compute the distances in the same way.
+The next display colours each unit by its number of incomplete countries:
+they are found all over the map, but more of them in the units of its left
+side.
+
+```{r missing-hits}
+#| fig.alt: >
+#|   A hexagonal grid of 6 rows of 8 cells, each cell drawn with an area
+#|   proportional to the number of countries of its unit and coloured by
+#|   the number of countries with missing values in the unit, from 0 (dark
+#|   purple) to 6 (yellow). Most units have at most two incomplete
+#|   countries; the unit of the top left corner has six, the first unit of
+#|   the third row five, and two units of the bottom row and one of the
+#|   second row three.
+incomplete <- tabulate(map$unit[!complete.cases(X)], map$model$grid$size)
+autoplot(map, fill = incomplete) +
+  labs(fill = "incomplete\ncountries")
+```
+
+### Imputation
+
+`som_impute()` fills the missing values of the training data (or of new
+data) with the values of the prototypes of the units of the observations,
+in the original units of the data.
+
+```{r impute}
+imputed <- som_impute(map)
+missing_gdp <- is.na(X[, "gdp_per_capita"])
+round(exp(imputed[missing_gdp, "gdp_per_capita"]))
+```
+
+An imputed value is the value of the variable in the countries of the same
+unit, which resemble the country on its observed indicators: it is as good
+as the relation between the observed indicators and the missing one. We
+can estimate its accuracy on values that we hide: in the complete countries,
+we remove 10% of the values at random, fit the map, impute them, and compare
+the imputations with the hidden values, in standard deviations of their
+variables. The imputation by the means of the variables is the reference.
+
+```{r imputation-accuracy}
+complete <- which(complete.cases(X))
+scales <- apply(X, 2, sd, na.rm = TRUE)
+set.seed(1)
+accuracy <- replicate(5, {
+  cells <- cbind(
+    sample(complete, 0.1 * length(complete) * ncol(X), replace = TRUE),
+    sample(ncol(X), 0.1 * length(complete) * ncol(X), replace = TRUE)
+  )
+  cells <- unique(cells)
+  hidden <- X
+  hidden[cells] <- NA
+  som <- som_impute(fit(model, hidden))[cells]
+  means <- colMeans(hidden, na.rm = TRUE)[cells[, 2]]
+  error <- function(values) {
+    sqrt(mean(((values - X[cells]) / scales[cells[, 2]])^2))
+  }
+  c(som = error(som), means = error(means))
+})
+rowMeans(accuracy)
+```
+
+The map divides the error of the imputation by the means by about
+`r round(mean(accuracy["means", ] / accuracy["som", ]), 1)`.
+
+## Outliers and robust updates
+
+The batch update of a prototype is the mean of the observations of the
+neighbourhood of its unit, weighted by their influences: an observation far
+from all the prototypes pulls the prototype of its unit, and those of the
+neighbouring units, towards it. With `som_batch(robust = ...)`, the updates
+become those of M-estimators (López-Rubio et al., 2015): after each
+assignment, each observation gets a robust weight computed from its
+distance to the prototype of its unit, divided by the median of these
+distances, and the updates use the product of these weights and of the
+weights of the observations. `"huber"` gives the weight 1 to the
+observations up to `tuning` times the median distance (2 by default), and
+decreasing weights beyond; `"bisquare"` (Tukey's biweight) decreases
+smoothly to 0 at `tuning` times the median distance (7 by default);
+`"absolute"` makes the prototypes spatial medians.
+
+```{r robust}
+robust <- fit(update(model, algorithm = som_batch(robust = "bisquare")), X)
+robust
+```
+
+The fitted map holds the robust weights of the observations computed from
+its final assignment: the countries of lowest weights are those that the
+map represents least well.
+
+```{r robust-weights}
+robust_weights <- setNames(robust$robust_weights, rownames(X))
+round(head(sort(robust_weights), 10), 2)
+```
+
+```{r robust-map}
+#| fig.alt: >
+#|   A hexagonal grid of 6 rows of 8 cells, with the names of the ten
+#|   countries of lowest robust weights in the cells of their units. The
+#|   unit of the top left corner holds the Central African Republic,
+#|   Liberia, Niger, Somalia and South Sudan; Mauritania, Sudan and the
+#|   Syrian Arab Republic are in three units of the bottom left corner;
+#|   Ukraine is on the top row, on the right, and Qatar in the bottom right
+#|   corner.
+outliers <- rank(robust_weights) <= 10
+autoplot(robust,
+  type = "labels",
+  values = ifelse(outliers, rownames(X), "")
+)
+```
+
+They are some of the poorest countries, several of them at war, and Qatar,
+whose indicators combine unusually; with the robust updates, they influence
+the prototypes less than the other countries.
+
+## Adaptive weights of the variables
+
+The Euclidean distance gives the same importance to all the (scaled)
+variables. With `som_batch(adaptive = TRUE)`, the distance becomes a
+weighted sum over the variables, whose weights are adapted during the
+training (de Carvalho et al., 2016): after each update of the prototypes,
+the weight of a variable is inversely proportional to its dispersion within
+the neighbourhoods of the map, the product of the weights being 1. A variable
+that varies little within the neighbourhoods, which the map organises well,
+receives a large weight. The adaptive weights need complete data.
+
+```{r adaptive}
+complete_data <- X[complete.cases(X), ]
+adaptive_model <- update(model, algorithm = som_batch(adaptive = TRUE))
+adaptive <- fit(adaptive_model, complete_data)
+round(sort(adaptive$variable_weights, decreasing = TRUE), 2)
+```
+
+```{r adaptive-weights}
+#| fig.alt: >
+#|   A horizontal bar chart of the adaptive weights of the 19 indicators,
+#|   sorted, with a dashed line at 1. Internet, electricity, over 65 and GDP
+#|   per capita have the largest weights, between 2 and 3; trade, female
+#|   labour and forest the smallest ones, about 0.3.
+weights <- data.frame(
+  indicator = names(adaptive$variable_weights),
+  weight = adaptive$variable_weights
+)
+ggplot(weights, aes(weight, reorder(indicator, weight))) +
+  geom_col() +
+  geom_vline(xintercept = 1, linetype = "dashed") +
+  labs(x = "adaptive weight", y = NULL)
+```
+
+The development indicators (access to the internet and to electricity, age
+of the population, income) organise the map, while the share of forest,
+the participation of women in the labour force and the openness to trade
+vary within its neighbourhoods. The fitted map lives in the space of the
+weighted variables: its prototypes and the data it keeps are multiplied by
+the square roots of the weights, which its scaling includes, so that
+`predict()` and the quality measures use the weighted distances (and are
+not comparable with those of the map without weights).
+
+The weights can also be shared by groups of variables, given by a vector
+with the group of each variable: here, the domains of the indicators.
+
+```{r groups}
+domains <- c(
+  life_expectancy = "health", fertility = "demography",
+  infant_mortality = "health", adolescent_fertility = "demography",
+  over_65 = "demography", population_growth = "demography",
+  urban = "economy", gdp_per_capita = "economy", agriculture = "economy",
+  trade = "economy", secondary_enrolment = "education",
+  internet = "education", electricity = "infrastructure",
+  drinking_water = "infrastructure", health_expenditure = "health",
+  female_labour = "economy", co2_per_capita = "environment",
+  renewable_energy = "environment", forest = "environment"
+)[indicators]
+grouped <- fit(
+  update(model, algorithm = som_batch(adaptive = domains)),
+  complete_data
+)
+domain_weights <- tapply(grouped$variable_weights, domains, unique)
+round(sort(domain_weights, decreasing = TRUE), 2)
+```
+
+The infrastructures and the education weigh most, the economy, whose
+indicators are heterogeneous, least.
+
+## References
+
+Cottrell, M. and Letrémy, P. (2005) Missing values: processing with the
+Kohonen algorithm, in: *Proceedings of Applied Stochastic Models and Data
+Analysis (ASMDA 2005)*, pp. 489–496.
+
+de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016) Batch SOM
+algorithms for interval-valued data with automatic weighting of the
+variables, *Neurocomputing*, 182, 66–81.
+
+López-Rubio, E., Palomo, E. J. and Domínguez, E. (2015) Robust
+self-organization with M-estimators, *Neurocomputing*, 151, 408–423.

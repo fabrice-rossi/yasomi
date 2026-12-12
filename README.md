@@ -17,9 +17,9 @@ status](https://fabrice-rossi.r-universe.dev/yasomi/badges/checks)](https://fabr
 <!-- badges: end -->
 
 `yasomi` implements Kohonen’s **self-organising map** (SOM) in its batch
-and online versions, for vector data, for dissimilarity data and for
-kernel matrices, together with tools to assess and display the fitted
-maps.
+and online versions, for vector data, for dissimilarity data, for kernel
+matrices and for contingency tables, together with tools to assess and
+display the fitted maps.
 
 A self-organising map clusters the data into units arranged on a grid,
 its prior structure, so that units that are close on the grid have
@@ -34,6 +34,14 @@ two-dimensional view of their structure.
   al., 2008), each trained by the batch or the online algorithm (Olteanu
   and Villa-Vialaneix, 2015), the search of the best matching units
   running in parallel;
+- vector data with missing values (Cottrell and Letrémy, 2005) and their
+  imputation, scaled by the map, with robust updates (López-Rubio et
+  al., 2015) or adaptive weights of the variables (de Carvalho et al.,
+  2016);
+- the median SOM of dissimilarities (Kohonen and Somervuo, 2002), maps
+  of several dissimilarities, corrections of non-Euclidean
+  dissimilarities, and KORRESP, the map of the rows and the columns of a
+  contingency table (Cottrell et al., 2004);
 - rectangular and hexagonal grids, Gaussian, linear and zero-one
   neighbourhood kernels, annealing schedules of the radius, Heskes’
   assignment rule (Heskes, 1999) and weighted observations;
@@ -50,8 +58,9 @@ two-dimensional view of their structure.
   et al., 2002);
 - displays of the maps with ggplot2 (Vesanto, 2002): hit maps, u-matrix
   (Ultsch and Siemon, 1990), component planes, glyphs of the prototypes
-  and of the data, projection in the data space, and their data as data
-  frames for custom displays; colour coding of the data;
+  and of the data, labels of the observations, projection in the data
+  space, and their data as data frames for custom displays; colour
+  coding of the data;
 - the batch k-means and its kernel version;
 - a [tidyclust](https://tidyclust.tidymodels.org/) model, `som_clust()`,
   to fit, predict and tune maps in tidymodels workflows.
@@ -216,9 +225,12 @@ rbind(
   map (`vignette("quality", package = "yasomi")`), cluster the data with
   a map and assess its reliability
   (`vignette("clustering", package = "yasomi")`), and present the maps
-  of dissimilarity and kernel data
-  (`vignette("dissimilarities", package = "yasomi")`) and the online
-  training algorithm (`vignette("online", package = "yasomi")`).
+  of vector data with missing values or outliers
+  (`vignette("vectors", package = "yasomi")`), of dissimilarity and
+  kernel data (`vignette("dissimilarities", package = "yasomi")`) and of
+  contingency tables (`vignette("contingency", package = "yasomi")`),
+  and the online training algorithm
+  (`vignette("online", package = "yasomi")`).
 - The articles of the website show a map of two-dimensional data and the
   use of yasomi with tidyclust.
 - Other packages implement self-organising maps:
@@ -236,9 +248,20 @@ Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch kernel SOM
 and related Laplacian methods for social network analysis,
 *Neurocomputing*, 71(7–9), 1257–1273.
 
+Cottrell, M., Ibbou, S. and Letrémy, P. (2004) SOM-based algorithms for
+qualitative variables, *Neural Networks*, 17(8–9), 1149–1167.
+
+Cottrell, M. and Letrémy, P. (2005) Missing values: processing with the
+Kohonen algorithm, in: *Proceedings of Applied Stochastic Models and
+Data Analysis (ASMDA 2005)*, pp. 489–496.
+
 de Bodt, E., Cottrell, M. and Verleysen, M. (2002) Statistical tools to
 assess the reliability of self-organizing maps, *Neural Networks*,
 15(8–9), 967–978.
+
+de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016) Batch SOM
+algorithms for interval-valued data with automatic weighting of the
+variables, *Neurocomputing*, 182, 66–81.
 
 Hammer, B. and Hasenfuss, A. (2010) Topographic mapping of large
 dissimilarity data sets, *Neural Computation*, 22(9), 2229–2284.
@@ -254,6 +277,12 @@ Computer Science, Springer, pp. 809–814.
 
 Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition, Springer Series
 in Information Sciences 30, Springer.
+
+Kohonen, T. and Somervuo, P. (2002) How to make large self-organizing
+maps for nonvectorial data, *Neural Networks*, 15(8–9), 945–952.
+
+López-Rubio, E., Palomo, E. J. and Domínguez, E. (2015) Robust
+self-organization with M-estimators, *Neurocomputing*, 151, 408–423.
 
 Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
 multiple relational SOM, *Neurocomputing*, 147, 15–30.
