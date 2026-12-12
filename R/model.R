@@ -63,6 +63,16 @@
 #' [som_online()], and `max(2, ceiling(2 * max_radius))` with the
 #' `"stepwise"` annealing of [som_batch()].
 #'
+#' The default `max_radius` is large: the first updates draw the prototypes
+#' towards the centre of the data, to less than half of the spread of a PCA
+#' initialisation, then the map unfolds as the radius decreases (see the
+#' spread of the prototypes in [training_quality()]). This contraction
+#' keeps the arrangement of the PCA initialisation, and it is what organises
+#' a map initialised at random. After a PCA initialisation, a smaller
+#' `max_radius` shortens the training, lowers the quantisation error a little
+#' and raises the topographic error, without improving the map consistently
+#' (see `vignette("quality", package = "yasomi")`).
+#'
 #' @section Neighbourhood kernels:
 #' The influence of a unit on another unit at distance \eqn{d} in the prior
 #' structure, for a radius \eqn{r}, is given by the neighbourhood kernel:

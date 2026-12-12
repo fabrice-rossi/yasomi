@@ -132,6 +132,16 @@ Letrémy's programs); the default \code{min_radius} is 0. The
 default number of radii depends on the algorithm: \code{max(20, ceiling(5 * max_radius))} with the \code{"continuous"} annealing of \code{\link[=som_batch]{som_batch()}} and with
 \code{\link[=som_online]{som_online()}}, and \code{max(2, ceiling(2 * max_radius))} with the
 \code{"stepwise"} annealing of \code{\link[=som_batch]{som_batch()}}.
+
+The default \code{max_radius} is large: the first updates draw the prototypes
+towards the centre of the data, to less than half of the spread of a PCA
+initialisation, then the map unfolds as the radius decreases (see the
+spread of the prototypes in \code{\link[=training_quality]{training_quality()}}). This contraction
+keeps the arrangement of the PCA initialisation, and it is what organises
+a map initialised at random. After a PCA initialisation, a smaller
+\code{max_radius} shortens the training, lowers the quantisation error a little
+and raises the topographic error, without improving the map consistently
+(see \code{vignette("quality", package = "yasomi")}).
 }
 
 \section{Neighbourhood kernels}{
