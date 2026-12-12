@@ -11,7 +11,8 @@ som_grid(
   xdim,
   ydim,
   topology = c("rectangular", "hexagonal"),
-  distance = c("euclidean", "manhattan", "maximum", "letremy")
+  distance = c("euclidean", "manhattan", "maximum", "letremy"),
+  toroidal = FALSE
 )
 
 \method{summary}{som_grid}(object, ...)
@@ -34,6 +35,9 @@ positive integer.}
 \code{"manhattan"}, \code{"maximum"} or \code{"letremy"} (the last two on rectangular
 grids only); see Details.}
 
+\item{toroidal}{whether the grid is a torus, whose opposite edges are
+glued (default \code{FALSE}); see Details.}
+
 \item{...}{not used.}
 
 \item{x, object}{an object of class \code{"som_grid"}.}
@@ -43,7 +47,8 @@ grids only); see Details.}
 components
 \itemize{
 \item \code{pts}: a two-column matrix of the positions of the units;
-\item \code{xdim}, \code{ydim}, \code{topology}, \code{distance}: as in the arguments;
+\item \code{xdim}, \code{ydim}, \code{topology}, \code{distance}, \code{toroidal}: as in the
+arguments;
 \item \code{size}: the number of units, \code{xdim * ydim};
 \item \code{diam}: the size of the grid (see Details);
 \item \code{dist}: the matrix of the distances between the units.
@@ -89,6 +94,26 @@ the grid use these distances; the displays and the measures based on the
 direct neighbours of the units (u-matrix, connectivity, topographic
 function, contiguous super-clusters) use the positions of the units.
 
+With \code{toroidal = TRUE}, the grid is a torus: its opposite edges are
+glued, so that the last unit of each row is a direct neighbour of the
+first one, and the last row a neighbour of the first row; a grid with a
+single row is a ring. Every unit then has the same neighbourhood: the
+units on the edges of the map are not pulled towards its inside, as the
+units on the edges of a sheet are. The distance between two units is the
+shortest distance between the first one and the copies of the second one
+translated by the periods of the torus, \code{xdim} horizontally and the
+height of the \code{ydim} rows vertically, with any of the distances above.
+Each side of a rectangular torus has a single unit or at least three
+units (so that the neighbours across the edges of the map are not direct
+neighbours too); a hexagonal torus has a single row or an even number of
+rows, at least four (its rows are shifted alternately). A torus is drawn
+as the sheet obtained by cutting it along the edges of the map: what lies
+between neighbours across these edges (borders between super-clusters,
+connections, values of the full u-matrix) is drawn on the edges, next to
+each of the two units (see \code{\link[=grid_edges]{grid_edges()}} and \code{\link[=u_matrix]{u_matrix()}}). The PCA
+initialisation lays a torus on a flat torus in the space of the data
+(see \code{\link[=som_init_pca]{som_init_pca()}}).
+
 The size of the grid, \code{diam}, sets the default radii of the training.
 For a rectangular grid, it is the distance between the corners of the
 rectangle covered by the cells of the units:
@@ -97,6 +122,9 @@ distance, \eqn{xdim + ydim} with the Manhattan distance and
 \eqn{\max(xdim, ydim)}{max(xdim, ydim)} with the maximum distance and
 Letrémy's. For a
 hexagonal grid, it is the distance between the first and the last unit.
+The size of a rectangular torus is half the size of the sheet, the
+largest distance between two points of the continuous torus; that of a
+hexagonal torus is the largest distance between two of its units.
 
 The print and summary methods describe the grid;
 \link[=autoplot.som_grid]{autoplot()} draws it with ggplot2.
@@ -114,6 +142,12 @@ som_grid(10, 7, distance = "maximum")$dist[1:4, 1:4]
 
 # Letrémy's distance: the direct neighbours at distance 1/2
 som_grid(10, 7, distance = "letremy")$dist[1:4, c(1:4, 11:14)]
+
+# a torus: the first unit is a neighbour of the last unit of its row
+# (10) and of the first unit of the last row (61)
+torus <- som_grid(10, 7, toroidal = TRUE)
+torus
+torus$dist[1, c(2, 10, 11, 61)]
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 ggplot2::autoplot(som_grid(9, 11, topology = "hexagonal"))
 \dontshow{\}) # examplesIf}

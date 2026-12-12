@@ -35,6 +35,26 @@
 #' direct neighbours of the units (u-matrix, connectivity, topographic
 #' function, contiguous super-clusters) use the positions of the units.
 #'
+#' With `toroidal = TRUE`, the grid is a torus: its opposite edges are
+#' glued, so that the last unit of each row is a direct neighbour of the
+#' first one, and the last row a neighbour of the first row; a grid with a
+#' single row is a ring. Every unit then has the same neighbourhood: the
+#' units on the edges of the map are not pulled towards its inside, as the
+#' units on the edges of a sheet are. The distance between two units is the
+#' shortest distance between the first one and the copies of the second one
+#' translated by the periods of the torus, `xdim` horizontally and the
+#' height of the `ydim` rows vertically, with any of the distances above.
+#' Each side of a rectangular torus has a single unit or at least three
+#' units (so that the neighbours across the edges of the map are not direct
+#' neighbours too); a hexagonal torus has a single row or an even number of
+#' rows, at least four (its rows are shifted alternately). A torus is drawn
+#' as the sheet obtained by cutting it along the edges of the map: what lies
+#' between neighbours across these edges (borders between super-clusters,
+#' connections, values of the full u-matrix) is drawn on the edges, next to
+#' each of the two units (see [grid_edges()] and [u_matrix()]). The PCA
+#' initialisation lays a torus on a flat torus in the space of the data
+#' (see [som_init_pca()]).
+#'
 #' The size of the grid, `diam`, sets the default radii of the training.
 #' For a rectangular grid, it is the distance between the corners of the
 #' rectangle covered by the cells of the units:
@@ -43,6 +63,9 @@
 #' \eqn{\max(xdim, ydim)}{max(xdim, ydim)} with the maximum distance and
 #' Letrémy's. For a
 #' hexagonal grid, it is the distance between the first and the last unit.
+#' The size of a rectangular torus is half the size of the sheet, the
+#' largest distance between two points of the continuous torus; that of a
+#' hexagonal torus is the largest distance between two of its units.
 #'
 #' The print and summary methods describe the grid;
 #' [autoplot()][autoplot.som_grid()] draws it with ggplot2.
@@ -56,13 +79,16 @@
 #' @param distance the distance between the units, `"euclidean"` (default),
 #'   `"manhattan"`, `"maximum"` or `"letremy"` (the last two on rectangular
 #'   grids only); see Details.
+#' @param toroidal whether the grid is a torus, whose opposite edges are
+#'   glued (default `FALSE`); see Details.
 #' @param x,object an object of class `"som_grid"`.
 #' @param ... not used.
 #' @returns `som_grid()` returns an object of class `"som_grid"`, a list with
 #'   components
 #'
 #'   - `pts`: a two-column matrix of the positions of the units;
-#'   - `xdim`, `ydim`, `topology`, `distance`: as in the arguments;
+#'   - `xdim`, `ydim`, `topology`, `distance`, `toroidal`: as in the
+#'     arguments;
 #'   - `size`: the number of units, `xdim * ydim`;
 #'   - `diam`: the size of the grid (see Details);
 #'   - `dist`: the matrix of the distances between the units.
@@ -89,17 +115,25 @@
 #'
 #' # Letrémy's distance: the direct neighbours at distance 1/2
 #' som_grid(10, 7, distance = "letremy")$dist[1:4, c(1:4, 11:14)]
+#'
+#' # a torus: the first unit is a neighbour of the last unit of its row
+#' # (10) and of the first unit of the last row (61)
+#' torus <- som_grid(10, 7, toroidal = TRUE)
+#' torus
+#' torus$dist[1, c(2, 10, 11, 61)]
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' ggplot2::autoplot(som_grid(9, 11, topology = "hexagonal"))
 #' @export
 som_grid <- function(xdim, ydim, topology = c("rectangular", "hexagonal"),
                      distance = c(
                        "euclidean", "manhattan", "maximum", "letremy"
-                     )) {
+                     ),
+                     toroidal = FALSE) {
   check_count(xdim)
   check_count(ydim)
   topology <- match.arg(topology)
   distance <- match.arg(distance)
+  check_flag(toroidal)
   if (topology == "hexagonal" && distance %in% c("maximum", "letremy")) {
     cli::cli_abort(
       c("The distance {.val {distance}} is not available on a hexagonal
@@ -110,7 +144,50 @@ som_grid <- function(xdim, ydim, topology = c("rectangular", "hexagonal"),
       class = "yasomi_error_unsupported"
     )
   }
-  grid_layout(xdim, ydim, topology, distance)
+  if (toroidal) {
+    check_torus(xdim, ydim, topology)
+  }
+  grid_layout(xdim, ydim, topology, distance, toroidal)
+}
+
+#' Check the dimensions of a torus
+#'
+#' The neighbours of a unit across the wrap of a torus must not also be its
+#' direct neighbours: each side of a rectangular torus has a single unit or
+#' at least three. The rows of a hexagonal grid are shifted alternately, so
+#' that a hexagonal torus has a single row or an even number of rows, at
+#' least four. A single column is laid out as a single row (see
+#' `grid_layout()`).
+#'
+#' @param xdim,ydim the dimensions of the grid.
+#' @param topology `"rectangular"` or `"hexagonal"`.
+#' @param call the environment of the call, for the error messages.
+#' @returns `NULL` invisibly, or stops.
+#' @noRd
+check_torus <- function(xdim, ydim, topology, call = rlang::caller_env()) {
+  sides <- if (xdim == 1) c(ydim, 1) else c(xdim, ydim)
+  rows_ok <- if (topology == "rectangular") {
+    sides[2] == 1 || sides[2] >= 3
+  } else {
+    sides[2] == 1 || (sides[2] >= 4 && sides[2] %% 2 == 0)
+  }
+  if (sides[1] == 2 || !rows_ok) {
+    needs <- if (topology == "rectangular") { # nolint: object_usage_linter.
+      "Each side of a rectangular torus has one unit or at least three."
+    } else {
+      "A hexagonal torus has one unit or at least three units per row, and
+       one row or an even number of rows, at least four."
+    }
+    cli::cli_abort(
+      c("The grid cannot be a torus.",
+        "x" = "The grid has {xdim} unit{?s} per row and {ydim} row{?s}.",
+        "i" = needs
+      ),
+      class = "yasomi_error_unsupported",
+      call = call
+    )
+  }
+  invisible(NULL)
 }
 
 #' Suggest a prior structure for data
@@ -220,9 +297,11 @@ suggest_grid <- function(data, units = NULL,
 #' @param topology `"rectangular"` or `"hexagonal"` (in full).
 #' @param distance `"euclidean"`, `"manhattan"`, `"maximum"` or `"letremy"`
 #'   (in full).
+#' @param toroidal whether the grid is a torus.
 #' @returns An object of class `"som_grid"`.
 #' @noRd
-grid_layout <- function(xdim, ydim, topology, distance = "euclidean") {
+grid_layout <- function(xdim, ydim, topology, distance = "euclidean",
+                        toroidal = FALSE) {
   if (xdim == 1) {
     tmp <- xdim
     xdim <- ydim
@@ -238,7 +317,7 @@ grid_layout <- function(xdim, ydim, topology, distance = "euclidean") {
   if (topology == "hexagonal" && ydim > 1) {
     pts[, 1] <- pts[, 1] + rep(c(0, 0.5), each = xdim, length.out = nrow(pts))
   }
-  grid <- new_som_grid(pts, xdim, ydim, topology, 0, distance)
+  grid <- new_som_grid(pts, xdim, ydim, topology, 0, distance, toroidal)
   if (topology == "rectangular") {
     grid$diam <- switch(distance,
       euclidean = sqrt(xdim^2 + ydim^2),
@@ -246,6 +325,11 @@ grid_layout <- function(xdim, ydim, topology, distance = "euclidean") {
       maximum = ,
       letremy = max(xdim, ydim)
     )
+    if (toroidal) {
+      grid$diam <- grid$diam / 2
+    }
+  } else if (toroidal) {
+    grid$diam <- max(grid$dist)
   } else {
     grid$diam <- grid$dist[1, grid$size]
   }
@@ -261,14 +345,16 @@ grid_layout <- function(xdim, ydim, topology, distance = "euclidean") {
 #' @param topology `"rectangular"` or `"hexagonal"`.
 #' @param diam the size of the grid.
 #' @param distance the distance between the units.
+#' @param toroidal whether the grid is a torus.
 #' @returns An object of class `"som_grid"`.
 #' @noRd
 new_som_grid <- function(pts, xdim, ydim, topology, diam,
-                         distance = "euclidean") {
+                         distance = "euclidean", toroidal = FALSE) {
   grid <- structure(
     list(
       pts = pts, xdim = xdim, ydim = ydim, topology = topology,
-      distance = distance, size = xdim * ydim, diam = diam
+      distance = distance, toroidal = toroidal, size = xdim * ydim,
+      diam = diam
     ),
     class = "som_grid"
   )
@@ -285,6 +371,8 @@ new_som_grid <- function(pts, xdim, ydim, topology, diam,
 unit_distances <- function(grid) {
   if (grid$topology == "hexagonal" && grid$distance == "manhattan") {
     lattice_steps(grid)
+  } else if (isTRUE(grid$toroidal)) {
+    torus_distances(grid)
   } else if (grid$distance == "letremy") {
     distances <- as.matrix(stats::dist(grid$pts, method = "maximum"))
     euclidean <- as.matrix(stats::dist(grid$pts))
@@ -293,6 +381,67 @@ unit_distances <- function(grid) {
   } else {
     as.matrix(stats::dist(grid$pts, method = grid$distance), diag = 0)
   }
+}
+
+#' Translations of the copies of a torus
+#'
+#' A torus is drawn as a sheet; its copies, translated by a period along
+#' its rows and (with several rows) along its columns, tile the plane, so
+#' that the distance between two units is the smallest distance between
+#' the first one and a copy of the second one.
+#'
+#' @param grid a prior structure.
+#' @returns A two-column matrix of translations, the null translation
+#'   alone for a grid that is not a torus.
+#' @noRd
+grid_shifts <- function(grid) {
+  if (!isTRUE(grid$toroidal)) {
+    return(matrix(0, 1, 2))
+  }
+  height <- if (grid$topology == "hexagonal" && grid$ydim > 1) {
+    sqrt(3) / 2
+  } else {
+    1
+  }
+  ## a single row or column does not wrap across its width
+  shift_x <- if (grid$xdim > 1) c(-1, 0, 1) * grid$xdim else 0
+  shift_y <- if (grid$ydim > 1) c(-1, 0, 1) * grid$ydim * height else 0
+  unname(as.matrix(expand.grid(shift_x, shift_y)))
+}
+
+#' Distances between the units of a torus
+#'
+#' @param grid a toroidal prior structure, without the Manhattan distance of
+#'   a hexagonal grid (the numbers of steps, see `lattice_steps()`).
+#' @returns The square matrix of the distances between the units, the
+#'   smallest distances between a unit and the copies of the other one (see
+#'   `grid_shifts()`); Letrémy's distance puts the direct neighbours at 1/2.
+#' @noRd
+torus_distances <- function(grid) {
+  shifts <- grid_shifts(grid)
+  wrapped <- function(method) {
+    distances <- NULL
+    for (k in seq_len(nrow(shifts))) {
+      dx <- abs(outer(grid$pts[, 1], grid$pts[, 1] + shifts[k, 1], "-"))
+      dy <- abs(outer(grid$pts[, 2], grid$pts[, 2] + shifts[k, 2], "-"))
+      d <- switch(method,
+        euclidean = sqrt(dx^2 + dy^2),
+        manhattan = dx + dy,
+        maximum = pmax(dx, dy)
+      )
+      distances <- if (is.null(distances)) d else pmin(distances, d)
+    }
+    unname(pmin(distances, t(distances)))
+  }
+  if (grid$distance == "letremy") {
+    distances <- wrapped("maximum")
+    distances[abs(wrapped("euclidean") - 1) < 1e-8] <- 0.5
+  } else {
+    distances <- wrapped(grid$distance)
+  }
+  names <- as.character(seq_len(grid$size))
+  dimnames(distances) <- list(names, names)
+  distances
 }
 
 #' Name of a distance between the units
@@ -344,6 +493,7 @@ grid_description <- function(somgrid) {
     paste0(" (", distance_name(somgrid$distance), ")")
   }
   paste0(
+    if (isTRUE(somgrid$toroidal)) "toroidal ",
     somgrid$topology, " grid of ", somgrid$xdim, " x ", somgrid$ydim,
     " units", distance, ", diameter ", format(somgrid$diam, digits = 4)
   )

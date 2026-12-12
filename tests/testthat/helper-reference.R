@@ -365,7 +365,8 @@ neighbour_distances <- function(x) {
 #' yasomi 0.3 recorded the distances between the prototypes of neighbouring
 #' units only, in a list with the matrix of these distances (`pdist`) and
 #' the prior structure, whose topology was in a `topo` component (its
-#' distances were always Euclidean, without a `distance` component).
+#' distances were always Euclidean, without a `distance` component, and it
+#' was never a torus, without a `toroidal` component).
 #'
 #' @param pd the result of `prototype_distances()`.
 #' @returns `pd` in the format of yasomi 0.3.
@@ -373,6 +374,7 @@ neighbour_distances <- function(x) {
 legacy_prototype_distances <- function(pd) {
   grid <- attr(pd, "grid")
   grid$distance <- NULL
+  grid$toroidal <- NULL
   names(grid)[names(grid) == "topology"] <- "topo"
   list(pdist = neighbour_distances(pd), somgrid = grid)
 }

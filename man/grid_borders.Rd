@@ -15,14 +15,18 @@ grid_borders(x, groups)
 }
 \value{
 A data frame with one row per side between cells of different
-groups and columns \code{from} and \code{to} (the indices of the two units, \code{from < to}), \code{x}, \code{y}, \code{xend} and \code{yend} (the ends of the side), as expected
-by \code{\link[ggplot2:geom_segment]{ggplot2::geom_segment()}}.
+groups (two for the neighbours across the edges of a torus) and columns
+\code{from} and \code{to} (the indices of the two units, \code{from < to}), \code{x}, \code{y},
+\code{xend} and \code{yend} (the ends of the side), as expected by
+\code{\link[ggplot2:geom_segment]{ggplot2::geom_segment()}}.
 }
 \description{
 \code{grid_borders()} gives the sides shared by the cells of neighbouring units
 that belong to different groups, e.g. different super-clusters (see
 \code{\link[=super_cluster]{super_cluster()}}): drawn over a display of the map, they delimit the
-regions of the groups.
+regions of the groups. The side shared by neighbours across the edges of
+a torus (see \code{\link[=som_grid]{som_grid()}}) is drawn twice, on the edge of the map next to
+each of the two cells.
 }
 \examples{
 grid <- som_grid(4, 3)

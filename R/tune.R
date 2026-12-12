@@ -309,6 +309,9 @@ tune_label <- function(value) {
     paste0("median (", value$annealing, ")")
   } else if (inherits(value, "som_grid")) {
     label <- sprintf("%d x %d %s", value$xdim, value$ydim, value$topology)
+    if (isTRUE(value$toroidal)) {
+      label <- paste(label, "torus")
+    }
     if (!identical(value$distance, "euclidean")) {
       label <- paste0(label, " (", value$distance, ")")
     }

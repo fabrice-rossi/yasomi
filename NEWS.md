@@ -219,6 +219,17 @@ given by `fortify()` methods and by functions returning data frames.
   distance 1/2), which gives Letrémy's neighbourhood with the zero-one
   kernel, as in his SAS programs and SOMbrero (#19). The topographic error
   counts as neighbours the units at distance at most 1.
+* `som_grid()` gains `toroidal`: the grid is then a torus, whose opposite
+  edges are glued, so that every unit has the same neighbourhood (#85). The
+  distances between the units, the neighbours of the u-matrix, of the
+  connectivity, of the topographic function and of the contiguous
+  super-clusters, and the shortest paths of Kaski and Lagus' error wrap
+  around the edges of the map. The displays draw the torus cut along these
+  edges: the borders, connections and values of the full u-matrix between
+  neighbours across the edges are drawn on the edges, and the smooth
+  u-matrix continues across them. The PCA initialisation lays a torus on a
+  flat torus, the product of two ellipses in the planes of the first four
+  principal axes. `grid_edges()` gains a `wrap` column.
 * `suggest_grid()` suggests the dimensions of a grid for data, as the SOM
   Toolbox for Matlab does: by default 5 sqrt(n) units for n observations,
   with sides in the ratio of the standard deviations of the data along
