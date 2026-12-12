@@ -21,14 +21,17 @@ double weighted_median(const std::vector<double> &x, const double *w,
   for (int i = 0; i < n; i++) {
     total += w[i];
   }
+  // the last value when rounding keeps the cumulative weight below half
   double cumulated = 0;
-  for (int i = 0; i < n; i++) {
+  int i = 0;
+  while (i < n - 1) {
     cumulated += w[order[i]];
     if (cumulated >= total / 2) {
-      return x[order[i]];
+      break;
     }
+    i++;
   }
-  return x[order[n - 1]];
+  return x[order[i]];
 }
 
 // Robust weight functions of the M-estimators, coded as in som_batch()
