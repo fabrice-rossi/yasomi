@@ -176,27 +176,25 @@ kaski_lagus_training_terms <- function(object, call = rlang::caller_env()) {
     second <- relational_second_bmu(object$cache$Dalpha, object$cache$nf)
     return(list(quant = sqrt(second$error), winners = second$winners))
   }
-  if (inherits(object, "som_korresp")) {
-    distances <- korresp_distances(object)
-    winners <- winning_units(distances)
-    return(list(
-      quant = sqrt(distances[cbind(seq_len(nrow(winners)), winners[, 1])]),
-      winners = winners
-    ))
-  }
-  if (is.null(object$data)) {
-    abort_missing_data(
-      "Kaski and Lagus' error measure without {.arg new_data}",
-      call = call
-    )
-  }
   if (inherits(object, "som_kernel")) {
+    if (is.null(object$data)) {
+      abort_missing_data(
+        "Kaski and Lagus' error measure without {.arg new_data}",
+        call = call
+      )
+    }
     second <- kernelsomsecondbmu(object$prototypes, object$data)
-    list(quant = sqrt(second$error), winners = second$winners)
-  } else {
-    pred <- new_data_units(object, object$data, second_unit = TRUE, call = call)
-    list(quant = pred$.distance, winners = cbind(pred$.unit, pred$.second_unit))
+    return(list(quant = sqrt(second$error), winners = second$winners))
   }
+  # the data kept in the map are already scaled: they are not new data
+  distances <- observation_distances(object,
+    what = "Kaski and Lagus' error measure", call = call
+  )
+  winners <- winning_units(distances)
+  list(
+    quant = sqrt(distances[cbind(seq_len(nrow(winners)), winners[, 1])]),
+    winners = winners
+  )
 }
 
 #' Topographic error of a self-organising map

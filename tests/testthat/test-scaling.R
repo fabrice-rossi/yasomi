@@ -56,6 +56,11 @@ test_that("a scaled map is the map of the scaled data (#19)", {
     quantisation_error(map, new_data = X),
     quantisation_error(map)
   )
+  # the measures on the kept data, which are already scaled
+  for (measure in list(kaski_lagus_error, topographic_error, som_energy)) {
+    expect_equal(measure(map), measure(reference))
+    expect_equal(measure(map, new_data = X), measure(map))
+  }
   # weighted scaling
   weights <- rep(1:3, 50)
   weighted <- fit(model, X, weights = weights)
