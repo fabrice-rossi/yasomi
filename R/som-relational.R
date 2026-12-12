@@ -10,6 +10,10 @@
 #' @returns `val` with its negative values replaced by zero.
 #' @noRd
 relational_keep_positive <- function(val, with.warning = TRUE) {
+  ## no pair of prototypes in a map with a single unit
+  if (length(val) == 0L) {
+    return(val)
+  }
   valmin <- min(val)
   if (with.warning && valmin < -sqrt(.Machine$double.eps)) {
     cli::cli_warn(
@@ -289,9 +293,7 @@ relational_bmu <- function(prototypes, diss, weights) {
 #' @noRd
 relational_second_bmu <- function(d_alpha, nf) {
   distances <- sweep(d_alpha, 2, nf, "-")
-  ## very suboptimal
-  ordered <- apply(distances, 1, order)
-  winners <- t(ordered[1:2, ])
+  winners <- ordered_winners(distances)
   error <- relational_keep_positive(
     distances[cbind(seq_len(nrow(winners)), winners[, 1])]
   )

@@ -637,17 +637,20 @@ description_display <- function(object, type, n, threshold,
         colour = "grey62", inherit.aes = FALSE
       )
     }
-    plot +
-      ggplot2::geom_text(
-        ggplot2::aes(label = .data$label, colour = .data$sign),
-        size = stacked$size
-      ) +
-      ggplot2::scale_colour_manual(
-        values = c("+" = "#B2182B", "-" = "#2166AC"), drop = FALSE,
-        labels = c("+" = "above the mean", "-" = "below the mean")
-      ) +
-      ggplot2::labs(colour = NULL) +
-      map_layers()
+    ## no label when no test value reaches the threshold
+    if (nrow(labels) > 0L) {
+      plot <- plot +
+        ggplot2::geom_text(
+          ggplot2::aes(label = .data$label, colour = .data$sign),
+          size = stacked$size
+        ) +
+        ggplot2::scale_colour_manual(
+          values = c("+" = "#B2182B", "-" = "#2166AC"), drop = FALSE,
+          labels = c("+" = "above the mean", "-" = "below the mean")
+        ) +
+        ggplot2::labs(colour = NULL)
+    }
+    plot + map_layers()
   }
   list(data = labels, draw = draw)
 }

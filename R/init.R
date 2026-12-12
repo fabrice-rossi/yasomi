@@ -676,10 +676,13 @@ prototypes_random <- function(data, nb,
   nb_data <- nrow(data)
   if (method == "prototypes" || (method == "cluster" && nb >= nb_data)) {
     if (missing(weights) || is.null(weights)) {
-      data[sample(nb_data, size = nb, replace = nb > nb_data), ]
+      chosen <- sample(nb_data, size = nb, replace = nb > nb_data)
     } else {
-      data[sample(nb_data, size = nb, replace = nb > nb_data, prob = weights), ]
+      chosen <- sample(nb_data,
+        size = nb, replace = nb > nb_data, prob = weights
+      )
     }
+    data[chosen, , drop = FALSE]
   } else if (method == "random") {
     ## weights do not need to be taken into account here
     result <- matrix(0, ncol = ncol(data), nrow = nb)
@@ -691,13 +694,9 @@ prototypes_random <- function(data, nb,
   } else {
     result <- matrix(0, ncol = ncol(data), nrow = nb)
     if (missing(weights) || is.null(weights)) {
-      clusters <- cut(sample(nb_data), nb,
-        labels = FALSE, include.lowest = TRUE
-      )
-      for (i in 1:nb) {
-        result[i, ] <- colMeans(
-          as.matrix(data[clusters == i, ], ncol = ncol(data))
-        )
+      clusters <- random_partition(nb_data, nb)
+      for (i in seq_len(nb)) {
+        result[i, ] <- colMeans(data[clusters == i, , drop = FALSE])
       }
     } else {
       total_weight <- sum(weights)
@@ -713,6 +712,22 @@ prototypes_random <- function(data, nb,
     }
     result
   }
+}
+
+#' Random partition of the observations into balanced clusters
+#'
+#' @param nb_data the number of observations.
+#' @param nb the number of clusters, at most `nb_data`.
+#' @returns The cluster of each observation, from 1 to `nb`, the clusters
+#'   of a random permutation of the observations cut into `nb` intervals
+#'   of (almost) equal lengths.
+#' @noRd
+random_partition <- function(nb_data, nb) {
+  ## cut() needs at least two intervals
+  if (nb == 1) {
+    return(rep(1L, nb_data))
+  }
+  cut(sample(nb_data), nb, labels = FALSE, include.lowest = TRUE)
 }
 
 #' Random initial prototypes as convex combinations of the observations
@@ -755,9 +770,7 @@ convex_prototypes_random <- function(data, nb,
   } else {
     protos <- matrix(0, ncol = nb_data, nrow = nb)
     if (missing(weights) || is.null(weights)) {
-      clusters <- cut(sample(nb_data), nb,
-        labels = FALSE, include.lowest = TRUE
-      )
+      clusters <- random_partition(nb_data, nb)
       protos[cbind(clusters, 1:nb_data)] <- 1
       protos <- sweep(protos, 1, rowSums(protos), "/")
     } else {

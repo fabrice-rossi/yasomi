@@ -114,7 +114,9 @@ the distances above. Each side of a rectangular torus has a single unit or
 at least three; a hexagonal torus has a single row or an even number of
 rows, at least four, as its rows are shifted alternately. The size of a
 rectangular torus is half that of the sheet, and that of a hexagonal torus
-the largest distance between its units.
+the largest distance between its units. `vignette("structures", package =
+"yasomi")` compares sheets, tori, lines and rings, and shows which data
+each of them suits.
 
 ```{r}
 torus <- som_grid(6, 4, toroidal = TRUE)

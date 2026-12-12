@@ -602,8 +602,9 @@ components_display <- function(object, variables, common_scale, call) {
       scale <- ggplot2::scale_fill_viridis_c("value")
     } else {
       aesthetic <- ggplot2::aes(fill = .data$relative)
+      ## the limits keep the breaks when every value is 0.5 (a single unit)
       scale <- ggplot2::scale_fill_viridis_c("value",
-        breaks = c(0, 1), labels = c("min", "max")
+        limits = c(0, 1), breaks = c(0, 1), labels = c("min", "max")
       )
     }
     ggplot2::ggplot(data, ggplot2::aes(.data$x, .data$y,

@@ -98,7 +98,9 @@ quantisation_error.som_fit <- function(object, new_data = NULL,
 #' distances between the corresponding prototypes (see
 #' [prototype_distances()]). The measure is the mean of these errors over
 #' the observations, weighted by the weights of the observations (`weights`,
-#' or those of the training data by default).
+#' or those of the training data by default). A map with a single unit has
+#' no second best matching unit: its paths have no length, and the measure
+#' is the mean distance between the observations and the prototype.
 #'
 #' The distances are computed as for [quantisation_error()]. For a relational
 #' map, negative squared dissimilarities given by the relational formula are
@@ -172,6 +174,10 @@ kaski_lagus_error.som_fit <- function(object, new_data = NULL,
   } else {
     pdist <- as.matrix(prototype_distances(object), path = TRUE)
     lengths <- pdist[terms$winners]
+  }
+  ## a single unit has no second best matching unit, hence no path
+  if (object$model$grid$size == 1L) {
+    lengths <- 0
   }
   weighted_average(terms$quant + lengths, weights)
 }

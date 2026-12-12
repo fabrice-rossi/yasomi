@@ -172,7 +172,7 @@ format.som_connectivity <- function(x, ...) {
   percent <- format(100 * x$violation, digits = 3)
   cli::cli_format_method({
     cli::cli_text(
-      "Connectivity of a self-organising map with {x$grid$size} units"
+      "Connectivity of a self-organising map with {x$grid$size} unit{?s}"
     )
     cli::cli_ul(c(
       "{nrow(edges)} pair{?s} of connected units",
@@ -588,27 +588,31 @@ connectivity_display <- function(x) {
   draw <- function() {
     ## the violations are drawn last, above the other connections
     ordered <- data[order(data$violation), ]
-    ggplot2::ggplot() +
+    plot <- ggplot2::ggplot() +
       ggplot2::geom_polygon(
         data = cells,
         ggplot2::aes(.data$x, .data$y, group = .data$unit),
         fill = "white", colour = "grey85"
-      ) +
-      ggplot2::geom_segment(
-        data = ordered,
-        ggplot2::aes(.data$x, .data$y,
-          xend = .data$xend, yend = .data$yend,
-          linewidth = .data$strength, colour = .data$violation
-        ),
-        lineend = "round"
-      ) +
-      ggplot2::scale_linewidth(range = c(0.2, 2.5), name = "strength") +
-      ggplot2::scale_colour_manual(
-        values = c("FALSE" = "grey25", "TRUE" = "#D55E00"),
-        labels = c("FALSE" = "neighbours", "TRUE" = "violation"),
-        name = "connection"
-      ) +
-      map_layers()
+      )
+    ## a map with a single unit has no connection
+    if (nrow(ordered) > 0L) {
+      plot <- plot +
+        ggplot2::geom_segment(
+          data = ordered,
+          ggplot2::aes(.data$x, .data$y,
+            xend = .data$xend, yend = .data$yend,
+            linewidth = .data$strength, colour = .data$violation
+          ),
+          lineend = "round"
+        ) +
+        ggplot2::scale_linewidth(range = c(0.2, 2.5), name = "strength") +
+        ggplot2::scale_colour_manual(
+          values = c("FALSE" = "grey25", "TRUE" = "#D55E00"),
+          labels = c("FALSE" = "neighbours", "TRUE" = "violation"),
+          name = "connection"
+        )
+    }
+    plot + map_layers()
   }
   list(data = data, draw = draw)
 }

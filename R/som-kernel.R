@@ -16,9 +16,7 @@ kernelsomsecondbmu <- function(prototypes, K) {
     pnorms[i] <- c(prototypes[i, ] %*% kp[, i])
   }
   predistances <- sweep(-2 * kp, 2, pnorms, "+")
-  ### FIXME: very suboptimal
-  ordered <- apply(predistances, 1, order)
-  winners <- t(ordered[1:2, ])
+  winners <- ordered_winners(predistances)
   bmu <- winners[, 1]
   error <- predistances[cbind(seq_along(bmu), bmu)] + diag(K)
   list(clusters = bmu, error = error, pnorms = pnorms, winners = winners)
