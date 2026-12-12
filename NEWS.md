@@ -338,6 +338,24 @@ given by `fortify()` methods and by functions returning data frames.
   the unnormalised influences, so that the energy can increase slightly
   from an epoch to the next with normalised influences (#68).
 
+## Interpretation of a map
+
+* `describe_units()` describes each unit of a map, or each super-cluster,
+  by the variables whose means (or the levels whose proportions) in its
+  observations differ most from those of all the observations, with test
+  values (Lebart et al., 2006) and the relative dispersion of the numerical
+  variables (as LabelSOM, Rauber and Merkl, 1999): the training variables
+  of a map of vector data, in their original units, or any variables. Its
+  `autoplot()` method writes the characteristic variables on the map or
+  draws the test values as a heat map (#66).
+* `variable_importance()` measures the importance of the variables of a
+  map of vector data by permutation, as the proportion of the observations
+  assigned to another unit and as the increase of the quantisation error
+  (Scholbeck et al., 2023), with an `autoplot()` method (#66).
+* `som_association()` measures the association of variables with the
+  units or the super-clusters of a map (correlation ratio or Cramér's V)
+  and tests it by permutation (#66).
+
 ## Data
 
 * `countries`, a new dataset of 172 countries described by 19 development

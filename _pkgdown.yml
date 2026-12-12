@@ -58,6 +58,17 @@ reference:
   - summary.som_super_cluster
   - predict.som_super_cluster
   - autoplot.som_super_cluster
+- title: "Interpreting a map"
+  desc: >
+    Describe the units and the super-clusters by the variables, measure the
+    importance of the variables and test the association of other variables
+    with the map.
+  contents:
+  - describe_units
+  - autoplot.som_description
+  - variable_importance
+  - autoplot.som_importance
+  - som_association
 - title: "Reliability of a map"
   desc: >
     Functions that assess the reliability of a map by fitting it to

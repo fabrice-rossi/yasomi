@@ -70,8 +70,10 @@ International Neural Network Conference (INNC'90)}.
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}, whose \code{"u_matrix"} display is this one.
 
 Other graphical tools:
+\code{\link[=autoplot.som_description]{autoplot.som_description()}},
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}},
 \code{\link[=autoplot.som_grid]{autoplot.som_grid()}},
+\code{\link[=autoplot.som_importance]{autoplot.som_importance()}},
 \code{\link[=autoplot.som_reliability]{autoplot.som_reliability()}},
 \code{\link[=autoplot.som_super_cluster]{autoplot.som_super_cluster()}},
 \code{\link[=autoplot.som_training]{autoplot.som_training()}},
