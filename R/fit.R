@@ -34,6 +34,11 @@ generics::fit
 #' observation of weight 2 has the same influence on the fit as two copies of
 #' this observation.
 #'
+#' The online algorithm ([som_online()]) presents the observations in a
+#' random order: set the seed of the random number generator of R with
+#' [set.seed()] to reproduce a fit. The batch algorithm is deterministic,
+#' except for the random initialisations ([som_init_random()]).
+#'
 #' @param object a SOM specification, created by [som_model()].
 #' @param data the data: a numeric matrix or data frame, a `"dist"` object or
 #'   a kernel matrix (see Details).
@@ -61,10 +66,12 @@ generics::fit
 #'   - `trace`: the training trace, a data frame with one row per assignment
 #'     of the observations to the units, with columns `step` (the index of
 #'     the radius), `radius`, `iteration` (the epoch for this radius, `NA`
-#'     for the final assignment), `error` (the quantisation error of the
-#'     assignment), `stable` (whether the assignment did not change) and,
-#'     for dissimilarities and kernels, `oscillating` (whether it came back
-#'     to the previous one);
+#'     for the final assignment; with [som_online()], the number of
+#'     presentations of observations so far, the last row being the final
+#'     assignment), `error` (the quantisation error of the assignment),
+#'     `stable` (whether the assignment did not change) and, for
+#'     dissimilarities, kernels and the online algorithm, `oscillating`
+#'     (whether it came back to the previous one);
 #'   - `data`: the data (a numeric matrix for vector data), when
 #'     `keep_data` is `TRUE`;
 #'   - `weights`: the weights of the observations (`NULL` without weights);

@@ -51,7 +51,8 @@ report_training <- function(trace, model) {
   if (is.null(trace$oscillating)) {
     trace$oscillating <- FALSE
   }
-  continuous <- model$algorithm$annealing == "continuous"
+  online <- inherits(model$algorithm, "som_online")
+  continuous <- online || model$algorithm$annealing == "continuous"
   epochs <- trace[!is.na(trace$iteration), ]
   lines <- vapply(split(epochs, epochs$step), function(step) {
     last <- nrow(step)
@@ -71,7 +72,16 @@ report_training <- function(trace, model) {
     )
   }, character(1))
   # nolint next: object_usage_linter. Used in a cli message.
-  mode <- if (continuous) "Continuous" else "Stepwise"
+  mode <- if (online) {
+    paste(
+      "Online training,", format(max(trace$iteration), big.mark = ","),
+      "presentations,"
+    )
+  } else if (continuous) {
+    "Continuous annealing"
+  } else {
+    "Stepwise annealing"
+  }
   # nolint next: object_usage_linter. Used in a cli message.
   neighbourhood <- paste0(
     model$neighbourhood,
@@ -81,7 +91,7 @@ report_training <- function(trace, model) {
   final_error <- trace$error[nrow(trace)]
   cli::cli_inform(
     c(
-      "i" = "{mode} annealing over {length(model$radii)} radi{?us/i},
+      "i" = "{mode} over {length(model$radii)} radi{?us/i},
         {neighbourhood} neighbourhood, {model$assignment} assignment rule.",
       rlang::set_names(lines, rep("*", length(lines))),
       "v" = "Final quantisation error: {format(final_error, digits = 6)}."

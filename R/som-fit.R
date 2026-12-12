@@ -120,13 +120,17 @@ som_cli_items <- function(model, all_radii = FALSE) {
   radii <- signif(model$radii, 4)
   n_radii <- length(radii)
   # nolint next: object_usage_linter. Used in a cli message.
-  annealing <- model$algorithm$annealing
+  training <- if (inherits(model$algorithm, "som_online")) {
+    "online algorithm"
+  } else {
+    paste0("batch algorithm, ", model$algorithm$annealing, " annealing")
+  }
   if (all_radii || n_radii < 6) {
-    cli::cli_li("Training: batch algorithm, {annealing} annealing with
+    cli::cli_li("Training: {training} with
                      {if (n_radii == 1) \"radius\" else \"radii\"}
                      {.val {radii}}.")
   } else {
-    cli::cli_li("Training: batch algorithm, {annealing} annealing with
+    cli::cli_li("Training: {training} with
                      {n_radii} radii from {.val {radii[1]}} down to
                      {.val {radii[n_radii]}}.")
   }

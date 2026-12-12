@@ -456,14 +456,21 @@ fit_som.dist <- function(data, model, weights, keep_data, keep_history,
     prototypes <- complete_coefficients(prototypes, rep(1, nrow(diss)))
   }
   result <- with_negative_summary(
-    switch(control$mode,
-      "stepwise" = relational_som_stepwise(
-        model$grid, diss, prototypes, weights, control
-      ),
-      "continuous" = relational_som_continuous(
-        model$grid, diss, prototypes, weights, control
+    if (inherits(model$algorithm, "som_online")) {
+      online_som_coefficients(
+        model$grid, diss, prototypes, weights, model, keep_history,
+        type = "relational"
       )
-    ),
+    } else {
+      switch(control$mode,
+        "stepwise" = relational_som_stepwise(
+          model$grid, diss, prototypes, weights, control
+        ),
+        "continuous" = relational_som_continuous(
+          model$grid, diss, prototypes, weights, control
+        )
+      )
+    },
     call = call
   )
   if (verbose) {

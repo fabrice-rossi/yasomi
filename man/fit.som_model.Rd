@@ -50,10 +50,12 @@ representation);
 \item \code{trace}: the training trace, a data frame with one row per assignment
 of the observations to the units, with columns \code{step} (the index of
 the radius), \code{radius}, \code{iteration} (the epoch for this radius, \code{NA}
-for the final assignment), \code{error} (the quantisation error of the
-assignment), \code{stable} (whether the assignment did not change) and,
-for dissimilarities and kernels, \code{oscillating} (whether it came back
-to the previous one);
+for the final assignment; with \code{\link[=som_online]{som_online()}}, the number of
+presentations of observations so far, the last row being the final
+assignment), \code{error} (the quantisation error of the assignment),
+\code{stable} (whether the assignment did not change) and, for
+dissimilarities, kernels and the online algorithm, \code{oscillating}
+(whether it came back to the previous one);
 \item \code{data}: the data (a numeric matrix for vector data), when
 \code{keep_data} is \code{TRUE};
 \item \code{weights}: the weights of the observations (\code{NULL} without weights);
@@ -98,6 +100,11 @@ implemented for vector data only.
 The optional \code{weights} of the observations act as replication counts: an
 observation of weight 2 has the same influence on the fit as two copies of
 this observation.
+
+The online algorithm (\code{\link[=som_online]{som_online()}}) presents the observations in a
+random order: set the seed of the random number generator of R with
+\code{\link[=set.seed]{set.seed()}} to reproduce a fit. The batch algorithm is deterministic,
+except for the random initialisations (\code{\link[=som_init_random]{som_init_random()}}).
 }
 \examples{
 X <- scale(iris[1:4])
@@ -136,6 +143,7 @@ Other SOM fitting:
 \code{\link[=som_grid]{som_grid()}},
 \code{\link[=som_init_pca]{som_init_pca()}},
 \code{\link[=som_model]{som_model()}},
+\code{\link[=som_online]{som_online()}},
 \code{\link[=som_tune]{som_tune()}},
 \code{\link[=update.som_model]{update.som_model()}}
 }

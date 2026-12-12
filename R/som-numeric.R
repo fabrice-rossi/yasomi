@@ -82,11 +82,17 @@ fit_som.default <- function(data, model, weights, keep_data, keep_history,
   prototypes <- compute_init(model$init, data, model$grid, weights,
     call = call
   )$prototypes
-  result <- batchsom_lowlevel(
-    model$grid, data, prototypes,
-    if (is.null(weights)) rep(1, nrow(data)) else weights,
-    control
-  )
+  result <- if (inherits(model$algorithm, "som_online")) {
+    online_som_numeric(
+      model$grid, data, prototypes, weights, model, keep_history
+    )
+  } else {
+    batchsom_lowlevel(
+      model$grid, data, prototypes,
+      if (is.null(weights)) rep(1, nrow(data)) else weights,
+      control
+    )
+  }
   if (verbose) {
     report_training(result$trace, model)
   }

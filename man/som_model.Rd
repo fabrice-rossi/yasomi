@@ -47,7 +47,8 @@ it depends on the algorithm, see the section "Annealing and radii").}
 \item{decrease}{the formula that generates the \code{steps} radii from
 \code{max_radius} to \code{min_radius}, \code{"power"} (default) or \code{"linear"}.}
 
-\item{algorithm}{the training algorithm, as given by \code{\link[=som_batch]{som_batch()}}.}
+\item{algorithm}{the training algorithm, as given by \code{\link[=som_batch]{som_batch()}}
+(default) or \code{\link[=som_online]{som_online()}}.}
 
 \item{init}{the initialisation of the prototypes, as given by
 \code{\link[=som_init_pca]{som_init_pca()}} (default), \code{\link[=som_init_random]{som_init_random()}} or \code{\link[=som_init_given]{som_init_given()}};
@@ -68,13 +69,14 @@ its training algorithm and the initialisation of its prototypes. \code{\link[=fi
 fits the map to data; \code{\link[=update]{update()}} changes some of its arguments.
 }
 \details{
-The batch algorithm (Kohonen, 2001), the only one available for now,
-alternates the assignment of every observation to its best matching unit and
-the replacement of every prototype by a weighted mean of the observations, in
+The batch algorithm (Kohonen, 2001), the default, alternates the
+assignment of every observation to its best matching unit and the
+replacement of every prototype by a weighted mean of the observations, in
 which the weight of an observation depends on the distance in the prior
 structure between the unit of the prototype and the unit of the observation
-(see \code{\link[=som_batch]{som_batch()}}). \code{\link[=fit]{fit()}} gives the variants for dissimilarities and
-kernels.
+(see \code{\link[=som_batch]{som_batch()}}). The online algorithm presents the observations one at
+a time and moves the prototypes towards each one (see \code{\link[=som_online]{som_online()}}).
+\code{\link[=fit]{fit()}} gives the variants for dissimilarities and kernels.
 
 The defaults that depend on the other arguments (the radii, the number of
 radii, the normalisation) are resolved when the specification is created,
@@ -98,8 +100,9 @@ spaced from \eqn{R_{max}}{Rmax} to \eqn{R_{min}}{Rmin}.
 
 The default \code{max_radius} is two thirds of the diameter of the prior
 structure plus one (see \code{\link[=som_grid]{som_grid()}}), the default \code{min_radius} is 0. The
-default number of radii depends on the algorithm: \code{max(20, ceiling(5 * max_radius))} with the \code{"continuous"} annealing of \code{\link[=som_batch]{som_batch()}} and
-\code{max(2, ceiling(2 * max_radius))} with its \code{"stepwise"} annealing.
+default number of radii depends on the algorithm: \code{max(20, ceiling(5 * max_radius))} with the \code{"continuous"} annealing of \code{\link[=som_batch]{som_batch()}} and with
+\code{\link[=som_online]{som_online()}}, and \code{max(2, ceiling(2 * max_radius))} with the
+\code{"stepwise"} annealing of \code{\link[=som_batch]{som_batch()}}.
 }
 
 \section{Neighbourhood kernels}{
@@ -156,6 +159,7 @@ Other SOM fitting:
 \code{\link[=som_batch]{som_batch()}},
 \code{\link[=som_grid]{som_grid()}},
 \code{\link[=som_init_pca]{som_init_pca()}},
+\code{\link[=som_online]{som_online()}},
 \code{\link[=som_tune]{som_tune()}},
 \code{\link[=update.som_model]{update.som_model()}}
 }

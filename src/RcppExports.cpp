@@ -49,6 +49,49 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// cpp_online_som
+NumericMatrix cpp_online_som(NumericMatrix prototypes, NumericMatrix data, IntegerVector observations, NumericVector rates, int assignment, NumericMatrix grid_dist, double radius, int kernel, bool normalised, double cut);
+RcppExport SEXP _yasomi_cpp_online_som(SEXP prototypesSEXP, SEXP dataSEXP, SEXP observationsSEXP, SEXP ratesSEXP, SEXP assignmentSEXP, SEXP grid_distSEXP, SEXP radiusSEXP, SEXP kernelSEXP, SEXP normalisedSEXP, SEXP cutSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type prototypes(prototypesSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type data(dataSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type observations(observationsSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type rates(ratesSEXP);
+    Rcpp::traits::input_parameter< int >::type assignment(assignmentSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type grid_dist(grid_distSEXP);
+    Rcpp::traits::input_parameter< double >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< int >::type kernel(kernelSEXP);
+    Rcpp::traits::input_parameter< bool >::type normalised(normalisedSEXP);
+    Rcpp::traits::input_parameter< double >::type cut(cutSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_online_som(prototypes, data, observations, rates, assignment, grid_dist, radius, kernel, normalised, cut));
+    return rcpp_result_gen;
+END_RCPP
+}
+// cpp_online_relational
+List cpp_online_relational(NumericMatrix coefficients, NumericMatrix m_alpha, NumericVector q, NumericMatrix m, NumericVector diag, double s1, double s2, IntegerVector observations, NumericVector rates, NumericMatrix grid_dist, double radius, int kernel, double cut);
+RcppExport SEXP _yasomi_cpp_online_relational(SEXP coefficientsSEXP, SEXP m_alphaSEXP, SEXP qSEXP, SEXP mSEXP, SEXP diagSEXP, SEXP s1SEXP, SEXP s2SEXP, SEXP observationsSEXP, SEXP ratesSEXP, SEXP grid_distSEXP, SEXP radiusSEXP, SEXP kernelSEXP, SEXP cutSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type coefficients(coefficientsSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type m_alpha(m_alphaSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type q(qSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type m(mSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type diag(diagSEXP);
+    Rcpp::traits::input_parameter< double >::type s1(s1SEXP);
+    Rcpp::traits::input_parameter< double >::type s2(s2SEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type observations(observationsSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type rates(ratesSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type grid_dist(grid_distSEXP);
+    Rcpp::traits::input_parameter< double >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< int >::type kernel(kernelSEXP);
+    Rcpp::traits::input_parameter< double >::type cut(cutSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_online_relational(coefficients, m_alpha, q, m, diag, s1, s2, observations, rates, grid_dist, radius, kernel, cut));
+    return rcpp_result_gen;
+END_RCPP
+}
 // cpp_partial_sums
 List cpp_partial_sums(IntegerVector cluster, int nclust, NumericMatrix diss, NumericVector weights);
 RcppExport SEXP _yasomi_cpp_partial_sums(SEXP clusterSEXP, SEXP nclustSEXP, SEXP dissSEXP, SEXP weightsSEXP) {
@@ -101,6 +144,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_yasomi_cpp_bmu", (DL_FUNC) &_yasomi_cpp_bmu, 3},
     {"_yasomi_cpp_bmu_heskes", (DL_FUNC) &_yasomi_cpp_bmu_heskes, 4},
     {"_yasomi_cpp_second_bmu", (DL_FUNC) &_yasomi_cpp_second_bmu, 2},
+    {"_yasomi_cpp_online_som", (DL_FUNC) &_yasomi_cpp_online_som, 10},
+    {"_yasomi_cpp_online_relational", (DL_FUNC) &_yasomi_cpp_online_relational, 13},
     {"_yasomi_cpp_partial_sums", (DL_FUNC) &_yasomi_cpp_partial_sums, 4},
     {"_yasomi_cpp_shortest_paths", (DL_FUNC) &_yasomi_cpp_shortest_paths, 1},
     {"_yasomi_cpp_batch_som", (DL_FUNC) &_yasomi_cpp_batch_som, 12},

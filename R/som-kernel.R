@@ -305,15 +305,22 @@ fit_som.kernel_matrix <- function(data, model, weights, keep_data,
   prototypes <- compute_init(model$init, data, model$grid, weights,
     call = call
   )$prototypes
-  result <- switch(control$mode,
-    "stepwise" = kernel_som_stepwise(
-      model$grid, data,
-      prototypes, weights, control
-    ),
-    "continuous" = kernel_som_continuous(
-      model$grid, data, prototypes, weights, control
+  result <- if (inherits(model$algorithm, "som_online")) {
+    online_som_coefficients(
+      model$grid, unclass(data), prototypes, weights, model, keep_history,
+      type = "kernel"
     )
-  )
+  } else {
+    switch(control$mode,
+      "stepwise" = kernel_som_stepwise(
+        model$grid, data,
+        prototypes, weights, control
+      ),
+      "continuous" = kernel_som_continuous(
+        model$grid, data, prototypes, weights, control
+      )
+    )
+  }
   if (verbose) {
     report_training(result$trace, model)
   }

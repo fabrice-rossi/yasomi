@@ -5,13 +5,14 @@
 #' its training algorithm and the initialisation of its prototypes. [fit()]
 #' fits the map to data; [update()] changes some of its arguments.
 #'
-#' The batch algorithm (Kohonen, 2001), the only one available for now,
-#' alternates the assignment of every observation to its best matching unit and
-#' the replacement of every prototype by a weighted mean of the observations, in
+#' The batch algorithm (Kohonen, 2001), the default, alternates the
+#' assignment of every observation to its best matching unit and the
+#' replacement of every prototype by a weighted mean of the observations, in
 #' which the weight of an observation depends on the distance in the prior
 #' structure between the unit of the prototype and the unit of the observation
-#' (see [som_batch()]). [fit()] gives the variants for dissimilarities and
-#' kernels.
+#' (see [som_batch()]). The online algorithm presents the observations one at
+#' a time and moves the prototypes towards each one (see [som_online()]).
+#' [fit()] gives the variants for dissimilarities and kernels.
 #'
 #' The defaults that depend on the other arguments (the radii, the number of
 #' radii, the normalisation) are resolved when the specification is created,
@@ -35,8 +36,9 @@
 #' The default `max_radius` is two thirds of the diameter of the prior
 #' structure plus one (see [som_grid()]), the default `min_radius` is 0. The
 #' default number of radii depends on the algorithm: `max(20, ceiling(5 *
-#' max_radius))` with the `"continuous"` annealing of [som_batch()] and
-#' `max(2, ceiling(2 * max_radius))` with its `"stepwise"` annealing.
+#' max_radius))` with the `"continuous"` annealing of [som_batch()] and with
+#' [som_online()], and `max(2, ceiling(2 * max_radius))` with the
+#' `"stepwise"` annealing of [som_batch()].
 #'
 #' @section Neighbourhood kernels:
 #' The influence of a unit on another unit at distance \eqn{d} in the prior
@@ -83,7 +85,8 @@
 #'   it depends on the algorithm, see the section "Annealing and radii").
 #' @param decrease the formula that generates the `steps` radii from
 #'   `max_radius` to `min_radius`, `"power"` (default) or `"linear"`.
-#' @param algorithm the training algorithm, as given by [som_batch()].
+#' @param algorithm the training algorithm, as given by [som_batch()]
+#'   (default) or [som_online()].
 #' @param init the initialisation of the prototypes, as given by
 #'   [som_init_pca()] (default), [som_init_random()] or [som_init_given()];
 #'   a matrix of prototypes or a fitted map are also accepted, as
@@ -250,6 +253,9 @@ validate_som_model <- function(model, call = rlang::caller_env()) {
 #'   radii" of `som_model()`).
 #' @noRd
 default_steps <- function(algorithm, max_radius) {
+  if (inherits(algorithm, "som_online")) {
+    return(max(20, ceiling(5 * max_radius)))
+  }
   switch(algorithm$annealing,
     stepwise = max(2, ceiling(2 * max_radius)),
     continuous = max(20, ceiling(5 * max_radius))
@@ -426,7 +432,17 @@ print.som_batch <- function(x, ...) {
 #' @returns A character string.
 #' @noRd
 algorithm_description <- function(algorithm) {
-  if (algorithm$annealing == "continuous") {
+  if (inherits(algorithm, "som_online")) {
+    iterations <- if (is.null(algorithm$iterations)) {
+      "default number of"
+    } else {
+      format(algorithm$iterations, big.mark = ",")
+    }
+    sprintf(
+      "Online algorithm, %s presentations, learning rate %s with %s decay.",
+      iterations, format(algorithm$learning_rate), algorithm$decay
+    )
+  } else if (algorithm$annealing == "continuous") {
     "Batch algorithm, continuous annealing (one epoch per radius)."
   } else {
     sprintf(

@@ -291,6 +291,8 @@ tune_label <- function(value) {
     init_description(value)
   } else if (inherits(value, "som_batch")) {
     paste0("batch (", value$annealing, ")")
+  } else if (inherits(value, "som_online")) {
+    "online"
   } else if (inherits(value, "som_grid")) {
     sprintf("%d x %d %s", value$xdim, value$ydim, value$topology)
   } else if (is.matrix(value) || inherits(value, "som_fit")) {

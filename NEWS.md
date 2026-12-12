@@ -159,6 +159,23 @@ given by `fortify()` methods and by functions returning data frames.
 * `xdim()`, `ydim()`, `topology()`, `neighbourhood()` and `max_radius()` are
   the dials parameters of the main arguments, for tuning.
 
+## Online training
+
+* `som_online()` gives the online (stochastic) training algorithm of a map,
+  for `som_model(algorithm = )`: the observations are presented one at a
+  time, drawn at random with probabilities proportional to their weights,
+  and the prototypes move towards each one, with a learning rate that
+  decreases with the number of presentations (inverse or linear decay)
+  and the radii of the annealing schedule; the single and Heskes'
+  assignment rules are available for vector data (#14). The training runs
+  in compiled code; `keep_history` and `verbose` record one assignment of
+  all the observations per radius.
+* The online algorithm fits maps of dissimilarities and kernel matrices
+  too, whose prototypes are linear combinations of the observations: the
+  distances between the observations and the prototypes are updated
+  incrementally, in O(n) operations per prototype and presentation
+  (Olteanu and Villa-Vialaneix, 2015; Mariette et al., 2017) (#15).
+
 ## Super-clusters
 
 * `super_cluster()` groups the units of a fitted map into super-clusters by

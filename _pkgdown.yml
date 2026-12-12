@@ -13,6 +13,7 @@ reference:
   - som_model
   - update.som_model
   - som_batch
+  - som_online
   - som_init_pca
 - title: "Fitting and using a map"
   desc: >

@@ -31,6 +31,64 @@ cpp_second_bmu <- function(prototypes, data) {
     .Call(`_yasomi_cpp_second_bmu`, prototypes, data)
 }
 
+#' Online SOM training with a single radius (compiled version)
+#'
+#' Presents the observations `observations` (indices starting at 0) one
+#' after the other: each one is assigned to its best matching unit `c`, by
+#' the single or Heskes' rule, then every prototype `v` moves towards it by
+#' `rates[t] * h(c, v)`, `h` being the (unnormalised) neighbourhood kernel
+#' for `radius`; influences below `cut` are ignored.
+#'
+#' @param prototypes the matrix of the prototypes, one per row (not
+#'   modified: the result is a copy).
+#' @param data the matrix of the observations, with the same columns.
+#' @param observations the indices of the observations presented, starting
+#'   at 0.
+#' @param rates the learning rate of each presentation.
+#' @param assignment the assignment rule, 0 (single) or 1 (Heskes).
+#' @param grid_dist the matrix of the distances between the units.
+#' @param radius the radius of the neighbourhood.
+#' @param kernel the neighbourhood kernel (`kernel.int`).
+#' @param normalised whether the influences used by Heskes' rule are
+#'   normalised.
+#' @param cut the smallest influence taken into account in the updates.
+#' @returns The matrix of the updated prototypes.
+#' @noRd
+cpp_online_som <- function(prototypes, data, observations, rates, assignment, grid_dist, radius, kernel, normalised, cut) {
+    .Call(`_yasomi_cpp_online_som`, prototypes, data, observations, rates, assignment, grid_dist, radius, kernel, normalised, cut)
+}
+
+#' Online relational and kernel SOM training with a single radius
+#' (compiled version)
+#'
+#' The prototypes are linear combinations of the observations, given by
+#' their coefficients (one column per prototype). The squared distance
+#' between the observation `i` and the prototype `u` is `diag[i] + s1 *
+#' m_alpha(i, u) + s2 * q[u]`, where `m_alpha` is the product of `m` and
+#' the coefficients and `q` the quadratic forms of the coefficients in `m`:
+#' with the squared dissimilarities `m`, `diag = 0`, `s1 = 1` and `s2 =
+#' -1/2` (the relational formula); with a kernel matrix `m`, `diag` is its
+#' diagonal, `s1 = -2` and `s2 = 1`. Moving the prototype `v` towards the
+#' observation `i` by `lambda` multiplies its coefficients by `1 - lambda`
+#' and adds `lambda` to its coefficient of `i`: `m_alpha` and `q` are
+#' updated incrementally, in O(n) operations per prototype (Mariette et al.,
+#' 2017).
+#'
+#' @param coefficients the coefficients of the prototypes, one column per
+#'   prototype (n x units).
+#' @param m_alpha the matrix `m %*% coefficients`.
+#' @param q the quadratic forms `t(coefficients[, u]) %*% m %*%
+#'   coefficients[, u]`.
+#' @param m the squared dissimilarities or the kernel matrix.
+#' @param diag,s1,s2 the terms of the distances (see above).
+#' @param observations,rates,grid_dist,radius,kernel,cut as in
+#'   `cpp_online_som()`.
+#' @returns A list with the updated `coefficients`, `m_alpha` and `q`.
+#' @noRd
+cpp_online_relational <- function(coefficients, m_alpha, q, m, diag, s1, s2, observations, rates, grid_dist, radius, kernel, cut) {
+    .Call(`_yasomi_cpp_online_relational`, coefficients, m_alpha, q, m, diag, s1, s2, observations, rates, grid_dist, radius, kernel, cut)
+}
+
 #' Partial sums of a dissimilarity matrix over clusters (compiled version)
 #'
 #' @param cluster the cluster of each observation, between 1 and `nclust`.
