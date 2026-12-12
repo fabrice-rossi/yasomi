@@ -339,7 +339,13 @@ given by `fortify()` methods and by functions returning data frames.
   `keep_history = TRUE`; `training_quality()` then gives the quantisation,
   topographic and Kaski-Lagus errors and the energy along the training, and
   its `autoplot()` method, or `autoplot(map, type = "training")`, displays
-  them with the radius (#21).
+  them with the radius (#21). On request, it gives the spread of the
+  prototypes too (`measures = "spread"`), which shows how the default
+  initial radius contracts the map in the first updates before it unfolds;
+  the documentation of `som_model()` and `vignette("quality")` explain this
+  contraction, which keeps the arrangement of a PCA initialisation and
+  organises a random one, so that the default initial radius is kept
+  (#75).
 
 * New measures of the topology preservation of a map, for the three types
   of data (#61): `connectivity()` gives the connectivity matrix of the units

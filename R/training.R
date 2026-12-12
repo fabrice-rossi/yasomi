@@ -16,6 +16,16 @@
 #' (`normalised = FALSE`) and the stepwise annealing, it decreases from an
 #' epoch to the next as long as the radius does not change (Heskes, 1999).
 #'
+#' The spread of the prototypes (`"spread"`, computed on request only) is
+#' the root mean squared distance between the prototypes and their centre
+#' of mass, computed from the distances between the prototypes (see
+#' [prototype_distances()]), for every type of data. It shows the
+#' contraction of a map in the first steps of its training: with the
+#' default initial radius (see the section "Annealing and radii" of
+#' [som_model()]), the first update draws the prototypes towards the centre
+#' of the data, to less than half of the spread of a PCA initialisation,
+#' then the map unfolds as the radius decreases.
+#'
 #' The measures show how the map unfolds: the topographic error is high in
 #' the first assignments, when the prototypes are still close to their
 #' initial values, and decreases while the map organises; in the last
@@ -24,10 +34,12 @@
 #' and more their neighbours.
 #'
 #' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
-#' @param measures `NULL` (default) for all the measures available, the
+#' @param measures `NULL` (default) for the quantisation error, the
+#'   topographic error, the error of Kaski and Lagus and the energy, the
 #'   quantisation error alone when the map was fitted without
 #'   `keep_history = TRUE`; or a subset of `"quantisation_error"`,
-#'   `"topographic_error"`, `"kaski_lagus_error"` and `"energy"`.
+#'   `"topographic_error"`, `"kaski_lagus_error"`, `"energy"` and
+#'   `"spread"`.
 #' @returns An object of class `c("som_training", "data.frame")`, with one
 #'   row per assignment and columns `assignment` (its index), `step`,
 #'   `radius`, `iteration` and `stable` (from the trace of the map, see
@@ -44,17 +56,20 @@
 #' map <- fit(model, X, keep_history = TRUE)
 #' head(training_quality(map))
 #' tail(training_quality(map, c("quantisation_error", "topographic_error")))
+#' # the contraction of the map in its first steps
+#' head(training_quality(map, "spread"))
 #' @export
 training_quality <- function(object, measures = NULL) {
   check_som_fit(object)
   all_measures <- c(
-    "quantisation_error", "topographic_error", "kaski_lagus_error", "energy"
+    "quantisation_error", "topographic_error", "kaski_lagus_error", "energy",
+    "spread"
   )
   if (is.null(measures)) {
     measures <- if (is.null(object$history)) {
       "quantisation_error"
     } else {
-      all_measures
+      setdiff(all_measures, "spread")
     }
   } else {
     measures <- unique(match.arg(measures, all_measures, several.ok = TRUE))
@@ -79,7 +94,10 @@ training_quality <- function(object, measures = NULL) {
         class = "yasomi_error_missing_data"
       )
     }
-    if (is.null(object$data)) {
+    # the spread of vector prototypes needs the prototypes only
+    needs_data <- any(recomputed != "spread") ||
+      inherits(object, c("som_relational", "som_kernel"))
+    if (needs_data && is.null(object$data)) {
       abort_missing_data("{.fn training_quality}",
         hint = "Fit the map with {.code keep_data = TRUE}."
       )
@@ -94,7 +112,8 @@ training_quality <- function(object, measures = NULL) {
         switch(measure,
           topographic_error = topographic_error(map),
           kaski_lagus_error = kaski_lagus_error(map),
-          energy = som_energy(map, radius = trace$radius[k])
+          energy = som_energy(map, radius = trace$radius[k]),
+          spread = prototype_spread(map)
         )
       }, double(1))
     }
@@ -103,6 +122,20 @@ training_quality <- function(object, measures = NULL) {
   result <- result[c(names(result)[1:5], measures)]
   class(result) <- c("som_training", "data.frame")
   result
+}
+
+#' Spread of the prototypes of a map
+#'
+#' @param object a fitted map.
+#' @returns The root mean squared distance between the prototypes and their
+#'   centre of mass, from the distances between the prototypes: the mean of
+#'   the squared distances to the centre of mass is the sum of the squared
+#'   distances between the pairs of prototypes divided by the square of
+#'   their number.
+#' @noRd
+prototype_spread <- function(object) {
+  distances <- unclass(prototype_distances(object))
+  sqrt(sum(distances^2) / object$model$grid$size^2)
 }
 
 #' Squared training data of a relational or kernel map
@@ -198,7 +231,8 @@ training_display <- function(x) {
   labels <- c(
     radius = "radius", quantisation_error = "quantisation error",
     topographic_error = "topographic error",
-    kaski_lagus_error = "Kaski-Lagus error", energy = "energy"
+    kaski_lagus_error = "Kaski-Lagus error", energy = "energy",
+    spread = "spread"
   )
   panels <- intersect(names(labels), names(x))
   n <- nrow(x)
