@@ -159,6 +159,13 @@ given by `fortify()` methods and by functions returning data frames.
 * `xdim()`, `ydim()`, `topology()`, `neighbourhood()` and `max_radius()` are
   the dials parameters of the main arguments, for tuning.
 
+## Super-clusters
+
+* `grid_borders()` gives the sides between cells of neighbouring units of
+  different groups, and the `borders` argument of `autoplot()` draws them
+  over the hit map, the u-matrix, the component planes and the glyphs of a
+  map (#20).
+
 ## Quality and diagnostics of a map
 
 * `topographic_error()` computes the topographic error of a map (the

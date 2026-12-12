@@ -159,7 +159,7 @@
     Condition
       Warning in `ggplot2::autoplot()`:
       The argument `glyph` is ignored by the "hits" display.
-      i The "hits" display uses `fill`.
+      i The "hits" display uses `fill` and `borders`.
     Code
       plot <- ggplot2::autoplot(map, type = "projection", form = "full", variables = 1)
     Condition
@@ -171,7 +171,7 @@
     Condition
       Warning in `ggplot2::autoplot()`:
       The argument `fill` is ignored by the "u_matrix" display.
-      i The "u_matrix" display uses `form`.
+      i The "u_matrix" display uses `form` and `borders`.
 
 ---
 
@@ -182,4 +182,13 @@
       ! `...` must be empty.
       x Problematic argument:
       * colour = "red"
+
+# the displays on the grid draw borders between groups of units
+
+    Code
+      ggplot2::autoplot(map, borders = 1:3)
+    Condition
+      Error in `ggplot2::autoplot()`:
+      ! `borders` must have one value per unit
+      x `borders` has length 3, expected 12.
 

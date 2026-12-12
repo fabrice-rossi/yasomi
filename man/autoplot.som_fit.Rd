@@ -16,6 +16,7 @@
   values = NULL,
   glyph = c("lines", "stars", "bars"),
   global_scale = FALSE,
+  borders = NULL,
   ...
 )
 
@@ -31,6 +32,7 @@
   values = NULL,
   glyph = c("lines", "stars", "bars"),
   global_scale = FALSE,
+  borders = NULL,
   ...
 )
 }
@@ -66,13 +68,16 @@ values are rescaled together rather than variable by variable (the
 default, except for the numbers of observations of the levels of a
 factor).}
 
+\item{borders}{for the displays on the grid: \code{NULL} (default) or a group
+for each unit, a vector with one value per unit (see Details).}
+
 \item{...}{not used.}
 
 \item{data}{not used (an argument of the generic).}
 }
 \value{
 \code{autoplot()} returns a ggplot object. \code{fortify()} returns a data
-frame:
+frame (which does not depend on \code{borders}):
 \itemize{
 \item \code{"hits"}: the cells of \code{\link[=grid_cells]{grid_cells()}} of the non-empty units, scaled,
 with a \code{size} column (the number of observations) and a \code{fill} column
@@ -141,6 +146,12 @@ The glyphs are chosen by \code{glyph}: parallel coordinates (\code{"lines"}, the
 default), star plots (\code{"stars"}) or bar plots (\code{"bars"}, not available for
 numerical observations). Each variable is rescaled to the size of the
 glyphs separately, unless \code{global_scale} is \code{TRUE}.
+
+\code{borders} draws thick lines between the cells of neighbouring units of
+different groups (see \code{\link[=grid_borders]{grid_borders()}}), e.g. different super-clusters
+(see \code{\link[=super_cluster]{super_cluster()}} and \code{\link[=autoplot.som_super_cluster]{autoplot.som_super_cluster()}}), over the
+displays drawn on the grid: \code{"hits"}, \code{"u_matrix"}, \code{"components"},
+\code{"prototypes"} and \code{"data"}.
 
 The maps are drawn with equal scales on both axes and without axes.
 Numerical fills use the viridis scale (\code{\link[ggplot2:scale_fill_viridis_c]{ggplot2::scale_fill_viridis_c()}}),

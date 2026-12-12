@@ -307,6 +307,28 @@ test_that("the arguments of other displays are ignored with a warning", {
   expect_snapshot(ggplot2::autoplot(map, colour = "red"), error = TRUE)
 })
 
+test_that("the displays on the grid draw borders between groups of units", {
+  skip_if_not_installed("ggplot2")
+  map <- fit_reference_map("numeric")
+  groups <- rep(1:3, each = 4)
+  borders <- grid_borders(map, groups)
+  for (type in c("hits", "u_matrix", "components", "prototypes", "data")) {
+    plot <- ggplot2::autoplot(map, type = type, borders = groups)
+    layer <- plot$layers[[length(plot$layers)]]
+    expect_s3_class(layer$geom, "GeomSegment")
+    expect_identical(layer$data, borders)
+    expect_identical(
+      ggplot2::fortify(map, type = type, borders = groups),
+      ggplot2::fortify(map, type = type)
+    )
+  }
+  expect_warning(
+    ggplot2::autoplot(map, type = "projection", borders = groups),
+    class = "yasomi_warning_unused_argument"
+  )
+  expect_snapshot(ggplot2::autoplot(map, borders = 1:3), error = TRUE)
+})
+
 test_that("fortify() describes the tuning results", {
   skip_if_not_installed("ggplot2")
   data <- reference_data()

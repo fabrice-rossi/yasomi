@@ -155,6 +155,12 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' numerical observations). Each variable is rescaled to the size of the
 #' glyphs separately, unless `global_scale` is `TRUE`.
 #'
+#' `borders` draws thick lines between the cells of neighbouring units of
+#' different groups (see [grid_borders()]), e.g. different super-clusters
+#' (see [super_cluster()] and [autoplot.som_super_cluster()]), over the
+#' displays drawn on the grid: `"hits"`, `"u_matrix"`, `"components"`,
+#' `"prototypes"` and `"data"`.
+#'
 #' The maps are drawn with equal scales on both axes and without axes.
 #' Numerical fills use the viridis scale ([ggplot2::scale_fill_viridis_c()]),
 #' other values the default scales of ggplot2: adding a scale to the plot
@@ -184,9 +190,11 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   values are rescaled together rather than variable by variable (the
 #'   default, except for the numbers of observations of the levels of a
 #'   factor).
+#' @param borders for the displays on the grid: `NULL` (default) or a group
+#'   for each unit, a vector with one value per unit (see Details).
 #' @param ... not used.
 #' @returns `autoplot()` returns a ggplot object. `fortify()` returns a data
-#'   frame:
+#'   frame (which does not depend on `borders`):
 #'
 #'   - `"hits"`: the cells of [grid_cells()] of the non-empty units, scaled,
 #'     with a `size` column (the number of observations) and a `fill` column
@@ -242,6 +250,7 @@ autoplot.som_fit <- function(object,
                              values = NULL,
                              glyph = c("lines", "stars", "bars"),
                              global_scale = FALSE,
+                             borders = NULL,
                              ...) {
   rlang::check_dots_empty()
   ## the labels must be taken before the arguments are evaluated
@@ -252,7 +261,7 @@ autoplot.som_fit <- function(object,
   options <- list(
     fill = fill, form = form, variables = variables,
     common_scale = common_scale, values = values, glyph = glyph,
-    global_scale = global_scale, fill_label = fill_label,
+    global_scale = global_scale, borders = borders, fill_label = fill_label,
     values_label = values_label
   )
   som_fit_display(object, type, options, given)$draw()
@@ -273,6 +282,7 @@ fortify.som_fit <- function(model, data,
                             values = NULL,
                             glyph = c("lines", "stars", "bars"),
                             global_scale = FALSE,
+                            borders = NULL,
                             ...) {
   rlang::check_dots_empty()
   type <- match.arg(type)
@@ -280,7 +290,8 @@ fortify.som_fit <- function(model, data,
   options <- list(
     fill = fill, form = form, variables = variables,
     common_scale = common_scale, values = values, glyph = glyph,
-    global_scale = global_scale, fill_label = "fill", values_label = "values"
+    global_scale = global_scale, borders = borders, fill_label = "fill",
+    values_label = "values"
   )
   som_fit_display(model, type, options, given)$data
 }
@@ -293,7 +304,7 @@ fortify.som_fit <- function(model, data,
 display_arguments <- function() {
   c(
     "fill", "form", "variables", "common_scale", "values", "glyph",
-    "global_scale"
+    "global_scale", "borders"
   )
 }
 
@@ -324,11 +335,11 @@ som_fit_display <- function(object, type, options, given,
                             call = rlang::caller_env()) {
   check_som_fit(object, arg = "object", call = call)
   used <- switch(type,
-    hits = "fill",
-    u_matrix = "form",
-    components = c("variables", "common_scale"),
+    hits = c("fill", "borders"),
+    u_matrix = c("form", "borders"),
+    components = c("variables", "common_scale", "borders"),
     prototypes = ,
-    data = c("values", "glyph", "global_scale"),
+    data = c("values", "glyph", "global_scale", "borders"),
     projection = ,
     training = character()
   )
@@ -347,7 +358,7 @@ som_fit_display <- function(object, type, options, given,
       call = call
     )
   }
-  switch(type,
+  display <- switch(type,
     hits = hits_display(object, options$fill, options$fill_label, call),
     u_matrix = distances_display(
       prototype_distances(object),
@@ -364,6 +375,34 @@ som_fit_display <- function(object, type, options, given,
     projection = projection_display(object, call),
     training = training_display(training_quality(object))
   )
+  if ("borders" %in% used && !is.null(options$borders)) {
+    display <- with_borders(
+      display, object$model$grid, options$borders, call
+    )
+  }
+  display
+}
+
+#' Add the borders between groups of units to a display
+#'
+#' @param display a list with `data` and `draw` (see the top of the file).
+#' @param grid the prior structure of the map.
+#' @param borders the group of each unit.
+#' @param call the environment of the call, for the error messages.
+#' @returns The display, whose `draw()` adds the borders.
+#' @noRd
+with_borders <- function(display, grid, borders, call) {
+  borders <- check_unit_values(borders, grid$size, arg = "borders", call = call)
+  segments <- grid_borders(grid, borders)
+  draw <- display$draw
+  display$draw <- function() {
+    draw() + ggplot2::geom_segment(
+      ggplot2::aes(.data$x, .data$y, xend = .data$xend, yend = .data$yend),
+      data = segments, inherit.aes = FALSE, linewidth = 1,
+      lineend = "round"
+    )
+  }
+  display
 }
 
 #' Hit map

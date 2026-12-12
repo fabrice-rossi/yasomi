@@ -67,6 +67,7 @@ reference:
   contents:
   - grid_cells
   - grid_edges
+  - grid_borders
   - u_matrix
   - distance_surface
 - title: "Batch k-means"
