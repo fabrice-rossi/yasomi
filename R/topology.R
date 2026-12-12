@@ -632,7 +632,7 @@ topographic_function_display <- function(x) {
       ggplot2::geom_col(width = 0.7) +
       ggplot2::geom_hline(yintercept = 0, colour = "grey40") +
       ggplot2::scale_x_continuous(breaks = integer_breaks) +
-      ggplot2::labs(x = "k", y = "\u03a6(k)")
+      ggplot2::labs(x = "k", y = quote(Phi(k)))
   }
   list(data = data, draw = draw)
 }
