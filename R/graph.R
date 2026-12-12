@@ -282,6 +282,14 @@ print.som_graph <- function(x, ...) {
 autoplot.som_graph <- function(object, ...) {
   rlang::check_dots_empty()
   grid <- object$grid
+  ## the numbers of observations are whole numbers, as the weights of the
+  ## edges of an unweighted graph
+  weights <- object$edges$weight
+  weight_breaks <- if (all(weights == round(weights))) {
+    integer_breaks
+  } else {
+    ggplot2::waiver()
+  }
   plot <- ggplot2::ggplot(object$vertices, ggplot2::aes(.data$x, .data$y)) +
     ggplot2::geom_polygon(
       ggplot2::aes(.data$x, .data$y, group = .data$unit),
@@ -308,20 +316,10 @@ autoplot.som_graph <- function(object, ...) {
       ggplot2::aes(size = .data$size),
       shape = 21, fill = "#4393C3", colour = "white"
     ) +
-    ggplot2::scale_linewidth(range = c(0.2, 3), breaks = integer_breaks) +
+    ggplot2::scale_linewidth(range = c(0.2, 3), breaks = weight_breaks) +
     ggplot2::scale_size_area(max_size = 8, breaks = integer_breaks) +
     ggplot2::labs(linewidth = "edges", size = "observations") +
     map_layers()
-}
-
-#' Integer breaks of a scale
-#'
-#' @param limits the limits of the scale.
-#' @returns Pretty breaks rounded to integers, the counts of observations
-#'   and the weights of unweighted edges being integers.
-#' @noRd
-integer_breaks <- function(limits) {
-  unique(round(pretty(limits)))
 }
 
 #' @rdname autoplot.som_graph

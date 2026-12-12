@@ -161,6 +161,12 @@ test_that("projected graphs are drawn (#22)", {
     ggplot2::fortify(projection, type = "vertices"), projection$vertices
   )
   expect_identical(integer_breaks(c(16, 18)), c(16, 17, 18))
+  # the breaks of fractional weights
+  weighted <- project_graph(map, cbind(edges, 0.1))
+  expect_s3_class(
+    ggplot2::autoplot(weighted)$scales$get_scales("linewidth")$breaks,
+    "waiver"
+  )
   clusters <- project_graph(map, edges, super_cluster(map, k = 3))
   skip_if_not_installed("vdiffr")
   vdiffr::expect_doppelganger("graph units", ggplot2::autoplot(projection))
