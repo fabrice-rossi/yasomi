@@ -11,24 +11,33 @@
 #' Without `new_data`, the result is the quantisation error at the end of the
 #' training, weighted by the weights of the observations: the last error of
 #' the `trace` component of a fitted map, or of the `errors` component of a
-#' k-means clustering (which does not handle new data). With `new_data`, the
-#' best matching units are given by [predict()][predict.som_numeric()],
-#' whose documentation describes the representation of new data for each
-#' type of map.
+#' k-means clustering (which does not handle new data nor other weights).
+#' With `new_data`, the best matching units are given by
+#' [predict()][predict.som_numeric()], whose documentation describes the
+#' representation of new data for each type of map.
+#'
+#' `weights` weights the observations of `new_data` or, without `new_data`,
+#' replaces the weights of the training observations, for instance to
+#' measure the error on a part of them: zero weights leave observations
+#' out.
 #'
 #' @param object a fitted map, an object of class `"som_fit"` (see [fit()]),
 #'   or a k-means clustering, an object of class `"kmeans_fit"` (see
 #'   [fit.kmeans_model()]).
 #' @param new_data optional new observations, represented as for
 #'   [predict()][predict.som_numeric()].
-#' @param weights optional weights of the observations of `new_data`, which
-#'   act as replication counts, as in [fit()]. Without `new_data`, the
-#'   weights of the training data are used.
+#' @param weights optional weights of the observations, which act as
+#'   replication counts, as in [fit()]: weights of the observations of
+#'   `new_data` or, without `new_data`, of the training observations,
+#'   replacing those used to fit the map (by default, the weights of the
+#'   training data are used).
 #' @param ... additional arguments passed to
 #'   [predict()][predict.som_numeric()] with `new_data`: `new_data_norms` for
 #'   a kernel map.
 #' @returns The quantisation error (a single number) of the map on the data
-#'   used to fit it if `new_data` is `NULL`, on `new_data` otherwise.
+#'   used to fit it if `new_data` is `NULL` (with `weights`, those data must
+#'   have been kept in the fitted map, with `keep_data = TRUE` in [fit()],
+#'   except for a relational map), on `new_data` otherwise.
 #' @seealso [som_tune()] to use it as a tuning criterion.
 #' @family quality measures
 #' @examples
@@ -55,13 +64,21 @@ quantisation_error <- function(object, new_data = NULL, weights = NULL,
 #' @export
 quantisation_error.som_fit <- function(object, new_data = NULL,
                                        weights = NULL, ...) {
+  call <- rlang::current_env()
   if (is.null(new_data)) {
     rlang::check_dots_empty()
-    check_new_data_weights(weights, new_data)
-    object$trace$error[nrow(object$trace)]
+    if (is.null(weights)) {
+      return(object$trace$error[nrow(object$trace)])
+    }
+    weights <- measure_weights(object, weights, NULL)
+    distances <- observation_distances(object,
+      what = "The quantisation error with {.arg weights}", call = call
+    )
+    index <- cbind(seq_along(object$unit), object$unit)
+    weighted_average(relational_keep_positive(distances[index]), weights)
   } else {
-    units <- new_data_units(object, new_data, ..., call = rlang::current_env())
-    check_new_data_weights(weights, new_data, nrow(units))
+    units <- new_data_units(object, new_data, ..., call = call)
+    weights <- measure_weights(object, weights, new_data, nrow(units))
     weighted_average(units$.distance^2, weights)
   }
 }
@@ -80,8 +97,8 @@ quantisation_error.som_fit <- function(object, new_data = NULL,
 #' direct neighbours in the prior structure, and whose edge lengths are the
 #' distances between the corresponding prototypes (see
 #' [prototype_distances()]). The measure is the mean of these errors over
-#' the observations, weighted by the weights of the observations (those of
-#' the training data, or `weights` with `new_data`).
+#' the observations, weighted by the weights of the observations (`weights`,
+#' or those of the training data by default).
 #'
 #' The distances are computed as for [quantisation_error()]. For a relational
 #' map, negative squared dissimilarities given by the relational formula are
@@ -127,15 +144,14 @@ kaski_lagus_error.som_fit <- function(object, new_data = NULL,
                                       weights = NULL, ...) {
   if (is.null(new_data)) {
     rlang::check_dots_empty()
-    check_new_data_weights(weights, new_data)
+    weights <- measure_weights(object, weights, NULL)
     terms <- kaski_lagus_training_terms(object)
-    weights <- object$weights
   } else {
     pred <- new_data_units(object, new_data, ...,
       second_unit = TRUE,
       call = rlang::current_env()
     )
-    check_new_data_weights(weights, new_data, nrow(pred))
+    weights <- measure_weights(object, weights, new_data, nrow(pred))
     terms <- list(
       quant = pred$.distance,
       winners = cbind(pred$.unit, pred$.second_unit)
@@ -192,7 +208,7 @@ kaski_lagus_training_terms <- function(object, call = rlang::caller_env()) {
 #' 2000). The best and second best matching units are those of the
 #' distances between the observations and all the prototypes, as for
 #' [kaski_lagus_error()]. The proportion is weighted by the weights of the
-#' observations (those of the training data, or `weights` with `new_data`).
+#' observations (`weights`, or those of the training data by default).
 #' A map with a single unit has no topographic error.
 #'
 #' @inheritParams quantisation_error
@@ -235,14 +251,13 @@ topographic_error.som_fit <- function(object, new_data = NULL, weights = NULL,
                                       ...) {
   call <- rlang::current_env()
   if (is.null(new_data)) {
-    check_new_data_weights(weights, new_data)
-    weights <- object$weights
+    weights <- measure_weights(object, weights, NULL)
   }
   distances <- observation_distances(object, new_data, ...,
     what = "The topographic error", call = call
   )
   if (!is.null(new_data)) {
-    check_new_data_weights(weights, new_data, nrow(distances))
+    weights <- measure_weights(object, weights, new_data, nrow(distances))
   }
   winners <- winning_units(distances)
   if (anyNA(winners[, 2])) {
@@ -316,14 +331,13 @@ som_energy.som_fit <- function(object, new_data = NULL, weights = NULL,
     check_number(radius)
   }
   if (is.null(new_data)) {
-    check_new_data_weights(weights, new_data)
-    weights <- object$weights
+    weights <- measure_weights(object, weights, NULL)
   }
   distances <- observation_distances(object, new_data, ...,
     what = "The energy", call = call
   )
   if (!is.null(new_data)) {
-    check_new_data_weights(weights, new_data, nrow(distances))
+    weights <- measure_weights(object, weights, new_data, nrow(distances))
   }
   weighted_average(local_energies(object$model, distances, radius), weights)
 }

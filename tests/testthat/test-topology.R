@@ -277,7 +277,7 @@ test_that("the topology measures check their arguments", {
   lean <- fit(model, data$train, keep_data = FALSE)
   map <- fit(model, data$train)
   expect_snapshot(connectivity(lean), error = TRUE)
-  expect_snapshot(connectivity(map, weights = data$weights), error = TRUE)
+  expect_snapshot(connectivity(map, weights = 1:2), error = TRUE)
   expect_snapshot(topographic_function(map, data$test, weights = 1), error = TRUE)
   expect_snapshot(trustworthiness(lean), error = TRUE)
   expect_snapshot(trustworthiness(map, k = 0), error = TRUE)

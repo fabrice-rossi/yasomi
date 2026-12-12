@@ -342,7 +342,13 @@ quantisation_error.kmeans_fit <- function(object, new_data = NULL,
     )
   }
   rlang::check_dots_empty()
-  check_new_data_weights(weights, new_data)
+  if (!is.null(weights)) {
+    cli::cli_abort(
+      "{.fn quantisation_error} cannot use other weights with a k-means
+       clustering",
+      class = "yasomi_error_unsupported"
+    )
+  }
   object$trace$error[nrow(object$trace)]
 }
 

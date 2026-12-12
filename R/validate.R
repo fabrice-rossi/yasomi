@@ -199,34 +199,30 @@ check_weights <- function(weights, n, data_arg = "data",
   invisible(NULL)
 }
 
-#' Check the weights of new data
+#' Weights of the observations of a quality measure
 #'
-#' The quality measures accept weights for `new_data` only: without new
-#' data, they use the weights of the training data.
+#' With `new_data`, the weights given weight the new observations. Without
+#' new data, they replace the weights of the training observations, which
+#' are used by default.
 #'
+#' @param object a fitted map.
 #' @param weights the weights, or `NULL`.
 #' @param new_data the new data, or `NULL`.
 #' @param n the number of observations of `new_data`.
 #' @param call the environment of the call, for the error messages.
-#' @returns `NULL`, invisibly; called for its side effect (an error when the
-#'   weights are not valid or come without new data).
+#' @returns The weights to use (`NULL` for equal weights).
 #' @noRd
-check_new_data_weights <- function(weights, new_data, n,
-                                   call = rlang::caller_env()) {
+measure_weights <- function(object, weights, new_data, n,
+                            call = rlang::caller_env()) {
   if (is.null(weights)) {
-    return(invisible(NULL))
+    return(if (is.null(new_data)) object$weights else NULL)
   }
   if (is.null(new_data)) {
-    cli::cli_abort(
-      c("{.arg weights} must come with {.arg new_data}",
-        "i" = "Without {.arg new_data}, the weights of the training data
-               are used."
-      ),
-      class = "yasomi_error_unsupported",
-      call = call
-    )
+    check_weights(weights, length(object$unit), call = call)
+  } else {
+    check_weights(weights, n, data_arg = "new_data", call = call)
   }
-  check_weights(weights, n, data_arg = "new_data", call = call)
+  weights
 }
 
 #' Check the dimensions of a matrix

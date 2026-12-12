@@ -11,11 +11,11 @@
 ---
 
     Code
-      connectivity(map, weights = data$weights)
+      connectivity(map, weights = 1:2)
     Condition
       Error in `connectivity()`:
-      ! `weights` must come with `new_data`
-      i Without `new_data`, the weights of the training data are used.
+      ! `weights` must have one value per observation of `data`
+      x `weights` has length 2, but there are 50 observations.
 
 ---
 

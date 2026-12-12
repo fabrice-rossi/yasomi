@@ -171,7 +171,7 @@ test_that("the topographic error and the energy check their arguments", {
   expect_snapshot(som_energy(lean), error = TRUE)
   map <- fit(model, data$train)
   expect_snapshot(som_energy(map, radius = -1), error = TRUE)
-  expect_snapshot(topographic_error(map, weights = data$weights), error = TRUE)
+  expect_snapshot(topographic_error(map, weights = 1:2), error = TRUE)
   expect_snapshot(som_energy(map, data$test, weights = 1:2), error = TRUE)
   expect_snapshot(topographic_error(map, data$test, extra = 1), error = TRUE)
   kmap <- fit(model, as_kernel_matrix(tcrossprod(data$train)))

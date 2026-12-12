@@ -26,9 +26,11 @@ class \code{"som_fit"} (see \code{\link[=fit]{fit()}}); for the methods, an obje
 \item{new_data}{optional new observations, represented as for
 \link[=predict.som_numeric]{predict()}.}
 
-\item{weights}{optional weights of the observations of \code{new_data}, which
-act as replication counts, as in \code{\link[=fit]{fit()}}. Without \code{new_data}, the
-weights of the training data are used.}
+\item{weights}{optional weights of the observations, which act as
+replication counts, as in \code{\link[=fit]{fit()}}: weights of the observations of
+\code{new_data} or, without \code{new_data}, of the training observations,
+replacing those used to fit the map (by default, the weights of the
+training data are used).}
 
 \item{...}{additional arguments passed to
 \link[=predict.som_numeric]{predict()} with \code{new_data}: \code{new_data_norms} for

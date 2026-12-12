@@ -98,14 +98,15 @@ connectivity.som_fit <- function(object, new_data = NULL, weights = NULL,
 #' @noRd
 winner_pairs <- function(object, new_data, weights, ..., what, call) {
   if (is.null(new_data)) {
-    check_new_data_weights(weights, new_data, call = call)
-    weights <- object$weights
+    weights <- measure_weights(object, weights, NULL, call = call)
   }
   distances <- observation_distances(object, new_data, ...,
     what = what, call = call
   )
   if (!is.null(new_data)) {
-    check_new_data_weights(weights, new_data, nrow(distances), call = call)
+    weights <- measure_weights(object, weights, new_data, nrow(distances),
+      call = call
+    )
   }
   if (is.null(weights)) {
     weights <- rep(1, nrow(distances))

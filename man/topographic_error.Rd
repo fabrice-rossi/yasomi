@@ -12,9 +12,11 @@ topographic_error(object, new_data = NULL, weights = NULL, ...)
 \item{new_data}{optional new observations, represented as for
 \link[=predict.som_numeric]{predict()}.}
 
-\item{weights}{optional weights of the observations of \code{new_data}, which
-act as replication counts, as in \code{\link[=fit]{fit()}}. Without \code{new_data}, the
-weights of the training data are used.}
+\item{weights}{optional weights of the observations, which act as
+replication counts, as in \code{\link[=fit]{fit()}}: weights of the observations of
+\code{new_data} or, without \code{new_data}, of the training observations,
+replacing those used to fit the map (by default, the weights of the
+training data are used).}
 
 \item{...}{additional arguments passed to
 \link[=predict.som_numeric]{predict()} with \code{new_data}: \code{new_data_norms} for
@@ -43,7 +45,7 @@ fewer on the border of the grid, as in the SOM Toolbox (Vesanto et al.,
 2000). The best and second best matching units are those of the
 distances between the observations and all the prototypes, as for
 \code{\link[=kaski_lagus_error]{kaski_lagus_error()}}. The proportion is weighted by the weights of the
-observations (those of the training data, or \code{weights} with \code{new_data}).
+observations (\code{weights}, or those of the training data by default).
 A map with a single unit has no topographic error.
 }
 \examples{

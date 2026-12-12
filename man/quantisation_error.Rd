@@ -17,9 +17,11 @@ or a k-means clustering, an object of class \code{"kmeans_fit"} (see
 \item{new_data}{optional new observations, represented as for
 \link[=predict.som_numeric]{predict()}.}
 
-\item{weights}{optional weights of the observations of \code{new_data}, which
-act as replication counts, as in \code{\link[=fit]{fit()}}. Without \code{new_data}, the
-weights of the training data are used.}
+\item{weights}{optional weights of the observations, which act as
+replication counts, as in \code{\link[=fit]{fit()}}: weights of the observations of
+\code{new_data} or, without \code{new_data}, of the training observations,
+replacing those used to fit the map (by default, the weights of the
+training data are used).}
 
 \item{...}{additional arguments passed to
 \link[=predict.som_numeric]{predict()} with \code{new_data}: \code{new_data_norms} for
@@ -27,7 +29,9 @@ a kernel map.}
 }
 \value{
 The quantisation error (a single number) of the map on the data
-used to fit it if \code{new_data} is \code{NULL}, on \code{new_data} otherwise.
+used to fit it if \code{new_data} is \code{NULL} (with \code{weights}, those data must
+have been kept in the fitted map, with \code{keep_data = TRUE} in \code{\link[=fit]{fit()}},
+except for a relational map), on \code{new_data} otherwise.
 }
 \description{
 \code{quantisation_error()} computes the quantisation error of a fitted
@@ -42,10 +46,15 @@ dissimilarities are Euclidean distances and the kernel is the linear one.
 Without \code{new_data}, the result is the quantisation error at the end of the
 training, weighted by the weights of the observations: the last error of
 the \code{trace} component of a fitted map, or of the \code{errors} component of a
-k-means clustering (which does not handle new data). With \code{new_data}, the
-best matching units are given by \link[=predict.som_numeric]{predict()},
-whose documentation describes the representation of new data for each
-type of map.
+k-means clustering (which does not handle new data nor other weights).
+With \code{new_data}, the best matching units are given by
+\link[=predict.som_numeric]{predict()}, whose documentation describes the
+representation of new data for each type of map.
+
+\code{weights} weights the observations of \code{new_data} or, without \code{new_data},
+replaces the weights of the training observations, for instance to
+measure the error on a part of them: zero weights leave observations
+out.
 }
 \examples{
 X <- scale(iris[1:4])

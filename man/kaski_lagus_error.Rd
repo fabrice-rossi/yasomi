@@ -12,9 +12,11 @@ kaski_lagus_error(object, new_data = NULL, weights = NULL, ...)
 \item{new_data}{optional new observations, represented as for
 \link[=predict.som_numeric]{predict()}.}
 
-\item{weights}{optional weights of the observations of \code{new_data}, which
-act as replication counts, as in \code{\link[=fit]{fit()}}. Without \code{new_data}, the
-weights of the training data are used.}
+\item{weights}{optional weights of the observations, which act as
+replication counts, as in \code{\link[=fit]{fit()}}: weights of the observations of
+\code{new_data} or, without \code{new_data}, of the training observations,
+replacing those used to fit the map (by default, the weights of the
+training data are used).}
 
 \item{...}{additional arguments passed to
 \link[=predict.som_numeric]{predict()} with \code{new_data}: \code{new_data_norms} for
@@ -40,8 +42,8 @@ observation, in the graph whose nodes are the units, whose edges link
 direct neighbours in the prior structure, and whose edge lengths are the
 distances between the corresponding prototypes (see
 \code{\link[=prototype_distances]{prototype_distances()}}). The measure is the mean of these errors over
-the observations, weighted by the weights of the observations (those of
-the training data, or \code{weights} with \code{new_data}).
+the observations, weighted by the weights of the observations (\code{weights},
+or those of the training data by default).
 
 The distances are computed as for \code{\link[=quantisation_error]{quantisation_error()}}. For a relational
 map, negative squared dissimilarities given by the relational formula are

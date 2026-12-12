@@ -84,11 +84,54 @@ test_that("the quality measures of new data accept weights (#13)", {
     quantisation_error(rsom, D, weights = d$weights),
     quantisation_error(rsom, D[, rep(seq_along(d$weights), d$weights)])
   )
-  # the weights of the training data are used without new data
-  expect_snapshot(quantisation_error(som, weights = d$weights), error = TRUE)
   expect_snapshot(kaski_lagus_error(som, d$X, weights = 1:3), error = TRUE)
   km <- fit(kmeans_model(3), d$X)
   expect_snapshot(quantisation_error(km, weights = d$weights), error = TRUE)
+})
+
+test_that("weights without new data replace those of the training data", {
+  withr::local_seed(16)
+  d <- equivalence_data()
+  weights <- d$weights
+  weights[1:5] <- 0
+  maps <- list(
+    numeric = fit(som_model(d$grid), d$X),
+    relational = fit(som_model(d$grid), d$D),
+    kernel = fit(som_model(d$grid), as_kernel_matrix(tcrossprod(d$X)))
+  )
+  for (map in maps) {
+    ## the weights of the training data by default
+    expect_equal(quantisation_error(map, weights = rep(1, nrow(d$X))), quantisation_error(map))
+    for (measure in list(kaski_lagus_error, topographic_error, som_energy)) {
+      expect_equal(measure(map, weights = rep(1, nrow(d$X))), measure(map))
+    }
+    expect_equal(
+      connectivity(map, weights = rep(1, nrow(d$X))),
+      connectivity(map)
+    )
+  }
+  ## the same measures as on the training data given as new data
+  numeric <- maps$numeric
+  for (measure in list(
+    quantisation_error, kaski_lagus_error, topographic_error, som_energy
+  )) {
+    expect_equal(
+      measure(numeric, weights = weights),
+      measure(numeric, d$X, weights = weights)
+    )
+  }
+  expect_equal(
+    topographic_function(numeric, weights = weights),
+    topographic_function(numeric, d$X, weights = weights)
+  )
+  relational <- maps$relational
+  expect_equal(
+    quantisation_error(relational, weights = weights),
+    quantisation_error(relational, as.matrix(d$D), weights = weights)
+  )
+  expect_snapshot(quantisation_error(numeric, weights = 1:3), error = TRUE)
+  no_data <- fit(som_model(d$grid), d$X, keep_data = FALSE)
+  expect_snapshot(quantisation_error(no_data, weights = weights), error = TRUE)
 })
 
 test_that("colour_code() accepts weights (#13)", {

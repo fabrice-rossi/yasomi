@@ -207,8 +207,11 @@ given by `fortify()` methods and by functions returning data frames.
   the size of the neighbourhoods; `topographic_product()` compares the
   orders of the units in the data space and in the prior structure.
 
-* `quantisation_error()` and `kaski_lagus_error()` take the `weights` of the
-  observations of `new_data`, and `colour_code()` the weights of the data
+* The quality measures take `weights`: weights of the observations of
+  `new_data` (#13) or, without new data, weights of the training
+  observations that replace those used to fit the map, so that they can be
+  measured on a part of the training data, zero weights leaving
+  observations out (#62). `colour_code()` takes the weights of the data
   (#13).
 
 * Fitted maps and k-means clusterings keep the weights of the observations
