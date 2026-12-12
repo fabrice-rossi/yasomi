@@ -199,6 +199,11 @@ test_that("the online relational SOM warns once about negative values", {
   })
   expect_length(warnings, 1)
   expect_s3_class(warnings[[1]], "yasomi_warning_negative")
+  ## the cosine preprocessing gives a kernel map
+  d <- online_data()
+  withr::local_seed(41)
+  kernel <- fit(model, as_kernel_matrix(stats::dist(d$X), cosine = TRUE))
+  expect_s3_class(kernel, "som_kernel")
 })
 
 test_that("som_online() checks its arguments and is described", {

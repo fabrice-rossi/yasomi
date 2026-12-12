@@ -9,9 +9,9 @@
 \usage{
 as_kernel_matrix(data, ...)
 
-\method{as_kernel_matrix}{matrix}(data, ...)
+\method{as_kernel_matrix}{matrix}(data, cosine = FALSE, ...)
 
-\method{as_kernel_matrix}{dist}(data, ...)
+\method{as_kernel_matrix}{dist}(data, cosine = FALSE, ...)
 
 \method{as.dist}{kernel_matrix}(m, diag = FALSE, upper = FALSE)
 }
@@ -19,6 +19,9 @@ as_kernel_matrix(data, ...)
 \item{data}{a symmetric matrix or a \code{"dist"} object.}
 
 \item{...}{not used.}
+
+\item{cosine}{whether to normalise the kernel into cosines (see
+Details).}
 
 \item{m}{a \code{"kernel_matrix"} object.}
 
@@ -48,6 +51,14 @@ D^2 J}, as in classical multidimensional scaling. For Euclidean distances,
 this is the Gram matrix of the centred observations. It is positive
 semi-definite only when the dissimilarities are Euclidean.
 
+With \code{cosine = TRUE}, the kernel is normalised into the cosine of the
+angles between the observations in its feature space,
+\eqn{K_{ij} / \sqrt{K_{ii} K_{jj}}}{K[i, j] / sqrt(K[i, i] K[j, j])}, so
+that all the observations have a unit norm: only their directions
+count, as in the cosine preprocessing of dissimilarities (Ben-Hur and
+Weston, 2010; Olteanu and Villa-Vialaneix, 2015). The diagonal of the
+kernel matrix must then be positive.
+
 Conversely, the \code{as.dist()} method for kernel matrices computes the
 distances induced by the kernel in its feature space,
 \eqn{\sqrt{K_{ii} + K_{jj} - 2K_{ij}}}{sqrt(K[i, i] + K[j, j] - 2 K[i, j])}.
@@ -61,6 +72,19 @@ K2 <- as_kernel_matrix(dist(scale(iris[1:4])))
 
 # the distances induced by the kernel are the Euclidean distances
 all.equal(c(as.dist(K2)), c(dist(scale(iris[1:4]))))
+
+# the cosine kernel: the observations have a unit norm
+K3 <- as_kernel_matrix(dist(scale(iris[1:4])), cosine = TRUE)
+range(diag(K3))
+}
+\references{
+Ben-Hur, A. and Weston, J. (2010) A user's guide to support
+vector machines, in: O. Carugo and F. Eisenhaber (eds.), \emph{Data Mining
+Techniques for the Life Sciences}, vol. 609 of Methods in Molecular
+Biology, Humana Press, pp. 223–239.
+
+Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
+multiple relational SOM, \emph{Neurocomputing}, 147, 15–30.
 }
 \seealso{
 Other SOM fitting:
@@ -69,6 +93,7 @@ Other SOM fitting:
 \code{\link[=som_grid]{som_grid()}},
 \code{\link[=som_init_pca]{som_init_pca()}},
 \code{\link[=som_model]{som_model()}},
+\code{\link[=som_online]{som_online()}},
 \code{\link[=som_tune]{som_tune()}},
 \code{\link[=update.som_model]{update.som_model()}}
 }

@@ -16,11 +16,21 @@
 #' this is the Gram matrix of the centred observations. It is positive
 #' semi-definite only when the dissimilarities are Euclidean.
 #'
+#' With `cosine = TRUE`, the kernel is normalised into the cosine of the
+#' angles between the observations in its feature space,
+#' \eqn{K_{ij} / \sqrt{K_{ii} K_{jj}}}{K[i, j] / sqrt(K[i, i] K[j, j])}, so
+#' that all the observations have a unit norm: only their directions
+#' count, as in the cosine preprocessing of dissimilarities (Ben-Hur and
+#' Weston, 2010; Olteanu and Villa-Vialaneix, 2015). The diagonal of the
+#' kernel matrix must then be positive.
+#'
 #' Conversely, the `as.dist()` method for kernel matrices computes the
 #' distances induced by the kernel in its feature space,
 #' \eqn{\sqrt{K_{ii} + K_{jj} - 2K_{ij}}}{sqrt(K[i, i] + K[j, j] - 2 K[i, j])}.
 #'
 #' @param data a symmetric matrix or a `"dist"` object.
+#' @param cosine whether to normalise the kernel into cosines (see
+#'   Details).
 #' @param m a `"kernel_matrix"` object.
 #' @param diag,upper whether the diagonal and the upper triangle of the
 #'   distance matrix are printed (see [stats::as.dist()]).
@@ -28,6 +38,13 @@
 #' @returns `as_kernel_matrix()` returns an object of class `"kernel_matrix"`,
 #'   a matrix with this additional class; `as.dist()` an object of class
 #'   `"dist"`.
+#' @references Ben-Hur, A. and Weston, J. (2010) A user's guide to support
+#'   vector machines, in: O. Carugo and F. Eisenhaber (eds.), *Data Mining
+#'   Techniques for the Life Sciences*, vol. 609 of Methods in Molecular
+#'   Biology, Humana Press, pp. 223–239.
+#'
+#'   Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
+#'   multiple relational SOM, *Neurocomputing*, 147, 15–30.
 #' @family SOM fitting
 #' @examples
 #' # the linear kernel on the iris data set
@@ -38,6 +55,10 @@
 #'
 #' # the distances induced by the kernel are the Euclidean distances
 #' all.equal(c(as.dist(K2)), c(dist(scale(iris[1:4]))))
+#'
+#' # the cosine kernel: the observations have a unit norm
+#' K3 <- as_kernel_matrix(dist(scale(iris[1:4])), cosine = TRUE)
+#' range(diag(K3))
 #' @export
 as_kernel_matrix <- function(data, ...) {
   UseMethod("as_kernel_matrix")
@@ -45,7 +66,7 @@ as_kernel_matrix <- function(data, ...) {
 
 #' @rdname as_kernel_matrix
 #' @export
-as_kernel_matrix.matrix <- function(data, ...) {
+as_kernel_matrix.matrix <- function(data, cosine = FALSE, ...) {
   ### FIXME: check for positivity
   if (!is.matrix(data) || !is.numeric(data)) {
     cli::cli_abort(c("{.arg data} must be a numeric matrix",
@@ -55,17 +76,51 @@ as_kernel_matrix.matrix <- function(data, ...) {
   if (!isSymmetric(unclass(data))) {
     cli::cli_abort("{.arg data} must be a symmetric matrix")
   }
-  class(data) <- c("kernel_matrix", class(data))
+  check_flag(cosine)
+  if (cosine) {
+    data <- cosine_kernel(unclass(data))
+  }
+  class(data) <- c("kernel_matrix", setdiff(class(data), "kernel_matrix"))
   data
 }
 
 #' @rdname as_kernel_matrix
 #' @export
-as_kernel_matrix.dist <- function(data, ...) {
+as_kernel_matrix.dist <- function(data, cosine = FALSE, ...) {
   ### FIXME: check for positivity
+  check_flag(cosine)
   result <- -0.5 * double_centering(as.matrix(data^2, diag = 0))
+  if (cosine) {
+    result <- cosine_kernel(result)
+  }
   class(result) <- c("kernel_matrix", class(result))
   result
+}
+
+#' Cosine normalisation of a kernel matrix
+#'
+#' @param kernel a kernel matrix (a plain matrix).
+#' @param call the environment of the call, for the error message.
+#' @returns The matrix of the cosines `kernel[i, j] / sqrt(kernel[i, i] *
+#'   kernel[j, j])`.
+#' @noRd
+cosine_kernel <- function(kernel, call = rlang::caller_env()) {
+  norms <- diag(kernel)
+  if (any(norms <= 0)) {
+    # nolint next: object_usage_linter. Used in a cli message.
+    null <- which(norms <= 0)
+    cli::cli_abort(
+      c("The cosine normalisation needs a positive diagonal",
+        "x" = "{cli::qty(length(null))}Observation{?s} {null}
+               {cli::qty(length(null))}{?has/have} a null or negative norm in
+               the feature space."
+      ),
+      class = "yasomi_error_dimension",
+      call = call
+    )
+  }
+  scale <- 1 / sqrt(norms)
+  kernel * outer(scale, scale)
 }
 
 #' @rdname as_kernel_matrix

@@ -175,6 +175,9 @@ given by `fortify()` methods and by functions returning data frames.
   distances between the observations and the prototypes are updated
   incrementally, in O(n) operations per prototype and presentation
   (Olteanu and Villa-Vialaneix, 2015; Mariette et al., 2017) (#15).
+* `as_kernel_matrix()` gains `cosine`, which normalises a kernel, or the
+  kernel derived from dissimilarities, into the cosines of the angles
+  between the observations in its feature space (#15).
 
 ## Super-clusters
 

@@ -50,6 +50,30 @@ test_that("as_kernel_matrix() converts Gram matrices and distances", {
   expect_equal(unclass(kd), tcrossprod(centred), ignore_attr = TRUE)
 })
 
+test_that("as_kernel_matrix() normalises kernels into cosines (#15)", {
+  data <- reference_data()
+  ## the cosine kernel of vectors is the Gram matrix of the unit vectors
+  units <- data$train / sqrt(rowSums(data$train^2))
+  K <- as_kernel_matrix(tcrossprod(data$train), cosine = TRUE)
+  expect_s3_class(K, "kernel_matrix")
+  expect_identical(class(K), c("kernel_matrix", "matrix", "array"))
+  expect_equal(unclass(K), tcrossprod(units), ignore_attr = TRUE)
+  ## the same for the centred observations, from their distances
+  centred <- scale(data$train, scale = FALSE)
+  centred <- centred / sqrt(rowSums(centred^2))
+  kd <- as_kernel_matrix(stats::dist(data$train), cosine = TRUE)
+  expect_equal(unclass(kd), tcrossprod(centred), ignore_attr = TRUE)
+  ## a kernel matrix keeps a single class
+  expect_identical(class(as_kernel_matrix(K)), class(K))
+  expect_snapshot(as_kernel_matrix(diag(c(1, 0, 1)), cosine = TRUE),
+    error = TRUE
+  )
+  expect_snapshot(as_kernel_matrix(diag(c(0, 0, 1)), cosine = TRUE),
+    error = TRUE
+  )
+  expect_snapshot(as_kernel_matrix(diag(3), cosine = NA), error = TRUE)
+})
+
 test_that("as.dist() dispatches on kernel matrices (#31)", {
   data <- reference_data()
   K <- as_kernel_matrix(tcrossprod(data$train))
