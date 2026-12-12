@@ -122,7 +122,20 @@ structure, for a radius \eqn{r}, is given by the neighbourhood kernel:
 }
 
 When \code{normalised} is \code{TRUE}, the influences of the units on a given unit
-are divided by their sum. The vignette on grids (\code{vignette("grids", package = "yasomi")}) illustrates the three kernels.
+are divided by their sum, in Heskes' assignment rule (see the section
+"Assignment rules") and in the energy (\code{\link[=som_energy]{som_energy()}}). The updates of
+the prototypes, batch and online, use the unnormalised influences: the
+batch update of a prototype is a mean of the observations weighted by
+the influences on its unit, in which dividing these influences by their
+sum would change nothing. The update that minimises the energy with
+normalised influences for fixed assignments would instead weight each
+observation by the inverse of the sum of the influences of its own unit
+(Heskes, 1999), giving more weight to the units of the border of the
+grid, which have fewer neighbours; yasomi does not implement it, so that
+with normalised influences the energy can increase slightly from an
+epoch to the next at a fixed radius. The vignette on grids
+(\code{vignette("grids", package = "yasomi")}) illustrates the three
+kernels.
 }
 
 \section{Assignment rules}{

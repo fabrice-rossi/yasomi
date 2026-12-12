@@ -108,7 +108,13 @@ test_that("Heskes' rule decreases the energy at a fixed radius", {
     energy$energy[1],
     som_energy(initial, data$train, radius = map$model$radii[1])
   )
-  # with normalised influences, the update ignores the normalisation (#68)
+  # the batch update ignores the normalisation, which only changes Heskes'
+  # rule and the energy (#68): with the single rule, the maps are the same
+  single <- update(model, assignment = "single")
+  normalised <- fit(update(single, normalised = TRUE), data$train)
+  plain <- fit(single, data$train)
+  expect_equal(normalised$prototypes, plain$prototypes)
+  expect_identical(normalised$unit, plain$unit)
 })
 
 test_that("the topographic error and the energy agree on the three types of data", {

@@ -331,6 +331,11 @@ given by `fortify()` methods and by functions returning data frames.
 * Fitted maps and k-means clusterings keep the weights of the observations
   even with `keep_data = FALSE`: the quality measures of a relational map
   computed without the data ignored them (#13).
+* The documentation of `som_model()` and `som_energy()` states that the
+  normalisation of the influences (`normalised = TRUE`) applies to Heskes'
+  assignment rule and to the energy only: the batch and online updates use
+  the unnormalised influences, so that the energy can increase slightly
+  from an epoch to the next with normalised influences (#68).
 
 ## Data
 

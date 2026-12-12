@@ -292,7 +292,10 @@ topographic_error.som_fit <- function(object, new_data = NULL, weights = NULL,
 #' assignment rule (`assignment = "heskes"` in [som_model()]): with this
 #' rule and unnormalised influences (`normalised = FALSE`), the batch
 #' algorithm minimises the energy at a fixed radius, which decreases from
-#' an assignment to the next (Heskes, 1999). The energy
+#' an assignment to the next (Heskes, 1999); with normalised influences, the
+#' batch update is not the one that minimises the energy, which can then
+#' increase slightly (see the section "Neighbourhood kernels" of
+#' [som_model()]). The energy
 #' depends on the radius: when the neighbourhood of each unit reduces to the
 #' unit itself (radius 0 with the `"linear"` and `"zero_one"` kernels), it
 #' is the quantisation error of the best matching units (that of
