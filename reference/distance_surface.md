@@ -61,7 +61,13 @@ twice (`"mean"`) or four times (`"full"`) as many lines as the prior
 structure. The interpolation of a torus (see
 [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md))
 uses the copies of the values across the edges of the map, so that the
-surface continues across them.
+surface continues across them. A single row of units (a line or a ring,
+see
+[`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md))
+has no height: its values are interpolated along the row, and the
+surface repeats them over the height of a unit, half a unit on each side
+of the row (on `ny` horizontal lines, three by default). A map with a
+single unit has no surface.
 
 The interpolation uses radial basis functions on a decomposition of the
 set of points into overlapping boxes, which avoids solving large linear

@@ -45,6 +45,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/structures.html">Sheets, tori, lines and rings</a></li>
     <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
     <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
@@ -269,7 +270,19 @@ for <span class="math inline">\(n\)</span> observations.</p>
 the default online algorithm on the same grid, with the Euclidean
 distance, and with ten fits of Letrémy’s algorithm with the default
 number of presentations and the default half-life (a tenth of the
-presentations). The table gives the median of each measure.</p>
+presentations).</p>
+<p>The topographic errors of these maps are not comparable as such.
+<code><a href="../reference/topographic_error.html">topographic_error()</a></code> counts as neighbours the units at
+distance at most 1: with Letrémy’s distance, the diagonal units are at
+distance 1, so that each unit of Letrémy’s maps has eight neighbours,
+against four on the Euclidean grid of the default maps. The violations
+of the connectivity (see
+<code><a href="../articles/quality.html">vignette("quality", package = "yasomi")</a></code>) count the four
+direct neighbours on both grids: they give the topographic error with
+the direct neighbours only (<code>direct_error</code> below). The error
+of Kaski and Lagus, whose paths follow the direct neighbours, does not
+depend on the distance either. The table gives the median of each
+measure.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">specifications</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  default <span class="op">=</span> <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">6</span><span class="op">)</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_online.html">som_online</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -277,27 +290,100 @@ presentations). The table gives the median of each measure.</p>
 <span>  <span class="st">"Letrémy, longer"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">letremy_model</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_online.html">som_online</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">5</span><span class="op">)</span></span>
-<span><span class="va">medians</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">specifications</span>, <span class="kw">function</span><span class="op">(</span><span class="va">model</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">measures</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">10</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">X</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="va">measures</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="va">measures</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
-<span>    <span class="st">"quantisation_error"</span>, <span class="st">"topographic_error"</span>, <span class="st">"kaski_lagus_error"</span></span>
-<span>  <span class="op">)</span><span class="op">]</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">measures</span>, <span class="va">median</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">specifications</span>, <span class="kw">function</span><span class="op">(</span><span class="va">model</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">10</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">X</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="va">medians</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                 quantisation_error topographic_error kaski_lagus_error</span></span>
-<span><span class="co">#&gt; default                   2.270431        0.30165289          3.942024</span></span>
-<span><span class="co">#&gt; Letrémy                   3.703644        0.07024793          3.303522</span></span>
-<span><span class="co">#&gt; Letrémy, longer           2.239108        0.15289256          4.136904</span></span></code></pre></div>
-<p>Letrémy’s maps are much better organised than the default ones, with
-topographic errors of 0.07 against 0.30, and their error of Kaski and
-Lagus is the lowest, but they quantise the data less well. Their 605
-presentations are few: during the last quarter of the training, with the
-radius 0, each unit is the best matching unit of about three
-presentations, with a learning rate close to 0.1, so that the prototypes
-still move when the training ends. The quantisation error of the trace
-still decreases at the last assignments.</p>
+<span><span class="va">runs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">fits</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>    algorithm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">name</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">fits</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    quantisation_error <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">fits</span><span class="op">[[</span><span class="va">name</span><span class="op">]</span><span class="op">]</span>, <span class="va">quantisation_error</span><span class="op">)</span>,</span>
+<span>    topographic_error <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">fits</span><span class="op">[[</span><span class="va">name</span><span class="op">]</span><span class="op">]</span>, <span class="va">topographic_error</span><span class="op">)</span>,</span>
+<span>    direct_error <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">fits</span><span class="op">[[</span><span class="va">name</span><span class="op">]</span><span class="op">]</span>, <span class="kw">function</span><span class="op">(</span><span class="va">map</span><span class="op">)</span> <span class="op">{</span></span>
+<span>      <span class="fu"><a href="../reference/connectivity.html">connectivity</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span><span class="op">$</span><span class="va">violation</span></span>
+<span>    <span class="op">}</span><span class="op">)</span>,</span>
+<span>    kaski_lagus_error <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">fits</span><span class="op">[[</span><span class="va">name</span><span class="op">]</span><span class="op">]</span>, <span class="va">kaski_lagus_error</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="va">.</span> <span class="op">~</span> <span class="va">algorithm</span>, data <span class="op">=</span> <span class="va">runs</span>, FUN <span class="op">=</span> <span class="va">median</span><span class="op">)</span></span>
+<span><span class="co">#&gt;         algorithm quantisation_error topographic_error direct_error</span></span>
+<span><span class="co">#&gt; 1         default           2.270431        0.30165289    0.3016529</span></span>
+<span><span class="co">#&gt; 2         Letrémy           3.703644        0.07024793    0.2190083</span></span>
+<span><span class="co">#&gt; 3 Letrémy, longer           2.239108        0.15289256    0.2851240</span></span>
+<span><span class="co">#&gt;   kaski_lagus_error</span></span>
+<span><span class="co">#&gt; 1          3.942024</span></span>
+<span><span class="co">#&gt; 2          3.303522</span></span>
+<span><span class="co">#&gt; 3          4.136904</span></span></code></pre></div>
+<p>With the same neighbours, Letrémy’s maps are better organised than
+the default ones, with topographic errors of 0.22 against 0.30 (0.07
+with their eight neighbours), and their error of Kaski and Lagus is the
+lowest, but they quantise the data less well. Each fit is a point of the
+figure below, in the plane of its quantisation error and of its
+topographic error with the direct neighbours: the default algorithm and
+Letrémy’s lie at the two ends of the trade-off between the quantisation
+of the data and the organisation of the map. Relative to their medians,
+the topographic errors of the ten fits of an algorithm vary much more
+than their quantisation errors.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">runs</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">quantisation_error</span>, <span class="va">direct_error</span>,</span>
+<span>  colour <span class="op">=</span> <span class="va">algorithm</span>, shape <span class="op">=</span> <span class="va">algorithm</span></span>
+<span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">2.5</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"quantisation error"</span>, y <span class="op">=</span> <span class="st">"topographic error (direct neighbours)"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="online_files/figure-html/letremy-trade-off-1.png" class="r-plt" alt="A scatter plot of the 30 fits, with the quantisation error on the horizontal axis and the topographic error with the direct neighbours on the vertical axis. The ten default fits (red circles) and the ten longer fits of Letrémy's algorithm (blue squares) mix on the left, with quantisation errors between 2.1 and 2.4 and topographic errors between 0.21 and 0.36. The ten fits of Letrémy's algorithm (green triangles) form a separate cloud on the right, with quantisation errors between 3.4 and 3.8 and lower topographic errors, between 0.16 and 0.28." width="100%"></p>
+<p>The component planes of a typical map of each algorithm, the fit
+whose topographic error with the direct neighbours is closest to the
+median one, show this trade-off on the maps.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">variables</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gdp_per_capita"</span>, <span class="st">"life_expectancy"</span>, <span class="st">"fertility"</span><span class="op">)</span></span>
+<span><span class="va">typical</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"default"</span>, <span class="st">"Letrémy"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">errors</span> <span class="op">&lt;-</span> <span class="va">runs</span><span class="op">$</span><span class="va">direct_error</span><span class="op">[</span><span class="va">runs</span><span class="op">$</span><span class="va">algorithm</span> <span class="op">==</span> <span class="va">name</span><span class="op">]</span></span>
+<span>  <span class="va">fits</span><span class="op">[[</span><span class="va">name</span><span class="op">]</span><span class="op">]</span><span class="op">[[</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.min</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">errors</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">errors</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">]</span><span class="op">]</span></span>
+<span><span class="op">}</span>, simplify <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">planes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">typical</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify</a></span><span class="op">(</span><span class="va">typical</span><span class="op">[[</span><span class="va">name</span><span class="op">]</span><span class="op">]</span>, type <span class="op">=</span> <span class="st">"components"</span>, variables <span class="op">=</span> <span class="va">variables</span><span class="op">)</span>,</span>
+<span>    algorithm <span class="op">=</span> <span class="va">name</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">planes</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, group <span class="op">=</span> <span class="va">unit</span>, fill <span class="op">=</span> <span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_polygon.html" class="external-link">geom_polygon</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_grid.html" class="external-link">facet_grid</a></span><span class="op">(</span>rows <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="va">variable</span><span class="op">)</span>, cols <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="va">algorithm</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_c</a></span><span class="op">(</span><span class="st">"standardised\nvalue"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p><img src="online_files/figure-html/letremy-components-1.png" class="r-plt" alt="Component planes of three variables in rows, the GDP per capita, the life expectancy and the fertility, for a typical default map and a typical map of Letrémy's algorithm in columns, on rectangular grids of 8 by 6 units coloured from dark blue (low standardised values) to yellow (high values). On both maps, the GDP per capita and the life expectancy are high on the left and low in the bottom right corner, where the fertility is high. The default planes reach more extreme values, such as the yellow fertility of the bottom right unit, with abrupt changes between some neighbouring units; the planes of Letrémy's map vary more gradually, within a narrower range." width="100%"></p>
+<p>Both maps place the rich countries, with long lives and few children,
+on their left, and the poorest ones in their bottom right corner. The
+planes of Letrémy’s map vary more gradually, but over a narrower range:
+its prototypes do not reach the most extreme countries, such as the
+highest fertility of the bottom right unit of the default map. The mean
+difference between the values of neighbouring units measures the
+smoothness of each plane, and the range of the values its extent.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">edges</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/grid_edges.html">grid_edges</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">6</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">typical</span>, <span class="kw">function</span><span class="op">(</span><span class="va">map</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">values</span> <span class="op">&lt;-</span> <span class="va">map</span><span class="op">$</span><span class="va">prototypes</span><span class="op">[</span>, <span class="va">variables</span><span class="op">]</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    jump <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">values</span><span class="op">[</span><span class="va">edges</span><span class="op">$</span><span class="va">from</span>, <span class="op">]</span> <span class="op">-</span> <span class="va">values</span><span class="op">[</span><span class="va">edges</span><span class="op">$</span><span class="va">to</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    range <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">values</span>, <span class="fl">2</span>, <span class="kw">function</span><span class="op">(</span><span class="va">v</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">v</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="co">#&gt;         default   Letrémy</span></span>
+<span><span class="co">#&gt; jump  0.3377439 0.2566101</span></span>
+<span><span class="co">#&gt; range 3.4570810 2.9055418</span></span></code></pre></div>
+<p>From one unit to its neighbour, the values of Letrémy’s map change by
+a quarter less than those of the default map (0.26 standard deviations
+against 0.34), but they span 2.9 standard deviations against 3.5, where
+the countries span 4.2: Letrémy’s map pays for its organisation with the
+contraction of its prototypes towards the centre of the data, hence its
+larger quantisation error.</p>
+<p>The 605 presentations of Letrémy’s algorithm are few: during the last
+quarter of the training, with the radius 0, each unit is the best
+matching unit of about three presentations, with a learning rate close
+to 0.1, so that the prototypes still move when the training ends. The
+quantisation error of the trace still decreases at the last
+assignments.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span></span>
 <span><span class="va">letremy</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">letremy_model</span>, <span class="va">X</span>, keep_history <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">letremy</span>, type <span class="op">=</span> <span class="st">"training"</span><span class="op">)</span></span></code></pre></div>
@@ -305,10 +391,12 @@ still decreases at the last assignments.</p>
 <p>With more presentations and a slower decrease of the learning rate,
 the last quarter of the training, with the radius 0, refines the
 prototypes: Letrémy’s schedule then quantises the data as well as the
-default one, but loses its organisation, with a topographic error of
-0.15 and the largest error of Kaski and Lagus. As with the half-life
-above, the learning rate and the number of presentations trade the
-quantisation of the data against the organisation of the map.</p>
+default one, but loses most of its organisation, with a topographic
+error of 0.29 with the direct neighbours, close to that of the default
+maps, among which its fits mix in the figure above, and the largest
+error of Kaski and Lagus. As with the half-life above, the learning rate
+and the number of presentations trade the quantisation of the data
+against the organisation of the map.</p>
 </div>
 <div class="section level2">
 <h2 id="dissimilarities-and-kernels">Dissimilarities and kernels<a class="anchor" aria-label="anchor" href="#dissimilarities-and-kernels"></a>
@@ -328,7 +416,7 @@ and Villa-Vialaneix, 2015; Mariette et al., 2017). With the Euclidean
 distances between the countries, the relational map is the map of the
 vectors, given the same initial prototypes and the same
 presentations.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">coefficients</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_init_pca.html">initial_prototypes</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_init_pca.html">som_init_pca</a></span><span class="op">(</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span>, <span class="va">grid</span><span class="op">)</span></span>
 <span><span class="va">relational_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">online_model</span>, init <span class="op">=</span> <span class="va">coefficients</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span></span>
@@ -352,7 +440,7 @@ but its memory needs are those of the dissimilarity matrix.</p>
 We map their price and weight (in carats), both on a logarithmic scale,
 and the depth and table (the width of the top) of their cut, in
 percent.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">diamond_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">diamonds</span>, <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span></span>
 <span>  log_price <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">price</span><span class="op">)</span>, log_carat <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">carat</span><span class="op">)</span>, depth <span class="op">=</span> <span class="va">depth</span>,</span>
 <span>  table <span class="op">=</span> <span class="va">table</span></span>
@@ -361,17 +449,17 @@ percent.</p>
 <span><span class="va">diamond_grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">12</span>, <span class="fl">10</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">diamond_map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">diamond_grid</span><span class="op">)</span>, <span class="va">Y</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   0.957   0.001   0.958</span></span></code></pre></div>
+<span><span class="co">#&gt;   1.028   0.000   1.028</span></span></code></pre></div>
 <p>Most of the time of the batch algorithm goes to the search of the
 best matching units, which runs in parallel when the option
 <code>yasomi.threads</code> gives more than one thread (if yasomi was
 compiled with OpenMP). The observations are handled independently, so
 that the map does not depend on the number of threads.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">previous</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>yasomi.threads <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">parallel_map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">diamond_grid</span><span class="op">)</span>, <span class="va">Y</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   1.010   0.000   0.509</span></span>
+<span><span class="co">#&gt;   1.086   0.000   0.547</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">parallel_map</span><span class="op">$</span><span class="va">prototypes</span>, <span class="va">diamond_map</span><span class="op">$</span><span class="va">prototypes</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span><span class="va">previous</span><span class="op">)</span></span></code></pre></div>
@@ -380,12 +468,12 @@ presentations per unit and 5 per observation: here 5 per diamond,
 269,700 in all. Each presentation draws a diamond at random, so that the
 training amounts to five passes over the data. It gives a map of a
 similar quality.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">online_diamond_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">diamond_grid</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_online.html">som_online</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">5</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">online_diamonds</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">online_diamond_model</span>, <span class="va">Y</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   1.272   0.001   1.273</span></span>
+<span><span class="co">#&gt;   1.434   0.010   1.445</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>batch <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">diamond_map</span><span class="op">)</span>, online <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">online_diamonds</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        units observations empty_units quantisation_error topographic_error</span></span>
 <span><span class="co">#&gt; batch    120        53940           0          0.2648075         0.2301631</span></span>
@@ -396,7 +484,7 @@ similar quality.</p>
 <p>The component planes of the batch map show the strong relation
 between the price and the weight of the diamonds; the depth and the
 table of their cut vary across the map independently of them.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">diamond_map</span>, type <span class="op">=</span> <span class="st">"components"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="online_files/figure-html/components-1.png" class="r-plt" alt="Four component planes of a hexagonal map of 12 by 10 units, for the logarithms of the price and of the weight, the depth and the table of the diamonds. The price and the weight vary together, from high values on the right of the map to low values on its left; the depth is largest at the bottom of the map and the table at its top." width="100%"></p>
 </div>

@@ -702,6 +702,28 @@ methods and by functions returning data frames.
   attract observations again later: it got `NaN` coefficients and was
   never used again, and its prototype distances were missing
   ([\#26](https://github.com/fabrice-rossi/yasomi/issues/26)).
+- Maps with a single unit work: their random initialisations
+  ([`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md))
+  returned a vector instead of a one-row matrix, or failed, and the
+  compiled training loop read this vector as a matrix of the wrong
+  shape, which corrupted the memory of R; the relational and kernel
+  searches of the second best matching units failed. Kaski and Lagus’
+  error of a single unit is the mean distance between the observations
+  and the prototype (it was missing). The compiled routines now check
+  the shapes of their arguments.
+- The smooth u-matrix of a line or a ring (a grid of one row or one
+  column) repeats the distances interpolated along the row over the
+  height of a unit:
+  [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)
+  gave several copies of the same row, which
+  [`geom_contour_filled()`](https://ggplot2.tidyverse.org/reference/geom_contour.html)
+  dropped with a warning. A map with a single unit has no surface:
+  [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)
+  says so.
+- The component planes on separate scales (`common_scale = FALSE`) of a
+  map with a single unit failed; the displays of the connectivity and of
+  the descriptions of the units no longer warn when they have nothing to
+  draw.
 
 ### Breaking changes
 
@@ -847,6 +869,9 @@ methods and by functions returning data frames.
     defines the prior structures (a section that was empty), the batch
     algorithm, the neighbourhood kernels, the annealing schedules of the
     radii and Heskes’ assignment rule;
+  - [`vignette("structures")`](https://fabrice-rossi.github.io/yasomi/articles/structures.md),
+    new, compares sheets, tori, lines and rings, and shows which data
+    each of them suits;
   - [`vignette("quality")`](https://fabrice-rossi.github.io/yasomi/articles/quality.md),
     new, measures the quality and the topology preservation of maps, and
     follows their training;
@@ -870,7 +895,9 @@ methods and by functions returning data frames.
   - [`vignette("contingency")`](https://fabrice-rossi.github.io/yasomi/articles/contingency.md),
     new, maps the manufacturers and the classes of cars with KORRESP;
   - [`vignette("online")`](https://fabrice-rossi.github.io/yasomi/articles/online.md),
-    new, presents the online algorithm, on larger data.
+    new, presents the online algorithm, on larger data, and compares
+    Letrémy’s online algorithm with the default one, which organises the
+    maps less well but quantises the data better.
 - The website has two articles, on a map of two-dimensional data (the
   former demo `som-two-dim`) and on the use of yasomi with tidyclust
   ([\#9](https://github.com/fabrice-rossi/yasomi/issues/9)).

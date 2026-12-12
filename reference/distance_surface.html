@@ -30,6 +30,7 @@ such as ggplot2::geom_raster() or ggplot2::geom_contour_filled()."><meta propert
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/structures.html">Sheets, tori, lines and rings</a></li>
     <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
     <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
@@ -113,7 +114,11 @@ surface is always interpolated, by default on a grid with about twice
 (<code>"mean"</code>) or four times (<code>"full"</code>) as many lines as the prior structure.
 The interpolation of a torus (see <code><a href="som_grid.html">som_grid()</a></code>) uses the copies of the
 values across the edges of the map, so that the surface continues across
-them.</p>
+them. A single row of units (a line or a ring, see <code><a href="som_grid.html">som_grid()</a></code>) has no
+height: its values are interpolated along the row, and the surface
+repeats them over the height of a unit, half a unit on each side of the
+row (on <code>ny</code> horizontal lines, three by default). A map with a single
+unit has no surface.</p>
 <p>The interpolation uses radial basis functions on a decomposition of the
 set of points into overlapping boxes, which avoids solving large linear
 systems: this is a simplified version of the algorithm of Pouderoux et al.

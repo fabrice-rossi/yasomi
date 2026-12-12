@@ -45,6 +45,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/structures.html">Sheets, tori, lines and rings</a></li>
     <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
     <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
@@ -201,7 +202,9 @@ torus has a single unit or at least three; a hexagonal torus has a
 single row or an even number of rows, at least four, as its rows are
 shifted alternately. The size of a rectangular torus is half that of the
 sheet, and that of a hexagonal torus the largest distance between its
-units.</p>
+units. <code><a href="../articles/structures.html">vignette("structures", package = "yasomi")</a></code> compares
+sheets, tori, lines and rings, and shows which data each of them
+suits.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">torus</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">4</span>, toroidal <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">torus</span><span class="op">$</span><span class="va">dist</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span></span>

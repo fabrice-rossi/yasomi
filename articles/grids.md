@@ -149,6 +149,9 @@ single row or an even number of rows, at least four, as its rows are
 shifted alternately. The size of a rectangular torus is half that of the
 sheet, and that of a hexagonal torus the largest distance between its
 units.
+[`vignette("structures", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/structures.md)
+compares sheets, tori, lines and rings, and shows which data each of
+them suits.
 
 ``` r
 

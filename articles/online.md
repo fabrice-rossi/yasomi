@@ -219,7 +219,19 @@ Ten fits of Letrémy’s algorithm are compared below with ten fits of the
 default online algorithm on the same grid, with the Euclidean distance,
 and with ten fits of Letrémy’s algorithm with the default number of
 presentations and the default half-life (a tenth of the presentations).
-The table gives the median of each measure.
+
+The topographic errors of these maps are not comparable as such.
+[`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md)
+counts as neighbours the units at distance at most 1: with Letrémy’s
+distance, the diagonal units are at distance 1, so that each unit of
+Letrémy’s maps has eight neighbours, against four on the Euclidean grid
+of the default maps. The violations of the connectivity (see
+[`vignette("quality", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/quality.md))
+count the four direct neighbours on both grids: they give the
+topographic error with the direct neighbours only (`direct_error`
+below). The error of Kaski and Lagus, whose paths follow the direct
+neighbours, does not depend on the distance either. The table gives the
+median of each measure.
 
 ``` r
 
@@ -229,28 +241,133 @@ specifications <- list(
   "Letrémy, longer" = update(letremy_model, algorithm = som_online())
 )
 set.seed(5)
-medians <- lapply(specifications, function(model) {
-  measures <- lapply(1:10, function(i) glance(fit(model, X)))
-  measures <- do.call(rbind, measures)[c(
-    "quantisation_error", "topographic_error", "kaski_lagus_error"
-  )]
-  vapply(measures, median, numeric(1))
+fits <- lapply(specifications, function(model) {
+  lapply(1:10, function(i) fit(model, X))
 })
-do.call(rbind, medians)
-#>                 quantisation_error topographic_error kaski_lagus_error
-#> default                   2.270431        0.30165289          3.942024
-#> Letrémy                   3.703644        0.07024793          3.303522
-#> Letrémy, longer           2.239108        0.15289256          4.136904
+runs <- do.call(rbind, lapply(names(fits), function(name) {
+  data.frame(
+    algorithm = factor(name, levels = names(fits)),
+    quantisation_error = sapply(fits[[name]], quantisation_error),
+    topographic_error = sapply(fits[[name]], topographic_error),
+    direct_error = sapply(fits[[name]], function(map) {
+      connectivity(map)$violation
+    }),
+    kaski_lagus_error = sapply(fits[[name]], kaski_lagus_error)
+  )
+}))
+aggregate(. ~ algorithm, data = runs, FUN = median)
+#>         algorithm quantisation_error topographic_error direct_error
+#> 1         default           2.270431        0.30165289    0.3016529
+#> 2         Letrémy           3.703644        0.07024793    0.2190083
+#> 3 Letrémy, longer           2.239108        0.15289256    0.2851240
+#>   kaski_lagus_error
+#> 1          3.942024
+#> 2          3.303522
+#> 3          4.136904
 ```
 
-Letrémy’s maps are much better organised than the default ones, with
-topographic errors of 0.07 against 0.30, and their error of Kaski and
-Lagus is the lowest, but they quantise the data less well. Their 605
-presentations are few: during the last quarter of the training, with the
-radius 0, each unit is the best matching unit of about three
-presentations, with a learning rate close to 0.1, so that the prototypes
-still move when the training ends. The quantisation error of the trace
-still decreases at the last assignments.
+With the same neighbours, Letrémy’s maps are better organised than the
+default ones, with topographic errors of 0.22 against 0.30 (0.07 with
+their eight neighbours), and their error of Kaski and Lagus is the
+lowest, but they quantise the data less well. Each fit is a point of the
+figure below, in the plane of its quantisation error and of its
+topographic error with the direct neighbours: the default algorithm and
+Letrémy’s lie at the two ends of the trade-off between the quantisation
+of the data and the organisation of the map. Relative to their medians,
+the topographic errors of the ten fits of an algorithm vary much more
+than their quantisation errors.
+
+``` r
+
+ggplot(runs, aes(quantisation_error, direct_error,
+  colour = algorithm, shape = algorithm
+)) +
+  geom_point(size = 2.5) +
+  labs(x = "quantisation error", y = "topographic error (direct neighbours)")
+```
+
+![A scatter plot of the 30 fits, with the quantisation error on the
+horizontal axis and the topographic error with the direct neighbours on
+the vertical axis. The ten default fits (red circles) and the ten longer
+fits of Letrémy's algorithm (blue squares) mix on the left, with
+quantisation errors between 2.1 and 2.4 and topographic errors between
+0.21 and 0.36. The ten fits of Letrémy's algorithm (green triangles)
+form a separate cloud on the right, with quantisation errors between 3.4
+and 3.8 and lower topographic errors, between 0.16 and
+0.28.](online_files/figure-html/letremy-trade-off-1.png)
+
+The component planes of a typical map of each algorithm, the fit whose
+topographic error with the direct neighbours is closest to the median
+one, show this trade-off on the maps.
+
+``` r
+
+variables <- c("gdp_per_capita", "life_expectancy", "fertility")
+typical <- sapply(c("default", "Letrémy"), function(name) {
+  errors <- runs$direct_error[runs$algorithm == name]
+  fits[[name]][[which.min(abs(errors - median(errors)))]]
+}, simplify = FALSE)
+planes <- do.call(rbind, lapply(names(typical), function(name) {
+  cbind(
+    fortify(typical[[name]], type = "components", variables = variables),
+    algorithm = name
+  )
+}))
+ggplot(planes, aes(x, y, group = unit, fill = value)) +
+  geom_polygon() +
+  facet_grid(rows = vars(variable), cols = vars(algorithm)) +
+  scale_fill_viridis_c("standardised\nvalue") +
+  coord_equal() +
+  theme_void()
+```
+
+![Component planes of three variables in rows, the GDP per capita, the
+life expectancy and the fertility, for a typical default map and a
+typical map of Letrémy's algorithm in columns, on rectangular grids of 8
+by 6 units coloured from dark blue (low standardised values) to yellow
+(high values). On both maps, the GDP per capita and the life expectancy
+are high on the left and low in the bottom right corner, where the
+fertility is high. The default planes reach more extreme values, such as
+the yellow fertility of the bottom right unit, with abrupt changes
+between some neighbouring units; the planes of Letrémy's map vary more
+gradually, within a narrower
+range.](online_files/figure-html/letremy-components-1.png)
+
+Both maps place the rich countries, with long lives and few children, on
+their left, and the poorest ones in their bottom right corner. The
+planes of Letrémy’s map vary more gradually, but over a narrower range:
+its prototypes do not reach the most extreme countries, such as the
+highest fertility of the bottom right unit of the default map. The mean
+difference between the values of neighbouring units measures the
+smoothness of each plane, and the range of the values its extent.
+
+``` r
+
+edges <- grid_edges(som_grid(8, 6))
+sapply(typical, function(map) {
+  values <- map$prototypes[, variables]
+  c(
+    jump = mean(abs(values[edges$from, ] - values[edges$to, ])),
+    range = mean(apply(values, 2, function(v) diff(range(v))))
+  )
+})
+#>         default   Letrémy
+#> jump  0.3377439 0.2566101
+#> range 3.4570810 2.9055418
+```
+
+From one unit to its neighbour, the values of Letrémy’s map change by a
+quarter less than those of the default map (0.26 standard deviations
+against 0.34), but they span 2.9 standard deviations against 3.5, where
+the countries span 4.2: Letrémy’s map pays for its organisation with the
+contraction of its prototypes towards the centre of the data, hence its
+larger quantisation error.
+
+The 605 presentations of Letrémy’s algorithm are few: during the last
+quarter of the training, with the radius 0, each unit is the best
+matching unit of about three presentations, with a learning rate close
+to 0.1, so that the prototypes still move when the training ends. The
+quantisation error of the trace still decreases at the last assignments.
 
 ``` r
 
@@ -272,10 +389,12 @@ assignment.](online_files/figure-html/letremy-training-1.png)
 With more presentations and a slower decrease of the learning rate, the
 last quarter of the training, with the radius 0, refines the prototypes:
 Letrémy’s schedule then quantises the data as well as the default one,
-but loses its organisation, with a topographic error of 0.15 and the
-largest error of Kaski and Lagus. As with the half-life above, the
-learning rate and the number of presentations trade the quantisation of
-the data against the organisation of the map.
+but loses most of its organisation, with a topographic error of 0.29
+with the direct neighbours, close to that of the default maps, among
+which its fits mix in the figure above, and the largest error of Kaski
+and Lagus. As with the half-life above, the learning rate and the number
+of presentations trade the quantisation of the data against the
+organisation of the map.
 
 ## Dissimilarities and kernels
 
@@ -330,7 +449,7 @@ Y <- scale(diamond_data)
 diamond_grid <- som_grid(12, 10, topology = "hexagonal")
 system.time(diamond_map <- fit(som_model(diamond_grid), Y))
 #>    user  system elapsed 
-#>   0.957   0.001   0.958
+#>   1.028   0.000   1.028
 ```
 
 Most of the time of the batch algorithm goes to the search of the best
@@ -344,7 +463,7 @@ on the number of threads.
 previous <- options(yasomi.threads = 2)
 system.time(parallel_map <- fit(som_model(diamond_grid), Y))
 #>    user  system elapsed 
-#>   1.010   0.000   0.509
+#>   1.086   0.000   0.547
 identical(parallel_map$prototypes, diamond_map$prototypes)
 #> [1] TRUE
 options(previous)
@@ -361,7 +480,7 @@ online_diamond_model <- som_model(diamond_grid, algorithm = som_online())
 set.seed(5)
 system.time(online_diamonds <- fit(online_diamond_model, Y))
 #>    user  system elapsed 
-#>   1.272   0.001   1.273
+#>   1.434   0.010   1.445
 rbind(batch = glance(diamond_map), online = glance(online_diamonds))
 #>        units observations empty_units quantisation_error topographic_error
 #> batch    120        53940           0          0.2648075         0.2301631

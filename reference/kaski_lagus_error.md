@@ -57,7 +57,9 @@ distances between the corresponding prototypes (see
 [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md)).
 The measure is the mean of these errors over the observations, weighted
 by the weights of the observations (`weights`, or those of the training
-data by default).
+data by default). A map with a single unit has no second best matching
+unit: its paths have no length, and the measure is the mean distance
+between the observations and the prototype.
 
 The distances are computed as for
 [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md).

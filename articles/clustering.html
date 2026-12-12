@@ -45,6 +45,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/structures.html">Sheets, tori, lines and rings</a></li>
     <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
     <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
@@ -562,6 +563,11 @@ the right, and near Afghanistan and Tajikistan, on the left.</p>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_colour_brewer</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Reds"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="clustering_files/figure-html/torus-landscape-1.png" class="r-plt" alt="The u-matrix of the hexagonal torus of 40 by 24 units, coloured from dark purple (0.3) to yellow (2.2), with the countries as points coloured by income group. A dark valley with the high income countries runs down the middle of the display; the lower middle and low income countries are near its left and right edges. Light green and yellow cells form a ridge in the upper left part and two peaks in the right part of the display." width="100%"></p>
+<p>A torus suits such a large map, with many more units than countries.
+On a small map, it folds the countries, which have no periodic
+structure: <code><a href="../articles/structures.html">vignette("structures", package = "yasomi")</a></code>
+compares sheets and tori of several sizes, and shows which data each
+prior structure suits.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

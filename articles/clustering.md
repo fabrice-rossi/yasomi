@@ -638,6 +638,12 @@ near its left and right edges. Light green and yellow cells form a ridge
 in the upper left part and two peaks in the right part of the
 display.](clustering_files/figure-html/torus-landscape-1.png)
 
+A torus suits such a large map, with many more units than countries. On
+a small map, it folds the countries, which have no periodic structure:
+[`vignette("structures", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/structures.md)
+compares sheets and tori of several sizes, and shows which data each
+prior structure suits.
+
 ## References
 
 Anderson, M. J. (2001) A new method for non-parametric multivariate

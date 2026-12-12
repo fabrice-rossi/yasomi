@@ -26,6 +26,7 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
+    <li><a class="dropdown-item" href="../articles/structures.html">Sheets, tori, lines and rings</a></li>
     <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
     <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
@@ -220,6 +221,9 @@
 <li>The PCA initialisations compute the same weighted principal component analysis for the three types of data, with the total weight as denominator: unit weights give the same prototypes as no weights, integer weights the same prototypes as replicated observations, and the three types give the same prototypes on equivalent data. The PCA of dissimilarities was not weighted correctly, the kernel PCA ignored the weights, and the PCA of vector data used <code><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">prcomp()</a></code> (whose variances are divided by n - 1) without weights and the unbiased weighted covariance with weights: the initial grid of vector data is now slightly smaller, by a factor <code>sqrt((n - 1) / n)</code> without weights (<a href="https://github.com/fabrice-rossi/yasomi/issues/13" class="external-link">#13</a>).</li>
 <li>The principal axes of the PCA initialisations and of the <code>"projection"</code> display are oriented so that the observation farthest from the centre along each axis has a positive score: their signs depended on the linear algebra library, so that a map fitted on macOS or Windows could be the mirror image of the same map fitted on Linux. The vector, relational and kernel initialisations of equivalent data orient the axes in the same way, and give the same map (they could be mirror images).</li>
 <li>In relational and kernel SOMs, a unit whose neighbourhood holds no observation (with a compactly supported neighbourhood, linear or zero-one) keeps its prototype, as in the numerical SOM, and can attract observations again later: it got <code>NaN</code> coefficients and was never used again, and its prototype distances were missing (<a href="https://github.com/fabrice-rossi/yasomi/issues/26" class="external-link">#26</a>).</li>
+<li>Maps with a single unit work: their random initialisations (<code><a href="../reference/som_init_pca.html">som_init_random()</a></code>) returned a vector instead of a one-row matrix, or failed, and the compiled training loop read this vector as a matrix of the wrong shape, which corrupted the memory of R; the relational and kernel searches of the second best matching units failed. Kaski and Lagus’ error of a single unit is the mean distance between the observations and the prototype (it was missing). The compiled routines now check the shapes of their arguments.</li>
+<li>The smooth u-matrix of a line or a ring (a grid of one row or one column) repeats the distances interpolated along the row over the height of a unit: <code><a href="../reference/distance_surface.html">distance_surface()</a></code> gave several copies of the same row, which <code><a href="https://ggplot2.tidyverse.org/reference/geom_contour.html" class="external-link">geom_contour_filled()</a></code> dropped with a warning. A map with a single unit has no surface: <code><a href="../reference/distance_surface.html">distance_surface()</a></code> says so.</li>
+<li>The component planes on separate scales (<code>common_scale = FALSE</code>) of a map with a single unit failed; the displays of the connectivity and of the descriptions of the units no longer warn when they have nothing to draw.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="breaking-changes-development-version">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-development-version"></a></h3>
@@ -267,6 +271,8 @@
 <li>
 <code><a href="../articles/grids.html">vignette("grids")</a></code> defines the prior structures (a section that was empty), the batch algorithm, the neighbourhood kernels, the annealing schedules of the radii and Heskes’ assignment rule;</li>
 <li>
+<code><a href="../articles/structures.html">vignette("structures")</a></code>, new, compares sheets, tori, lines and rings, and shows which data each of them suits;</li>
+<li>
 <code><a href="../articles/quality.html">vignette("quality")</a></code>, new, measures the quality and the topology preservation of maps, and follows their training;</li>
 <li>
 <code><a href="../articles/clustering.html">vignette("clustering")</a></code>, new, groups the units of maps into super-clusters, assesses the reliability of maps by bootstrap, and shows the u-matrix of a map of 1000 units, whose empty units interpolate between the observations;</li>
@@ -279,7 +285,7 @@
 <li>
 <code><a href="../articles/contingency.html">vignette("contingency")</a></code>, new, maps the manufacturers and the classes of cars with KORRESP;</li>
 <li>
-<code><a href="../articles/online.html">vignette("online")</a></code>, new, presents the online algorithm, on larger data.</li>
+<code><a href="../articles/online.html">vignette("online")</a></code>, new, presents the online algorithm, on larger data, and compares Letrémy’s online algorithm with the default one, which organises the maps less well but quantises the data better.</li>
 </ul></li>
 <li>The website has two articles, on a map of two-dimensional data (the former demo <code>som-two-dim</code>) and on the use of yasomi with tidyclust (<a href="https://github.com/fabrice-rossi/yasomi/issues/9" class="external-link">#9</a>).</li>
 <li>The demos are removed: their content is in the vignettes and the articles (<a href="https://github.com/fabrice-rossi/yasomi/issues/9" class="external-link">#9</a>).</li>
