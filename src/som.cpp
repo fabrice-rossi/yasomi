@@ -336,6 +336,13 @@ List cpp_batch_som(NumericMatrix prototypes, NumericMatrix data,
   if (nradii == 0) {
     stop("the annealing schedule has no radius");
   }
+  check_shape(prototypes.ncol() == data.ncol(),
+              "the prototypes and the data have different numbers of columns");
+  check_shape(grid_dist.nrow() == prototypes.nrow() &&
+                  grid_dist.ncol() == prototypes.nrow(),
+              "the grid distances do not match the number of prototypes");
+  check_shape(weights.size() == data.nrow(),
+              "one weight per observation is needed");
   NumericMatrix proto = clone(prototypes);
   BatchSom som(proto, data, weights, assignment, grid_dist, kernel,
                normalised, cut, threads, keep_history, robust, tuning);

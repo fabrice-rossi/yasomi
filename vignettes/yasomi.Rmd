@@ -487,6 +487,8 @@ The other vignettes of yasomi, also opened from R with `vignette()` (e.g.
 
 - [Prior structures and neighbourhoods](grids.html) (`"grids"`): the prior
   structures, the neighbourhood kernels and the annealing of the radii;
+- [Sheets, tori, lines and rings](structures.html) (`"structures"`): the
+  shapes of the prior structures, and the data each of them suits;
 - [Quality of a map](quality.html) (`"quality"`): the measures of the
   quality and of the topology preservation of a map, and how to follow its
   training;

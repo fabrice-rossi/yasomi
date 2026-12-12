@@ -23,6 +23,14 @@ surface_as_long <- function(surface) {
   )
 }
 
+## the recorded surfaces of a single row changed deliberately
+single_row_changes <- function() {
+  c(
+    "rect_6x1/mean_interp", "rect_6x1/full_interp", "rect_6x1/mean_outer",
+    "hex_1x5/mean", "hex_1x5/mean_interp", "hex_1x5/mean_outer"
+  )
+}
+
 ## values at positions, keyed by the rounded positions
 values_by_position <- function(x, y, values) {
   keep <- !is.na(values)
@@ -96,10 +104,11 @@ test_that("distance_surface() reproduces distance.grid()", {
   )
   ## deliberate changes, tested below: the full surface of hexagonal grids
   ## with an even number of rows or a single one failed; the subdivision
-  ## depth of rectangular grids depended on their number of columns
+  ## depth of rectangular grids depended on their number of columns; the
+  ## surface of a single row repeated it on lines of the same height
   changed <- c(
     "hex_5x4/full", "hex_5x4/full_interp", "hex_1x5/full",
-    "hex_1x5/full_interp", "rect_5x4/full_interp"
+    "hex_1x5/full_interp", "rect_5x4/full_interp", single_row_changes()
   )
   reference <- graphics_reference()
   for (name in names(reference)) {
@@ -119,6 +128,35 @@ test_that("distance_surface() reproduces distance.grid()", {
   }
 })
 
+test_that("the surfaces of a single row repeat the recorded profile", {
+  calls <- list(
+    mean = list(form = "mean"),
+    mean_interp = list(form = "mean", nx = 9, ny = 7),
+    full_interp = list(form = "full", nx = 11),
+    mean_outer = list(form = "mean", outer = TRUE)
+  )
+  reference <- graphics_reference()
+  for (change in single_row_changes()) {
+    parts <- strsplit(change, "/", fixed = TRUE)[[1]]
+    case <- reference[[parts[1]]]
+    pd <- graphics_reference_distances(case)
+    row <- unname(attr(pd, "grid")$pts[1, 2])
+    ## distance.grid() gave the values interpolated along the row on every
+    ## line, all at the height of the row, but the lines of the outer band
+    expected <- case$surfaces[[parts[2]]]
+    profile <- expected$z[, which(abs(expected$y - row) < 1e-9)[1]]
+    actual <- do.call(distance_surface, c(list(pd), calls[[parts[2]]]))
+    lines <- if (is.null(calls[[parts[2]]]$ny)) 3 else calls[[parts[2]]]$ny
+    expect_equal(unique(actual$y), row + seq(-0.5, 0.5, length.out = lines),
+      label = change
+    )
+    expect_equal(unique(actual$x), expected$x, label = change)
+    expect_equal(actual$distance, rep(profile, lines),
+      tolerance = 1e-10, label = change
+    )
+  }
+})
+
 test_that("the recorded failures of distance.grid() are fixed", {
   reference <- graphics_reference()
   for (name in c("hex_5x4", "hex_1x5")) {
@@ -127,7 +165,9 @@ test_that("the recorded failures of distance.grid() are fixed", {
     pd <- graphics_reference_distances(case)
     surface <- distance_surface(pd, form = "full")
     grid <- attr(pd, "grid")
-    expect_equal(nrow(surface), (4 * grid$xdim + 1) * (4 * grid$ydim + 1))
+    ## a single row spreads over three lines
+    lines <- if (grid$ydim == 1) 3 else 4 * grid$ydim + 1
+    expect_equal(nrow(surface), (4 * grid$xdim + 1) * lines)
     expect_true(all(is.finite(surface$distance)))
   }
 })

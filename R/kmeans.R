@@ -257,8 +257,8 @@ format.kmeans_fit <- function(x, ...) {
   cli::cli_format_method({
     cli::cli_h2("{kind} k-means clustering")
     cli::cli_ul()
-    cli::cli_li("{.val {nrow(x$prototypes)}} clusters of {.val
-      {length(x$cluster)}} observations.")
+    cli::cli_li("{.val {nrow(x$prototypes)}} cluster{?s} of {.val
+      {length(x$cluster)}} observation{?s}.")
     cli::cli_li("Quantisation error: {.val {signif(quantisation_error(x),
       6)}}, after {.val {n_iter}} iteration{?s}.")
     cli::cli_end()

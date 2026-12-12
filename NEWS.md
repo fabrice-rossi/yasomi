@@ -507,6 +507,23 @@ given by `fortify()` methods and by functions returning data frames.
   zero-one) keeps its prototype, as in the numerical SOM, and can attract
   observations again later: it got `NaN` coefficients and was never used
   again, and its prototype distances were missing (#26).
+* Maps with a single unit work: their random initialisations
+  (`som_init_random()`) returned a vector instead of a one-row matrix, or
+  failed, and the compiled training loop read this vector as a matrix of
+  the wrong shape, which corrupted the memory of R; the relational and
+  kernel searches of the second best matching units failed. Kaski and
+  Lagus' error of a single unit is the mean distance between the
+  observations and the prototype (it was missing). The compiled routines
+  now check the shapes of their arguments.
+* The smooth u-matrix of a line or a ring (a grid of one row or one
+  column) repeats the distances interpolated along the row over the height
+  of a unit: `distance_surface()` gave several copies of the same row,
+  which `geom_contour_filled()` dropped with a warning. A map with a single
+  unit has no surface: `distance_surface()` says so.
+* The component planes on separate scales (`common_scale = FALSE`) of a
+  map with a single unit failed; the displays of the connectivity and of
+  the descriptions of the units no longer warn when they have nothing to
+  draw.
 
 ## Breaking changes
 
@@ -607,6 +624,8 @@ given by `fortify()` methods and by functions returning data frames.
   - `vignette("grids")` defines the prior structures (a section that was
     empty), the batch algorithm, the neighbourhood kernels, the annealing
     schedules of the radii and Heskes' assignment rule;
+  - `vignette("structures")`, new, compares sheets, tori, lines and rings,
+    and shows which data each of them suits;
   - `vignette("quality")`, new, measures the quality and the topology
     preservation of maps, and follows their training;
   - `vignette("clustering")`, new, groups the units of maps into
@@ -627,7 +646,8 @@ given by `fortify()` methods and by functions returning data frames.
   - `vignette("contingency")`, new, maps the manufacturers and the classes
     of cars with KORRESP;
   - `vignette("online")`, new, presents the online algorithm, on larger
-    data.
+    data, and compares Letrémy's online algorithm with the default one,
+    which organises the maps less well but quantises the data better.
 * The website has two articles, on a map of two-dimensional data (the former
   demo `som-two-dim`) and on the use of yasomi with tidyclust (#9).
 * The demos are removed: their content is in the vignettes and the
