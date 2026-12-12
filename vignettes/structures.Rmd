@@ -150,7 +150,8 @@ ggplot(planes, aes(x, y, group = unit, fill = value)) +
   facet_grid(rows = vars(variable), cols = vars(map)) +
   scale_fill_viridis_c("standardised\nvalue") +
   coord_equal() +
-  theme_void()
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
 ```
 
 The sheet orders the countries from the richest, on its left, to the
@@ -259,7 +260,8 @@ ggplot(
     limits = c(-180, 180), breaks = c(-180, -90, 0, 90, 180)
   ) +
   coord_equal() +
-  theme_void()
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
 ```
 
 The torus lays each cycle along one of its directions, a full turn of
@@ -326,7 +328,8 @@ ggplot(coordinates, aes(x, y, group = unit, fill = angle)) +
     limits = c(-180, 180), breaks = c(-180, -90, 0, 90, 180)
   ) +
   coord_equal() +
-  theme_void()
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
 ```
 
 The heights of the prototypes show how each map lays the other
@@ -345,7 +348,8 @@ ggplot(coordinates, aes(x, y, group = unit, fill = height)) +
   facet_grid(rows = vars(map)) +
   scale_fill_viridis_c() +
   coord_equal() +
-  theme_void()
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
 ```
 
 The cylinder lays the angle around its rows and the height down its
@@ -408,7 +412,8 @@ ggplot(by_season, aes(x, y, group = unit, fill = days)) +
   facet_wrap(vars(season)) +
   scale_fill_viridis_c() +
   coord_equal() +
-  theme_void()
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
 ```
 
 The overlap of two seasons, the sum over the units of the smaller of
@@ -492,7 +497,8 @@ ggplot(units, aes(x, y, group = unit, fill = hour)) +
     limits = c(0, 24), breaks = c(0, 6, 12, 18, 24)
   ) +
   coord_equal() +
-  theme_void()
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
 ```
 
 The mean demand of the prototypes shows how they lay the level of the
@@ -512,7 +518,8 @@ ggplot(units, aes(x, y, group = unit, fill = demand)) +
   facet_grid(rows = vars(map)) +
   scale_fill_viridis_c("mean demand\n(GW)") +
   coord_equal() +
-  theme_void()
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
 ```
 
 The cylinder lays the time of the day around its rows, one turn from the
