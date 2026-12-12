@@ -5,7 +5,7 @@
     Condition
       Error in `fit()`:
       ! Only vector data can be scaled
-      x The specification scales the data, which are dissimilarities.
+      x `scaling` is "centre", but the data are dissimilarities.
       i Use `scaling = "none"`.
 
 ---
@@ -15,7 +15,7 @@
     Condition
       Error in `som_reliability()`:
       ! Only vector data can be scaled
-      x The specification scales the data, which are a kernel matrix.
+      x `scaling` is "centre", but the data are a kernel matrix.
       i Use `scaling = "none"`, or normalise a kernel with `as_kernel_matrix(cosine = TRUE)`.
 
 ---

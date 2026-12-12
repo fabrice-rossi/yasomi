@@ -61,7 +61,7 @@
     Condition
       Error in `fit()`:
       ! Only vector data can be scaled
-      x The specification scales the data, which are several dissimilarities.
+      x `scaling` is "centre", but the data are several dissimilarities.
       i Use `scaling = "none"`.
 
 ---
