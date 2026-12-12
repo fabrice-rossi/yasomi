@@ -266,18 +266,34 @@ unit_frame <- function(unit, distance, second = NULL) {
 assignment_frame <- function(distances, second_unit) {
   n <- nrow(distances)
   second <- NULL
-  if (second_unit && ncol(distances) > 1L) {
-    ordered <- apply(distances, 1, order)
-    unit <- ordered[1, ]
-    second <- ordered[2, ]
+  if (second_unit) {
+    winners <- ordered_winners(distances)
+    unit <- winners[, 1]
+    second <- winners[, 2]
   } else {
     unit <- apply(distances, 1, which.min)
-    if (second_unit) {
-      second <- rep(NA_integer_, n)
-    }
   }
   squared <- relational_keep_positive(distances[cbind(seq_len(n), unit)])
   unit_frame(unit, sqrt(squared), second)
+}
+
+#' Best and second best matching units, by ordering the distances
+#'
+#' Ties are broken in favour of the first unit (`order()` is stable), as in
+#' the training loops of the relational and kernel maps.
+#'
+#' @param distances the distances (or quantities in the same order), one
+#'   row per observation and one column per unit.
+#' @returns A two-column matrix with the best and second best matching
+#'   units of each observation; the second is `NA` in a map with a single
+#'   unit.
+#' @noRd
+ordered_winners <- function(distances) {
+  if (ncol(distances) < 2L) {
+    return(cbind(rep(1L, nrow(distances)), NA_integer_, deparse.level = 0))
+  }
+  ordered <- apply(distances, 1, order)
+  t(ordered[1:2, , drop = FALSE])
 }
 
 #' Prepare new vector data for a map

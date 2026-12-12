@@ -1,0 +1,102 @@
+## Lines, rings and maps with a single unit
+
+test_that("the random initialisations of a single unit are one-row matrices", {
+  X <- scale(iris[1:4])
+  grid <- som_grid(1, 1)
+  set.seed(1)
+  for (method in c("observations", "partition", "uniform")) {
+    init <- initial_prototypes(som_init_random(method), X, grid)
+    expect_equal(dim(init), c(1L, 4L))
+    coefficients <- initial_prototypes(som_init_random(method), dist(X), grid)
+    expect_equal(dim(coefficients), c(1L, 150L))
+    expect_equal(sum(coefficients), 1)
+  }
+  ## a single cluster gathers all the observations
+  init <- initial_prototypes(som_init_random("partition"), X, grid)
+  expect_equal(unname(init[1, ]), unname(colMeans(X)))
+  weights <- rep(1:3, 50)
+  init <- initial_prototypes(som_init_random("partition"), X, grid, weights)
+  expect_equal(unname(init[1, ]), unname(colSums(X * weights) / sum(weights)))
+  coefficients <- initial_prototypes(
+    som_init_random("partition"), dist(X), grid
+  )
+  expect_equal(coefficients, matrix(1 / 150, 1, 150))
+})
+
+test_that("a single unit is the mean of the observations", {
+  X <- scale(iris[1:4])
+  distances <- sqrt(rowSums(sweep(X, 2, colMeans(X))^2))
+  grid <- som_grid(1, 1)
+  set.seed(2)
+  maps <- list(
+    fit(som_model(grid), X, keep_data = TRUE),
+    fit(som_model(grid, init = som_init_random()), X, keep_data = TRUE),
+    fit(som_model(grid), dist(X)),
+    fit(som_model(grid, init = som_init_random()), dist(X)),
+    fit(som_model(grid), as_kernel_matrix(tcrossprod(X)), keep_data = TRUE)
+  )
+  for (map in maps) {
+    expect_equal(map$unit, rep(1, 150))
+    expect_equal(quantisation_error(map), mean(distances^2))
+    expect_equal(topographic_error(map), 0)
+    ## no second best matching unit, hence no path
+    expect_equal(kaski_lagus_error(map), mean(distances))
+    expect_equal(som_energy(map), mean(distances^2))
+    expect_equal(
+      unname(as.matrix(prototype_distances(map), path = TRUE)),
+      matrix(0, 1, 1)
+    )
+    links <- connectivity(map)
+    expect_equal(nrow(links$edges), 0)
+    expect_match(format(links)[1], "with 1 unit$")
+  }
+  ## the online algorithm ends near the mean
+  online <- fit(som_model(grid, algorithm = som_online()), X, keep_data = TRUE)
+  online_distances <- sqrt(rowSums(sweep(X, 2, online$prototypes[1, ])^2))
+  expect_equal(quantisation_error(online), mean(online_distances^2))
+  expect_equal(kaski_lagus_error(online), mean(online_distances))
+  pred <- predict(maps[[1]], X[1:5, ], second_unit = TRUE)
+  expect_equal(pred$.unit, rep(1L, 5))
+  expect_equal(pred$.second_unit, rep(NA_integer_, 5))
+  expect_equal(kaski_lagus_error(maps[[1]], X[1:5, ]), mean(distances[1:5]))
+  expect_equal(
+    relational_second_bmu(maps[[3]]$cache$Dalpha, maps[[3]]$cache$nf)$winners,
+    cbind(rep(1L, 150), NA_integer_)
+  )
+  expect_match(
+    format(fit(kmeans_model(1), X)), "1 cluster of 150 observations",
+    all = FALSE
+  )
+})
+
+test_that("the measures of a line and a ring count the steps along them", {
+  X <- scale(iris[1:4])
+  for (toroidal in c(FALSE, TRUE)) {
+    map <- fit(som_model(som_grid(10, 1, toroidal = toroidal)), X)
+    pred <- predict(map, X, second_unit = TRUE)
+    steps <- abs(pred$.unit - pred$.second_unit)
+    if (toroidal) {
+      steps <- pmin(steps, 10 - steps)
+    }
+    expect_equal(topographic_error(map), mean(steps > 1))
+  }
+  ## the contiguous super-clusters of a line are intervals
+  map <- fit(som_model(som_grid(12, 1)), X)
+  clusters <- super_cluster(map, k = 4, contiguous = TRUE)$cluster
+  expect_equal(sum(diff(clusters) != 0), 3)
+})
+
+test_that("the displays of a single unit draw without warning", {
+  skip_if_not_installed("ggplot2")
+  X <- scale(iris[1:4])
+  map <- fit(som_model(som_grid(1, 1)), X, keep_data = TRUE)
+  plots <- list(
+    ggplot2::autoplot(map, type = "components"),
+    ggplot2::autoplot(map, type = "components", common_scale = FALSE),
+    ggplot2::autoplot(connectivity(map)),
+    ggplot2::autoplot(describe_units(map))
+  )
+  for (plot in plots) {
+    expect_no_warning(ggplot2::ggplot_build(plot))
+  }
+})

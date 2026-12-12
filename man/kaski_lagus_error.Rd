@@ -43,7 +43,9 @@ direct neighbours in the prior structure, and whose edge lengths are the
 distances between the corresponding prototypes (see
 \code{\link[=prototype_distances]{prototype_distances()}}). The measure is the mean of these errors over
 the observations, weighted by the weights of the observations (\code{weights},
-or those of the training data by default).
+or those of the training data by default). A map with a single unit has
+no second best matching unit: its paths have no length, and the measure
+is the mean distance between the observations and the prototype.
 
 The distances are computed as for \code{\link[=quantisation_error]{quantisation_error()}}. For a relational
 map, negative squared dissimilarities given by the relational formula are

@@ -507,6 +507,18 @@ given by `fortify()` methods and by functions returning data frames.
   zero-one) keeps its prototype, as in the numerical SOM, and can attract
   observations again later: it got `NaN` coefficients and was never used
   again, and its prototype distances were missing (#26).
+* Maps with a single unit work: their random initialisations
+  (`som_init_random()`) returned a vector instead of a one-row matrix, or
+  failed, and the compiled training loop read this vector as a matrix of
+  the wrong shape, which corrupted the memory of R; the relational and
+  kernel searches of the second best matching units failed. Kaski and
+  Lagus' error of a single unit is the mean distance between the
+  observations and the prototype (it was missing). The compiled routines
+  now check the shapes of their arguments.
+* The component planes on separate scales (`common_scale = FALSE`) of a
+  map with a single unit failed; the displays of the connectivity and of
+  the descriptions of the units no longer warn when they have nothing to
+  draw.
 
 ## Breaking changes
 
