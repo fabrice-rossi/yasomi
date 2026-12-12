@@ -137,7 +137,7 @@ each unit by the area of its cell.
 #| fig.alt: >
 #|   A hexagonal grid of 10 by 7 cells, each with a dark grey hexagon whose
 #|   area is proportional to the number of observations assigned to the unit.
-#|   The sizes vary across the grid, the largest hexagon being in the second
+#|   The sizes vary across the grid, the largest hexagon being in the sixth
 #|   row, and thirteen cells are empty.
 library(ggplot2)
 autoplot(som)
@@ -156,7 +156,7 @@ others (see the species below).
 #|   ones, with a colour key on the right going from 0.4 to 1.6. Most cells
 #|   are dark blue or purple. A band of green cells in the third and fourth
 #|   columns crosses the grid from top to bottom, and a yellow cell stands in
-#|   the bottom right corner.
+#|   the top right corner.
 autoplot(som, type = "u_matrix")
 ```
 
@@ -169,8 +169,8 @@ three leftmost columns, where the setosa irises are.
 #| fig.alt: >
 #|   Four hexagonal grids, one per variable, coloured from dark purple for
 #|   low values to yellow for high values. Sepal length increases from the
-#|   top left to the bottom right corner. Sepal width is low in the top middle
-#|   of the grid and high in the bottom left corner. Petal length and petal
+#|   bottom left to the top right corner. Sepal width is low in the bottom
+#|   middle of the grid and high in the top left corner. Petal length and petal
 #|   width are low in the three leftmost columns and increase towards the
 #|   right of the grid.
 autoplot(som, type = "components")
@@ -194,8 +194,7 @@ autoplot(som, type = "data", values = iris$Species) +
 
 The same specification fits a dissimilarity matrix, with the relational SOM,
 or a kernel matrix, with the kernel SOM. With Euclidean distances and the
-linear kernel, both give the same map as the vector data (up to a symmetry of
-the grid).
+linear kernel, both give the same map as the vector data.
 
 ```{r}
 relational_som <- fit(som_model(grid), dist(X))

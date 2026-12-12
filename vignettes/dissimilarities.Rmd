@@ -63,9 +63,9 @@ which are the weights of the weighted mean of the vector SOM. When the
 dissimilarities are Euclidean distances between vectors, the relational SOM
 gives therefore the same map as the SOM of the vectors (exactly so when the
 vector SOM takes all the influences into account, with `cut = 0` in
-`som_batch()`, and from the same initial prototypes: the initialisations by
-principal component analysis can orient the principal components
-differently, which gives the same map up to a symmetry of the grid).
+`som_batch()`, and from the same initial prototypes, which the
+initialisations by principal component analysis give: they orient the
+principal components in the same way for the three types of data).
 
 ### A map of European cities
 
@@ -95,16 +95,15 @@ units.
 ```{r cities-map}
 #| fig.alt: >
 #|   A hexagonal grid of 3 rows of 4 cells, with the names of the cities of
-#|   each unit. Top row: Gibraltar, Lisbon and Madrid; Barcelona and
-#|   Marseilles; Geneva and Milan; Athens and Rome. Middle row: an empty
-#|   cell; Lyons; Munich; Vienna. Bottom row: Cherbourg and Paris; Brussels
-#|   and Calais; Cologne and Hook of Holland; Copenhagen, Hamburg and
-#|   Stockholm.
+#|   each unit. Top row: Cherbourg and Paris; Brussels and Calais; Cologne
+#|   and Hook of Holland; Copenhagen, Hamburg and Stockholm. Middle row: an
+#|   empty cell; Lyons; Munich; Vienna. Bottom row: Gibraltar, Lisbon and
+#|   Madrid; Barcelona and Marseilles; Geneva and Milan; Athens and Rome.
 autoplot(cities, type = "labels")
 ```
 
-The map reproduces roughly the geography of Europe, with the south on the
-top row and the north on the bottom row, the west on the left and the east on
+The map reproduces roughly the geography of Europe, with the north on the
+top row and the south on the bottom row, the west on the left and the east on
 the right. The u-matrix of the map shows the mean distance (in km) between
 the prototype of each unit and those of its neighbours.
 
@@ -112,10 +111,10 @@ the prototype of each unit and those of its neighbours.
 #| fig.alt: >
 #|   The hexagonal grid of 3 rows of 4 cells, coloured from dark purple, for
 #|   a mean distance of 520 km between neighbouring prototypes, to yellow,
-#|   for 1640 km. The top right cell, Athens and Rome, is yellow; the cells
-#|   of Gibraltar, Lisbon and Madrid, of Vienna, and of Copenhagen, Hamburg
-#|   and Stockholm are green; the other cells, in the centre and on the
-#|   bottom left, are dark.
+#|   for 1640 km. The bottom right cell, Athens and Rome, is yellow; the
+#|   cells of Gibraltar, Lisbon and Madrid, of Vienna, and of Copenhagen,
+#|   Hamburg and Stockholm are green; the other cells, in the centre and on
+#|   the top left, are dark.
 autoplot(cities, type = "u_matrix")
 ```
 
@@ -257,10 +256,10 @@ neighbourhood kernel of the grid) is computed on the scaled `iris` data.
 #| fig.alt: >
 #|   A hexagonal grid of 8 by 8 cells with, in each non-empty cell, bars of
 #|   the numbers of setosa (red), versicolor (green) and virginica (blue)
-#|   irises of the unit. The setosa irises are in the two left columns, the
-#|   versicolor irises in the top right part of the grid and the virginica
-#|   irises in its bottom right part, a few units of the middle having both
-#|   versicolor and virginica irises.
+#|   irises of the unit. The setosa irises are in the two right columns,
+#|   the versicolor irises in the bottom left part of the grid and the
+#|   virginica irises in its top left part, a few units of the middle having
+#|   both versicolor and virginica irises.
 X <- scale(iris[1:4])
 K <- as_kernel_matrix(exp(-as.matrix(dist(X))^2 / 2))
 kernel_map <- fit(som_model(som_grid(8, 8, topology = "hexagonal")), K)
@@ -376,9 +375,9 @@ identical(kernel_cities$unit, cities$unit)
 Similarly, for vector data, the relational SOM of the Euclidean distances
 and the kernel SOM of the linear kernel (the matrix of the inner products,
 `tcrossprod(X)`) give the same map as the SOM of the vectors (with
-`cut = 0`, up to a symmetry of the grid). The vector SOM
-is however much faster, as the cost of the relational and kernel SOMs grows
-with the square of the number of observations.
+`cut = 0`). The vector SOM is however much faster, as the cost of the
+relational and kernel SOMs grows with the square of the number of
+observations.
 
 ## Displays and quality measures
 

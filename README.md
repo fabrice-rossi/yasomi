@@ -130,17 +130,17 @@ kaski_lagus_error(som)
 #> [1] 0.7846462
 head(tidy(som))
 #>   unit grid_x   grid_y size Sepal.Length Sepal.Width Petal.Length Petal.Width
-#> 1    1      1 6.196152    3   -1.7786502  0.02341984   -1.4282446 -1.35406600
-#> 2    2      2 6.196152    1   -1.6978608 -0.32106512   -1.3347665 -1.31219291
-#> 3    3      3 6.196152    1   -1.5737311 -1.61871707   -1.3453585 -1.15642984
-#> 4    4      4 6.196152    4   -1.0151646 -1.73188110   -0.2714468 -0.22661388
-#> 5    5      5 6.196152    3   -0.4215874 -1.43163086    0.0414038 -0.08490510
-#> 6    6      6 6.196152    2   -0.1121380 -1.83258336    0.1403244 -0.06034804
+#> 1    1      1 6.196152    4   -0.3598636   2.5473711   -1.3336690  -1.2763247
+#> 2    2      2 6.196152    3   -0.4212436   1.8607846   -1.2423745  -1.0969121
+#> 3    3      3 6.196152    0   -0.3905128   1.5661827   -0.9165729  -0.7600658
+#> 4    4      4 6.196152    1    0.1962295   0.7750372    0.4230737   0.5269174
+#> 5    5      5 6.196152    2    0.6183146   0.4375758    0.4780730   0.4594120
+#> 6    6      6 6.196152    4    1.1816715   0.1570966    0.5198457   0.3312985
 predict(som, X[c(1, 51, 101), ])
 #>   .unit .distance
-#> 1    42 0.1490946
-#> 2    66 0.2829962
-#> 3    68 0.2737928
+#> 1    22 0.1490946
+#> 2     6 0.2829962
+#> 3     8 0.2737928
 ```
 
 ### Displays
@@ -154,7 +154,7 @@ library(ggplot2)
 autoplot(som)
 ```
 
-<img src="man/figures/README-hit-map-1.png" alt="A hexagonal grid of 10 by 7 cells, each with a dark grey hexagon whose area is proportional to the number of observations assigned to the unit. The sizes vary across the grid, the largest hexagon being in the second row, and thirteen cells are empty." width="100%" />
+<img src="man/figures/README-hit-map-1.png" alt="A hexagonal grid of 10 by 7 cells, each with a dark grey hexagon whose area is proportional to the number of observations assigned to the unit. The sizes vary across the grid, the largest hexagon being in the sixth row, and thirteen cells are empty." width="100%" />
 
 The u-matrix shows, for each unit, the mean distance between its
 prototype and those of its neighbours on the grid: dark cells lie in
@@ -166,7 +166,7 @@ the setosa irises from the others (see the species below).
 autoplot(som, type = "u_matrix")
 ```
 
-<img src="man/figures/README-u-matrix-1.png" alt="A hexagonal grid of 10 by 7 cells coloured from dark purple, for small mean distances between neighbouring prototypes, to yellow, for large ones, with a colour key on the right going from 0.4 to 1.6. Most cells are dark blue or purple. A band of green cells in the third and fourth columns crosses the grid from top to bottom, and a yellow cell stands in the bottom right corner." width="100%" />
+<img src="man/figures/README-u-matrix-1.png" alt="A hexagonal grid of 10 by 7 cells coloured from dark purple, for small mean distances between neighbouring prototypes, to yellow, for large ones, with a colour key on the right going from 0.4 to 1.6. Most cells are dark blue or purple. A band of green cells in the third and fourth columns crosses the grid from top to bottom, and a yellow cell stands in the top right corner." width="100%" />
 
 The component planes show one variable of the prototypes on the grid,
 from dark for low values to light for high values. The petals are small
@@ -176,7 +176,7 @@ in the three leftmost columns, where the setosa irises are.
 autoplot(som, type = "components")
 ```
 
-<img src="man/figures/README-component-planes-1.png" alt="Four hexagonal grids, one per variable, coloured from dark purple for low values to yellow for high values. Sepal length increases from the top left to the bottom right corner. Sepal width is low in the top middle of the grid and high in the bottom left corner. Petal length and petal width are low in the three leftmost columns and increase towards the right of the grid." width="100%" />
+<img src="man/figures/README-component-planes-1.png" alt="Four hexagonal grids, one per variable, coloured from dark purple for low values to yellow for high values. Sepal length increases from the bottom left to the top right corner. Sepal width is low in the bottom middle of the grid and high in the top left corner. Petal length and petal width are low in the three leftmost columns and increase towards the right of the grid." width="100%" />
 
 Additional variables can be displayed on the grid, here the numbers of
 irises of each species assigned to each unit, on a common scale.
@@ -192,8 +192,7 @@ autoplot(som, type = "data", values = iris$Species) +
 
 The same specification fits a dissimilarity matrix, with the relational
 SOM, or a kernel matrix, with the kernel SOM. With Euclidean distances
-and the linear kernel, both give the same map as the vector data (up to
-a symmetry of the grid).
+and the linear kernel, both give the same map as the vector data.
 
 ``` r
 relational_som <- fit(som_model(grid), dist(X))

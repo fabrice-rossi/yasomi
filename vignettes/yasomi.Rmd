@@ -155,9 +155,9 @@ parallel coordinates and bar plots being the other choices.
 #| fig.alt: >
 #|   The hexagonal grid with a star glyph of the 19 indicators in each
 #|   cell. The glyphs of neighbouring cells are similar, and their shape
-#|   changes gradually across the grid: in the left columns, they are made
-#|   of long, thin spikes; towards the right, they become fuller polygons,
-#|   with a few long rays in the bottom right corner.
+#|   changes gradually across the grid: in the right columns, they are made
+#|   of long, thin spikes; towards the left, they become fuller polygons,
+#|   with a few long rays in the top left corner.
 autoplot(som, type = "prototypes", glyph = "stars")
 ```
 
@@ -173,10 +173,10 @@ for six of them.
 #| fig.alt: >
 #|   Six hexagonal grids, one per indicator, with cells coloured from dark
 #|   purple (minimum) to yellow (maximum). Life expectancy, GDP per capita
-#|   and the use of the internet increase from the left columns to the
-#|   right ones; fertility and the share of agriculture decrease in the
+#|   and the use of the internet increase from the right columns to the
+#|   left ones; fertility and the share of agriculture decrease in the
 #|   same direction. The forest cover follows another pattern: high in the
-#|   top rows, low in the bottom ones.
+#|   bottom rows, low in the top ones.
 autoplot(som,
   type = "components",
   variables = c(
@@ -187,10 +187,10 @@ autoplot(som,
 ```
 
 The horizontal axis of the map is an axis of development: life
-expectancy, wealth and the use of the internet increase from left to
-right, while fertility and the share of agriculture in the economy
+expectancy, wealth and the use of the internet increase from right to
+left, while fertility and the share of agriculture in the economy
 decrease. The vertical axis carries other indicators, such as the forest
-cover, high in the top rows and low in the bottom ones.
+cover, high in the bottom rows and low in the top ones.
 
 While the SOM clusters the data, some units may have no observation.
 Displaying the number of observations of each unit gives an idea of the
@@ -201,15 +201,15 @@ display of a fitted map, the hit map, shows it by the area of the cells.
 #| fig.alt: >
 #|   The hexagonal grid with a dark hexagon in 46 of the 48 cells, whose
 #|   area is proportional to the number of countries of the unit, from 1 to
-#|   7. The largest hexagons are in the top left and top right corners; the
-#|   two empty cells are the second cell of the second row and the fifth
-#|   cell of the fifth row.
+#|   7. The largest hexagons are in the bottom left and bottom right
+#|   corners; the two empty cells are the fourth cell of the second row and
+#|   the seventh cell of the fifth row.
 autoplot(som)
 ```
 
-The countries are spread rather evenly over the map: the top corners
-gather the largest groups of similar countries, 6 at the top left and 7
-at the top right, and only two units are empty.
+The countries are spread rather evenly over the map: the bottom corners
+gather the largest groups of similar countries, 7 at the bottom left and
+6 at the bottom right, and only two units are empty.
 
 The same display shows the distribution over the units of a variable that
 was not used to fit the map, such as the income group of the countries.
@@ -219,15 +219,15 @@ was not used to fit the map, such as the income group of the countries.
 #|   The hexagonal grid with, in each non-empty cell, bars of the numbers
 #|   of countries of the unit in each income group: low income (red), lower
 #|   middle income (green), upper middle income (blue) and high income
-#|   (purple). The low income countries are in the two left columns, the
-#|   lower middle income countries in the left half of the map, the upper
+#|   (purple). The low income countries are in the two right columns, the
+#|   lower middle income countries in the right half of the map, the upper
 #|   middle income countries in its middle and the high income countries in
-#|   its right columns.
+#|   its left columns.
 autoplot(som, type = "data", values = income)
 ```
 
 Without knowing the income groups of the World Bank, the map orders them
-from left to right, consistently with the component planes; neighbouring
+from right to left, consistently with the component planes; neighbouring
 groups share some units at their boundaries.
 
 The `"labels"` display writes labels of the observations (by default their
@@ -238,24 +238,24 @@ same arguments, for custom displays.
 ```{r names}
 #| fig.alt: >
 #|   The hexagonal grid with, in each cell, the ISO codes of the countries
-#|   of the unit. The top left cell holds Burkina Faso, Chad, the
+#|   of the unit. The bottom right cell holds Burkina Faso, Chad, the
 #|   Democratic Republic of the Congo, Madagascar, Malawi and Niger; the
-#|   top right cell Austria, Estonia, Finland, Japan, South Korea, Slovenia
-#|   and Sweden. The bottom row goes from Afghanistan, Nepal, Tajikistan,
-#|   Egypt, India and Sri Lanka on the left to Kazakhstan, Oman, Saudi
-#|   Arabia, Bahrain, Qatar, the United Arab Emirates, Luxembourg and
-#|   Singapore on the right.
+#|   bottom left cell Austria, Estonia, Finland, Japan, South Korea,
+#|   Slovenia and Sweden. The top row goes from Afghanistan, Nepal,
+#|   Tajikistan, Egypt, India and Sri Lanka on the right to Kazakhstan,
+#|   Oman, Saudi Arabia, Bahrain, Qatar, the United Arab Emirates,
+#|   Luxembourg and Singapore on the left.
 autoplot(som, type = "labels", values = complete$iso3)
 ```
 
-The top row of the map goes from the poorest countries of Africa to the
-richest countries of Europe and Asia, through Latin America; the bottom
-row from Afghanistan, Nepal and India to North Africa, the Gulf states
-and two wealthy city states, Luxembourg and Singapore. At similar levels
-of development, the vertical axis of the map separates countries of
-different structures: forested countries of the tropics and of the north
-at the top, dry countries of the Middle East and of Central Asia at the
-bottom.
+From right to left, the bottom row of the map goes from the poorest
+countries of Africa to the richest countries of Europe and Asia, through
+Latin America; the top row from Afghanistan, Nepal and India to North
+Africa, the Gulf states and two wealthy city states, Luxembourg and
+Singapore. At similar levels of development, the vertical axis of the map
+separates countries of different structures: forested countries of the
+tropics and of the north at the bottom, dry countries of the Middle East
+and of Central Asia at the top.
 
 ## Clustering the prototypes
 
@@ -269,8 +269,8 @@ and cuts the tree into `k` super-clusters.
 #|   The dendrogram of Ward's clustering of the 48 prototypes, with two main
 #|   branches merged at a height of about 26. A dashed line at a height of
 #|   about 9.5 cuts the tree into four super-clusters, coloured
-#|   differently: the left branch splits into super-clusters 3 and 4, the
-#|   right one into super-clusters 1 and 2.
+#|   differently: the left branch splits into super-clusters 1 and 2, the
+#|   right one into super-clusters 3 and 4.
 clusters <- super_cluster(som, k = 4)
 autoplot(clusters, type = "dendrogram")
 ```
@@ -282,19 +282,19 @@ thick lines between them.
 ```{r hits-clusters}
 #| fig.alt: >
 #|   The hit map, with the cells coloured by four super-clusters and thick
-#|   lines between them. Super-cluster 1 covers the top left corner (five
-#|   cells), super-cluster 2 the rest of the left part of the map,
-#|   super-cluster 3 a band in the middle of the map, from its top to its
-#|   bottom, and super-cluster 4 its right part.
+#|   lines between them. Super-cluster 1 covers the left part of the map,
+#|   super-cluster 2 a band in its middle, from its top to its bottom,
+#|   super-cluster 3 the rest of the right part of the map, and
+#|   super-cluster 4 the bottom right corner (five cells).
 autoplot(clusters)
 table(super_cluster = clusters$cluster[som$unit], income = income)
 ```
 
 The super-clusters are contiguous regions of the map, and follow the
-income groups closely: the first one gathers low and lower middle income
-countries, the second one mostly lower middle income countries, the
-third one mostly upper middle income countries and the fourth one mostly
-high income countries. The two main branches of the dendrogram are the
+income groups closely: the first one gathers mostly high income
+countries, the second one mostly upper middle income countries, the third
+one mostly lower middle income countries and the fourth one low and lower
+middle income countries. The two main branches of the dendrogram are the
 first two and the last two. `vignette("clustering", package = "yasomi")`
 describes the super-clusters further, chooses their number and assesses
 their stability.
@@ -337,7 +337,7 @@ units.
 #|   which explain 58.8% and 9.4% of the variance, with the countries as
 #|   grey dots and the prototypes as black dots, joined by segments between
 #|   neighbouring units. The map stretches along the first component,
-#|   denser on the right where the countries are many, and many of its
+#|   denser on the left where the countries are many, and many of its
 #|   segments cross.
 autoplot(som, type = "projection")
 ```
@@ -345,7 +345,10 @@ autoplot(som, type = "projection")
 The map stretches along the first component, and its segments cross: its
 second dimension does not follow the second principal component, but
 other directions of the data space, which the principal plane does not
-show.
+show. The signs of the principal components are arbitrary: the display
+orients each of them so that the observation farthest from the centre
+along it is on its positive side, which reverses here the first
+component of the previous plot.
 
 ## Distances between the prototypes
 
@@ -358,9 +361,9 @@ between its prototype and those of its neighbours on the grid.
 #| fig.alt: >
 #|   The hexagonal grid with cells coloured from dark purple, for a mean
 #|   distance of 1.5 between neighbouring prototypes, to yellow, for 5. Two
-#|   isolated cells are yellow: the fifth cell of the second row and the
-#|   first cell of the bottom row. The left part of the map is lighter than
-#|   its right part, which is dark, especially at the top right.
+#|   isolated cells are yellow: the fourth cell of the fifth row and the
+#|   last cell of the top row. The right part of the map is lighter than
+#|   its left part, which is dark, especially at the bottom left.
 autoplot(som, type = "u_matrix")
 ```
 
@@ -368,7 +371,7 @@ The u-matrix shows no clear border between clusters: the countries
 change progressively from one end of the map to the other. The largest
 distances isolate two units of a single country each, Ukraine and
 Afghanistan, whose indicators differ from those of all the other
-countries; the prototypes are closer to each other in the right part of
+countries; the prototypes are closer to each other in the left part of
 the map, where the high income countries are many and similar. The
 smooth form of the u-matrix interpolates the distances between the
 prototypes over the whole grid.
@@ -377,9 +380,9 @@ prototypes over the whole grid.
 #| fig.alt: >
 #|   Filled contours of the distances between neighbouring prototypes over
 #|   the grid, from dark purple (1 to 1.5) to yellow (5 to 5.5). Two peaks
-#|   of yellow and green contours stand out, near the middle of the top
-#|   edge and in the bottom left corner; a dark valley runs across the
-#|   middle and the right of the map.
+#|   of yellow and green contours stand out, near the middle of the bottom
+#|   edge and in the top right corner; a dark valley runs across the
+#|   middle and the left of the map.
 autoplot(som, type = "u_matrix", form = "smooth")
 ```
 
@@ -395,10 +398,10 @@ on which each country is drawn at the position of its capital.
 #|   A scatter plot of the capitals of the countries by longitude and
 #|   latitude, forming a rough map of the world, each point coloured by the
 #|   code of its country, from dark purple (1) to yellow (50). Sub-Saharan
-#|   Africa is dark purple, South Asia and most of Latin America blue, the
-#|   Middle East and East Asia blue to green, Europe green and yellow, and
-#|   North America, Chile, Uruguay, Japan, South Korea, Australia and New
-#|   Zealand yellow.
+#|   Africa is yellow, South Asia and most of Latin America green, the
+#|   Middle East and East Asia green to blue, Europe blue and dark purple,
+#|   and North America, Chile, Uruguay, Japan, South Korea, Australia and
+#|   New Zealand dark purple.
 code <- colour_code(X, 50)
 ggplot(complete, aes(longitude, latitude, colour = code)) +
   geom_point(size = 2) +

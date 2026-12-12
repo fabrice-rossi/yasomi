@@ -15,10 +15,13 @@
 #' that unit weights give the same prototypes as no weights and integer
 #' weights the same prototypes as replicated observations. They are
 #' equivalent when the dissimilarities are the Euclidean distances between
-#' the vectors and the kernel is their inner product, up to the direction
-#' of the axes. The first principal axis goes along the
-#' longest side of the grid, within two standard deviations of the centre
-#' of the data, and the second one along the other side. A grid with a
+#' the vectors and the kernel is their inner product. The first principal
+#' axis goes along the longest side of the grid, within two standard
+#' deviations of the centre of the data, and the second one along the other
+#' side. The sign of a principal axis is arbitrary: each axis is oriented
+#' so that the observation farthest from the centre along it has a positive
+#' coordinate, which makes the initialisation independent of the platform
+#' (of the linear algebra library). A grid with a
 #' single row or column is centred on the second axis, and the grid of
 #' data with a single principal axis (such as data of one variable) is laid
 #' along this axis.
@@ -359,6 +362,9 @@ init_pca.default <- function(data, grid, weights,
 #' integer weights the same result as replicated observations, and the
 #' weights act only through their proportions.
 #'
+#' The axes are oriented by `orient_axes()`, so that the initialisation
+#' does not depend on the signs chosen by the linear algebra library.
+#'
 #' @param data a numerical matrix.
 #' @param weights the weights of the observations, or `NULL`.
 #' @returns A list with components `center`, the weighted mean, `sdev`, the
@@ -375,11 +381,39 @@ weighted_pca <- function(data, weights) {
   decomposition <- eigen(crossprod(centred * sqrt(weights)) / total,
     symmetric = TRUE
   )
+  scores <- centred[weights > 0, , drop = FALSE] %*% decomposition$vectors
   list(
     center = center,
     sdev = sqrt(pmax(decomposition$values, 0)),
-    rotation = decomposition$vectors
+    rotation = orient_axes(decomposition$vectors, scores)
   )
+}
+
+#' Orient principal axes
+#'
+#' The sign of an eigenvector is arbitrary: linear algebra libraries (the
+#' reference LAPACK, OpenBLAS, Accelerate, MKL) can return either, so that
+#' the PCA initialisation, and the whole training, would depend on the
+#' platform. Each axis is oriented so that the score of largest absolute
+#' value along it is positive (the first one, in the order of the
+#' observations, among those equal up to rounding errors): the observation
+#' farthest from the centre along the axis is on its positive side. The
+#' scores are those of the observations of positive weight, not weighted,
+#' so that integer weights orient the axes as replicated observations, and
+#' the vector and the relational initialisations of the same data agree.
+#'
+#' @param axes a matrix with one axis per column.
+#' @param scores the scores of the observations of positive weight along
+#'   the axes, one column per axis.
+#' @returns `axes`, with the sign of some columns changed.
+#' @noRd
+orient_axes <- function(axes, scores) {
+  signs <- apply(scores, 2, function(score) {
+    largest <- max(abs(score))
+    first <- which(abs(score) >= largest * (1 - 1e-8))[1]
+    if (score[first] < 0) -1 else 1
+  })
+  sweep(axes, 2, signs, "*")
 }
 
 #' Principal axes of a weighted Gram matrix
@@ -390,7 +424,8 @@ weighted_pca <- function(data, weights) {
 #' \eqn{P^{1/2} G P^{1/2}} are the variances of the principal components
 #' (with the total weight as denominator, as in `weighted_pca()`), and its
 #' eigenvectors \eqn{v} give the coefficients \eqn{P^{1/2} v /
-#' \sqrt{\lambda}} of the principal axes over the centred points.
+#' \sqrt{\lambda}} of the principal axes over the centred points. The
+#' axes are oriented by `orient_axes()`.
 #'
 #' @param gram the Gram matrix of the centred points.
 #' @param weights the weights of the points, or `NULL`.
@@ -410,7 +445,11 @@ gram_pca <- function(gram, weights) {
   decomposition <- eigen(gram * tcrossprod(root), symmetric = TRUE)
   positive <- decomposition$values > 0
   values <- decomposition$values[positive]
-  axes <- decomposition$vectors[, positive, drop = FALSE] * root
+  ## the eigenvectors are the scores of the points multiplied by the
+  ## square roots of their weights, up to a factor
+  vectors <- decomposition$vectors[, positive, drop = FALSE]
+  scores <- vectors[root > 0, , drop = FALSE] / root[root > 0]
+  axes <- orient_axes(vectors, scores) * root
   list(
     sdev = sqrt(values),
     axes = sweep(axes, 2, sqrt(values), "/"),
