@@ -386,6 +386,37 @@ test_that("the maps have equal scales on both axes (#45)", {
   }
 })
 
+test_that("the labels display writes the observations in their cells", {
+  skip_if_not_installed("ggplot2")
+  data <- scale(as.matrix(iris[1:40, 1:4]))
+  rownames(data) <- paste0("o", 1:40)
+  map <- fit(som_model(som_grid(4, 3)), data)
+  labels <- ggplot2::fortify(map, type = "labels")
+  expect_named(labels, c("label", "unit", "x", "y"))
+  expect_identical(labels$unit, map$unit)
+  expect_identical(labels$label, rownames(data))
+  # the labels of a unit are spread in its cell, around its centre
+  grid <- map$model$grid
+  centres <- tapply(labels$y, labels$unit, mean)
+  units <- as.integer(names(centres))
+  expect_equal(unname(c(centres)), unname(grid$pts[units, 2]))
+  expect_equal(labels$x, unname(grid$pts[map$unit, 1]))
+  expect_lte(max(abs(labels$y - grid$pts[map$unit, 2])), 0.35 + 1e-12)
+  custom <- ggplot2::fortify(map, type = "labels", values = map$unit * 2)
+  expect_identical(custom$label, as.character(map$unit * 2))
+  # without names, the observations are numbered
+  unnamed <- map
+  unnamed$data <- NULL
+  expect_identical(
+    ggplot2::fortify(unnamed, type = "labels")$label,
+    as.character(seq_along(map$unit))
+  )
+  expect_snapshot(
+    ggplot2::autoplot(map, type = "labels", values = 1:3),
+    error = TRUE
+  )
+})
+
 test_that("the displays are drawn", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("vdiffr")

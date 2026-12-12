@@ -116,6 +116,8 @@ given by `fortify()` methods and by functions returning data frames.
   the hit map can be filled by values per unit (`fill`), e.g. a clustering
   of the prototypes; the glyphs show any values per unit or per observation
   (`values`), a factor being shown by its counts in each unit.
+* The `"labels"` display of `autoplot()` writes the names of the
+  observations (or any labels) in the cells of their units (#23).
 * `autoplot()` on a prior structure draws its cells, optionally filled by
   values per unit and labelled by the numbers of the units. It replaces
   `plot()` and `identify()` on prior structures.

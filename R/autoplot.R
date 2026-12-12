@@ -138,6 +138,9 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   of observations of each level (bars by default, on a common scale). Maps
 #'   fitted to vector data and kept (`keep_data = TRUE` in [fit()]), or any
 #'   map with `values`.
+#' - `"labels"`: the labels of the observations (their names by default, or
+#'   `values`, one per training observation) written in the cells of their
+#'   units. Available for every map.
 #' - `"projection"`: the map in the data space, with the observations, the
 #'   prototypes, and segments joining the prototypes of neighbouring units
 #'   (see [grid_edges()]). Two-dimensional data are shown as they are; other
@@ -183,7 +186,9 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' @param values for `"prototypes"`: `NULL` (default, the prototypes) or a
 #'   matrix or a data frame of numbers with one row per unit. For `"data"`:
 #'   `NULL` (default, the observations kept in the map) or values with one
-#'   element or row per training observation (see Details).
+#'   element or row per training observation (see Details). For
+#'   `"labels"`: `NULL` (default, the names of the observations) or the
+#'   labels, one per training observation.
 #' @param glyph for `"prototypes"` and `"data"`: `"lines"`, `"stars"` or
 #'   `"bars"` (see Details).
 #' @param global_scale for `"prototypes"` and `"data"`: whether all the
@@ -206,6 +211,8 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   - `"prototypes"` and `"data"`: one row per point of each glyph, with
 #'     columns `group` (the glyph), `unit`, `variable` and `x` and `y` for
 #'     lines and stars, or `xmin`, `xmax`, `ymin` and `ymax` for bars;
+#'   - `"labels"`: one row per training observation, with columns `label`,
+#'   `unit`, `x` and `y` (the position of the label);
 #'   - `"projection"`: one row per observation and per prototype, with
 #'     columns `kind` (`"observation"` or `"prototype"`), `unit`, `x` and
 #'     `y`;
@@ -240,8 +247,8 @@ grid_display <- function(grid, fill, labels, fill_label,
 autoplot.som_fit <- function(object,
                              type = c(
                                "hits", "u_matrix", "components",
-                               "prototypes", "data", "projection",
-                               "training"
+                               "prototypes", "data", "labels",
+                               "projection", "training"
                              ),
                              fill = NULL,
                              form = c("mean", "full", "smooth"),
@@ -272,8 +279,8 @@ autoplot.som_fit <- function(object,
 fortify.som_fit <- function(model, data,
                             type = c(
                               "hits", "u_matrix", "components",
-                              "prototypes", "data", "projection",
-                              "training"
+                              "prototypes", "data", "labels",
+                              "projection", "training"
                             ),
                             fill = NULL,
                             form = c("mean", "full", "smooth"),
@@ -340,6 +347,7 @@ som_fit_display <- function(object, type, options, given,
     components = c("variables", "common_scale", "borders"),
     prototypes = ,
     data = c("values", "glyph", "global_scale", "borders"),
+    labels = c("values", "borders"),
     projection = ,
     training = character()
   )
@@ -372,6 +380,7 @@ som_fit_display <- function(object, type, options, given,
       object, type, options, "glyph" %in% given,
       "global_scale" %in% given, call
     ),
+    labels = labels_display(object, options$values, call),
     projection = projection_display(object, call),
     training = training_display(training_quality(object))
   )
@@ -443,6 +452,64 @@ hits_display <- function(object, fill, fill_label, call, limits = NULL) {
     plot + map_layers()
   }
   list(data = cells, draw = draw)
+}
+
+#' Labels of the observations in the cells of their units
+#'
+#' @param object a fitted map.
+#' @param values `NULL` or the labels of the observations.
+#' @param call the environment of the call, for the error messages.
+#' @returns A list with `data` and `draw` (see the top of the file).
+#' @noRd
+labels_display <- function(object, values, call) {
+  grid <- object$model$grid
+  unit <- unname(object$unit)
+  n <- length(unit)
+  if (is.null(values)) {
+    values <- names(object$unit)
+    if (is.null(values) && !is.null(object$data)) {
+      values <- rownames(object$data)
+    }
+    if (is.null(values)) {
+      values <- seq_len(n)
+    }
+  } else if (!is.atomic(values) || length(values) != n) {
+    cli::cli_abort(
+      c("{.arg values} must give one label per training observation",
+        "x" = "It has length {length(values)}, expected {n}."
+      ),
+      class = "yasomi_error_dimension",
+      call = call
+    )
+  }
+  # the labels of a unit are spread vertically in its cell
+  rank <- stats::ave(seq_len(n), unit, FUN = seq_along)
+  count <- tabulate(unit, grid$size)[unit]
+  offset <- 0.35 - 0.7 * (rank - 1) / pmax(count - 1, 1)
+  offset[count == 1] <- 0
+  labels <- data.frame(
+    label = as.character(values), unit = unit,
+    x = unname(grid$pts[unit, 1]), y = unname(grid$pts[unit, 2]) + offset
+  )
+  size <- min(3.5, max(1.5, 14 / max(count)))
+  draw <- function() {
+    mapping <- if (is.null(labels$type)) {
+      ggplot2::aes(.data$x, .data$y, label = .data$label)
+    } else {
+      ggplot2::aes(.data$x, .data$y,
+        label = .data$label, colour = .data$type
+      )
+    }
+    ggplot2::ggplot(labels, mapping) +
+      ggplot2::geom_polygon(
+        ggplot2::aes(.data$x, .data$y, group = .data$unit),
+        data = grid_cells(grid), fill = NA, colour = "grey70",
+        inherit.aes = FALSE
+      ) +
+      ggplot2::geom_text(size = size) +
+      map_layers()
+  }
+  list(data = labels, draw = draw)
 }
 
 #' Component planes

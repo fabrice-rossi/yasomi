@@ -192,3 +192,12 @@
       ! `borders` must have one value per unit
       x `borders` has length 3, expected 12.
 
+# the labels display writes the observations in their cells
+
+    Code
+      ggplot2::autoplot(map, type = "labels", values = 1:3)
+    Condition
+      Error in `ggplot2::autoplot()`:
+      ! `values` must give one label per training observation
+      x It has length 3, expected 40.
+
