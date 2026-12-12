@@ -113,6 +113,104 @@ som_grid <- function(xdim, ydim, topology = c("rectangular", "hexagonal"),
   grid_layout(xdim, ydim, topology, distance)
 }
 
+#' Suggest a prior structure for data
+#'
+#' `suggest_grid()` suggests the dimensions of a grid for data, with the
+#' heuristics of the SOM Toolbox for Matlab (Vesanto et al., 2000): by
+#' default \eqn{5\sqrt{n}}{5 sqrt(n)} units for \eqn{n} observations, and
+#' sides in the ratio of the standard deviations of the data along their
+#' first two principal axes. The PCA initialisation ([som_init_pca()])
+#' lays the grid along these axes, within two standard deviations of the
+#' centre of the data: a grid in the same proportions as the data keeps
+#' this layout regular.
+#'
+#' The principal axes are those of the PCA initialisation: a principal
+#' component analysis for vector data, scaled as `scaling` asks (see the
+#' section "Scaling" of [som_model()]), with their missing values replaced
+#' by the means of their variables; a classical multidimensional scaling
+#' for dissimilarities; a kernel principal component analysis for a kernel
+#' matrix. All are weighted by `weights`. With a ratio \eqn{\rho}{rho}
+#' between the first two standard deviations, the grid has
+#' \eqn{y_{dim} = \sqrt{u / (\rho h)}}{ydim = sqrt(u / (rho h))} rows,
+#' rounded, for \eqn{u} = `units`, where \eqn{h} is the distance between
+#' two rows (1 for a rectangular grid, \eqn{\sqrt{3}/2}{sqrt(3)/2} for a
+#' hexagonal one), and \eqn{x_{dim} = u / y_{dim}}{xdim = u / ydim} units
+#' per row, rounded, so that the width of the grid is about
+#' \eqn{\rho}{rho} times its height. Data with a single principal axis
+#' get a chain of units. The number of units of the grid is close to
+#' `units`, not always equal to it.
+#'
+#' The size of the grid remains a choice: [som_tune()] and [glance()]
+#' compare the quality of maps of different sizes (see
+#' `vignette("quality", package = "yasomi")`).
+#'
+#' @param data the data: a numeric matrix or data frame, a `"dist"` object
+#'   or a kernel matrix (see [fit()]).
+#' @param units the approximate number of units of the grid, by default
+#'   \eqn{5\sqrt{n}}{5 sqrt(n)} rounded up for \eqn{n} observations.
+#' @param topology,distance the topology of the grid and the distance
+#'   between its units (see [som_grid()]).
+#' @param scaling the scaling of vector data, as in [som_model()]:
+#'   `"none"` (default), `"centre"` or `"unit_variance"`.
+#' @param weights optional weights of the observations.
+#' @returns A prior structure, an object of class `"som_grid"` (see
+#'   [som_grid()]).
+#' @references Vesanto, J., Himberg, J., Alhoniemi, E. and Parhankangas, J.
+#'   (2000) *SOM Toolbox for Matlab 5*, Report A57, Helsinki University of
+#'   Technology.
+#' @family SOM fitting
+#' @examples
+#' X <- scale(iris[1:4])
+#' grid <- suggest_grid(X, topology = "hexagonal")
+#' grid
+#' # the standard deviations along the first two principal axes
+#' prcomp(X)$sdev[1:2]
+#' # a smaller grid in the same proportions
+#' suggest_grid(X, units = 30)
+#' @export
+suggest_grid <- function(data, units = NULL,
+                         topology = c("rectangular", "hexagonal"),
+                         distance = c(
+                           "euclidean", "manhattan", "maximum", "letremy"
+                         ),
+                         scaling = c("none", "centre", "unit_variance"),
+                         weights = NULL) {
+  topology <- match.arg(topology)
+  distance <- match.arg(distance)
+  scaling <- rlang::arg_match(scaling)
+  data <- prepare_data(data, missing = TRUE, multiple = TRUE)
+  type <- data_type(data)
+  if (!type %in% c("numerical", "relational", "kernel")) {
+    # nolint next: object_usage_linter. Used in a cli message.
+    what <- type_description(type)
+    cli::cli_abort(
+      c("{.fn suggest_grid} does not handle {what}",
+        "i" = "Use vector data, a {.cls dist} object or a kernel matrix."
+      ),
+      class = "yasomi_error_unsupported"
+    )
+  }
+  check_scaling(list(scaling = scaling), data)
+  n <- data_size(data)
+  if (!is.null(weights)) {
+    check_weights(weights, n)
+  }
+  if (is.null(units)) {
+    units <- ceiling(5 * sqrt(n))
+  }
+  check_count(units)
+  data <- fill_missing_means(data, weights)
+  if (type == "numerical") {
+    data <- apply_scaling(data, data_scaling(data, weights, scaling))
+  }
+  sdev <- c(principal_sdev(data, weights), 0, 0)
+  ratio <- if (sdev[1] == 0) 1 else sdev[1] / sdev[2]
+  height <- if (topology == "hexagonal") sqrt(3) / 2 else 1
+  ydim <- min(units, max(1, round(sqrt(units / (ratio * height)))))
+  xdim <- max(1, round(units / ydim))
+  som_grid(xdim, ydim, topology = topology, distance = distance)
+}
+
 #' Lay out the units of a prior structure
 #'
 #' Computes the positions of the units and the size of the grid, as

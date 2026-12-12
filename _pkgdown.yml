@@ -15,6 +15,7 @@ reference:
     initialisation of its prototypes.
   contents:
   - som_grid
+  - suggest_grid
   - som_model
   - update.som_model
   - som_batch

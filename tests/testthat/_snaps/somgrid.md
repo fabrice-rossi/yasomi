@@ -69,3 +69,31 @@
       Prior structure for a self-organising map: rectangular grid of 5 x 4 units
       (Letrémy's distance), diameter 5.
 
+# suggest_grid() checks its arguments
+
+    Code
+      suggest_grid(table(mtcars$cyl, mtcars$gear))
+    Condition
+      Error in `suggest_grid()`:
+      ! `suggest_grid()` does not handle a contingency table
+      i Use vector data, a <dist> object or a kernel matrix.
+    Code
+      suggest_grid(X, units = 0)
+    Condition
+      Error in `suggest_grid()`:
+      ! `units` must be a positive integer
+      x `units` is 0.
+    Code
+      suggest_grid(dist(X), scaling = "centre")
+    Condition
+      Error in `suggest_grid()`:
+      ! Only vector data can be scaled
+      x `scaling` is "centre", but the data are dissimilarities.
+      i Use `scaling = "none"`.
+    Code
+      suggest_grid(X, weights = 1:3)
+    Condition
+      Error in `suggest_grid()`:
+      ! `weights` must have one value per observation of `data`
+      x `weights` has length 3, but there are 150 observations.
+

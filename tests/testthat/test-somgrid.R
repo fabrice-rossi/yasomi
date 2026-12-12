@@ -142,3 +142,61 @@ test_that("the labels of som_tune() give the grid distances", {
     "3 x 2 rectangular (maximum)"
   )
 })
+
+test_that("suggest_grid() follows the principal standard deviations (#86)", {
+  X <- scale(iris[1:4])
+  sdev <- prcomp(X)$sdev
+  ratio <- sdev[1] / sdev[2]
+  units <- ceiling(5 * sqrt(150))
+  grid <- suggest_grid(X)
+  ydim <- round(sqrt(units / ratio))
+  expect_equal(c(grid$xdim, grid$ydim), c(round(units / ydim), ydim))
+  expect_identical(grid$topology, "rectangular")
+  # the rows of a hexagonal grid are sqrt(3) / 2 apart: the width of the
+  # grid is about ratio times its height
+  hex <- suggest_grid(X, units = 200, topology = "hexagonal")
+  ydim <- round(sqrt(200 / (ratio * sqrt(3) / 2)))
+  expect_equal(c(hex$xdim, hex$ydim), c(round(200 / ydim), ydim))
+  expect_lt(abs(hex$xdim / (hex$ydim * sqrt(3) / 2) / ratio - 1), 0.1)
+  expect_identical(hex$topology, "hexagonal")
+  expect_identical(suggest_grid(X, distance = "letremy")$distance, "letremy")
+  # the dissimilarities and the kernel of the same data
+  expect_equal(suggest_grid(dist(X), units = 40), suggest_grid(X, units = 40))
+  expect_equal(
+    suggest_grid(as_kernel_matrix(tcrossprod(X)), units = 40),
+    suggest_grid(X, units = 40)
+  )
+  # integer weights act as replicated observations
+  w <- rep(1:3, 50)
+  replicated <- X[rep(seq_len(150), w), ]
+  expect_equal(
+    suggest_grid(X, units = 40, weights = w),
+    suggest_grid(replicated, units = 40)
+  )
+  expect_equal(
+    suggest_grid(dist(X), units = 40, weights = w),
+    suggest_grid(replicated, units = 40)
+  )
+  # the scaling of som_model()
+  expect_equal(suggest_grid(iris[1:4], scaling = "unit_variance"), grid)
+  # missing values are replaced by the means of their variables
+  missing <- filled <- X
+  missing[1, 1] <- NA
+  filled[1, 1] <- mean(X[-1, 1])
+  expect_equal(suggest_grid(missing), suggest_grid(filled))
+  # a single principal axis gives a chain, constant data a square
+  chain <- suggest_grid(iris$Sepal.Length)
+  expect_equal(c(chain$xdim, chain$ydim), c(62, 1))
+  square <- suggest_grid(matrix(1, 25, 2))
+  expect_equal(c(square$xdim, square$ydim), c(5, 5))
+})
+
+test_that("suggest_grid() checks its arguments", {
+  X <- scale(iris[1:4])
+  expect_snapshot(error = TRUE, {
+    suggest_grid(table(mtcars$cyl, mtcars$gear))
+    suggest_grid(X, units = 0)
+    suggest_grid(dist(X), scaling = "centre")
+    suggest_grid(X, weights = 1:3)
+  })
+})

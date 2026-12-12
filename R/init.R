@@ -175,12 +175,7 @@ initial_prototypes <- function(init, data, grid, weights = NULL) {
 #' @noRd
 compute_init <- function(init, data, grid, weights,
                          call = rlang::caller_env()) {
-  if (data_type(data) == "numerical" && anyNA(data)) {
-    # missing values are replaced by the (weighted) means of their variables
-    means <- data_scaling(data, weights, "centre")$centre
-    missing <- which(is.na(data), arr.ind = TRUE)
-    data[missing] <- means[missing[, 2]]
-  }
+  data <- fill_missing_means(data, weights)
   if (inherits(init, "som_init_pca")) {
     init_pca(data, grid, weights, call = call)
   } else if (inherits(init, "som_init_random")) {
@@ -268,6 +263,48 @@ init_pca <- function(data, grid, weights, call = rlang::caller_env()) {
 #' @noRd
 init_random <- function(data, grid, method, weights) {
   UseMethod("init_random")
+}
+
+#' Replace the missing values of vector data by the means of their variables
+#'
+#' @param data the data, prepared by `prepare_data()`.
+#' @param weights the weights of the observations, or `NULL`.
+#' @returns `data`, whose missing values, for vector data, are replaced by
+#'   the (weighted) means of the observed values of their variables.
+#' @noRd
+fill_missing_means <- function(data, weights) {
+  if (data_type(data) == "numerical" && anyNA(data)) {
+    means <- data_scaling(data, weights, "centre")$centre
+    missing <- which(is.na(data), arr.ind = TRUE)
+    data[missing] <- means[missing[, 2]]
+  }
+  data
+}
+
+#' Standard deviations along the principal axes of the data
+#'
+#' The principal axes are those of the PCA initialisation (see
+#' `som_init_pca()`): a weighted principal component analysis for vector
+#' data, a classical multidimensional scaling for dissimilarities and a
+#' kernel principal component analysis for a kernel matrix.
+#'
+#' @param data the data, prepared by `prepare_data()`, without missing
+#'   values.
+#' @param weights the weights of the observations, or `NULL`.
+#' @returns The standard deviations along the principal axes, in decreasing
+#'   order.
+#' @noRd
+principal_sdev <- function(data, weights) {
+  if (data_type(data) == "numerical") {
+    return(weighted_pca(data, weights)$sdev)
+  }
+  centring <- if (is.null(weights)) rep(1, data_size(data)) else weights
+  gram <- if (inherits(data, "dist")) {
+    -0.5 * weighted_double_centering(as.matrix(data^2, diag = 0), centring)
+  } else {
+    weighted_double_centering(data, centring)
+  }
+  gram_pca(gram, weights)$sdev
 }
 
 #' Regular grid in a principal plane

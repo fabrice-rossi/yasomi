@@ -219,6 +219,13 @@ given by `fortify()` methods and by functions returning data frames.
   distance 1/2), which gives Letrémy's neighbourhood with the zero-one
   kernel, as in his SAS programs and SOMbrero (#19). The topographic error
   counts as neighbours the units at distance at most 1.
+* `suggest_grid()` suggests the dimensions of a grid for data, as the SOM
+  Toolbox for Matlab does: by default 5 sqrt(n) units for n observations,
+  with sides in the ratio of the standard deviations of the data along
+  their first two principal axes (principal component analysis, classical
+  multidimensional scaling or kernel principal component analysis, as the
+  PCA initialisation), corrected for the spacing of the rows of hexagonal
+  grids (#86).
 * `som_model()` gains `scaling`, which centres the variables of vector data
   (`"centre"`) and scales them to unit variance (`"unit_variance"`) before
   the training, with weighted means and standard deviations; the fitted

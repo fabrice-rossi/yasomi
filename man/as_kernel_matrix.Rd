@@ -141,6 +141,7 @@ Other SOM fitting:
 \code{\link[=som_model]{som_model()}},
 \code{\link[=som_online]{som_online()}},
 \code{\link[=som_tune]{som_tune()}},
+\code{\link[=suggest_grid]{suggest_grid()}},
 \code{\link[=update.som_model]{update.som_model()}}
 }
 \concept{SOM fitting}

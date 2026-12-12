@@ -37,6 +37,7 @@ Other SOM fitting:
 \code{\link[=som_median]{som_median()}},
 \code{\link[=som_model]{som_model()}},
 \code{\link[=som_online]{som_online()}},
-\code{\link[=som_tune]{som_tune()}}
+\code{\link[=som_tune]{som_tune()}},
+\code{\link[=suggest_grid]{suggest_grid()}}
 }
 \concept{SOM fitting}
