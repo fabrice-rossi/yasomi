@@ -32,6 +32,7 @@ Suggests:
     ggplot2,
     igraph,
     knitr,
+    maps,
     MASS,
     modelenv,
     parsnip,

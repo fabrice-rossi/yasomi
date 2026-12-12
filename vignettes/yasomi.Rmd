@@ -8,14 +8,17 @@ vignette: >
 ---
 
 ```{r, include = FALSE}
+# the displays need ggplot2, and the world map maps, which yasomi only
+# suggests
+has_ggplot2 <- requireNamespace("ggplot2", quietly = TRUE)
+has_maps <- requireNamespace("maps", quietly = TRUE)
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
   fig.width = 7,
   fig.height = 5,
   out.width = "100%",
-  # the displays need ggplot2, which yasomi only suggests
-  eval = requireNamespace("ggplot2", quietly = TRUE)
+  eval = has_ggplot2
 )
 ```
 
@@ -293,6 +296,52 @@ middle income countries. The two main branches of the dendrogram are the
 first two and the last two. `vignette("clustering", package = "yasomi")`
 describes the super-clusters further, chooses their number and assesses
 their stability.
+
+The countries can also be coloured by their super-clusters on a world map,
+drawn by `ggplot2::map_data()` (with the maps package) and located by the
+ISO codes of `countries` (`iso3`), matched with those of the map by
+`maps::iso3166`. The super-clusters have the colours of the hit map; the
+countries in grey have missing values, or are not in the data.
+
+```{r world-map, fig.height = 3.2, eval = has_ggplot2 && has_maps}
+#| fig.alt: >
+#|   A map of the world without Antarctica, with the countries coloured by
+#|   their super-clusters. Super-cluster 1 covers North America, Europe
+#|   except Russia, Kazakhstan, Saudi Arabia and the Gulf states, Japan,
+#|   Korea, Thailand, Australia, New Zealand and Chile; super-cluster 2
+#|   Russia, Mongolia, Türkiye, Iran, Mexico, most of South America,
+#|   Algeria, Morocco, South Africa and most of South-East Asia;
+#|   super-cluster 3 South Asia, Egypt, Botswana, Namibia, Gabon and
+#|   countries of West Africa; super-cluster 4 most of the rest of
+#|   sub-Saharan Africa. China, Argentina, Venezuela, Ethiopia, Nigeria,
+#|   Sudan, Libya, Greenland and other countries are grey.
+world <- map_data("world")
+world$iso3 <- maps::iso3166$a3[
+  match(world$region, sub("\\(\\?!.*", "", maps::iso3166$mapname))
+]
+country_cluster <- clusters$cluster[som$unit]
+world$super_cluster <- factor(
+  country_cluster[match(world$iso3, complete$iso3)],
+  levels = seq_len(clusters$k)
+)
+ggplot(world, aes(long, lat, group = group, fill = super_cluster)) +
+  geom_polygon(colour = "white", linewidth = 0.1) +
+  scale_fill_discrete(
+    na.value = "grey85",
+    labels = function(breaks) ifelse(is.na(breaks), "not mapped", breaks)
+  ) +
+  coord_quickmap(ylim = c(-56, 84)) +
+  labs(fill = "super-cluster") +
+  theme_void()
+```
+
+The super-clusters draw a geography of development: super-cluster 1
+gathers North America, Europe (except Russia), Japan, Korea, Australia,
+New Zealand, the Gulf states and Chile, super-cluster 2 most of Latin
+America, Russia, Türkiye, Iran, most of central and South-East Asia, North
+Africa (except Egypt) and South Africa, super-cluster 3 South Asia, Egypt,
+Guatemala, Honduras and countries of western and southern Africa, and
+super-cluster 4 the other countries of sub-Saharan Africa.
 
 ## Comparison with a principal component analysis
 
