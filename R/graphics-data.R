@@ -472,7 +472,11 @@ u_matrix <- function(x, form = c("mean", "full")) {
 #' (`"mean"`) or four times (`"full"`) as many lines as the prior structure.
 #' The interpolation of a torus (see [som_grid()]) uses the copies of the
 #' values across the edges of the map, so that the surface continues across
-#' them.
+#' them. A single row of units (a line or a ring, see [som_grid()]) has no
+#' height: its values are interpolated along the row, and the surface
+#' repeats them over the height of a unit, half a unit on each side of the
+#' row (on `ny` horizontal lines, three by default). A map with a single
+#' unit has no surface.
 #'
 #' The interpolation uses radial basis functions on a decomposition of the
 #' set of points into overlapping boxes, which avoids solving large linear
@@ -520,6 +524,18 @@ distance_surface <- function(x, form = c("mean", "full"), nx = NULL,
   }
   check_flag(outer)
   grid <- attr(pd, "grid")
+  if (grid$size < 2L) {
+    cli::cli_abort(
+      c("The surface of the distances needs a map with at least two units",
+        "x" = "The map has a single unit."
+      ),
+      class = "yasomi_error_dimension"
+    )
+  }
+  ## a single row of units (a line or a ring, a column being laid out as a
+  ## row) has no height
+  single_row <- all(grid$pts[, 2] == grid$pts[1, 2])
+  rows <- if (is.null(ny)) 3L else ny
   values <- u_matrix(pd, form = form)
   if (grid$topology == "rectangular") {
     lattice_x <- sort(unique(values$x))
@@ -558,6 +574,12 @@ distance_surface <- function(x, form = c("mean", "full"), nx = NULL,
     xo <- c(min(xo) - 0.5, xo, max(xo) + 0.5)
     yo <- c(min(yo) - 0.5, yo, max(yo) + 0.5)
   }
+  if (single_row) {
+    ## the values interpolated along the row, repeated over the height of a
+    ## unit
+    yo <- grid$pts[1, 2] +
+      if (rows > 1L) seq(-0.5, 0.5, length.out = rows) else 0
+  }
   points <- cbind(values$x, values$y)
   distances <- values$distance
   if (isTRUE(grid$toroidal)) {
@@ -571,10 +593,14 @@ distance_surface <- function(x, form = c("mean", "full"), nx = NULL,
     points <- points[unique_points, , drop = FALSE]
     distances <- distances[unique_points]
   }
-  surface <- interpolate_surface(points, distances, xo, yo,
+  surface <- interpolate_surface(points, distances, xo,
+    if (single_row) grid$pts[1, 2] else yo,
     delta = if (form == "mean") 1.1 else 0.6,
     depth = choose_depth(nrow(points))
   )
+  if (single_row) {
+    surface <- rep(surface, times = length(yo))
+  }
   data.frame(
     x = rep(xo, times = length(yo)),
     y = rep(yo, each = length(xo)),

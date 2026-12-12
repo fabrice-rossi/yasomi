@@ -69,6 +69,39 @@ test_that("a single unit is the mean of the observations", {
   )
 })
 
+test_that("the surface of a single row repeats its profile", {
+  X <- scale(iris[1:4])
+  grids <- list(
+    som_grid(6, 1), som_grid(1, 6), som_grid(6, 1, toroidal = TRUE),
+    som_grid(6, 1, topology = "hexagonal")
+  )
+  for (grid in grids) {
+    map <- fit(som_model(grid), X)
+    row <- unname(grid$pts[1, 2])
+    surface <- distance_surface(map, nx = 11, ny = 5)
+    expect_equal(unique(surface$y), row + seq(-0.5, 0.5, length.out = 5))
+    profiles <- matrix(surface$distance, nrow = 11)
+    expect_equal(profiles, matrix(profiles[, 1], 11, 5))
+    ## three lines by default, even with the outer band
+    outer <- distance_surface(map, nx = 11, outer = TRUE)
+    expect_equal(unique(outer$y), row + c(-0.5, 0, 0.5))
+    expect_equal(range(outer$x), range(grid$pts[, 1]) + c(-0.5, 0.5))
+    expect_equal(unique(distance_surface(map, nx = 11, ny = 1)$y), row)
+  }
+  ## the profile goes through the values of the u-matrix at the units
+  map <- fit(som_model(som_grid(6, 1)), X)
+  surface <- distance_surface(map, nx = 6, ny = 3)
+  expect_equal(surface$distance[1:6], u_matrix(map)$distance, tolerance = 1e-6)
+  ## the regular grid of a rectangular map is returned as is
+  expect_equal(nrow(distance_surface(map)), 6)
+  hexagonal <- fit(som_model(som_grid(6, 1, topology = "hexagonal")), X)
+  expect_equal(length(unique(distance_surface(hexagonal, "full")$y)), 3)
+  expect_error(
+    distance_surface(fit(som_model(som_grid(1, 1)), X)),
+    class = "yasomi_error_dimension"
+  )
+})
+
 test_that("the measures of a line and a ring count the steps along them", {
   X <- scale(iris[1:4])
   for (toroidal in c(FALSE, TRUE)) {
@@ -86,9 +119,15 @@ test_that("the measures of a line and a ring count the steps along them", {
   expect_equal(sum(diff(clusters) != 0), 3)
 })
 
-test_that("the displays of a single unit draw without warning", {
+test_that("the displays of lines and of a single unit draw without warning", {
   skip_if_not_installed("ggplot2")
   X <- scale(iris[1:4])
+  for (grid in list(som_grid(8, 1), som_grid(8, 1, toroidal = TRUE))) {
+    map <- fit(som_model(grid), X)
+    expect_no_warning(ggplot2::ggplot_build(
+      ggplot2::autoplot(map, type = "u_matrix", form = "smooth")
+    ))
+  }
   map <- fit(som_model(som_grid(1, 1)), X, keep_data = TRUE)
   plots <- list(
     ggplot2::autoplot(map, type = "components"),

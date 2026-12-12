@@ -515,6 +515,11 @@ given by `fortify()` methods and by functions returning data frames.
   Lagus' error of a single unit is the mean distance between the
   observations and the prototype (it was missing). The compiled routines
   now check the shapes of their arguments.
+* The smooth u-matrix of a line or a ring (a grid of one row or one
+  column) repeats the distances interpolated along the row over the height
+  of a unit: `distance_surface()` gave several copies of the same row,
+  which `geom_contour_filled()` dropped with a warning. A map with a single
+  unit has no surface: `distance_surface()` says so.
 * The component planes on separate scales (`common_scale = FALSE`) of a
   map with a single unit failed; the displays of the connectivity and of
   the descriptions of the units no longer warn when they have nothing to

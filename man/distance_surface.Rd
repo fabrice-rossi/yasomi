@@ -44,7 +44,11 @@ surface is always interpolated, by default on a grid with about twice
 (\code{"mean"}) or four times (\code{"full"}) as many lines as the prior structure.
 The interpolation of a torus (see \code{\link[=som_grid]{som_grid()}}) uses the copies of the
 values across the edges of the map, so that the surface continues across
-them.
+them. A single row of units (a line or a ring, see \code{\link[=som_grid]{som_grid()}}) has no
+height: its values are interpolated along the row, and the surface
+repeats them over the height of a unit, half a unit on each side of the
+row (on \code{ny} horizontal lines, three by default). A map with a single
+unit has no surface.
 
 The interpolation uses radial basis functions on a decomposition of the
 set of points into overlapping boxes, which avoids solving large linear
