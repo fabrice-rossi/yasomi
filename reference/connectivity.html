@@ -154,8 +154,9 @@ that joins units that are not neighbours;</p></li>
 <li><p><code>grid</code>: the prior structure of the map.</p></li>
 </ul><p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> returns a ggplot object. <code><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify()</a></code> returns the data frame
 <code>edges</code>, with the coordinates of the centres of the cells of the units,
-<code>x</code>, <code>y</code>, <code>xend</code> and <code>yend</code>. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> returns <code>x</code> invisibly and
-<code><a href="https://rdrr.io/r/base/format.html" class="external-link">format()</a></code> a character vector.</p>
+<code>x</code>, <code>y</code>, <code>xend</code> and <code>yend</code> (two rows, ending on the edge of the map,
+for a connection across the edges of a torus). <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> returns <code>x</code>
+invisibly and <code><a href="https://rdrr.io/r/base/format.html" class="external-link">format()</a></code> a character vector.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -170,8 +171,10 @@ The best and second best matching units are computed as for
 <p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws the connections on the prior structure, as in the
 CONNvis display of Taşdemir and Merényi (2009): a segment joins the
 centres of the cells of connected units, with a width that grows with
-the strength of the connection; the violations are coloured. <code><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify()</a></code>
-gives the data drawn by <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>.</p>
+the strength of the connection; the violations are coloured. On a torus
+(see <code><a href="som_grid.html">som_grid()</a></code>), a connection across the edges of the map is drawn as
+two segments, from each unit to the edge of the map. <code><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify()</a></code> gives
+the data drawn by <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

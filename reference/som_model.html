@@ -75,7 +75,7 @@ fits the map to data; <code><a href="https://rdrr.io/r/stats/update.html" class=
 <span>  max_radius <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  min_radius <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  steps <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  decrease <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"power"</span>, <span class="st">"linear"</span><span class="op">)</span>,</span>
+<span>  decrease <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"power"</span>, <span class="st">"linear"</span>, <span class="st">"letremy"</span><span class="op">)</span>,</span>
 <span>  algorithm <span class="op">=</span> <span class="fu"><a href="som_batch.html">som_batch</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  init <span class="op">=</span> <span class="fu"><a href="som_init_pca.html">som_init_pca</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"centre"</span>, <span class="st">"unit_variance"</span><span class="op">)</span></span>
@@ -112,13 +112,14 @@ section "Assignment rules").</p></dd>
 
 <dt id="arg-max-radius">max_radius<a class="anchor" aria-label="anchor" href="#arg-max-radius"></a></dt>
 <dd><p>the initial neighbourhood radius (two thirds of the
-diameter of the prior structure plus one by default).</p></dd>
+diameter of the prior structure plus one by default, half its largest
+dimension with Letrémy's schedule).</p></dd>
 
 
 <dt id="arg-min-radius">min_radius<a class="anchor" aria-label="anchor" href="#arg-min-radius"></a></dt>
 <dd><p>the final neighbourhood radius (0 by default), at most
-<code>max_radius - 1</code> with the <code>"power"</code> decrease (see the section "Annealing
-and radii").</p></dd>
+<code>max_radius - 1</code> with the <code>"power"</code> decrease and 0 with the <code>"letremy"</code>
+one (see the section "Annealing and radii").</p></dd>
 
 
 <dt id="arg-steps">steps<a class="anchor" aria-label="anchor" href="#arg-steps"></a></dt>
@@ -128,7 +129,8 @@ it depends on the algorithm, see the section "Annealing and radii").</p></dd>
 
 <dt id="arg-decrease">decrease<a class="anchor" aria-label="anchor" href="#arg-decrease"></a></dt>
 <dd><p>the formula that generates the <code>steps</code> radii from
-<code>max_radius</code> to <code>min_radius</code>, <code>"power"</code> (default) or <code>"linear"</code>.</p></dd>
+<code>max_radius</code> to <code>min_radius</code>, <code>"power"</code> (default), <code>"linear"</code> or
+<code>"letremy"</code> (see the section "Annealing and radii").</p></dd>
 
 
 <dt id="arg-algorithm">algorithm<a class="anchor" aria-label="anchor" href="#arg-algorithm"></a></dt>
@@ -187,11 +189,38 @@ which decreases geometrically from \(R_{max} - 1\) to
 \(R_{min}\), so that <code>min_radius</code> must not exceed
 <code>max_radius - 1</code>; with <code>decrease = "linear"</code>, the radii are evenly
 spaced from \(R_{max}\) to \(R_{min}\).</p>
-<p>The default <code>max_radius</code> is two thirds of the diameter of the prior
-structure plus one (see <code><a href="som_grid.html">som_grid()</a></code>), the default <code>min_radius</code> is 0. The
+<p>With <code>decrease = "letremy"</code>, the radii follow the schedule of Letrémy's
+SAS programs (Letrémy, 2005), as in SOMbrero. The radius of step
+\(k\), which starts at the fraction \(u = (k - 1) / S\) of the
+training, is
+$$r_k = \left\lceil \frac{R_{max}}{1 + 4 (R_{max} - 1) u}
+  \right\rceil$$
+in the first half of the training (\(u &lt; 1/2\)), from
+\(R_{max}\) down to 1, then 1/2 until \(u = 3/4\), then 0: the
+radii repeat, and the last quarter of the training updates the best
+matching units only. <code>min_radius</code> must be 0. With the zero-one kernel
+and Letrémy's distance (see <code><a href="som_grid.html">som_grid()</a></code>), the radius 1/2 moves a unit
+and its four direct neighbours. Letrémy's online algorithm, for <code>n</code>
+observations, is
+`som_model(som_grid(xdim, ydim, distance = "letremy"), neighbourhood =
+"zero_one", decrease = "letremy", algorithm = som_online(iterations = 5</p><ul><li><p>n, half_life = 5 * xdim * ydim))<code>, whose learning rate at presentation \eqn{t} is \eqn{0.3 / (1 + 0.2 t / K)}{0.3 / (1 + 0.2 t / K)} for \eqn{K} units. Its radius changes at each presentation, the radii of yasomi at each of the </code>steps<code>steps: a larger</code>steps` follows the
+schedule more closely.</p></li>
+</ul><p>The default <code>max_radius</code> is two thirds of the diameter of the prior
+structure plus one (see <code><a href="som_grid.html">som_grid()</a></code>), or, with <code>decrease = "letremy"</code>,
+half the largest dimension of the grid rounded down (at least 1, as in
+Letrémy's programs); the default <code>min_radius</code> is 0. The
 default number of radii depends on the algorithm: <code>max(20, ceiling(5 * max_radius))</code> with the <code>"continuous"</code> annealing of <code><a href="som_batch.html">som_batch()</a></code> and with
 <code><a href="som_online.html">som_online()</a></code>, and <code>max(2, ceiling(2 * max_radius))</code> with the
 <code>"stepwise"</code> annealing of <code><a href="som_batch.html">som_batch()</a></code>.</p>
+<p>The default <code>max_radius</code> is large: the first updates draw the prototypes
+towards the centre of the data, to less than half of the spread of a PCA
+initialisation, then the map unfolds as the radius decreases (see the
+spread of the prototypes in <code><a href="training_quality.html">training_quality()</a></code>). This contraction
+keeps the arrangement of the PCA initialisation, and it is what organises
+a map initialised at random. After a PCA initialisation, a smaller
+<code>max_radius</code> shortens the training, lowers the quantisation error a little
+and raises the topographic error, without improving the map consistently
+(see <code><a href="../articles/quality.html">vignette("quality", package = "yasomi")</a></code>).</p>
     </div>
     <div class="section level2">
     <h2 id="neighbourhood-kernels">Neighbourhood kernels<a class="anchor" aria-label="anchor" href="#neighbourhood-kernels"></a></h2>
@@ -201,7 +230,13 @@ default number of radii depends on the algorithm: <code>max(20, ceiling(5 * max_
 structure, for a radius \(r\), is given by the neighbourhood kernel:</p><ul><li><p><code>"gaussian"</code> (default): \(\exp(\ln(0.01) d^2 / (r + 1)^2)\), which equals 0.01 at \(d = r + 1\);</p></li>
 <li><p><code>"linear"</code>: \(1 - d / (r + 1)\) when \(d &lt; r + 1\), 0 otherwise;</p></li>
 <li><p><code>"zero_one"</code>: 1 when \(d \le r\), 0 otherwise.</p></li>
-</ul><p>When <code>normalised</code> is <code>TRUE</code>, the influences of the units on a given unit
+</ul><p>The distances \(d\) are those of the prior structure (see
+<code><a href="som_grid.html">som_grid()</a></code>). The zero-one kernel with Letrémy's distance
+(<code>som_grid(distance = "letremy")</code>) gives Letrémy's neighbourhood
+(Letrémy, 2005; SOMbrero): the units within the radius, in the maximum
+distance, all move by the full learning rate, and the radius 1/2 keeps
+the four direct neighbours of a unit only.</p>
+<p>When <code>normalised</code> is <code>TRUE</code>, the influences of the units on a given unit
 are divided by their sum, in Heskes' assignment rule (see the section
 "Assignment rules") and in the energy (<code><a href="som_energy.html">som_energy()</a></code>). The updates of
 the prototypes, batch and online, use the unnormalised influences: the
@@ -252,6 +287,8 @@ the <code>cosine</code> argument of <code><a href="as_kernel_matrix.html">as_ker
 Springer Series in Information Sciences 30, Springer.</p>
 <p>Heskes, T. (1999) Energy functions for self-organizing maps, in: E. Oja
 and S. Kaski (eds.), <em>Kohonen Maps</em>, Elsevier, pp. 303–315.</p>
+<p>Letrémy, P. (2005) Programmes basés sur l'algorithme de Kohonen et
+dédiés à l'analyse des données, SAS/IML programs.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -266,6 +303,7 @@ parameters.</p>
 <code><a href="som_median.html">som_median()</a></code>,
 <code><a href="som_online.html">som_online()</a></code>,
 <code><a href="som_tune.html">som_tune()</a></code>,
+<code><a href="suggest_grid.html">suggest_grid()</a></code>,
 <code><a href="update.som_model.html">update.som_model()</a></code></p></div>
     </div>
 

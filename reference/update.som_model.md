@@ -41,7 +41,8 @@ Other SOM fitting:
 [`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md),
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
 [`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md),
-[`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
+[`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md),
+[`suggest_grid()`](https://fabrice-rossi.github.io/yasomi/reference/suggest_grid.md)
 
 ## Examples
 

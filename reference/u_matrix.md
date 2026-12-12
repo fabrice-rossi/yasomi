@@ -57,6 +57,10 @@ There are two forms:
   distances. The values lie on a grid twice as fine as the prior
   structure: they are displayed by cells of half size (see
   [`autoplot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md)).
+  The middles between neighbours across the edges of a torus (see
+  [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md))
+  are on the edges of the map: their values are given on both edges, and
+  at the four corners.
 
 ## References
 

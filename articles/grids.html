@@ -151,9 +151,68 @@ for a hexagonal one.</p>
 <span><span class="co">#&gt; [1] 7.211103</span></span>
 <span><span class="va">hex</span><span class="op">$</span><span class="va">diam</span></span>
 <span><span class="co">#&gt; [1] 6.082763</span></span></code></pre></div>
+<p>The <code>distance</code> argument of <code><a href="../reference/som_grid.html">som_grid()</a></code> gives
+other distances between the units. The Manhattan distance
+(<code>"manhattan"</code>) counts the steps between direct neighbours
+from one unit to the other, on rectangular and hexagonal grids. On
+rectangular grids only, the maximum distance (<code>"maximum"</code>)
+puts the eight neighbours of a unit, diagonals included, at distance 1,
+so that the units within a distance <span class="math inline">\(r\)</span> form a square, and Letrémy’s distance
+(<code>"letremy"</code>), from the SAS programs of Patrick Letrémy
+(Letrémy, 2005), is the maximum distance with the four direct neighbours
+of a unit at distance 1/2 (see “Annealing” below). The size of the grid
+is then <span class="math inline">\(x_{dim} + y_{dim}\)</span> for the
+Manhattan distance and <span class="math inline">\(\max(x_{dim},
+y_{dim})\)</span> for the other two.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">4</span>, distance <span class="op">=</span> <span class="st">"manhattan"</span><span class="op">)</span><span class="op">$</span><span class="va">dist</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">8</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">8</span><span class="op">]</span></span>
+<span><span class="co">#&gt;   1 2 3 4 5 6 7 8</span></span>
+<span><span class="co">#&gt; 1 0 1 2 3 4 5 1 2</span></span>
+<span><span class="co">#&gt; 2 1 0 1 2 3 4 2 1</span></span>
+<span><span class="co">#&gt; 3 2 1 0 1 2 3 3 2</span></span>
+<span><span class="co">#&gt; 4 3 2 1 0 1 2 4 3</span></span>
+<span><span class="co">#&gt; 5 4 3 2 1 0 1 5 4</span></span>
+<span><span class="co">#&gt; 6 5 4 3 2 1 0 6 5</span></span>
+<span><span class="co">#&gt; 7 1 2 3 4 5 6 0 1</span></span>
+<span><span class="co">#&gt; 8 2 1 2 3 4 5 1 0</span></span>
+<span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">4</span>, distance <span class="op">=</span> <span class="st">"letremy"</span><span class="op">)</span><span class="op">$</span><span class="va">dist</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">8</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">8</span><span class="op">]</span></span>
+<span><span class="co">#&gt;     1   2   3   4   5   6   7   8</span></span>
+<span><span class="co">#&gt; 1 0.0 0.5 2.0 3.0 4.0 5.0 0.5 1.0</span></span>
+<span><span class="co">#&gt; 2 0.5 0.0 0.5 2.0 3.0 4.0 1.0 0.5</span></span>
+<span><span class="co">#&gt; 3 2.0 0.5 0.0 0.5 2.0 3.0 2.0 1.0</span></span>
+<span><span class="co">#&gt; 4 3.0 2.0 0.5 0.0 0.5 2.0 3.0 2.0</span></span>
+<span><span class="co">#&gt; 5 4.0 3.0 2.0 0.5 0.0 0.5 4.0 3.0</span></span>
+<span><span class="co">#&gt; 6 5.0 4.0 3.0 2.0 0.5 0.0 5.0 4.0</span></span>
+<span><span class="co">#&gt; 7 0.5 1.0 2.0 3.0 4.0 5.0 0.0 0.5</span></span>
+<span><span class="co">#&gt; 8 1.0 0.5 1.0 2.0 3.0 4.0 0.5 0.0</span></span></code></pre></div>
 <p>A grid with a single column (<code>xdim = 1</code>) is transposed
 into a single row: a one-dimensional map is a chain of units, as used by
 <code><a href="../reference/colour_code.html">colour_code()</a></code>.</p>
+<p>With <code>toroidal = TRUE</code>, the grid is a torus: its opposite
+edges are glued, the last unit of each row being a neighbour of the
+first one and the last row a neighbour of the first row, so that every
+unit has the same neighbourhood; a torus with a single row is a ring.
+The distance between two units is the shortest distance between the
+first one and the copies of the second one translated by the periods of
+the torus, <span class="math inline">\(x_{dim}\)</span> horizontally and
+the height of the <span class="math inline">\(y_{dim}\)</span> rows
+vertically, with any of the distances above. Each side of a rectangular
+torus has a single unit or at least three; a hexagonal torus has a
+single row or an even number of rows, at least four, as its rows are
+shifted alternately. The size of a rectangular torus is half that of the
+sheet, and that of a hexagonal torus the largest distance between its
+units.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">torus</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">4</span>, toroidal <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">torus</span><span class="op">$</span><span class="va">dist</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span></span>
+<span><span class="co">#&gt;        1        2        3        4        5        6        7        8 </span></span>
+<span><span class="co">#&gt; 0.000000 1.000000 2.000000 3.000000 2.000000 1.000000 1.000000 1.414214 </span></span>
+<span><span class="co">#&gt;        9       10       11       12       13       14       15       16 </span></span>
+<span><span class="co">#&gt; 2.236068 3.162278 2.236068 1.414214 2.000000 2.236068 2.828427 3.605551 </span></span>
+<span><span class="co">#&gt;       17       18       19       20       21       22       23       24 </span></span>
+<span><span class="co">#&gt; 2.828427 2.236068 1.000000 1.414214 2.236068 3.162278 2.236068 1.414214</span></span>
+<span><span class="va">torus</span><span class="op">$</span><span class="va">diam</span></span>
+<span><span class="co">#&gt; [1] 3.605551</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="the-batch-algorithm">The batch algorithm<a class="anchor" aria-label="anchor" href="#the-batch-algorithm"></a>
@@ -226,7 +285,7 @@ K_r(d) = \exp\left(\ln(0.01) \frac{d^2}{(r + 1)^2}\right),
 1\)</span>.</li>
 </ul>
 <p>The figure below compares the three kernels for <span class="math inline">\(r = 2\)</span>.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">r</span> <span class="op">&lt;-</span> <span class="fl">2</span></span>
 <span><span class="va">distance</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">5</span>, length.out <span class="op">=</span> <span class="fl">501</span><span class="op">)</span></span>
 <span><span class="va">kernels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -245,11 +304,19 @@ K_r(d) = \exp\left(\ln(0.01) \frac{d^2}{(r + 1)^2}\right),
 <p>On the grid, the influence of a unit decreases with the distance to
 its cell, here for the Gaussian kernel with radius 2 and the unit 45 of
 a hexagonal grid of 10 by 10 units.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">10</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span></span>
 <span><span class="va">influence</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.01</span><span class="op">)</span> <span class="op">*</span> <span class="va">grid</span><span class="op">$</span><span class="va">dist</span><span class="op">[</span><span class="fl">45</span>, <span class="op">]</span><span class="op">^</span><span class="fl">2</span> <span class="op">/</span> <span class="op">(</span><span class="va">r</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">grid</span>, fill <span class="op">=</span> <span class="va">influence</span><span class="op">)</span></span></code></pre></div>
 <p><img src="grids_files/figure-html/influence-1.png" class="r-plt" alt="A hexagonal grid of 10 by 10 cells coloured by influence, from dark purple (0) to yellow (1). The cell of unit 45, in the middle of the grid, is yellow; its six neighbours are green (about 0.6), the next ring of cells is blue (between 0.13 and 0.22), and the other cells are dark purple." width="100%"></p>
+<p>On a torus, the neighbourhood of a unit on an edge of the display
+continues across the opposite edge: here the unit 1, in the top left
+corner of a hexagonal torus of 10 by 10 units.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">torus</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">10</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span>, toroidal <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">influence</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.01</span><span class="op">)</span> <span class="op">*</span> <span class="va">torus</span><span class="op">$</span><span class="va">dist</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span><span class="op">^</span><span class="fl">2</span> <span class="op">/</span> <span class="op">(</span><span class="va">r</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">torus</span>, fill <span class="op">=</span> <span class="va">influence</span><span class="op">)</span></span></code></pre></div>
+<p><img src="grids_files/figure-html/influence-torus-1.png" class="r-plt" alt="A hexagonal grid of 10 by 10 cells coloured by influence, from dark purple (0) to yellow (1). The cell of unit 1, in the top left corner, is yellow. Its six neighbours are green: the next cell of the first row and the cell below it, the last cells of the first two rows, on the right edge, and the first and last cells of the bottom row. Blue cells surround them in the four corners; the rest of the grid is dark purple." width="100%"></p>
 <p>When the <code>normalised</code> argument of <code><a href="../reference/som_model.html">som_model()</a></code>
 is <code>TRUE</code>, the influences of the units on a given unit are
 divided by their sum. This has no effect on the batch algorithm with its
@@ -272,7 +339,7 @@ so that the power schedule starts at two thirds of the size of the grid;
 the default <code>min_radius</code> is 0, for which every kernel reduces
 to <span class="math inline">\(K_0(0) = 1\)</span> and <span class="math inline">\(K_0(d) \leq 0.01\)</span> for <span class="math inline">\(d \geq 1\)</span>. The radii of a specification
 are in its <code>radii</code> component.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span></span>
 <span><span class="va">model</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -308,9 +375,28 @@ the assignment of the observations no longer changes, for at most
 </ul>
 <p>In both modes, a final assignment of the observations follows the
 last radius when the last epoch changed it.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span><span class="st">"stepwise"</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">radii</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 19</span></span></code></pre></div>
+<p>The <code>"letremy"</code> schedule follows the SAS programs of
+Letrémy (2005), as SOMbrero does. The radius of step <span class="math inline">\(k\)</span>, which starts at the fraction <span class="math inline">\(u = (k - 1)/S\)</span> of the training, is <span class="math display">\[
+r_k = \left\lceil \frac{R_{max}}{1 + 4 (R_{max} - 1)\, u} \right\rceil
+\]</span> during the first half of the training, from <span class="math inline">\(R_{max}\)</span> down to 1, then 1/2 during the
+third quarter of the training and 0 during the last one: the radii
+repeat. Its default <code>max_radius</code> is half the largest
+dimension of the grid, rounded down, and its <code>min_radius</code>
+must be 0. With the zero-one kernel and Letrémy’s distance, the radius 1
+moves a unit and its eight neighbours, the radius 1/2 a unit and its
+four direct neighbours, and the radius 0 the unit alone.
+<code><a href="../articles/online.html">vignette("online", package = "yasomi")</a></code> compares Letrémy’s
+online algorithm with the default one.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">letremy</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">6</span>, distance <span class="op">=</span> <span class="st">"letremy"</span><span class="op">)</span>,</span>
+<span>  neighbourhood <span class="op">=</span> <span class="st">"zero_one"</span>, decrease <span class="op">=</span> <span class="st">"letremy"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">letremy</span><span class="op">$</span><span class="va">radii</span></span>
+<span><span class="co">#&gt;  [1] 4.0 3.0 2.0 2.0 2.0 1.0 1.0 1.0 1.0 1.0 0.5 0.5 0.5 0.5 0.5 0.0 0.0 0.0 0.0</span></span>
+<span><span class="co">#&gt; [20] 0.0</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="assignment-rules">Assignment rules<a class="anchor" aria-label="anchor" href="#assignment-rules"></a>
@@ -337,6 +423,8 @@ Oja and S. Kaski (eds.), <em>Kohonen Maps</em>, Elsevier,
 pp. 303–315.</p>
 <p>Kohonen, T. (2001) <em>Self-Organizing Maps</em>, 3rd edition,
 Springer Series in Information Sciences 30, Springer.</p>
+<p>Letrémy, P. (2005) Programmes basés sur l’algorithme de Kohonen et
+dédiés à l’analyse des données, SAS/IML programs.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

@@ -89,8 +89,9 @@ matrix or a data frame with one row per unit and two numerical columns.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data frame with one row per pair of neighbouring units and
 columns <code>from</code> and <code>to</code> (the indices of the two units, <code>from &lt; to</code>), <code>x</code>
-and <code>y</code> (the coordinates of <code>from</code>) and <code>xend</code> and <code>yend</code> (those of
-<code>to</code>), as expected by <code><a href="https://ggplot2.tidyverse.org/reference/geom_segment.html" class="external-link">ggplot2::geom_segment()</a></code>.</p>
+and <code>y</code> (the coordinates of <code>from</code>), <code>xend</code> and <code>yend</code> (those of
+<code>to</code>), as expected by <code><a href="https://ggplot2.tidyverse.org/reference/geom_segment.html" class="external-link">ggplot2::geom_segment()</a></code>, and <code>wrap</code>, whether
+the units are neighbours across the edges of a torus.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -99,6 +100,10 @@ and <code>y</code> (the coordinates of <code>from</code>) and <code>xend</code> 
 for a map fitted to two-dimensional data, or a projection of the
 prototypes (see the examples): the segments then show how the grid folds
 in that space.</p>
+<p>The neighbours of a torus include the units across the edges of the map
+(see <code><a href="som_grid.html">som_grid()</a></code>): their segments, marked by <code>wrap</code>, cross the whole map
+in the positions of the grid, but join neighbouring prototypes in the
+space of the data, where they show how the torus closes.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -112,14 +117,14 @@ in that space.</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">grid_edges</span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   from to x y xend yend</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1  2 1 2    2    2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    1  4 1 2    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    2  3 2 2    3    2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    2  5 2 2    2    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    3  6 3 2    3    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    4  5 1 1    2    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7    5  6 2 1    3    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   from to x y xend yend  wrap</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1  2 1 2    2    2 FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    1  4 1 2    1    1 FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    2  3 2 2    3    2 FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    2  5 2 2    2    1 FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    3  6 3 2    3    1 FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    4  5 1 1    2    1 FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7    5  6 2 1    3    1 FALSE</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># a map fitted to two-dimensional data, in the data space</span></span></span>
 <span class="r-in"><span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">500</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">500</span><span class="op">)</span><span class="op">)</span></span></span>

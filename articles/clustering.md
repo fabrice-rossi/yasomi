@@ -582,6 +582,62 @@ of the border have fewer neighbours, which pull their prototypes less
 towards the centre of the data, so that they attract the most extreme
 observations.
 
+A torus has no border: its opposite edges are glued, so that every unit
+has the same neighbourhood, and the edges of its display are an
+arbitrary cut. A hexagonal torus needs an even number of rows: we fit a
+torus of 40 by 24 units, with the same final radius of 3, and count the
+countries on the units of the edges of the display.
+
+``` r
+
+torus <- som_grid(40, 24, topology = "hexagonal", toroidal = TRUE)
+round_map <- fit(som_model(torus, min_radius = 3), X)
+rbind("sheet" = glance(landscape), "torus" = glance(round_map))
+#>       units observations empty_units quantisation_error topographic_error
+#> sheet  1000          121         883          0.4202775       0.008264463
+#> torus   960          121         842          0.6389532       0.000000000
+#>       kaski_lagus_error   energy
+#> sheet         0.9702776 24.94367
+#> torus         1.2074600 42.06999
+on_edges <- function(map) {
+  grid <- map$model$grid
+  column <- (map$unit - 1) %% grid$xdim + 1
+  row <- (map$unit - 1) %/% grid$xdim + 1
+  sum(column %in% c(1, grid$xdim) | row %in% c(1, grid$ydim))
+}
+c(sheet = on_edges(landscape), torus = on_edges(round_map))
+#> sheet torus 
+#>    47    17
+```
+
+The countries are spread evenly over the torus: the units of the edges
+of its display are 13% of its units, and hold 14% of the countries. The
+torus represents the most extreme countries less closely than the border
+of the sheet did: its quantisation error is 0.64, against 0.42, while
+its topographic error falls to 0. The high income countries lie in a
+valley in the middle of the display; the poorer countries are on both
+sides, which meet across the left and right edges, with the highest
+ridges near the Democratic Republic of the Congo, on the right, and near
+Afghanistan and Tajikistan, on the left.
+
+``` r
+
+autoplot(round_map, type = "u_matrix") +
+  geom_point(aes(x, y, colour = income),
+    data = data.frame(torus$pts[round_map$unit, ], income = income),
+    inherit.aes = FALSE
+  ) +
+  scale_colour_brewer(palette = "Reds")
+```
+
+![The u-matrix of the hexagonal torus of 40 by 24 units, coloured from
+dark purple (0.3) to yellow (2.2), with the countries as points coloured
+by income group. A dark valley with the high income countries runs down
+the middle of the display; the lower middle and low income countries are
+near its left and right edges. Light green and yellow cells form a ridge
+in the upper left part and two peaks in the right part of the
+display.](clustering_files/figure-html/torus-landscape-1.png)
+
 ## References
 
 Anderson, M. J. (2001) A new method for non-parametric multivariate

@@ -115,14 +115,16 @@ for a relational map), on <code>new_data</code> otherwise.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Two units are neighbours when they are at distance 1 in the prior
-structure (see <code><a href="som_grid.html">som_grid()</a></code>): a unit has four neighbours in a rectangular
-grid (the diagonal units are not neighbours) and six in a hexagonal one,
-fewer on the border of the grid, as in the SOM Toolbox (Vesanto et al.,
-2000). The best and second best matching units are those of the
-distances between the observations and all the prototypes, as for
-<code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code>. The proportion is weighted by the weights of the
-observations (<code>weights</code>, or those of the training data by default).
+    <p>Two units are neighbours when they are at distance at most 1 in the
+prior structure (see <code><a href="som_grid.html">som_grid()</a></code>): a unit has four neighbours in a
+rectangular grid (the diagonal units are not neighbours) and six in a
+hexagonal one, fewer on the border of a grid that is not a torus, as in
+the SOM Toolbox (Vesanto et al., 2000); eight in a rectangular grid with
+the maximum distance or Letrémy's. The best and second best matching
+units are those of the distances between the observations and all the
+prototypes, as for <code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code>. The proportion is weighted by
+the weights of the observations (<code>weights</code>, or those of the training
+data by default).
 A map with a single unit has no topographic error.</p>
     </div>
     <div class="section level2">

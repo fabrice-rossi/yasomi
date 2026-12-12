@@ -19,6 +19,8 @@ initialisation of its prototypes.
   [`format(`*`<som_grid>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)
   [`print(`*`<som_grid>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)
   : Prior structure of a self-organising map
+- [`suggest_grid()`](https://fabrice-rossi.github.io/yasomi/reference/suggest_grid.md)
+  : Suggest a prior structure for data
 - [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
   : Specify a self-organising map
 - [`update(`*`<som_model>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/update.som_model.md)

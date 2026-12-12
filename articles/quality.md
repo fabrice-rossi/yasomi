@@ -272,7 +272,12 @@ unit, the order of the other units on the grid and by the distances
 between their prototypes. It needs only the prototypes. It is negative
 when the grid has too few dimensions for the data, which then fold it,
 positive when it has too many. It helps to choose the shape of the grid:
-we compare grids of 48 units.
+we compare grids of 48 units, and the grid of about 48 units that
+[`suggest_grid()`](https://fabrice-rossi.github.io/yasomi/reference/suggest_grid.md)
+suggests. As the SOM Toolbox for Matlab (Vesanto et al., 2000), it gives
+the grid the proportions of the data, the ratio of their standard
+deviations along their first two principal axes, here 2.5: 10 x 5
+hexagonal units.
 
 ``` r
 
@@ -280,20 +285,25 @@ shapes <- list(
   "chain of 48" = som_grid(48, 1),
   "16 x 3" = som_grid(16, 3, topology = "hexagonal"),
   "8 x 6" = grid,
-  "12 x 4" = som_grid(12, 4, topology = "hexagonal")
+  "12 x 4" = som_grid(12, 4, topology = "hexagonal"),
+  "suggested" = suggest_grid(X, units = 48, topology = "hexagonal")
 )
+shapes$suggested
+#> Prior structure for a self-organising map: hexagonal grid of 10 x 5 units,
+#> diameter 9.644.
 sapply(shapes, function(shape) {
   topographic_product(fit(som_model(shape, min_radius = 1), X))
 })
-#>  chain of 48       16 x 3        8 x 6       12 x 4 
-#> -0.034319994 -0.005772405 -0.004499069 -0.003962538
+#>  chain of 48       16 x 3        8 x 6       12 x 4    suggested 
+#> -0.034319994 -0.005772405 -0.004499069 -0.003962538 -0.003240696
 ```
 
 The chain is much too short for the data, which fold it. The
 two-dimensional grids are much closer to 0, the elongated 16 x 3 grid
-being the farthest. The indicators are strongly correlated: their first
-two principal components explain about two thirds of their variance,
-which a two-dimensional grid can represent.
+being the farthest and the suggested grid the closest, although the
+differences between them are small. The indicators are strongly
+correlated: their first two principal components explain about two
+thirds of their variance, which a two-dimensional grid can represent.
 
 ``` r
 
@@ -385,25 +395,23 @@ schedule, the radii decrease from `max_radius - 1` to `min_radius` (see
 [`vignette("grids", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/grids.md)).
 As the training of the previous section showed, the first update with a
 large radius draws the prototypes towards the centre of the data, and
-the map then unfolds. The *spread* of the prototypes, the square root of
-the sum of their variances, measures this contraction along the training
-(`keep_history = TRUE`), here for maps with a final radius of 1 and
-three values of `max_radius` (with `max_radius = 2`, the radius stays at
-1).
+the map then unfolds. The *spread* of the prototypes, the root mean
+squared distance between the prototypes and their centre of mass,
+measures this contraction along the training:
+[`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md)
+computes it on request, for a map fitted with `keep_history = TRUE`. We
+compare maps with a final radius of 1 and three values of `max_radius`
+(with `max_radius = 2`, the radius stays at 1).
 
 ``` r
 
-spread <- function(map) {
-  apply(map$history, 3, function(prototypes) {
-    sqrt(sum(apply(prototypes, 2, var)))
-  })
-}
 initial <- list("2" = 2, "4" = 4, "6.8 (default)" = NULL)
 spreads <- do.call(rbind, lapply(names(initial), function(radius) {
   model <- som_model(grid, min_radius = 1, max_radius = initial[[radius]])
-  values <- spread(fit(model, X, keep_history = TRUE))
+  map <- fit(model, X, keep_history = TRUE)
   data.frame(
-    max_radius = radius, assignment = seq_along(values), spread = values
+    max_radius = radius,
+    training_quality(map, "spread")[c("assignment", "spread")]
   )
 }))
 ggplot(spreads, aes(assignment, spread, colour = max_radius)) +
@@ -414,7 +422,7 @@ ggplot(spreads, aes(assignment, spread, colour = max_radius)) +
 ![The spread of the prototypes against the index of the assignment, for
 three values of max_radius. All the maps start from a spread of 4.5,
 that of the PCA initialisation. With max_radius = 2, the spread falls to
-3.7 at the second assignment and stays there; with 4, it falls to 2.9,
+3.7 within four assignments and stays there; with 4, it falls to 2.9,
 then rises to 3.4; with the default, 6.8, it falls to 1.8, then rises
 slowly to 3.3 over 35
 assignments.](quality_files/figure-html/spread-1.png)
@@ -486,6 +494,38 @@ effect is irregular. Here, the best map according to Kaski and Lagus’
 error has `max_radius = 7`, close to the default, and a final radius of
 1: the contraction of the first steps does not harm the final map, the
 batch algorithm rebuilding its organisation as the radius decreases.
+
+The contraction is a uniform shrinkage of the initial map: the map keeps
+the arrangement of its PCA initialisation, in the plane of the first two
+principal components, and unfolds from it. After a random
+initialisation, the large initial radius is what organises the map. With
+ten random initialisations for each value of `max_radius`, the median of
+Kaski and Lagus’ error grows from 3.03 with the default to 3.28 with
+`max_radius = 4` and 3.95 with `max_radius = 2`, whereas the maps
+initialised by the PCA above changed little.
+
+``` r
+
+set.seed(3)
+random_radii <- som_tune(
+  som_model(grid, init = som_init_random(), min_radius = 1), X,
+  max_radius = c(2, 4, 2 / 3 * grid$diam + 1), n_init = 10,
+  criterion = kaski_lagus_error
+)
+aggregate(cbind(criterion, quantisation_error) ~ max_radius,
+  data = random_radii$results, FUN = median
+)
+#>   max_radius criterion quantisation_error
+#> 1   2.000000  3.947466           4.047228
+#> 2   4.000000  3.284596           3.765924
+#> 3   6.773503  3.034435           3.746892
+```
+
+The default `max_radius` thus suits both initialisations. After the PCA
+initialisation, a smaller initial radius shortens the training, lowers
+the quantisation error a little and raises the topographic error,
+without improving the map consistently; after a random initialisation,
+it leaves the map poorly organised.
 
 ## The initialisation
 
@@ -615,6 +655,9 @@ Venna, J. and Kaski, S. (2001) Neighborhood preservation in nonlinear
 projection methods: an experimental study, in: *Artificial Neural
 Networks — ICANN 2001*, vol. 2130 of Lecture Notes in Computer Science,
 Springer, pp. 485–491.
+
+Vesanto, J., Himberg, J., Alhoniemi, E. and Parhankangas, J. (2000) *SOM
+Toolbox for Matlab 5*, Report A57, Helsinki University of Technology.
 
 Villmann, T., Der, R., Herrmann, M. and Martinetz, T. M. (1997) Topology
 preservation in self-organizing feature maps: exact definition and

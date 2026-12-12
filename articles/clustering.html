@@ -521,6 +521,47 @@ Afghanistan stand on the border.</p>
 units of the border have fewer neighbours, which pull their prototypes
 less towards the centre of the data, so that they attract the most
 extreme observations.</p>
+<p>A torus has no border: its opposite edges are glued, so that every
+unit has the same neighbourhood, and the edges of its display are an
+arbitrary cut. A hexagonal torus needs an even number of rows: we fit a
+torus of 40 by 24 units, with the same final radius of 3, and count the
+countries on the units of the edges of the display.</p>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">torus</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">40</span>, <span class="fl">24</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span>, toroidal <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">round_map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">torus</span>, min_radius <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="st">"sheet"</span> <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">)</span>, <span class="st">"torus"</span> <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">round_map</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;       units observations empty_units quantisation_error topographic_error</span></span>
+<span><span class="co">#&gt; sheet  1000          121         883          0.4202775       0.008264463</span></span>
+<span><span class="co">#&gt; torus   960          121         842          0.6389532       0.000000000</span></span>
+<span><span class="co">#&gt;       kaski_lagus_error   energy</span></span>
+<span><span class="co">#&gt; sheet         0.9702776 24.94367</span></span>
+<span><span class="co">#&gt; torus         1.2074600 42.06999</span></span>
+<span><span class="va">on_edges</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">grid</span> <span class="op">&lt;-</span> <span class="va">map</span><span class="op">$</span><span class="va">model</span><span class="op">$</span><span class="va">grid</span></span>
+<span>  <span class="va">column</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">map</span><span class="op">$</span><span class="va">unit</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="va">grid</span><span class="op">$</span><span class="va">xdim</span> <span class="op">+</span> <span class="fl">1</span></span>
+<span>  <span class="va">row</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">map</span><span class="op">$</span><span class="va">unit</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%/%</a></span> <span class="va">grid</span><span class="op">$</span><span class="va">xdim</span> <span class="op">+</span> <span class="fl">1</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">column</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">grid</span><span class="op">$</span><span class="va">xdim</span><span class="op">)</span> <span class="op">|</span> <span class="va">row</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">grid</span><span class="op">$</span><span class="va">ydim</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>sheet <span class="op">=</span> <span class="fu">on_edges</span><span class="op">(</span><span class="va">landscape</span><span class="op">)</span>, torus <span class="op">=</span> <span class="fu">on_edges</span><span class="op">(</span><span class="va">round_map</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; sheet torus </span></span>
+<span><span class="co">#&gt;    47    17</span></span></code></pre></div>
+<p>The countries are spread evenly over the torus: the units of the
+edges of its display are 13% of its units, and hold 14% of the
+countries. The torus represents the most extreme countries less closely
+than the border of the sheet did: its quantisation error is 0.64,
+against 0.42, while its topographic error falls to 0. The high income
+countries lie in a valley in the middle of the display; the poorer
+countries are on both sides, which meet across the left and right edges,
+with the highest ridges near the Democratic Republic of the Congo, on
+the right, and near Afghanistan and Tajikistan, on the left.</p>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">round_map</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, colour <span class="op">=</span> <span class="va">income</span><span class="op">)</span>,</span>
+<span>    data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">torus</span><span class="op">$</span><span class="va">pts</span><span class="op">[</span><span class="va">round_map</span><span class="op">$</span><span class="va">unit</span>, <span class="op">]</span>, income <span class="op">=</span> <span class="va">income</span><span class="op">)</span>,</span>
+<span>    inherit.aes <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_colour_brewer</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Reds"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="clustering_files/figure-html/torus-landscape-1.png" class="r-plt" alt="The u-matrix of the hexagonal torus of 40 by 24 units, coloured from dark purple (0.3) to yellow (2.2), with the countries as points coloured by income group. A dark valley with the high income countries runs down the middle of the display; the lower middle and low income countries are near its left and right edges. Light green and yellow cells form a ridge in the upper left part and two peaks in the right part of the display." width="100%"></p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

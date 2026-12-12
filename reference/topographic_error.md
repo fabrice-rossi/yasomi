@@ -50,14 +50,15 @@ relational map), on `new_data` otherwise.
 
 ## Details
 
-Two units are neighbours when they are at distance 1 in the prior
-structure (see
+Two units are neighbours when they are at distance at most 1 in the
+prior structure (see
 [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)):
 a unit has four neighbours in a rectangular grid (the diagonal units are
-not neighbours) and six in a hexagonal one, fewer on the border of the
-grid, as in the SOM Toolbox (Vesanto et al., 2000). The best and second
-best matching units are those of the distances between the observations
-and all the prototypes, as for
+not neighbours) and six in a hexagonal one, fewer on the border of a
+grid that is not a torus, as in the SOM Toolbox (Vesanto et al., 2000);
+eight in a rectangular grid with the maximum distance or Letrémy's. The
+best and second best matching units are those of the distances between
+the observations and all the prototypes, as for
 [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md).
 The proportion is weighted by the weights of the observations
 (`weights`, or those of the training data by default). A map with a

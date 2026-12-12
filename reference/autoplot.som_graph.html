@@ -9,12 +9,16 @@
 the cells of the map, with the borders between the super-clusters when
 the graph is projected on them, a point for each vertex, whose area is
 proportional to its number of observations, and a segment for each
-edge, whose width grows with its weight. fortify() gives the data
+edge, whose width grows with its weight. On a torus (see som_grid()),
+an edge across the edges of the map is drawn as two segments, from each
+of its vertices to the edge of the map. fortify() gives the data
 drawn by autoplot()."><meta property="og:description" content="autoplot() draws a graph projected onto a map by project_graph():
 the cells of the map, with the borders between the super-clusters when
 the graph is projected on them, a point for each vertex, whose area is
 proportional to its number of observations, and a segment for each
-edge, whose width grows with its weight. fortify() gives the data
+edge, whose width grows with its weight. On a torus (see som_grid()),
+an edge across the edges of the map is drawn as two segments, from each
+of its vertices to the edge of the map. fortify() gives the data
 drawn by autoplot()."><meta property="og:image" content="https://fabrice-rossi.github.io/yasomi/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -67,7 +71,9 @@ drawn by autoplot()."><meta property="og:image" content="https://fabrice-rossi.g
 the cells of the map, with the borders between the super-clusters when
 the graph is projected on them, a point for each vertex, whose area is
 proportional to its number of observations, and a segment for each
-edge, whose width grows with its weight. <code><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify()</a></code> gives the data
+edge, whose width grows with its weight. On a torus (see <code><a href="som_grid.html">som_grid()</a></code>),
+an edge across the edges of the map is drawn as two segments, from each
+of its vertices to the edge of the map. <code><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify()</a></code> gives the data
 drawn by <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>.</p>
     </div>
 

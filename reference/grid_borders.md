@@ -5,6 +5,9 @@ units that belong to different groups, e.g. different super-clusters
 (see
 [`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md)):
 drawn over a display of the map, they delimit the regions of the groups.
+The side shared by neighbours across the edges of a torus (see
+[`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md))
+is drawn twice, on the edge of the map next to each of the two cells.
 
 ## Usage
 
@@ -27,9 +30,10 @@ grid_borders(x, groups)
 
 ## Value
 
-A data frame with one row per side between cells of different groups and
-columns `from` and `to` (the indices of the two units, `from < to`),
-`x`, `y`, `xend` and `yend` (the ends of the side), as expected by
+A data frame with one row per side between cells of different groups
+(two for the neighbours across the edges of a torus) and columns `from`
+and `to` (the indices of the two units, `from < to`), `x`, `y`, `xend`
+and `yend` (the ends of the side), as expected by
 [`ggplot2::geom_segment()`](https://ggplot2.tidyverse.org/reference/geom_segment.html).
 
 ## See also

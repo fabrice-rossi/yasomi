@@ -71,7 +71,8 @@ neighbourhood relations between the units (see <code><a href="som_model.html">so
 <span>  <span class="va">xdim</span>,</span>
 <span>  <span class="va">ydim</span>,</span>
 <span>  topology <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rectangular"</span>, <span class="st">"hexagonal"</span><span class="op">)</span>,</span>
-<span>  distance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"euclidean"</span>, <span class="st">"manhattan"</span>, <span class="st">"maximum"</span><span class="op">)</span></span>
+<span>  distance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"euclidean"</span>, <span class="st">"manhattan"</span>, <span class="st">"maximum"</span>, <span class="st">"letremy"</span><span class="op">)</span>,</span>
+<span>  toroidal <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'som_grid'</span></span>
@@ -105,7 +106,13 @@ positive integer.</p></dd>
 
 <dt id="arg-distance">distance<a class="anchor" aria-label="anchor" href="#arg-distance"></a></dt>
 <dd><p>the distance between the units, <code>"euclidean"</code> (default),
-<code>"manhattan"</code> or <code>"maximum"</code> (rectangular grids only); see Details.</p></dd>
+<code>"manhattan"</code>, <code>"maximum"</code> or <code>"letremy"</code> (the last two on rectangular
+grids only); see Details.</p></dd>
+
+
+<dt id="arg-toroidal">toroidal<a class="anchor" aria-label="anchor" href="#arg-toroidal"></a></dt>
+<dd><p>whether the grid is a torus, whose opposite edges are
+glued (default <code>FALSE</code>); see Details.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -120,7 +127,8 @@ positive integer.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>som_grid()</code> returns an object of class <code>"som_grid"</code>, a list with
 components</p><ul><li><p><code>pts</code>: a two-column matrix of the positions of the units;</p></li>
-<li><p><code>xdim</code>, <code>ydim</code>, <code>topology</code>, <code>distance</code>: as in the arguments;</p></li>
+<li><p><code>xdim</code>, <code>ydim</code>, <code>topology</code>, <code>distance</code>, <code>toroidal</code>: as in the
+arguments;</p></li>
 <li><p><code>size</code>: the number of units, <code>xdim * ydim</code>;</p></li>
 <li><p><code>diam</code>: the size of the grid (see Details);</p></li>
 <li><p><code>dist</code>: the matrix of the distances between the units.</p></li>
@@ -144,20 +152,59 @@ hexagonal grid, where each unit has six. With <code>distance = "maximum"</code>
 (rectangular grids only), it is the largest absolute difference of their
 coordinates: the units at distance 1 from a unit are its eight neighbours,
 diagonals included, and the units within a distance \(r\) form a
-square. The neighbourhood kernels of the training (see <code><a href="som_model.html">som_model()</a></code>),
+square. Letrémy's distance (<code>distance = "letremy"</code>, rectangular grids
+only), from his SAS programs (Letrémy, 2005) and SOMbrero, is the maximum
+distance, except between direct neighbours (in the same row or column),
+at distance 1/2: with the zero-one kernel, the radius 1/2 selects a unit
+and its four direct neighbours, between the unit alone (radius 0) and
+the square of its eight neighbours (radius 1). Meant for the zero-one
+kernel and Letrémy's annealing (<code>decrease = "letremy"</code> in <code><a href="som_model.html">som_model()</a></code>),
+it is not a metric: two steps along a row are at distance 2, not 1. The
+neighbourhood kernels of the training (see <code><a href="som_model.html">som_model()</a></code>),
 the topographic error and the other measures based on the distances of
 the grid use these distances; the displays and the measures based on the
 direct neighbours of the units (u-matrix, connectivity, topographic
 function, contiguous super-clusters) use the positions of the units.</p>
+<p>With <code>toroidal = TRUE</code>, the grid is a torus: its opposite edges are
+glued, so that the last unit of each row is a direct neighbour of the
+first one, and the last row a neighbour of the first row; a grid with a
+single row is a ring. Every unit then has the same neighbourhood: the
+units on the edges of the map are not pulled towards its inside, as the
+units on the edges of a sheet are. The distance between two units is the
+shortest distance between the first one and the copies of the second one
+translated by the periods of the torus, <code>xdim</code> horizontally and the
+height of the <code>ydim</code> rows vertically, with any of the distances above.
+Each side of a rectangular torus has a single unit or at least three
+units (so that the neighbours across the edges of the map are not direct
+neighbours too); a hexagonal torus has a single row or an even number of
+rows, at least four (its rows are shifted alternately). A torus is drawn
+as the sheet obtained by cutting it along the edges of the map: what lies
+between neighbours across these edges (borders between super-clusters,
+connections, values of the full u-matrix) is drawn on the edges, next to
+each of the two units (see <code><a href="grid_edges.html">grid_edges()</a></code> and <code><a href="u_matrix.html">u_matrix()</a></code>). The PCA
+initialisation lays a torus on a flat torus in the space of the data
+(see <code><a href="som_init_pca.html">som_init_pca()</a></code>).</p>
 <p>The size of the grid, <code>diam</code>, sets the default radii of the training.
 For a rectangular grid, it is the distance between the corners of the
 rectangle covered by the cells of the units:
 \(\sqrt{xdim^2 + ydim^2}\) with the Euclidean
 distance, \(xdim + ydim\) with the Manhattan distance and
-\(\max(xdim, ydim)\) with the maximum distance. For a
-hexagonal grid, it is the distance between the first and the last unit.</p>
+\(\max(xdim, ydim)\) with the maximum distance and
+Letrémy's. For a
+hexagonal grid, it is the distance between the first and the last unit.
+The size of a rectangular torus is half the size of the sheet, the
+largest distance between two points of the continuous torus; that of a
+hexagonal torus is the largest distance between two of its units.</p>
 <p>The print and summary methods describe the grid;
 <a href="autoplot.som_grid.html">autoplot()</a> draws it with ggplot2.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Letrémy, P. (2005) Programmes basés sur l'algorithme de
+Kohonen et dédiés à l'analyse des données, SAS/IML programs.</p>
+<p>Villa-Vialaneix, N. et al. SOMbrero: SOM bound to realize Euclidean
+and relational outputs, R package,
+<a href="https://CRAN.R-project.org/package=SOMbrero" class="external-link">https://CRAN.R-project.org/package=SOMbrero</a>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -170,6 +217,7 @@ hexagonal grid, it is the distance between the first and the last unit.</p>
 <code><a href="som_model.html">som_model()</a></code>,
 <code><a href="som_online.html">som_online()</a></code>,
 <code><a href="som_tune.html">som_tune()</a></code>,
+<code><a href="suggest_grid.html">suggest_grid()</a></code>,
 <code><a href="update.som_model.html">update.som_model()</a></code></p></div>
     </div>
 
@@ -193,6 +241,24 @@ hexagonal grid, it is the distance between the first and the last unit.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 1 0 1 2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 2 1 0 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4 3 2 1 0</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Letrémy's distance: the direct neighbours at distance 1/2</span></span></span>
+<span class="r-in"><span><span class="fu">som_grid</span><span class="op">(</span><span class="fl">10</span>, <span class="fl">7</span>, distance <span class="op">=</span> <span class="st">"letremy"</span><span class="op">)</span><span class="op">$</span><span class="va">dist</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="fl">11</span><span class="op">:</span><span class="fl">14</span><span class="op">)</span><span class="op">]</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     1   2   3   4  11  12  13  14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.0 0.5 2.0 3.0 0.5 1.0 2.0 3.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.5 0.0 0.5 2.0 1.0 0.5 1.0 2.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 2.0 0.5 0.0 0.5 2.0 1.0 0.5 1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 3.0 2.0 0.5 0.0 3.0 2.0 1.0 0.5</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># a torus: the first unit is a neighbour of the last unit of its row</span></span></span>
+<span class="r-in"><span><span class="co"># (10) and of the first unit of the last row (61)</span></span></span>
+<span class="r-in"><span><span class="va">torus</span> <span class="op">&lt;-</span> <span class="fu">som_grid</span><span class="op">(</span><span class="fl">10</span>, <span class="fl">7</span>, toroidal <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">torus</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Prior structure for a self-organising map: toroidal rectangular grid of 10 x 7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> units, diameter 6.103.</span>
+<span class="r-in"><span><span class="va">torus</span><span class="op">$</span><span class="va">dist</span><span class="op">[</span><span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">10</span>, <span class="fl">11</span>, <span class="fl">61</span><span class="op">)</span><span class="op">]</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2 10 11 61 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1  1  1  1 </span>
 <span class="r-in"><span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu">som_grid</span><span class="op">(</span><span class="fl">9</span>, <span class="fl">11</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="som_grid-1.png" alt="" width="700" height="433"></span>
 </code></pre></div>

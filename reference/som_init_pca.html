@@ -138,6 +138,14 @@ coordinate, which makes the initialisation independent of the platform
 single row or column is centred on the second axis, and the grid of
 data with a single principal axis (such as data of one variable) is laid
 along this axis.</p>
+<p>A torus (see <code><a href="som_grid.html">som_grid()</a></code>) cannot be laid in a plane without tearing it
+apart: its units are laid regularly on a flat torus, the product of two
+ellipses, each within two standard deviations of the centre of the data
+along its axes. The ellipse of the longest side of the grid is in the
+plane of the first two principal axes, that of the other side in the
+plane of the next two, and a ring is laid on the ellipse of the first two
+axes. Data without enough principal axes of positive variance (four, two
+for a ring) get the layout of the sheet.</p>
 <p><code>som_init_random()</code> draws the prototypes at random, with one of three
 methods:</p><ul><li><p><code>"observations"</code> (default): a random subset of the observations
 (drawn with replacement when the grid is larger than the data set).
@@ -171,6 +179,7 @@ their coefficients over the observations, one column per observation
 <code><a href="som_model.html">som_model()</a></code>,
 <code><a href="som_online.html">som_online()</a></code>,
 <code><a href="som_tune.html">som_tune()</a></code>,
+<code><a href="suggest_grid.html">suggest_grid()</a></code>,
 <code><a href="update.som_model.html">update.som_model()</a></code></p></div>
     </div>
 

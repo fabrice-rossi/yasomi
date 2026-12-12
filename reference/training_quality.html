@@ -82,10 +82,12 @@ and quality measures of the prototypes used by the assignment.
 
 
 <dt id="arg-measures">measures<a class="anchor" aria-label="anchor" href="#arg-measures"></a></dt>
-<dd><p><code>NULL</code> (default) for all the measures available, the
+<dd><p><code>NULL</code> (default) for the quantisation error, the
+topographic error, the error of Kaski and Lagus and the energy, the
 quantisation error alone when the map was fitted without
 <code>keep_history = TRUE</code>; or a subset of <code>"quantisation_error"</code>,
-<code>"topographic_error"</code>, <code>"kaski_lagus_error"</code> and <code>"energy"</code>.</p></dd>
+<code>"topographic_error"</code>, <code>"kaski_lagus_error"</code>, <code>"energy"</code> and
+<code>"spread"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -106,6 +108,15 @@ keep (<code>keep_data = TRUE</code>, the default). The energy is computed at the
 radius of each assignment: with Heskes' rule, unnormalised influences
 (<code>normalised = FALSE</code>) and the stepwise annealing, it decreases from an
 epoch to the next as long as the radius does not change (Heskes, 1999).</p>
+<p>The spread of the prototypes (<code>"spread"</code>, computed on request only) is
+the root mean squared distance between the prototypes and their centre
+of mass, computed from the distances between the prototypes (see
+<code><a href="prototype_distances.html">prototype_distances()</a></code>), for every type of data. It shows the
+contraction of a map in the first steps of its training: with the
+default initial radius (see the section "Annealing and radii" of
+<code><a href="som_model.html">som_model()</a></code>), the first update draws the prototypes towards the centre
+of the data, to less than half of the spread of a PCA initialisation,
+then the map unfolds as the radius decreases.</p>
 <p>The measures show how the map unfolds: the topographic error is high in
 the first assignments, when the prototypes are still close to their
 initial values, and decreases while the map organises; in the last
@@ -166,6 +177,15 @@ in: E. Oja and S. Kaski (eds.), <em>Kohonen Maps</em>, Elsevier, pp. 303–315.<
 <span class="r-out co"><span class="r-pr">#&gt;</span> 45        0.22314050</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 46        0.23966942</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 47        0.25619835</span>
+<span class="r-in"><span><span class="co"># the contraction of the map in its first steps</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">training_quality</span><span class="op">(</span><span class="va">map</span>, <span class="st">"spread"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   assignment step   radius iteration stable   spread</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1          1    1 5.773503         1  FALSE 4.353698</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2          2    1 5.773503         2  FALSE 1.732411</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3          3    1 5.773503         3  FALSE 2.057388</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4          4    1 5.773503         4  FALSE 2.063602</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5          5    1 5.773503         5  FALSE 2.061824</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6          6    1 5.773503         6  FALSE 2.054879</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

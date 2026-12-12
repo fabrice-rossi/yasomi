@@ -58,7 +58,10 @@ they lie on a regular grid, which is returned as is unless `nx`, `ny` or
 `outer` asks for another one. Hexagonal grids are not regular grids:
 their surface is always interpolated, by default on a grid with about
 twice (`"mean"`) or four times (`"full"`) as many lines as the prior
-structure.
+structure. The interpolation of a torus (see
+[`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md))
+uses the copies of the values across the edges of the map, so that the
+surface continues across them.
 
 The interpolation uses radial basis functions on a decomposition of the
 set of points into overlapping boxes, which avoids solving large linear

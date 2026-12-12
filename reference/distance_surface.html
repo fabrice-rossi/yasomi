@@ -110,7 +110,10 @@ the <code>"full"</code> form, between neighbouring units. In a rectangular grid,
 lie on a regular grid, which is returned as is unless <code>nx</code>, <code>ny</code> or
 <code>outer</code> asks for another one. Hexagonal grids are not regular grids: their
 surface is always interpolated, by default on a grid with about twice
-(<code>"mean"</code>) or four times (<code>"full"</code>) as many lines as the prior structure.</p>
+(<code>"mean"</code>) or four times (<code>"full"</code>) as many lines as the prior structure.
+The interpolation of a torus (see <code><a href="som_grid.html">som_grid()</a></code>) uses the copies of the
+values across the edges of the map, so that the surface continues across
+them.</p>
 <p>The interpolation uses radial basis functions on a decomposition of the
 set of points into overlapping boxes, which avoids solving large linear
 systems: this is a simplified version of the algorithm of Pouderoux et al.

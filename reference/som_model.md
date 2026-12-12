@@ -18,7 +18,7 @@ som_model(
   max_radius = NULL,
   min_radius = 0,
   steps = NULL,
-  decrease = c("power", "linear"),
+  decrease = c("power", "linear", "letremy"),
   algorithm = som_batch(),
   init = som_init_pca(),
   scaling = c("none", "centre", "unit_variance")
@@ -53,13 +53,14 @@ som_model(
 - max_radius:
 
   the initial neighbourhood radius (two thirds of the diameter of the
-  prior structure plus one by default).
+  prior structure plus one by default, half its largest dimension with
+  Letrémy's schedule).
 
 - min_radius:
 
   the final neighbourhood radius (0 by default), at most
-  `max_radius - 1` with the `"power"` decrease (see the section
-  "Annealing and radii").
+  `max_radius - 1` with the `"power"` decrease and 0 with the
+  `"letremy"` one (see the section "Annealing and radii").
 
 - steps:
 
@@ -69,7 +70,8 @@ som_model(
 - decrease:
 
   the formula that generates the `steps` radii from `max_radius` to
-  `min_radius`, `"power"` (default) or `"linear"`.
+  `min_radius`, `"power"` (default), `"linear"` or `"letremy"` (see the
+  section "Annealing and radii").
 
 - algorithm:
 
@@ -137,17 +139,49 @@ through \\S\\ = `steps` values \\r_1, \ldots, r_S\\, stored in the
 `max_radius - 1`; with `decrease = "linear"`, the radii are evenly
 spaced from \\R\_{max}\\ to \\R\_{min}\\.
 
+With `decrease = "letremy"`, the radii follow the schedule of Letrémy's
+SAS programs (Letrémy, 2005), as in SOMbrero. The radius of step \\k\\,
+which starts at the fraction \\u = (k - 1) / S\\ of the training, is
+\$\$r_k = \left\lceil \frac{R\_{max}}{1 + 4 (R\_{max} - 1) u}
+\right\rceil\$\$ in the first half of the training (\\u \< 1/2\\), from
+\\R\_{max}\\ down to 1, then 1/2 until \\u = 3/4\\, then 0: the radii
+repeat, and the last quarter of the training updates the best matching
+units only. `min_radius` must be 0. With the zero-one kernel and
+Letrémy's distance (see
+[`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)),
+the radius 1/2 moves a unit and its four direct neighbours. Letrémy's
+online algorithm, for `n` observations, is \`som_model(som_grid(xdim,
+ydim, distance = "letremy"), neighbourhood = "zero_one", decrease =
+"letremy", algorithm = som_online(iterations = 5
+
+- n, half_life = 5 \* xdim \*
+  ydim))`, whose learning rate at presentation \eqn{t} is \eqn{0.3 / (1 + 0.2 t / K)}{0.3 / (1 + 0.2 t / K)} for \eqn{K} units. Its radius changes at each presentation, the radii of yasomi at each of the `steps`steps: a larger`steps\`
+  follows the schedule more closely.
+
 The default `max_radius` is two thirds of the diameter of the prior
 structure plus one (see
 [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)),
-the default `min_radius` is 0. The default number of radii depends on
-the algorithm: `max(20, ceiling(5 * max_radius))` with the
-`"continuous"` annealing of
+or, with `decrease = "letremy"`, half the largest dimension of the grid
+rounded down (at least 1, as in Letrémy's programs); the default
+`min_radius` is 0. The default number of radii depends on the algorithm:
+`max(20, ceiling(5 * max_radius))` with the `"continuous"` annealing of
 [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)
 and with
 [`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md),
 and `max(2, ceiling(2 * max_radius))` with the `"stepwise"` annealing of
 [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md).
+
+The default `max_radius` is large: the first updates draw the prototypes
+towards the centre of the data, to less than half of the spread of a PCA
+initialisation, then the map unfolds as the radius decreases (see the
+spread of the prototypes in
+[`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md)).
+This contraction keeps the arrangement of the PCA initialisation, and it
+is what organises a map initialised at random. After a PCA
+initialisation, a smaller `max_radius` shortens the training, lowers the
+quantisation error a little and raises the topographic error, without
+improving the map consistently (see
+[`vignette("quality", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/quality.md)).
 
 ## Neighbourhood kernels
 
@@ -160,6 +194,14 @@ structure, for a radius \\r\\, is given by the neighbourhood kernel:
 - `"linear"`: \\1 - d / (r + 1)\\ when \\d \< r + 1\\, 0 otherwise;
 
 - `"zero_one"`: 1 when \\d \le r\\, 0 otherwise.
+
+The distances \\d\\ are those of the prior structure (see
+[`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)).
+The zero-one kernel with Letrémy's distance
+(`som_grid(distance = "letremy")`) gives Letrémy's neighbourhood
+(Letrémy, 2005; SOMbrero): the units within the radius, in the maximum
+distance, all move by the full learning rate, and the radius 1/2 keeps
+the four direct neighbours of a unit only.
 
 When `normalised` is `TRUE`, the influences of the units on a given unit
 are divided by their sum, in Heskes' assignment rule (see the section
@@ -217,6 +259,9 @@ in Information Sciences 30, Springer.
 Heskes, T. (1999) Energy functions for self-organizing maps, in: E. Oja
 and S. Kaski (eds.), *Kohonen Maps*, Elsevier, pp. 303–315.
 
+Letrémy, P. (2005) Programmes basés sur l'algorithme de Kohonen et
+dédiés à l'analyse des données, SAS/IML programs.
+
 ## See also
 
 [`fit()`](https://generics.r-lib.org/reference/fit.html) to fit the map
@@ -233,6 +278,7 @@ Other SOM fitting:
 [`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md),
 [`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md),
 [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md),
+[`suggest_grid()`](https://fabrice-rossi.github.io/yasomi/reference/suggest_grid.md),
 [`update.som_model()`](https://fabrice-rossi.github.io/yasomi/reference/update.som_model.md)
 
 ## Examples

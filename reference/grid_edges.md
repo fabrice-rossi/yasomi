@@ -30,9 +30,11 @@ grid_edges(x, positions = NULL)
 
 A data frame with one row per pair of neighbouring units and columns
 `from` and `to` (the indices of the two units, `from < to`), `x` and `y`
-(the coordinates of `from`) and `xend` and `yend` (those of `to`), as
+(the coordinates of `from`), `xend` and `yend` (those of `to`), as
 expected by
-[`ggplot2::geom_segment()`](https://ggplot2.tidyverse.org/reference/geom_segment.html).
+[`ggplot2::geom_segment()`](https://ggplot2.tidyverse.org/reference/geom_segment.html),
+and `wrap`, whether the units are neighbours across the edges of a
+torus.
 
 ## Details
 
@@ -41,6 +43,13 @@ By default, the segments join the positions of the units in the grid.
 for a map fitted to two-dimensional data, or a projection of the
 prototypes (see the examples): the segments then show how the grid folds
 in that space.
+
+The neighbours of a torus include the units across the edges of the map
+(see
+[`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)):
+their segments, marked by `wrap`, cross the whole map in the positions
+of the grid, but join neighbouring prototypes in the space of the data,
+where they show how the torus closes.
 
 ## See also
 
@@ -54,14 +63,14 @@ Other plotting data:
 
 ``` r
 grid_edges(som_grid(3, 2))
-#>   from to x y xend yend
-#> 1    1  2 1 2    2    2
-#> 2    1  4 1 2    1    1
-#> 3    2  3 2 2    3    2
-#> 4    2  5 2 2    2    1
-#> 5    3  6 3 2    3    1
-#> 6    4  5 1 1    2    1
-#> 7    5  6 2 1    3    1
+#>   from to x y xend yend  wrap
+#> 1    1  2 1 2    2    2 FALSE
+#> 2    1  4 1 2    1    1 FALSE
+#> 3    2  3 2 2    3    2 FALSE
+#> 4    2  5 2 2    2    1 FALSE
+#> 5    3  6 3 2    3    1 FALSE
+#> 6    4  5 1 1    2    1 FALSE
+#> 7    5  6 2 1    3    1 FALSE
 
 # a map fitted to two-dimensional data, in the data space
 X <- cbind(rnorm(500), rnorm(500))

@@ -94,9 +94,75 @@ hex$diam
 #> [1] 6.082763
 ```
 
+The `distance` argument of
+[`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)
+gives other distances between the units. The Manhattan distance
+(`"manhattan"`) counts the steps between direct neighbours from one unit
+to the other, on rectangular and hexagonal grids. On rectangular grids
+only, the maximum distance (`"maximum"`) puts the eight neighbours of a
+unit, diagonals included, at distance 1, so that the units within a
+distance \\r\\ form a square, and Letrémy’s distance (`"letremy"`), from
+the SAS programs of Patrick Letrémy (Letrémy, 2005), is the maximum
+distance with the four direct neighbours of a unit at distance 1/2 (see
+“Annealing” below). The size of the grid is then \\x\_{dim} + y\_{dim}\\
+for the Manhattan distance and \\\max(x\_{dim}, y\_{dim})\\ for the
+other two.
+
+``` r
+
+som_grid(6, 4, distance = "manhattan")$dist[1:8, 1:8]
+#>   1 2 3 4 5 6 7 8
+#> 1 0 1 2 3 4 5 1 2
+#> 2 1 0 1 2 3 4 2 1
+#> 3 2 1 0 1 2 3 3 2
+#> 4 3 2 1 0 1 2 4 3
+#> 5 4 3 2 1 0 1 5 4
+#> 6 5 4 3 2 1 0 6 5
+#> 7 1 2 3 4 5 6 0 1
+#> 8 2 1 2 3 4 5 1 0
+som_grid(6, 4, distance = "letremy")$dist[1:8, 1:8]
+#>     1   2   3   4   5   6   7   8
+#> 1 0.0 0.5 2.0 3.0 4.0 5.0 0.5 1.0
+#> 2 0.5 0.0 0.5 2.0 3.0 4.0 1.0 0.5
+#> 3 2.0 0.5 0.0 0.5 2.0 3.0 2.0 1.0
+#> 4 3.0 2.0 0.5 0.0 0.5 2.0 3.0 2.0
+#> 5 4.0 3.0 2.0 0.5 0.0 0.5 4.0 3.0
+#> 6 5.0 4.0 3.0 2.0 0.5 0.0 5.0 4.0
+#> 7 0.5 1.0 2.0 3.0 4.0 5.0 0.0 0.5
+#> 8 1.0 0.5 1.0 2.0 3.0 4.0 0.5 0.0
+```
+
 A grid with a single column (`xdim = 1`) is transposed into a single
 row: a one-dimensional map is a chain of units, as used by
 [`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md).
+
+With `toroidal = TRUE`, the grid is a torus: its opposite edges are
+glued, the last unit of each row being a neighbour of the first one and
+the last row a neighbour of the first row, so that every unit has the
+same neighbourhood; a torus with a single row is a ring. The distance
+between two units is the shortest distance between the first one and the
+copies of the second one translated by the periods of the torus,
+\\x\_{dim}\\ horizontally and the height of the \\y\_{dim}\\ rows
+vertically, with any of the distances above. Each side of a rectangular
+torus has a single unit or at least three; a hexagonal torus has a
+single row or an even number of rows, at least four, as its rows are
+shifted alternately. The size of a rectangular torus is half that of the
+sheet, and that of a hexagonal torus the largest distance between its
+units.
+
+``` r
+
+torus <- som_grid(6, 4, toroidal = TRUE)
+torus$dist[1, ]
+#>        1        2        3        4        5        6        7        8 
+#> 0.000000 1.000000 2.000000 3.000000 2.000000 1.000000 1.000000 1.414214 
+#>        9       10       11       12       13       14       15       16 
+#> 2.236068 3.162278 2.236068 1.414214 2.000000 2.236068 2.828427 3.605551 
+#>       17       18       19       20       21       22       23       24 
+#> 2.828427 2.236068 1.000000 1.414214 2.236068 3.162278 2.236068 1.414214
+torus$diam
+#> [1] 3.605551
+```
 
 ## The batch algorithm
 
@@ -190,6 +256,25 @@ grid, is yellow; its six neighbours are green (about 0.6), the next ring
 of cells is blue (between 0.13 and 0.22), and the other cells are dark
 purple.](grids_files/figure-html/influence-1.png)
 
+On a torus, the neighbourhood of a unit on an edge of the display
+continues across the opposite edge: here the unit 1, in the top left
+corner of a hexagonal torus of 10 by 10 units.
+
+``` r
+
+torus <- som_grid(10, 10, topology = "hexagonal", toroidal = TRUE)
+influence <- exp(log(0.01) * torus$dist[1, ]^2 / (r + 1)^2)
+autoplot(torus, fill = influence)
+```
+
+![A hexagonal grid of 10 by 10 cells coloured by influence, from dark
+purple (0) to yellow (1). The cell of unit 1, in the top left corner, is
+yellow. Its six neighbours are green: the next cell of the first row and
+the cell below it, the last cells of the first two rows, on the right
+edge, and the first and last cells of the bottom row. Blue cells
+surround them in the four corners; the rest of the grid is dark
+purple.](grids_files/figure-html/influence-torus-1.png)
+
 When the `normalised` argument of
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
 is `TRUE`, the influences of the units on a given unit are divided by
@@ -261,6 +346,30 @@ length(update(model, algorithm = som_batch("stepwise"))$radii)
 #> [1] 19
 ```
 
+The `"letremy"` schedule follows the SAS programs of Letrémy (2005), as
+SOMbrero does. The radius of step \\k\\, which starts at the fraction
+\\u = (k - 1)/S\\ of the training, is \\ r_k = \left\lceil
+\frac{R\_{max}}{1 + 4 (R\_{max} - 1)\\ u} \right\rceil \\ during the
+first half of the training, from \\R\_{max}\\ down to 1, then 1/2 during
+the third quarter of the training and 0 during the last one: the radii
+repeat. Its default `max_radius` is half the largest dimension of the
+grid, rounded down, and its `min_radius` must be 0. With the zero-one
+kernel and Letrémy’s distance, the radius 1 moves a unit and its eight
+neighbours, the radius 1/2 a unit and its four direct neighbours, and
+the radius 0 the unit alone.
+[`vignette("online", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/online.md)
+compares Letrémy’s online algorithm with the default one.
+
+``` r
+
+letremy <- som_model(som_grid(8, 6, distance = "letremy"),
+  neighbourhood = "zero_one", decrease = "letremy"
+)
+letremy$radii
+#>  [1] 4.0 3.0 2.0 2.0 2.0 1.0 1.0 1.0 1.0 1.0 0.5 0.5 0.5 0.5 0.5 0.0 0.0 0.0 0.0
+#> [20] 0.0
+```
+
 ## Assignment rules
 
 With the standard assignment rule (`assignment = "single"`), the best
@@ -282,3 +391,6 @@ and S. Kaski (eds.), *Kohonen Maps*, Elsevier, pp. 303–315.
 
 Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition, Springer Series
 in Information Sciences 30, Springer.
+
+Letrémy, P. (2005) Programmes basés sur l’algorithme de Kohonen et
+dédiés à l’analyse des données, SAS/IML programs.

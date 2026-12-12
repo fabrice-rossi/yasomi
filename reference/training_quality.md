@@ -24,10 +24,11 @@ training_quality(object, measures = NULL)
 
 - measures:
 
-  `NULL` (default) for all the measures available, the quantisation
-  error alone when the map was fitted without `keep_history = TRUE`; or
-  a subset of `"quantisation_error"`, `"topographic_error"`,
-  `"kaski_lagus_error"` and `"energy"`.
+  `NULL` (default) for the quantisation error, the topographic error,
+  the error of Kaski and Lagus and the energy, the quantisation error
+  alone when the map was fitted without `keep_history = TRUE`; or a
+  subset of `"quantisation_error"`, `"topographic_error"`,
+  `"kaski_lagus_error"`, `"energy"` and `"spread"`.
 
 ## Value
 
@@ -52,6 +53,18 @@ default). The energy is computed at the radius of each assignment: with
 Heskes' rule, unnormalised influences (`normalised = FALSE`) and the
 stepwise annealing, it decreases from an epoch to the next as long as
 the radius does not change (Heskes, 1999).
+
+The spread of the prototypes (`"spread"`, computed on request only) is
+the root mean squared distance between the prototypes and their centre
+of mass, computed from the distances between the prototypes (see
+[`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md)),
+for every type of data. It shows the contraction of a map in the first
+steps of its training: with the default initial radius (see the section
+"Annealing and radii" of
+[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)),
+the first update draws the prototypes towards the centre of the data, to
+less than half of the spread of a PCA initialisation, then the map
+unfolds as the radius decreases.
 
 The measures show how the map unfolds: the topographic error is high in
 the first assignments, when the prototypes are still close to their
@@ -115,4 +128,13 @@ tail(training_quality(map, c("quantisation_error", "topographic_error")))
 #> 45        0.22314050
 #> 46        0.23966942
 #> 47        0.25619835
+# the contraction of the map in its first steps
+head(training_quality(map, "spread"))
+#>   assignment step   radius iteration stable   spread
+#> 1          1    1 5.773503         1  FALSE 4.353698
+#> 2          2    1 5.773503         2  FALSE 1.732411
+#> 3          3    1 5.773503         3  FALSE 2.057388
+#> 4          4    1 5.773503         4  FALSE 2.063602
+#> 5          5    1 5.773503         5  FALSE 2.061824
+#> 6          6    1 5.773503         6  FALSE 2.054879
 ```

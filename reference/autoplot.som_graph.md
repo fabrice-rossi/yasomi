@@ -6,7 +6,10 @@ draws a graph projected onto a map by
 the cells of the map, with the borders between the super-clusters when
 the graph is projected on them, a point for each vertex, whose area is
 proportional to its number of observations, and a segment for each edge,
-whose width grows with its weight.
+whose width grows with its weight. On a torus (see
+[`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)),
+an edge across the edges of the map is drawn as two segments, from each
+of its vertices to the edge of the map.
 [`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
 gives the data drawn by
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).

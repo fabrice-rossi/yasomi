@@ -299,24 +299,34 @@ each unit, the order of the other units on the grid and by the distances
 between their prototypes. It needs only the prototypes. It is negative
 when the grid has too few dimensions for the data, which then fold it,
 positive when it has too many. It helps to choose the shape of the grid:
-we compare grids of 48 units.</p>
+we compare grids of 48 units, and the grid of about 48 units that
+<code><a href="../reference/suggest_grid.html">suggest_grid()</a></code> suggests. As the SOM Toolbox for Matlab
+(Vesanto et al., 2000), it gives the grid the proportions of the data,
+the ratio of their standard deviations along their first two principal
+axes, here 2.5: 10 x 5 hexagonal units.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">shapes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  <span class="st">"chain of 48"</span> <span class="op">=</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">48</span>, <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  <span class="st">"16 x 3"</span> <span class="op">=</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">16</span>, <span class="fl">3</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span>,</span>
 <span>  <span class="st">"8 x 6"</span> <span class="op">=</span> <span class="va">grid</span>,</span>
-<span>  <span class="st">"12 x 4"</span> <span class="op">=</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">12</span>, <span class="fl">4</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span></span>
+<span>  <span class="st">"12 x 4"</span> <span class="op">=</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">12</span>, <span class="fl">4</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span>,</span>
+<span>  <span class="st">"suggested"</span> <span class="op">=</span> <span class="fu"><a href="../reference/suggest_grid.html">suggest_grid</a></span><span class="op">(</span><span class="va">X</span>, units <span class="op">=</span> <span class="fl">48</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
+<span><span class="va">shapes</span><span class="op">$</span><span class="va">suggested</span></span>
+<span><span class="co">#&gt; Prior structure for a self-organising map: hexagonal grid of 10 x 5 units,</span></span>
+<span><span class="co">#&gt; diameter 9.644.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">shapes</span>, <span class="kw">function</span><span class="op">(</span><span class="va">shape</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/topographic_product.html">topographic_product</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">shape</span>, min_radius <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>
-<span><span class="co">#&gt;  chain of 48       16 x 3        8 x 6       12 x 4 </span></span>
-<span><span class="co">#&gt; -0.034319994 -0.005772405 -0.004499069 -0.003962538</span></span></code></pre></div>
+<span><span class="co">#&gt;  chain of 48       16 x 3        8 x 6       12 x 4    suggested </span></span>
+<span><span class="co">#&gt; -0.034319994 -0.005772405 -0.004499069 -0.003962538 -0.003240696</span></span></code></pre></div>
 <p>The chain is much too short for the data, which fold it. The
 two-dimensional grids are much closer to 0, the elongated 16 x 3 grid
-being the farthest. The indicators are strongly correlated: their first
-two principal components explain about two thirds of their variance,
-which a two-dimensional grid can represent.</p>
+being the farthest and the suggested grid the closest, although the
+differences between them are small. The indicators are strongly
+correlated: their first two principal components explain about two
+thirds of their variance, which a two-dimensional grid can
+represent.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">prcomp</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">importance</span><span class="op">[</span><span class="st">"Cumulative Proportion"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span></span>
 <span><span class="co">#&gt;     PC1     PC2     PC3     PC4 </span></span>
@@ -389,29 +399,27 @@ thirds of the diameter of the grid plus one, here 6.8: with the default
 <code><a href="../articles/grids.html">vignette("grids", package = "yasomi")</a></code>). As the training of
 the previous section showed, the first update with a large radius draws
 the prototypes towards the centre of the data, and the map then unfolds.
-The <em>spread</em> of the prototypes, the square root of the sum of
-their variances, measures this contraction along the training
-(<code>keep_history = TRUE</code>), here for maps with a final radius of
-1 and three values of <code>max_radius</code> (with
-<code>max_radius = 2</code>, the radius stays at 1).</p>
+The <em>spread</em> of the prototypes, the root mean squared distance
+between the prototypes and their centre of mass, measures this
+contraction along the training: <code><a href="../reference/training_quality.html">training_quality()</a></code> computes
+it on request, for a map fitted with <code>keep_history = TRUE</code>.
+We compare maps with a final radius of 1 and three values of
+<code>max_radius</code> (with <code>max_radius = 2</code>, the radius
+stays at 1).</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">spread</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">map</span><span class="op">$</span><span class="va">history</span>, <span class="fl">3</span>, <span class="kw">function</span><span class="op">(</span><span class="va">prototypes</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">prototypes</span>, <span class="fl">2</span>, <span class="va">var</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">}</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="va">initial</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"2"</span> <span class="op">=</span> <span class="fl">2</span>, <span class="st">"4"</span> <span class="op">=</span> <span class="fl">4</span>, <span class="st">"6.8 (default)"</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">initial</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"2"</span> <span class="op">=</span> <span class="fl">2</span>, <span class="st">"4"</span> <span class="op">=</span> <span class="fl">4</span>, <span class="st">"6.8 (default)"</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span><span class="va">spreads</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">initial</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">radius</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span>, min_radius <span class="op">=</span> <span class="fl">1</span>, max_radius <span class="op">=</span> <span class="va">initial</span><span class="op">[[</span><span class="va">radius</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
-<span>  <span class="va">values</span> <span class="op">&lt;-</span> <span class="fu">spread</span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">X</span>, keep_history <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">X</span>, keep_history <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>    max_radius <span class="op">=</span> <span class="va">radius</span>, assignment <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">values</span><span class="op">)</span>, spread <span class="op">=</span> <span class="va">values</span></span>
+<span>    max_radius <span class="op">=</span> <span class="va">radius</span>,</span>
+<span>    <span class="fu"><a href="../reference/training_quality.html">training_quality</a></span><span class="op">(</span><span class="va">map</span>, <span class="st">"spread"</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"assignment"</span>, <span class="st">"spread"</span><span class="op">)</span><span class="op">]</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">spreads</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">assignment</span>, <span class="va">spread</span>, colour <span class="op">=</span> <span class="va">max_radius</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span></span></code></pre></div>
-<p><img src="quality_files/figure-html/spread-1.png" class="r-plt" alt="The spread of the prototypes against the index of the assignment, for three values of max_radius. All the maps start from a spread of 4.5, that of the PCA initialisation. With max_radius = 2, the spread falls to 3.7 at the second assignment and stays there; with 4, it falls to 2.9, then rises to 3.4; with the default, 6.8, it falls to 1.8, then rises slowly to 3.3 over 35 assignments." width="100%"></p>
+<p><img src="quality_files/figure-html/spread-1.png" class="r-plt" alt="The spread of the prototypes against the index of the assignment, for three values of max_radius. All the maps start from a spread of 4.5, that of the PCA initialisation. With max_radius = 2, the spread falls to 3.7 within four assignments and stays there; with 4, it falls to 2.9, then rises to 3.4; with the default, 6.8, it falls to 1.8, then rises slowly to 3.3 over 35 assignments." width="100%"></p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the smallest spread, relative to the initial one</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">spreads</span><span class="op">$</span><span class="va">spread</span>, <span class="va">spreads</span><span class="op">$</span><span class="va">max_radius</span>, <span class="kw">function</span><span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="op">{</span></span>
@@ -465,6 +473,34 @@ error has <code>max_radius = 7</code>, close to the default, and a final
 radius of 1: the contraction of the first steps does not harm the final
 map, the batch algorithm rebuilding its organisation as the radius
 decreases.</p>
+<p>The contraction is a uniform shrinkage of the initial map: the map
+keeps the arrangement of its PCA initialisation, in the plane of the
+first two principal components, and unfolds from it. After a random
+initialisation, the large initial radius is what organises the map. With
+ten random initialisations for each value of <code>max_radius</code>,
+the median of Kaski and Lagus’ error grows from 3.03 with the default to
+3.28 with <code>max_radius = 4</code> and 3.95 with
+<code>max_radius = 2</code>, whereas the maps initialised by the PCA
+above changed little.</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
+<span><span class="va">random_radii</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_tune.html">som_tune</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span>, init <span class="op">=</span> <span class="fu"><a href="../reference/som_init_pca.html">som_init_random</a></span><span class="op">(</span><span class="op">)</span>, min_radius <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, <span class="va">X</span>,</span>
+<span>  max_radius <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">4</span>, <span class="fl">2</span> <span class="op">/</span> <span class="fl">3</span> <span class="op">*</span> <span class="va">grid</span><span class="op">$</span><span class="va">diam</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span>, n_init <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>  criterion <span class="op">=</span> <span class="va">kaski_lagus_error</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">criterion</span>, <span class="va">quantisation_error</span><span class="op">)</span> <span class="op">~</span> <span class="va">max_radius</span>,</span>
+<span>  data <span class="op">=</span> <span class="va">random_radii</span><span class="op">$</span><span class="va">results</span>, FUN <span class="op">=</span> <span class="va">median</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt;   max_radius criterion quantisation_error</span></span>
+<span><span class="co">#&gt; 1   2.000000  3.947466           4.047228</span></span>
+<span><span class="co">#&gt; 2   4.000000  3.284596           3.765924</span></span>
+<span><span class="co">#&gt; 3   6.773503  3.034435           3.746892</span></span></code></pre></div>
+<p>The default <code>max_radius</code> thus suits both initialisations.
+After the PCA initialisation, a smaller initial radius shortens the
+training, lowers the quantisation error a little and raises the
+topographic error, without improving the map consistently; after a
+random initialisation, it leaves the map poorly organised.</p>
 </div>
 </div>
 <div class="section level2">
@@ -487,7 +523,7 @@ initialisation. With the topographic error as its criterion, its results
 give both errors of each map. We compare the medians of the errors of
 the batch maps and of 20 maps trained by the online algorithm from the
 PCA initialisation.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">starts</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_tune.html">som_tune</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="va">X</span>,</span>
 <span>  min_radius <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>,</span>
@@ -521,7 +557,7 @@ PCA initialisation.</p>
 <span><span class="co">#&gt; 4    batch, PCA          1           3.746213       0.008264463</span></span>
 <span><span class="co">#&gt; 5 batch, random          1           3.733356       0.033057851</span></span>
 <span><span class="co">#&gt; 6   online, PCA          1           3.607407       0.024793388</span></span></code></pre></div>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">maps</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">quantisation_error</span>, <span class="va">topographic_error</span>, colour <span class="op">=</span> <span class="va">training</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">maps</span><span class="op">[</span><span class="va">maps</span><span class="op">$</span><span class="va">training</span> <span class="op">==</span> <span class="st">"batch, PCA"</span>, <span class="op">]</span>, size <span class="op">=</span> <span class="fl">4</span><span class="op">)</span> <span class="op">+</span></span>
@@ -569,6 +605,9 @@ Transactions on Neural Networks</em>, 20(4), 549–562.</p>
 projection methods: an experimental study, in: <em>Artificial Neural
 Networks — ICANN 2001</em>, vol. 2130 of Lecture Notes in Computer
 Science, Springer, pp. 485–491.</p>
+<p>Vesanto, J., Himberg, J., Alhoniemi, E. and Parhankangas, J. (2000)
+<em>SOM Toolbox for Matlab 5</em>, Report A57, Helsinki University of
+Technology.</p>
 <p>Villmann, T., Der, R., Herrmann, M. and Martinetz, T. M. (1997)
 Topology preservation in self-organizing feature maps: exact definition
 and measurement, <em>IEEE Transactions on Neural Networks</em>, 8(2),
