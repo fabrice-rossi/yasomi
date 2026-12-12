@@ -47,10 +47,14 @@ as the labels of LabelSOM (Rauber and Merkl, 1999). The labels of a
 unit are written in its cell; those of a super-cluster in the cell of
 its unit closest to the centre of its units, the borders between the
 super-clusters being drawn.
-\item \code{"heatmap"}: the test values of all the groups (rows) and variables or
-levels (columns, in the order of the data), as tiles coloured from
+\item \code{"heatmap"}: the test values of all the variables or levels (rows, in
+the order of the data) and groups (columns), as tiles coloured from
 blue (negative) to red (positive).
 }
+
+The description is a data frame: its \code{variable} column can be changed,
+e.g. to abbreviate long names that would overflow the cells of the map
+(see the examples).
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -61,6 +65,11 @@ autoplot(describe_units(map))
 clusters <- super_cluster(map, k = 3)
 autoplot(describe_units(map, clusters = clusters), n = 4)
 autoplot(describe_units(map, clusters = clusters), type = "heatmap")
+# shorter names
+description <- describe_units(map)
+description$variable <- sub("Sepal.", "S.", description$variable)
+description$variable <- sub("Petal.", "P.", description$variable)
+autoplot(description, n = 1)
 \dontshow{\}) # examplesIf}
 }
 \references{

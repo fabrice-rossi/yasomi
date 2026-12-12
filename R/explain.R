@@ -515,9 +515,13 @@ cramer_v <- function(x, group, w) {
 #'   unit are written in its cell; those of a super-cluster in the cell of
 #'   its unit closest to the centre of its units, the borders between the
 #'   super-clusters being drawn.
-#' - `"heatmap"`: the test values of all the groups (rows) and variables or
-#'   levels (columns, in the order of the data), as tiles coloured from
+#' - `"heatmap"`: the test values of all the variables or levels (rows, in
+#'   the order of the data) and groups (columns), as tiles coloured from
 #'   blue (negative) to red (positive).
+#'
+#' The description is a data frame: its `variable` column can be changed,
+#' e.g. to abbreviate long names that would overflow the cells of the map
+#' (see the examples).
 #'
 #' @param object,model an object of class `"som_description"` (see
 #'   [describe_units()]), or a subset of its rows.
@@ -546,6 +550,11 @@ cramer_v <- function(x, group, w) {
 #' clusters <- super_cluster(map, k = 3)
 #' autoplot(describe_units(map, clusters = clusters), n = 4)
 #' autoplot(describe_units(map, clusters = clusters), type = "heatmap")
+#' # shorter names
+#' description <- describe_units(map)
+#' description$variable <- sub("Sepal.", "S.", description$variable)
+#' description$variable <- sub("Petal.", "P.", description$variable)
+#' autoplot(description, n = 1)
 #' @exportS3Method ggplot2::autoplot
 autoplot.som_description <- function(object, type = c("labels", "heatmap"),
                                      n = 2, threshold = 2, ...) {
@@ -589,10 +598,10 @@ description_display <- function(object, type, n, threshold,
   check_number(threshold, call = call)
   object$label <- description_labels(object)
   if (type == "heatmap") {
+    ## the order of the data, the labels changed by the user last
     labels <- attr(object, "labels")
-    return(description_heatmap(
-      as.data.frame(object), labels[labels %in% object$label]
-    ))
+    labels <- unique(c(labels[labels %in% object$label], object$label))
+    return(description_heatmap(as.data.frame(object), labels))
   }
   selected <- object[abs(object$test_value) >= threshold, ]
   selected <- selected[order(
@@ -666,23 +675,21 @@ group_anchors <- function(grid, unit_groups) {
 #' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`).
 #' @noRd
 description_heatmap <- function(description, labels) {
-  groups <- unique(description$group)
-  description$group <- factor(description$group, levels = rev(groups))
-  description$label <- factor(description$label, levels = labels)
+  description$group <- factor(description$group,
+    levels = unique(description$group)
+  )
+  description$label <- factor(description$label, levels = rev(labels))
   limit <- max(abs(description$test_value), 1)
   draw <- function() {
     ggplot2::ggplot(
       description,
-      ggplot2::aes(.data$label, .data$group, fill = .data$test_value)
+      ggplot2::aes(.data$group, .data$label, fill = .data$test_value)
     ) +
       ggplot2::geom_tile() +
       ggplot2::scale_fill_gradient2(
         low = "#2166AC", high = "#B2182B", limits = c(-limit, limit)
       ) +
-      ggplot2::labs(x = NULL, y = "group", fill = "test value") +
-      ggplot2::theme(
-        axis.text.x = ggplot2::element_text(angle = 45, hjust = 1)
-      )
+      ggplot2::labs(x = "group", y = NULL, fill = "test value")
   }
   list(data = description, draw = draw)
 }

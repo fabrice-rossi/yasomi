@@ -245,7 +245,17 @@ test_that("the descriptions are drawn (#66)", {
     as.integer(cluster_labels$group)
   )
   heatmap <- ggplot2::fortify(by_cluster, type = "heatmap")
-  expect_identical(levels(heatmap$label), paste0("Species=", levels(iris$Species)))
+  expect_identical(
+    levels(heatmap$label), rev(paste0("Species=", levels(iris$Species)))
+  )
+  expect_identical(levels(heatmap$group), c("1", "2", "3"))
+  # renamed variables
+  renamed <- by_cluster
+  renamed$variable <- "S"
+  expect_identical(
+    levels(ggplot2::fortify(renamed, type = "heatmap")$label),
+    rev(unique(paste0("S=", renamed$level)))
+  )
   # a subset of the rows is drawn, not a data frame without the map
   second <- description[description$group == 2, ]
   expect_identical(
