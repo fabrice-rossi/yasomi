@@ -27,7 +27,10 @@ generics::fit
 #'   holding all the evaluations of a positive semi-definite kernel on pairs
 #'   of observations: the *kernel* self-organising map (Boulet et al., 2008),
 #'   which (implicitly) fits a map in the feature space of the kernel, whose
-#'   prototypes are also linear combinations of the observations.
+#'   prototypes are also linear combinations of the observations;
+#' - a two-dimensional contingency table (a `"table"` object): KORRESP,
+#'   which maps the rows and the columns of the table on the same grid (see
+#'   the section "Contingency tables").
 #'
 #' For dissimilarities and kernels, the prototypes are given by their
 #' coefficients over the observations, one row per unit and one column per
@@ -69,9 +72,43 @@ generics::fit
 #' [set.seed()] to reproduce a fit. The batch algorithm is deterministic,
 #' except for the random initialisations ([som_init_random()]).
 #'
+#' @section Contingency tables:
+#' A two-dimensional contingency table (a `"table"` object, given e.g. by
+#' [table()] or [xtabs()], or a matrix of counts turned into a table by
+#' [as.table()]) is analysed by KORRESP (Cottrell et al., 2004; Cottrell
+#' and Letrémy, 2005), which maps its rows and its columns on the same grid.
+#' With \eqn{p_{ij}}{p[i, j]} the relative frequencies of the table and
+#' \eqn{r_i}{r[i]} and \eqn{c_j}{c[j]} their margins, the row \eqn{i} is
+#' described, as in correspondence analysis, by the vector
+#' \eqn{p_{ij} / (r_i \sqrt{c_j})}{p[i, j] / (r[i] sqrt(c[j]))}, whose
+#' Euclidean distances are the chi-squared distances between the profiles
+#' of the rows, and the columns symmetrically. Each row is extended by the
+#' mean of the vectors of the columns given the row, weighted by the
+#' conditional frequencies \eqn{p_{ij} / r_i}{p[i, j] / r[i]}, and each
+#' column by the mean of the vectors of the rows given the column: the
+#' prototypes have both parts, but a row is compared with the prototypes on
+#' its own part only, and a column on the other part. The batch algorithm
+#' updates the prototypes with the extended vectors of the rows and of the
+#' columns, weighted by their margins; the online algorithm ([som_online()])
+#' presents alternately a row and a column drawn according to their
+#' margins, the row being extended by the vector of a column drawn from its
+#' conditional distribution given the row (and the column by a row drawn in
+#' the same way), as in the original KORRESP.
+#'
+#' The fitted map, of class `"som_korresp"` (and `"som_numeric"`), holds
+#' the extended vectors of the rows, then of the columns, in `data` (always
+#' kept), their margins in `weights`, and their units in `unit`, named by
+#' the labels of the table. [augment()][augment.som_fit()] gives the unit of
+#' each row and column, and the `"labels"` display of
+#' [autoplot()][autoplot.som_fit()] writes them in the cells of the map.
+#' The quality measures compare each row and column with the prototypes on
+#' its own part; [predict()] and the measures on new data are not
+#' implemented. The margins weight the table: `weights` cannot be given.
+#'
 #' @param object a SOM specification, created by [som_model()].
 #' @param data the data: a numeric matrix or data frame, a `"dist"` object, a
-#'   list of `"dist"` objects or a kernel matrix (see Details).
+#'   list of `"dist"` objects, a kernel matrix or a contingency table (see
+#'   Details).
 #' @param ... not used.
 #' @param weights optional weights of the observations (see Details).
 #' @param keep_data whether the data are stored in the fitted map, which
@@ -136,6 +173,13 @@ generics::fit
 #'   Cottrell, M. and Letrémy, P. (2005) Missing values: processing with
 #'   the Kohonen algorithm, in: *Proceedings of Applied Stochastic Models
 #'   and Data Analysis (ASMDA 2005)*, pp. 489--496.
+#'
+#'   Cottrell, M., Ibbou, S. and Letrémy, P. (2004) SOM-based algorithms
+#'   for qualitative variables, *Neural Networks*, 17(8--9), 1149--1167.
+#'
+#'   Cottrell, M. and Letrémy, P. (2005) How to use the Kohonen algorithm to
+#'   simultaneously analyze individuals and modalities in a survey,
+#'   *Neurocomputing*, 63, 193--207.
 #'
 #'   Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch kernel SOM
 #'   and related Laplacian methods for social network analysis,
@@ -232,17 +276,22 @@ new_som_fit <- function(model, prototypes, unit, trace, data = NULL,
 #'   each variable too).
 #' @param training whether the data are training data.
 #' @param multiple whether a list of `"dist"` objects (several
-#'   dissimilarities of the same observations) is accepted.
+#'   dissimilarities of the same observations) and a contingency table (a
+#'   `"table"` object) are accepted.
 #' @param arg the name of the argument, for the error messages.
 #' @param call the environment of the call, for the error messages.
-#' @returns A numeric matrix, `data` itself for a `"dist"` object or a
-#'   kernel matrix, or a `"dist_list"` object for a list of `"dist"`
-#'   objects.
+#' @returns A numeric matrix, `data` itself for a `"dist"` object, a
+#'   kernel matrix or a contingency table, or a `"dist_list"` object for a
+#'   list of `"dist"` objects.
 #' @noRd
 prepare_data <- function(data, missing = FALSE, training = TRUE,
                          multiple = FALSE, arg = rlang::caller_arg(data),
                          call = rlang::caller_env()) {
   if (inherits(data, "dist") || inherits(data, "kernel_matrix")) {
+    return(data)
+  }
+  if (multiple && inherits(data, "table")) {
+    check_contingency_table(data, call)
     return(data)
   }
   dist_list <- multiple && is.list(data) && !is.data.frame(data) &&
@@ -342,11 +391,13 @@ check_missing_values <- function(data, training, arg, call) {
 #'
 #' @param data the data, prepared by `prepare_data()`.
 #' @returns `data_size()` returns the number of observations, `data_type()`
-#'   `"numerical"`, `"relational"`, `"multiple"` (several dissimilarities)
-#'   or `"kernel"`.
+#'   `"numerical"`, `"relational"`, `"multiple"` (several dissimilarities),
+#'   `"contingency"` or `"kernel"`.
 #' @noRd
 data_size <- function(data) {
-  if (inherits(data, "dist_list")) {
+  if (inherits(data, "table")) {
+    sum(dim(data))
+  } else if (inherits(data, "dist_list")) {
     attr(data[[1]], "Size")
   } else if (inherits(data, "dist")) {
     attr(data, "Size")
@@ -362,6 +413,8 @@ data_type <- function(data) {
     "relational"
   } else if (inherits(data, "dist_list")) {
     "multiple"
+  } else if (inherits(data, "table")) {
+    "contingency"
   } else if (inherits(data, "kernel_matrix")) {
     "kernel"
   } else {

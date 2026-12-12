@@ -176,6 +176,14 @@ kaski_lagus_training_terms <- function(object, call = rlang::caller_env()) {
     second <- relational_second_bmu(object$cache$Dalpha, object$cache$nf)
     return(list(quant = sqrt(second$error), winners = second$winners))
   }
+  if (inherits(object, "som_korresp")) {
+    distances <- korresp_distances(object)
+    winners <- winning_units(distances)
+    return(list(
+      quant = sqrt(distances[cbind(seq_len(nrow(winners)), winners[, 1])]),
+      winners = winners
+    ))
+  }
   if (is.null(object$data)) {
     abort_missing_data(
       "Kaski and Lagus' error measure without {.arg new_data}",

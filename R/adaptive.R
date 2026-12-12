@@ -27,12 +27,6 @@ adaptive_som <- function(somgrid, data, prototypes, weights, control) {
   }
   squares <- data^2
   groups <- adaptive_groups(control$adaptive)
-  unit_sums <- function(values, unit) {
-    sums <- matrix(0, units, ncol(values))
-    grouped <- rowsum(weights * values, unit)
-    sums[as.integer(rownames(grouped)), ] <- grouped
-    sums
-  }
   assign <- function(state) {
     root <- sqrt(state$lambda)
     winners <- cpp_bmu(
@@ -48,14 +42,15 @@ adaptive_som <- function(somgrid, data, prototypes, weights, control) {
     nv <- neighborhood(somgrid, radius, control$kernel.fun,
       normalised = control$normalised
     )
-    sums <- nv %*% unit_sums(data, state$unit)
+    sums <- nv %*% weighted_unit_sums(data, state$unit, weights, units)
     norms <- drop(nv %*% weighted_counts(state$unit, weights, units))
     updated <- norms > control$cut
     state$prototypes[updated, ] <- (sums / norms)[updated, ]
     # the weights of the variables, for the new prototypes
     m <- state$prototypes
     dispersion <- colSums(
-      nv %*% unit_sums(squares, state$unit) - 2 * m * sums + norms * m^2
+      nv %*% weighted_unit_sums(squares, state$unit, weights, units) -
+        2 * m * sums + norms * m^2
     )
     state$lambda <- adaptive_weights(dispersion, state$lambda, groups)
     state

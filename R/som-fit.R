@@ -84,7 +84,9 @@ print.summary_som_fit <- function(x, ...) {
 #' @returns `"numerical"`, `"relational"` or `"kernel"`.
 #' @noRd
 som_type <- function(som) {
-  if (inherits(som, "som_relational")) {
+  if (inherits(som, "som_korresp")) {
+    "contingency"
+  } else if (inherits(som, "som_relational")) {
     "relational"
   } else if (inherits(som, "som_kernel")) {
     "kernel"
@@ -102,7 +104,8 @@ som_title <- function(type) {
   switch(type,
     numerical = "Self-organising map",
     relational = "Relational self-organising map (dissimilarity data)",
-    kernel = "Kernel self-organising map"
+    kernel = "Kernel self-organising map",
+    contingency = "Self-organising map of a contingency table (KORRESP)"
   )
 }
 

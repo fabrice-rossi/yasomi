@@ -532,6 +532,7 @@ type_description <- function(type) {
     numerical = "vector data",
     relational = "dissimilarities",
     multiple = "several dissimilarities",
+    contingency = "a contingency table",
     kernel = "a kernel matrix"
   )
 }

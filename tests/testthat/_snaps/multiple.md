@@ -62,7 +62,7 @@
       Error in `fit()`:
       ! Only vector data can be scaled
       x The specification scales the data, which are several dissimilarities.
-      i Use `scaling = "none"`, or normalise a kernel with `as_kernel_matrix(cosine = TRUE)`.
+      i Use `scaling = "none"`.
 
 ---
 

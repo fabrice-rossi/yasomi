@@ -161,6 +161,15 @@ given by `fortify()` methods and by functions returning data frames.
 * `xdim()`, `ydim()`, `topology()`, `neighbourhood()` and `max_radius()` are
   the dials parameters of the main arguments, for tuning.
 
+## Contingency tables
+
+* `fit()` maps the rows and the columns of a contingency table (a
+  `"table"` object) on the same grid with KORRESP (Cottrell et al., 2004),
+  in the chi-squared geometry of correspondence analysis, by the batch or
+  the online algorithm (#17). The `"labels"` display of `autoplot()`
+  writes the rows and the columns in two colours, and `augment()` gives
+  their units.
+
 ## Online training
 
 * `som_online()` gives the online (stochastic) training algorithm of a map,

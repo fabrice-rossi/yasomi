@@ -66,6 +66,22 @@ weighted_counts <- function(groups, weights, n) {
   counts
 }
 
+#' Weighted sums of the observations of each unit
+#'
+#' @param values a matrix, one row per observation.
+#' @param unit the unit of each observation.
+#' @param weights the weights of the observations.
+#' @param units the number of units.
+#' @returns A matrix with one row per unit, the sums of the rows of
+#'   `values` assigned to the unit, multiplied by their weights.
+#' @noRd
+weighted_unit_sums <- function(values, unit, weights, units) {
+  sums <- matrix(0, units, ncol(values))
+  grouped <- rowsum(weights * values, unit)
+  sums[as.integer(rownames(grouped)), ] <- grouped
+  sums
+}
+
 #' Weighted mean
 #'
 #' @param x a numerical vector.

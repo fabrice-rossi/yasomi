@@ -92,7 +92,8 @@ columns \code{variable}, \code{value} and \code{relative} (the value rescaled to
 columns \code{group} (the glyph), \code{unit}, \code{variable} and \code{x} and \code{y} for
 lines and stars, or \code{xmin}, \code{xmax}, \code{ymin} and \code{ymax} for bars;
 \item \code{"labels"}: one row per training observation, with columns \code{label},
-\code{unit}, \code{x} and \code{y} (the position of the label);
+\code{unit}, \code{x} and \code{y} (the position of the label), and \code{type} (\code{"row"}
+or \code{"column"}) for a contingency table;
 \item \code{"projection"}: one row per observation and per prototype, with
 columns \code{kind} (\code{"observation"} or \code{"prototype"}), \code{unit}, \code{x} and
 \code{y};
@@ -135,7 +136,8 @@ fitted to vector data and kept (\code{keep_data = TRUE} in \code{\link[=fit]{fit
 map with \code{values}.
 \item \code{"labels"}: the labels of the observations (their names by default, or
 \code{values}, one per training observation) written in the cells of their
-units. Available for every map.
+units, the rows and the columns of a contingency table in two colours.
+Available for every map.
 \item \code{"projection"}: the map in the data space, with the observations, the
 prototypes, and segments joining the prototypes of neighbouring units
 (see \code{\link[=grid_edges]{grid_edges()}}). Two-dimensional data are shown as they are; other

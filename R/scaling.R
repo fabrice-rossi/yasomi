@@ -78,11 +78,16 @@ check_scaling <- function(model, data, call = rlang::caller_env()) {
   if (!vectors && !identical(model$scaling, "none")) {
     # nolint next: object_usage_linter. Used in a cli message.
     what <- type_description(data_type(data))
+    hint <- if (data_type(data) == "kernel") {
+      "Use {.code scaling = \"none\"}, or normalise a kernel with
+       {.code as_kernel_matrix(cosine = TRUE)}."
+    } else {
+      "Use {.code scaling = \"none\"}."
+    }
     cli::cli_abort(
       c("Only vector data can be scaled",
         "x" = "The specification scales the data, which are {what}.",
-        "i" = "Use {.code scaling = \"none\"}, or normalise a kernel with
-               {.code as_kernel_matrix(cosine = TRUE)}."
+        "i" = hint
       ),
       class = "yasomi_error_unsupported",
       call = call

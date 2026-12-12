@@ -26,7 +26,9 @@ A data frame:
 \itemize{
 \item \code{augment()}: \code{data} with the columns \code{.unit}, the unit of each
 observation, and \code{.distance}, the distance between the observation and
-the prototype of its unit;
+the prototype of its unit; for a map of a contingency table without
+\code{data}, one row per row and per column of the table, with columns
+\code{.label}, \code{.type} (\code{"row"} or \code{"column"}), \code{.unit} and \code{.distance};
 \item \code{tidy()}: one row per unit, with columns \code{unit} (its index), \code{grid_x}
 and \code{grid_y} (its position in the prior structure), \code{size} (its
 number of observations) and, for a map fitted to vector data, one

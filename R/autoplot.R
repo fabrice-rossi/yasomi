@@ -140,7 +140,8 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   map with `values`.
 #' - `"labels"`: the labels of the observations (their names by default, or
 #'   `values`, one per training observation) written in the cells of their
-#'   units. Available for every map.
+#'   units, the rows and the columns of a contingency table in two colours.
+#'   Available for every map.
 #' - `"projection"`: the map in the data space, with the observations, the
 #'   prototypes, and segments joining the prototypes of neighbouring units
 #'   (see [grid_edges()]). Two-dimensional data are shown as they are; other
@@ -212,7 +213,8 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'     columns `group` (the glyph), `unit`, `variable` and `x` and `y` for
 #'     lines and stars, or `xmin`, `xmax`, `ymin` and `ymax` for bars;
 #'   - `"labels"`: one row per training observation, with columns `label`,
-#'   `unit`, `x` and `y` (the position of the label);
+#'   `unit`, `x` and `y` (the position of the label), and `type` (`"row"`
+#'   or `"column"`) for a contingency table;
 #'   - `"projection"`: one row per observation and per prototype, with
 #'     columns `kind` (`"observation"` or `"prototype"`), `unit`, `x` and
 #'     `y`;
@@ -491,6 +493,12 @@ labels_display <- function(object, values, call) {
     label = as.character(values), unit = unit,
     x = unname(grid$pts[unit, 1]), y = unname(grid$pts[unit, 2]) + offset
   )
+  if (inherits(object, "som_korresp")) {
+    labels$type <- factor(
+      rep(c("row", "column"), c(object$korresp$rows, object$korresp$columns)),
+      levels = c("row", "column")
+    )
+  }
   size <- min(3.5, max(1.5, 14 / max(count)))
   draw <- function() {
     mapping <- if (is.null(labels$type)) {

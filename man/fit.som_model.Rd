@@ -18,7 +18,8 @@
 \item{object}{a SOM specification, created by \code{\link[=som_model]{som_model()}}.}
 
 \item{data}{the data: a numeric matrix or data frame, a \code{"dist"} object, a
-list of \code{"dist"} objects or a kernel matrix (see Details).}
+list of \code{"dist"} objects, a kernel matrix or a contingency table (see
+Details).}
 
 \item{...}{not used.}
 
@@ -105,7 +106,10 @@ Villa-Vialaneix, 2015), the relational map of the dissimilarities
 holding all the evaluations of a positive semi-definite kernel on pairs
 of observations: the \emph{kernel} self-organising map (Boulet et al., 2008),
 which (implicitly) fits a map in the feature space of the kernel, whose
-prototypes are also linear combinations of the observations.
+prototypes are also linear combinations of the observations;
+\item a two-dimensional contingency table (a \code{"table"} object): KORRESP,
+which maps the rows and the columns of the table on the same grid (see
+the section "Contingency tables").
 }
 
 For dissimilarities and kernels, the prototypes are given by their
@@ -148,6 +152,41 @@ random order: set the seed of the random number generator of R with
 \code{\link[=set.seed]{set.seed()}} to reproduce a fit. The batch algorithm is deterministic,
 except for the random initialisations (\code{\link[=som_init_random]{som_init_random()}}).
 }
+\section{Contingency tables}{
+
+A two-dimensional contingency table (a \code{"table"} object, given e.g. by
+\code{\link[=table]{table()}} or \code{\link[=xtabs]{xtabs()}}, or a matrix of counts turned into a table by
+\code{\link[=as.table]{as.table()}}) is analysed by KORRESP (Cottrell et al., 2004; Cottrell
+and Letrémy, 2005), which maps its rows and its columns on the same grid.
+With \eqn{p_{ij}}{p[i, j]} the relative frequencies of the table and
+\eqn{r_i}{r[i]} and \eqn{c_j}{c[j]} their margins, the row \eqn{i} is
+described, as in correspondence analysis, by the vector
+\eqn{p_{ij} / (r_i \sqrt{c_j})}{p[i, j] / (r[i] sqrt(c[j]))}, whose
+Euclidean distances are the chi-squared distances between the profiles
+of the rows, and the columns symmetrically. Each row is extended by the
+mean of the vectors of the columns given the row, weighted by the
+conditional frequencies \eqn{p_{ij} / r_i}{p[i, j] / r[i]}, and each
+column by the mean of the vectors of the rows given the column: the
+prototypes have both parts, but a row is compared with the prototypes on
+its own part only, and a column on the other part. The batch algorithm
+updates the prototypes with the extended vectors of the rows and of the
+columns, weighted by their margins; the online algorithm (\code{\link[=som_online]{som_online()}})
+presents alternately a row and a column drawn according to their
+margins, the row being extended by the vector of a column drawn from its
+conditional distribution given the row (and the column by a row drawn in
+the same way), as in the original KORRESP.
+
+The fitted map, of class \code{"som_korresp"} (and \code{"som_numeric"}), holds
+the extended vectors of the rows, then of the columns, in \code{data} (always
+kept), their margins in \code{weights}, and their units in \code{unit}, named by
+the labels of the table. \link[=augment.som_fit]{augment()} gives the unit of
+each row and column, and the \code{"labels"} display of
+\link[=autoplot.som_fit]{autoplot()} writes them in the cells of the map.
+The quality measures compare each row and column with the prototypes on
+its own part; \code{\link[=predict]{predict()}} and the measures on new data are not
+implemented. The margins weight the table: \code{weights} cannot be given.
+}
+
 \examples{
 X <- scale(iris[1:4])
 model <- som_model(som_grid(7, 7, topology = "hexagonal"))
@@ -176,6 +215,13 @@ multiple relational SOM, \emph{Neurocomputing}, 147, 15--30.
 Cottrell, M. and Letrémy, P. (2005) Missing values: processing with
 the Kohonen algorithm, in: \emph{Proceedings of Applied Stochastic Models
 and Data Analysis (ASMDA 2005)}, pp. 489--496.
+
+Cottrell, M., Ibbou, S. and Letrémy, P. (2004) SOM-based algorithms
+for qualitative variables, \emph{Neural Networks}, 17(8--9), 1149--1167.
+
+Cottrell, M. and Letrémy, P. (2005) How to use the Kohonen algorithm to
+simultaneously analyze individuals and modalities in a survey,
+\emph{Neurocomputing}, 63, 193--207.
 
 Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch kernel SOM
 and related Laplacian methods for social network analysis,

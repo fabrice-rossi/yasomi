@@ -116,6 +116,9 @@ new_data_units <- function(object, new_data, ..., second_unit = FALSE,
     ))
   }
   rlang::check_dots_empty(call = call)
+  if (inherits(object, "som_korresp")) {
+    abort_korresp_new_data(call)
+  }
   if (inherits(object, "som_relational")) {
     return(assignment_frame(
       relational_cross_distances(object, new_data, call = call),
@@ -174,6 +177,9 @@ observation_distances <- function(object, new_data = NULL, ..., what,
       return(kernel_new_distances(object, new_data, ..., call = call))
     }
     rlang::check_dots_empty(call = call)
+    if (inherits(object, "som_korresp")) {
+      abort_korresp_new_data(call)
+    }
     if (inherits(object, "som_relational")) {
       return(relational_cross_distances(object, new_data, call = call))
     }
@@ -185,6 +191,9 @@ observation_distances <- function(object, new_data = NULL, ..., what,
   rlang::check_dots_empty(call = call)
   if (inherits(object, "som_relational")) {
     return(sweep(object$cache$Dalpha, 2, object$cache$nf, "-"))
+  }
+  if (inherits(object, "som_korresp")) {
+    return(korresp_distances(object))
   }
   if (is.null(object$data)) {
     abort_missing_data(paste(what, "without {.arg new_data}"), call = call)
@@ -405,6 +414,8 @@ training_distances <- function(object, call = rlang::caller_env()) {
   index <- cbind(seq_len(n), object$unit)
   if (inherits(object, "som_relational")) {
     squared <- object$cache$Dalpha[index] - object$cache$nf[object$unit]
+  } else if (inherits(object, "som_korresp")) {
+    squared <- korresp_distances(object)[index]
   } else {
     if (is.null(object$data)) {
       abort_missing_data(paste("{.fn augment} on a", som_type(object), "map"),

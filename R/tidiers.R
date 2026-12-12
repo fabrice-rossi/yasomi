@@ -40,7 +40,9 @@ generics::glance
 #'
 #'   - `augment()`: `data` with the columns `.unit`, the unit of each
 #'     observation, and `.distance`, the distance between the observation and
-#'     the prototype of its unit;
+#'     the prototype of its unit; for a map of a contingency table without
+#'     `data`, one row per row and per column of the table, with columns
+#'     `.label`, `.type` (`"row"` or `"column"`), `.unit` and `.distance`;
 #'   - `tidy()`: one row per unit, with columns `unit` (its index), `grid_x`
 #'     and `grid_y` (its position in the prior structure), `size` (its
 #'     number of observations) and, for a map fitted to vector data, one
@@ -70,6 +72,17 @@ NULL
 #' @export
 augment.som_fit <- function(x, data = NULL, ...) {
   rlang::check_dots_empty()
+  if (inherits(x, "som_korresp") && is.null(data)) {
+    sizes <- c(x$korresp$rows, x$korresp$columns)
+    return(data.frame(
+      .label = names(x$unit),
+      .type = factor(rep(c("row", "column"), sizes),
+        levels = c("row", "column")
+      ),
+      .unit = unname(x$unit), .distance = training_distances(x),
+      row.names = NULL
+    ))
+  }
   if (is.null(data)) {
     if (!inherits(x, "som_numeric")) {
       # nolint next: object_usage_linter. Used in a cli message.

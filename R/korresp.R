@@ -1,0 +1,362 @@
+#' Extended profiles of the rows and the columns of a contingency table
+#'
+#' Describes the rows and the columns of a contingency table in the
+#' chi-squared geometry of correspondence analysis, and extends each of
+#' them by the mean profile of the other dimension given it (see the
+#' section "Contingency tables" of `fit.som_model()`).
+#'
+#' @param table a two-dimensional contingency table.
+#' @param call the environment of the call, for the error messages.
+#' @returns A list with components `data`, the extended profiles (the rows,
+#'   then the columns of the table, one per row), `weights`, their masses,
+#'   `rows` and `columns`, the dimensions of the table, `conditional`, the
+#'   conditional distributions of the columns given the rows (`row`, one
+#'   row per row of the table) and of the rows given the columns (`column`),
+#'   and `labels`, the names of the rows and of the columns.
+#' @noRd
+korresp_data <- function(table, call) {
+  check_contingency_table(table, call)
+  counts <- matrix(as.numeric(table), nrow(table), ncol(table))
+  p <- counts / sum(counts)
+  r <- rowSums(p)
+  c <- colSums(p)
+  # p[i, j] / (r[i] sqrt(c[j])): Euclidean distances between the rows are
+  # chi-squared distances between their profiles; the same for the columns
+  rows <- p / r / rep(sqrt(c), each = nrow(p))
+  columns <- t(p) / c / rep(sqrt(r), each = ncol(p))
+  given_row <- p / r
+  given_column <- t(p) / c
+  data <- rbind(
+    cbind(rows, given_row %*% columns),
+    cbind(given_column %*% rows, columns)
+  )
+  labels <- table_labels(table)
+  dimnames(data) <- list(
+    c(labels$rows, labels$columns),
+    make.unique(c(labels$columns, labels$rows))
+  )
+  list(
+    data = data, weights = c(r, c), rows = nrow(p), columns = ncol(p),
+    conditional = list(row = given_row, column = given_column),
+    labels = labels
+  )
+}
+
+#' Labels of the rows and the columns of a contingency table
+#'
+#' @param table a two-dimensional contingency table.
+#' @returns A list with components `rows` and `columns`, character vectors
+#'   (the indices when the table has no names).
+#' @noRd
+table_labels <- function(table) {
+  names <- dimnames(table)
+  rows <- names[[1]]
+  columns <- names[[2]]
+  list(
+    rows = if (is.null(rows)) as.character(seq_len(nrow(table))) else rows,
+    columns = if (is.null(columns)) {
+      as.character(seq_len(ncol(table)))
+    } else {
+      columns
+    }
+  )
+}
+
+#' Check a contingency table
+#'
+#' @param table the table.
+#' @param call the environment of the call, for the error messages.
+#' @returns `NULL` invisibly, or stops.
+#' @noRd
+check_contingency_table <- function(table, call) {
+  if (length(dim(table)) != 2L) {
+    cli::cli_abort(
+      c("A contingency table must have two dimensions",
+        "x" = "It has {length(dim(table))} dimension{?s}."
+      ),
+      class = "yasomi_error_dimension",
+      call = call
+    )
+  }
+  counts <- as.numeric(table)
+  if (anyNA(counts) || any(!is.finite(counts)) || any(counts < 0)) {
+    cli::cli_abort(
+      "A contingency table must hold finite non-negative counts",
+      class = "yasomi_error_unsupported",
+      call = call
+    )
+  }
+  margins <- c(rowSums(table), colSums(table))
+  if (any(margins == 0)) {
+    cli::cli_abort(
+      c("The rows and the columns of a contingency table must not be empty",
+        "x" = "{sum(rowSums(table) == 0)} row{?s} and
+               {sum(colSums(table) == 0)} column{?s} have no count."
+      ),
+      class = "yasomi_error_unsupported",
+      call = call
+    )
+  }
+  invisible(NULL)
+}
+
+#' Fit a self-organising map to a contingency table
+#'
+#' The method of the internal generic `fit_som()` for contingency tables
+#' (KORRESP, see `fit.som_model()`).
+#'
+#' @inheritParams fit_som
+#' @returns A fitted map of class `"som_korresp"`, `"som_numeric"` and
+#'   `"som_fit"`.
+#' @noRd
+#' @export
+fit_som.table <- function(data, model, weights, keep_data, keep_history,
+                          verbose, call) {
+  if (!is.null(weights)) {
+    cli::cli_abort(
+      c("The rows and the columns of a contingency table are weighted by
+         their margins",
+        "i" = "Give no {.arg weights}: the counts weight the table."
+      ),
+      class = "yasomi_error_unsupported",
+      call = call
+    )
+  }
+  algorithm <- model$algorithm
+  if (inherits(algorithm, "som_median")) {
+    abort_median(data, call)
+  }
+  if (model$assignment != "single") {
+    abort_assignment(model$assignment, "contingency tables", call = call)
+  }
+  check_not_robust(algorithm, "contingency tables", call = call)
+  prepared <- korresp_data(data, call)
+  init <- model$init
+  if (identical(init$type, "contingency")) {
+    init$type <- "numerical"
+  }
+  prototypes <- compute_init(init, prepared$data, model$grid,
+    prepared$weights,
+    call = call
+  )$prototypes
+  control <- model_control(model, keep_history)
+  result <- if (inherits(algorithm, "som_online")) {
+    online_korresp(model$grid, prepared, prototypes, model, keep_history)
+  } else {
+    korresp_som(model$grid, prepared, prototypes, control)
+  }
+  if (verbose) {
+    report_training(result$trace, model)
+  }
+  dimnames(result$prototypes) <- list(NULL, colnames(prepared$data))
+  if (!is.null(result$history)) {
+    dimnames(result$history) <- list(NULL, colnames(prepared$data), NULL)
+  }
+  map <- new_som_fit(model, result$prototypes, result$unit, result$trace,
+    data = prepared$data, weights = prepared$weights,
+    history = result$history, class = c("som_korresp", "som_numeric")
+  )
+  names(map$unit) <- rownames(prepared$data)
+  map$korresp <- list(rows = prepared$rows, columns = prepared$columns)
+  map
+}
+
+#' Parts of the extended profiles of a contingency table
+#'
+#' @param rows,columns the dimensions of the table.
+#' @returns A list with the indices of the rows (`row_obs`) and of the
+#'   columns (`column_obs`) among the extended profiles, and of the
+#'   coordinates of their profiles (`row_part` and `column_part`).
+#' @noRd
+korresp_parts <- function(rows, columns) {
+  list(
+    row_obs = seq_len(rows), column_obs = rows + seq_len(columns),
+    row_part = seq_len(columns), column_part = columns + seq_len(rows)
+  )
+}
+
+#' Best matching units of the rows and the columns of a contingency table
+#'
+#' The rows are compared with the prototypes on the coordinates of their
+#' profiles only, and so are the columns.
+#'
+#' @param prototypes the prototypes, in the space of the extended profiles.
+#' @param prepared the list given by `korresp_data()`.
+#' @returns A list with components `unit`, the units of the rows then of
+#'   the columns, and `error`, the weighted mean of their squared distances
+#'   to the prototypes of their units.
+#' @noRd
+korresp_bmu <- function(prototypes, prepared) {
+  parts <- korresp_parts(prepared$rows, prepared$columns)
+  winners <- function(obs, part) {
+    cpp_bmu(
+      prototypes[, part, drop = FALSE], prepared$data[obs, part, drop = FALSE],
+      prepared$weights[obs], yasomi_threads()
+    )
+  }
+  rows <- winners(parts$row_obs, parts$row_part)
+  columns <- winners(parts$column_obs, parts$column_part)
+  # the rows and the columns have a total weight of 1 each
+  list(
+    unit = as.integer(c(rows$clusters, columns$clusters)),
+    error = (rows$error + columns$error) / 2
+  )
+}
+
+#' Squared distances between the rows and columns of a table and the
+#' prototypes
+#'
+#' @param object a map fitted to a contingency table.
+#' @returns A matrix with one row per row and column of the table and one
+#'   column per unit, the squared distances on the coordinates of their
+#'   profiles.
+#' @noRd
+korresp_distances <- function(object) {
+  parts <- korresp_parts(object$korresp$rows, object$korresp$columns)
+  part_distances <- function(obs, part) {
+    t(cross_distances(
+      object$prototypes[, part, drop = FALSE],
+      object$data[obs, part, drop = FALSE]
+    ))^2
+  }
+  rbind(
+    part_distances(parts$row_obs, parts$row_part),
+    part_distances(parts$column_obs, parts$column_part)
+  )
+}
+
+#' Abort on new data for a map of a contingency table
+#'
+#' @param call the environment of the call, for the error message.
+#' @returns Nothing: stops.
+#' @noRd
+abort_korresp_new_data <- function(call) {
+  cli::cli_abort(
+    c("New data are not implemented for the maps of contingency tables",
+      "i" = "{.fn augment} gives the units of the rows and the columns of
+             the table."
+    ),
+    class = "yasomi_error_unsupported",
+    call = call
+  )
+}
+
+#' Batch KORRESP
+#'
+#' The batch SOM of the extended profiles of the rows and the columns of a
+#' contingency table, weighted by their masses, whose rows are assigned on
+#' the coordinates of their profiles and the columns on theirs.
+#'
+#' @param grid the prior structure.
+#' @param prepared the list given by `korresp_data()`.
+#' @param prototypes the initial prototypes.
+#' @param control the training parameters given by `model_control()`.
+#' @returns A list with components `prototypes`, `unit`, `trace` and
+#'   `history`.
+#' @noRd
+korresp_som <- function(grid, prepared, prototypes, control) {
+  data <- prepared$data
+  weights <- prepared$weights
+  units <- grid$size
+  assign <- function(state) {
+    winners <- korresp_bmu(state$prototypes, prepared)
+    c(winners, list(prototypes = state$prototypes))
+  }
+  update <- function(state, radius) {
+    nv <- neighborhood(grid, radius, control$kernel.fun,
+      normalised = control$normalised
+    )
+    sums <- nv %*% weighted_unit_sums(data, state$unit, weights, units)
+    norms <- drop(nv %*% weighted_counts(state$unit, weights, units))
+    updated <- norms > control$cut
+    state$prototypes[updated, ] <- (sums / norms)[updated, ]
+    state
+  }
+  result <- batch_schedule(
+    control,
+    list(unit = rep(1L, nrow(data)), prototypes = as.matrix(prototypes)),
+    assign, update
+  )
+  list(
+    prototypes = result$state$prototypes, unit = result$state$unit,
+    trace = result$trace, history = result$history
+  )
+}
+
+#' Online KORRESP
+#'
+#' Presents alternately a row and a column of the table, drawn according
+#' to their masses: a row is extended by the profile of a column drawn
+#' from its conditional distribution given the row, and a column by the
+#' profile of a row drawn in the same way (Cottrell et al., 2004). The
+#' best matching unit of a row is searched on the coordinates of its
+#' profile, and all the coordinates of the prototypes are updated. After
+#' the presentations of each radius, all the rows and columns are
+#' assigned.
+#'
+#' @param grid the prior structure.
+#' @param prepared the list given by `korresp_data()`.
+#' @param prototypes the initial prototypes.
+#' @param model the SOM specification.
+#' @param keep_history whether to keep the prototypes of each assignment.
+#' @returns A list with components `prototypes`, `unit`, `trace` and
+#'   `history`.
+#' @noRd
+online_korresp <- function(grid, prepared, prototypes, model, keep_history) {
+  control <- model_control(model, keep_history)
+  algorithm <- model$algorithm
+  parts <- korresp_parts(prepared$rows, prepared$columns)
+  data <- prepared$data
+  n <- nrow(data)
+  schedule <- online_schedule(algorithm, n, grid$size, length(model$radii))
+  # odd presentations are rows, even ones columns
+  is_row <- seq_len(schedule$iterations) %% 2 == 1
+  presented <- integer(schedule$iterations)
+  presented[is_row] <- sample.int(prepared$rows, sum(is_row),
+    replace = TRUE, prob = prepared$weights[parts$row_obs]
+  )
+  presented[!is_row] <- sample.int(prepared$columns, sum(!is_row),
+    replace = TRUE, prob = prepared$weights[parts$column_obs]
+  )
+  draw <- function(probabilities) {
+    sample.int(length(probabilities), 1L, prob = probabilities)
+  }
+  recorder <- trace_recorder(keep_history)
+  unit <- NULL
+  prototypes <- as.matrix(prototypes)
+  for (k in seq_along(model$radii)) {
+    nv <- neighborhood(grid, model$radii[k], control$kernel.fun,
+      normalised = control$normalised
+    )
+    for (t in which(schedule$block == k)) {
+      i <- presented[t]
+      if (is_row[t]) {
+        part <- parts$row_part
+        other <- parts$column_obs[draw(prepared$conditional$row[i, ])]
+        vector <- c(data[i, part], data[other, parts$column_part])
+      } else {
+        part <- parts$column_part
+        other <- parts$row_obs[draw(prepared$conditional$column[i, ])]
+        own <- parts$column_obs[i]
+        vector <- c(data[other, parts$row_part], data[own, part])
+      }
+      gaps <- prototypes[, part, drop = FALSE] -
+        rep(vector[part], each = grid$size)
+      winner <- which.min(rowSums(gaps^2))
+      influence <- schedule$rates[t] * nv[winner, ]
+      influence[nv[winner, ] <= algorithm$cut] <- 0
+      prototypes <- prototypes + influence *
+        (rep(vector, each = grid$size) - prototypes)
+    }
+    assigned <- korresp_bmu(prototypes, prepared)
+    recorder$add(k, model$radii[k], sum(schedule$block <= k), assigned$error,
+      identical(unit, assigned$unit),
+      prototypes = prototypes
+    )
+    unit <- assigned$unit
+  }
+  list(
+    prototypes = prototypes, unit = unit, trace = recorder$get(),
+    history = recorder$history()
+  )
+}
