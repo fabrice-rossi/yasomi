@@ -210,6 +210,22 @@ test_that("the stars turn as a clock with clock = TRUE", {
   )
 })
 
+test_that("the bars of more than 12 variables have no legend", {
+  skip_if_not_installed("ggplot2")
+  skip_if(utils::packageVersion("ggplot2") < "3.5.0")
+  map <- fit_reference_map("numeric")
+  legend <- function(variables) {
+    values <- matrix(seq_len(12 * variables), nrow = 12)
+    plot <- ggplot2::autoplot(map,
+      type = "prototypes", glyph = "bars",
+      values = values
+    )
+    ggplot2::get_guide_data(plot, "fill")
+  }
+  expect_equal(nrow(legend(12)), 12)
+  expect_null(legend(13))
+})
+
 test_that("the data display gives one glyph per observation", {
   skip_if_not_installed("ggplot2")
   map <- fit_reference_map("numeric")
@@ -657,6 +673,13 @@ test_that("the displays are drawn", {
     )
     vdiffr::expect_doppelganger(paste("mds", grid), plot(map, type = "mds"))
   }
+  vdiffr::expect_doppelganger(
+    "prototypes bars crowded",
+    ggplot2::autoplot(fit_reference_map("numeric"),
+      type = "prototypes", glyph = "bars", global_scale = TRUE,
+      values = outer(1:12, 1:16, function(unit, j) sin(unit + j / 3))
+    )
+  )
   vdiffr::expect_doppelganger(
     "mds fill",
     ggplot2::autoplot(fit_reference_map("relational"),

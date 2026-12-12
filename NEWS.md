@@ -120,7 +120,8 @@ given by `fortify()` methods and by functions returning data frames.
   (`values`), a factor being shown by its counts in each unit.
 * Star glyphs can be drawn as clocks (`clock = TRUE` in `autoplot()`),
   starting at the top and turning clockwise, for cyclic variables such as
-  the hours of a day (#101).
+  the hours of a day; bar glyphs of more than 12 variables, whose colours
+  could not be told apart, have no legend (#101).
 * The `"labels"` display of `autoplot()` writes the names of the
   observations (or any labels, the empty ones being skipped) in the cells
   of their units (#23).

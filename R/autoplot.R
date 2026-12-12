@@ -175,7 +175,9 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' start on the right and turn anticlockwise, as in [graphics::stars()];
 #' with `clock = TRUE`, they start at the top and turn clockwise, as the
 #' hands of a clock, which suits cyclic variables, such as the hours of a
-#' day.
+#' day. The bars of the variables have different colours, without a legend
+#' when there are more than 12 variables, whose colours could not be told
+#' apart (`ggplot2::guides(fill = "legend")` restores it).
 #'
 #' `borders` draws thick lines between the cells of neighbouring units of
 #' different groups (see [grid_borders()]), e.g. different super-clusters
@@ -729,6 +731,8 @@ glyph_display <- function(object, type, options, given, call) {
     values, grid$pts[units, , drop = FALSE], units,
     grid$topology, glyph, global_scale, clock
   )
+  ## the colours of more variables cannot be told apart
+  crowded <- glyph == "bars" && ncol(values) > 12L
   fill_label <- if (counts) options$values_label else "variable"
   draw <- function() {
     plot <- ggplot2::ggplot(data) +
@@ -751,7 +755,8 @@ glyph_display <- function(object, type, options, given, call) {
           xmin = .data$xmin, xmax = .data$xmax, ymin = .data$ymin,
           ymax = .data$ymax, fill = .data$variable
         )),
-        ggplot2::labs(fill = fill_label)
+        ggplot2::labs(fill = fill_label),
+        if (crowded) ggplot2::guides(fill = "none")
       )
     )
     plot + map_layers()

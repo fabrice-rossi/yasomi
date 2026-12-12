@@ -183,7 +183,9 @@ in the same unit, such as the values of a curve. The rays of a star
 start on the right and turn anticlockwise, as in \code{\link[graphics:stars]{graphics::stars()}};
 with \code{clock = TRUE}, they start at the top and turn clockwise, as the
 hands of a clock, which suits cyclic variables, such as the hours of a
-day.
+day. The bars of the variables have different colours, without a legend
+when there are more than 12 variables, whose colours could not be told
+apart (\code{ggplot2::guides(fill = "legend")} restores it).
 
 \code{borders} draws thick lines between the cells of neighbouring units of
 different groups (see \code{\link[=grid_borders]{grid_borders()}}), e.g. different super-clusters
