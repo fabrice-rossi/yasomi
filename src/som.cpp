@@ -39,11 +39,12 @@ struct BatchSom {
       : proto(prototypes.begin()), nproto(prototypes.nrow()),
         data(x.begin()), ndata(x.nrow()), dim(x.ncol()), weights(w.begin()),
         heskes(assignment == 1), grid(g.begin()), kernel(kernel_),
-        normalised(normalised_), cut(cut_), keep_history(keep_history_),
+        normalised(normalised_), cut(cut_),
         // as in the original .C() interface, every observation starts
         // assigned to the first unit
         classif(ndata, 0), nv(nproto * nproto), distances(nproto),
-        pre_proto(nproto * dim), cluster_weight(nproto), tmp_proto(dim) {}
+        pre_proto(nproto * dim), cluster_weight(nproto), tmp_proto(dim),
+        keep_history(keep_history_) {}
 
   void set_radius(double r) {
     neighborhood(grid, nv.data(), nproto, r, kernel, normalised);
