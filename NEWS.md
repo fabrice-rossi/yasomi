@@ -117,7 +117,8 @@ given by `fortify()` methods and by functions returning data frames.
   of the prototypes; the glyphs show any values per unit or per observation
   (`values`), a factor being shown by its counts in each unit.
 * The `"labels"` display of `autoplot()` writes the names of the
-  observations (or any labels) in the cells of their units (#23).
+  observations (or any labels, the empty ones being skipped) in the cells
+  of their units (#23).
 * `autoplot()` on a prior structure draws its cells, optionally filled by
   values per unit and labelled by the numbers of the units. It replaces
   `plot()` and `identify()` on prior structures.
@@ -522,14 +523,26 @@ given by `fortify()` methods and by functions returning data frames.
   Windows and macOS (#37).
 * The vignettes are written in R Markdown (#9):
   - `vignette("yasomi")` (formerly `vignette("introduction")`) gets started
-    with the package, with the new API and the ggplot2 displays, and
-    includes the colour coding of the former demo on the `iris` data;
+    with the package on the `countries` data, with the new API and the
+    ggplot2 displays, and includes the colour coding of the former demo;
   - `vignette("grids")` defines the prior structures (a section that was
     empty), the batch algorithm, the neighbourhood kernels, the annealing
     schedules of the radii and Heskes' assignment rule;
+  - `vignette("quality")`, new, measures the quality and the topology
+    preservation of maps, and follows their training;
+  - `vignette("clustering")`, new, groups the units of maps into
+    super-clusters and assesses the reliability of maps by bootstrap;
+  - `vignette("vectors")`, new, fits maps to data with missing values,
+    imputes them, and presents the robust updates and the adaptive weights
+    of the variables;
   - `vignette("dissimilarities")`, new, presents the relational and kernel
     SOMs, on the road distances between European cities and on a Gaussian
-    kernel.
+    kernel, the corrections of dissimilarities that are not Euclidean, the
+    median SOM and the maps of several dissimilarities;
+  - `vignette("contingency")`, new, maps the manufacturers and the classes
+    of cars with KORRESP;
+  - `vignette("online")`, new, presents the online algorithm, on larger
+    data.
 * The website has two articles, on a map of two-dimensional data (the former
   demo `som-two-dim`) and on the use of yasomi with tidyclust (#9).
 * The demos are removed: their content is in the vignettes and the
