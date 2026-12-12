@@ -624,6 +624,8 @@ given by `fortify()` methods and by functions returning data frames.
   - `vignette("grids")` defines the prior structures (a section that was
     empty), the batch algorithm, the neighbourhood kernels, the annealing
     schedules of the radii and Heskes' assignment rule;
+  - `vignette("structures")`, new, compares sheets, tori, lines and rings,
+    and shows which data each of them suits;
   - `vignette("quality")`, new, measures the quality and the topology
     preservation of maps, and follows their training;
   - `vignette("clustering")`, new, groups the units of maps into

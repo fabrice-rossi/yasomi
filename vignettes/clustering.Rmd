@@ -507,6 +507,11 @@ autoplot(round_map, type = "u_matrix") +
   scale_colour_brewer(palette = "Reds")
 ```
 
+A torus suits such a large map, with many more units than countries. On
+a small map, it folds the countries, which have no periodic structure:
+`vignette("structures", package = "yasomi")` compares sheets and tori of
+several sizes, and shows which data each prior structure suits.
+
 ## References
 
 Anderson, M. J. (2001) A new method for non-parametric multivariate
