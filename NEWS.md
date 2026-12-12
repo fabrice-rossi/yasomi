@@ -419,6 +419,10 @@ given by `fortify()` methods and by functions returning data frames.
   indicators of the World Bank, some of them missing, with their region,
   income group, population and capital coordinates (#60). It is richer than
   iris and is used by the examples and the vignettes.
+* `adelaide_demand`, a new dataset of the half-hourly electricity demand
+  of Adelaide for two years, from the fds package: its daily curves and
+  its windows of 24 hours illustrate the cylinders in
+  `vignette("structures")` (#97).
 
 ## Bug fixes
 

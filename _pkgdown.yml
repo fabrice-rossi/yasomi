@@ -124,6 +124,7 @@ reference:
 - title: "Data"
   contents:
   - countries
+  - adelaide_demand
 - title: "Re-exported functions"
   contents:
   - reexports
