@@ -74,7 +74,15 @@ dissimilarities are weighted by the weights of the observations); for a
 kernel, by a kernel principal component analysis (which ignores the
 weights). These methods are equivalent when the dissimilarities are the
 Euclidean distances between the vectors and the kernel is their inner
-product, without weights.
+product, without weights, up to the direction of the axes and to the
+size of the grid
+([`stats::prcomp()`](https://rdrr.io/r/stats/prcomp.html) divides the
+variances by \\n - 1\\, the other methods by \\n\\). The first principal
+axis goes along the longest side of the grid, within two standard
+deviations of the centre of the data, and the second one along the other
+side. A grid with a single row or column is centred on the second axis,
+and the grid of data with a single principal axis (such as data of one
+variable) is laid along this axis.
 
 `som_init_random()` draws the prototypes at random, with one of three
 methods:
