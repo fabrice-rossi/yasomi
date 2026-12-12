@@ -57,10 +57,13 @@ the covariances are weighted, with the total weight as denominator, so
 that unit weights give the same prototypes as no weights and integer
 weights the same prototypes as replicated observations. They are
 equivalent when the dissimilarities are the Euclidean distances between
-the vectors and the kernel is their inner product, up to the direction
-of the axes. The first principal axis goes along the
-longest side of the grid, within two standard deviations of the centre
-of the data, and the second one along the other side. A grid with a
+the vectors and the kernel is their inner product. The first principal
+axis goes along the longest side of the grid, within two standard
+deviations of the centre of the data, and the second one along the other
+side. The sign of a principal axis is arbitrary: each axis is oriented
+so that the observation farthest from the centre along it has a positive
+coordinate, which makes the initialisation independent of the platform
+(of the linear algebra library). A grid with a
 single row or column is centred on the second axis, and the grid of
 data with a single principal axis (such as data of one variable) is laid
 along this axis.

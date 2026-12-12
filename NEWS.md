@@ -345,6 +345,13 @@ given by `fortify()` methods and by functions returning data frames.
   divided by n - 1) without weights and the unbiased weighted covariance
   with weights: the initial grid of vector data is now slightly smaller, by
   a factor `sqrt((n - 1) / n)` without weights (#13).
+* The principal axes of the PCA initialisations and of the `"projection"`
+  display are oriented so that the observation farthest from the centre
+  along each axis has a positive score: their signs depended on the linear
+  algebra library, so that a map fitted on macOS or Windows could be the
+  mirror image of the same map fitted on Linux. The vector, relational and
+  kernel initialisations of equivalent data orient the axes in the same
+  way, and give the same map (they could be mirror images).
 * In relational and kernel SOMs, a unit whose neighbourhood holds no
   observation (with a compactly supported neighbourhood, linear or
   zero-one) keeps its prototype, as in the numerical SOM, and can attract

@@ -267,12 +267,15 @@ test_that("the summary describes super-clusters without observations", {
   map <- fit(som_model(som_grid(8, 6)), X)
   empty <- setdiff(seq_len(48), map$unit)
   expect_true(length(empty) > 0)
-  ## the empty units form the third super-cluster
+  ## the empty units form a super-cluster of their own (the super-clusters
+  ## are numbered in the order of the grid)
   clusters <- ifelse(map$prototypes[, 1] < 0, 1L, 2L)
   clusters[empty] <- 3L
-  summary <- summary(super_cluster(map, clusters = clusters))
-  expect_identical(summary$clusters$observations[3], 0L)
-  expect_identical(summary$clusters$weight[3], 0)
+  grouped <- super_cluster(map, clusters = clusters)
+  void <- unique(grouped$cluster[empty])
+  summary <- summary(grouped)
+  expect_identical(summary$clusters$observations[void], 0L)
+  expect_identical(summary$clusters$weight[void], 0)
   expect_equal(
     summary$r_squared,
     summary(super_cluster(map, clusters = pmin(clusters, 2L)))$r_squared
