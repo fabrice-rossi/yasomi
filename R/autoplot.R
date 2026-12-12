@@ -181,8 +181,8 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' @param fill for `"hits"`: `NULL` (default) or the values used to colour
 #'   the cells, one per unit (a numerical vector, a factor, or a character or
 #'   logical vector turned into a factor).
-#' @param form for `"u_matrix"`: `"mean"`, `"full"` or `"smooth"` (see
-#'   [autoplot.som_prototype_dist()]).
+#' @param form for `"u_matrix"`: `"mean"`, `"full"`, `"smooth"` or
+#'   `"polygon"` (see [autoplot.som_prototype_dist()]).
 #' @param variables for `"components"`: `NULL` (default, all the variables)
 #'   or the names or indices of the variables to display.
 #' @param common_scale for `"components"`: whether the values are shown on a
@@ -257,7 +257,7 @@ autoplot.som_fit <- function(object,
                                "projection", "training"
                              ),
                              fill = NULL,
-                             form = c("mean", "full", "smooth"),
+                             form = c("mean", "full", "smooth", "polygon"),
                              variables = NULL,
                              common_scale = FALSE,
                              values = NULL,
@@ -289,7 +289,7 @@ fortify.som_fit <- function(model, data,
                               "projection", "training"
                             ),
                             fill = NULL,
-                            form = c("mean", "full", "smooth"),
+                            form = c("mean", "full", "smooth", "polygon"),
                             variables = NULL,
                             common_scale = FALSE,
                             values = NULL,
@@ -376,7 +376,7 @@ som_fit_display <- function(object, type, options, given,
     hits = hits_display(object, options$fill, options$fill_label, call),
     u_matrix = distances_display(
       prototype_distances(object),
-      match.arg(options$form, c("mean", "full", "smooth"))
+      match.arg(options$form, c("mean", "full", "smooth", "polygon"))
     ),
     components = components_display(
       object, options$variables, options$common_scale, call
@@ -868,6 +868,16 @@ projection_display <- function(object, call) {
 #'   prototypes.
 #' - `"smooth"`: the filled contours of the smooth surface interpolating the
 #'   mean distances (see [distance_surface()]).
+#' - `"polygon"`: a polygon for each unit, coloured as in `"mean"`, with a
+#'   vertex in the direction of each of its neighbours (at distance 1 in the
+#'   prior structure). The vertex is at the middle of the segment joining
+#'   the two units for the smallest distance between neighbouring
+#'   prototypes, and closer to the centre of the unit as the distance
+#'   between their prototypes grows, at a tenth of this length for the
+#'   largest one: the polygons of similar units touch, and gaps separate
+#'   the groups of units. The vertices of the directions without a neighbour,
+#'   on the sides of the grid, are placed by the mean distance to the
+#'   neighbours of the unit. A similar display is offered by SOMbrero.
 #'
 #' The cells are drawn with equal scales on both axes and without axes, with
 #' the viridis scale ([ggplot2::scale_fill_viridis_c()]); adding a fill scale
@@ -877,13 +887,15 @@ projection_display <- function(object, call) {
 #'   an object of class `"som_prototype_dist"` returned by
 #'   [prototype_distances()].
 #' @param data not used (an argument of the generic).
-#' @param form `"mean"`, `"full"` or `"smooth"` (see Details).
+#' @param form `"mean"`, `"full"`, `"smooth"` or `"polygon"` (see
+#'   Details).
 #' @param ... not used.
 #' @returns `autoplot()` returns a ggplot object. `fortify()` returns a data
-#'   frame: for `"mean"` and `"full"`, one row per vertex of each cell, with
-#'   columns `cell` (the index of the cell), `unit` (the index of the unit,
-#'   `NA` for the cells between units), `x`, `y` and `distance`; for
-#'   `"smooth"`, the surface of [distance_surface()].
+#'   frame: for `"mean"`, `"full"` and `"polygon"`, one row per vertex of
+#'   each cell or polygon, with columns `cell` (the index of the cell),
+#'   `unit` (the index of the unit, `NA` for the cells between units), `x`,
+#'   `y` and `distance`; for `"smooth"`, the surface of
+#'   [distance_surface()].
 #' @references Ultsch, A. and Siemon, H. P. (1990) Kohonen's self organizing
 #'   feature maps for exploratory data analysis, in: *Proceedings of the
 #'   International Neural Network Conference (INNC'90)*.
@@ -898,9 +910,12 @@ projection_display <- function(object, call) {
 #' autoplot(pd)
 #' autoplot(pd, form = "full")
 #' autoplot(pd, form = "smooth")
+#' autoplot(pd, form = "polygon")
 #' @exportS3Method ggplot2::autoplot
 autoplot.som_prototype_dist <- function(object,
-                                        form = c("mean", "full", "smooth"),
+                                        form = c(
+                                          "mean", "full", "smooth", "polygon"
+                                        ),
                                         ...) {
   rlang::check_dots_empty()
   distances_display(object, match.arg(form))$draw()
@@ -909,7 +924,9 @@ autoplot.som_prototype_dist <- function(object,
 #' @rdname autoplot.som_prototype_dist
 #' @exportS3Method ggplot2::fortify
 fortify.som_prototype_dist <- function(model, data,
-                                       form = c("mean", "full", "smooth"),
+                                       form = c(
+                                         "mean", "full", "smooth", "polygon"
+                                       ),
                                        ...) {
   rlang::check_dots_empty()
   distances_display(model, match.arg(form))$data
@@ -918,7 +935,7 @@ fortify.som_prototype_dist <- function(model, data,
 #' Display of the u-matrix
 #'
 #' @param pd the distances between the prototypes.
-#' @param form `"mean"`, `"full"` or `"smooth"`.
+#' @param form `"mean"`, `"full"`, `"smooth"` or `"polygon"`.
 #' @returns A list with `data` and `draw` (see the top of the file).
 #' @noRd
 distances_display <- function(pd, form) {
@@ -937,10 +954,15 @@ distances_display <- function(pd, form) {
     }
     return(list(data = data, draw = draw))
   }
-  um <- u_matrix(pd, form = form)
-  cells <- cell_polygons(cbind(um$x, um$y), grid$topology,
-    scale = if (form == "mean") 1 else 0.5
-  )
+  if (form == "polygon") {
+    um <- u_matrix(pd)
+    cells <- distance_polygons(pd)
+  } else {
+    um <- u_matrix(pd, form = form)
+    cells <- cell_polygons(cbind(um$x, um$y), grid$topology,
+      scale = if (form == "mean") 1 else 0.5
+    )
+  }
   data <- data.frame(
     cell = cells$cell,
     unit = um$unit[cells$cell],
@@ -957,6 +979,45 @@ distances_display <- function(pd, form) {
       map_layers()
   }
   list(data = data, draw = draw)
+}
+
+#' Polygons of the distances between neighbouring prototypes
+#'
+#' @param pd the distances between the prototypes.
+#' @returns A data frame with one row per vertex of the polygon of each
+#'   unit, with columns `cell` (the unit), `x` and `y` (see the `"polygon"`
+#'   form of `autoplot.som_prototype_dist()`).
+#' @noRd
+distance_polygons <- function(pd) {
+  grid <- attr(pd, "grid")
+  n_directions <- if (grid$topology == "rectangular") 4L else 6L
+  angles <- 2 * pi * (seq_len(n_directions) - 1) / n_directions
+  pairs <- neighbour_pairs(grid)
+  distances <- as.matrix(pd)[pairs]
+  spread <- if (length(distances) > 0L) diff(range(distances)) else 0
+  relative <- if (spread > 0) {
+    (distances - min(distances)) / spread
+  } else {
+    0 * distances
+  }
+  ## the direction from the first unit of each pair to the second, and back
+  step <- grid$pts[pairs[, 2], , drop = FALSE] -
+    grid$pts[pairs[, 1], , drop = FALSE]
+  direction <- round(atan2(step[, 2], step[, 1]) / (2 * pi / n_directions))
+  shrink <- matrix(NA_real_, grid$size, n_directions)
+  back <- direction + n_directions / 2
+  shrink[cbind(pairs[, 1], direction %% n_directions + 1L)] <- relative
+  shrink[cbind(pairs[, 2], back %% n_directions + 1L)] <- relative
+  mean_shrink <- rowMeans(shrink, na.rm = TRUE)
+  mean_shrink[is.nan(mean_shrink)] <- 0
+  missing <- which(is.na(shrink), arr.ind = TRUE)
+  shrink[missing] <- mean_shrink[missing[, 1]]
+  radius <- 0.5 * (1 - 0.9 * t(shrink))
+  data.frame(
+    cell = rep(seq_len(grid$size), each = n_directions),
+    x = rep(grid$pts[, 1], each = n_directions) + c(radius * cos(angles)),
+    y = rep(grid$pts[, 2], each = n_directions) + c(radius * sin(angles))
+  )
 }
 
 #' Plot the results of the tuning of a self-organising map

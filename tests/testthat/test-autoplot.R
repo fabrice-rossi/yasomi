@@ -290,6 +290,58 @@ test_that("the projection shows the map in the data space", {
   )
 })
 
+test_that("the polygons of the u-matrix show the distances (#23)", {
+  skip_if_not_installed("ggplot2")
+  for (grid in c("hex", "rect")) {
+    map <- fit_reference_map("numeric", grid = grid)
+    sg <- map$model$grid
+    pd <- prototype_distances(map)
+    polygons <- ggplot2::fortify(pd, form = "polygon")
+    expect_identical(polygons, ggplot2::fortify(map,
+      type = "u_matrix",
+      form = "polygon"
+    ))
+    n_directions <- if (grid == "hex") 6 else 4
+    expect_equal(nrow(polygons), sg$size * n_directions)
+    expect_equal(polygons$distance, u_matrix(map)$distance[polygons$unit])
+    # naive: the vertex towards each neighbour
+    D <- as.matrix(pd)
+    G <- as.matrix(dist(sg$pts))
+    neighbour <- abs(G - 1) < 1e-8
+    range <- range(D[neighbour & upper.tri(G)])
+    for (unit in seq_len(sg$size)) {
+      vertices <- polygons[polygons$unit == unit, c("x", "y")]
+      offsets <- sweep(as.matrix(vertices), 2, sg$pts[unit, ])
+      shrinks <- numeric()
+      for (other in which(neighbour[unit, ])) {
+        step <- sg$pts[other, ] - sg$pts[unit, ]
+        shrink <- (D[unit, other] - range[1]) / diff(range)
+        shrinks <- c(shrinks, shrink)
+        expected <- step * 0.5 * (1 - 0.9 * shrink)
+        found <- abs(offsets[, 1] - expected[1]) < 1e-8 &
+          abs(offsets[, 2] - expected[2]) < 1e-8
+        expect_identical(sum(found), 1L)
+      }
+      # the directions without a neighbour use the mean
+      radii <- unname(sqrt(rowSums(offsets^2)))
+      expect_equal(
+        sort(radii),
+        sort(c(
+          0.5 * (1 - 0.9 * shrinks),
+          rep(0.5 * (1 - 0.9 * mean(shrinks)), n_directions - length(shrinks))
+        ))
+      )
+    }
+  }
+  # equal distances give full polygons
+  flat <- fit(som_model(reference_grids()$rect), matrix(1, 20, 2))
+  polygons <- ggplot2::fortify(flat, type = "u_matrix", form = "polygon")
+  expect_equal(
+    unname(polygon_areas(polygons, "cell")),
+    rep(0.5, 9)
+  )
+})
+
 test_that("the arguments of other displays are ignored with a warning", {
   skip_if_not_installed("ggplot2")
   map <- fit_reference_map("numeric")
@@ -463,7 +515,7 @@ test_that("the displays are drawn", {
       paste("hits", grid, "fill"),
       plot(map, fill = factor(rep(1:3, length.out = sg$size)))
     )
-    for (form in c("mean", "full")) {
+    for (form in c("mean", "full", "polygon")) {
       vdiffr::expect_doppelganger(
         paste("u-matrix", grid, form),
         plot(map, type = "u_matrix", form = form)

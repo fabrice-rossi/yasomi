@@ -10,7 +10,7 @@
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
     "projection", "training"),
   fill = NULL,
-  form = c("mean", "full", "smooth"),
+  form = c("mean", "full", "smooth", "polygon"),
   variables = NULL,
   common_scale = FALSE,
   values = NULL,
@@ -26,7 +26,7 @@
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
     "projection", "training"),
   fill = NULL,
-  form = c("mean", "full", "smooth"),
+  form = c("mean", "full", "smooth", "polygon"),
   variables = NULL,
   common_scale = FALSE,
   values = NULL,
@@ -46,8 +46,8 @@
 the cells, one per unit (a numerical vector, a factor, or a character or
 logical vector turned into a factor).}
 
-\item{form}{for \code{"u_matrix"}: \code{"mean"}, \code{"full"} or \code{"smooth"} (see
-\code{\link[=autoplot.som_prototype_dist]{autoplot.som_prototype_dist()}}).}
+\item{form}{for \code{"u_matrix"}: \code{"mean"}, \code{"full"}, \code{"smooth"} or
+\code{"polygon"} (see \code{\link[=autoplot.som_prototype_dist]{autoplot.som_prototype_dist()}}).}
 
 \item{variables}{for \code{"components"}: \code{NULL} (default, all the variables)
 or the names or indices of the variables to display.}

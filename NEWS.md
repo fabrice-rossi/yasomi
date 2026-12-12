@@ -122,10 +122,12 @@ given by `fortify()` methods and by functions returning data frames.
 * `autoplot()` on a prior structure draws its cells, optionally filled by
   values per unit and labelled by the numbers of the units. It replaces
   `plot()` and `identify()` on prior structures.
-* `autoplot()` on prototype distances draws the u-matrix in three forms
+* `autoplot()` on prototype distances draws the u-matrix in four forms
   (`form`): the mean distance of each unit to its neighbours (`"mean"`), the
   distance between each pair of neighbouring units between their cells
-  (`"full"`) or a smooth interpolated surface (`"smooth"`). It replaces
+  (`"full"`), a smooth interpolated surface (`"smooth"`) or polygons whose
+  vertices move away from the neighbours whose prototypes are distant
+  (`"polygon"`, #23). It replaces
   `plot()` on these distances and the display of `distance.grid()` with
   `filled.contour()`.
 * `autoplot()` on tuning results draws the quantisation error and the
