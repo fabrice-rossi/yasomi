@@ -205,8 +205,12 @@ given by `fortify()` methods and by functions returning data frames.
 
 * `som_grid()` gains `distance`, the distance between the units: the
   Euclidean distance (default), the Manhattan distance (the number of steps
-  between direct neighbours, also on hexagonal grids) or the maximum
-  distance (rectangular grids, square neighbourhoods) (#19).
+  between direct neighbours, also on hexagonal grids), the maximum
+  distance (rectangular grids, square neighbourhoods) or Letrémy's distance
+  (rectangular grids: the maximum distance, with the direct neighbours at
+  distance 1/2), which gives Letrémy's neighbourhood with the zero-one
+  kernel, as in his SAS programs and SOMbrero (#19). The topographic error
+  counts as neighbours the units at distance at most 1.
 * `som_model()` gains `scaling`, which centres the variables of vector data
   (`"centre"`) and scales them to unit variance (`"unit_variance"`) before
   the training, with weighted means and standard deviations; the fitted

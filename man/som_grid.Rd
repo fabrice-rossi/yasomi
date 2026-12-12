@@ -11,7 +11,7 @@ som_grid(
   xdim,
   ydim,
   topology = c("rectangular", "hexagonal"),
-  distance = c("euclidean", "manhattan", "maximum")
+  distance = c("euclidean", "manhattan", "maximum", "letremy")
 )
 
 \method{summary}{som_grid}(object, ...)
@@ -31,7 +31,8 @@ positive integer.}
 \code{"hexagonal"}.}
 
 \item{distance}{the distance between the units, \code{"euclidean"} (default),
-\code{"manhattan"} or \code{"maximum"} (rectangular grids only); see Details.}
+\code{"manhattan"}, \code{"maximum"} or \code{"letremy"} (the last two on rectangular
+grids only); see Details.}
 
 \item{...}{not used.}
 
@@ -74,7 +75,15 @@ hexagonal grid, where each unit has six. With \code{distance = "maximum"}
 (rectangular grids only), it is the largest absolute difference of their
 coordinates: the units at distance 1 from a unit are its eight neighbours,
 diagonals included, and the units within a distance \eqn{r}{r} form a
-square. The neighbourhood kernels of the training (see \code{\link[=som_model]{som_model()}}),
+square. Letrémy's distance (\code{distance = "letremy"}, rectangular grids
+only), from his SAS programs (Letrémy, 2005) and SOMbrero, is the maximum
+distance, except between direct neighbours (in the same row or column),
+at distance 1/2: with the zero-one kernel, the radius 1/2 selects a unit
+and its four direct neighbours, between the unit alone (radius 0) and
+the square of its eight neighbours (radius 1). Meant for the zero-one
+kernel and Letrémy's annealing (\code{decrease = "letremy"} in \code{\link[=som_model]{som_model()}}),
+it is not a metric: two steps along a row are at distance 2, not 1. The
+neighbourhood kernels of the training (see \code{\link[=som_model]{som_model()}}),
 the topographic error and the other measures based on the distances of
 the grid use these distances; the displays and the measures based on the
 direct neighbours of the units (u-matrix, connectivity, topographic
@@ -85,7 +94,8 @@ For a rectangular grid, it is the distance between the corners of the
 rectangle covered by the cells of the units:
 \eqn{\sqrt{xdim^2 + ydim^2}}{sqrt(xdim^2 + ydim^2)} with the Euclidean
 distance, \eqn{xdim + ydim} with the Manhattan distance and
-\eqn{\max(xdim, ydim)}{max(xdim, ydim)} with the maximum distance. For a
+\eqn{\max(xdim, ydim)}{max(xdim, ydim)} with the maximum distance and
+Letrémy's. For a
 hexagonal grid, it is the distance between the first and the last unit.
 
 The print and summary methods describe the grid;
@@ -101,9 +111,20 @@ som_grid(9, 11, topology = "hexagonal")
 
 # square neighbourhoods
 som_grid(10, 7, distance = "maximum")$dist[1:4, 1:4]
+
+# Letrémy's distance: the direct neighbours at distance 1/2
+som_grid(10, 7, distance = "letremy")$dist[1:4, c(1:4, 11:14)]
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 ggplot2::autoplot(som_grid(9, 11, topology = "hexagonal"))
 \dontshow{\}) # examplesIf}
+}
+\references{
+Letrémy, P. (2005) Programmes basés sur l'algorithme de
+Kohonen et dédiés à l'analyse des données, SAS/IML programs.
+
+Villa-Vialaneix, N. et al. SOMbrero: SOM bound to realize Euclidean
+and relational outputs, R package,
+\url{https://CRAN.R-project.org/package=SOMbrero}.
 }
 \seealso{
 Other SOM fitting:

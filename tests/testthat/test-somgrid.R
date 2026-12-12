@@ -69,6 +69,26 @@ test_that("som_grid() measures the distances between the units (#19)", {
   expect_identical(som_grid(4, 3)$distance, "euclidean")
 })
 
+test_that("Letrémy's distance puts the direct neighbours at 1/2 (#19)", {
+  letremy <- som_grid(4, 3, distance = "letremy")
+  coordinates <- letremy$pts
+  naive <- matrix(0, 12, 12)
+  for (i in 1:12) {
+    for (j in 1:12) {
+      differences <- abs(coordinates[i, ] - coordinates[j, ])
+      naive[i, j] <- if (sum(differences) == 1) 0.5 else max(differences)
+    }
+  }
+  expect_equal(letremy$dist, naive, ignore_attr = TRUE)
+  expect_equal(letremy$diam, 4)
+  # the neighbourhoods of the zero-one kernel: the unit alone, with its
+  # four direct neighbours, with its eight neighbours, the whole grid
+  expect_equal(
+    vapply(c(0, 0.5, 1, 2), function(r) sum(letremy$dist[6, ] <= r), 1),
+    c(1, 5, 9, 12)
+  )
+})
+
 test_that("the grid distances drive the neighbourhoods of the training", {
   X <- scale(iris[1:4])
   grid <- som_grid(5, 4, distance = "maximum")
@@ -80,6 +100,16 @@ test_that("the grid distances drive the neighbourhoods of the training", {
   pred <- predict(map, X, second_unit = TRUE)
   separated <- grid$dist[cbind(pred$.unit, pred$.second_unit)] > 1
   expect_equal(topographic_error(map), mean(separated))
+  # Letrémy's distance (#19): the same neighbours for the topographic error
+  letremy <- som_grid(5, 4, distance = "letremy")
+  model <- som_model(letremy, algorithm = som_batch("stepwise"))
+  map <- fit(model, X)
+  slow <- fit_som_r(model, X)
+  expect_equal(map$prototypes, slow$prototypes, ignore_attr = TRUE)
+  pred <- predict(map, X, second_unit = TRUE)
+  separated <- grid$dist[cbind(pred$.unit, pred$.second_unit)] > 1
+  expect_equal(topographic_error(map), mean(separated))
+  expect_gt(mean(separated), 0)
 })
 
 test_that("som_grid() checks its arguments", {
@@ -89,6 +119,7 @@ test_that("som_grid() checks its arguments", {
     som_grid(3, 3, topology = "triangular")
     som_grid(3, 3, distance = "chebyshev")
     som_grid(3, 3, topology = "hexagonal", distance = "maximum")
+    som_grid(3, 3, topology = "hexagonal", distance = "letremy")
   })
 })
 
@@ -100,6 +131,7 @@ test_that("print() and summary() describe the grid", {
   expect_snapshot({
     som_grid(5, 4, distance = "manhattan")
     som_grid(5, 4, distance = "maximum")
+    som_grid(5, 4, distance = "letremy")
   })
 })
 

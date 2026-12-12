@@ -121,6 +121,13 @@ structure, for a radius \eqn{r}, is given by the neighbourhood kernel:
 \item \code{"zero_one"}: 1 when \eqn{d \le r}{d <= r}, 0 otherwise.
 }
 
+The distances \eqn{d} are those of the prior structure (see
+\code{\link[=som_grid]{som_grid()}}). The zero-one kernel with Letrémy's distance
+(\code{som_grid(distance = "letremy")}) gives Letrémy's neighbourhood
+(Letrémy, 2005; SOMbrero): the units within the radius, in the maximum
+distance, all move by the full learning rate, and the radius 1/2 keeps
+the four direct neighbours of a unit only.
+
 When \code{normalised} is \code{TRUE}, the influences of the units on a given unit
 are divided by their sum, in Heskes' assignment rule (see the section
 "Assignment rules") and in the energy (\code{\link[=som_energy]{som_energy()}}). The updates of

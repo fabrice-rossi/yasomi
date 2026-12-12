@@ -21,12 +21,18 @@
       som_grid(3, 3, distance = "chebyshev")
     Condition
       Error in `match.arg()`:
-      ! 'arg' should be one of "euclidean", "manhattan", "maximum"
+      ! 'arg' should be one of "euclidean", "manhattan", "maximum", "letremy"
     Code
       som_grid(3, 3, topology = "hexagonal", distance = "maximum")
     Condition
       Error in `som_grid()`:
-      ! The maximum distance is not available on a hexagonal grid
+      ! The distance "maximum" is not available on a hexagonal grid
+      i Use `distance = "euclidean"` or `distance = "manhattan"`.
+    Code
+      som_grid(3, 3, topology = "hexagonal", distance = "letremy")
+    Condition
+      Error in `som_grid()`:
+      ! The distance "letremy" is not available on a hexagonal grid
       i Use `distance = "euclidean"` or `distance = "manhattan"`.
 
 # print() and summary() describe the grid
@@ -57,4 +63,9 @@
     Output
       Prior structure for a self-organising map: rectangular grid of 5 x 4 units
       (maximum distance), diameter 5.
+    Code
+      som_grid(5, 4, distance = "letremy")
+    Output
+      Prior structure for a self-organising map: rectangular grid of 5 x 4 units
+      (Letrémy's distance), diameter 5.
 

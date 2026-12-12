@@ -49,6 +49,13 @@
 #' - `"linear"`: \eqn{1 - d / (r + 1)} when \eqn{d < r + 1}, 0 otherwise;
 #' - `"zero_one"`: 1 when \eqn{d \le r}{d <= r}, 0 otherwise.
 #'
+#' The distances \eqn{d} are those of the prior structure (see
+#' [som_grid()]). The zero-one kernel with Letrémy's distance
+#' (`som_grid(distance = "letremy")`) gives Letrémy's neighbourhood
+#' (Letrémy, 2005; SOMbrero): the units within the radius, in the maximum
+#' distance, all move by the full learning rate, and the radius 1/2 keeps
+#' the four direct neighbours of a unit only.
+#'
 #' When `normalised` is `TRUE`, the influences of the units on a given unit
 #' are divided by their sum, in Heskes' assignment rule (see the section
 #' "Assignment rules") and in the energy ([som_energy()]). The updates of
