@@ -118,8 +118,8 @@ three rows, a hexagonal one an even number of rows, at least four, as its
 rows are shifted alternately. The size of a rectangular grid that wraps is
 computed with its sides halved in the directions in which it wraps, and
 that of a hexagonal one is the largest distance between its units.
-`vignette("structures", package = "yasomi")` compares sheets, tori, lines
-and rings, and shows which data each of them suits.
+`vignette("structures", package = "yasomi")` compares sheets, cylinders,
+tori, lines and rings, and shows which data each of them suits.
 
 ```{r}
 torus <- som_grid(6, 4, wrap = "both")
