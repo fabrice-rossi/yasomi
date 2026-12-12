@@ -19,20 +19,14 @@ knitr::opts_chunk$set(
 )
 ```
 
-yasomi implements Kohonen's self-organising map (SOM) in its batch version,
-for standard vector data and for data described by a dissimilarity matrix or
-a kernel matrix. It includes the classical displays of the fitted maps and
-tools to choose their parameters. This vignette shows the main features of
-the package on vector data; `vignette("grids", package = "yasomi")` defines
-the prior structures and the neighbourhoods of the maps,
-`vignette("quality", package = "yasomi")` the measures of their quality,
-`vignette("clustering", package = "yasomi")` the clustering of their units
-and their reliability, `vignette("interpretation", package = "yasomi")`
-their interpretation, `vignette("vectors", package = "yasomi")` the maps
-of incomplete data, with outliers or with weighted variables, and
-`vignette("dissimilarities", package = "yasomi")` and
-`vignette("contingency", package = "yasomi")` the maps of other types of
-data.
+yasomi implements Kohonen's self-organising map (SOM), trained by the batch
+or the online algorithm, for vector data, possibly incomplete, for data
+described by dissimilarities or by a kernel, and for contingency tables. It
+includes the classical displays of the fitted maps, measures of their
+quality and tools to choose their parameters, to cluster their units and to
+interpret them. This vignette shows the main features of the package on
+vector data; the other vignettes, listed [at its end](#going-further), go
+further.
 
 ```{r setup}
 library(yasomi)
@@ -435,25 +429,31 @@ head(augment(som)[c("life_expectancy", "gdp_per_capita", ".unit", ".distance")])
 
 ## Going further
 
-- `vignette("grids", package = "yasomi")` defines the prior structures, the
-  neighbourhood kernels and the annealing of the radii.
-- `vignette("quality", package = "yasomi")` measures the quality and the
-  topology preservation of a map, and follows its training, on development
-  indicators of countries.
-- `vignette("clustering", package = "yasomi")` groups the units of a map
-  into super-clusters and assesses the reliability of a map and of its
-  super-clusters by bootstrap.
-- `vignette("interpretation", package = "yasomi")` describes the units and
-  the super-clusters of a map by the variables, measures the importance of
-  the variables and projects graphs onto a map.
-- `vignette("vectors", package = "yasomi")` fits maps to data with missing
-  values or outliers, and adapts the weights of the variables.
-- `vignette("dissimilarities", package = "yasomi")` fits maps to data
-  described by dissimilarities, several of them, or by a kernel.
-- `vignette("contingency", package = "yasomi")` maps the rows and the
-  columns of a contingency table.
-- `vignette("online", package = "yasomi")` presents the online training
-  algorithm and fits maps to larger data.
-- The [package website](https://fabrice-rossi.github.io/yasomi/) has articles
-  on a map of two-dimensional data and on the use of yasomi with tidyclust,
-  and the reference index of the functions, grouped by task.
+The other vignettes of yasomi, also opened from R with `vignette()` (e.g.
+`vignette("grids", package = "yasomi")`), present:
+
+- [Prior structures and neighbourhoods](grids.html) (`"grids"`): the prior
+  structures, the neighbourhood kernels and the annealing of the radii;
+- [Quality of a map](quality.html) (`"quality"`): the measures of the
+  quality and of the topology preservation of a map, and how to follow its
+  training;
+- [Clustering with a map, and its reliability](clustering.html)
+  (`"clustering"`): the super-clusters of the units of a map, and the
+  reliability of a map and of its super-clusters by bootstrap;
+- [Interpreting a map](interpretation.html) (`"interpretation"`): the
+  descriptions of the units and of the super-clusters by the variables, the
+  importance of the variables and the projection of graphs onto a map;
+- [Incomplete data, outliers and the weights of the
+  variables](vectors.html) (`"vectors"`): maps of data with missing values
+  or outliers, and adaptive weights of the variables;
+- [Maps of dissimilarity and kernel data](dissimilarities.html)
+  (`"dissimilarities"`): maps of data described by dissimilarities, several
+  of them, or by a kernel;
+- [Maps of contingency tables](contingency.html) (`"contingency"`): maps
+  of the rows and the columns of a contingency table;
+- [Online training and large data](online.html) (`"online"`): the online
+  training algorithm, and maps of larger data.
+
+The [package website](https://fabrice-rossi.github.io/yasomi/) also has
+articles on a map of two-dimensional data and on the use of yasomi with
+tidyclust, and the reference index of the functions, grouped by task.
