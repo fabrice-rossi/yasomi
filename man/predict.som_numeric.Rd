@@ -94,6 +94,7 @@ head(predict(kmap, tcrossprod(X[train, ], X[-train, ]),
 Other fitted map tools:
 \code{\link[=format.som_fit]{format.som_fit()}},
 \code{\link[=prototype_distances]{prototype_distances()}},
+\code{\link[=som_impute]{som_impute()}},
 \code{\link[=split_by_unit]{split_by_unit()}},
 \code{\link{tidiers}}
 }

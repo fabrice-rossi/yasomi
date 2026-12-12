@@ -2,6 +2,7 @@
 #define YASOMI_H
 
 #include <Rcpp.h>
+#include <cmath>
 
 // Shared declarations of the compiled code of yasomi. Matrices are stored
 // in column major order, as in R.
@@ -25,21 +26,47 @@ const double GAUSSIAN_COEFF = -4.605170185988090914009;
 void neighborhood(const double *distances, double *nv, int nb_unit,
                   double radius, int kernel, bool normalised);
 
+// Squared distance between the observation i (a row of data, which has
+// ndata rows) and the prototype j (a row of proto, which has nproto rows),
+// over dim variables. With missing, the missing values (NA or NaN) of the
+// observation are skipped: the distance is computed on its observed
+// variables (Cottrell and Letremy, 2005). Without missing values, both
+// versions give the same result.
+template <bool missing>
+inline double squared_distance(const double *data, R_xlen_t i, int ndata,
+                               const double *proto, int j, int nproto,
+                               int dim) {
+  double dist = 0;
+  for (int k = 0; k < dim; k++) {
+    const double value = data[i + static_cast<R_xlen_t>(k) * ndata];
+    if (missing && std::isnan(value)) {
+      continue;
+    }
+    const double tmp = value - proto[j + k * nproto];
+    dist += tmp * tmp;
+  }
+  return dist;
+}
+
+// Whether the n values of x contain a missing value (NA or NaN).
+bool has_missing(const double *x, R_xlen_t n);
+
 // Best matching units of the ndata observations (rows of data) among the
 // nproto prototypes (rows of proto), with indices starting at 0, stored in
 // winner, computed with threads threads (OpenMP). Returns true when an
 // element of winner has changed; error receives the weighted mean of the
-// squared distances to the winners.
+// squared distances to the winners. With missing, the missing values of
+// the observations are skipped (see squared_distance()).
 bool bmu_assign(const double *proto, int nproto, const double *data,
                 int ndata, int dim, const double *weights, int *winner,
-                double *error, int threads);
+                double *error, int threads, bool missing);
 
 // Same as bmu_assign() with Heskes' rule: the winner of an observation
 // minimises sum_n neigh[j * nproto + n] * squared distance to prototype n.
 bool bmu_heskes_assign(const double *proto, const double *neigh, int nproto,
                        const double *data, int ndata, int dim,
                        const double *weights, int *winner, double *error,
-                       int threads);
+                       int threads, bool missing);
 
 // Weighted mean of the ndata values of squared, summed in their order.
 double weighted_error(const double *squared, const double *weights,

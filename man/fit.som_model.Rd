@@ -105,6 +105,19 @@ The optional \code{weights} of the observations act as replication counts: an
 observation of weight 2 has the same influence on the fit as two copies of
 this observation.
 
+Vector data may contain missing values (\code{NA}), as long as each
+observation and each variable has an observed value (Cottrell and
+Letrémy, 2005): the distances between an observation and the prototypes
+are computed on its observed variables only, and each variable of a
+prototype is updated from the observed values of this variable (by the
+batch and the online algorithms). The initialisations replace the missing
+values by the (weighted) means of their variables. \code{\link[=predict]{predict()}} and the
+quality measures compute the distances in the same way, and
+\code{\link[=som_impute]{som_impute()}} fills the missing values from the prototypes; the
+measures and displays that need the observations themselves (sums of
+squares of \code{\link[=super_cluster]{super_cluster()}}, \code{\link[=trustworthiness]{trustworthiness()}}, the \code{"data"} and
+\code{"projection"} displays) use the data completed in this way.
+
 The online algorithm (\code{\link[=som_online]{som_online()}}) presents the observations in a
 random order: set the seed of the random number generator of R with
 \code{\link[=set.seed]{set.seed()}} to reproduce a fit. The batch algorithm is deterministic,
@@ -131,6 +144,10 @@ Springer Series in Information Sciences 30, Springer.
 
 Hammer, B. and Hasenfuss, A. (2010) Topographic mapping of large
 dissimilarity data sets, \emph{Neural Computation}, 22(9), 2229--2284.
+
+Cottrell, M. and Letrémy, P. (2005) Missing values: processing with
+the Kohonen algorithm, in: \emph{Proceedings of Applied Stochastic Models
+and Data Analysis (ASMDA 2005)}, pp. 489--496.
 
 Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch kernel SOM
 and related Laplacian methods for social network analysis,

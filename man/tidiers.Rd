@@ -80,6 +80,7 @@ Other fitted map tools:
 \code{\link[=format.som_fit]{format.som_fit()}},
 \code{\link[=predict.som_numeric]{predict.som_numeric()}},
 \code{\link[=prototype_distances]{prototype_distances()}},
+\code{\link[=som_impute]{som_impute()}},
 \code{\link[=split_by_unit]{split_by_unit()}}
 }
 \concept{fitted map tools}

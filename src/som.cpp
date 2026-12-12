@@ -20,11 +20,15 @@ struct BatchSom {
   bool normalised;
   double cut;
   int threads;
+  bool missing;                        // whether data has missing values
   std::vector<int> classif;            // best matching units, from 0
   std::vector<double> nv;              // neighbourhood influences
   std::vector<double> pre_proto;       // class sums, row major
   std::vector<double> cluster_weight;  // class weights
   std::vector<double> tmp_proto;
+  // with missing values, class weights of the observed values of each
+  // variable, row major
+  std::vector<double> observed_weight;
   // the training trace, one element per assignment
   std::vector<int> step, iteration;
   std::vector<double> radius, error;
@@ -41,11 +45,16 @@ struct BatchSom {
         data(x.begin()), ndata(x.nrow()), dim(x.ncol()), weights(w.begin()),
         heskes(assignment == 1), grid(g.begin()), kernel(kernel_),
         normalised(normalised_), cut(cut_), threads(threads_),
-        keep_history(keep_history_),
+        missing(has_missing(x.begin(), x.size())),
         // as in the original .C() interface, every observation starts
         // assigned to the first unit
         classif(ndata, 0), nv(nproto * nproto),
-        pre_proto(nproto * dim), cluster_weight(nproto), tmp_proto(dim) {}
+        pre_proto(nproto * dim), cluster_weight(nproto), tmp_proto(dim),
+        keep_history(keep_history_) {
+    if (missing) {
+      observed_weight.resize(nproto * dim);
+    }
+  }
 
   void set_radius(double r) {
     neighborhood(grid, nv.data(), nproto, r, kernel, normalised);
@@ -58,10 +67,10 @@ struct BatchSom {
     if (heskes) {
       changed = bmu_heskes_assign(proto, nv.data(), nproto, data, ndata, dim,
                                   weights, classif.data(), &total_error,
-                                  threads);
+                                  threads, missing);
     } else {
       changed = bmu_assign(proto, nproto, data, ndata, dim, weights,
-                           classif.data(), &total_error, threads);
+                           classif.data(), &total_error, threads, missing);
     }
     record(s, r, iter, total_error, changed);
     return changed;
@@ -71,7 +80,7 @@ struct BatchSom {
   void final_assign(int s, double r) {
     double total_error;
     bool changed = bmu_assign(proto, nproto, data, ndata, dim, weights,
-                              classif.data(), &total_error, threads);
+                              classif.data(), &total_error, threads, missing);
     record(s, r, NA_INTEGER, total_error, changed);
   }
 
@@ -89,6 +98,10 @@ struct BatchSom {
   // replaces each prototype by the mean of the centres of mass of the
   // classes, weighted by the influences and the class weights
   void update_prototypes() {
+    if (missing) {
+      update_prototypes_missing();
+      return;
+    }
     std::fill(pre_proto.begin(), pre_proto.end(), 0.0);
     std::fill(cluster_weight.begin(), cluster_weight.end(), 0.0);
     for (int indiv = 0; indiv < ndata; indiv++) {
@@ -123,6 +136,41 @@ struct BatchSom {
         }
         for (int k = 0; k < dim; k++) {
           proto[j + k * nproto] = tmp_proto[k] / norm;
+        }
+      }
+    }
+  }
+
+  // the same update, variable by variable, on the observed values only
+  // (Cottrell and Letremy, 2005): a variable of a prototype whose total
+  // influence on its observed values is at most cut is left unchanged
+  void update_prototypes_missing() {
+    std::fill(pre_proto.begin(), pre_proto.end(), 0.0);
+    std::fill(observed_weight.begin(), observed_weight.end(), 0.0);
+    for (int indiv = 0; indiv < ndata; indiv++) {
+      const int proto_base = classif[indiv] * dim;
+      const double indiv_weight = weights[indiv];
+      for (int k = 0; k < dim; k++) {
+        const double value = data[indiv + static_cast<R_xlen_t>(k) * ndata];
+        if (!std::isnan(value)) {
+          pre_proto[proto_base + k] += indiv_weight * value;
+          observed_weight[proto_base + k] += indiv_weight;
+        }
+      }
+    }
+    for (int j = 0; j < nproto; j++) {
+      const int base = j * nproto;
+      for (int k = 0; k < dim; k++) {
+        double norm = 0, sum = 0;
+        for (int l = 0; l < nproto; l++) {
+          const double weight = observed_weight[l * dim + k];
+          if (weight > 0) {
+            norm += nv[base + l] * weight;
+            sum += nv[base + l] * pre_proto[l * dim + k];
+          }
+        }
+        if (norm > cut) {
+          proto[j + k * nproto] = sum / norm;
         }
       }
     }

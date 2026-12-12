@@ -458,7 +458,7 @@ data_space_distances <- function(object) {
     norms <- diag(gram)
     outer(norms, norms, "+") - 2 * gram
   } else {
-    as.matrix(stats::dist(object$data))
+    as.matrix(stats::dist(completed_data(object)))
   }
 }
 

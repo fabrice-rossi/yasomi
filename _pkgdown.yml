@@ -26,6 +26,7 @@ reference:
   - tidiers
   - format.som_fit
   - split_by_unit
+  - som_impute
 - title: "Quality of a map"
   desc: "Functions for measuring the quality of a map and the distances between its prototypes."
   contents:

@@ -25,7 +25,9 @@ using namespace Rcpp;
 //' @param normalised whether the influences used by Heskes' rule are
 //'   normalised.
 //' @param cut the smallest influence taken into account in the updates.
-//' @returns The matrix of the updated prototypes.
+//' @returns The matrix of the updated prototypes. The missing values of the
+//'   observations are skipped, in the assignments and in the updates
+//'   (Cottrell and Letremy, 2005).
 //' @noRd
 // [[Rcpp::export]]
 NumericMatrix cpp_online_som(NumericMatrix prototypes, NumericMatrix data,
@@ -50,19 +52,16 @@ NumericMatrix cpp_online_som(NumericMatrix prototypes, NumericMatrix data,
   std::vector<double> distances(nproto);
   double *proto = result.begin();
   const double *x = data.begin();
+  const bool missing = has_missing(x, data.size());
   for (int t = 0; t < npresent; t++) {
     const int i = observations[t];
     if (i < 0 || i >= ndata) {
       stop("observation index out of range");
     }
     for (int j = 0; j < nproto; j++) {
-      double dist = 0;
-      for (int k = 0; k < dim; k++) {
-        const double tmp =
-            x[i + static_cast<R_xlen_t>(k) * ndata] - proto[j + k * nproto];
-        dist += tmp * tmp;
-      }
-      distances[j] = dist;
+      distances[j] =
+          missing ? squared_distance<true>(x, i, ndata, proto, j, nproto, dim)
+                  : squared_distance<false>(x, i, ndata, proto, j, nproto, dim);
     }
     int winner = 0;
     double best = R_PosInf;
@@ -88,8 +87,12 @@ NumericMatrix cpp_online_som(NumericMatrix prototypes, NumericMatrix data,
       }
       const double step = rates[t] * influence;
       for (int k = 0; k < dim; k++) {
+        const double observed = x[i + static_cast<R_xlen_t>(k) * ndata];
+        if (missing && std::isnan(observed)) {
+          continue;
+        }
         double &value = proto[v + k * nproto];
-        value += step * (x[i + static_cast<R_xlen_t>(k) * ndata] - value);
+        value += step * (observed - value);
       }
     }
   }

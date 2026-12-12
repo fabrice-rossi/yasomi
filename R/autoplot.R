@@ -537,7 +537,7 @@ glyph_display <- function(object, type, options, glyph_given, scale_given,
           call = call
         )
       }
-      values <- as.matrix(object$data)
+      values <- completed_data(object)
     } else {
       values <- observation_values(values, observations, call)
     }
@@ -694,7 +694,7 @@ projection_display <- function(object, call) {
       call = call
     )
   }
-  observations <- if (is.null(object$data)) NULL else as.matrix(object$data)
+  observations <- if (is.null(object$data)) NULL else completed_data(object)
   names <- prototype_variable_names(prototypes)
   if (ncol(prototypes) == 2L) {
     projected <- unname(prototypes)

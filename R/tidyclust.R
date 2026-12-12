@@ -267,7 +267,7 @@ extract_fit_summary.som_fit <- function(object, ..., prefix = "Cluster_") {
   }
   labels <- unit_labels(object, prefix, call = call)
   size <- length(labels)
-  data <- as.matrix(object$data)
+  data <- completed_data(object)
   prototypes <- object$prototypes
   colnames(prototypes) <- prototype_variable_names(prototypes)
   residuals <- rowSums((data - prototypes[object$unit, , drop = FALSE])^2)

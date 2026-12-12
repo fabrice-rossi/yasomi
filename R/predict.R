@@ -130,7 +130,8 @@ new_data_units <- function(object, new_data, ..., second_unit = FALSE,
     unit <- bmu(object$prototypes, new_data)$clusters
   }
   distance <- sqrt(rowSums(
-    (new_data - object$prototypes[unit, , drop = FALSE])^2
+    (new_data - object$prototypes[unit, , drop = FALSE])^2,
+    na.rm = TRUE
   ))
   unit_frame(unit, distance, if (second_unit) winners[, 2])
 }
@@ -274,12 +275,15 @@ assignment_frame <- function(distances, second_unit) {
 #'
 #' @param object a map fitted to vector data.
 #' @param new_data a matrix or data frame of new observations.
+#' @param scale whether to scale the data as the training data (see the
+#'   `scaling` argument of [som_model()]).
 #' @param arg the name of the argument, for the error messages.
 #' @param call the environment of the call, for the error messages.
 #' @returns A numeric matrix with the variables of the map, selected by name
-#'   when the map and `new_data` have column names.
+#'   when the map and `new_data` have column names, scaled as the training
+#'   data when `scale` is `TRUE`.
 #' @noRd
-prepare_new_vectors <- function(object, new_data,
+prepare_new_vectors <- function(object, new_data, scale = TRUE,
                                 arg = rlang::caller_arg(new_data),
                                 call = rlang::caller_env()) {
   force(arg)
@@ -300,12 +304,15 @@ prepare_new_vectors <- function(object, new_data,
       call = call
     )
   }
-  new_data <- prepare_data(new_data, arg = arg, call = call)
+  new_data <- prepare_data(new_data,
+    missing = TRUE, training = FALSE, arg = arg,
+    call = call
+  )
   check_dimension(new_data, ncol(object$prototypes),
     "one column per variable of the map",
     rows = FALSE, arg = arg, call = call
   )
-  apply_scaling(new_data, object$scaling)
+  if (scale) apply_scaling(new_data, object$scaling) else new_data
 }
 
 #' Squared distances between new observations and the prototypes
@@ -409,7 +416,8 @@ training_distances <- function(object, call = rlang::caller_env()) {
         object$cache$pnorms[object$unit]
     } else {
       squared <- rowSums(
-        (object$data - object$prototypes[object$unit, , drop = FALSE])^2
+        (object$data - object$prototypes[object$unit, , drop = FALSE])^2,
+        na.rm = TRUE
       )
     }
   }

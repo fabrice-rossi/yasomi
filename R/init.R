@@ -153,7 +153,7 @@ as_som_init <- function(init, arg = rlang::caller_arg(init),
 initial_prototypes <- function(init, data, grid, weights = NULL) {
   init <- as_som_init(init)
   check_som_grid(grid)
-  data <- prepare_data(data)
+  data <- prepare_data(data, missing = TRUE)
   if (!is.null(weights)) {
     check_weights(weights, data_size(data))
   }
@@ -172,6 +172,12 @@ initial_prototypes <- function(init, data, grid, weights = NULL) {
 #' @noRd
 compute_init <- function(init, data, grid, weights,
                          call = rlang::caller_env()) {
+  if (data_type(data) == "numerical" && anyNA(data)) {
+    # missing values are replaced by the (weighted) means of their variables
+    means <- data_scaling(data, weights, "centre")$centre
+    missing <- which(is.na(data), arr.ind = TRUE)
+    data[missing] <- means[missing[, 2]]
+  }
   if (inherits(init, "som_init_pca")) {
     init_pca(data, grid, weights, call = call)
   } else if (inherits(init, "som_init_random")) {

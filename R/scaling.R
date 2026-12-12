@@ -45,13 +45,25 @@ data_scaling <- function(data, weights, scaling) {
 }
 
 #' @rdname data_scaling
-#' @param scaling for `apply_scaling()`, the result of `data_scaling()`.
+#' @param scaling for `apply_scaling()` and `undo_scaling()`, the result of
+#'   `data_scaling()`.
 #' @noRd
 apply_scaling <- function(data, scaling) {
   if (is.null(scaling)) {
     return(data)
   }
   sweep(sweep(data, 2, scaling$centre), 2, scaling$scale, "/")
+}
+
+#' @rdname data_scaling
+#' @returns `undo_scaling()` returns scaled data (or prototypes) in the
+#'   original units.
+#' @noRd
+undo_scaling <- function(data, scaling) {
+  if (is.null(scaling)) {
+    return(data)
+  }
+  sweep(sweep(data, 2, scaling$scale, "*"), 2, scaling$centre, "+")
 }
 
 #' Refuse the scaling of data that are not vectors

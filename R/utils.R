@@ -14,7 +14,10 @@ cross_distances <- function(x, y) {
   y <- as.matrix(y)
   squared <- matrix(0, nrow(x), nrow(y))
   for (k in seq_len(ncol(x))) {
-    squared <- squared + outer(x[, k], y[, k], "-")^2
+    term <- outer(x[, k], y[, k], "-")^2
+    # missing values are skipped (Cottrell and Letremy, 2005)
+    term[is.na(term)] <- 0
+    squared <- squared + term
   }
   sqrt(squared)
 }

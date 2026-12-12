@@ -494,7 +494,7 @@ observation_sums <- function(map, call = rlang::caller_env()) {
     )
   }
   if (inherits(map, "som_numeric")) {
-    data <- as.matrix(map$data)
+    data <- completed_data(map)
     list(
       weights = weights, vectors = weights * data,
       norm = sum(weights * rowSums(data^2))
@@ -553,7 +553,7 @@ variable_anova <- function(map, labels, weights) {
     return(NULL)
   }
   positive <- weights > 0
-  data <- as.matrix(map$data)[positive, , drop = FALSE]
+  data <- completed_data(map)[positive, , drop = FALSE]
   labels <- labels[positive]
   n <- sum(positive)
   weights <- weights[positive] * n / sum(weights[positive])

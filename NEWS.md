@@ -191,6 +191,19 @@ given by `fortify()` methods and by functions returning data frames.
   map keeps them in its `scaling` component, and `predict()` and the
   measures computed on new data scale the new data in the same way (#19).
 
+## Missing values
+
+* Maps of vector data can be fitted to data with missing values (Cottrell
+  and Letrémy, 2005): the distances between an observation and the
+  prototypes are computed on its observed variables, and each variable of
+  a prototype is updated from its observed values, by the batch and the
+  online algorithms (in compiled code). The initialisations replace the
+  missing values by the means of their variables; `predict()` and the
+  quality measures accept new data with missing values (#18).
+* `som_impute()` fills the missing values of the training data or of new
+  data with the corresponding values of the prototypes of their best
+  matching units (#18).
+
 ## Speed
 
 * The best matching units of vector data are searched in parallel with

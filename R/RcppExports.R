@@ -53,7 +53,9 @@ cpp_second_bmu <- function(prototypes, data, threads = 1L) {
 #' @param normalised whether the influences used by Heskes' rule are
 #'   normalised.
 #' @param cut the smallest influence taken into account in the updates.
-#' @returns The matrix of the updated prototypes.
+#' @returns The matrix of the updated prototypes. The missing values of the
+#'   observations are skipped, in the assignments and in the updates
+#'   (Cottrell and Letremy, 2005).
 #' @noRd
 cpp_online_som <- function(prototypes, data, observations, rates, assignment, grid_dist, radius, kernel, normalised, cut) {
     .Call(`_yasomi_cpp_online_som`, prototypes, data, observations, rates, assignment, grid_dist, radius, kernel, normalised, cut)

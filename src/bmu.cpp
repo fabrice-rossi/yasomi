@@ -4,13 +4,25 @@
 
 using namespace Rcpp;
 
+bool has_missing(const double *x, R_xlen_t n) {
+  for (R_xlen_t i = 0; i < n; i++) {
+    if (std::isnan(x[i])) {
+      return true;
+    }
+  }
+  return false;
+}
+
+namespace {
+
 // The loops over the observations run in parallel with OpenMP: each
 // observation is handled independently, and the error is summed afterwards
 // in the order of the observations, so that the results do not depend on
 // the number of threads.
-bool bmu_assign(const double *proto, int nproto, const double *data,
-                int ndata, int dim, const double *weights, int *winner,
-                double *error, int threads) {
+template <bool missing>
+bool bmu_assign_impl(const double *proto, int nproto, const double *data,
+                     int ndata, int dim, const double *weights, int *winner,
+                     double *error, int threads) {
   std::vector<double> best(ndata);
   int changed = 0;
 #ifdef _OPENMP
@@ -21,12 +33,8 @@ bool bmu_assign(const double *proto, int nproto, const double *data,
     double best_dist = R_PosInf;
     int best_so_far = -1;
     for (int j = 0; j < nproto; j++) {
-      double dist = 0;
-      for (int k = 0; k < dim; k++) {
-        const double tmp = data[i + static_cast<R_xlen_t>(k) * ndata] -
-                           proto[j + k * nproto];
-        dist += tmp * tmp;
-      }
+      const double dist =
+          squared_distance<missing>(data, i, ndata, proto, j, nproto, dim);
       if (dist < best_dist) {
         best_dist = dist;
         best_so_far = j;
@@ -42,10 +50,11 @@ bool bmu_assign(const double *proto, int nproto, const double *data,
   return changed != 0;
 }
 
-bool bmu_heskes_assign(const double *proto, const double *neigh, int nproto,
-                       const double *data, int ndata, int dim,
-                       const double *weights, int *winner, double *error,
-                       int threads) {
+template <bool missing>
+bool bmu_heskes_assign_impl(const double *proto, const double *neigh,
+                            int nproto, const double *data, int ndata,
+                            int dim, const double *weights, int *winner,
+                            double *error, int threads) {
   std::vector<double> best(ndata);
   int changed = 0;
 #ifdef _OPENMP
@@ -59,13 +68,8 @@ bool bmu_heskes_assign(const double *proto, const double *neigh, int nproto,
     for (int i = 0; i < ndata; i++) {
       // squared distances to all the prototypes
       for (int j = 0; j < nproto; j++) {
-        double dist = 0;
-        for (int k = 0; k < dim; k++) {
-          const double tmp = data[i + static_cast<R_xlen_t>(k) * ndata] -
-                             proto[j + k * nproto];
-          dist += tmp * tmp;
-        }
-        distances[j] = dist;
+        distances[j] =
+            squared_distance<missing>(data, i, ndata, proto, j, nproto, dim);
       }
       // Heskes' distances
       double best_dist = R_PosInf;
@@ -92,6 +96,62 @@ bool bmu_heskes_assign(const double *proto, const double *neigh, int nproto,
   return changed != 0;
 }
 
+template <bool missing>
+void second_bmu_impl(const double *proto, int nproto, const double *x,
+                     int ndata, int dim, int *best, int *second,
+                     int threads) {
+#ifdef _OPENMP
+#pragma omp parallel for num_threads(threads) schedule(static)
+#endif
+  for (int i = 0; i < ndata; i++) {
+    double best_dist = R_PosInf, second_best_dist = R_PosInf;
+    int best_so_far = -1, second_best_so_far = -1;
+    for (int j = 0; j < nproto; j++) {
+      const double dist =
+          squared_distance<missing>(x, i, ndata, proto, j, nproto, dim);
+      if (dist < second_best_dist) {
+        if (dist < best_dist) {
+          second_best_dist = best_dist;
+          second_best_so_far = best_so_far;
+          best_dist = dist;
+          best_so_far = j;
+        } else {
+          second_best_dist = dist;
+          second_best_so_far = j;
+        }
+      }
+    }
+    best[i] = best_so_far + 1;
+    // no second best matching unit in a map with a single unit
+    second[i] = second_best_so_far < 0 ? NA_INTEGER : second_best_so_far + 1;
+  }
+}
+
+} // namespace
+
+bool bmu_assign(const double *proto, int nproto, const double *data,
+                int ndata, int dim, const double *weights, int *winner,
+                double *error, int threads, bool missing) {
+  if (missing) {
+    return bmu_assign_impl<true>(proto, nproto, data, ndata, dim, weights,
+                                 winner, error, threads);
+  }
+  return bmu_assign_impl<false>(proto, nproto, data, ndata, dim, weights,
+                                winner, error, threads);
+}
+
+bool bmu_heskes_assign(const double *proto, const double *neigh, int nproto,
+                       const double *data, int ndata, int dim,
+                       const double *weights, int *winner, double *error,
+                       int threads, bool missing) {
+  if (missing) {
+    return bmu_heskes_assign_impl<true>(proto, neigh, nproto, data, ndata,
+                                        dim, weights, winner, error, threads);
+  }
+  return bmu_heskes_assign_impl<false>(proto, neigh, nproto, data, ndata, dim,
+                                       weights, winner, error, threads);
+}
+
 double weighted_error(const double *squared, const double *weights,
                       int ndata) {
   double error = 0, norm = 0;
@@ -116,7 +176,8 @@ List cpp_bmu(NumericMatrix prototypes, NumericMatrix data,
   IntegerVector clusters(data.nrow());
   double error;
   bmu_assign(prototypes.begin(), prototypes.nrow(), data.begin(), data.nrow(),
-             data.ncol(), weights.begin(), clusters.begin(), &error, threads);
+             data.ncol(), weights.begin(), clusters.begin(), &error, threads,
+             has_missing(data.begin(), data.size()));
   return List::create(_["clusters"] = one_based(clusters.begin(), clusters.end()),
                       _["error"] = error);
 }
@@ -135,7 +196,8 @@ List cpp_bmu_heskes(NumericMatrix prototypes, NumericMatrix neigh,
   double error;
   bmu_heskes_assign(prototypes.begin(), neigh.begin(), prototypes.nrow(),
                     data.begin(), data.nrow(), data.ncol(), weights.begin(),
-                    clusters.begin(), &error, threads);
+                    clusters.begin(), &error, threads,
+                    has_missing(data.begin(), data.size()));
   return List::create(_["clusters"] = one_based(clusters.begin(), clusters.end()),
                       _["error"] = error);
 }
@@ -153,34 +215,12 @@ IntegerMatrix cpp_second_bmu(NumericMatrix prototypes, NumericMatrix data,
   IntegerMatrix winners(ndata, 2);
   int *best = winners.begin(), *second = best + ndata;
   const double *x = data.begin(), *proto = prototypes.begin();
-#ifdef _OPENMP
-#pragma omp parallel for num_threads(threads) schedule(static)
-#endif
-  for (int i = 0; i < ndata; i++) {
-    double best_dist = R_PosInf, second_best_dist = R_PosInf;
-    int best_so_far = -1, second_best_so_far = -1;
-    for (int j = 0; j < nproto; j++) {
-      double dist = 0;
-      for (int k = 0; k < dim; k++) {
-        const double tmp = x[i + static_cast<R_xlen_t>(k) * ndata] -
-                           proto[j + k * nproto];
-        dist += tmp * tmp;
-      }
-      if (dist < second_best_dist) {
-        if (dist < best_dist) {
-          second_best_dist = best_dist;
-          second_best_so_far = best_so_far;
-          best_dist = dist;
-          best_so_far = j;
-        } else {
-          second_best_dist = dist;
-          second_best_so_far = j;
-        }
-      }
-    }
-    best[i] = best_so_far + 1;
-    // no second best matching unit in a map with a single unit
-    second[i] = second_best_so_far < 0 ? NA_INTEGER : second_best_so_far + 1;
+  if (has_missing(x, data.size())) {
+    second_bmu_impl<true>(proto, nproto, x, ndata, dim, best, second,
+                          threads);
+  } else {
+    second_bmu_impl<false>(proto, nproto, x, ndata, dim, best, second,
+                           threads);
   }
   return winners;
 }

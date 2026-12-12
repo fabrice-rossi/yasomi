@@ -34,6 +34,19 @@ generics::fit
 #' observation of weight 2 has the same influence on the fit as two copies of
 #' this observation.
 #'
+#' Vector data may contain missing values (`NA`), as long as each
+#' observation and each variable has an observed value (Cottrell and
+#' Letrémy, 2005): the distances between an observation and the prototypes
+#' are computed on its observed variables only, and each variable of a
+#' prototype is updated from the observed values of this variable (by the
+#' batch and the online algorithms). The initialisations replace the missing
+#' values by the (weighted) means of their variables. [predict()] and the
+#' quality measures compute the distances in the same way, and
+#' [som_impute()] fills the missing values from the prototypes; the
+#' measures and displays that need the observations themselves (sums of
+#' squares of [super_cluster()], [trustworthiness()], the `"data"` and
+#' `"projection"` displays) use the data completed in this way.
+#'
 #' The online algorithm ([som_online()]) presents the observations in a
 #' random order: set the seed of the random number generator of R with
 #' [set.seed()] to reproduce a fit. The batch algorithm is deterministic,
@@ -91,6 +104,10 @@ generics::fit
 #'   Hammer, B. and Hasenfuss, A. (2010) Topographic mapping of large
 #'   dissimilarity data sets, *Neural Computation*, 22(9), 2229--2284.
 #'
+#'   Cottrell, M. and Letrémy, P. (2005) Missing values: processing with
+#'   the Kohonen algorithm, in: *Proceedings of Applied Stochastic Models
+#'   and Data Analysis (ASMDA 2005)*, pp. 489--496.
+#'
 #'   Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch kernel SOM
 #'   and related Laplacian methods for social network analysis,
 #'   *Neurocomputing*, 71(7--9), 1257--1273.
@@ -119,7 +136,7 @@ fit.som_model <- function(object, data, ..., weights = NULL, keep_data = TRUE,
   check_flag(keep_data)
   check_flag(keep_history)
   check_flag(verbose)
-  data <- prepare_data(data)
+  data <- prepare_data(data, missing = TRUE)
   check_scaling(object, data)
   if (!is.null(weights)) {
     check_weights(weights, data_size(data))
@@ -181,12 +198,17 @@ new_som_fit <- function(model, prototypes, unit, trace, data = NULL,
 #' names of the variables.
 #'
 #' @param data the data.
+#' @param missing whether vector data may contain missing values; each
+#'   observation must then have an observed value (and, with `training`,
+#'   each variable too).
+#' @param training whether the data are training data.
 #' @param arg the name of the argument, for the error messages.
 #' @param call the environment of the call, for the error messages.
 #' @returns A numeric matrix, or `data` itself for a `"dist"` object or a
 #'   kernel matrix.
 #' @noRd
-prepare_data <- function(data, arg = rlang::caller_arg(data),
+prepare_data <- function(data, missing = FALSE, training = TRUE,
+                         arg = rlang::caller_arg(data),
                          call = rlang::caller_env()) {
   if (inherits(data, "dist") || inherits(data, "kernel_matrix")) {
     return(data)
@@ -220,16 +242,63 @@ prepare_data <- function(data, arg = rlang::caller_arg(data),
     )
   }
   if (anyNA(data)) {
+    if (!missing) {
+      cli::cli_abort(
+        c("{.arg {arg}} must not contain missing values",
+          "x" = "{.arg {arg}} contains {.val {sum(is.na(data))}} missing
+            value{?s}."
+        ),
+        class = "yasomi_error_unsupported",
+        call = call
+      )
+    }
+    check_missing_values(data, training, arg, call)
+  }
+  data
+}
+
+#' Check that the missing values of vector data leave enough values
+#'
+#' @param data a numeric matrix with missing values.
+#' @param training whether the data are training data, whose variables must
+#'   all have an observed value.
+#' @param arg the name of the argument, for the error messages.
+#' @param call the environment of the call, for the error messages.
+#' @returns `NULL` invisibly, or stops.
+#' @noRd
+check_missing_values <- function(data, training, arg, call) {
+  observed <- !is.na(data)
+  # nolint next: object_usage_linter. Used in a cli message.
+  empty_rows <- which(rowSums(observed) == 0)
+  if (length(empty_rows) > 0) {
     cli::cli_abort(
-      c("{.arg {arg}} must not contain missing values",
-        "x" = "{.arg {arg}} contains {.val {sum(is.na(data))}} missing
-          value{?s}."
+      c("Each observation of {.arg {arg}} must have an observed value",
+        "x" = "{cli::qty(length(empty_rows))}Observation{?s} {empty_rows}
+          {cli::qty(length(empty_rows))}{?has/have} only missing values."
       ),
-      class = "yasomi_error_unsupported",
+      class = "yasomi_error_missing_data",
       call = call
     )
   }
-  data
+  empty_columns <- which(colSums(observed) == 0)
+  if (training && length(empty_columns) > 0) {
+    # nolint next: object_usage_linter. Used in a cli message.
+    variables <- if (is.null(colnames(data))) {
+      empty_columns
+    } else {
+      colnames(data)[empty_columns]
+    }
+    cli::cli_abort(
+      c("Each variable of {.arg {arg}} must have an observed value",
+        "x" = "{cli::qty(length(empty_columns))}Variable{?s} {.field
+          {variables}} {cli::qty(length(empty_columns))}{?has/have} only
+          missing values."
+      ),
+      class = "yasomi_error_missing_data",
+      call = call
+    )
+  }
+  invisible(NULL)
 }
 
 #' Number of observations and type of prepared data
