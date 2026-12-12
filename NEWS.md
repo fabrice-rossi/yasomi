@@ -175,7 +175,9 @@ given by `fortify()` methods and by functions returning data frames.
   in the chi-squared geometry of correspondence analysis, by the batch or
   the online algorithm (#17). The `"labels"` display of `autoplot()`
   writes the rows and the columns in two colours, and `augment()` gives
-  their units.
+  their units. The rows and the columns are compared with the prototypes on
+  their own part of the profiles, for the quality measures too: Kaski and
+  Lagus' error measures the paths between their units on that part (#83).
 
 ## Online training
 

@@ -102,7 +102,10 @@ quantisation_error.som_fit <- function(object, new_data = NULL,
 #'
 #' The distances are computed as for [quantisation_error()]. For a relational
 #' map, negative squared dissimilarities given by the relational formula are
-#' replaced by zero, with a warning.
+#' replaced by zero, with a warning. For a map of a contingency table
+#' (KORRESP), the rows are compared with the prototypes on the part of the
+#' row profiles, and the lengths of the paths between their units are
+#' measured on that part too; likewise for the columns.
 #'
 #' @inheritParams quantisation_error
 #' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
@@ -157,8 +160,20 @@ kaski_lagus_error.som_fit <- function(object, new_data = NULL,
       winners = cbind(pred$.unit, pred$.second_unit)
     )
   }
-  pdist <- as.matrix(prototype_distances(object), path = TRUE)
-  weighted_average(terms$quant + pdist[terms$winners], weights)
+  if (inherits(object, "som_korresp")) {
+    ## the rows (columns) and their units are compared on the part of the
+    ## row (column) profiles: so are the paths between the units
+    paths <- korresp_path_distances(object)
+    rows <- seq_len(object$korresp$rows)
+    lengths <- c(
+      paths$rows[terms$winners[rows, , drop = FALSE]],
+      paths$columns[terms$winners[-rows, , drop = FALSE]]
+    )
+  } else {
+    pdist <- as.matrix(prototype_distances(object), path = TRUE)
+    lengths <- pdist[terms$winners]
+  }
+  weighted_average(terms$quant + lengths, weights)
 }
 
 #' Terms of Kaski and Lagus' error measure on the training data
