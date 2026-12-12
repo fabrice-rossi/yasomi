@@ -627,14 +627,14 @@ description_display <- function(object, type, n, threshold,
     plot <- ggplot2::ggplot(labels, ggplot2::aes(.data$x, .data$y)) +
       ggplot2::geom_polygon(
         ggplot2::aes(.data$x, .data$y, group = .data$unit),
-        data = grid_cells(grid), fill = NA, colour = "grey70",
-        inherit.aes = FALSE
+        data = grid_cells(grid), fill = NA, colour = "grey82",
+        linewidth = 0.3, inherit.aes = FALSE
       )
     if (clustered) {
       plot <- plot + ggplot2::geom_segment(
         ggplot2::aes(.data$x, .data$y, xend = .data$xend, yend = .data$yend),
-        data = grid_borders(grid, unit_groups), linewidth = 1,
-        colour = "grey35", inherit.aes = FALSE
+        data = grid_borders(grid, unit_groups), linewidth = 0.8,
+        colour = "grey62", inherit.aes = FALSE
       )
     }
     plot +

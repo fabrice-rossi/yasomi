@@ -352,7 +352,8 @@ given by `fortify()` methods and by functions returning data frames.
   values (Lebart et al., 2006) and the relative dispersion of the numerical
   variables (as LabelSOM, Rauber and Merkl, 1999): the training variables
   of a map of vector data, in their original units, or any variables. Its
-  `autoplot()` method writes the characteristic variables on the map or
+  `autoplot()` method writes the characteristic variables on the map, over
+  a light grid and light borders between the super-clusters (#80), or
   draws the test values as a heat map (#66).
 * `variable_importance()` measures the importance of the variables of a
   map of vector data by permutation, as the proportion of the observations
