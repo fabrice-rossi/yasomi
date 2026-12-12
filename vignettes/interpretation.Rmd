@@ -94,10 +94,10 @@ of LabelSOM (Rauber and Merkl, 1999).
 
 ```{r describe}
 description <- describe_units(som, clusters = clusters)
-head(description[description$group == 1, ], 4)
+head(description[description$group == 4, ], 4)
 ```
 
-Super-cluster 1, the 16 poorest countries, has the highest fertility (4.6
+Super-cluster 4, the 16 poorest countries, has the highest fertility (4.6
 children per woman on average, against 2.3 for all the countries) and the
 largest shares of renewable energy and of agriculture; its lowest test
 values, at the end of its description, are those of the access to
@@ -118,17 +118,16 @@ minimal test value.
 #|   The hexagonal grid of 48 units with thick borders between four
 #|   super-clusters and three labels written in the middle of each of them,
 #|   in red for the variables above the mean and in blue for those below.
-#|   Super-cluster 1, at the top left, has the labels -drinking_water,
-#|   -electricity and +fertility; super-cluster 2, at the bottom left,
-#|   +infant_mortality, -internet and -gdp_per_capita; super-cluster 3, in
-#|   the middle, +electricity, -over_65 and -renewable_energy;
-#|   super-cluster 4, on the right, -infant_mortality, +over_65 and
-#|   +gdp_per_capita.
+#|   Super-cluster 1, on the left, has the labels -infant_mortality,
+#|   +over_65 and +gdp_per_capita; super-cluster 2, in the middle,
+#|   +electricity, -over_65 and -renewable_energy; super-cluster 3, on the
+#|   right, +infant_mortality, -internet and -gdp_per_capita; super-cluster
+#|   4, at the bottom right, -drinking_water, -electricity and +fertility.
 autoplot(description, n = 3)
 ```
 
 The heat map of the test values shows all the variables. The development
-gradient of the map is clear: from super-cluster 1 to super-cluster 4, the
+gradient of the map is clear: from super-cluster 4 to super-cluster 1, the
 variables of health, education and infrastructure go from blue to red, and
 those of fertility and agriculture from red to blue. The forest area does
 not characterise any super-cluster.
@@ -137,10 +136,10 @@ not characterise any super-cluster.
 #| fig.alt: >
 #|   A heat map of the test values, with one row per indicator and one
 #|   column per super-cluster, from 1 to 4, coloured from blue (below the
-#|   mean) to red (above). Super-cluster 1 is dark red for the fertility,
+#|   mean) to red (above). Super-cluster 4 is dark red for the fertility,
 #|   the adolescent fertility, the renewable energy and the agriculture,
 #|   and dark blue for the internet, the electricity and the drinking
-#|   water. Super-cluster 4 has the opposite colours, red for the life
+#|   water. Super-cluster 1 has the opposite colours, red for the life
 #|   expectancy, the population over 65 and the GDP per capita. The
 #|   columns of super-clusters 2 and 3 are paler. The row of the forest
 #|   area is almost white.
@@ -157,9 +156,9 @@ map.
 #| fig.alt: >
 #|   The hexagonal grid of 48 units, with the most characteristic
 #|   indicator of most units written in its cell, in red when above the
-#|   mean and in blue when below. The units of the top left corner have
-#|   low access to water or electricity, those of the bottom left corner
-#|   a low female labour participation, those of the right part of the map
+#|   mean and in blue when below. The units of the bottom right corner have
+#|   low access to water or electricity, those of the top right corner a
+#|   low female labour participation, those of the left part of the map
 #|   high proportions of people over 65, health expenditures, trade or
 #|   forest areas.
 short <- c(
@@ -197,12 +196,12 @@ others <- data.frame(
 )
 other_description <- describe_units(som, others, clusters)
 other_description[
-  other_description$group == 1 & abs(other_description$test_value) > 2,
+  other_description$group == 4 & abs(other_description$test_value) > 2,
   c("variable", "level", "mean", "overall", "test_value")
 ]
 ```
 
-All the countries of super-cluster 1 are in Sub-Saharan Africa (against
+All the countries of super-cluster 4 are in Sub-Saharan Africa (against
 22% of all the countries), 56% have a low income (against 9%), none has a
 high income, and they are closer to the equator: the mean absolute
 latitude of their capitals is 9°, against 30° overall.
@@ -287,13 +286,13 @@ the super-clusters.
 #|   scaling, which carry 63% and 10% of the variance, joined by segments
 #|   between neighbouring units, the points sized by the number of
 #|   countries and coloured by super-cluster. The prototypes of
-#|   super-cluster 4 are packed on the left, those of super-clusters 3, 2
-#|   and 1 follow from left to right and are more and more spread; the
+#|   super-cluster 1 are packed on the left, those of super-clusters 2, 3
+#|   and 4 follow from left to right and are more and more spread; the
 #|   grid is stretched on the right.
 autoplot(som, type = "mds", fill = factor(clusters$cluster))
 ```
 
-The prototypes of the rich countries of super-cluster 4 are close to
+The prototypes of the rich countries of super-cluster 1 are close to
 each other, those of the poorer countries far apart: the map spends many
 units on small differences between rich countries. The `"polygon"` form
 of the u-matrix shows the same information on the grid: the polygon of
@@ -305,10 +304,10 @@ grows. Groups of similar units touch, and gaps separate them.
 ```{r polygon}
 #| fig.alt: >
 #|   The 48 units of the map drawn as polygons coloured by their mean
-#|   distance to their neighbours. The polygons of the right half of the
-#|   map are large, dark and almost touch; those of the left part are
+#|   distance to their neighbours. The polygons of the left half of the
+#|   map are large, dark and almost touch; those of the right part are
 #|   lighter, smaller and separated by gaps. Two small yellow polygons, in
-#|   the second row from the top and at the bottom left corner, are units
+#|   the second row from the bottom and at the top right corner, are units
 #|   far from all their neighbours.
 autoplot(som, type = "u_matrix", form = "polygon")
 ```
@@ -367,8 +366,8 @@ number of observations.
 #|   The hexagonal grid with the borders of the four super-clusters, a
 #|   point at the central unit of each super-cluster, sized by its number
 #|   of countries, and segments between them. The thickest segments join
-#|   super-clusters 3 and 4, and 2 and 3, thinner ones 1 and 2, and 2 and
-#|   4; the segments from super-cluster 1 to super-clusters 3 and 4 are
+#|   super-clusters 1 and 2, and 2 and 3, thinner ones 3 and 4, and 1 and
+#|   3; the segments from super-cluster 4 to super-clusters 1 and 2 are
 #|   very thin.
 autoplot(by_cluster)
 ```
@@ -417,7 +416,7 @@ project_graph(karate_map, karate, karate_clusters)
 #|   by its number of members, and segments between the units whose
 #|   members are joined in the graph, their width growing with the number
 #|   of edges. The points form a web over the whole grid, with the
-#|   thickest segments between a few units of the right part of the map.
+#|   thickest segments between a few units of the left part of the map.
 autoplot(project_graph(karate_map, karate))
 ```
 
