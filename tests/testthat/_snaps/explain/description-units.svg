@@ -48,22 +48,22 @@
 <polygon points='169.45,501.62 306.10,501.62 306.10,364.97 169.45,364.97 ' style='stroke-width: 1.07; stroke: #B3B3B3; stroke-linecap: butt; fill: none;' />
 <polygon points='306.10,501.62 442.75,501.62 442.75,364.97 306.10,364.97 ' style='stroke-width: 1.07; stroke: #B3B3B3; stroke-linecap: butt; fill: none;' />
 <polygon points='442.75,501.62 579.39,501.62 579.39,364.97 442.75,364.97 ' style='stroke-width: 1.07; stroke: #B3B3B3; stroke-linecap: butt; fill: none;' />
-<text x='101.13' y='146.35' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='62.02px' lengthAdjust='spacingAndGlyphs'>-Sepal.Length</text>
+<text x='101.13' y='146.35' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='59.51px' lengthAdjust='spacingAndGlyphs'>+Sepal.Width</text>
 <text x='101.13' y='180.51' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='59.24px' lengthAdjust='spacingAndGlyphs'>-Petal.Length</text>
-<text x='237.78' y='146.35' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='57.01px' lengthAdjust='spacingAndGlyphs'>-Sepal.Width</text>
-<text x='237.78' y='180.51' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='62.02px' lengthAdjust='spacingAndGlyphs'>-Sepal.Length</text>
-<text x='374.42' y='163.43' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='57.01px' lengthAdjust='spacingAndGlyphs'>-Sepal.Width</text>
-<text x='511.07' y='146.35' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='57.01px' lengthAdjust='spacingAndGlyphs'>-Sepal.Width</text>
+<text x='374.42' y='146.35' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='64.52px' lengthAdjust='spacingAndGlyphs'>+Sepal.Length</text>
+<text x='374.42' y='180.51' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='61.75px' lengthAdjust='spacingAndGlyphs'>+Petal.Length</text>
+<text x='511.07' y='146.35' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='64.52px' lengthAdjust='spacingAndGlyphs'>+Sepal.Length</text>
 <text x='511.07' y='180.51' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='56.74px' lengthAdjust='spacingAndGlyphs'>+Petal.Width</text>
 <text x='101.13' y='283.00' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='59.24px' lengthAdjust='spacingAndGlyphs'>-Petal.Length</text>
 <text x='101.13' y='317.16' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='54.24px' lengthAdjust='spacingAndGlyphs'>-Petal.Width</text>
 <text x='511.07' y='283.00' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='56.74px' lengthAdjust='spacingAndGlyphs'>+Petal.Width</text>
 <text x='511.07' y='317.16' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='61.75px' lengthAdjust='spacingAndGlyphs'>+Petal.Length</text>
-<text x='101.13' y='419.64' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='59.51px' lengthAdjust='spacingAndGlyphs'>+Sepal.Width</text>
+<text x='101.13' y='419.64' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='62.02px' lengthAdjust='spacingAndGlyphs'>-Sepal.Length</text>
 <text x='101.13' y='453.81' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='59.24px' lengthAdjust='spacingAndGlyphs'>-Petal.Length</text>
-<text x='374.42' y='419.64' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='64.52px' lengthAdjust='spacingAndGlyphs'>+Sepal.Length</text>
-<text x='374.42' y='453.81' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='61.75px' lengthAdjust='spacingAndGlyphs'>+Petal.Length</text>
-<text x='511.07' y='419.64' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='64.52px' lengthAdjust='spacingAndGlyphs'>+Sepal.Length</text>
+<text x='237.78' y='419.64' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='57.01px' lengthAdjust='spacingAndGlyphs'>-Sepal.Width</text>
+<text x='237.78' y='453.81' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='62.02px' lengthAdjust='spacingAndGlyphs'>-Sepal.Length</text>
+<text x='374.42' y='436.72' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='57.01px' lengthAdjust='spacingAndGlyphs'>-Sepal.Width</text>
+<text x='511.07' y='419.64' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='57.01px' lengthAdjust='spacingAndGlyphs'>-Sepal.Width</text>
 <text x='511.07' y='453.81' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='56.74px' lengthAdjust='spacingAndGlyphs'>+Petal.Width</text>
 </g>
 <g clip-path='url(#cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA=)'>

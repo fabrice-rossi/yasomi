@@ -49,18 +49,18 @@
 <polygon points='306.10,501.62 442.75,501.62 442.75,364.97 306.10,364.97 ' style='stroke-width: 1.07; stroke: #B3B3B3; stroke-linecap: butt; fill: none;' />
 <polygon points='442.75,501.62 579.39,501.62 579.39,364.97 442.75,364.97 ' style='stroke-width: 1.07; stroke: #B3B3B3; stroke-linecap: butt; fill: none;' />
 <line x1='169.45' y1='228.33' x2='169.45' y2='91.68' style='stroke-width: 2.13; stroke: #595959; stroke-linecap: butt;' />
-<line x1='169.45' y1='228.33' x2='306.10' y2='228.33' style='stroke-width: 2.13; stroke: #595959; stroke-linecap: butt;' />
-<line x1='306.10' y1='228.33' x2='442.75' y2='228.33' style='stroke-width: 2.13; stroke: #595959; stroke-linecap: butt;' />
-<line x1='442.75' y1='228.33' x2='579.39' y2='228.33' style='stroke-width: 2.13; stroke: #595959; stroke-linecap: butt;' />
 <line x1='169.45' y1='364.97' x2='169.45' y2='228.33' style='stroke-width: 2.13; stroke: #595959; stroke-linecap: butt;' />
+<line x1='169.45' y1='364.97' x2='306.10' y2='364.97' style='stroke-width: 2.13; stroke: #595959; stroke-linecap: butt;' />
+<line x1='306.10' y1='364.97' x2='442.75' y2='364.97' style='stroke-width: 2.13; stroke: #595959; stroke-linecap: butt;' />
+<line x1='442.75' y1='364.97' x2='579.39' y2='364.97' style='stroke-width: 2.13; stroke: #595959; stroke-linecap: butt;' />
 <line x1='169.45' y1='501.62' x2='169.45' y2='364.97' style='stroke-width: 2.13; stroke: #595959; stroke-linecap: butt;' />
 <text x='101.13' y='265.92' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='59.24px' lengthAdjust='spacingAndGlyphs'>-Petal.Length</text>
 <text x='101.13' y='300.08' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='54.24px' lengthAdjust='spacingAndGlyphs'>-Petal.Width</text>
 <text x='101.13' y='334.24' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='62.02px' lengthAdjust='spacingAndGlyphs'>-Sepal.Length</text>
-<text x='374.42' y='163.43' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='57.01px' lengthAdjust='spacingAndGlyphs'>-Sepal.Width</text>
-<text x='374.42' y='265.92' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='61.75px' lengthAdjust='spacingAndGlyphs'>+Petal.Length</text>
-<text x='374.42' y='300.08' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='64.52px' lengthAdjust='spacingAndGlyphs'>+Sepal.Length</text>
-<text x='374.42' y='334.24' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='56.74px' lengthAdjust='spacingAndGlyphs'>+Petal.Width</text>
+<text x='374.42' y='129.27' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='61.75px' lengthAdjust='spacingAndGlyphs'>+Petal.Length</text>
+<text x='374.42' y='163.43' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='64.52px' lengthAdjust='spacingAndGlyphs'>+Sepal.Length</text>
+<text x='374.42' y='197.59' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='56.74px' lengthAdjust='spacingAndGlyphs'>+Petal.Width</text>
+<text x='374.42' y='436.72' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='57.01px' lengthAdjust='spacingAndGlyphs'>-Sepal.Width</text>
 </g>
 <g clip-path='url(#cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA=)'>
 <rect x='617.68' y='273.89' width='96.84' height='45.52' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
