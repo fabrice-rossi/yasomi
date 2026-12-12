@@ -350,6 +350,37 @@ update.som_model <- function(object, ...) {
 #' assignment, which repeats it, is recorded in the training trace when this
 #' epoch changed the assignment.
 #'
+#' @section Robust updates:
+#' The batch algorithm minimises the weighted sum of the squared distances
+#' between the observations and the prototypes, weighted by the influences
+#' of the units: an outlier can pull the prototypes of its unit and of its
+#' neighbours far from the other observations. With `robust`, the updates
+#' are those of an M-estimator, computed by iteratively reweighted means
+#' (López-Rubio et al., 2015): after each assignment, every observation
+#' \eqn{i} receives a robust weight \eqn{\rho(u_i)}{rho(u[i])}, which
+#' multiplies its weight in the next update, where \eqn{u_i}{u[i]} is the
+#' distance between the observation and the prototype of its unit divided by
+#' the weighted median of these distances over all the observations, and
+#' \eqn{c} = `tuning`:
+#'
+#' - `"huber"` (Huber's weights): \eqn{\rho(u) = 1} for \eqn{u \le c}{u <=
+#'   c}, \eqn{c / u} otherwise (`tuning` 2 by default);
+#' - `"bisquare"` (Tukey's biweight): \eqn{\rho(u) = (1 - (u/c)^2)^2} for
+#'   \eqn{u < c}, 0 otherwise: the observations too far from their
+#'   prototypes are ignored (`tuning` 7 by default);
+#' - `"absolute"`: \eqn{\rho(u) = 1 / u}{rho(u) = 1 / u}, so that the
+#'   algorithm minimises the weighted sum of the distances (not squared)
+#'   between the observations and the prototypes, whose minima are spatial
+#'   medians, by the iterations of Weiszfeld (`tuning` is not used).
+#'
+#' For a single variable with Gaussian residuals, whose median absolute
+#' value is about 0.674 standard deviations, the default `tuning` values
+#' are close to the classical constants 1.345 (Huber) and 4.685 (bisquare)
+#' in standard deviations. The fitted map holds the robust weights of the
+#' observations computed from the final assignment, `robust_weights`: the
+#' observations of low weight are the outliers of the map. The robust
+#' updates are implemented for vector data only.
+#'
 #' @param annealing the annealing mode, `"continuous"` (default) or
 #'   `"stepwise"`.
 #' @param max_iter the maximum number of epochs for one radius in the
@@ -358,18 +389,41 @@ update.som_model <- function(object, ...) {
 #' @param cut the minimal influence taken into account by the SOM for vector
 #'   data (the variants for dissimilarities and kernels use all the
 #'   influences).
+#' @param robust the robust weights of the updates, `"none"` (default),
+#'   `"huber"`, `"bisquare"` or `"absolute"` (see the section "Robust
+#'   updates").
+#' @param tuning the tuning constant of the robust weights (2 for
+#'   `"huber"` and 7 for `"bisquare"` by default).
 #' @returns An object of class `"som_batch"` and `"som_algorithm"`, a list
-#'   with components `annealing`, `max_iter` and `cut`.
+#'   with components `annealing`, `max_iter`, `cut`, `robust` and `tuning`.
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,
 #'   Springer Series in Information Sciences 30, Springer.
+#'
+#'   López-Rubio, E., Palomo, E. J. and Domínguez, E. (2015) Robust
+#'   self-organization with M-estimators, *Neurocomputing*, 151, 408--423.
 #' @family SOM fitting
 #' @examples
 #' som_batch()
 #' model <- som_model(som_grid(6, 5), algorithm = som_batch("stepwise"))
+#'
+#' # robust updates
+#' som_batch(robust = "huber")
 #' @export
 som_batch <- function(annealing = c("continuous", "stepwise"),
-                      max_iter = NULL, cut = 1e-7) {
+                      max_iter = NULL, cut = 1e-7,
+                      robust = c("none", "huber", "bisquare", "absolute"),
+                      tuning = NULL) {
   annealing <- rlang::arg_match(annealing)
+  robust <- rlang::arg_match(robust)
+  if (is.null(tuning)) {
+    tuning <- switch(robust,
+      huber = 2,
+      bisquare = 7,
+      NA_real_
+    )
+  } else {
+    check_number(tuning, positive = TRUE)
+  }
   if (is.null(max_iter)) {
     max_iter <- switch(annealing,
       stepwise = 75,
@@ -378,7 +432,11 @@ som_batch <- function(annealing = c("continuous", "stepwise"),
   }
   check_count(max_iter)
   check_number(cut)
-  structure(list(annealing = annealing, max_iter = max_iter, cut = cut),
+  structure(
+    list(
+      annealing = annealing, max_iter = max_iter, cut = cut,
+      robust = robust, tuning = tuning
+    ),
     class = c("som_batch", "som_algorithm")
   )
 }
@@ -458,22 +516,57 @@ algorithm_description <- function(algorithm) {
     } else {
       format(algorithm$iterations, big.mark = ",")
     }
-    sprintf(
+    return(sprintf(
       "Online algorithm, %s presentations, learning rate %s with %s decay.",
       iterations, format(algorithm$learning_rate), algorithm$decay
-    )
-  } else if (algorithm$annealing == "continuous") {
-    sprintf(
-      "%s algorithm, continuous annealing (one epoch per radius).",
-      if (inherits(algorithm, "som_median")) "Median" else "Batch"
-    )
+    ))
+  }
+  name <- if (inherits(algorithm, "som_median")) "Median" else "Batch"
+  description <- if (algorithm$annealing == "continuous") {
+    sprintf("%s algorithm, continuous annealing (one epoch per radius)", name)
   } else {
     sprintf(
-      "%s algorithm, stepwise annealing (at most %d epoch%s per radius).",
-      if (inherits(algorithm, "som_median")) "Median" else "Batch",
-      as.integer(algorithm$max_iter), if (algorithm$max_iter > 1) "s" else ""
+      "%s algorithm, stepwise annealing (at most %d epoch%s per radius)",
+      name, as.integer(algorithm$max_iter),
+      if (algorithm$max_iter > 1) "s" else ""
     )
   }
+  paste0(description, robust_description(algorithm), ".")
+}
+
+#' Code of the robust weights of an algorithm in the compiled code
+#'
+#' @param algorithm an object of class `"som_algorithm"`.
+#' @returns 0 without robust weights (`"none"`, or an algorithm without
+#'   robust updates), 1 for `"huber"`, 2 for `"bisquare"`, 3 for
+#'   `"absolute"`.
+#' @noRd
+robust_code <- function(algorithm) {
+  robust <- algorithm$robust
+  if (is.null(robust)) {
+    return(0)
+  }
+  match(robust, c("none", "huber", "bisquare", "absolute")) - 1
+}
+
+#' Describe the robust weights of a batch algorithm
+#'
+#' @param algorithm an object of class `"som_algorithm"`.
+#' @returns A character string, empty without robust weights.
+#' @noRd
+robust_description <- function(algorithm) {
+  robust <- algorithm$robust
+  if (is.null(robust) || robust == "none") {
+    return("")
+  }
+  switch(robust,
+    huber = sprintf(", Huber's robust weights (tuning %s)", algorithm$tuning),
+    bisquare = sprintf(
+      ", bisquare robust weights (tuning %s)",
+      algorithm$tuning
+    ),
+    absolute = ", absolute robust weights (spatial medians)"
+  )
 }
 
 #' Training parameters of the low-level training loops
@@ -501,6 +594,12 @@ model_control <- function(model, keep_history = FALSE) {
     max.iter = model$algorithm$max_iter, kernel = kernel,
     normalised = model$normalised, assignment = model$assignment,
     cut = model$algorithm$cut,
+    robust.int = robust_code(model$algorithm),
+    tuning = if (is.null(model$algorithm$tuning)) {
+      NA_real_
+    } else {
+      model$algorithm$tuning
+    },
     kernel.int = switch(kernel,
       gaussian = 0,
       linear = 1,

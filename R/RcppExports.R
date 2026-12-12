@@ -138,6 +138,9 @@ cpp_shortest_paths <- function(x) {
 #' @param keep_history whether to keep the prototypes used by each
 #'   assignment.
 #' @param threads the number of threads of the assignments.
+#' @param robust the robust weights of the updates (0 none, 1 Huber, 2
+#'   bisquare, 3 absolute, see `som_batch()`).
+#' @param tuning the tuning constant of the robust weights.
 #' @returns A list with components `prototypes`, `classif` (from 1),
 #'   `errors`, the quantisation error after each assignment, and `trace`, a
 #'   data frame with one row per assignment: `step` (index of the radius),
@@ -146,9 +149,10 @@ cpp_shortest_paths <- function(x) {
 #'   `error` and `stable` (whether the assignment left every best matching
 #'   unit unchanged), and with `keep_history`, `history`, an array with
 #'   the prototypes used by each assignment (units x variables x
-#'   assignments).
+#'   assignments), and with `robust`, `robust_weights`, the robust weights
+#'   of the observations computed from the last assignment.
 #' @noRd
-cpp_batch_som <- function(prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous, keep_history, threads = 1L) {
-    .Call(`_yasomi_cpp_batch_som`, prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous, keep_history, threads)
+cpp_batch_som <- function(prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous, keep_history, threads = 1L, robust = 0L, tuning = 0) {
+    .Call(`_yasomi_cpp_batch_som`, prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous, keep_history, threads, robust, tuning)
 }
 

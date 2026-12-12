@@ -1,11 +1,38 @@
 #include <Rcpp.h>
 #include <algorithm>
+#include <cmath>
+#include <numeric>
 #include <vector>
 #include "yasomi.h"
 
 using namespace Rcpp;
 
 namespace {
+
+// Weighted median of the n values of x: the smallest value at which the
+// cumulative weight of the sorted values reaches half the total weight.
+double weighted_median(const std::vector<double> &x, const double *w,
+                       int n) {
+  std::vector<int> order(n);
+  std::iota(order.begin(), order.end(), 0);
+  std::stable_sort(order.begin(), order.end(),
+                   [&x](int a, int b) { return x[a] < x[b]; });
+  double total = 0;
+  for (int i = 0; i < n; i++) {
+    total += w[i];
+  }
+  double cumulated = 0;
+  for (int i = 0; i < n; i++) {
+    cumulated += w[order[i]];
+    if (cumulated >= total / 2) {
+      return x[order[i]];
+    }
+  }
+  return x[order[n - 1]];
+}
+
+// Robust weight functions of the M-estimators, coded as in som_batch()
+enum robust_type { not_robust = 0, huber = 1, bisquare = 2, absolute = 3 };
 
 // Work buffers and fixed inputs of the batch SOM training loops.
 struct BatchSom {
@@ -21,6 +48,8 @@ struct BatchSom {
   double cut;
   int threads;
   bool missing;                        // whether data has missing values
+  int robust;                          // robust_type
+  double tuning;                       // tuning constant of the weights
   std::vector<int> classif;            // best matching units, from 0
   std::vector<double> nv;              // neighbourhood influences
   std::vector<double> pre_proto;       // class sums, row major
@@ -29,6 +58,10 @@ struct BatchSom {
   // with missing values, class weights of the observed values of each
   // variable, row major
   std::vector<double> observed_weight;
+  // robust updates: squared distances of the observations to their
+  // winners, robust weights and weights of the updates
+  std::vector<double> squared, robust_weight, update_weight;
+  const double *uw;                    // weights of the updates
   // the training trace, one element per assignment
   std::vector<int> step, iteration;
   std::vector<double> radius, error;
@@ -40,12 +73,13 @@ struct BatchSom {
   BatchSom(NumericMatrix &prototypes, const NumericMatrix &x,
            const NumericVector &w, int assignment, const NumericMatrix &g,
            int kernel_, bool normalised_, double cut_, int threads_,
-           bool keep_history_)
+           bool keep_history_, int robust_, double tuning_)
       : proto(prototypes.begin()), nproto(prototypes.nrow()),
         data(x.begin()), ndata(x.nrow()), dim(x.ncol()), weights(w.begin()),
         heskes(assignment == 1), grid(g.begin()), kernel(kernel_),
         normalised(normalised_), cut(cut_), threads(threads_),
-        missing(has_missing(x.begin(), x.size())),
+        missing(has_missing(x.begin(), x.size())), robust(robust_),
+        tuning(tuning_),
         // as in the original .C() interface, every observation starts
         // assigned to the first unit
         classif(ndata, 0), nv(nproto * nproto),
@@ -53,6 +87,13 @@ struct BatchSom {
         keep_history(keep_history_) {
     if (missing) {
       observed_weight.resize(nproto * dim);
+    }
+    uw = weights;
+    if (robust != not_robust) {
+      squared.resize(ndata);
+      robust_weight.assign(ndata, 1.0);
+      update_weight.assign(weights, weights + ndata);
+      uw = update_weight.data();
     }
   }
 
@@ -67,20 +108,63 @@ struct BatchSom {
     if (heskes) {
       changed = bmu_heskes_assign(proto, nv.data(), nproto, data, ndata, dim,
                                   weights, classif.data(), &total_error,
-                                  threads, missing);
+                                  threads, missing, distances());
     } else {
       changed = bmu_assign(proto, nproto, data, ndata, dim, weights,
-                           classif.data(), &total_error, threads, missing);
+                           classif.data(), &total_error, threads, missing,
+                           distances());
     }
+    reweight();
     record(s, r, iter, total_error, changed);
     return changed;
+  }
+
+  double *distances() {
+    return robust == not_robust ? nullptr : squared.data();
+  }
+
+  // the robust weights of the observations, from their distances to the
+  // prototypes of their units, divided by their weighted median
+  void reweight() {
+    if (robust == not_robust) {
+      return;
+    }
+    std::vector<double> residual(ndata);
+    for (int i = 0; i < ndata; i++) {
+      residual[i] = std::sqrt(squared[i]);
+    }
+    const double scale = weighted_median(residual, weights, ndata);
+    for (int i = 0; i < ndata; i++) {
+      double w = 1;
+      if (scale > 0) {
+        const double u = residual[i] / scale;
+        switch (robust) {
+        case huber:
+          w = u <= tuning ? 1 : tuning / u;
+          break;
+        case bisquare: {
+          const double v = u / tuning;
+          w = v < 1 ? (1 - v * v) * (1 - v * v) : 0;
+          break;
+        }
+        default:
+          // absolute: Weiszfeld's weights, bounded for the observations
+          // that coincide with their prototype
+          w = 1 / std::max(u, 1e-8);
+        }
+      }
+      robust_weight[i] = w;
+      update_weight[i] = weights[i] * w;
+    }
   }
 
   // final assignment with the single rule
   void final_assign(int s, double r) {
     double total_error;
     bool changed = bmu_assign(proto, nproto, data, ndata, dim, weights,
-                              classif.data(), &total_error, threads, missing);
+                              classif.data(), &total_error, threads, missing,
+                              distances());
+    reweight();
     record(s, r, NA_INTEGER, total_error, changed);
   }
 
@@ -106,7 +190,7 @@ struct BatchSom {
     std::fill(cluster_weight.begin(), cluster_weight.end(), 0.0);
     for (int indiv = 0; indiv < ndata; indiv++) {
       const int j = classif[indiv];
-      const double indiv_weight = weights[indiv];
+      const double indiv_weight = uw[indiv];
       cluster_weight[j] += indiv_weight;
       const int proto_base = j * dim;
       for (int k = 0; k < dim; k++) {
@@ -149,7 +233,7 @@ struct BatchSom {
     std::fill(observed_weight.begin(), observed_weight.end(), 0.0);
     for (int indiv = 0; indiv < ndata; indiv++) {
       const int proto_base = classif[indiv] * dim;
-      const double indiv_weight = weights[indiv];
+      const double indiv_weight = uw[indiv];
       for (int k = 0; k < dim; k++) {
         const double value = data[indiv + static_cast<R_xlen_t>(k) * ndata];
         if (!std::isnan(value)) {
@@ -188,6 +272,10 @@ struct BatchSom {
         _["classif"] = one_based(classif.data(), classif.data() + classif.size()),
         _["errors"] = NumericVector(error.begin(), error.end()),
         _["trace"] = trace);
+    if (robust != not_robust) {
+      res["robust_weights"] =
+          NumericVector(robust_weight.begin(), robust_weight.end());
+    }
     if (keep_history) {
       NumericVector kept(history.begin(), history.end());
       kept.attr("dim") = IntegerVector::create(
@@ -220,6 +308,9 @@ struct BatchSom {
 //' @param keep_history whether to keep the prototypes used by each
 //'   assignment.
 //' @param threads the number of threads of the assignments.
+//' @param robust the robust weights of the updates (0 none, 1 Huber, 2
+//'   bisquare, 3 absolute, see `som_batch()`).
+//' @param tuning the tuning constant of the robust weights.
 //' @returns A list with components `prototypes`, `classif` (from 1),
 //'   `errors`, the quantisation error after each assignment, and `trace`, a
 //'   data frame with one row per assignment: `step` (index of the radius),
@@ -228,21 +319,23 @@ struct BatchSom {
 //'   `error` and `stable` (whether the assignment left every best matching
 //'   unit unchanged), and with `keep_history`, `history`, an array with
 //'   the prototypes used by each assignment (units x variables x
-//'   assignments).
+//'   assignments), and with `robust`, `robust_weights`, the robust weights
+//'   of the observations computed from the last assignment.
 //' @noRd
 // [[Rcpp::export]]
 List cpp_batch_som(NumericMatrix prototypes, NumericMatrix data,
                    NumericVector weights, int assignment,
                    NumericMatrix grid_dist, NumericVector radii, int max_iter,
                    int kernel, bool normalised, double cut, bool continuous,
-                   bool keep_history, int threads = 1) {
+                   bool keep_history, int threads = 1, int robust = 0,
+                   double tuning = 0) {
   const int nradii = radii.size();
   if (nradii == 0) {
     stop("the annealing schedule has no radius");
   }
   NumericMatrix proto = clone(prototypes);
   BatchSom som(proto, data, weights, assignment, grid_dist, kernel,
-               normalised, cut, threads, keep_history);
+               normalised, cut, threads, keep_history, robust, tuning);
   bool changed = true;
   if (continuous) {
     for (int r = 0; r < nradii; r++) {

@@ -304,6 +304,7 @@ fit_som.kernel_matrix <- function(data, model, weights, keep_data,
   if (model$assignment != "single") {
     abort_assignment(model$assignment, "kernel data", call = call)
   }
+  check_not_robust(model$algorithm, "kernel data", call = call)
   control <- model_control(model, keep_history)
   prototypes <- compute_init(model$init, data, model$grid, weights,
     call = call

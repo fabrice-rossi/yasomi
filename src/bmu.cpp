@@ -1,4 +1,5 @@
 #include <Rcpp.h>
+#include <algorithm>
 #include <vector>
 #include "yasomi.h"
 
@@ -22,7 +23,7 @@ namespace {
 template <bool missing>
 bool bmu_assign_impl(const double *proto, int nproto, const double *data,
                      int ndata, int dim, const double *weights, int *winner,
-                     double *error, int threads) {
+                     double *error, int threads, double *squared) {
   std::vector<double> best(ndata);
   int changed = 0;
 #ifdef _OPENMP
@@ -47,6 +48,9 @@ bool bmu_assign_impl(const double *proto, int nproto, const double *data,
     }
   }
   *error = weighted_error(best.data(), weights, ndata);
+  if (squared != nullptr) {
+    std::copy(best.begin(), best.end(), squared);
+  }
   return changed != 0;
 }
 
@@ -54,7 +58,7 @@ template <bool missing>
 bool bmu_heskes_assign_impl(const double *proto, const double *neigh,
                             int nproto, const double *data, int ndata,
                             int dim, const double *weights, int *winner,
-                            double *error, int threads) {
+                            double *error, int threads, double *squared) {
   std::vector<double> best(ndata);
   int changed = 0;
 #ifdef _OPENMP
@@ -93,6 +97,9 @@ bool bmu_heskes_assign_impl(const double *proto, const double *neigh,
     }
   }
   *error = weighted_error(best.data(), weights, ndata);
+  if (squared != nullptr) {
+    std::copy(best.begin(), best.end(), squared);
+  }
   return changed != 0;
 }
 
@@ -131,25 +138,27 @@ void second_bmu_impl(const double *proto, int nproto, const double *x,
 
 bool bmu_assign(const double *proto, int nproto, const double *data,
                 int ndata, int dim, const double *weights, int *winner,
-                double *error, int threads, bool missing) {
+                double *error, int threads, bool missing, double *squared) {
   if (missing) {
     return bmu_assign_impl<true>(proto, nproto, data, ndata, dim, weights,
-                                 winner, error, threads);
+                                 winner, error, threads, squared);
   }
   return bmu_assign_impl<false>(proto, nproto, data, ndata, dim, weights,
-                                winner, error, threads);
+                                winner, error, threads, squared);
 }
 
 bool bmu_heskes_assign(const double *proto, const double *neigh, int nproto,
                        const double *data, int ndata, int dim,
                        const double *weights, int *winner, double *error,
-                       int threads, bool missing) {
+                       int threads, bool missing, double *squared) {
   if (missing) {
     return bmu_heskes_assign_impl<true>(proto, neigh, nproto, data, ndata,
-                                        dim, weights, winner, error, threads);
+                                        dim, weights, winner, error, threads,
+                                        squared);
   }
   return bmu_heskes_assign_impl<false>(proto, neigh, nproto, data, ndata, dim,
-                                       weights, winner, error, threads);
+                                       weights, winner, error, threads,
+                                       squared);
 }
 
 double weighted_error(const double *squared, const double *weights,

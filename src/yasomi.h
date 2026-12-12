@@ -56,17 +56,20 @@ bool has_missing(const double *x, R_xlen_t n);
 // winner, computed with threads threads (OpenMP). Returns true when an
 // element of winner has changed; error receives the weighted mean of the
 // squared distances to the winners. With missing, the missing values of
-// the observations are skipped (see squared_distance()).
+// the observations are skipped (see squared_distance()). When squared is
+// not null, it receives the squared distance of each observation to its
+// winner.
 bool bmu_assign(const double *proto, int nproto, const double *data,
                 int ndata, int dim, const double *weights, int *winner,
-                double *error, int threads, bool missing);
+                double *error, int threads, bool missing,
+                double *squared = nullptr);
 
 // Same as bmu_assign() with Heskes' rule: the winner of an observation
 // minimises sum_n neigh[j * nproto + n] * squared distance to prototype n.
 bool bmu_heskes_assign(const double *proto, const double *neigh, int nproto,
                        const double *data, int ndata, int dim,
                        const double *weights, int *winner, double *error,
-                       int threads, bool missing);
+                       int threads, bool missing, double *squared = nullptr);
 
 // Weighted mean of the ndata values of squared, summed in their order.
 double weighted_error(const double *squared, const double *weights,

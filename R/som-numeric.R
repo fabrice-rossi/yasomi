@@ -109,6 +109,7 @@ fit_som.default <- function(data, model, weights, keep_data, keep_history,
     history = result$history, class = "som_numeric"
   )
   map$scaling <- scaling
+  map$robust_weights <- result$robust_weights
   map
 }
 
@@ -125,9 +126,11 @@ fit_som.default <- function(data, model, weights, keep_data, keep_history,
 #' @param weights the weights of the observations.
 #' @param control the training parameters given by `model_control()`.
 #' @returns A list with components `prototypes`, `unit` (the best matching
-#'   units), `trace` (the training trace, see `fit.som_model()`) and
+#'   units), `trace` (the training trace, see `fit.som_model()`),
 #'   `history` (the prototypes used by each assignment, when
-#'   `control$keep_history` is `TRUE`, `NULL` otherwise).
+#'   `control$keep_history` is `TRUE`, `NULL` otherwise) and
+#'   `robust_weights` (the robust weights of the observations with robust
+#'   updates, `NULL` otherwise).
 #' @noRd
 batchsom_lowlevel <- function(somgrid, data, prototypes, weights, control) {
   data <- as.matrix(data)
@@ -141,7 +144,9 @@ batchsom_lowlevel <- function(somgrid, data, prototypes, weights, control) {
     as.double(control$cut),
     control$mode == "continuous",
     isTRUE(control$keep_history),
-    yasomi_threads()
+    yasomi_threads(),
+    as.integer(control$robust.int),
+    as.double(control$tuning)
   )
   prototypes <- result$prototypes
   dimnames(prototypes) <- list(NULL, dimnames(data)[[2]])
@@ -151,6 +156,6 @@ batchsom_lowlevel <- function(somgrid, data, prototypes, weights, control) {
   }
   list(
     prototypes = prototypes, unit = result$classif, trace = result$trace,
-    history = history
+    history = history, robust_weights = result$robust_weights
   )
 }

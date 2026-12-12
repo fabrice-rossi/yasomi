@@ -125,7 +125,8 @@ som_cli_items <- function(model, all_radii = FALSE) {
   } else {
     paste0(
       if (inherits(model$algorithm, "som_median")) "median" else "batch",
-      " algorithm, ", model$algorithm$annealing, " annealing"
+      " algorithm, ", model$algorithm$annealing, " annealing",
+      robust_description(model$algorithm)
     )
   }
   if (all_radii || n_radii < 6) {

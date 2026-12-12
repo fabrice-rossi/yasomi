@@ -437,6 +437,7 @@ fit_som.dist <- function(data, model, weights, keep_data, keep_history,
   if (model$assignment != "single") {
     abort_assignment(model$assignment, "dissimilarity data", call = call)
   }
+  check_not_robust(model$algorithm, "dissimilarity data", call = call)
   control <- model_control(model, keep_history)
   init <- compute_init(model$init, data, model$grid, weights, call = call)
   prototypes <- init$prototypes

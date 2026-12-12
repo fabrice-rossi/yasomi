@@ -98,6 +98,9 @@ generics::fit
 #'     `scaling` argument of [som_model()]), a list with components
 #'     `centre` and `scale`, the values subtracted from and dividing the
 #'     variables;
+#'   - `robust_weights`: with the robust updates of [som_batch()], the
+#'     robust weights of the observations computed from the final
+#'     assignment;
 #'   - `medians`: for the median algorithm ([som_median()]), the indices
 #'     of the observations that are the prototypes.
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,

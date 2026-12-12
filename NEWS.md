@@ -204,6 +204,15 @@ given by `fortify()` methods and by functions returning data frames.
   data with the corresponding values of the prototypes of their best
   matching units (#18).
 
+## Robust maps
+
+* `som_batch()` gains `robust` and `tuning`: the batch updates of maps of
+  vector data become those of M-estimators, computed by iteratively
+  reweighted means (López-Rubio et al., 2015), with Huber's weights,
+  Tukey's biweight or the weights of spatial medians (`"absolute"`); the
+  fitted map holds the robust weights of the observations, which point at
+  its outliers (#63).
+
 ## Dissimilarities
 
 * `som_median()` gives the median training algorithm of maps of

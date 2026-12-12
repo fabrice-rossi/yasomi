@@ -308,6 +308,28 @@ abort_assignment <- function(assignment, data_type,
   )
 }
 
+#' Abort on robust updates for data that are not vectors
+#'
+#' @param algorithm the training algorithm.
+#' @param data_type the type of data, for the message.
+#' @param call the environment of the call, for the error message.
+#' @returns `NULL` invisibly when `algorithm` has no robust updates, or
+#'   stops.
+#' @noRd
+check_not_robust <- function(algorithm, data_type,
+                             call = rlang::caller_env()) {
+  if (robust_code(algorithm) > 0) {
+    cli::cli_abort(
+      c("The robust updates are not implemented for {data_type}",
+        "i" = "Use {.code som_batch(robust = \"none\")}."
+      ),
+      class = "yasomi_error_unsupported",
+      call = call
+    )
+  }
+  invisible(NULL)
+}
+
 #' Abort when the training data are needed but were not kept
 #'
 #' @param what what needs the training data, for the error message, a cli

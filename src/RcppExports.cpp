@@ -121,8 +121,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // cpp_batch_som
-List cpp_batch_som(NumericMatrix prototypes, NumericMatrix data, NumericVector weights, int assignment, NumericMatrix grid_dist, NumericVector radii, int max_iter, int kernel, bool normalised, double cut, bool continuous, bool keep_history, int threads);
-RcppExport SEXP _yasomi_cpp_batch_som(SEXP prototypesSEXP, SEXP dataSEXP, SEXP weightsSEXP, SEXP assignmentSEXP, SEXP grid_distSEXP, SEXP radiiSEXP, SEXP max_iterSEXP, SEXP kernelSEXP, SEXP normalisedSEXP, SEXP cutSEXP, SEXP continuousSEXP, SEXP keep_historySEXP, SEXP threadsSEXP) {
+List cpp_batch_som(NumericMatrix prototypes, NumericMatrix data, NumericVector weights, int assignment, NumericMatrix grid_dist, NumericVector radii, int max_iter, int kernel, bool normalised, double cut, bool continuous, bool keep_history, int threads, int robust, double tuning);
+RcppExport SEXP _yasomi_cpp_batch_som(SEXP prototypesSEXP, SEXP dataSEXP, SEXP weightsSEXP, SEXP assignmentSEXP, SEXP grid_distSEXP, SEXP radiiSEXP, SEXP max_iterSEXP, SEXP kernelSEXP, SEXP normalisedSEXP, SEXP cutSEXP, SEXP continuousSEXP, SEXP keep_historySEXP, SEXP threadsSEXP, SEXP robustSEXP, SEXP tuningSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -139,7 +139,9 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< bool >::type continuous(continuousSEXP);
     Rcpp::traits::input_parameter< bool >::type keep_history(keep_historySEXP);
     Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
-    rcpp_result_gen = Rcpp::wrap(cpp_batch_som(prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous, keep_history, threads));
+    Rcpp::traits::input_parameter< int >::type robust(robustSEXP);
+    Rcpp::traits::input_parameter< double >::type tuning(tuningSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_batch_som(prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous, keep_history, threads, robust, tuning));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -152,7 +154,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_yasomi_cpp_online_relational", (DL_FUNC) &_yasomi_cpp_online_relational, 13},
     {"_yasomi_cpp_partial_sums", (DL_FUNC) &_yasomi_cpp_partial_sums, 4},
     {"_yasomi_cpp_shortest_paths", (DL_FUNC) &_yasomi_cpp_shortest_paths, 1},
-    {"_yasomi_cpp_batch_som", (DL_FUNC) &_yasomi_cpp_batch_som, 13},
+    {"_yasomi_cpp_batch_som", (DL_FUNC) &_yasomi_cpp_batch_som, 15},
     {NULL, NULL, 0}
 };
 

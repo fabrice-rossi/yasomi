@@ -69,6 +69,9 @@ distances to the prototypes of relational and kernel maps;
 \code{scaling} argument of \code{\link[=som_model]{som_model()}}), a list with components
 \code{centre} and \code{scale}, the values subtracted from and dividing the
 variables;
+\item \code{robust_weights}: with the robust updates of \code{\link[=som_batch]{som_batch()}}, the
+robust weights of the observations computed from the final
+assignment;
 \item \code{medians}: for the median algorithm (\code{\link[=som_median]{som_median()}}), the indices
 of the observations that are the prototypes.
 }

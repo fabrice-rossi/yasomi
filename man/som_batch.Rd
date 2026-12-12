@@ -7,7 +7,9 @@
 som_batch(
   annealing = c("continuous", "stepwise"),
   max_iter = NULL,
-  cut = 1e-07
+  cut = 1e-07,
+  robust = c("none", "huber", "bisquare", "absolute"),
+  tuning = NULL
 )
 }
 \arguments{
@@ -21,10 +23,17 @@ the \code{"continuous"} annealing).}
 \item{cut}{the minimal influence taken into account by the SOM for vector
 data (the variants for dissimilarities and kernels use all the
 influences).}
+
+\item{robust}{the robust weights of the updates, \code{"none"} (default),
+\code{"huber"}, \code{"bisquare"} or \code{"absolute"} (see the section "Robust
+updates").}
+
+\item{tuning}{the tuning constant of the robust weights (2 for
+\code{"huber"} and 7 for \code{"bisquare"} by default).}
 }
 \value{
 An object of class \code{"som_batch"} and \code{"som_algorithm"}, a list
-with components \code{annealing}, \code{max_iter} and \code{cut}.
+with components \code{annealing}, \code{max_iter}, \code{cut}, \code{robust} and \code{tuning}.
 }
 \description{
 \code{som_batch()} gives the batch training algorithm of a self-organising map
@@ -47,13 +56,53 @@ the prototypes are not updated after the last epoch, and a final
 assignment, which repeats it, is recorded in the training trace when this
 epoch changed the assignment.
 }
+\section{Robust updates}{
+
+The batch algorithm minimises the weighted sum of the squared distances
+between the observations and the prototypes, weighted by the influences
+of the units: an outlier can pull the prototypes of its unit and of its
+neighbours far from the other observations. With \code{robust}, the updates
+are those of an M-estimator, computed by iteratively reweighted means
+(López-Rubio et al., 2015): after each assignment, every observation
+\eqn{i} receives a robust weight \eqn{\rho(u_i)}{rho(u[i])}, which
+multiplies its weight in the next update, where \eqn{u_i}{u[i]} is the
+distance between the observation and the prototype of its unit divided by
+the weighted median of these distances over all the observations, and
+\eqn{c} = \code{tuning}:
+\itemize{
+\item \code{"huber"} (Huber's weights): \eqn{\rho(u) = 1} for \eqn{u \le c}{u <=
+  c}, \eqn{c / u} otherwise (\code{tuning} 2 by default);
+\item \code{"bisquare"} (Tukey's biweight): \eqn{\rho(u) = (1 - (u/c)^2)^2} for
+\eqn{u < c}, 0 otherwise: the observations too far from their
+prototypes are ignored (\code{tuning} 7 by default);
+\item \code{"absolute"}: \eqn{\rho(u) = 1 / u}{rho(u) = 1 / u}, so that the
+algorithm minimises the weighted sum of the distances (not squared)
+between the observations and the prototypes, whose minima are spatial
+medians, by the iterations of Weiszfeld (\code{tuning} is not used).
+}
+
+For a single variable with Gaussian residuals, whose median absolute
+value is about 0.674 standard deviations, the default \code{tuning} values
+are close to the classical constants 1.345 (Huber) and 4.685 (bisquare)
+in standard deviations. The fitted map holds the robust weights of the
+observations computed from the final assignment, \code{robust_weights}: the
+observations of low weight are the outliers of the map. The robust
+updates are implemented for vector data only.
+}
+
 \examples{
 som_batch()
 model <- som_model(som_grid(6, 5), algorithm = som_batch("stepwise"))
+
+# robust updates
+som_batch(robust = "huber")
 }
 \references{
 Kohonen, T. (2001) \emph{Self-Organizing Maps}, 3rd edition,
 Springer Series in Information Sciences 30, Springer.
+
+López-Rubio, E., Palomo, E. J. and Domínguez, E. (2015) Robust
+self-organization with M-estimators, \emph{Neurocomputing}, 151, 408--423.
 }
 \seealso{
 Other SOM fitting:
