@@ -502,20 +502,15 @@ labels_display <- function(object, values, call) {
   # the missing and empty labels are not drawn
   drawn <- which(!is.na(values) & nzchar(values))
   unit <- unit[drawn]
-  # the labels of a unit are stacked around the centre of its cell, with the
-  # same spacing in all the cells, so that the most crowded one fits
-  rank <- stats::ave(seq_along(unit), unit, FUN = seq_along)
-  counts <- tabulate(unit, grid$size)
-  spacing <- min(0.25, 0.7 / max(counts - 1, 1))
-  offset <- spacing * ((counts[unit] - 1) / 2 - (rank - 1))
+  stacked <- stacked_labels(unit, values[drawn], grid)
   labels <- data.frame(
     label = values[drawn], observation = drawn, unit = unit,
-    x = unname(grid$pts[unit, 1]), y = unname(grid$pts[unit, 2]) + offset
+    x = stacked$x, y = stacked$y
   )
   if (!is.null(type)) {
     labels$type <- type[drawn]
   }
-  size <- min(3.5, max(1.5, 14 / max(counts, 1)))
+  size <- stacked$size
   draw <- function() {
     mapping <- if (is.null(labels$type)) {
       ggplot2::aes(.data$x, .data$y, label = .data$label)
@@ -534,6 +529,34 @@ labels_display <- function(object, values, call) {
       map_layers()
   }
   list(data = labels, draw = draw)
+}
+
+#' Positions of labels stacked in the cells of their units
+#'
+#' The labels of a unit are stacked around the centre of its cell, with the
+#' same spacing in all the cells, so that the most crowded one fits.
+#'
+#' @param unit the unit of each label.
+#' @param labels the labels.
+#' @param grid the prior structure.
+#' @returns A list with components `x` and `y` (the position of each
+#'   label) and `size` (the font size, from the most crowded cell and from
+#'   the longest label).
+#' @noRd
+stacked_labels <- function(unit, labels, grid) {
+  rank <- stats::ave(seq_along(unit), unit, FUN = seq_along)
+  counts <- tabulate(unit, grid$size)
+  spacing <- min(0.25, 0.7 / max(counts - 1, 1))
+  offset <- spacing * ((counts[unit] - 1) / 2 - (rank - 1))
+  # a label of k characters takes about k * size / 2 mm, and a display of
+  # usual width about 150 mm for the width of the grid
+  width <- diff(range(grid$pts[, 1])) + 1
+  longest <- max(nchar(labels), 1)
+  size <- min(3.5, 14 / max(counts, 1), 300 / (width * longest))
+  list(
+    x = unname(grid$pts[unit, 1]), y = unname(grid$pts[unit, 2]) + offset,
+    size = max(size, 1.5)
+  )
 }
 
 #' Component planes
