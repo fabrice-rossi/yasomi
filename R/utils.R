@@ -172,7 +172,7 @@ keep_empty_prototypes <- function(inner, norms, empty, previous) {
 #'   the map, or the labels of the dissimilarities kept in the map, or
 #'   `NULL` when none is available.
 #' @noRd
-observation_names <- function(object) {
+map_observation_names <- function(object) {
   names <- names(object$unit)
   if (is.null(names) && !is.null(object$data)) {
     names <- if (inherits(object$data, "dist")) {

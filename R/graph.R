@@ -125,7 +125,7 @@ project_graph <- function(object, graph, clusters = NULL) {
 #' @noRd
 graph_edges <- function(object, graph, call) {
   n <- length(object$unit)
-  names <- observation_names(object)
+  names <- map_observation_names(object)
   if (inherits(graph, "igraph")) {
     rlang::check_installed("igraph", "to project an igraph object.",
       call = call

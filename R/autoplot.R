@@ -487,7 +487,7 @@ labels_display <- function(object, values, call) {
   unit <- unname(object$unit)
   n <- length(unit)
   if (is.null(values)) {
-    values <- observation_names(object)
+    values <- map_observation_names(object)
     if (is.null(values)) {
       values <- seq_len(n)
     }
