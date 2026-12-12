@@ -262,6 +262,23 @@ test_that("the summary uses the weights of the observations", {
   expect_identical(sum(summary$clusters$observations), 140L)
 })
 
+test_that("the summary describes super-clusters without observations", {
+  X <- scale(iris[1:4])
+  map <- fit(som_model(som_grid(8, 6)), X)
+  empty <- setdiff(seq_len(48), map$unit)
+  expect_true(length(empty) > 0)
+  ## the empty units form the third super-cluster
+  clusters <- ifelse(map$prototypes[, 1] < 0, 1L, 2L)
+  clusters[empty] <- 3L
+  summary <- summary(super_cluster(map, clusters = clusters))
+  expect_identical(summary$clusters$observations[3], 0L)
+  expect_identical(summary$clusters$weight[3], 0)
+  expect_equal(
+    summary$r_squared,
+    summary(super_cluster(map, clusters = pmin(clusters, 2L)))$r_squared
+  )
+})
+
 test_that("the summary needs a cut and the training data", {
   map <- random_map()
   expect_snapshot(error = TRUE, {

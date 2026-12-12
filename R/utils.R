@@ -19,6 +19,22 @@ cross_distances <- function(x, y) {
   sqrt(squared)
 }
 
+#' Weighted numbers of observations of groups
+#'
+#' @param groups the group of each observation, an integer between 1 and
+#'   `n`.
+#' @param weights the weights of the observations.
+#' @param n the number of groups.
+#' @returns The sum of the weights of the observations of each group (0 for
+#'   a group without observation).
+#' @noRd
+weighted_counts <- function(groups, weights, n) {
+  counts <- double(n)
+  sums <- rowsum(weights, groups)
+  counts[as.integer(rownames(sums))] <- sums[, 1]
+  counts
+}
+
 #' Weighted mean
 #'
 #' @param x a numerical vector.

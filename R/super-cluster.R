@@ -406,7 +406,7 @@ summary.som_super_cluster <- function(object, ...) {
     super_cluster = seq_len(k),
     units = tabulate(object$cluster, k),
     observations = tabulate(labels[positive], k),
-    weight = as.vector(rowsum(stats$weights, factor(labels, seq_len(k))))
+    weight = weighted_counts(labels, stats$weights, k)
   )
   structure(
     list(
