@@ -1,3 +1,28 @@
+# som_reliability() computes the chosen measures
+
+    Code
+      print(result)
+    Output
+      
+      -- Reliability of a self-organising map --
+      
+      * 4 bootstrap samples; neighbours: units at most 1 apart.
+      * Pairs of observations neighbours by chance: 38.2%; pairs whose neighbourhood
+        differs from chance: 20.5%.
+      * Mean stability of the neighbourhoods of the observations: 0.849.
+      * Topographic error: 0.04 (whole data), 0.03 in the bag and 0.05882 out of the
+        bag (means).
+      * Kaski-Lagus error: 1.502 (whole data), 1.309 in the bag and 1.656 out of the
+        bag (means).
+
+---
+
+    Code
+      som_reliability(d$model, d$X, measures = "energy")
+    Condition
+      Error in `match.arg()`:
+      ! 'arg' should be one of "quantisation_error", "topographic_error", "kaski_lagus_error"
+
 # som_reliability() checks its arguments
 
     Code
@@ -59,6 +84,10 @@
       * Mean stability of the neighbourhoods of the observations: 0.826.
       * Quantisation error: 0.3031 (whole data), 0.2422 in the bag and 0.5193 out of
         the bag (means).
+      * Topographic error: 0.04 (whole data), 0.038 in the bag and 0.05025 out of the
+        bag (means).
+      * Kaski-Lagus error: 1.502 (whole data), 1.405 in the bag and 1.732 out of the
+        bag (means).
       * Stability of the super-clusters (mean Jaccard similarity): 1.00, 0.88, and
         0.71.
 
@@ -76,6 +105,10 @@
       * Mean stability of the neighbourhoods of the observations: 0.836.
       * Quantisation error: 0.3031 (whole data), 0.2069 in the bag and 0.5464 out of
         the bag (means).
+      * Topographic error: 0.04 (whole data), 0.07333 in the bag and 0 out of the bag
+        (means).
+      * Kaski-Lagus error: 1.502 (whole data), 1.35 in the bag and 1.715 out of the
+        bag (means).
 
 # the displays of the reliability give their data
 

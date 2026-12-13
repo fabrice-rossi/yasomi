@@ -14,6 +14,7 @@ som_reliability(
   weights = NULL,
   radius = 1,
   clusters = NULL,
+  measures = c("quantisation_error", "topographic_error", "kaski_lagus_error"),
   verbose = FALSE
 )
 
@@ -41,6 +42,10 @@ fitted map into super-clusters: it takes a fitted map and returns an
 object of class \code{"som_super_cluster"} with a cut (see \code{\link[=super_cluster]{super_cluster()}})
 or a vector with the super-cluster of each unit.}
 
+\item{measures}{the errors computed on the bootstrap maps: one or more
+of \code{"quantisation_error"}, \code{"topographic_error"} and
+\code{"kaski_lagus_error"} (default, all of them).}
+
 \item{verbose}{whether to show a progress bar.}
 
 \item{x}{an object of class \code{"som_reliability"}.}
@@ -62,10 +67,11 @@ neighbourhood frequency differs significantly from chance;
 the observations of \code{data}, when they have unique names), with its
 index (\code{observation}), its unit on the reference map (\code{unit}) and its
 \code{stability} (\code{NA} without neighbours on the reference map);
-\item \code{errors}: a data frame with one row per bootstrap map and columns
-\code{boot}, \code{in_bag} and \code{out_of_bag} (the quantisation errors on the
-observations of the sample and on the other ones, \code{NA} when the
-sample contains all the observations);
+\item \code{errors}: a data frame with one row per measure and bootstrap map
+and columns \code{boot}, \code{measure} (one of \code{measures}), \code{in_bag} and
+\code{out_of_bag} (the errors on the observations of the sample and on
+the other ones, \code{NA} when the sample contains all the
+observations);
 \item \code{clusters}: with \code{clusters}, a data frame with one row per
 super-cluster of the reference map and columns \code{super_cluster},
 \code{jaccard} (the mean Jaccard similarity) and \code{dissolved} (the
@@ -78,10 +84,13 @@ one row per bootstrap map and one column per super-cluster;
 
 \code{glance()} returns a data frame with one row and columns \code{n_boot},
 \code{radius}, \code{chance}, \code{significant}, \code{stability} (the mean stability of
-the observations), \code{quantisation_error} (of the reference map),
-\code{in_bag} and \code{out_of_bag} (the mean quantisation errors of the
-bootstrap maps) and \code{jaccard} (the mean stability of the
-super-clusters, \code{NA} without \code{clusters}).
+the observations), then for each measure (\code{quantisation_error},
+\code{topographic_error} and \code{kaski_lagus_error}) its value on the
+reference map and its means over the bootstrap maps in and out of the
+bag (e.g. \code{quantisation_error_in_bag} and
+\code{quantisation_error_out_of_bag}), \code{NA} when it is not in \code{measures},
+and \code{jaccard} (the mean stability of the super-clusters, \code{NA} without
+\code{clusters}).
 
 \code{print()} returns \code{x} invisibly and \code{format()} a character vector.
 }
@@ -113,9 +122,15 @@ map as a whole, following de Bodt et al. (2002);
 observations that are its neighbours on the map fitted to the whole
 data (the reference map) remain its neighbours on the bootstrap maps,
 1 when they always stay together;
-\item the \emph{quantisation errors} of the bootstrap maps, on the observations
-of the sample and on those left out of it (out of the bag), to compare
-with the error of the reference map;
+\item the \emph{errors} of the bootstrap maps (\code{measures}): the quantisation
+error, which measures how well the prototypes represent the
+observations, and the topographic error and the error of Kaski and
+Lagus, which measure how well the map preserves the topology of the
+data (see \code{\link[=quantisation_error]{quantisation_error()}}, \code{\link[=topographic_error]{topographic_error()}} and
+\code{\link[=kaski_lagus_error]{kaski_lagus_error()}}), on the observations of the sample and on those
+left out of it (out of the bag), to compare with the errors of the
+reference map: a map whose errors grow out of the bag fits the
+particular sample rather than the data;
 \item with \code{clusters}, the \emph{stability of the super-clusters} of the reference
 map: for each one, the mean over the bootstrap maps of its largest
 Jaccard similarity with their super-clusters, computed on the
@@ -137,7 +152,9 @@ when \eqn{(1 - p)^B < 0.025}{(1 - p)^B < 0.025}, for a probability
 differ from chance is only comparable between maps with the same number
 of samples. The neighbourhood frequencies form a square matrix with one
 row and one column per observation, which limits the method to data sets
-of a few thousand observations.
+of a few thousand observations. The error of Kaski and Lagus needs the
+shortest paths between all the units, whose cost grows as the cube of
+their number: on large maps, leave it out of \code{measures}.
 }
 \examples{
 X <- scale(iris[1:4])
