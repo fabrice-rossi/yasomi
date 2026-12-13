@@ -132,6 +132,12 @@
       ! `global_scale` must be `TRUE` or `FALSE`
       x `global_scale` is 1.
     Code
+      ggplot2::autoplot(map, type = "prototypes", glyph = "stars", clock = NA)
+    Condition
+      Error in `ggplot2::autoplot()`:
+      ! `clock` must be `TRUE` or `FALSE`
+      x `clock` is NA.
+    Code
       ggplot2::autoplot(map, type = "prototypes", glyph = "pies")
     Condition
       Error in `match.arg()`:
@@ -181,6 +187,12 @@
       Warning in `ggplot2::autoplot()`:
       The argument `fill` is ignored by the "u_matrix" display.
       i The "u_matrix" display uses `form` and `borders`.
+    Code
+      plot <- ggplot2::autoplot(map, type = "prototypes", clock = TRUE)
+    Condition
+      Warning in `ggplot2::autoplot()`:
+      The argument `clock` is ignored by the "lines" glyph.
+      i `clock` applies to the "stars" glyph.
 
 ---
 
