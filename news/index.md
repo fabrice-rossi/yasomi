@@ -882,7 +882,7 @@ methods and by functions returning data frames.
   - [`vignette("structures")`](https://fabrice-rossi.github.io/yasomi/articles/structures.md),
     new, compares sheets, cylinders, tori, lines and rings, and shows
     which data each of them suits, among which the electricity demand of
-    Adelaide;
+    Adelaide, whose prototypes it draws as curves and stars;
   - [`vignette("quality")`](https://fabrice-rossi.github.io/yasomi/articles/quality.md),
     new, measures the quality and the topology preservation of maps, and
     follows their training;

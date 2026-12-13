@@ -133,7 +133,10 @@ compare_components <- function(maps, variables) {
     scale_fill_viridis_c("value", breaks = c(0, 1), labels = c("min", "max")) +
     coord_equal() +
     theme_void() +
-    theme(legend.position = "bottom")
+    theme(
+      legend.position = "bottom",
+      strip.text = element_text(margin = margin(4, 4, 4, 4))
+    )
 }
 complete_data <- X[complete.cases(X), ]
 standard <- fit(model, complete_data)
@@ -295,7 +298,8 @@ ggplot(u_matrices, aes(x, y, group = unit, fill = distance)) +
   facet_wrap(vars(map)) +
   scale_fill_viridis_c() +
   coord_equal() +
-  theme_void()
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
 ```
 
 ![Two u-matrices side by side, the map without robust updates on the

@@ -196,7 +196,8 @@ why.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_grid.html" class="external-link">facet_grid</a></span><span class="op">(</span>rows <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="va">variable</span><span class="op">)</span>, cols <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_c</a></span><span class="op">(</span><span class="st">"standardised\nvalue"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>margin <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">margin</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="structures_files/figure-html/countries-planes-1.png" class="r-plt" alt="Component planes of the GDP per capita (top) and of the fertility (bottom) on the hexagonal sheet (left) and torus (right) of 8 by 6 units, coloured from dark blue (low standardised values) to yellow (high values). On the sheet, the GDP per capita decreases from the left to the right of the map, and the fertility is highest in its bottom right corner. On the torus, the GDP per capita is highest in the middle of the map and lowest on its left and right edges, where the fertility is highest." width="100%"></p>
 <p>The sheet orders the countries from the richest, on its left, to the
 poorest, on its right, where the fertility is the highest. The torus
@@ -292,7 +293,8 @@ each map lays the two cycles.</p>
 <span>    limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">180</span>, <span class="fl">180</span><span class="op">)</span>, breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">180</span>, <span class="op">-</span><span class="fl">90</span>, <span class="fl">0</span>, <span class="fl">90</span>, <span class="fl">180</span><span class="op">)</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>margin <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">margin</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="structures_files/figure-html/cycles-angles-1.png" class="r-plt" alt="Four hexagonal grids of 12 by 6 units, whose cells are coloured by the angles of their prototypes on a cyclic scale of hues: the first angle on the left, the second on the right, for the sheet (top) and the torus (bottom). On the torus, the first angle makes one turn along the rows, from the left to the right, and is constant down the columns; the second angle makes one turn down the columns, and is constant along the rows. On the sheet, the first angle turns around the centre of the map, and the second angle is broken into patches, the same angles coming back in several places." width="100%"></p>
 <p>The torus lays each cycle along one of its directions, a full turn of
 the first angle along its rows and a full turn of the second down its
@@ -351,7 +353,8 @@ each map lays the periodic component.</p>
 <span>    limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">180</span>, <span class="fl">180</span><span class="op">)</span>, breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">180</span>, <span class="op">-</span><span class="fl">90</span>, <span class="fl">0</span>, <span class="fl">90</span>, <span class="fl">180</span><span class="op">)</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>margin <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">margin</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="structures_files/figure-html/tube-angles-1.png" class="r-plt" alt="Three hexagonal grids of 12 by 6 units, for the sheet (top), the cylinder (middle) and the torus (bottom), whose cells are coloured by the angle of their prototypes on a cyclic scale of hues. On the cylinder, the angle makes one turn along the rows, from the left to the right, and is constant down the columns. On the sheet and on the torus, the angle turns around the centre of the map, from pink at the top left to olive at the top right, and from purple at the bottom left to cyan and green at the bottom right." width="100%"></p>
 <p>The heights of the prototypes show how each map lays the other
 direction.</p>
@@ -361,7 +364,8 @@ direction.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_grid.html" class="external-link">facet_grid</a></span><span class="op">(</span>rows <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_c</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>margin <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">margin</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="structures_files/figure-html/tube-heights-1.png" class="r-plt" alt="The same three grids, whose cells are coloured by the height of their prototypes, from dark blue (-1.2) to yellow (1.2). On the cylinder, the height increases from the top row to the bottom one, and is constant along the rows. On the sheet, the heights form patches and bands that cross the map in several directions. On the torus, the height is high on the left and right edges and low in the middle of the map." width="100%"></p>
 <p>The cylinder lays the angle around its rows and the height down its
 columns: its neighbouring units are close in the data in both
@@ -388,6 +392,8 @@ every year, so that a cylinder that wraps them, or a torus, may seem
 natural. Yet the sheet is the best organised map.</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">days</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="va">adelaide_demand</span><span class="op">$</span><span class="va">demand</span> <span class="op">/</span> <span class="fl">1000</span>, ncol <span class="op">=</span> <span class="fl">48</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="co"># the half-hours, from 00:00 to 23:30</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">days</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%02d:%02d"</span>, <span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">47</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%/%</a></span> <span class="fl">2</span>, <span class="fl">30</span> <span class="op">*</span> <span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">47</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">day_shapes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  sheet <span class="op">=</span> <span class="st">"none"</span>, <span class="st">"horizontal cylinder"</span> <span class="op">=</span> <span class="st">"horizontal"</span>,</span>
 <span>  <span class="st">"vertical cylinder"</span> <span class="op">=</span> <span class="st">"vertical"</span>, torus <span class="op">=</span> <span class="st">"both"</span></span>
@@ -419,7 +425,8 @@ the units of the sheet show why.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="va">season</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_c</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>margin <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">margin</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="structures_files/figure-html/demand-seasons-1.png" class="r-plt" alt="Four copies of the hexagonal sheet of 8 by 6 units, one per season, whose cells are coloured by the number of days of the season they hold, from dark blue (none) to yellow (about 18). The summer days fill the top three rows, the winter days the bottom two rows. The autumn and spring days fill mostly the same units, in the middle rows, most of them in the same two or three units left of the centre." width="100%"></p>
 <p>The overlap of two seasons, the sum over the units of the smaller of
 their proportions of days, is 1 when they fill the units alike and 0
@@ -443,6 +450,51 @@ its daily curves are not: a sheet suits them, and a map that wraps the
 year folds them.</p>
 </div>
 <div class="section level3">
+<h3 id="the-prototypes-as-curves">The prototypes as curves<a class="anchor" aria-label="anchor" href="#the-prototypes-as-curves"></a>
+</h3>
+<p>The prototypes of the sheet are daily curves too. The parallel
+coordinates of <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>
+(<code>type = "prototypes"</code>, whose default glyph is
+<code>"lines"</code>) draw each of them in its cell, the half-hours from
+left to right. By default, each variable is rescaled to the height of
+the glyphs separately, which suits variables in different units, such as
+the indicators of the countries, but distorts curves, each half-hour
+getting its own scale. With <code>global_scale = TRUE</code>, all the
+half-hours share one scale, and the glyphs are the curves themselves,
+comparable in level and in shape.</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">day_maps</span><span class="op">$</span><span class="va">sheet</span>, type <span class="op">=</span> <span class="st">"prototypes"</span>, global_scale <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p><img src="structures_files/figure-html/demand-curves-1.png" class="r-plt" alt="The hexagonal sheet of 8 by 6 units, with the prototype of each unit drawn in its cell as a curve over the day. Every curve falls from midnight to a minimum at about four in the morning, then rises. The curves are higher towards the right of the sheet. Those of the top rows have a single broad peak in the afternoon, largest at the top right; those of the bottom rows rise in the morning and peak in the evening. The curves of the two left columns are the lowest and the flattest." width="100%"></p>
+<p>The level of the curves rises from the left of the sheet to its
+right, from 1.3 to 2.2 gigawatts on average. The curves of the top rows
+peak in the afternoon, from 13:30 to 16:00, the hot days of summer, most
+at the top right; those of the bottom rows peak in the evening, from
+18:30 to 19:30, the days of winter. The two left columns hold mostly the
+Saturdays and the Sundays, whose demand is the lowest.</p>
+<p>The observations of each unit can be drawn in the same way
+(<code>type = "data"</code>): the days of a unit are close to its
+prototype, 0.03 to 0.05 gigawatt away on average (the root mean square
+of the differences), except the hottest days, at the top right, which
+differ most, by 0.09 to 0.13 gigawatt.</p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">day_maps</span><span class="op">$</span><span class="va">sheet</span>, type <span class="op">=</span> <span class="st">"data"</span>, global_scale <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p><img src="structures_files/figure-html/demand-day-curves-1.png" class="r-plt" alt="The same sheet, with the daily curves of the days of each unit drawn in its cell, in translucent black. In most cells, the curves form a thin band around the shape of the prototype. In the cells of the top right corner, the curves of the hot days spread out, with peaks of different heights." width="100%"></p>
+<p>The component planes of a few half-hours, on a common scale
+(<code>common_scale = TRUE</code>), show the same organisation by time
+of the day.</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">day_maps</span><span class="op">$</span><span class="va">sheet</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"components"</span>, common_scale <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  variables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"04:00"</span>, <span class="st">"08:00"</span>, <span class="st">"14:00"</span>, <span class="st">"19:00"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><img src="structures_files/figure-html/demand-components-1.png" class="r-plt" alt="Four copies of the sheet, for 04:00, 08:00, 14:00 and 19:00, whose cells are coloured by the demand of their prototypes at that time, from dark blue (about 1 gigawatt) to yellow (about 2.7). At 04:00, the whole sheet is dark blue. At 08:00, the demand is higher on the right than on the left two columns. At 14:00, it is highest at the top right, in yellow and green. At 19:00, it is higher on the bottom rows than on the top ones, and highest on the right edge, from the second row down." width="100%"></p>
+<p>The demand is low everywhere at night. In the morning, it rises less
+on the weekends, on the left, than on the working days. In the
+afternoon, it is highest on the hot days of summer, at the top right; in
+the evening, it is higher on the days of winter, at the bottom, than on
+those of summer, except the hottest ones.</p>
+</div>
+<div class="section level3">
 <h3 id="times-of-the-day">Times of the day<a class="anchor" aria-label="anchor" href="#times-of-the-day"></a>
 </h3>
 <p>The time of the day is a true cycle of the demand. The windows of 24
@@ -453,7 +505,7 @@ Their level, the mean demand, which changes with the season and the
 temperature, spreads them along another direction: they lie near the
 surface of a cylinder. The windows of the first year are mapped by a
 cylinder that wraps horizontally, a sheet and a torus.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">series</span> <span class="op">&lt;-</span> <span class="va">adelaide_demand</span><span class="op">$</span><span class="va">demand</span> <span class="op">/</span> <span class="fl">1000</span></span>
 <span><span class="va">starts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">365</span> <span class="op">*</span> <span class="fl">48</span>, by <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">windows</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">starts</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="va">series</span><span class="op">[</span><span class="va">i</span><span class="op">:</span><span class="op">(</span><span class="va">i</span> <span class="op">+</span> <span class="fl">47</span><span class="op">)</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">48</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
@@ -473,7 +525,7 @@ cylinder that wraps horizontally, a sheet and a torus.</p>
 <p>The cylinder is the best organised map. The mean start time of the
 windows of each unit, on a cyclic scale of colours, shows how each map
 lays the time of the day.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">window_units</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span>, <span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">angle</span> <span class="op">&lt;-</span> <span class="fl">2</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">*</span> <span class="va">start_hour</span> <span class="op">/</span> <span class="fl">24</span></span>
 <span>  <span class="va">units</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">map</span><span class="op">$</span><span class="va">unit</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">map</span><span class="op">$</span><span class="va">model</span><span class="op">$</span><span class="va">grid</span><span class="op">$</span><span class="va">size</span><span class="op">)</span><span class="op">)</span></span>
@@ -496,17 +548,19 @@ lays the time of the day.</p>
 <span>    limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">24</span><span class="op">)</span>, breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">6</span>, <span class="fl">12</span>, <span class="fl">18</span>, <span class="fl">24</span><span class="op">)</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>margin <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">margin</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="structures_files/figure-html/demand-hours-1.png" class="r-plt" alt="Three hexagonal grids of 12 by 6 units, for the sheet (top), the cylinder (middle) and the torus (bottom), whose cells are coloured by the mean start time of the windows of their units, on a cyclic scale of hues from 0 to 24 hours. On the cylinder, the start time makes one turn along the rows, decreasing from midnight on the left edge to 18, 12 and 6 hours and back to midnight on the right edge, and changes little down the columns. On the sheet, the start time turns around the centre of the map. On the torus, it forms bands that twist across the map, and one grey unit holds no window." width="100%"></p>
 <p>The mean demand of the prototypes shows how they lay the level of the
 windows.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">units</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, group <span class="op">=</span> <span class="va">unit</span>, fill <span class="op">=</span> <span class="va">demand</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_polygon.html" class="external-link">geom_polygon</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_grid.html" class="external-link">facet_grid</a></span><span class="op">(</span>rows <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_c</a></span><span class="op">(</span><span class="st">"mean demand\n(GW)"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>margin <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">margin</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="structures_files/figure-html/demand-levels-1.png" class="r-plt" alt="The same three grids, whose cells are coloured by the mean demand of their prototypes, from dark blue (1.3 gigawatts) to yellow (2.2 gigawatts). On the cylinder, the demand decreases from the top row, about 2 gigawatts, to the bottom row, about 1.3, and is about constant along the rows. On the sheet, the demand is lowest in the top left corner and highest on the right edge. On the torus, it is highest on the left and right edges and lowest in the middle of the map." width="100%"></p>
 <p>The cylinder lays the time of the day around its rows, one turn from
 the left edge to the right one, and the level down its columns, from the
@@ -515,6 +569,25 @@ neighbouring units hold windows close in both time and level. The sheet
 must curl the time of the day around a point. The torus wraps in two
 directions, whereas the windows have a single cycle: it folds their
 level, highest on both its left and right edges, which are glued.</p>
+<p>The prototypes of the cylinder, drawn as curves, show the windows
+turn around it: from one unit to the next along a row, the curve shifts
+by about two hours, and a turn of the cylinder brings it back.</p>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">window_maps</span><span class="op">$</span><span class="va">cylinder</span>, type <span class="op">=</span> <span class="st">"prototypes"</span>, global_scale <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p><img src="structures_files/figure-html/demand-window-curves-1.png" class="r-plt" alt="The hexagonal cylinder of 12 by 6 units, with the prototype of each unit drawn in its cell as a curve over 24 hours. Along each row, the curves have about the same shape, shifted a little from one cell to the next, so that their peaks and troughs move across the cells. The curves of the top row have the largest swings; those of the bottom row are the flattest." width="100%"></p>
+<p>Star glyphs (<code>glyph = "stars"</code>) lay the 48 half-hours of
+each prototype around a circle, anticlockwise from the right: a window
+that starts later is a rotation of the star of an earlier one. Along
+each row of the cylinder, the stars turn a full turn, and their size,
+the level of the windows, decreases from the top row to the bottom
+one.</p>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">window_maps</span><span class="op">$</span><span class="va">cylinder</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"prototypes"</span>, glyph <span class="op">=</span> <span class="st">"stars"</span>, global_scale <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><img src="structures_files/figure-html/demand-window-stars-1.png" class="r-plt" alt="The same cylinder, with the prototype of each unit drawn as a star, a closed curve whose distance to the centre of the cell gives the demand at each half-hour. The stars are large and round on the top row and small on the bottom row. Their dents and bulges turn from one cell to the next along each row." width="100%"></p>
+<p>Bar glyphs (<code>glyph = "bars"</code>) suit few variables, not
+curves of 48 half-hours.</p>
 <p>The demand has other cycles than the time of the day, but they are
 not cycles of these windows or of the daily curves: the seasons come
 back along the same path, as above, and the working days, the Saturdays
@@ -529,7 +602,7 @@ loop.</p>
 row). A map on a line orders the observations along a curve through the
 data: it is a <em>seriation</em> of the observations. On a line of 20
 units, the countries go from the richest to the poorest.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">line</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="va">by_unit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="va">complete</span><span class="op">$</span><span class="va">country</span>, <span class="va">line</span><span class="op">$</span><span class="va">unit</span><span class="op">)</span></span>
 <span><span class="va">by_unit</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">10</span>, <span class="fl">20</span><span class="op">)</span><span class="op">]</span></span>
@@ -548,14 +621,14 @@ units, the countries go from the richest to the poorest.</p>
 <p>The order of the units follows the first principal axis of the
 countries, as the rank correlation of the units of the countries with
 their principal scores shows.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">line</span><span class="op">$</span><span class="va">unit</span>, <span class="fu"><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">prcomp</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">$</span><span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, method <span class="op">=</span> <span class="st">"spearman"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] -0.9361841</span></span>
 <span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">line</span><span class="op">)</span><span class="op">[</span><span class="va">errors</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   quantisation_error topographic_error kaski_lagus_error</span></span>
 <span><span class="co">#&gt; 1           3.999765         0.2892562          6.584711</span></span></code></pre></div>
 <p>The prototypes of a line are profiles along it.</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">along</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gdp_per_capita"</span>, <span class="st">"fertility"</span>, <span class="st">"internet"</span>, <span class="st">"forest"</span><span class="op">)</span></span>
 <span><span class="va">profiles</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">line</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span></span>
@@ -589,7 +662,7 @@ data.</p>
 points spread around a circle, a line must break the circle somewhere:
 its two ends are close in the data, but far apart on the line. A ring
 closes the circle.</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
 <span><span class="va">angle</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">500</span>, <span class="fl">0</span>, <span class="fl">2</span> <span class="op">*</span> <span class="va">pi</span><span class="op">)</span></span>
 <span><span class="va">circle</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">cos</a></span><span class="op">(</span><span class="va">angle</span><span class="op">)</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">angle</span><span class="op">)</span><span class="op">)</span> <span class="op">*</span> <span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">500</span>, sd <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span><span class="op">)</span></span>
@@ -599,7 +672,7 @@ closes the circle.</p>
 <span><span class="co">#&gt;      quantisation_error topographic_error kaski_lagus_error</span></span>
 <span><span class="co">#&gt; line        0.009642597             0.028         0.5425773</span></span>
 <span><span class="co">#&gt; ring        0.009453913             0.000         0.3949087</span></span></code></pre></div>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">show_maps</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>line <span class="op">=</span> <span class="va">open</span>, ring <span class="op">=</span> <span class="va">closed</span><span class="op">)</span>, <span class="va">circle</span><span class="op">)</span></span></code></pre></div>
 <p><img src="structures_files/figure-html/circle-maps-1.png" class="r-plt" alt="Two panels of 500 grey points spread around a circle of radius 1, with the prototypes of a map of 20 units joined by segments between neighbouring units. On the left, the line follows the circle but leaves a gap on its left, between its two ends. On the right, the ring follows the whole circle and closes it." width="100%"></p>
 <p>The observations of the gap left by the line are close to both of its

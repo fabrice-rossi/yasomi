@@ -140,7 +140,8 @@ ggplot(planes, aes(x, y, group = unit, fill = value)) +
   facet_grid(rows = vars(variable), cols = vars(map)) +
   scale_fill_viridis_c("standardised\nvalue") +
   coord_equal() +
-  theme_void()
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
 ```
 
 ![Component planes of the GDP per capita (top) and of the fertility
@@ -260,7 +261,8 @@ ggplot(
     limits = c(-180, 180), breaks = c(-180, -90, 0, 90, 180)
   ) +
   coord_equal() +
-  theme_void()
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
 ```
 
 ![Four hexagonal grids of 12 by 6 units, whose cells are coloured by the
@@ -334,7 +336,8 @@ ggplot(coordinates, aes(x, y, group = unit, fill = angle)) +
     limits = c(-180, 180), breaks = c(-180, -90, 0, 90, 180)
   ) +
   coord_equal() +
-  theme_void()
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
 ```
 
 ![Three hexagonal grids of 12 by 6 units, for the sheet (top), the
@@ -357,7 +360,8 @@ ggplot(coordinates, aes(x, y, group = unit, fill = height)) +
   facet_grid(rows = vars(map)) +
   scale_fill_viridis_c() +
   coord_equal() +
-  theme_void()
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
 ```
 
 ![The same three grids, whose cells are coloured by the height of their
@@ -394,6 +398,8 @@ Yet the sheet is the best organised map.
 ``` r
 
 days <- matrix(adelaide_demand$demand / 1000, ncol = 48, byrow = TRUE)
+# the half-hours, from 00:00 to 23:30
+colnames(days) <- sprintf("%02d:%02d", (0:47) %/% 2, 30 * (0:47) %% 2)
 day_shapes <- c(
   sheet = "none", "horizontal cylinder" = "horizontal",
   "vertical cylinder" = "vertical", torus = "both"
@@ -429,7 +435,8 @@ ggplot(by_season, aes(x, y, group = unit, fill = days)) +
   facet_wrap(vars(season)) +
   scale_fill_viridis_c() +
   coord_equal() +
-  theme_void()
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
 ```
 
 ![Four copies of the hexagonal sheet of 8 by 6 units, one per season,
@@ -464,6 +471,83 @@ which is about the same in autumn and in spring: the daily curves go
 from summer to winter and back along the same path. The year is cyclic,
 its daily curves are not: a sheet suits them, and a map that wraps the
 year folds them.
+
+### The prototypes as curves
+
+The prototypes of the sheet are daily curves too. The parallel
+coordinates of
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+(`type = "prototypes"`, whose default glyph is `"lines"`) draw each of
+them in its cell, the half-hours from left to right. By default, each
+variable is rescaled to the height of the glyphs separately, which suits
+variables in different units, such as the indicators of the countries,
+but distorts curves, each half-hour getting its own scale. With
+`global_scale = TRUE`, all the half-hours share one scale, and the
+glyphs are the curves themselves, comparable in level and in shape.
+
+``` r
+
+autoplot(day_maps$sheet, type = "prototypes", global_scale = TRUE)
+```
+
+![The hexagonal sheet of 8 by 6 units, with the prototype of each unit
+drawn in its cell as a curve over the day. Every curve falls from
+midnight to a minimum at about four in the morning, then rises. The
+curves are higher towards the right of the sheet. Those of the top rows
+have a single broad peak in the afternoon, largest at the top right;
+those of the bottom rows rise in the morning and peak in the evening.
+The curves of the two left columns are the lowest and the
+flattest.](structures_files/figure-html/demand-curves-1.png)
+
+The level of the curves rises from the left of the sheet to its right,
+from 1.3 to 2.2 gigawatts on average. The curves of the top rows peak in
+the afternoon, from 13:30 to 16:00, the hot days of summer, most at the
+top right; those of the bottom rows peak in the evening, from 18:30 to
+19:30, the days of winter. The two left columns hold mostly the
+Saturdays and the Sundays, whose demand is the lowest.
+
+The observations of each unit can be drawn in the same way
+(`type = "data"`): the days of a unit are close to its prototype, 0.03
+to 0.05 gigawatt away on average (the root mean square of the
+differences), except the hottest days, at the top right, which differ
+most, by 0.09 to 0.13 gigawatt.
+
+``` r
+
+autoplot(day_maps$sheet, type = "data", global_scale = TRUE)
+```
+
+![The same sheet, with the daily curves of the days of each unit drawn
+in its cell, in translucent black. In most cells, the curves form a thin
+band around the shape of the prototype. In the cells of the top right
+corner, the curves of the hot days spread out, with peaks of different
+heights.](structures_files/figure-html/demand-day-curves-1.png)
+
+The component planes of a few half-hours, on a common scale
+(`common_scale = TRUE`), show the same organisation by time of the day.
+
+``` r
+
+autoplot(day_maps$sheet,
+  type = "components", common_scale = TRUE,
+  variables = c("04:00", "08:00", "14:00", "19:00")
+)
+```
+
+![Four copies of the sheet, for 04:00, 08:00, 14:00 and 19:00, whose
+cells are coloured by the demand of their prototypes at that time, from
+dark blue (about 1 gigawatt) to yellow (about 2.7). At 04:00, the whole
+sheet is dark blue. At 08:00, the demand is higher on the right than on
+the left two columns. At 14:00, it is highest at the top right, in
+yellow and green. At 19:00, it is higher on the bottom rows than on the
+top ones, and highest on the right edge, from the second row
+down.](structures_files/figure-html/demand-components-1.png)
+
+The demand is low everywhere at night. In the morning, it rises less on
+the weekends, on the left, than on the working days. In the afternoon,
+it is highest on the hot days of summer, at the top right; in the
+evening, it is higher on the days of winter, at the bottom, than on
+those of summer, except the hottest ones.
 
 ### Times of the day
 
@@ -524,7 +608,8 @@ ggplot(units, aes(x, y, group = unit, fill = hour)) +
     limits = c(0, 24), breaks = c(0, 6, 12, 18, 24)
   ) +
   coord_equal() +
-  theme_void()
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
 ```
 
 ![Three hexagonal grids of 12 by 6 units, for the sheet (top), the
@@ -548,7 +633,8 @@ ggplot(units, aes(x, y, group = unit, fill = demand)) +
   facet_grid(rows = vars(map)) +
   scale_fill_viridis_c("mean demand\n(GW)") +
   coord_equal() +
-  theme_void()
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
 ```
 
 ![The same three grids, whose cells are coloured by the mean demand of
@@ -567,6 +653,45 @@ neighbouring units hold windows close in both time and level. The sheet
 must curl the time of the day around a point. The torus wraps in two
 directions, whereas the windows have a single cycle: it folds their
 level, highest on both its left and right edges, which are glued.
+
+The prototypes of the cylinder, drawn as curves, show the windows turn
+around it: from one unit to the next along a row, the curve shifts by
+about two hours, and a turn of the cylinder brings it back.
+
+``` r
+
+autoplot(window_maps$cylinder, type = "prototypes", global_scale = TRUE)
+```
+
+![The hexagonal cylinder of 12 by 6 units, with the prototype of each
+unit drawn in its cell as a curve over 24 hours. Along each row, the
+curves have about the same shape, shifted a little from one cell to the
+next, so that their peaks and troughs move across the cells. The curves
+of the top row have the largest swings; those of the bottom row are the
+flattest.](structures_files/figure-html/demand-window-curves-1.png)
+
+Star glyphs (`glyph = "stars"`) lay the 48 half-hours of each prototype
+around a circle, anticlockwise from the right: a window that starts
+later is a rotation of the star of an earlier one. Along each row of the
+cylinder, the stars turn a full turn, and their size, the level of the
+windows, decreases from the top row to the bottom one.
+
+``` r
+
+autoplot(window_maps$cylinder,
+  type = "prototypes", glyph = "stars", global_scale = TRUE
+)
+```
+
+![The same cylinder, with the prototype of each unit drawn as a star, a
+closed curve whose distance to the centre of the cell gives the demand
+at each half-hour. The stars are large and round on the top row and
+small on the bottom row. Their dents and bulges turn from one cell to
+the next along each
+row.](structures_files/figure-html/demand-window-stars-1.png)
+
+Bar glyphs (`glyph = "bars"`) suit few variables, not curves of 48
+half-hours.
 
 The demand has other cycles than the time of the day, but they are not
 cycles of these windows or of the daily curves: the seasons come back
