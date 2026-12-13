@@ -95,9 +95,10 @@ the data drawn by <code><a href="https://ggplot2.tidyverse.org/reference/autoplo
     <p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> returns a ggplot object. <code><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify()</a></code> returns a data
 frame: for <code>"stability"</code>, that of the hit map (see
 <code><a href="autoplot.som_fit.html">fortify.som_fit()</a></code>), with a <code>fill</code> column, the mean stability of the
-unit; for <code>"errors"</code>, one row per bootstrap map and sample, with
-columns <code>boot</code>, <code>sample</code> (<code>"in the bag"</code> or <code>"out of the bag"</code>) and
-<code>error</code>; for <code>"clusters"</code>, one row per bootstrap map and super-cluster,
+unit; for <code>"errors"</code>, one row per measure, bootstrap map and sample,
+with columns <code>measure</code> (<code>"quantisation error"</code>, <code>"topographic error"</code>
+or <code>"Kaski-Lagus error"</code>), <code>boot</code>, <code>sample</code> (<code>"in the bag"</code> or <code>"out of the bag"</code>), <code>error</code> and <code>whole</code> (the error of the reference map);
+for <code>"clusters"</code>, one row per bootstrap map and super-cluster,
 with columns <code>boot</code>, <code>super_cluster</code> and <code>jaccard</code>.</p>
     </div>
     <div class="section level2">
@@ -105,10 +106,10 @@ with columns <code>boot</code>, <code>super_cluster</code> and <code>jaccard</co
     <p>The display is chosen by <code>type</code>:</p><ul><li><p><code>"stability"</code> (default): the hit map of the reference map (see
 <code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>), the cells coloured by the mean stability of the
 neighbourhoods of the observations of the units;</p></li>
-<li><p><code>"errors"</code>: the quantisation errors of the bootstrap maps, on the
-observations of the samples (in the bag) and on the other ones (out of
-the bag), as box plots, with the error of the reference map as a dashed
-line;</p></li>
+<li><p><code>"errors"</code>: the errors of the bootstrap maps, on the observations of
+the samples (in the bag) and on the other ones (out of the bag), as box
+plots, one panel per measure, with the error of the reference map as a
+dashed line;</p></li>
 <li><p><code>"clusters"</code>: the Jaccard similarities of the super-clusters of the
 reference map with those of the bootstrap maps, as box plots, with
 dashed lines at 0.5 and 0.75 (needs <code>clusters</code> in

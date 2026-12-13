@@ -78,6 +78,7 @@ units are grouped into super-clusters, stable super-clusters.</p>
 <span>  weights <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  radius <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  clusters <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  measures <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"quantisation_error"</span>, <span class="st">"topographic_error"</span>, <span class="st">"kaski_lagus_error"</span><span class="op">)</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -124,6 +125,12 @@ object of class <code>"som_super_cluster"</code> with a cut (see <code><a href="
 or a vector with the super-cluster of each unit.</p></dd>
 
 
+<dt id="arg-measures">measures<a class="anchor" aria-label="anchor" href="#arg-measures"></a></dt>
+<dd><p>the errors computed on the bootstrap maps: one or more
+of <code>"quantisation_error"</code>, <code>"topographic_error"</code> and
+<code>"kaski_lagus_error"</code> (default, all of them).</p></dd>
+
+
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
 <dd><p>whether to show a progress bar.</p></dd>
 
@@ -150,10 +157,11 @@ neighbourhood frequency differs significantly from chance;</p></li>
 the observations of <code>data</code>, when they have unique names), with its
 index (<code>observation</code>), its unit on the reference map (<code>unit</code>) and its
 <code>stability</code> (<code>NA</code> without neighbours on the reference map);</p></li>
-<li><p><code>errors</code>: a data frame with one row per bootstrap map and columns
-<code>boot</code>, <code>in_bag</code> and <code>out_of_bag</code> (the quantisation errors on the
-observations of the sample and on the other ones, <code>NA</code> when the
-sample contains all the observations);</p></li>
+<li><p><code>errors</code>: a data frame with one row per measure and bootstrap map
+and columns <code>boot</code>, <code>measure</code> (one of <code>measures</code>), <code>in_bag</code> and
+<code>out_of_bag</code> (the errors on the observations of the sample and on
+the other ones, <code>NA</code> when the sample contains all the
+observations);</p></li>
 <li><p><code>clusters</code>: with <code>clusters</code>, a data frame with one row per
 super-cluster of the reference map and columns <code>super_cluster</code>,
 <code>jaccard</code> (the mean Jaccard similarity) and <code>dissolved</code> (the
@@ -164,10 +172,13 @@ one row per bootstrap map and one column per super-cluster;</p></li>
 <li><p><code>n_boot</code> and <code>radius</code>: the arguments.</p></li>
 </ul><p><code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> returns a data frame with one row and columns <code>n_boot</code>,
 <code>radius</code>, <code>chance</code>, <code>significant</code>, <code>stability</code> (the mean stability of
-the observations), <code>quantisation_error</code> (of the reference map),
-<code>in_bag</code> and <code>out_of_bag</code> (the mean quantisation errors of the
-bootstrap maps) and <code>jaccard</code> (the mean stability of the
-super-clusters, <code>NA</code> without <code>clusters</code>).</p>
+the observations), then for each measure (<code>quantisation_error</code>,
+<code>topographic_error</code> and <code>kaski_lagus_error</code>) its value on the
+reference map and its means over the bootstrap maps in and out of the
+bag (e.g. <code>quantisation_error_in_bag</code> and
+<code>quantisation_error_out_of_bag</code>), <code>NA</code> when it is not in <code>measures</code>,
+and <code>jaccard</code> (the mean stability of the super-clusters, <code>NA</code> without
+<code>clusters</code>).</p>
 <p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> returns <code>x</code> invisibly and <code><a href="https://rdrr.io/r/base/format.html" class="external-link">format()</a></code> a character vector.</p>
     </div>
     <div class="section level2">
@@ -190,9 +201,15 @@ map as a whole, following de Bodt et al. (2002);</p></li>
 observations that are its neighbours on the map fitted to the whole
 data (the reference map) remain its neighbours on the bootstrap maps,
 1 when they always stay together;</p></li>
-<li><p>the <em>quantisation errors</em> of the bootstrap maps, on the observations
-of the sample and on those left out of it (out of the bag), to compare
-with the error of the reference map;</p></li>
+<li><p>the <em>errors</em> of the bootstrap maps (<code>measures</code>): the quantisation
+error, which measures how well the prototypes represent the
+observations, and the topographic error and the error of Kaski and
+Lagus, which measure how well the map preserves the topology of the
+data (see <code><a href="quantisation_error.html">quantisation_error()</a></code>, <code><a href="topographic_error.html">topographic_error()</a></code> and
+<code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code>), on the observations of the sample and on those
+left out of it (out of the bag), to compare with the errors of the
+reference map: a map whose errors grow out of the bag fits the
+particular sample rather than the data;</p></li>
 <li><p>with <code>clusters</code>, the <em>stability of the super-clusters</em> of the reference
 map: for each one, the mean over the bootstrap maps of its largest
 Jaccard similarity with their super-clusters, computed on the
@@ -211,7 +228,9 @@ when \((1 - p)^B &lt; 0.025\), for a probability
 differ from chance is only comparable between maps with the same number
 of samples. The neighbourhood frequencies form a square matrix with one
 row and one column per observation, which limits the method to data sets
-of a few thousand observations.</p>
+of a few thousand observations. The error of Kaski and Lagus needs the
+shortest paths between all the units, whose cost grows as the cube of
+their number: on large maps, leave it out of <code>measures</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -250,6 +269,10 @@ Statistical tools to assess the reliability of self-organizing maps,
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Mean stability of the neighbourhoods of the observations: 0.767.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Quantisation error: 0.14 (whole data), 0.1144 in the bag and 0.2637 out of</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   the bag (means).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Topographic error: 0.03333 (whole data), 0.08967 in the bag and 0.1194 out of</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   the bag (means).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Kaski-Lagus error: 1.048 (whole data), 1.04 in the bag and 1.26 out of the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   bag (means).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Stability of the super-clusters (mean Jaccard similarity): 0.98, 0.65, and</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   0.42.</span>
 <span class="r-in"><span><span class="va">reliability</span><span class="op">$</span><span class="va">clusters</span></span></span>
@@ -258,10 +281,14 @@ Statistical tools to assess the reliability of self-organizing maps,
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2             2 0.6454480      0.15</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3             3 0.4160500      0.70</span>
 <span class="r-in"><span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">reliability</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   n_boot radius    chance significant stability quantisation_error    in_bag</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     20      1 0.1883378   0.8321253   0.76739          0.1399841 0.1143635</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   out_of_bag   jaccard</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  0.2637147 0.6800266</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   n_boot radius    chance significant stability quantisation_error</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     20      1 0.1883378   0.8321253   0.76739          0.1399841</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   quantisation_error_in_bag quantisation_error_out_of_bag topographic_error</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1                 0.1143635                     0.2637147        0.03333333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   topographic_error_in_bag topographic_error_out_of_bag kaski_lagus_error</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1               0.08966667                    0.1193554          1.048003</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   kaski_lagus_error_in_bag kaski_lagus_error_out_of_bag   jaccard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1                 1.039612                     1.259907 0.6800266</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

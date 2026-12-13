@@ -16,6 +16,7 @@ som_reliability(
   weights = NULL,
   radius = 1,
   clusters = NULL,
+  measures = c("quantisation_error", "topographic_error", "kaski_lagus_error"),
   verbose = FALSE
 )
 
@@ -64,6 +65,12 @@ print(x, ...)
   [`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md))
   or a vector with the super-cluster of each unit.
 
+- measures:
+
+  the errors computed on the bootstrap maps: one or more of
+  `"quantisation_error"`, `"topographic_error"` and
+  `"kaski_lagus_error"` (default, all of them).
+
 - verbose:
 
   whether to show a progress bar.
@@ -97,10 +104,10 @@ list with components
   index (`observation`), its unit on the reference map (`unit`) and its
   `stability` (`NA` without neighbours on the reference map);
 
-- `errors`: a data frame with one row per bootstrap map and columns
-  `boot`, `in_bag` and `out_of_bag` (the quantisation errors on the
-  observations of the sample and on the other ones, `NA` when the sample
-  contains all the observations);
+- `errors`: a data frame with one row per measure and bootstrap map and
+  columns `boot`, `measure` (one of `measures`), `in_bag` and
+  `out_of_bag` (the errors on the observations of the sample and on the
+  other ones, `NA` when the sample contains all the observations);
 
 - `clusters`: with `clusters`, a data frame with one row per
   super-cluster of the reference map and columns `super_cluster`,
@@ -116,9 +123,12 @@ list with components
 [`glance()`](https://generics.r-lib.org/reference/glance.html) returns a
 data frame with one row and columns `n_boot`, `radius`, `chance`,
 `significant`, `stability` (the mean stability of the observations),
-`quantisation_error` (of the reference map), `in_bag` and `out_of_bag`
-(the mean quantisation errors of the bootstrap maps) and `jaccard` (the
-mean stability of the super-clusters, `NA` without `clusters`).
+then for each measure (`quantisation_error`, `topographic_error` and
+`kaski_lagus_error`) its value on the reference map and its means over
+the bootstrap maps in and out of the bag (e.g.
+`quantisation_error_in_bag` and `quantisation_error_out_of_bag`), `NA`
+when it is not in `measures`, and `jaccard` (the mean stability of the
+super-clusters, `NA` without `clusters`).
 
 [`print()`](https://rdrr.io/r/base/print.html) returns `x` invisibly and
 [`format()`](https://rdrr.io/r/base/format.html) a character vector.
@@ -147,9 +157,19 @@ assigned to the units of the map, which gives:
   data (the reference map) remain its neighbours on the bootstrap maps,
   1 when they always stay together;
 
-- the *quantisation errors* of the bootstrap maps, on the observations
-  of the sample and on those left out of it (out of the bag), to compare
-  with the error of the reference map;
+- the *errors* of the bootstrap maps (`measures`): the quantisation
+  error, which measures how well the prototypes represent the
+  observations, and the topographic error and the error of Kaski and
+  Lagus, which measure how well the map preserves the topology of the
+  data (see
+  [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md),
+  [`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md)
+  and
+  [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)),
+  on the observations of the sample and on those left out of it (out of
+  the bag), to compare with the errors of the reference map: a map whose
+  errors grow out of the bag fits the particular sample rather than the
+  data;
 
 - with `clusters`, the *stability of the super-clusters* of the
   reference map: for each one, the mean over the bootstrap maps of its
@@ -172,7 +192,9 @@ when \\p = 0.0625\\), so that the proportion of pairs that differ from
 chance is only comparable between maps with the same number of samples.
 The neighbourhood frequencies form a square matrix with one row and one
 column per observation, which limits the method to data sets of a few
-thousand observations.
+thousand observations. The error of Kaski and Lagus needs the shortest
+paths between all the units, whose cost grows as the cube of their
+number: on large maps, leave it out of `measures`.
 
 ## References
 
@@ -214,6 +236,10 @@ reliability
 #> • Mean stability of the neighbourhoods of the observations: 0.767.
 #> • Quantisation error: 0.14 (whole data), 0.1144 in the bag and 0.2637 out of
 #>   the bag (means).
+#> • Topographic error: 0.03333 (whole data), 0.08967 in the bag and 0.1194 out of
+#>   the bag (means).
+#> • Kaski-Lagus error: 1.048 (whole data), 1.04 in the bag and 1.26 out of the
+#>   bag (means).
 #> • Stability of the super-clusters (mean Jaccard similarity): 0.98, 0.65, and
 #>   0.42.
 reliability$clusters
@@ -222,8 +248,12 @@ reliability$clusters
 #> 2             2 0.6454480      0.15
 #> 3             3 0.4160500      0.70
 glance(reliability)
-#>   n_boot radius    chance significant stability quantisation_error    in_bag
-#> 1     20      1 0.1883378   0.8321253   0.76739          0.1399841 0.1143635
-#>   out_of_bag   jaccard
-#> 1  0.2637147 0.6800266
+#>   n_boot radius    chance significant stability quantisation_error
+#> 1     20      1 0.1883378   0.8321253   0.76739          0.1399841
+#>   quantisation_error_in_bag quantisation_error_out_of_bag topographic_error
+#> 1                 0.1143635                     0.2637147        0.03333333
+#>   topographic_error_in_bag topographic_error_out_of_bag kaski_lagus_error
+#> 1               0.08966667                    0.1193554          1.048003
+#>   kaski_lagus_error_in_bag kaski_lagus_error_out_of_bag   jaccard
+#> 1                 1.039612                     1.259907 0.6800266
 ```

@@ -44,10 +44,12 @@ returns a ggplot object.
 returns a data frame: for `"stability"`, that of the hit map (see
 [`fortify.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)),
 with a `fill` column, the mean stability of the unit; for `"errors"`,
-one row per bootstrap map and sample, with columns `boot`, `sample`
-(`"in the bag"` or `"out of the bag"`) and `error`; for `"clusters"`,
-one row per bootstrap map and super-cluster, with columns `boot`,
-`super_cluster` and `jaccard`.
+one row per measure, bootstrap map and sample, with columns `measure`
+(`"quantisation error"`, `"topographic error"` or
+`"Kaski-Lagus error"`), `boot`, `sample` (`"in the bag"` or
+`"out of the bag"`), `error` and `whole` (the error of the reference
+map); for `"clusters"`, one row per bootstrap map and super-cluster,
+with columns `boot`, `super_cluster` and `jaccard`.
 
 ## Details
 
@@ -58,10 +60,10 @@ The display is chosen by `type`:
   the cells coloured by the mean stability of the neighbourhoods of the
   observations of the units;
 
-- `"errors"`: the quantisation errors of the bootstrap maps, on the
-  observations of the samples (in the bag) and on the other ones (out of
-  the bag), as box plots, with the error of the reference map as a
-  dashed line;
+- `"errors"`: the errors of the bootstrap maps, on the observations of
+  the samples (in the bag) and on the other ones (out of the bag), as
+  box plots, one panel per measure, with the error of the reference map
+  as a dashed line;
 
 - `"clusters"`: the Jaccard similarities of the super-clusters of the
   reference map with those of the bootstrap maps, as box plots, with

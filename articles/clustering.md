@@ -275,8 +275,12 @@ to the units of each map, and measures:
 - the *stability* of each observation: the mean frequency \\f\_{ij}\\
   over the observations \\j\\ that are its neighbours on the map fitted
   to the whole data, the reference map;
-- the quantisation errors of the bootstrap maps on the observations of
-  their sample (in the bag) and on the others (out of the bag);
+- the errors of the bootstrap maps on the observations of their sample
+  (in the bag) and on the others (out of the bag): the quantisation
+  error, and the topographic error and the error of Kaski and Lagus,
+  which measure how well a map preserves the topology of the data (see
+  the [vignette on
+  quality](https://fabrice-rossi.github.io/yasomi/articles/quality.md));
 - with a function that groups the units of a map into super-clusters,
   the stability of each super-cluster \\C\\ of the reference map: on
   each sample, its largest Jaccard similarity \\\|C \cap D\| / \|C \cup
@@ -299,6 +303,10 @@ reliability
 #>   differs from chance: 89.6%.
 #> • Mean stability of the neighbourhoods of the observations: 0.606.
 #> • Quantisation error: 2.51 (whole data), 1.468 in the bag and 5.724 out of the
+#>   bag (means).
+#> • Topographic error: 0.124 (whole data), 0.1446 in the bag and 0.3275 out of
+#>   the bag (means).
+#> • Kaski-Lagus error: 3.728 (whole data), 3.402 in the bag and 5.361 out of the
 #>   bag (means).
 #> • Stability of the super-clusters (mean Jaccard similarity): 0.78, 0.54, 0.56,
 #>   and 0.85.
@@ -347,17 +355,27 @@ neighbourhoods.
 The quantisation errors of the bootstrap maps show the overfitting of a
 map with many units: each unit represents a few observations of the
 sample precisely, much less precisely the observations left out of it.
+The maps also preserve the topology of the observations left out of
+their sample less well: the two best matching units of a third of them
+are not adjacent (a mean topographic error of 0.33 out of the bag,
+against 0.14 in the bag), and the mean error of Kaski and Lagus grows
+from 3.4 to 5.4.
 
 ``` r
 
 autoplot(reliability, type = "errors")
 ```
 
-![Two box plots of the quantisation errors of the bootstrap maps: in the
-bag, between about 1 and 2.2, around 1.5; out of the bag, between about
-4.5 and 6.8, around 5.7. A dashed line at 2.5 marks the error of the
-reference map on the whole
-data.](clustering_files/figure-html/errors-1.png)
+![Three panels of box plots of the errors of the bootstrap maps, in the
+bag and out of the bag, each with a dashed line at the error of the
+reference map on the whole data. Quantisation error: in the bag between
+about 1 and 2.2, around 1.5; out of the bag between about 4.5 and 6.8,
+around 5.7; dashed line at 2.5. Topographic error: in the bag between
+about 0.04 and 0.27, around 0.14; out of the bag between about 0.15 and
+0.51, around 0.33; dashed line at 0.12. Error of Kaski and Lagus: in the
+bag between about 2.9 and 3.9, around 3.4; out of the bag between about
+4.4 and 6.2, around 5.4; dashed line at
+3.7.](clustering_files/figure-html/errors-1.png)
 
 The super-clusters at both ends of the map are stable: those of the
 richest countries (1) and of the poorest ones (4) are found again on
@@ -429,34 +447,42 @@ comparison <- do.call(rbind, lapply(sizes, function(dims) {
   )
   cbind(units = grid$size, glance(reliability))
 }))
-print(comparison[c(
-  "units", "chance", "significant", "stability", "quantisation_error",
-  "in_bag", "out_of_bag", "jaccard"
-)], digits = 3)
-#>   units chance significant stability quantisation_error in_bag out_of_bag
-#> 1     6 0.6580       0.909     0.917               6.44  6.100       8.10
-#> 2    12 0.4001       0.911     0.826               5.15  4.409       7.01
-#> 3    24 0.2297       0.907     0.714               3.63  2.934       6.23
-#> 4    48 0.1286       0.898     0.619               2.55  1.659       5.72
-#> 5    80 0.0837       0.878     0.562               1.69  0.932       5.32
-#>   jaccard
-#> 1   0.659
-#> 2   0.649
-#> 3   0.683
-#> 4   0.658
-#> 5   0.581
+summary <- t(comparison[-(1:3)])
+colnames(summary) <- paste(comparison$units, "units")
+print(summary, digits = 3)
+#>                               6 units 12 units 24 units 48 units 80 units
+#> chance                        0.65798   0.4001   0.2297    0.129   0.0837
+#> significant                   0.90854   0.9107   0.9072    0.898   0.8782
+#> stability                     0.91673   0.8264   0.7140    0.619   0.5616
+#> quantisation_error            6.43867   5.1539   3.6343    2.548   1.6897
+#> quantisation_error_in_bag     6.09951   4.4085   2.9342    1.659   0.9324
+#> quantisation_error_out_of_bag 8.09867   7.0086   6.2302    5.723   5.3200
+#> topographic_error             0.00000   0.0579   0.0744    0.132   0.2314
+#> topographic_error_in_bag      0.00496   0.0884   0.1152    0.132   0.0910
+#> topographic_error_out_of_bag  0.00634   0.1110   0.1905    0.291   0.3205
+#> kaski_lagus_error             5.50968   4.8066   4.3080    3.815   3.5911
+#> kaski_lagus_error_in_bag      5.46443   4.8411   4.1404    3.410   2.5785
+#> kaski_lagus_error_out_of_bag  5.89910   5.5090   5.2464    5.195   4.9071
+#> jaccard                       0.65912   0.6492   0.6834    0.658   0.5814
 ```
 
 A larger map quantises the data more precisely, but the gap between the
 errors in and out of the bag grows with the number of units: from 2 with
-6 units to more than 4 with 48 or 80 units. The neighbourhoods of all
-the maps differ from chance for about 90% of the pairs of countries, and
-their stability decreases with the size of the map, more slowly than the
-probability to be neighbours by chance. The super-clusters are the most
-stable with 24 units, and the least stable with 80 units. No size is the
-best by all these measures: a small map gives a reliable but coarse
-summary of the data, a large one a precise but less reproducible one.
-Maps of 12 to 48 units are a reasonable compromise here, 121 countries.
+6 units to more than 4 with 48 or 80 units. Out of the bag, the
+topographic error grows with the size of the map too: the two best
+matching units of the countries left out of the samples are almost
+always adjacent on the smallest map (0.6% of them with 6 units), but not
+for a third of them on the largest one (0.32 with 80 units); in the bag,
+it stays below 0.14. The error of Kaski and Lagus decreases with the
+size of the map, more slowly out of the bag (from 5.9 to 4.9) than in
+the bag (from 5.5 to 2.6). The neighbourhoods of all the maps differ
+from chance for about 90% of the pairs of countries, and their stability
+decreases with the size of the map, more slowly than the probability to
+be neighbours by chance. The super-clusters are the most stable with 24
+units, and the least stable with 80 units. No size is the best by all
+these measures: a small map gives a reliable but coarse summary of the
+data, a large one a precise but less reproducible one. Maps of 12 to 48
+units are a reasonable compromise here, 121 countries.
 
 ## A very large map
 

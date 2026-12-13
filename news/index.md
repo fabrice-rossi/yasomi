@@ -471,6 +471,15 @@ methods and by functions returning data frames.
   [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
   draws the stability of the units on the hit map, the bootstrap errors
   and the stability of the super-clusters.
+- [`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)
+  also measures the topology preservation of the bootstrap maps: their
+  topographic errors and errors of Kaski and Lagus in and out of the bag
+  (`measures`, all the errors by default).
+  [`glance()`](https://generics.r-lib.org/reference/glance.html) gives
+  each error on the reference map and its means in and out of the bag
+  (`quantisation_error_in_bag`, `topographic_error_out_of_bag`, …), and
+  `autoplot(type = "errors")` draws one panel per error
+  ([\#87](https://github.com/fabrice-rossi/yasomi/issues/87)).
 
 ### Quality and diagnostics of a map
 
