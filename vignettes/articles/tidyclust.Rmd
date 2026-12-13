@@ -30,8 +30,10 @@ library(ggplot2)
 ## Specifying and fitting a map
 
 `som_clust()` specifies a map by the dimensions and the topology of its grid,
-its neighbourhood kernel and its initial radius (see
-`vignette("grids", package = "yasomi")`). The other arguments of
+the edges of the grid that are glued (`wrap`: a sheet, a cylinder or a
+torus), its neighbourhood kernel and its initial radius (see
+`vignette("grids", package = "yasomi")` and
+`vignette("structures", package = "yasomi")`). The other arguments of
 `som_model()` are engine arguments, given by `set_engine()`: here, the number
 of radii of the training.
 
@@ -105,8 +107,8 @@ autoplot(map, type = "data", values = iris$Species)
 
 The arguments of `som_clust()` can be tuned with `tune_cluster()`, over a grid
 of values and on resamples of the data; `xdim()`, `ydim()`, `topology()`,
-`neighbourhood()` and `max_radius()` give their dials parameters. Here, the
-dimensions of the grid are tuned by 5-fold cross-validation.
+`wrap()`, `neighbourhood()` and `max_radius()` give their dials parameters.
+Here, the dimensions of the grid are tuned by 5-fold cross-validation.
 
 ```{r tuning}
 #| fig.alt: >
