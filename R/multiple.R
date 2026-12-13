@@ -132,7 +132,7 @@ combine_new_dissimilarities <- function(object, new_data, call) {
       call = call
     )
   }
-  if (setequal(names(new_data), names(alpha))) {
+  if (select_by_name(names(alpha), names(new_data))) {
     new_data <- new_data[names(alpha)]
   }
   for (d in new_data) {

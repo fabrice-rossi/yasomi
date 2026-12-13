@@ -199,6 +199,19 @@ test_that("maps fitted to several dissimilarities predict new data (#16)", {
   expect_s3_class(reliability, "som_reliability")
 })
 
+test_that("duplicated names of dissimilarities are taken in order (#112)", {
+  d <- multiple_data()
+  model <- som_model(som_grid(4, 3), algorithm = som_batch(adaptive = TRUE))
+  blocks <- stats::setNames(d$blocks, c("same", "same"))
+  map <- fit(model, blocks)
+  new_data <- lapply(blocks, as.matrix)
+  expect_identical(predict(map, new_data)$.unit, map$unit)
+  expect_equal(
+    quantisation_error(map, new_data = new_data),
+    quantisation_error(map)
+  )
+})
+
 test_that("several dissimilarities are checked (#16)", {
   d <- multiple_data()
   model <- som_model(som_grid(4, 3), algorithm = som_batch(adaptive = TRUE))

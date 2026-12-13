@@ -85,6 +85,26 @@ test_that("predict() selects the variables by name", {
   )
 })
 
+test_that("predict() takes the variables in order when names are ambiguous (#112)", {
+  data <- reference_data()
+  model <- som_model(som_grid(3, 2))
+  for (names in list(c("a", ""), c("a", "a"), c("a", NA))) {
+    train <- data$train[, 1:2]
+    colnames(train) <- names
+    map <- fit(model, train)
+    expect_identical(predict(map, train)$.unit, map$unit)
+    expect_equal(quantisation_error(map, new_data = train), quantisation_error(map))
+    frame <- as.data.frame(train, optional = TRUE)
+    expect_identical(predict(map, frame)$.unit, map$unit)
+  }
+  # a variable named by several columns of the new data
+  train <- data.frame(a = data$train[, 1], b = data$train[, 2])
+  map <- fit(model, train)
+  test <- cbind(train, a = 0)
+  expect_error(predict(map, test), class = "yasomi_error_dimension")
+  expect_identical(predict(map, test[1:2])$.unit, map$unit)
+})
+
 test_that("the quantisation error is the last training error", {
   for (type in c("numeric", "relational", "kernel")) {
     fit <- fit_reference_map(type)

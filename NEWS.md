@@ -532,6 +532,13 @@ given by `fortify()` methods and by functions returning data frames.
   map with a single unit failed; the displays of the connectivity and of
   the descriptions of the units no longer warn when they have nothing to
   draw.
+* New data are matched to the variables of a map by name only when the
+  names of the training data are distinct and non-empty, each naming
+  exactly one column of the new data; otherwise the columns are taken in
+  order. `predict()`, the quality measures on new data,
+  `variable_importance()` and `som_impute()` failed when a variable had no
+  name, and used the wrong columns when names were duplicated; the same
+  holds for the names of a list of dissimilarities (#112).
 
 ## Breaking changes
 

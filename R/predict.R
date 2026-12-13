@@ -8,8 +8,9 @@
 #' map:
 #'
 #' - a map fitted to vector data takes a matrix or a data frame of new
-#'   observations, with the same variables (selected by name when the data
-#'   used to fit the map had column names);
+#'   observations, with the same variables: they are selected by name when
+#'   the data used to fit the map had distinct, non-empty column names, each
+#'   naming exactly one column of `new_data`, and taken in order otherwise;
 #' - a relational map (fitted to dissimilarities) takes the dissimilarities
 #'   between the observations used to fit the map (in rows) and the new
 #'   observations (in columns), a matrix, for instance a block of
@@ -305,17 +306,15 @@ ordered_winners <- function(distances) {
 #' @param arg the name of the argument, for the error messages.
 #' @param call the environment of the call, for the error messages.
 #' @returns A numeric matrix with the variables of the map, selected by name
-#'   when the map and `new_data` have column names, scaled as the training
-#'   data when `scale` is `TRUE`.
+#'   when they can be (see `select_by_name()`), scaled as the training data
+#'   when `scale` is `TRUE`.
 #' @noRd
 prepare_new_vectors <- function(object, new_data, scale = TRUE,
                                 arg = rlang::caller_arg(new_data),
                                 call = rlang::caller_env()) {
   force(arg)
   variables <- colnames(object$prototypes)
-  named <- !is.null(variables) && !is.null(colnames(new_data)) &&
-    all(variables %in% colnames(new_data))
-  if (named) {
+  if (select_by_name(variables, colnames(new_data))) {
     new_data <- new_data[, variables, drop = FALSE]
   }
   vectors <- (is.data.frame(new_data) || is.numeric(new_data)) &&
@@ -338,6 +337,28 @@ prepare_new_vectors <- function(object, new_data, scale = TRUE,
     rows = FALSE, arg = arg, call = call
   )
   if (scale) apply_scaling(new_data, object$scaling) else new_data
+}
+
+#' Whether to select the variables of new data by name
+#'
+#' The names identify the variables (or the dissimilarities) only when
+#' those of the map are non-empty, not missing and unique, and each of them
+#' names exactly one column (or element) of the new data (#112); otherwise
+#' they are taken in order.
+#'
+#' @param variables the names of the variables of the map (`NULL` when the
+#'   training data had none).
+#' @param columns the column names of the new data, or the names of its
+#'   elements (`NULL` when it has none).
+#' @returns `TRUE` or `FALSE`.
+#' @noRd
+select_by_name <- function(variables, columns) {
+  if (is.null(variables) || is.null(columns)) {
+    return(FALSE)
+  }
+  keys <- !anyNA(variables) && all(nzchar(variables)) &&
+    !anyDuplicated(variables)
+  keys && all(tabulate(match(columns, variables), length(variables)) == 1L)
 }
 
 #' Squared distances between new observations and the prototypes
