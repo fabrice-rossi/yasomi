@@ -416,9 +416,31 @@ change progressively from one end of the map to the other. The largest
 distances isolate two units of a single country each, Ukraine and
 Afghanistan, whose indicators differ from those of all the other
 countries; the prototypes are closer to each other in the left part of
-the map, where the high income countries are many and similar. The
-smooth form of the u-matrix interpolates the distances between the
-prototypes over the whole grid.
+the map, where the high income countries are many and similar.
+
+The mean distance of a unit does not say which of its neighbours are
+far. The full form of the u-matrix adds a cell between each pair of
+neighbouring units, coloured by the distance between their prototypes,
+and shrinks the cells of the units to the same size.
+
+```{r u-matrix-full}
+#| fig.alt: >
+#|   The grid redrawn with hexagons of half size, 11 rows of 15: the cells
+#|   of the units, coloured by their mean distance as in the previous
+#|   figure, alternate with cells between neighbouring units, coloured by
+#|   the distance between their prototypes, from dark purple (1) to yellow
+#|   (5.8). Bright green and yellow cells surround the fourth unit of the
+#|   fifth row of units, near the bottom of the map, on all its sides, and
+#|   the last unit of the top row, in the top right corner. The other cells
+#|   are dark purple and blue on the left of the map, blue and teal on its
+#|   right.
+autoplot(som, type = "u_matrix", form = "full")
+```
+
+The two isolated units are far from each of their neighbours: the cells
+around them are bright on every side. Elsewhere, no line of bright cells
+crosses the map to separate clusters of units. The smooth form of the
+u-matrix interpolates the mean distances over the whole grid.
 
 ```{r u-matrix-smooth}
 #| fig.alt: >
