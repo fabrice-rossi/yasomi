@@ -7,7 +7,15 @@ naive_reliability <- function(model, X, n_boot, radius, k = NULL) {
   grid_dist <- as.matrix(stats::dist(model$grid$pts))
   near <- grid_dist <= radius + 1e-8
   counts <- matrix(0, n, n)
-  chance <- in_bag <- out_of_bag <- double(n_boot)
+  chance <- double(n_boot)
+  measures <- list(
+    quantisation_error = quantisation_error,
+    topographic_error = topographic_error,
+    kaski_lagus_error = kaski_lagus_error
+  )
+  in_bag <- out_of_bag <- matrix(NA_real_, n_boot, length(measures),
+    dimnames = list(NULL, names(measures))
+  )
   jaccard <- NULL
   if (!is.null(k)) {
     reference_clusters <- super_cluster(reference, k = k)$cluster[reference$unit]
@@ -25,9 +33,11 @@ naive_reliability <- function(model, X, n_boot, radius, k = NULL) {
     }
     hits <- tabulate(units, model$grid$size) / n
     chance[b] <- sum(hits %o% hits * near)
-    in_bag[b] <- quantisation_error(map, sample)
     out <- times == 0
-    out_of_bag[b] <- quantisation_error(map, X[out, , drop = FALSE])
+    for (m in names(measures)) {
+      in_bag[b, m] <- measures[[m]](map, sample)
+      out_of_bag[b, m] <- measures[[m]](map, X[out, , drop = FALSE])
+    }
     if (!is.null(k)) {
       clusters <- super_cluster(map, k = k)$cluster[units]
       kept <- times > 0
@@ -79,8 +89,13 @@ test_that("som_reliability() matches a naive bootstrap", {
   expect_equal(result$chance, expected$chance)
   expect_equal(result$significant, expected$significant)
   expect_equal(result$observations$stability, expected$stability)
-  expect_equal(result$errors$in_bag, expected$in_bag)
-  expect_equal(result$errors$out_of_bag, expected$out_of_bag)
+  expect_named(result$errors, c("boot", "measure", "in_bag", "out_of_bag"))
+  for (m in colnames(expected$in_bag)) {
+    errors <- result$errors[result$errors$measure == m, ]
+    expect_equal(errors$boot, 1:12)
+    expect_equal(errors$in_bag, expected$in_bag[, m])
+    expect_equal(errors$out_of_bag, expected$out_of_bag[, m])
+  }
   expect_equal(result$jaccard, expected$jaccard)
   expect_equal(result$clusters$jaccard, colMeans(expected$jaccard))
   expect_equal(result$clusters$dissolved, colMeans(expected$jaccard < 0.5))
@@ -113,6 +128,34 @@ test_that("som_reliability() handles the radius and the cluster vectors", {
     clusters = function(map) letters[5 - super_cluster(map, k = 4)$cluster]
   )
   expect_equal(by_vector$jaccard, by_cut$jaccard)
+})
+
+test_that("som_reliability() computes the chosen measures", {
+  d <- reliability_data()
+  withr::local_seed(31)
+  all <- som_reliability(d$model, d$X, n_boot = 4)
+  withr::local_seed(31)
+  result <- som_reliability(d$model, d$X,
+    n_boot = 4, measures = c("kaski", "topo", "kaski")
+  )
+  expect_equal(result$frequency, all$frequency)
+  expect_equal(unique(result$errors$measure), c("kaski_lagus_error", "topographic_error"))
+  expect_equal(
+    result$errors[result$errors$measure == "topographic_error", -1],
+    all$errors[all$errors$measure == "topographic_error", -1],
+    ignore_attr = TRUE
+  )
+  summary <- glance(result)
+  expect_true(is.na(summary$quantisation_error))
+  expect_true(is.na(summary$quantisation_error_in_bag))
+  expect_true(is.na(summary$quantisation_error_out_of_bag))
+  expect_equal(summary$topographic_error, topographic_error(result$reference))
+  expect_equal(summary$kaski_lagus_error_in_bag, glance(all)$kaski_lagus_error_in_bag)
+  expect_snapshot(print(result))
+  expect_snapshot(som_reliability(d$model, d$X, measures = "energy"), error = TRUE)
+  skip_if_not_installed("ggplot2")
+  errors <- ggplot2::fortify(result, type = "errors")
+  expect_equal(levels(errors$measure), c("topographic error", "Kaski-Lagus error"))
 })
 
 test_that("a super-cluster left out of a bootstrap sample has no similarity", {
@@ -150,8 +193,16 @@ test_that("som_reliability() weights the observations", {
   map <- fit(d$model, d$X, weights = weights * times)
   out <- times == 0
   expect_equal(
-    result$errors$out_of_bag[1],
+    result$errors$out_of_bag[result$errors$measure == "quantisation_error"][1],
     quantisation_error(map, d$X[out, ], weights = weights[out])
+  )
+  expect_equal(
+    result$errors$out_of_bag[result$errors$measure == "topographic_error"][1],
+    topographic_error(map, d$X[out, ], weights = weights[out])
+  )
+  expect_equal(
+    result$errors$in_bag[result$errors$measure == "kaski_lagus_error"][1],
+    kaski_lagus_error(map, d$X, weights = weights * times)
   )
 })
 
@@ -186,7 +237,10 @@ test_that("som_reliability() marks samples without observation left out", {
   result <- som_reliability(model, X, n_boot = 20, verbose = TRUE)
   expect_true(anyNA(result$errors$out_of_bag))
   expect_false(anyNA(result$errors$in_bag))
-  expect_false(is.na(glance(result)$out_of_bag))
+  summary <- glance(result)
+  expect_false(is.na(summary$quantisation_error_out_of_bag))
+  expect_false(is.na(summary$topographic_error_out_of_bag))
+  expect_false(is.na(summary$kaski_lagus_error_out_of_bag))
   skip_if_not_installed("ggplot2")
   expect_true(all(stats::complete.cases(ggplot2::fortify(result, type = "errors"))))
 })
@@ -218,8 +272,14 @@ test_that("the reliability is printed and summarised", {
   expect_equal(nrow(summary), 1)
   expect_equal(summary$stability, mean(result$observations$stability, na.rm = TRUE))
   expect_equal(summary$jaccard, mean(result$clusters$jaccard))
-  expect_equal(summary$out_of_bag, mean(result$errors$out_of_bag))
-  expect_equal(summary$quantisation_error, quantisation_error(result$reference))
+  errors <- split(result$errors, result$errors$measure)
+  for (m in names(errors)) {
+    expect_equal(summary[[m]], error_measure(m)(result$reference))
+    expect_equal(summary[[paste0(m, "_in_bag")]], mean(errors[[m]]$in_bag))
+    expect_equal(
+      summary[[paste0(m, "_out_of_bag")]], mean(errors[[m]]$out_of_bag)
+    )
+  }
   withr::local_seed(27)
   plain <- som_reliability(d$model, d$X, n_boot = 3)
   expect_true(is.na(glance(plain)$jaccard))
@@ -250,8 +310,19 @@ test_that("the displays of the reliability give their data", {
     unit_stability
   )
   errors <- ggplot2::fortify(result, type = "errors")
-  expect_named(errors, c("boot", "sample", "error"))
+  expect_named(errors, c("measure", "boot", "sample", "error", "whole"))
+  expect_equal(
+    levels(errors$measure),
+    c("quantisation error", "topographic error", "Kaski-Lagus error")
+  )
   expect_equal(errors$error, c(result$errors$in_bag, result$errors$out_of_bag))
+  expect_equal(
+    errors$boot, rep(rep(seq_len(6), 3), 2)
+  )
+  expect_equal(
+    errors$whole[errors$measure == "Kaski-Lagus error"],
+    rep(kaski_lagus_error(result$reference), 12)
+  )
   jaccard <- ggplot2::fortify(result, type = "clusters")
   expect_named(jaccard, c("boot", "super_cluster", "jaccard"))
   expect_equal(jaccard$jaccard, as.vector(result$jaccard))

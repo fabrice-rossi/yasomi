@@ -334,10 +334,9 @@ comparison <- do.call(rbind, lapply(sizes, function(dims) {
   )
   cbind(units = grid$size, glance(reliability))
 }))
-print(comparison[c(
-  "units", "chance", "significant", "stability", "quantisation_error",
-  "in_bag", "out_of_bag", "jaccard"
-)], digits = 3)
+summary <- t(comparison[-(1:3)])
+colnames(summary) <- paste(comparison$units, "units")
+print(summary, digits = 3)
 ```
 
 A larger map quantises the data more precisely, but the gap between the

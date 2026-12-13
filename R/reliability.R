@@ -26,9 +26,15 @@
 #'   observations that are its neighbours on the map fitted to the whole
 #'   data (the reference map) remain its neighbours on the bootstrap maps,
 #'   1 when they always stay together;
-#' - the *quantisation errors* of the bootstrap maps, on the observations
-#'   of the sample and on those left out of it (out of the bag), to compare
-#'   with the error of the reference map;
+#' - the *errors* of the bootstrap maps (`measures`): the quantisation
+#'   error, which measures how well the prototypes represent the
+#'   observations, and the topographic error and the error of Kaski and
+#'   Lagus, which measure how well the map preserves the topology of the
+#'   data (see [quantisation_error()], [topographic_error()] and
+#'   [kaski_lagus_error()]), on the observations of the sample and on those
+#'   left out of it (out of the bag), to compare with the errors of the
+#'   reference map: a map whose errors grow out of the bag fits the
+#'   particular sample rather than the data;
 #' - with `clusters`, the *stability of the super-clusters* of the reference
 #'   map: for each one, the mean over the bootstrap maps of its largest
 #'   Jaccard similarity with their super-clusters, computed on the
@@ -49,7 +55,9 @@
 #' differ from chance is only comparable between maps with the same number
 #' of samples. The neighbourhood frequencies form a square matrix with one
 #' row and one column per observation, which limits the method to data sets
-#' of a few thousand observations.
+#' of a few thousand observations. The error of Kaski and Lagus needs the
+#' shortest paths between all the units, whose cost grows as the cube of
+#' their number: on large maps, leave it out of `measures`.
 #'
 #' @param model the specification of the map, created by [som_model()].
 #' @param data the data, as for [fit()]: a matrix or data frame of
@@ -62,6 +70,9 @@
 #'   fitted map into super-clusters: it takes a fitted map and returns an
 #'   object of class `"som_super_cluster"` with a cut (see [super_cluster()])
 #'   or a vector with the super-cluster of each unit.
+#' @param measures the errors computed on the bootstrap maps: one or more
+#'   of `"quantisation_error"`, `"topographic_error"` and
+#'   `"kaski_lagus_error"` (default, all of them).
 #' @param verbose whether to show a progress bar.
 #' @param x an object of class `"som_reliability"`.
 #' @param ... not used.
@@ -79,10 +90,11 @@
 #'     the observations of `data`, when they have unique names), with its
 #'     index (`observation`), its unit on the reference map (`unit`) and its
 #'     `stability` (`NA` without neighbours on the reference map);
-#'   - `errors`: a data frame with one row per bootstrap map and columns
-#'     `boot`, `in_bag` and `out_of_bag` (the quantisation errors on the
-#'     observations of the sample and on the other ones, `NA` when the
-#'     sample contains all the observations);
+#'   - `errors`: a data frame with one row per measure and bootstrap map
+#'     and columns `boot`, `measure` (one of `measures`), `in_bag` and
+#'     `out_of_bag` (the errors on the observations of the sample and on
+#'     the other ones, `NA` when the sample contains all the
+#'     observations);
 #'   - `clusters`: with `clusters`, a data frame with one row per
 #'     super-cluster of the reference map and columns `super_cluster`,
 #'     `jaccard` (the mean Jaccard similarity) and `dissolved` (the
@@ -94,10 +106,13 @@
 #'
 #'   `glance()` returns a data frame with one row and columns `n_boot`,
 #'   `radius`, `chance`, `significant`, `stability` (the mean stability of
-#'   the observations), `quantisation_error` (of the reference map),
-#'   `in_bag` and `out_of_bag` (the mean quantisation errors of the
-#'   bootstrap maps) and `jaccard` (the mean stability of the
-#'   super-clusters, `NA` without `clusters`).
+#'   the observations), then for each measure (`quantisation_error`,
+#'   `topographic_error` and `kaski_lagus_error`) its value on the
+#'   reference map and its means over the bootstrap maps in and out of the
+#'   bag (e.g. `quantisation_error_in_bag` and
+#'   `quantisation_error_out_of_bag`), `NA` when it is not in `measures`,
+#'   and `jaccard` (the mean stability of the super-clusters, `NA` without
+#'   `clusters`).
 #'
 #'   `print()` returns `x` invisibly and `format()` a character vector.
 #' @references de Bodt, E., Cottrell, M. and Verleysen, M. (2002)
@@ -120,11 +135,17 @@
 #' glance(reliability)
 #' @export
 som_reliability <- function(model, data, n_boot = 100, weights = NULL,
-                            radius = 1, clusters = NULL, verbose = FALSE) {
+                            radius = 1, clusters = NULL,
+                            measures = c(
+                              "quantisation_error", "topographic_error",
+                              "kaski_lagus_error"
+                            ),
+                            verbose = FALSE) {
   call <- rlang::current_env()
   validate_som_model(model)
   check_count(n_boot)
   check_number(radius)
+  measures <- unique(match.arg(measures, several.ok = TRUE))
   check_flag(verbose)
   if (!is.null(clusters) && !is.function(clusters)) {
     cli::cli_abort(
@@ -151,10 +172,8 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
   }
   counts <- matrix(0L, n, n)
   chance <- double(n_boot)
-  errors <- data.frame(
-    boot = seq_len(n_boot), in_bag = double(n_boot),
-    out_of_bag = double(n_boot)
-  )
+  in_bag <- matrix(NA_real_, n_boot, length(measures))
+  out_of_bag <- in_bag
   jaccard <- NULL
   if (!is.null(clusters)) {
     k <- max(reference_clusters)
@@ -173,12 +192,13 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
     hits <- weighted_counts(map$unit, weights, nrow(near))
     hits <- hits / sum(hits)
     chance[b] <- sum(near * outer(hits, hits))
-    errors$in_bag[b] <- quantisation_error(map)
     out <- weights * (times == 0)
-    errors$out_of_bag[b] <- if (any(out > 0)) {
-      quantisation_error(map, weights = out)
-    } else {
-      NA_real_
+    for (m in seq_along(measures)) {
+      error <- error_measure(measures[m])
+      in_bag[b, m] <- error(map)
+      if (any(out > 0)) {
+        out_of_bag[b, m] <- error(map, weights = out)
+      }
     }
     if (!is.null(clusters)) {
       sample_clusters <- bootstrap_clusters(clusters, map, call)
@@ -218,10 +238,61 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
         observation = seq_len(n), unit = reference$unit, stability = stability,
         row.names = observation_names(data)
       ),
-      errors = errors, clusters = cluster_summary, jaccard = jaccard,
+      errors = data.frame(
+        boot = rep(seq_len(n_boot), times = length(measures)),
+        measure = rep(measures, each = n_boot),
+        in_bag = as.vector(in_bag), out_of_bag = as.vector(out_of_bag)
+      ),
+      clusters = cluster_summary, jaccard = jaccard,
       n_boot = as.integer(n_boot), radius = radius
     ),
     class = "som_reliability"
+  )
+}
+
+#' Error measures of the bootstrap maps
+#'
+#' @param measure the name of a measure, as in `som_reliability()`.
+#' @returns The function that computes it on a fitted map.
+#' @noRd
+error_measure <- function(measure) {
+  switch(measure,
+    quantisation_error = quantisation_error,
+    topographic_error = topographic_error,
+    kaski_lagus_error = kaski_lagus_error
+  )
+}
+
+#' Errors of a reliability study
+#'
+#' @param x an object of class `"som_reliability"`.
+#' @returns A data frame with one row per measure computed on the bootstrap
+#'   maps, in the order of `som_reliability()`, and columns `measure`,
+#'   `label` (its name in messages and displays), `whole` (its value on the
+#'   reference map), `in_bag` and `out_of_bag` (its means over the bootstrap
+#'   maps, without the samples that contain all the observations out of the
+#'   bag).
+#' @noRd
+reliability_errors <- function(x) {
+  labels <- c(
+    quantisation_error = "quantisation error",
+    topographic_error = "topographic error",
+    kaski_lagus_error = "Kaski-Lagus error"
+  )
+  measures <- intersect(names(labels), x$errors$measure)
+  errors <- x$errors
+  data.frame(
+    measure = measures,
+    label = unname(labels[measures]),
+    whole = vapply(measures, function(measure) {
+      error_measure(measure)(x$reference)
+    }, double(1), USE.NAMES = FALSE),
+    in_bag = vapply(measures, function(measure) {
+      mean(errors$in_bag[errors$measure == measure])
+    }, double(1), USE.NAMES = FALSE),
+    out_of_bag = vapply(measures, function(measure) {
+      mean(errors$out_of_bag[errors$measure == measure], na.rm = TRUE)
+    }, double(1), USE.NAMES = FALSE)
   )
 }
 
@@ -297,12 +368,16 @@ best_jaccard <- function(reference, other, kept) {
 #' @rdname som_reliability
 #' @export
 format.som_reliability <- function(x, ...) {
-  # nolint start: object_usage_linter. Used in cli messages.
+  # nolint next: object_usage_linter. Used in a cli message.
   stability <- format(mean(x$observations$stability, na.rm = TRUE), digits = 3)
-  whole <- format(quantisation_error(x$reference), digits = 4)
-  in_bag <- format(mean(x$errors$in_bag), digits = 4)
-  out_of_bag <- format(mean(x$errors$out_of_bag, na.rm = TRUE), digits = 4)
-  # nolint end
+  errors <- reliability_errors(x)
+  four_digits <- function(x) vapply(x, format, "", digits = 4)
+  error_lines <- sprintf(
+    "%s: %s (whole data), %s in the bag and %s out of the bag (means).",
+    paste0(toupper(substring(errors$label, 1, 1)), substring(errors$label, 2)),
+    four_digits(errors$whole), four_digits(errors$in_bag),
+    four_digits(errors$out_of_bag)
+  )
   cli::cli_format_method({
     cli::cli_h2("Reliability of a self-organising map")
     cli::cli_bullets(c(
@@ -312,10 +387,11 @@ format.som_reliability <- function(x, ...) {
              {format_percent(x$chance)}; pairs whose neighbourhood differs
              from chance: {format_percent(x$significant)}.",
       "*" = "Mean stability of the neighbourhoods of the observations:
-             {stability}.",
-      "*" = "Quantisation error: {whole} (whole data), {in_bag} in the bag
-             and {out_of_bag} out of the bag (means)."
+             {stability}."
     ))
+    cli::cli_bullets(
+      rlang::set_names(error_lines, rep("*", length(error_lines)))
+    )
     if (!is.null(x$clusters)) {
       # nolint next: object_usage_linter. Used in a cli message.
       jaccard <- format(x$clusters$jaccard, digits = 2)
@@ -331,13 +407,21 @@ format.som_reliability <- function(x, ...) {
 #' @export
 glance.som_reliability <- function(x, ...) {
   rlang::check_dots_empty()
+  errors <- reliability_errors(x)
+  values <- list()
+  for (measure in c(
+    "quantisation_error", "topographic_error", "kaski_lagus_error"
+  )) {
+    row <- match(measure, errors$measure)
+    values[[measure]] <- errors$whole[row]
+    values[[paste0(measure, "_in_bag")]] <- errors$in_bag[row]
+    values[[paste0(measure, "_out_of_bag")]] <- errors$out_of_bag[row]
+  }
   data.frame(
     n_boot = x$n_boot, radius = x$radius, chance = x$chance,
     significant = x$significant,
     stability = mean(x$observations$stability, na.rm = TRUE),
-    quantisation_error = quantisation_error(x$reference),
-    in_bag = mean(x$errors$in_bag),
-    out_of_bag = mean(x$errors$out_of_bag, na.rm = TRUE),
+    values,
     jaccard = if (is.null(x$clusters)) NA_real_ else mean(x$clusters$jaccard)
   )
 }
@@ -359,10 +443,10 @@ print.som_reliability <- function(x, ...) {
 #' - `"stability"` (default): the hit map of the reference map (see
 #'   [autoplot.som_fit()]), the cells coloured by the mean stability of the
 #'   neighbourhoods of the observations of the units;
-#' - `"errors"`: the quantisation errors of the bootstrap maps, on the
-#'   observations of the samples (in the bag) and on the other ones (out of
-#'   the bag), as box plots, with the error of the reference map as a dashed
-#'   line;
+#' - `"errors"`: the errors of the bootstrap maps, on the observations of
+#'   the samples (in the bag) and on the other ones (out of the bag), as box
+#'   plots, one panel per measure, with the error of the reference map as a
+#'   dashed line;
 #' - `"clusters"`: the Jaccard similarities of the super-clusters of the
 #'   reference map with those of the bootstrap maps, as box plots, with
 #'   dashed lines at 0.5 and 0.75 (needs `clusters` in
@@ -376,9 +460,11 @@ print.som_reliability <- function(x, ...) {
 #' @returns `autoplot()` returns a ggplot object. `fortify()` returns a data
 #'   frame: for `"stability"`, that of the hit map (see
 #'   [fortify.som_fit()]), with a `fill` column, the mean stability of the
-#'   unit; for `"errors"`, one row per bootstrap map and sample, with
-#'   columns `boot`, `sample` (`"in the bag"` or `"out of the bag"`) and
-#'   `error`; for `"clusters"`, one row per bootstrap map and super-cluster,
+#'   unit; for `"errors"`, one row per measure, bootstrap map and sample,
+#'   with columns `measure` (`"quantisation error"`, `"topographic error"`
+#'   or `"Kaski-Lagus error"`), `boot`, `sample` (`"in the bag"` or `"out
+#'   of the bag"`), `error` and `whole` (the error of the reference map);
+#'   for `"clusters"`, one row per bootstrap map and super-cluster,
 #'   with columns `boot`, `super_cluster` and `jaccard`.
 #' @family graphical tools
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
@@ -448,21 +534,34 @@ reliability_display <- function(object, type, call = rlang::caller_env()) {
 #' @noRd
 errors_display <- function(object) {
   errors <- object$errors
+  summary <- reliability_errors(object)
+  measure <- summary$label[match(errors$measure, summary$measure)]
   data <- data.frame(
+    measure = factor(rep(measure, 2), summary$label),
     boot = rep(errors$boot, 2),
     sample = factor(
       rep(c("in the bag", "out of the bag"), each = nrow(errors)),
       c("in the bag", "out of the bag")
     ),
-    error = c(errors$in_bag, errors$out_of_bag)
+    error = c(errors$in_bag, errors$out_of_bag),
+    whole = rep(summary$whole[match(errors$measure, summary$measure)], 2)
   )
   data <- data[!is.na(data$error), , drop = FALSE]
-  whole <- quantisation_error(object$reference)
+  rownames(data) <- NULL
+  lines <- data.frame(
+    measure = factor(summary$label, summary$label), whole = summary$whole
+  )
   draw <- function() {
     ggplot2::ggplot(data, ggplot2::aes(.data$sample, .data$error)) +
-      ggplot2::geom_hline(yintercept = whole, linetype = "dashed") +
+      ggplot2::geom_hline(
+        ggplot2::aes(yintercept = .data$whole),
+        data = lines, linetype = "dashed"
+      ) +
       ggplot2::geom_boxplot() +
-      ggplot2::labs(x = NULL, y = "quantisation error")
+      ggplot2::facet_wrap(ggplot2::vars(.data$measure),
+        scales = "free_y", nrow = 1
+      ) +
+      ggplot2::labs(x = NULL, y = "error")
   }
   list(data = data, draw = draw)
 }

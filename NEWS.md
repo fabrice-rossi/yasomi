@@ -340,6 +340,12 @@ given by `fortify()` methods and by functions returning data frames.
   (#62). `glance()` summarises it in one row, to compare maps of different
   sizes; `autoplot()` draws the stability of the units on the hit map, the
   bootstrap errors and the stability of the super-clusters.
+* `som_reliability()` also measures the topology preservation of the
+  bootstrap maps: their topographic errors and errors of Kaski and Lagus in
+  and out of the bag (`measures`, all the errors by default). `glance()`
+  gives each error on the reference map and its means in and out of the bag
+  (`quantisation_error_in_bag`, `topographic_error_out_of_bag`, ...), and
+  `autoplot(type = "errors")` draws one panel per error (#87).
 
 ## Quality and diagnostics of a map
 
