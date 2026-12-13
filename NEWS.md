@@ -169,6 +169,8 @@ given by `fortify()` methods and by functions returning data frames.
   being kept as levels.
 * `xdim()`, `ydim()`, `topology()`, `neighbourhood()` and `max_radius()` are
   the dials parameters of the main arguments, for tuning.
+* `som_clust()` glues the edges of the grid with `wrap` (cylinders and tori,
+  see `som_grid()`), tuned with the dials parameter `wrap()` (#105).
 
 ## Contingency tables
 
