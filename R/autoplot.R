@@ -170,7 +170,14 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' The glyphs are chosen by `glyph`: parallel coordinates (`"lines"`, the
 #' default), star plots (`"stars"`) or bar plots (`"bars"`, not available for
 #' numerical observations). Each variable is rescaled to the size of the
-#' glyphs separately, unless `global_scale` is `TRUE`.
+#' glyphs separately, unless `global_scale` is `TRUE`, which suits variables
+#' in the same unit, such as the values of a curve. The rays of a star
+#' start on the right and turn anticlockwise, as in [graphics::stars()];
+#' with `clock = TRUE`, they start at the top and turn clockwise, as the
+#' hands of a clock, which suits cyclic variables, such as the hours of a
+#' day. The bars of the variables have different colours, without a legend
+#' when there are more than 12 variables, whose colours could not be told
+#' apart (`ggplot2::guides(fill = "legend")` restores it).
 #'
 #' `borders` draws thick lines between the cells of neighbouring units of
 #' different groups (see [grid_borders()]), e.g. different super-clusters
@@ -210,6 +217,9 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   values are rescaled together rather than variable by variable (the
 #'   default, except for the numbers of observations of the levels of a
 #'   factor).
+#' @param clock for `"prototypes"` and `"data"` with the `"stars"` glyph:
+#'   whether the stars start at the top and turn clockwise, as a clock,
+#'   rather than on the right, turning anticlockwise (default).
 #' @param borders for the displays on the grid: `NULL` (default) or a group
 #'   for each unit, a vector with one value per unit (see Details).
 #' @param ... not used.
@@ -252,6 +262,15 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' autoplot(map, type = "components")
 #' autoplot(map, type = "prototypes", glyph = "stars")
 #' autoplot(map, type = "data", values = iris$Species)
+#'
+#' # daily curves of electricity demand, drawn as curves and as clocks
+#' days <- matrix(adelaide_demand$demand, ncol = 48, byrow = TRUE)
+#' daily <- fit(som_model(som_grid(8, 6, topology = "hexagonal")), days)
+#' autoplot(daily, type = "prototypes", global_scale = TRUE)
+#' autoplot(daily,
+#'   type = "prototypes", glyph = "stars", global_scale = TRUE,
+#'   clock = TRUE
+#' )
 #' autoplot(map, type = "projection")
 #'
 #' # the hit map coloured by a clustering of the prototypes
@@ -277,6 +296,7 @@ autoplot.som_fit <- function(object,
                              values = NULL,
                              glyph = c("lines", "stars", "bars"),
                              global_scale = FALSE,
+                             clock = FALSE,
                              borders = NULL,
                              ...) {
   rlang::check_dots_empty()
@@ -288,8 +308,8 @@ autoplot.som_fit <- function(object,
   options <- list(
     fill = fill, form = form, variables = variables,
     common_scale = common_scale, values = values, glyph = glyph,
-    global_scale = global_scale, borders = borders, fill_label = fill_label,
-    values_label = values_label
+    global_scale = global_scale, clock = clock, borders = borders,
+    fill_label = fill_label, values_label = values_label
   )
   som_fit_display(object, type, options, given)$draw()
 }
@@ -309,6 +329,7 @@ fortify.som_fit <- function(model, data,
                             values = NULL,
                             glyph = c("lines", "stars", "bars"),
                             global_scale = FALSE,
+                            clock = FALSE,
                             borders = NULL,
                             ...) {
   rlang::check_dots_empty()
@@ -317,8 +338,8 @@ fortify.som_fit <- function(model, data,
   options <- list(
     fill = fill, form = form, variables = variables,
     common_scale = common_scale, values = values, glyph = glyph,
-    global_scale = global_scale, borders = borders, fill_label = "fill",
-    values_label = "values"
+    global_scale = global_scale, clock = clock, borders = borders,
+    fill_label = "fill", values_label = "values"
   )
   som_fit_display(model, type, options, given)$data
 }
@@ -331,7 +352,7 @@ fortify.som_fit <- function(model, data,
 display_arguments <- function() {
   c(
     "fill", "form", "variables", "common_scale", "values", "glyph",
-    "global_scale", "borders"
+    "global_scale", "clock", "borders"
   )
 }
 
@@ -366,7 +387,7 @@ som_fit_display <- function(object, type, options, given,
     u_matrix = c("form", "borders"),
     components = c("variables", "common_scale", "borders"),
     prototypes = ,
-    data = c("values", "glyph", "global_scale", "borders"),
+    data = c("values", "glyph", "global_scale", "clock", "borders"),
     labels = c("values", "borders"),
     mds = "fill",
     projection = ,
@@ -397,10 +418,7 @@ som_fit_display <- function(object, type, options, given,
       object, options$variables, options$common_scale, call
     ),
     prototypes = ,
-    data = glyph_display(
-      object, type, options, "glyph" %in% given,
-      "global_scale" %in% given, call
-    ),
+    data = glyph_display(object, type, options, given, call),
     labels = labels_display(object, options$values, call),
     projection = projection_display(object, call),
     mds = mds_display(object, options$fill, options$fill_label, call),
@@ -623,17 +641,17 @@ components_display <- function(object, variables, common_scale, call) {
 #' @param object a fitted map.
 #' @param type `"prototypes"` or `"data"`.
 #' @param options the arguments of `autoplot.som_fit()`.
-#' @param glyph_given,scale_given whether `glyph` and `global_scale` were
-#'   given.
+#' @param given the names of the arguments that were given.
 #' @param call the environment of the call, for the error messages.
 #' @returns A list with `data` and `draw` (see the top of the file).
 #' @noRd
-glyph_display <- function(object, type, options, glyph_given, scale_given,
-                          call) {
+glyph_display <- function(object, type, options, given, call) {
   grid <- object$model$grid
   glyph <- match.arg(options$glyph, c("lines", "stars", "bars"))
   global_scale <- options$global_scale
   check_flag(global_scale, arg = "global_scale", call = call)
+  clock <- options$clock
+  check_flag(clock, arg = "clock", call = call)
   values <- options$values
   counts <- FALSE
   if (type == "prototypes") {
@@ -675,10 +693,10 @@ glyph_display <- function(object, type, options, glyph_given, scale_given,
       )
       units <- which(rowSums(values) > 0)
       values <- values[units, , drop = FALSE]
-      if (!glyph_given) {
+      if (!("glyph" %in% given)) {
         glyph <- "bars"
       }
-      if (!scale_given) {
+      if (!("global_scale" %in% given)) {
         global_scale <- TRUE
       }
     } else {
@@ -697,13 +715,24 @@ glyph_display <- function(object, type, options, glyph_given, scale_given,
       }
     }
   }
+  if ("clock" %in% given && glyph != "stars") {
+    cli::cli_warn(
+      c("The argument {.arg clock} is ignored by the {.val {glyph}} glyph.",
+        "i" = "{.arg clock} applies to the {.val stars} glyph."
+      ),
+      class = "yasomi_warning_unused_argument",
+      call = call
+    )
+  }
   if (is.null(colnames(values))) {
     colnames(values) <- prototype_variable_names(values)
   }
   data <- glyph_data(
     values, grid$pts[units, , drop = FALSE], units,
-    grid$topology, glyph, global_scale
+    grid$topology, glyph, global_scale, clock
   )
+  ## the colours of more variables cannot be told apart
+  crowded <- glyph == "bars" && ncol(values) > 12L
   fill_label <- if (counts) options$values_label else "variable"
   draw <- function() {
     plot <- ggplot2::ggplot(data) +
@@ -726,7 +755,8 @@ glyph_display <- function(object, type, options, glyph_given, scale_given,
           xmin = .data$xmin, xmax = .data$xmax, ymin = .data$ymin,
           ymax = .data$ymax, fill = .data$variable
         )),
-        ggplot2::labs(fill = fill_label)
+        ggplot2::labs(fill = fill_label),
+        if (crowded) ggplot2::guides(fill = "none")
       )
     )
     plot + map_layers()
@@ -738,7 +768,9 @@ glyph_display <- function(object, type, options, glyph_given, scale_given,
 #'
 #' The glyphs of yasomi 0.3: parallel coordinates and bar plots in a box of
 #' half-width 0.4 and half-height 0.45 (rectangular grid) or 0.33 (hexagonal
-#' grid), star plots of radius at most 0.5.
+#' grid), star plots of radius at most 0.5, whose rays start on the right
+#' and turn anticlockwise, or start at the top and turn clockwise (a
+#' clock).
 #'
 #' @param values a numerical matrix with one row per glyph and named
 #'   columns.
@@ -747,12 +779,13 @@ glyph_display <- function(object, type, options, glyph_given, scale_given,
 #' @param topology the topology of the grid.
 #' @param glyph `"lines"`, `"stars"` or `"bars"`.
 #' @param global_scale whether the values are rescaled together.
+#' @param clock whether the stars start at the top and turn clockwise.
 #' @returns A data frame with one row per point (lines, stars) or per bar,
 #'   with columns `group` (the index of the glyph), `unit`, `variable`, and
 #'   `x` and `y`, or `xmin`, `xmax`, `ymin` and `ymax`.
 #' @noRd
 glyph_data <- function(values, centres, units, topology, glyph,
-                       global_scale) {
+                       global_scale, clock = FALSE) {
   n <- nrow(values)
   p <- ncol(values)
   width <- 0.4
@@ -779,8 +812,15 @@ glyph_data <- function(values, centres, units, topology, glyph,
     base$y <- centre_y - height + 2 * height * scaled
   } else if (glyph == "stars") {
     angles <- rep(2 * pi * (seq_len(p) - 1) / p, times = n)
-    base$x <- centre_x + 0.5 * scaled * cos(angles)
-    base$y <- centre_y + 0.5 * scaled * sin(angles)
+    if (clock) {
+      ## from the top, clockwise: the mirror image of the default star
+      ## across the first diagonal
+      base$x <- centre_x + 0.5 * scaled * sin(angles)
+      base$y <- centre_y + 0.5 * scaled * cos(angles)
+    } else {
+      base$x <- centre_x + 0.5 * scaled * cos(angles)
+      base$y <- centre_y + 0.5 * scaled * sin(angles)
+    }
   } else {
     bar_width <- 0.9 * 2 * width / p
     if (p == 1L) {

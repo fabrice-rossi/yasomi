@@ -167,6 +167,65 @@ test_that("the glyphs scale the variables separately or globally", {
   )
 })
 
+test_that("the stars turn as a clock with clock = TRUE", {
+  skip_if_not_installed("ggplot2")
+  for (grid in c("hex", "rect")) {
+    map <- fit_reference_map("numeric", grid = grid)
+    pts <- map$model$grid$pts
+    for (type in c("prototypes", "data")) {
+      stars <- ggplot2::fortify(map, type = type, glyph = "stars")
+      clock <- ggplot2::fortify(map,
+        type = type, glyph = "stars",
+        clock = TRUE
+      )
+      # the mirror image of the default star across the first diagonal
+      expect_equal(clock$x - pts[clock$unit, 1], stars$y - pts[stars$unit, 2])
+      expect_equal(clock$y - pts[clock$unit, 2], stars$x - pts[stars$unit, 1])
+    }
+    # the first variable at the top, the second one to its right
+    clock <- ggplot2::fortify(map,
+      type = "prototypes", glyph = "stars",
+      clock = TRUE
+    )
+    radius <- sqrt((clock$x - pts[clock$unit, 1])^2 +
+      (clock$y - pts[clock$unit, 2])^2)
+    first <- clock$variable == levels(clock$variable)[1]
+    expect_equal(clock$x[first], pts[clock$unit[first], 1])
+    expect_equal(
+      clock$y[first] - pts[clock$unit[first], 2],
+      radius[first]
+    )
+    second <- clock$variable == levels(clock$variable)[2]
+    expect_equal(
+      clock$x[second] - pts[clock$unit[second], 1],
+      radius[second] * sin(2 * pi / 4)
+    )
+  }
+  # the displays of the super-clusters pass it on
+  expect_equal(
+    ggplot2::fortify(super_cluster(map, k = 2),
+      type = "prototypes", glyph = "stars", clock = TRUE
+    ),
+    clock
+  )
+})
+
+test_that("the bars of more than 12 variables have no legend", {
+  skip_if_not_installed("ggplot2")
+  skip_if(utils::packageVersion("ggplot2") < "3.5.0")
+  map <- fit_reference_map("numeric")
+  legend <- function(variables) {
+    values <- matrix(seq_len(12 * variables), nrow = 12)
+    plot <- ggplot2::autoplot(map,
+      type = "prototypes", glyph = "bars",
+      values = values
+    )
+    ggplot2::get_guide_data(plot, "fill")
+  }
+  expect_equal(nrow(legend(12)), 12)
+  expect_null(legend(13))
+})
+
 test_that("the data display gives one glyph per observation", {
   skip_if_not_installed("ggplot2")
   map <- fit_reference_map("numeric")
@@ -232,6 +291,7 @@ test_that("the glyph displays check their data", {
         values = data.frame(a = letters[1:12])
       )
       ggplot2::autoplot(map, type = "prototypes", global_scale = 1)
+      ggplot2::autoplot(map, type = "prototypes", glyph = "stars", clock = NA)
       ggplot2::autoplot(map, type = "prototypes", glyph = "pies")
     },
     error = TRUE
@@ -404,8 +464,13 @@ test_that("the arguments of other displays are ignored with a warning", {
       variables = 1
     )
     plot <- ggplot2::autoplot(map, type = "u_matrix", fill = 1:12)
+    plot <- ggplot2::autoplot(map, type = "prototypes", clock = TRUE)
   })
   expect_warning(ggplot2::autoplot(map, glyph = "stars"),
+    class = "yasomi_warning_unused_argument"
+  )
+  expect_warning(
+    ggplot2::autoplot(map, type = "data", glyph = "lines", clock = TRUE),
     class = "yasomi_warning_unused_argument"
   )
   expect_snapshot(ggplot2::autoplot(map, colour = "red"), error = TRUE)
@@ -593,6 +658,10 @@ test_that("the displays are drawn", {
         plot(map, type = "data", glyph = glyph)
       )
     }
+    vdiffr::expect_doppelganger(
+      paste("prototypes", grid, "clock"),
+      plot(map, type = "prototypes", glyph = "stars", clock = TRUE)
+    )
     classes <- factor(rep(c("a", "b", "c"), length.out = length(map$unit)))
     vdiffr::expect_doppelganger(
       paste("data", grid, "factor"),
@@ -604,6 +673,13 @@ test_that("the displays are drawn", {
     )
     vdiffr::expect_doppelganger(paste("mds", grid), plot(map, type = "mds"))
   }
+  vdiffr::expect_doppelganger(
+    "prototypes bars crowded",
+    ggplot2::autoplot(fit_reference_map("numeric"),
+      type = "prototypes", glyph = "bars", global_scale = TRUE,
+      values = outer(1:12, 1:16, function(unit, j) sin(unit + j / 3))
+    )
+  )
   vdiffr::expect_doppelganger(
     "mds fill",
     ggplot2::autoplot(fit_reference_map("relational"),

@@ -118,6 +118,10 @@ given by `fortify()` methods and by functions returning data frames.
   the hit map can be filled by values per unit (`fill`), e.g. a clustering
   of the prototypes; the glyphs show any values per unit or per observation
   (`values`), a factor being shown by its counts in each unit.
+* Star glyphs can be drawn as clocks (`clock = TRUE` in `autoplot()`),
+  starting at the top and turning clockwise, for cyclic variables such as
+  the hours of a day; bar glyphs of more than 12 variables, whose colours
+  could not be told apart, have no legend (#101).
 * The `"labels"` display of `autoplot()` writes the names of the
   observations (or any labels, the empty ones being skipped) in the cells
   of their units (#23).
@@ -634,7 +638,8 @@ given by `fortify()` methods and by functions returning data frames.
     schedules of the radii and Heskes' assignment rule;
   - `vignette("structures")`, new, compares sheets, cylinders, tori,
     lines and rings, and shows which data each of them suits, among which
-    the electricity demand of Adelaide;
+    the electricity demand of Adelaide, whose prototypes it draws as
+    curves and clocks;
   - `vignette("quality")`, new, measures the quality and the topology
     preservation of maps, and follows their training;
   - `vignette("clustering")`, new, groups the units of maps into

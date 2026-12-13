@@ -774,7 +774,7 @@ super_cluster_display <- function(object, type, dots, labels,
   }
   defaults <- list(
     fill = NULL, form = "mean", variables = NULL, common_scale = FALSE,
-    values = NULL, glyph = "lines", global_scale = FALSE
+    values = NULL, glyph = "lines", global_scale = FALSE, clock = FALSE
   )
   options <- utils::modifyList(defaults, dots, keep.null = TRUE)
   options$borders <- object$cluster

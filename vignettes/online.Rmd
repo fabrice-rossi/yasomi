@@ -289,7 +289,8 @@ ggplot(planes, aes(x, y, group = unit, fill = value)) +
   facet_grid(rows = vars(variable), cols = vars(algorithm)) +
   scale_fill_viridis_c("standardised\nvalue") +
   coord_equal() +
-  theme_void()
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
 ```
 
 Both maps place the rich countries, with long lives and few children, on
