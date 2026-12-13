@@ -157,6 +157,12 @@ methods and by functions returning data frames.
   map can be filled by values per unit (`fill`), e.g. a clustering of
   the prototypes; the glyphs show any values per unit or per observation
   (`values`), a factor being shown by its counts in each unit.
+- Star glyphs can be drawn as clocks (`clock = TRUE` in
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)),
+  starting at the top and turning clockwise, for cyclic variables such
+  as the hours of a day; bar glyphs of more than 12 variables, whose
+  colours could not be told apart, have no legend
+  ([\#101](https://github.com/fabrice-rossi/yasomi/issues/101)).
 - The `"labels"` display of
   [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
   writes the names of the observations (or any labels, the empty ones
@@ -882,7 +888,7 @@ methods and by functions returning data frames.
   - [`vignette("structures")`](https://fabrice-rossi.github.io/yasomi/articles/structures.md),
     new, compares sheets, cylinders, tori, lines and rings, and shows
     which data each of them suits, among which the electricity demand of
-    Adelaide, whose prototypes it draws as curves and stars;
+    Adelaide, whose prototypes it draws as curves and clocks;
   - [`vignette("quality")`](https://fabrice-rossi.github.io/yasomi/articles/quality.md),
     new, measures the quality and the topology preservation of maps, and
     follows their training;

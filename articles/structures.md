@@ -549,6 +549,35 @@ it is highest on the hot days of summer, at the top right; in the
 evening, it is higher on the days of winter, at the bottom, than on
 those of summer, except the hottest ones.
 
+Star glyphs (`glyph = "stars"`) lay the values of each prototype around
+a circle, further from its centre for larger values. With
+`clock = TRUE`, they start at the top and turn clockwise, as the hands
+of a clock: the daily curves become dials of 24 hours, with midnight at
+the top, 06:00 on the right, noon at the bottom and 18:00 on the left.
+
+``` r
+
+autoplot(day_maps$sheet,
+  type = "prototypes", glyph = "stars", global_scale = TRUE,
+  clock = TRUE
+)
+```
+
+![The hexagonal sheet of 8 by 6 units, with the prototype of each unit
+drawn as a dial of 24 hours, a closed curve whose distance to the centre
+of the cell gives the demand at each half-hour. The dials are larger
+towards the right of the sheet. Each has a small peak at the top and a
+dent just to its right. The dials of the top rows are round; those of
+the bottom rows stretch to the
+left.](structures_files/figure-html/demand-clocks-1.png)
+
+The size of the dials gives the level of the days. All of them have a
+small peak at midnight and a dent just after it, the minimum of the
+night at about 04:00. The dials of the summer days, at the top, are
+round, as their demand stays high from the late morning to the evening;
+those of the winter days, at the bottom, stretch to the left, towards
+the peak of the evening.
+
 ### Times of the day
 
 The time of the day is a true cycle of the demand. The windows of 24
@@ -670,28 +699,30 @@ next, so that their peaks and troughs move across the cells. The curves
 of the top row have the largest swings; those of the bottom row are the
 flattest.](structures_files/figure-html/demand-window-curves-1.png)
 
-Star glyphs (`glyph = "stars"`) lay the 48 half-hours of each prototype
-around a circle, anticlockwise from the right: a window that starts
-later is a rotation of the star of an earlier one. Along each row of the
-cylinder, the stars turn a full turn, and their size, the level of the
+Drawn as dials, from their first half-hour at the top, the prototypes of
+the cylinder show the same turn: the dial of a window that starts later
+is a rotation of the dial of an earlier one. Along each row of the
+cylinder, the dials turn a full turn, and their size, the level of the
 windows, decreases from the top row to the bottom one.
 
 ``` r
 
 autoplot(window_maps$cylinder,
-  type = "prototypes", glyph = "stars", global_scale = TRUE
+  type = "prototypes", glyph = "stars", global_scale = TRUE,
+  clock = TRUE
 )
 ```
 
-![The same cylinder, with the prototype of each unit drawn as a star, a
+![The same cylinder, with the prototype of each unit drawn as a dial, a
 closed curve whose distance to the centre of the cell gives the demand
-at each half-hour. The stars are large and round on the top row and
-small on the bottom row. Their dents and bulges turn from one cell to
-the next along each
+at each half-hour of the window. The dials are large and round on the
+top row and small on the bottom row. Their dents and bulges turn from
+one cell to the next along each
 row.](structures_files/figure-html/demand-window-stars-1.png)
 
-Bar glyphs (`glyph = "bars"`) suit few variables, not curves of 48
-half-hours.
+Bar glyphs (`glyph = "bars"`) draw the half-hours as bars, which read as
+the parallel coordinates; their colours, one per variable, cannot be
+told apart beyond 12 variables, and are then drawn without a legend.
 
 The demand has other cycles than the time of the day, but they are not
 cycles of these windows or of the daily curves: the seasons come back

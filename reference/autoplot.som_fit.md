@@ -25,6 +25,7 @@ autoplot(
   values = NULL,
   glyph = c("lines", "stars", "bars"),
   global_scale = FALSE,
+  clock = FALSE,
   borders = NULL,
   ...
 )
@@ -42,6 +43,7 @@ fortify(
   values = NULL,
   glyph = c("lines", "stars", "bars"),
   global_scale = FALSE,
+  clock = FALSE,
   borders = NULL,
   ...
 )
@@ -98,6 +100,12 @@ fortify(
   for `"prototypes"` and `"data"`: whether all the values are rescaled
   together rather than variable by variable (the default, except for the
   numbers of observations of the levels of a factor).
+
+- clock:
+
+  for `"prototypes"` and `"data"` with the `"stars"` glyph: whether the
+  stars start at the top and turn clockwise, as a clock, rather than on
+  the right, turning anticlockwise (default).
 
 - borders:
 
@@ -229,7 +237,15 @@ The display is chosen by `type`:
 The glyphs are chosen by `glyph`: parallel coordinates (`"lines"`, the
 default), star plots (`"stars"`) or bar plots (`"bars"`, not available
 for numerical observations). Each variable is rescaled to the size of
-the glyphs separately, unless `global_scale` is `TRUE`.
+the glyphs separately, unless `global_scale` is `TRUE`, which suits
+variables in the same unit, such as the values of a curve. The rays of a
+star start on the right and turn anticlockwise, as in
+[`graphics::stars()`](https://rdrr.io/r/graphics/stars.html); with
+`clock = TRUE`, they start at the top and turn clockwise, as the hands
+of a clock, which suits cyclic variables, such as the hours of a day.
+The bars of the variables have different colours, without a legend when
+there are more than 12 variables, whose colours could not be told apart
+(`ggplot2::guides(fill = "legend")` restores it).
 
 `borders` draws thick lines between the cells of neighbouring units of
 different groups (see
@@ -286,6 +302,17 @@ autoplot(map, type = "components")
 autoplot(map, type = "prototypes", glyph = "stars")
 
 autoplot(map, type = "data", values = iris$Species)
+
+
+# daily curves of electricity demand, drawn as curves and as clocks
+days <- matrix(adelaide_demand$demand, ncol = 48, byrow = TRUE)
+daily <- fit(som_model(som_grid(8, 6, topology = "hexagonal")), days)
+autoplot(daily, type = "prototypes", global_scale = TRUE)
+
+autoplot(daily,
+  type = "prototypes", glyph = "stars", global_scale = TRUE,
+  clock = TRUE
+)
 
 autoplot(map, type = "projection")
 

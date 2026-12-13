@@ -493,6 +493,24 @@ on the weekends, on the left, than on the working days. In the
 afternoon, it is highest on the hot days of summer, at the top right; in
 the evening, it is higher on the days of winter, at the bottom, than on
 those of summer, except the hottest ones.</p>
+<p>Star glyphs (<code>glyph = "stars"</code>) lay the values of each
+prototype around a circle, further from its centre for larger values.
+With <code>clock = TRUE</code>, they start at the top and turn
+clockwise, as the hands of a clock: the daily curves become dials of 24
+hours, with midnight at the top, 06:00 on the right, noon at the bottom
+and 18:00 on the left.</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">day_maps</span><span class="op">$</span><span class="va">sheet</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"prototypes"</span>, glyph <span class="op">=</span> <span class="st">"stars"</span>, global_scale <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  clock <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><img src="structures_files/figure-html/demand-clocks-1.png" class="r-plt" alt="The hexagonal sheet of 8 by 6 units, with the prototype of each unit drawn as a dial of 24 hours, a closed curve whose distance to the centre of the cell gives the demand at each half-hour. The dials are larger towards the right of the sheet. Each has a small peak at the top and a dent just to its right. The dials of the top rows are round; those of the bottom rows stretch to the left." width="100%"></p>
+<p>The size of the dials gives the level of the days. All of them have a
+small peak at midnight and a dent just after it, the minimum of the
+night at about 04:00. The dials of the summer days, at the top, are
+round, as their demand stays high from the late morning to the evening;
+those of the winter days, at the bottom, stretch to the left, towards
+the peak of the evening.</p>
 </div>
 <div class="section level3">
 <h3 id="times-of-the-day">Times of the day<a class="anchor" aria-label="anchor" href="#times-of-the-day"></a>
@@ -505,7 +523,7 @@ Their level, the mean demand, which changes with the season and the
 temperature, spreads them along another direction: they lie near the
 surface of a cylinder. The windows of the first year are mapped by a
 cylinder that wraps horizontally, a sheet and a torus.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">series</span> <span class="op">&lt;-</span> <span class="va">adelaide_demand</span><span class="op">$</span><span class="va">demand</span> <span class="op">/</span> <span class="fl">1000</span></span>
 <span><span class="va">starts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">365</span> <span class="op">*</span> <span class="fl">48</span>, by <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">windows</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">starts</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="va">series</span><span class="op">[</span><span class="va">i</span><span class="op">:</span><span class="op">(</span><span class="va">i</span> <span class="op">+</span> <span class="fl">47</span><span class="op">)</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">48</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
@@ -525,7 +543,7 @@ cylinder that wraps horizontally, a sheet and a torus.</p>
 <p>The cylinder is the best organised map. The mean start time of the
 windows of each unit, on a cyclic scale of colours, shows how each map
 lays the time of the day.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">window_units</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span>, <span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">angle</span> <span class="op">&lt;-</span> <span class="fl">2</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">*</span> <span class="va">start_hour</span> <span class="op">/</span> <span class="fl">24</span></span>
 <span>  <span class="va">units</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">map</span><span class="op">$</span><span class="va">unit</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">map</span><span class="op">$</span><span class="va">model</span><span class="op">$</span><span class="va">grid</span><span class="op">$</span><span class="va">size</span><span class="op">)</span><span class="op">)</span></span>
@@ -553,7 +571,7 @@ lays the time of the day.</p>
 <p><img src="structures_files/figure-html/demand-hours-1.png" class="r-plt" alt="Three hexagonal grids of 12 by 6 units, for the sheet (top), the cylinder (middle) and the torus (bottom), whose cells are coloured by the mean start time of the windows of their units, on a cyclic scale of hues from 0 to 24 hours. On the cylinder, the start time makes one turn along the rows, decreasing from midnight on the left edge to 18, 12 and 6 hours and back to midnight on the right edge, and changes little down the columns. On the sheet, the start time turns around the centre of the map. On the torus, it forms bands that twist across the map, and one grey unit holds no window." width="100%"></p>
 <p>The mean demand of the prototypes shows how they lay the level of the
 windows.</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">units</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, group <span class="op">=</span> <span class="va">unit</span>, fill <span class="op">=</span> <span class="va">demand</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_polygon.html" class="external-link">geom_polygon</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_grid.html" class="external-link">facet_grid</a></span><span class="op">(</span>rows <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -572,22 +590,24 @@ level, highest on both its left and right edges, which are glued.</p>
 <p>The prototypes of the cylinder, drawn as curves, show the windows
 turn around it: from one unit to the next along a row, the curve shifts
 by about two hours, and a turn of the cylinder brings it back.</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">window_maps</span><span class="op">$</span><span class="va">cylinder</span>, type <span class="op">=</span> <span class="st">"prototypes"</span>, global_scale <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p><img src="structures_files/figure-html/demand-window-curves-1.png" class="r-plt" alt="The hexagonal cylinder of 12 by 6 units, with the prototype of each unit drawn in its cell as a curve over 24 hours. Along each row, the curves have about the same shape, shifted a little from one cell to the next, so that their peaks and troughs move across the cells. The curves of the top row have the largest swings; those of the bottom row are the flattest." width="100%"></p>
-<p>Star glyphs (<code>glyph = "stars"</code>) lay the 48 half-hours of
-each prototype around a circle, anticlockwise from the right: a window
-that starts later is a rotation of the star of an earlier one. Along
-each row of the cylinder, the stars turn a full turn, and their size,
-the level of the windows, decreases from the top row to the bottom
-one.</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<p>Drawn as dials, from their first half-hour at the top, the prototypes
+of the cylinder show the same turn: the dial of a window that starts
+later is a rotation of the dial of an earlier one. Along each row of the
+cylinder, the dials turn a full turn, and their size, the level of the
+windows, decreases from the top row to the bottom one.</p>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">window_maps</span><span class="op">$</span><span class="va">cylinder</span>,</span>
-<span>  type <span class="op">=</span> <span class="st">"prototypes"</span>, glyph <span class="op">=</span> <span class="st">"stars"</span>, global_scale <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  type <span class="op">=</span> <span class="st">"prototypes"</span>, glyph <span class="op">=</span> <span class="st">"stars"</span>, global_scale <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  clock <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="structures_files/figure-html/demand-window-stars-1.png" class="r-plt" alt="The same cylinder, with the prototype of each unit drawn as a star, a closed curve whose distance to the centre of the cell gives the demand at each half-hour. The stars are large and round on the top row and small on the bottom row. Their dents and bulges turn from one cell to the next along each row." width="100%"></p>
-<p>Bar glyphs (<code>glyph = "bars"</code>) suit few variables, not
-curves of 48 half-hours.</p>
+<p><img src="structures_files/figure-html/demand-window-stars-1.png" class="r-plt" alt="The same cylinder, with the prototype of each unit drawn as a dial, a closed curve whose distance to the centre of the cell gives the demand at each half-hour of the window. The dials are large and round on the top row and small on the bottom row. Their dents and bulges turn from one cell to the next along each row." width="100%"></p>
+<p>Bar glyphs (<code>glyph = "bars"</code>) draw the half-hours as bars,
+which read as the parallel coordinates; their colours, one per variable,
+cannot be told apart beyond 12 variables, and are then drawn without a
+legend.</p>
 <p>The demand has other cycles than the time of the day, but they are
 not cycles of these windows or of the daily curves: the seasons come
 back along the same path, as above, and the working days, the Saturdays
@@ -602,7 +622,7 @@ loop.</p>
 row). A map on a line orders the observations along a curve through the
 data: it is a <em>seriation</em> of the observations. On a line of 20
 units, the countries go from the richest to the poorest.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">line</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="va">by_unit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="va">complete</span><span class="op">$</span><span class="va">country</span>, <span class="va">line</span><span class="op">$</span><span class="va">unit</span><span class="op">)</span></span>
 <span><span class="va">by_unit</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">10</span>, <span class="fl">20</span><span class="op">)</span><span class="op">]</span></span>
@@ -621,14 +641,14 @@ units, the countries go from the richest to the poorest.</p>
 <p>The order of the units follows the first principal axis of the
 countries, as the rank correlation of the units of the countries with
 their principal scores shows.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">line</span><span class="op">$</span><span class="va">unit</span>, <span class="fu"><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">prcomp</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">$</span><span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, method <span class="op">=</span> <span class="st">"spearman"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] -0.9361841</span></span>
 <span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">line</span><span class="op">)</span><span class="op">[</span><span class="va">errors</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   quantisation_error topographic_error kaski_lagus_error</span></span>
 <span><span class="co">#&gt; 1           3.999765         0.2892562          6.584711</span></span></code></pre></div>
 <p>The prototypes of a line are profiles along it.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">along</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gdp_per_capita"</span>, <span class="st">"fertility"</span>, <span class="st">"internet"</span>, <span class="st">"forest"</span><span class="op">)</span></span>
 <span><span class="va">profiles</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">line</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span></span>
@@ -662,7 +682,7 @@ data.</p>
 points spread around a circle, a line must break the circle somewhere:
 its two ends are close in the data, but far apart on the line. A ring
 closes the circle.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
 <span><span class="va">angle</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">500</span>, <span class="fl">0</span>, <span class="fl">2</span> <span class="op">*</span> <span class="va">pi</span><span class="op">)</span></span>
 <span><span class="va">circle</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">cos</a></span><span class="op">(</span><span class="va">angle</span><span class="op">)</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">angle</span><span class="op">)</span><span class="op">)</span> <span class="op">*</span> <span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">500</span>, sd <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span><span class="op">)</span></span>
@@ -672,7 +692,7 @@ closes the circle.</p>
 <span><span class="co">#&gt;      quantisation_error topographic_error kaski_lagus_error</span></span>
 <span><span class="co">#&gt; line        0.009642597             0.028         0.5425773</span></span>
 <span><span class="co">#&gt; ring        0.009453913             0.000         0.3949087</span></span></code></pre></div>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">show_maps</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>line <span class="op">=</span> <span class="va">open</span>, ring <span class="op">=</span> <span class="va">closed</span><span class="op">)</span>, <span class="va">circle</span><span class="op">)</span></span></code></pre></div>
 <p><img src="structures_files/figure-html/circle-maps-1.png" class="r-plt" alt="Two panels of 500 grey points spread around a circle of radius 1, with the prototypes of a map of 20 units joined by segments between neighbouring units. On the left, the line follows the circle but leaves a gap on its left, between its two ends. On the right, the ring follows the whole circle and closes it." width="100%"></p>
 <p>The observations of the gap left by the line are close to both of its
