@@ -634,7 +634,8 @@ given by `fortify()` methods and by functions returning data frames.
     schedules of the radii and Heskes' assignment rule;
   - `vignette("structures")`, new, compares sheets, cylinders, tori,
     lines and rings, and shows which data each of them suits, among which
-    the electricity demand of Adelaide;
+    the electricity demand of Adelaide, whose prototypes it draws as
+    curves and stars;
   - `vignette("quality")`, new, measures the quality and the topology
     preservation of maps, and follows their training;
   - `vignette("clustering")`, new, groups the units of maps into
