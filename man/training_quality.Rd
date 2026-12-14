@@ -13,8 +13,9 @@ training_quality(object, measures = NULL, diagonals = FALSE)
 topographic error, the error of Kaski and Lagus and the energy, the
 quantisation error alone when the map was fitted without
 \code{keep_history = TRUE}; or a subset of \code{"quantisation_error"},
-\code{"topographic_error"}, \code{"kaski_lagus_error"}, \code{"energy"} and
-\code{"spread"}.}
+\code{"topographic_error"}, \code{"kaski_lagus_error"}, \code{"energy"},
+\code{"distortion"}, \code{"local_variance"}, \code{"neighbourhood_variance"},
+\code{"neighbourhood_bias"} and \code{"spread"}.}
 
 \item{diagonals}{whether the diagonal units of a rectangular grid are
 neighbours, for the topographic error and the error of Kaski and Lagus
@@ -44,6 +45,12 @@ radius of each assignment: with Heskes' rule, unnormalised influences
 (\code{normalised = FALSE}) and the stepwise annealing, it decreases from an
 epoch to the next as long as the radius does not change (Heskes, 1999).
 
+The distortion (\code{"distortion"}) and its three terms (\code{"local_variance"},
+\code{"neighbourhood_variance"} and \code{"neighbourhood_bias"}), computed on
+request only (see \code{\link[=distortion_decomposition]{distortion_decomposition()}}), separate, at the radius
+of each assignment, the quantisation of the data from the cost of the
+organisation of the map.
+
 The spread of the prototypes (\code{"spread"}, computed on request only) is
 the root mean squared distance between the prototypes and their centre
 of mass, computed from the distances between the prototypes (see
@@ -71,6 +78,11 @@ head(training_quality(map))
 tail(training_quality(map, c("quantisation_error", "topographic_error")))
 # the contraction of the map in its first steps
 head(training_quality(map, "spread"))
+# the distortion and its terms
+tail(training_quality(map, c(
+  "distortion", "local_variance", "neighbourhood_variance",
+  "neighbourhood_bias"
+)))
 }
 \references{
 Heskes, T. (1999) Energy functions for self-organizing maps,

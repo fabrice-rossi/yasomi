@@ -354,6 +354,57 @@ test_that("a decomposition of the distortion is printed", {
   expect_snapshot(print(distortion_decomposition(raw)))
 })
 
+test_that("training_quality() gives the distortion and its terms on request", {
+  data <- reference_data()
+  map <- fit(som_model(reference_grids()$hex, algorithm = som_batch("stepwise")),
+    data$train,
+    weights = data$weights, keep_history = TRUE
+  )
+  terms <- c("local_variance", "neighbourhood_variance", "neighbourhood_bias")
+  # not by default
+  expect_false(any(c("distortion", terms) %in% names(training_quality(map))))
+  quality <- training_quality(map, c("distortion", terms))
+  expect_named(quality, c(
+    "assignment", "step", "radius", "iteration", "stable", "distortion", terms
+  ))
+  expect_equal(rowSums(quality[terms]), quality$distortion)
+  n <- nrow(quality)
+  expect_equal(
+    unlist(quality[n, c("distortion", terms)]),
+    unlist(glance(distortion_decomposition(
+      map,
+      radius = quality$radius[n]
+    ))[c("distortion", terms)])
+  )
+  # each assignment has its own best matching units
+  for (k in c(2, 10)) {
+    assigned <- map
+    assigned$prototypes <- map$history[, , k]
+    assigned$unit <- predict(assigned, data$train)$.unit
+    expect_equal(
+      quality$distortion[k],
+      distortion_ref(assigned, radius = quality$radius[k])
+    )
+  }
+  # the cost of the organisation decreases with the radius
+  first <- quality$neighbourhood_variance[quality$step == 1]
+  last <- quality$neighbourhood_variance[quality$step == max(quality$step)]
+  expect_gt(mean(first), mean(last))
+  # one term alone, and the relational map of the same data
+  rmap <- fit(
+    som_model(reference_grids()$hex, algorithm = som_batch("stepwise")),
+    dist(data$train),
+    weights = data$weights, keep_history = TRUE
+  )
+  rquality <- training_quality(rmap, c("distortion", terms))
+  expect_equal(rowSums(rquality[terms]), rquality$distortion)
+  expect_equal(rquality$distortion, quality$distortion)
+  expect_named(
+    training_quality(map, "local_variance"),
+    c("assignment", "step", "radius", "iteration", "stable", "local_variance")
+  )
+})
+
 test_that("fortify() gives the terms of the distortion on the grid", {
   skip_if_not_installed("ggplot2")
   data <- reference_data()
@@ -389,5 +440,17 @@ test_that("the decomposition of the distortion is drawn", {
   expect_snapshot(
     ggplot2::autoplot(decomposition, common_scale = NA),
     error = TRUE
+  )
+  map <- fit(
+    som_model(reference_grids()$hex, algorithm = som_batch("stepwise")),
+    data$train,
+    keep_history = TRUE
+  )
+  vdiffr::expect_doppelganger(
+    "training distortion terms",
+    ggplot2::autoplot(training_quality(map, c(
+      "distortion", "local_variance", "neighbourhood_variance",
+      "neighbourhood_bias"
+    )))
   )
 })

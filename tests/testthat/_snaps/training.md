@@ -31,10 +31,10 @@
 ---
 
     Code
-      training_quality(plain, "distortion")
+      training_quality(plain, "inertia")
     Condition
       Error in `match.arg()`:
-      ! 'arg' should be one of "quantisation_error", "topographic_error", "kaski_lagus_error", "energy", "spread"
+      ! 'arg' should be one of "quantisation_error", "topographic_error", "kaski_lagus_error", "energy", "distortion", "local_variance", "neighbourhood_variance", "neighbourhood_bias", "spread"
 
 ---
 

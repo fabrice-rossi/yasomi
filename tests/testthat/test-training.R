@@ -156,7 +156,7 @@ test_that("training_quality() checks its arguments", {
   lean <- fit(model, data$train, keep_data = FALSE, keep_history = TRUE)
   expect_snapshot(training_quality(lean), error = TRUE)
   expect_snapshot(training_quality(plain, "kaski"), error = TRUE)
-  expect_snapshot(training_quality(plain, "distortion"), error = TRUE)
+  expect_snapshot(training_quality(plain, "inertia"), error = TRUE)
   expect_snapshot(training_quality(list()), error = TRUE)
   expect_snapshot(fit(model, data$train, keep_history = NA), error = TRUE)
 })
