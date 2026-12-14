@@ -508,9 +508,9 @@ rbind(
 #>                units observations empty_units quantisation_error
 #> final radius 0  1000          121         879       1.649521e-12
 #> final radius 3  1000          121         883       4.202775e-01
-#>                topographic_error kaski_lagus_error       energy
-#> final radius 0       0.016528926        0.04815666  0.008533636
-#> final radius 3       0.008264463        0.97027762 24.943671853
+#>                topographic_error kaski_lagus_error      energy
+#> final radius 0       0.016528926        0.04815666 0.008185004
+#> final radius 3       0.008264463        0.97027762 2.551981534
 ```
 
 The final radius controls the interpolation. With a final radius of 0,
@@ -651,8 +651,8 @@ rbind("sheet" = glance(landscape), "torus" = glance(round_map))
 #> sheet  1000          121         883          0.4202775       0.008264463
 #> torus   960          121         842          0.6389532       0.000000000
 #>       kaski_lagus_error   energy
-#> sheet         0.9702776 24.94367
-#> torus         1.2074600 42.06999
+#> sheet         0.9702776 2.551982
+#> torus         1.2074600 3.337943
 on_edges <- function(map) {
   grid <- map$model$grid
   column <- (map$unit - 1) %% grid$xdim + 1

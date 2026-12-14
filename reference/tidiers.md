@@ -125,8 +125,8 @@ head(tidy(map))
 glance(map)
 #>   units observations empty_units quantisation_error topographic_error
 #> 1    25          150           3          0.1071364         0.1733333
-#>   kaski_lagus_error  energy
-#> 1         0.9234896 0.15447
+#>   kaski_lagus_error    energy
+#> 1         0.9234896 0.1482399
 
 # a relational map: the observations are given to augment()
 rmap <- fit(som_model(som_grid(5, 5)), dist(iris[1:4]))

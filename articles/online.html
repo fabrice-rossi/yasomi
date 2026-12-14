@@ -154,7 +154,7 @@ units with the default radii.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; • Grid: hexagonal grid of 8 x 6 units, diameter 8.66.</span></span>
 <span><span class="co">#&gt; • Training: online algorithm with 34 radii from <span style="color: #0000BB;">5.774</span> down to <span style="color: #0000BB;">0</span>.</span></span>
-<span><span class="co">#&gt; • Neighbourhood: gaussian kernel, not normalised, single assignment rule.</span></span>
+<span><span class="co">#&gt; • Neighbourhood: gaussian kernel, normalised, single assignment rule.</span></span>
 <span><span class="co">#&gt; • Initialisation: principal component analysis.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">online</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">online_model</span>, <span class="va">X</span>, keep_history <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -163,8 +163,8 @@ units with the default radii.</p>
 <span><span class="co">#&gt; batch     48          121           3           2.547765         0.1322314</span></span>
 <span><span class="co">#&gt; online    48          121           1           2.340262         0.1487603</span></span>
 <span><span class="co">#&gt;        kaski_lagus_error   energy</span></span>
-<span><span class="co">#&gt; batch           3.815316 2.967398</span></span>
-<span><span class="co">#&gt; online          3.938526 2.749791</span></span></code></pre></div>
+<span><span class="co">#&gt; batch           3.815316 2.852383</span></span>
+<span><span class="co">#&gt; online          3.938526 2.636206</span></span></code></pre></div>
 <p>The two maps have similar qualities: the online map quantises the
 data slightly better, with a slightly larger topographic error. After
 the presentations of each radius, all the observations are assigned to
@@ -173,7 +173,7 @@ with <code>keep_history = TRUE</code>, the quality measures can be
 computed along the training.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">online</span>, type <span class="op">=</span> <span class="st">"training"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="online_files/figure-html/training-1.png" class="r-plt" alt="Five line plots against the 34 assignments of the training: the radius, decreasing from 5.8 to 0; the quantisation error, decreasing from about 7.2 to 2.3; the topographic error, irregular between 0 and 0.18 during the first half of the training, then growing to about 0.15; the error of Kaski and Lagus, close to 3 during the first two thirds of the training, then growing to 3.9; and the energy, decreasing from 150 to about 3. The partition does not change at some of the last assignments." width="100%"></p>
+<p><img src="online_files/figure-html/training-1.png" class="r-plt" alt="Five line plots against the 34 assignments of the training: the radius, decreasing from 5.8 to 0; the quantisation error, decreasing from about 7.2 to 2.3; the topographic error, irregular between 0 and 0.18 during the first half of the training, then growing to about 0.15; the error of Kaski and Lagus, close to 3 during the first two thirds of the training, then growing to 3.9; and the energy, decreasing steadily from 13 to 2.6. The partition does not change at some of the last assignments." width="100%"></p>
 <p>The quantisation error decreases with the radius, while the topology
 is best preserved at intermediate radii: the error of Kaski and Lagus
 and the topographic error grow during the last radii, when the
@@ -261,7 +261,7 @@ for <span class="math inline">\(n\)</span> observations.</p>
 <span><span class="co">#&gt; • Grid: rectangular grid of 8 x 6 units (Letrémy's distance), diameter 8.</span></span>
 <span><span class="co">#&gt; • Training: online algorithm with 20 radii from <span style="color: #0000BB;">4</span> down to <span style="color: #0000BB;">0</span> (Letrémy's</span></span>
 <span><span class="co">#&gt; schedule).</span></span>
-<span><span class="co">#&gt; • Neighbourhood: zero_one kernel, not normalised, single assignment rule.</span></span>
+<span><span class="co">#&gt; • Neighbourhood: zero_one kernel, normalised, single assignment rule.</span></span>
 <span><span class="co">#&gt; • Initialisation: principal component analysis.</span></span>
 <span><span class="va">letremy_model</span><span class="op">$</span><span class="va">radii</span></span>
 <span><span class="co">#&gt;  [1] 4.0 3.0 2.0 2.0 2.0 1.0 1.0 1.0 1.0 1.0 0.5 0.5 0.5 0.5 0.5 0.0 0.0 0.0 0.0</span></span>
@@ -387,7 +387,7 @@ assignments.</p>
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span></span>
 <span><span class="va">letremy</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">letremy_model</span>, <span class="va">X</span>, keep_history <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">letremy</span>, type <span class="op">=</span> <span class="st">"training"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="online_files/figure-html/letremy-training-1.png" class="r-plt" alt="Five line plots against the 20 assignments of the training: the radius, from 4 down to 1 at the sixth assignment, then 0.5 from the eleventh and 0 from the sixteenth; the quantisation error, decreasing from 9.1 to 3.6 and still decreasing at the last assignments; the topographic error, peaking at 0.13 at the third assignment, then between 0.01 and 0.05; the error of Kaski and Lagus, between 2.9 and 3.4, growing from 3.0 to 3.3 during the second half of the training; and the energy, decreasing from 390 to about 4. The partition changes at every assignment." width="100%"></p>
+<p><img src="online_files/figure-html/letremy-training-1.png" class="r-plt" alt="Five line plots against the 20 assignments of the training: the radius, from 4 down to 1 at the sixth assignment, then 0.5 from the eleventh and 0 from the sixteenth; the quantisation error, decreasing from 9.1 to 3.6 and still decreasing at the last assignments; the topographic error, from 0.04 at the first assignment to 0.21 at the fourth, then between 0.07 and 0.19; the error of Kaski and Lagus, between 3.0 and 3.5, growing from 3.2 to 3.5 during the second half of the training; and the energy, decreasing irregularly from 16 to 3.6. The partition changes at every assignment." width="100%"></p>
 <p>With more presentations and a slower decrease of the learning rate,
 the last quarter of the training, with the radius 0, refines the
 prototypes: Letrémy’s schedule then quantises the data as well as the
@@ -449,7 +449,7 @@ percent.</p>
 <span><span class="va">diamond_grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">12</span>, <span class="fl">10</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">diamond_map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">diamond_grid</span><span class="op">)</span>, <span class="va">Y</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   0.961   0.000   0.961</span></span></code></pre></div>
+<span><span class="co">#&gt;   1.386   0.000   1.165</span></span></code></pre></div>
 <p>Most of the time of the batch algorithm goes to the search of the
 best matching units, which runs in parallel when the option
 <code>yasomi.threads</code> gives more than one thread (if yasomi was
@@ -459,7 +459,7 @@ that the map does not depend on the number of threads.</p>
 <code class="sourceCode R"><span><span class="va">previous</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>yasomi.threads <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">parallel_map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">diamond_grid</span><span class="op">)</span>, <span class="va">Y</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   0.994   0.000   0.501</span></span>
+<span><span class="co">#&gt;   1.524   0.000   0.658</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">parallel_map</span><span class="op">$</span><span class="va">prototypes</span>, <span class="va">diamond_map</span><span class="op">$</span><span class="va">prototypes</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span><span class="va">previous</span><span class="op">)</span></span></code></pre></div>
@@ -473,14 +473,14 @@ similar quality.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">5</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">online_diamonds</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">online_diamond_model</span>, <span class="va">Y</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   1.235   0.007   1.241</span></span>
+<span><span class="co">#&gt;   1.745   0.010   1.535</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>batch <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">diamond_map</span><span class="op">)</span>, online <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">online_diamonds</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        units observations empty_units quantisation_error topographic_error</span></span>
 <span><span class="co">#&gt; batch    120        53940           0          0.2648075         0.2301631</span></span>
 <span><span class="co">#&gt; online   120        53940           0          0.2632565         0.2363367</span></span>
 <span><span class="co">#&gt;        kaski_lagus_error    energy</span></span>
-<span><span class="co">#&gt; batch           1.649546 0.3235435</span></span>
-<span><span class="co">#&gt; online          1.699995 0.3194403</span></span></code></pre></div>
+<span><span class="co">#&gt; batch           1.649546 0.3081350</span></span>
+<span><span class="co">#&gt; online          1.699995 0.3044327</span></span></code></pre></div>
 <p>The component planes of the batch map show the strong relation
 between the price and the weight of the diamonds; the depth and the
 table of their cut vary across the map independently of them.</p>

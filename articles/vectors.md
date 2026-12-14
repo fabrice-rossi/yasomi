@@ -63,7 +63,7 @@ model
 #> • Grid: hexagonal grid of 8 x 6 units, diameter 8.66.
 #> • Training: batch algorithm, continuous annealing with 34 radii from 5.774 down
 #> to 0.
-#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 #> • Scaling: centred variables of unit variance.
 #> • Initialisation: principal component analysis.
 ```
@@ -86,8 +86,8 @@ map <- fit(model, X)
 glance(map)
 #>   units observations empty_units quantisation_error topographic_error
 #> 1    48          172           0           2.793045         0.1337209
-#>   kaski_lagus_error  energy
-#> 1          4.019864 3.20058
+#>   kaski_lagus_error   energy
+#> 1          4.019864 3.074794
 ```
 
 The quality measures and
@@ -235,7 +235,7 @@ robust
 #> • Grid: hexagonal grid of 8 x 6 units, diameter 8.66.
 #> • Training: batch algorithm, continuous annealing, bisquare robust weights
 #> (tuning 7) with 34 radii from 5.774 down to 0.
-#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 #> • Scaling: centred variables of unit variance.
 ```
 

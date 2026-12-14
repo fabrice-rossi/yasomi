@@ -141,7 +141,7 @@ given in their original units.</p>
 <span><span class="co">#&gt; • Grid: hexagonal grid of 8 x 6 units, diameter 8.66.</span></span>
 <span><span class="co">#&gt; • Training: batch algorithm, continuous annealing with 34 radii from <span style="color: #0000BB;">5.774</span> down</span></span>
 <span><span class="co">#&gt; to <span style="color: #0000BB;">0</span>.</span></span>
-<span><span class="co">#&gt; • Neighbourhood: gaussian kernel, not normalised, single assignment rule.</span></span>
+<span><span class="co">#&gt; • Neighbourhood: gaussian kernel, normalised, single assignment rule.</span></span>
 <span><span class="co">#&gt; • Scaling: centred variables of unit variance.</span></span>
 <span><span class="co">#&gt; • Initialisation: principal component analysis.</span></span></code></pre></div>
 </div>
@@ -163,8 +163,8 @@ means of their variables.</p>
 <span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   units observations empty_units quantisation_error topographic_error</span></span>
 <span><span class="co">#&gt; 1    48          172           0           2.793045         0.1337209</span></span>
-<span><span class="co">#&gt;   kaski_lagus_error  energy</span></span>
-<span><span class="co">#&gt; 1          4.019864 3.20058</span></span></code></pre></div>
+<span><span class="co">#&gt;   kaski_lagus_error   energy</span></span>
+<span><span class="co">#&gt; 1          4.019864 3.074794</span></span></code></pre></div>
 <p>The quality measures and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> compute the distances
 in the same way. The next display colours each unit by its number of
 incomplete countries: they are found all over the map, but more of them
@@ -280,7 +280,7 @@ prototypes spatial medians.</p>
 <span><span class="co">#&gt; • Grid: hexagonal grid of 8 x 6 units, diameter 8.66.</span></span>
 <span><span class="co">#&gt; • Training: batch algorithm, continuous annealing, bisquare robust weights</span></span>
 <span><span class="co">#&gt; (tuning 7) with 34 radii from <span style="color: #0000BB;">5.774</span> down to <span style="color: #0000BB;">0</span>.</span></span>
-<span><span class="co">#&gt; • Neighbourhood: gaussian kernel, not normalised, single assignment rule.</span></span>
+<span><span class="co">#&gt; • Neighbourhood: gaussian kernel, normalised, single assignment rule.</span></span>
 <span><span class="co">#&gt; • Scaling: centred variables of unit variance.</span></span></code></pre></div>
 <p>The fitted map holds the robust weights of the observations computed
 from its final assignment: the countries of lowest weights are those

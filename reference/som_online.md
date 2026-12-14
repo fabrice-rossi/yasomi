@@ -79,13 +79,13 @@ presentations.
 
 The updates use the neighbourhood kernel of the specification without
 normalisation, so that the prototype of the best matching unit moves by
-\\\alpha_t\\; `normalised` applies to Heskes' assignment rule only. For
-dissimilarities and kernels, the prototypes are linear combinations of
-the observations, and moving a prototype towards an observation updates
-its coefficients; the distances between the observations and the
-prototypes are updated incrementally, in \\O(n)\\ operations per
-prototype for \\n\\ observations (Olteanu and Villa-Vialaneix, 2015;
-Mariette et al., 2017).
+\\\alpha_t\\; in the training, `normalised` applies to Heskes'
+assignment rule only. For dissimilarities and kernels, the prototypes
+are linear combinations of the observations, and moving a prototype
+towards an observation updates its coefficients; the distances between
+the observations and the prototypes are updated incrementally, in
+\\O(n)\\ operations per prototype for \\n\\ observations (Olteanu and
+Villa-Vialaneix, 2015; Mariette et al., 2017).
 
 The training depends on the random number generator of R: set its seed
 with [`set.seed()`](https://rdrr.io/r/base/Random.html) to reproduce a
@@ -135,5 +135,5 @@ map
 #> 
 #> • Grid: hexagonal grid of 6 x 5 units, diameter 6.083.
 #> • Training: online algorithm with 26 radii from 4.055 down to 0.
-#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 ```

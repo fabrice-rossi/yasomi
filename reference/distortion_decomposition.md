@@ -131,17 +131,17 @@ the distortion is the sum of
   weighted mean of the prototypes of its neighbourhood.
 
 The sum \\H_c\\ weights the local data variance and the bias of the
-cell. With unnormalised influences (`normalised = FALSE` in
+cell. With normalised influences (`normalised = TRUE` in
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
-the default with the single assignment rule), it is smaller for the
-units of the border of the grid, which have fewer neighbours: their
-cells count less than those of the centre, a border effect that Vesanto
-et al. observe on these two terms. With normalised influences
-(`normalised = TRUE`), \\H_c = 1\\: all the cells count the same, and
-the local data variance is the sum of squares within the cells, a
-quantisation error measured from the means of the cells rather than from
-their prototypes. The normalisation is part of the specification of the
-map, given to
+the default), \\H_c = 1\\: all the cells count the same, and the local
+data variance is the sum of squares within the cells, a quantisation
+error measured from the means of the cells rather than from their
+prototypes. With unnormalised influences (`normalised = FALSE`, as in
+Vesanto et al.), \\H_c\\ is smaller for the units of the border of the
+grid, which have fewer neighbours: their cells count less than those of
+the centre, a border effect that Vesanto et al. observe on these two
+terms. The normalisation is part of the specification of the map, given
+to
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
 before the training.
 
@@ -194,9 +194,7 @@ Other quality measures:
 
 ``` r
 X <- scale(na.omit(countries[, 8:26]))
-model <- som_model(som_grid(8, 6, topology = "hexagonal"),
-  normalised = TRUE, min_radius = 1
-)
+model <- som_model(som_grid(8, 6, topology = "hexagonal"), min_radius = 1)
 map <- fit(model, X)
 decomposition <- distortion_decomposition(map)
 decomposition

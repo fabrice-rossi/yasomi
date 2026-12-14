@@ -293,9 +293,13 @@ purple.](grids_files/figure-html/influence-torus-1.png)
 
 When the `normalised` argument of
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
-is `TRUE`, the influences of the units on a given unit are divided by
-their sum. This has no effect on the batch algorithm with its standard
-assignment rule, but changes Heskes’ rule (see below).
+is `TRUE` (default), the influences of the units on a given unit are
+divided by their sum, so that the units of the border of the grid, which
+have fewer neighbours, count as much as the others. This does not change
+the training with the standard assignment rule, but changes Heskes’ rule
+(see below) and the measures that weight the prototypes by the
+influences, the energy and the distortion (see
+[`vignette("quality", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/quality.md)).
 
 ## Annealing
 
@@ -323,7 +327,7 @@ model
 #> • Grid: hexagonal grid of 10 x 10 units, diameter 12.29.
 #> • Training: batch algorithm, continuous annealing with 46 radii from 8.192 down
 #> to 0.
-#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 #> • Initialisation: principal component analysis.
 radii <- data.frame(
   step = rep(seq_along(model$radii), 2),
@@ -396,9 +400,12 @@ the sum, over the units, of the influence of the unit on them times the
 squared distance between \\x_i\\ and their prototypes, \\ c(i) =
 \arg\min_u \sum_v K_r(\delta(u, v)) \\x_i - p_v\\^2. \\ The prototype of
 the best matching unit and the prototypes of its neighbours must all be
-close to the observation. With this rule and a fixed radius, the batch
-algorithm minimises an energy function; the influences are normalised by
-default. Heskes’ rule is implemented for vector data only.
+close to the observation. With this rule, unnormalised influences
+(`normalised = FALSE`) and a fixed radius, the batch algorithm minimises
+an energy function, but the units of the border of the grid, which have
+fewer neighbours, attract the observations; with normalised influences,
+the default, the energy can increase slightly from an epoch to the next.
+Heskes’ rule is implemented for vector data only.
 
 ## References
 

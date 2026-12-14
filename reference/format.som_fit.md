@@ -82,7 +82,7 @@ som
 #> • Grid: hexagonal grid of 5 x 5 units, diameter 5.292.
 #> • Training: batch algorithm, continuous annealing with 23 radii from 3.528 down
 #> to 0.
-#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 summary(som)
 #> 
 #> ── Self-organising map ──
@@ -93,5 +93,5 @@ summary(som)
 #> • Training: batch algorithm, continuous annealing with radii 3.528, 3.227,
 #> 2.947, 2.685, 2.441, 2.212, 1.999, 1.8, 1.614, 1.441, 1.279, 1.128, 0.9867,
 #> 0.8549, 0.7318, 0.6169, 0.5096, 0.4095, …, 0.07106, and 0.
-#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 ```

@@ -177,7 +177,7 @@ tuned
 #>   • Grid: hexagonal grid of 8 x 8 units, diameter 9.644.
 #>   • Training: batch algorithm, continuous annealing with 20 radii from 3 down
 #>   to 0.
-#>   • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#>   • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 tuned$results
 #>   max_radius run criterion quantisation_error
 #> 1          2   1 0.8304094         0.06915644

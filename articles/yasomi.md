@@ -107,7 +107,7 @@ tuning
 #>   • Grid: hexagonal grid of 8 x 6 units, diameter 8.66.
 #>   • Training: batch algorithm, continuous annealing with 30 radii from 2.402
 #>   down to 0.
-#>   • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#>   • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 autoplot(tuning)
 ```
 
@@ -138,7 +138,7 @@ som
 #> • Grid: hexagonal grid of 8 x 6 units, diameter 8.66.
 #> • Training: batch algorithm, continuous annealing with 30 radii from 2.402 down
 #> to 0.
-#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 autoplot(som, type = "training")
 ```
 
@@ -580,7 +580,7 @@ glance(som)
 #>   units observations empty_units quantisation_error topographic_error
 #> 1    48          121           2           2.510294         0.1239669
 #>   kaski_lagus_error   energy
-#> 1          3.727842 2.936369
+#> 1          3.727842 2.817497
 head(tidy(som)[, 1:7])
 #>   unit grid_x   grid_y size life_expectancy   fertility infant_mortality
 #> 1    1      1 5.330127    2      1.25004247 -0.95470659      -1.48774420

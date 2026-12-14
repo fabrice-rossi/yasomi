@@ -128,17 +128,11 @@ one counts equally in the distances.</p>
 countries per unit. Both are initialised by a principal component
 analysis and trained with the batch algorithm; they differ by the final
 radius of the neighbourhoods: 0 (the default) for the first one, 1 for
-the second one. We normalise their influences
-(<code>normalised = TRUE</code>): the influences of the units on each
-unit then sum to one, so that the units of the border of the grid, which
-have fewer neighbours, count as much as the others in the energy and the
-distortion below. With the single assignment rule, the default, the
-normalisation changes these measures, not the training of these
-maps.</p>
+the second one.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">6</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span></span>
-<span><span class="va">sharp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span>, normalised <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
-<span><span class="va">smooth</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span>, normalised <span class="op">=</span> <span class="cn">TRUE</span>, min_radius <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
+<span><span class="va">sharp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
+<span><span class="va">smooth</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span>, min_radius <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>sharp <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">sharp</span><span class="op">)</span>, smooth <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">smooth</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        units observations empty_units quantisation_error topographic_error</span></span>
 <span><span class="co">#&gt; sharp     48          121           3           2.547765       0.132231405</span></span>
@@ -218,13 +212,12 @@ neighbourhood.</li>
 <p>The terms depend on the radius, on the neighbourhood kernel and on
 its normalisation, which <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> reports: the
 decompositions of two maps are comparable when these are the same. With
-normalised influences, all the units count the same, and the local
-variance is the sum of squares within the units, a quantisation error
-measured from the means of the units rather than from their prototypes;
-with unnormalised ones, the default of the single assignment rule, the
-units of the border count less. The normalisation is part of the
-specification of a map, given to <code><a href="../reference/som_model.html">som_model()</a></code> before the
-training, as for our two maps.</p>
+normalised influences, the default, all the units count the same, and
+the local variance is the sum of squares within the units, a
+quantisation error measured from the means of the units rather than from
+their prototypes; with unnormalised ones
+(<code>normalised = FALSE</code> in <code><a href="../reference/som_model.html">som_model()</a></code>), the units
+of the border of the grid, which have fewer neighbours, count less.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">decompositions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>sharp <span class="op">=</span> <span class="va">sharp</span>, smooth <span class="op">=</span> <span class="va">smooth</span><span class="op">)</span>,</span>
 <span>  <span class="va">distortion_decomposition</span>,</span>
@@ -433,10 +426,7 @@ training. We train the second map with the stepwise annealing, which
 repeats the epochs with the same radius until the assignment is
 stable.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">stepwise</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span>,</span>
-<span>  normalised <span class="op">=</span> <span class="cn">TRUE</span>, min_radius <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span><span class="st">"stepwise"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">stepwise</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span>, min_radius <span class="op">=</span> <span class="fl">1</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span><span class="st">"stepwise"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">history</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">stepwise</span>, <span class="va">X</span>, keep_history <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/training_quality.html">training_quality</a></span><span class="op">(</span><span class="va">history</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="quality_files/figure-html/training-1.png" class="r-plt" alt="Five panels against the index of the assignment, from 1 to 60: the radius, which decreases by steps from about 6 to 1; the quantisation error, which jumps at the second assignment then decreases with the radius; the topographic error, which jumps from 0.02 to about 0.26 at the second assignment, stays around 0.1 for twenty assignments, then decreases to about 0.01; Kaski and Lagus' error, which falls quickly then slowly, and rises slightly at the end; and the energy, which falls from 18 to 13 at the second assignment, then decreases with the radius." width="100%"></p>
@@ -556,7 +546,7 @@ results giving the quantisation error of each map too.</p>
 <span><span class="co">#&gt;   • Grid: hexagonal grid of 8 x 6 units, diameter 8.66.</span></span>
 <span><span class="co">#&gt;   • Training: batch algorithm, continuous annealing with 35 radii from <span style="color: #0000BB;">6</span> down</span></span>
 <span><span class="co">#&gt;   to <span style="color: #0000BB;">1</span>.</span></span>
-<span><span class="co">#&gt;   • Neighbourhood: gaussian kernel, not normalised, single assignment rule.</span></span>
+<span><span class="co">#&gt;   • Neighbourhood: gaussian kernel, normalised, single assignment rule.</span></span>
 <span><span class="va">errors</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">radii</span><span class="op">$</span><span class="va">results</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"max_radius"</span>, <span class="st">"min_radius"</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>    measure <span class="op">=</span> <span class="st">"Kaski and Lagus' error"</span>, value <span class="op">=</span> <span class="va">radii</span><span class="op">$</span><span class="va">results</span><span class="op">$</span><span class="va">criterion</span></span>

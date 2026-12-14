@@ -478,9 +478,9 @@ countries on such a grid.</p>
 <span><span class="co">#&gt;                units observations empty_units quantisation_error</span></span>
 <span><span class="co">#&gt; final radius 0  1000          121         879       1.649521e-12</span></span>
 <span><span class="co">#&gt; final radius 3  1000          121         883       4.202775e-01</span></span>
-<span><span class="co">#&gt;                topographic_error kaski_lagus_error       energy</span></span>
-<span><span class="co">#&gt; final radius 0       0.016528926        0.04815666  0.008533636</span></span>
-<span><span class="co">#&gt; final radius 3       0.008264463        0.97027762 24.943671853</span></span></code></pre></div>
+<span><span class="co">#&gt;                topographic_error kaski_lagus_error      energy</span></span>
+<span><span class="co">#&gt; final radius 0       0.016528926        0.04815666 0.008185004</span></span>
+<span><span class="co">#&gt; final radius 3       0.008264463        0.97027762 2.551981534</span></span></code></pre></div>
 <p>The final radius controls the interpolation. With a final radius of
 0, each country has a unit of its own, whose prototype is the country
 itself, and the empty units around it copy this prototype: the Gaussian
@@ -565,8 +565,8 @@ countries on the units of the edges of the display.</p>
 <span><span class="co">#&gt; sheet  1000          121         883          0.4202775       0.008264463</span></span>
 <span><span class="co">#&gt; torus   960          121         842          0.6389532       0.000000000</span></span>
 <span><span class="co">#&gt;       kaski_lagus_error   energy</span></span>
-<span><span class="co">#&gt; sheet         0.9702776 24.94367</span></span>
-<span><span class="co">#&gt; torus         1.2074600 42.06999</span></span>
+<span><span class="co">#&gt; sheet         0.9702776 2.551982</span></span>
+<span><span class="co">#&gt; torus         1.2074600 3.337943</span></span>
 <span><span class="va">on_edges</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">grid</span> <span class="op">&lt;-</span> <span class="va">map</span><span class="op">$</span><span class="va">model</span><span class="op">$</span><span class="va">grid</span></span>
 <span>  <span class="va">column</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">map</span><span class="op">$</span><span class="va">unit</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="va">grid</span><span class="op">$</span><span class="va">xdim</span> <span class="op">+</span> <span class="fl">1</span></span>

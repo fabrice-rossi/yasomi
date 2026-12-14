@@ -13,7 +13,7 @@ its arguments.
 som_model(
   grid,
   neighbourhood = c("gaussian", "linear", "zero_one"),
-  normalised = NULL,
+  normalised = TRUE,
   assignment = c("single", "heskes"),
   max_radius = NULL,
   min_radius = 0,
@@ -40,9 +40,9 @@ som_model(
 
 - normalised:
 
-  whether the influences are normalised (see the section "Neighbourhood
-  kernels"); by default, `TRUE` with Heskes' assignment rule and `FALSE`
-  otherwise. It has no effect with the `"single"` assignment rule.
+  whether the influences are normalised (default, see the section
+  "Neighbourhood kernels"). With the `"single"` assignment rule, it
+  changes the energy and the distortion of the map, not its training.
 
 - assignment:
 
@@ -203,21 +203,29 @@ The zero-one kernel with Letrémy's distance
 distance, all move by the full learning rate, and the radius 1/2 keeps
 the four direct neighbours of a unit only.
 
-When `normalised` is `TRUE`, the influences of the units on a given unit
-are divided by their sum, in Heskes' assignment rule (see the section
-"Assignment rules") and in the energy
-([`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md)).
-The updates of the prototypes, batch and online, use the unnormalised
-influences: the batch update of a prototype is a mean of the
-observations weighted by the influences on its unit, in which dividing
-these influences by their sum would change nothing. The update that
-minimises the energy with normalised influences for fixed assignments
-would instead weight each observation by the inverse of the sum of the
-influences of its own unit (Heskes, 1999), giving more weight to the
-units of the border of the grid, which have fewer neighbours; yasomi
-does not implement it, so that with normalised influences the energy can
-increase slightly from an epoch to the next at a fixed radius. The
-vignette on grids
+When `normalised` is `TRUE` (default), the influences of the units on a
+given unit are divided by their sum, in Heskes' assignment rule (see the
+section "Assignment rules"), in the energy
+([`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md))
+and in the distortion
+([`distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md)),
+so that the units of the border of the grid, which have fewer
+neighbours, count as much as the others. With unnormalised influences,
+the sums of Heskes' rule and of the energy have fewer terms for the
+units of the border, which minimise them more often, and the cells of
+these units weigh less in the distortion. The updates of the prototypes,
+batch and online, use the unnormalised influences: the batch update of a
+prototype is a mean of the observations weighted by the influences on
+its unit, in which dividing these influences by their sum would change
+nothing. With the single assignment rule, `normalised` therefore changes
+the energy and the distortion of a map, not its training. The update
+that minimises the energy with normalised influences for fixed
+assignments would instead weight each observation by the inverse of the
+sum of the influences of its own unit (Heskes, 1999), giving more weight
+to the units of the border of the grid, which have fewer neighbours;
+yasomi does not implement it, so that with normalised influences the
+energy can increase slightly from an epoch to the next at a fixed
+radius. The vignette on grids
 ([`vignette("grids", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/grids.md))
 illustrates the three kernels.
 
@@ -230,8 +238,12 @@ over the units \\v\\ of the influence of \\u\\ on \\v\\ times the
 squared distance between the observation and the prototype of \\v\\: the
 prototype of the best matching unit and the prototypes of its neighbours
 must all be close to the observation. Heskes' rule is implemented for
-vector data only; `normalised` defaults to `TRUE` with this rule and to
-`FALSE` otherwise.
+vector data only. With unnormalised influences (`normalised = FALSE`),
+the setting of Heskes (1999), the batch algorithm minimises the energy
+at a fixed radius (see
+[`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md)),
+but the units of the border of the grid, which have fewer neighbours,
+have smaller sums and attract the observations.
 
 ## Scaling
 
@@ -293,7 +305,7 @@ model
 #> • Grid: hexagonal grid of 6 x 5 units, diameter 6.083.
 #> • Training: batch algorithm, continuous annealing with 20 radii from 2 down to
 #> 0.
-#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 #> • Initialisation: principal component analysis.
 map <- fit(model, scale(iris[1:4]))
 
@@ -304,6 +316,6 @@ update(model, algorithm = som_batch(annealing = "stepwise"))
 #> 
 #> • Grid: hexagonal grid of 6 x 5 units, diameter 6.083.
 #> • Training: batch algorithm, stepwise annealing with 6 radii from 2 down to 0.
-#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 #> • Initialisation: principal component analysis.
 ```

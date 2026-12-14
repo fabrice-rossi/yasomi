@@ -62,7 +62,7 @@ map
 #> • Grid: hexagonal grid of 5 x 4 units, diameter 5.196.
 #> • Training: batch algorithm, continuous annealing with 23 radii from 3.464 down
 #> to 0.
-#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 ```
 
 As in correspondence analysis, each row is described by its profile, the
@@ -168,8 +168,8 @@ prototypes on its own part:
 glance(map)
 #>   units observations empty_units quantisation_error topographic_error
 #> 1    20           22          11          0.2150725                 0
-#>   kaski_lagus_error    energy
-#> 1         0.7998258 0.2499188
+#>   kaski_lagus_error   energy
+#> 1         0.7998258 0.242167
 ```
 
 The batch algorithm of yasomi updates the prototypes with all the rows
@@ -193,7 +193,7 @@ glance(online)
 #>   units observations empty_units quantisation_error topographic_error
 #> 1    20           22           6          0.1104932        0.07264957
 #>   kaski_lagus_error    energy
-#> 1         0.8127753 0.1539796
+#> 1         0.8127753 0.1486872
 ```
 
 ``` r

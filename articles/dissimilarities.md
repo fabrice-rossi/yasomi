@@ -67,7 +67,7 @@ cities
 #> • Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
 #> • Training: batch algorithm, continuous annealing with 20 radii from 2.309 down
 #> to 0.
-#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 ```
 
 Road distances are not Euclidean: for some coefficients, the relational
@@ -169,7 +169,7 @@ new <- c("Lisbon", "Stockholm", "Vienna")
 known <- setdiff(labels(eurodist), new)
 map <- fit(som_model(grid), as.dist(distances[known, known]))
 #> Warning in fit(som_model(grid), as.dist(distances[known, known])): Negative squared dissimilarities replaced by zero during the training
-#> ℹ The smallest value is -329823.808669469: the dissimilarities may not be
+#> ℹ The smallest value is -329823.80866947: the dissimilarities may not be
 #>   Euclidean.
 split(known, map$unit)
 #> $`1`
@@ -312,7 +312,7 @@ medians
 #> • Grid: hexagonal grid of 6 x 5 units, diameter 6.083.
 #> • Training: median algorithm, continuous annealing with 26 radii from 4.055
 #> down to 0.
-#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 ```
 
 The fitted map holds the indices of the observations that are its
@@ -381,7 +381,7 @@ kernel_map
 #> • Grid: hexagonal grid of 8 x 8 units, diameter 9.644.
 #> • Training: batch algorithm, continuous annealing with 38 radii from 6.429 down
 #> to 0.
-#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 species <- iris$Species
 autoplot(kernel_map, type = "data", values = species)
 ```

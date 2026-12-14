@@ -77,7 +77,7 @@ online_model
 #> 
 #> • Grid: hexagonal grid of 8 x 6 units, diameter 8.66.
 #> • Training: online algorithm with 34 radii from 5.774 down to 0.
-#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 #> • Initialisation: principal component analysis.
 set.seed(1)
 online <- fit(online_model, X, keep_history = TRUE)
@@ -86,8 +86,8 @@ rbind(batch = glance(batch), online = glance(online))
 #> batch     48          121           3           2.547765         0.1322314
 #> online    48          121           1           2.340262         0.1487603
 #>        kaski_lagus_error   energy
-#> batch           3.815316 2.967398
-#> online          3.938526 2.749791
+#> batch           3.815316 2.852383
+#> online          3.938526 2.636206
 ```
 
 The two maps have similar qualities: the online map quantises the data
@@ -107,8 +107,8 @@ radius, decreasing from 5.8 to 0; the quantisation error, decreasing
 from about 7.2 to 2.3; the topographic error, irregular between 0 and
 0.18 during the first half of the training, then growing to about 0.15;
 the error of Kaski and Lagus, close to 3 during the first two thirds of
-the training, then growing to 3.9; and the energy, decreasing from 150
-to about 3. The partition does not change at some of the last
+the training, then growing to 3.9; and the energy, decreasing steadily
+from 13 to 2.6. The partition does not change at some of the last
 assignments.](online_files/figure-html/training-1.png)
 
 The quantisation error decreases with the radius, while the topology is
@@ -208,7 +208,7 @@ letremy_model
 #> • Grid: rectangular grid of 8 x 6 units (Letrémy's distance), diameter 8.
 #> • Training: online algorithm with 20 radii from 4 down to 0 (Letrémy's
 #> schedule).
-#> • Neighbourhood: zero_one kernel, not normalised, single assignment rule.
+#> • Neighbourhood: zero_one kernel, normalised, single assignment rule.
 #> • Initialisation: principal component analysis.
 letremy_model$radii
 #>  [1] 4.0 3.0 2.0 2.0 2.0 1.0 1.0 1.0 1.0 1.0 0.5 0.5 0.5 0.5 0.5 0.0 0.0 0.0 0.0
@@ -380,10 +380,11 @@ autoplot(letremy, type = "training")
 radius, from 4 down to 1 at the sixth assignment, then 0.5 from the
 eleventh and 0 from the sixteenth; the quantisation error, decreasing
 from 9.1 to 3.6 and still decreasing at the last assignments; the
-topographic error, peaking at 0.13 at the third assignment, then between
-0.01 and 0.05; the error of Kaski and Lagus, between 2.9 and 3.4,
-growing from 3.0 to 3.3 during the second half of the training; and the
-energy, decreasing from 390 to about 4. The partition changes at every
+topographic error, from 0.04 at the first assignment to 0.21 at the
+fourth, then between 0.07 and 0.19; the error of Kaski and Lagus,
+between 3.0 and 3.5, growing from 3.2 to 3.5 during the second half of
+the training; and the energy, decreasing irregularly from 16 to 3.6. The
+partition changes at every
 assignment.](online_files/figure-html/letremy-training-1.png)
 
 With more presentations and a slower decrease of the learning rate, the
@@ -448,7 +449,7 @@ Y <- scale(diamond_data)
 diamond_grid <- som_grid(12, 10, topology = "hexagonal")
 system.time(diamond_map <- fit(som_model(diamond_grid), Y))
 #>    user  system elapsed 
-#>   0.961   0.000   0.961
+#>   1.386   0.000   1.165
 ```
 
 Most of the time of the batch algorithm goes to the search of the best
@@ -462,7 +463,7 @@ on the number of threads.
 previous <- options(yasomi.threads = 2)
 system.time(parallel_map <- fit(som_model(diamond_grid), Y))
 #>    user  system elapsed 
-#>   0.994   0.000   0.501
+#>   1.524   0.000   0.658
 identical(parallel_map$prototypes, diamond_map$prototypes)
 #> [1] TRUE
 options(previous)
@@ -479,14 +480,14 @@ online_diamond_model <- som_model(diamond_grid, algorithm = som_online())
 set.seed(5)
 system.time(online_diamonds <- fit(online_diamond_model, Y))
 #>    user  system elapsed 
-#>   1.235   0.007   1.241
+#>   1.745   0.010   1.535
 rbind(batch = glance(diamond_map), online = glance(online_diamonds))
 #>        units observations empty_units quantisation_error topographic_error
 #> batch    120        53940           0          0.2648075         0.2301631
 #> online   120        53940           0          0.2632565         0.2363367
 #>        kaski_lagus_error    energy
-#> batch           1.649546 0.3235435
-#> online          1.699995 0.3194403
+#> batch           1.649546 0.3081350
+#> online          1.699995 0.3044327
 ```
 
 The component planes of the batch map show the strong relation between

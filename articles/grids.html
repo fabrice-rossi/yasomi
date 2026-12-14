@@ -334,9 +334,13 @@ corner of a hexagonal torus of 10 by 10 units.</p>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">torus</span>, fill <span class="op">=</span> <span class="va">influence</span><span class="op">)</span></span></code></pre></div>
 <p><img src="grids_files/figure-html/influence-torus-1.png" class="r-plt" alt="A hexagonal grid of 10 by 10 cells coloured by influence, from dark purple (0) to yellow (1). The cell of unit 1, in the top left corner, is yellow. Its six neighbours are green: the next cell of the first row and the cell below it, the last cells of the first two rows, on the right edge, and the first and last cells of the bottom row. Blue cells surround them in the four corners; the rest of the grid is dark purple." width="100%"></p>
 <p>When the <code>normalised</code> argument of <code><a href="../reference/som_model.html">som_model()</a></code>
-is <code>TRUE</code>, the influences of the units on a given unit are
-divided by their sum. This has no effect on the batch algorithm with its
-standard assignment rule, but changes Heskes’ rule (see below).</p>
+is <code>TRUE</code> (default), the influences of the units on a given
+unit are divided by their sum, so that the units of the border of the
+grid, which have fewer neighbours, count as much as the others. This
+does not change the training with the standard assignment rule, but
+changes Heskes’ rule (see below) and the measures that weight the
+prototypes by the influences, the energy and the distortion (see
+<code><a href="../articles/quality.html">vignette("quality", package = "yasomi")</a></code>).</p>
 </div>
 <div class="section level2">
 <h2 id="annealing">Annealing<a class="anchor" aria-label="anchor" href="#annealing"></a>
@@ -364,7 +368,7 @@ are in its <code>radii</code> component.</p>
 <span><span class="co">#&gt; • Grid: hexagonal grid of 10 x 10 units, diameter 12.29.</span></span>
 <span><span class="co">#&gt; • Training: batch algorithm, continuous annealing with 46 radii from <span style="color: #0000BB;">8.192</span> down</span></span>
 <span><span class="co">#&gt; to <span style="color: #0000BB;">0</span>.</span></span>
-<span><span class="co">#&gt; • Neighbourhood: gaussian kernel, not normalised, single assignment rule.</span></span>
+<span><span class="co">#&gt; • Neighbourhood: gaussian kernel, normalised, single assignment rule.</span></span>
 <span><span class="co">#&gt; • Initialisation: principal component analysis.</span></span>
 <span><span class="va">radii</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  step <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">model</span><span class="op">$</span><span class="va">radii</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>,</span>
@@ -426,10 +430,13 @@ the influence of the unit on them times the squared distance between
 <span class="math inline">\(x_i\)</span> and their prototypes, <span class="math display">\[
 c(i) = \arg\min_u \sum_v K_r(\delta(u, v)) \|x_i - p_v\|^2.
 \]</span> The prototype of the best matching unit and the prototypes of
-its neighbours must all be close to the observation. With this rule and
-a fixed radius, the batch algorithm minimises an energy function; the
-influences are normalised by default. Heskes’ rule is implemented for
-vector data only.</p>
+its neighbours must all be close to the observation. With this rule,
+unnormalised influences (<code>normalised = FALSE</code>) and a fixed
+radius, the batch algorithm minimises an energy function, but the units
+of the border of the grid, which have fewer neighbours, attract the
+observations; with normalised influences, the default, the energy can
+increase slightly from an epoch to the next. Heskes’ rule is implemented
+for vector data only.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

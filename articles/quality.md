@@ -48,18 +48,12 @@ We fit two maps with 48 units on a hexagonal grid, about 2.5 countries
 per unit. Both are initialised by a principal component analysis and
 trained with the batch algorithm; they differ by the final radius of the
 neighbourhoods: 0 (the default) for the first one, 1 for the second one.
-We normalise their influences (`normalised = TRUE`): the influences of
-the units on each unit then sum to one, so that the units of the border
-of the grid, which have fewer neighbours, count as much as the others in
-the energy and the distortion below. With the single assignment rule,
-the default, the normalisation changes these measures, not the training
-of these maps.
 
 ``` r
 
 grid <- som_grid(8, 6, topology = "hexagonal")
-sharp <- fit(som_model(grid, normalised = TRUE), X)
-smooth <- fit(som_model(grid, normalised = TRUE, min_radius = 1), X)
+sharp <- fit(som_model(grid), X)
+smooth <- fit(som_model(grid, min_radius = 1), X)
 rbind(sharp = glance(sharp), smooth = glance(smooth))
 #>        units observations empty_units quantisation_error topographic_error
 #> sharp     48          121           3           2.547765       0.132231405
@@ -146,14 +140,13 @@ The terms depend on the radius, on the neighbourhood kernel and on its
 normalisation, which
 [`glance()`](https://generics.r-lib.org/reference/glance.html) reports:
 the decompositions of two maps are comparable when these are the same.
-With normalised influences, all the units count the same, and the local
-variance is the sum of squares within the units, a quantisation error
-measured from the means of the units rather than from their prototypes;
-with unnormalised ones, the default of the single assignment rule, the
-units of the border count less. The normalisation is part of the
-specification of a map, given to
-[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
-before the training, as for our two maps.
+With normalised influences, the default, all the units count the same,
+and the local variance is the sum of squares within the units, a
+quantisation error measured from the means of the units rather than from
+their prototypes; with unnormalised ones (`normalised = FALSE` in
+[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)),
+the units of the border of the grid, which have fewer neighbours, count
+less.
 
 ``` r
 
@@ -435,10 +428,7 @@ radius until the assignment is stable.
 
 ``` r
 
-stepwise <- som_model(grid,
-  normalised = TRUE, min_radius = 1,
-  algorithm = som_batch("stepwise")
-)
+stepwise <- som_model(grid, min_radius = 1, algorithm = som_batch("stepwise"))
 history <- fit(stepwise, X, keep_history = TRUE)
 autoplot(training_quality(history))
 ```
@@ -607,7 +597,7 @@ radii
 #>   • Grid: hexagonal grid of 8 x 6 units, diameter 8.66.
 #>   • Training: batch algorithm, continuous annealing with 35 radii from 6 down
 #>   to 1.
-#>   • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#>   • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 errors <- rbind(
   data.frame(radii$results[c("max_radius", "min_radius")],
     measure = "Kaski and Lagus' error", value = radii$results$criterion

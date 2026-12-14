@@ -55,7 +55,7 @@ model
 #> • Grid: rectangular grid of 6 x 5 units, diameter 7.81.
 #> • Training: batch algorithm, continuous annealing with 32 radii from 5.207 down
 #> to 0.
-#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 #> • Initialisation: principal component analysis.
 update(model, neighbourhood = "linear", max_radius = 3)
 #> 
@@ -64,6 +64,6 @@ update(model, neighbourhood = "linear", max_radius = 3)
 #> • Grid: rectangular grid of 6 x 5 units, diameter 7.81.
 #> • Training: batch algorithm, continuous annealing with 20 radii from 2 down to
 #> 0.
-#> • Neighbourhood: linear kernel, not normalised, single assignment rule.
+#> • Neighbourhood: linear kernel, normalised, single assignment rule.
 #> • Initialisation: principal component analysis.
 ```

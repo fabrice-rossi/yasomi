@@ -303,7 +303,7 @@ map
 #> • Grid: hexagonal grid of 7 x 7 units, diameter 7.937.
 #> • Training: batch algorithm, continuous annealing with 32 radii from 5.292 down
 #> to 0.
-#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 summary(map)
 #> 
 #> ── Self-organising map ──
@@ -314,7 +314,7 @@ summary(map)
 #> • Training: batch algorithm, continuous annealing with radii 5.292, 4.929,
 #> 4.588, 4.266, 3.962, 3.677, 3.407, 3.153, 2.914, 2.689, 2.476, 2.276, 2.087,
 #> 1.909, 1.742, 1.584, 1.435, 1.295, …, 0.06112, and 0.
-#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 
 # the relational SOM on the Euclidean distances
 rmap <- fit(update(model, init = som_init_random("partition")), dist(X))

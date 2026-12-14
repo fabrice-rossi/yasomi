@@ -116,7 +116,7 @@ som
 #> • Grid: hexagonal grid of 10 x 7 units, diameter 10.39.
 #> • Training: batch algorithm, continuous annealing with 40 radii from 6.928 down
 #> to 0.
-#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 ```
 
 The fitted map gives the quality measures of the map, a description of
@@ -232,10 +232,10 @@ rbind(
 #> vector        70          150          13         0.07061093               0.1
 #> relational    70          150          13         0.07061093               0.1
 #> kernel        70          150          13         0.07061093               0.1
-#>            kaski_lagus_error     energy
-#> vector             0.7846462 0.09941532
-#> relational         0.7846462 0.09941532
-#> kernel             0.7846462 0.09941532
+#>            kaski_lagus_error    energy
+#> vector             0.7846462 0.0952224
+#> relational         0.7846462 0.0952224
+#> kernel             0.7846462 0.0952224
 ```
 
 ## Where to go next

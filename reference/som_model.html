@@ -71,7 +71,7 @@ fits the map to data; <code><a href="https://rdrr.io/r/stats/update.html" class=
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">som_model</span><span class="op">(</span></span>
 <span>  <span class="va">grid</span>,</span>
 <span>  neighbourhood <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gaussian"</span>, <span class="st">"linear"</span>, <span class="st">"zero_one"</span><span class="op">)</span>,</span>
-<span>  normalised <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  normalised <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  assignment <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"single"</span>, <span class="st">"heskes"</span><span class="op">)</span>,</span>
 <span>  max_radius <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  min_radius <span class="op">=</span> <span class="fl">0</span>,</span>
@@ -99,10 +99,10 @@ or <code>"zero_one"</code> (see the section "Neighbourhood kernels").</p></dd>
 
 
 <dt id="arg-normalised">normalised<a class="anchor" aria-label="anchor" href="#arg-normalised"></a></dt>
-<dd><p>whether the influences are normalised (see the section
-"Neighbourhood kernels"); by default, <code>TRUE</code> with Heskes' assignment rule
-and <code>FALSE</code> otherwise. It has no effect with the <code>"single"</code> assignment
-rule.</p></dd>
+<dd><p>whether the influences are normalised (default, see
+the section "Neighbourhood kernels"). With the <code>"single"</code> assignment
+rule, it changes the energy and the distortion of the map, not its
+training.</p></dd>
 
 
 <dt id="arg-assignment">assignment<a class="anchor" aria-label="anchor" href="#arg-assignment"></a></dt>
@@ -237,21 +237,28 @@ structure, for a radius \(r\), is given by the neighbourhood kernel:</p><ul><li>
 (Letrémy, 2005; SOMbrero): the units within the radius, in the maximum
 distance, all move by the full learning rate, and the radius 1/2 keeps
 the four direct neighbours of a unit only.</p>
-<p>When <code>normalised</code> is <code>TRUE</code>, the influences of the units on a given unit
-are divided by their sum, in Heskes' assignment rule (see the section
-"Assignment rules") and in the energy (<code><a href="som_energy.html">som_energy()</a></code>). The updates of
-the prototypes, batch and online, use the unnormalised influences: the
-batch update of a prototype is a mean of the observations weighted by
-the influences on its unit, in which dividing these influences by their
-sum would change nothing. The update that minimises the energy with
-normalised influences for fixed assignments would instead weight each
-observation by the inverse of the sum of the influences of its own unit
-(Heskes, 1999), giving more weight to the units of the border of the
-grid, which have fewer neighbours; yasomi does not implement it, so that
-with normalised influences the energy can increase slightly from an
-epoch to the next at a fixed radius. The vignette on grids
-(<code><a href="../articles/grids.html">vignette("grids", package = "yasomi")</a></code>) illustrates the three
-kernels.</p>
+<p>When <code>normalised</code> is <code>TRUE</code> (default), the influences of the units on a
+given unit are divided by their sum, in Heskes' assignment rule (see the
+section "Assignment rules"), in the energy (<code><a href="som_energy.html">som_energy()</a></code>) and in the
+distortion (<code><a href="distortion_decomposition.html">distortion_decomposition()</a></code>), so that the units of the
+border of the grid, which have fewer neighbours, count as much as the
+others. With unnormalised influences, the sums of Heskes' rule and of
+the energy have fewer terms for the units of the border, which minimise
+them more often, and the cells of these units weigh less in the
+distortion. The updates of the prototypes, batch and online, use the
+unnormalised influences: the batch update of a prototype is a mean of
+the observations weighted by the influences on its unit, in which
+dividing these influences by their sum would change nothing. With the
+single assignment rule, <code>normalised</code> therefore changes the energy and
+the distortion of a map, not its training. The update that minimises
+the energy with normalised influences for fixed assignments would
+instead weight each observation by the inverse of the sum of the
+influences of its own unit (Heskes, 1999), giving more weight to the
+units of the border of the grid, which have fewer neighbours; yasomi
+does not implement it, so that with normalised influences the energy
+can increase slightly from an epoch to the next at a fixed radius. The
+vignette on grids (<code><a href="../articles/grids.html">vignette("grids", package = "yasomi")</a></code>) illustrates
+the three kernels.</p>
     </div>
     <div class="section level2">
     <h2 id="assignment-rules">Assignment rules<a class="anchor" aria-label="anchor" href="#assignment-rules"></a></h2>
@@ -264,8 +271,11 @@ over the units \(v\) of the influence of \(u\) on \(v\) times the
 squared distance between the observation and the prototype of \(v\):
 the prototype of the best matching unit and the prototypes of its
 neighbours must all be close to the observation. Heskes' rule is
-implemented for vector data only; <code>normalised</code> defaults to <code>TRUE</code> with
-this rule and to <code>FALSE</code> otherwise.</p>
+implemented for vector data only. With unnormalised influences
+(<code>normalised = FALSE</code>), the setting of Heskes (1999), the batch
+algorithm minimises the energy at a fixed radius (see <code><a href="som_energy.html">som_energy()</a></code>),
+but the units of the border of the grid, which have fewer neighbours,
+have smaller sums and attract the observations.</p>
     </div>
     <div class="section level2">
     <h2 id="scaling">Scaling<a class="anchor" aria-label="anchor" href="#scaling"></a></h2>
@@ -319,7 +329,7 @@ parameters.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Grid: hexagonal grid of 6 x 5 units, diameter 6.083.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Training: batch algorithm, continuous annealing with 20 radii from <span style="color: #0000BB;">2</span> down to</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">0</span>.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Neighbourhood: gaussian kernel, normalised, single assignment rule.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Initialisation: principal component analysis.</span>
 <span class="r-in"><span><span class="va">map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span>, <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
@@ -330,7 +340,7 @@ parameters.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Grid: hexagonal grid of 6 x 5 units, diameter 6.083.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Training: batch algorithm, stepwise annealing with 6 radii from <span style="color: #0000BB;">2</span> down to <span style="color: #0000BB;">0</span>.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Neighbourhood: gaussian kernel, normalised, single assignment rule.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Initialisation: principal component analysis.</span>
 </code></pre></div>
     </div>

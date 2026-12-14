@@ -605,6 +605,22 @@ methods and by functions returning data frames.
   influences
   ([\#68](https://github.com/fabrice-rossi/yasomi/issues/68)).
 
+- The influences are normalised by default (`normalised = TRUE`),
+  whatever the assignment rule (it was the default with Heskes’ rule
+  only). With unnormalised influences, the units of the border of the
+  grid, which have fewer neighbours, minimise the sums of Heskes’ rule
+  more often, which biased the energy of the maps trained with the
+  single rule
+  ([`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md),
+  and the energy of
+  [`glance()`](https://generics.r-lib.org/reference/glance.html) and
+  [`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md)),
+  and their cells weigh less in the distortion
+  ([`distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md)).
+  With the single rule, the normalisation changes these measures, not
+  the training
+  ([\#116](https://github.com/fabrice-rossi/yasomi/issues/116)).
+
 ### Interpretation of a map
 
 - [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md)
@@ -658,6 +674,12 @@ methods and by functions returning data frames.
 
 ### Bug fixes
 
+- With the single assignment rule, `normalised` no longer changes the
+  training, as documented: the adaptive weights of the variables and of
+  several dissimilarities were computed with the normalised influences,
+  and with compact kernels the normalisation changed the rounding that
+  breaks the ties of collapsed units, and thus the maps
+  ([\#116](https://github.com/fabrice-rossi/yasomi/issues/116)).
 - [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)
   (was `error.kaskilagus()`) on new data is correct for relational and
   kernel maps: it used the quantisation error of all the new data

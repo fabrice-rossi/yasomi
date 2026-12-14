@@ -75,7 +75,7 @@ tuning
 #>   • Grid: rectangular grid of 15 x 15 units, diameter 21.21.
 #>   • Training: batch algorithm, continuous annealing with 30 radii from 17.18
 #>   down to 0.
-#>   • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#>   • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 autoplot(tuning)
 ```
 

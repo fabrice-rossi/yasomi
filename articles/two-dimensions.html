@@ -147,7 +147,7 @@ topographic error, as in <code><a href="../articles/yasomi.html">vignette("yasom
 <span><span class="co">#&gt;   • Grid: rectangular grid of 15 x 15 units, diameter 21.21.</span></span>
 <span><span class="co">#&gt;   • Training: batch algorithm, continuous annealing with 30 radii from <span style="color: #0000BB;">17.18</span></span></span>
 <span><span class="co">#&gt;   down to <span style="color: #0000BB;">0</span>.</span></span>
-<span><span class="co">#&gt;   • Neighbourhood: gaussian kernel, not normalised, single assignment rule.</span></span>
+<span><span class="co">#&gt;   • Neighbourhood: gaussian kernel, normalised, single assignment rule.</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">tuning</span><span class="op">)</span></span></code></pre></div>
 <p><img src="two-dimensions_files/figure-html/tuning-1.png" class="r-plt" alt="Two line plots of an error against the initial radius, from 2 to 21.2. On the left, the quantisation error varies irregularly between 0.0024 and 0.0029; on the right, Kaski and Lagus' error varies irregularly between 0.188 and 0.217. The best map, circled in orange on both plots, has an initial radius of about 18: it has the lowest Kaski and Lagus' error and the second lowest quantisation error." width="100%"></p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">

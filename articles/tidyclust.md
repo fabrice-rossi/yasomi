@@ -72,7 +72,7 @@ fitted
 #> • Grid: hexagonal grid of 6 x 5 units, diameter 6.083.
 #> • Training: batch algorithm, continuous annealing with 40 radii from 4.055 down
 #> to 0.
-#> • Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 ```
 
 ## Clusters and predictions
