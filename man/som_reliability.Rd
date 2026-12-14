@@ -185,6 +185,7 @@ Hennig, C. (2007) Cluster-wise assessment of cluster stability,
 \link[=autoplot.som_reliability]{autoplot()} to display the results.
 
 Other quality measures:
+\code{\link[=distortion_decomposition]{distortion_decomposition()}},
 \code{\link[=kaski_lagus_error]{kaski_lagus_error()}},
 \code{\link[=quantisation_error.kmeans_fit]{quantisation_error.kmeans_fit()}},
 \code{\link[=som_energy]{som_energy()}},

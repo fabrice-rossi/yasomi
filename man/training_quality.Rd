@@ -80,6 +80,7 @@ in: E. Oja and S. Kaski (eds.), \emph{Kohonen Maps}, Elsevier, pp. 303--315.
 \link[=autoplot.som_training]{autoplot()} to display them.
 
 Other quality measures:
+\code{\link[=distortion_decomposition]{distortion_decomposition()}},
 \code{\link[=kaski_lagus_error]{kaski_lagus_error()}},
 \code{\link[=quantisation_error.kmeans_fit]{quantisation_error.kmeans_fit()}},
 \code{\link[=som_energy]{som_energy()}},

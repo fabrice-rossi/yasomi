@@ -41,6 +41,8 @@ reference:
   - kaski_lagus_error
   - topographic_error
   - som_energy
+  - distortion_decomposition
+  - autoplot.som_distortion_decomposition
   - training_quality
   - autoplot.som_training
   - prototype_distances
