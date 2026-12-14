@@ -50,12 +50,16 @@ reference:
   desc: >
     Functions that measure how a map preserves the topology of the data: the
     connectivity of its units, the topographic function, the trustworthiness
-    and continuity of the map as a projection, the topographic product.
+    and continuity of the map as a projection, the co-ranking of the
+    neighbourhoods of all sizes, the topographic product.
   contents:
   - connectivity
   - topographic_function
   - trustworthiness
   - autoplot.som_trustworthiness
+  - co_ranking
+  - tidy.som_co_ranking
+  - autoplot.som_co_ranking
   - topographic_product
 - title: "Super-clusters"
   desc: >

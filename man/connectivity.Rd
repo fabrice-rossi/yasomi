@@ -128,6 +128,7 @@ Transactions on Neural Networks}, 20(4), 549--562.
 their lengths.
 
 Other topology preservation measures:
+\code{\link[=co_ranking]{co_ranking()}},
 \code{\link[=topographic_function]{topographic_function()}},
 \code{\link[=topographic_product]{topographic_product()}},
 \code{\link[=trustworthiness]{trustworthiness()}}

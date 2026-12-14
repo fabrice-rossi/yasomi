@@ -357,15 +357,30 @@ topographic_function.som_fit <- function(object, new_data = NULL,
 #' in the data space are broken by the order of the observations. The
 #' weights of the observations are not used.
 #'
+#' With `level = "prototypes"`, the points are the units instead of the
+#' observations: the prototypes, ranked by the distances between them
+#' ([prototype_distances()]), against the units, ranked by their distances
+#' in the prior structure. The measures then assess the organisation of the
+#' prototypes alone, whatever the quantisation of the data, and need no
+#' data. All the units count, those without observations included. With
+#' the observations, the neighbours of an observation in its own unit tie
+#' on the map: the smallest neighbourhoods mostly measure whether the
+#' neighbours of an observation in the data share its unit, that is the
+#' quantisation of the data.
+#'
 #' @param object a fitted map, an object of class `"som_fit"` (see [fit()]),
 #'   which must have kept its training data (`keep_data = TRUE`, the
-#'   default).
+#'   default) with `level = "observations"`.
 #' @param k the sizes of the neighbourhoods, whole numbers between 1 and
-#'   half the number of observations (by default, the sizes up to 20 or the
+#'   half the number of points (by default, the sizes up to 20 or the
 #'   largest possible size).
+#' @param level the points whose neighbourhoods are compared,
+#'   `"observations"` (default), the training observations placed at their
+#'   units, or `"prototypes"`, the prototypes placed at their units.
 #' @returns A data frame of class `c("som_trustworthiness", "data.frame")`,
 #'   with columns `k`, `trustworthiness` and `continuity`. `autoplot()`
-#'   ([autoplot.som_trustworthiness()]) displays them.
+#'   ([autoplot.som_trustworthiness()]) displays them. Its attribute
+#'   `level` is the level.
 #' @references Venna, J. and Kaski, S. (2001) Neighborhood preservation in
 #'   nonlinear projection methods: an experimental study, in: G. Dorffner,
 #'   H. Bischof and K. Hornik (eds.), *Artificial Neural Networks — ICANN
@@ -380,40 +395,35 @@ topographic_function.som_fit <- function(object, new_data = NULL,
 #'
 #' # a map trained with a final radius of 0 is folded: less trustworthy
 #' trustworthiness(fit(som_model(grid), X), k = c(1, 5, 10, 20))
+#'
+#' # the organisation of the prototypes alone
+#' trustworthiness(map, k = c(1, 5, 10, 20), level = "prototypes")
 #' @export
-trustworthiness <- function(object, k = NULL) {
+trustworthiness <- function(object, k = NULL,
+                            level = c("observations", "prototypes")) {
   check_som_fit(object)
-  if (is.null(object$data)) {
-    abort_missing_data("{.fn trustworthiness}",
-      hint = "Fit the map with {.code keep_data = TRUE}."
-    )
-  }
-  input <- data_space_distances(object)
+  level <- match.arg(level)
+  distances <- topology_distances(object, level, "trustworthiness", 3)
+  input <- distances$input
+  output <- distances$output
   n <- nrow(input)
   largest <- floor((n - 1) / 2)
-  if (largest < 1) {
-    cli::cli_abort(
-      c("{.fn trustworthiness} needs at least three observations",
-        "x" = "The map was fitted to {n} observation{?s}."
-      ),
-      class = "yasomi_error_dimension"
-    )
-  }
   if (is.null(k)) {
     k <- seq_len(min(20, largest))
   } else {
     valid <- is.numeric(k) && length(k) > 0 && !anyNA(k) &&
       all(k == round(k)) && all(k >= 1) && all(k <= largest)
     if (!valid) {
+      # nolint next: object_usage_linter. Used in a cli message.
+      noun <- level_noun(level, 2)
       cli::cli_abort(
         c("{.arg k} must contain whole numbers between 1 and {largest}",
           "i" = "The sizes of the neighbourhoods must be less than half the
-            number of observations ({n})."
+            number of {noun} ({n})."
         )
       )
     }
   }
-  output <- grid_distances(object$model$grid)[object$unit, object$unit]
   penalties <- matrix(0, length(k), 2)
   for (i in seq_len(n)) {
     others <- seq_len(n)[-i]
@@ -429,8 +439,77 @@ trustworthiness <- function(object, k = NULL) {
       trustworthiness = 1 - scale * penalties[, 1],
       continuity = 1 - scale * penalties[, 2]
     ),
-    class = c("som_trustworthiness", "data.frame")
+    class = c("som_trustworthiness", "data.frame"),
+    level = level
   )
+}
+
+#' Distances between the points of a topology measure
+#'
+#' The distances in the data space and on the map between the training
+#' observations, each placed at its unit, or between the prototypes.
+#'
+#' @param object a fitted map.
+#' @param level `"observations"` or `"prototypes"`.
+#' @param what the name of the function, for the error messages.
+#' @param fewest the smallest number of points the measure needs.
+#' @param call the environment of the call, for the error messages.
+#' @returns A list with the square matrices `input`, the distances in the
+#'   data space (squared distances for the observations of kernel maps,
+#'   which have the same order), and `output`, the distances on the map.
+#' @noRd
+topology_distances <- function(object, level, what, fewest,
+                               call = rlang::caller_env()) {
+  grid_dist <- grid_distances(object$model$grid)
+  if (level == "prototypes") {
+    input <- as.matrix(prototype_distances(object))
+    output <- grid_dist
+  } else {
+    if (is.null(object$data)) {
+      abort_missing_data(paste0("{.fn ", what, "}"),
+        hint = "Fit the map with {.code keep_data = TRUE}, or use
+          {.code level = \"prototypes\"}.",
+        call = call
+      )
+    }
+    input <- data_space_distances(object)
+    output <- grid_dist[object$unit, object$unit]
+  }
+  n <- nrow(input)
+  if (n < fewest) {
+    # nolint start: object_usage_linter. Used in a cli message.
+    needed <- level_points(level, fewest)
+    points <- level_points(level, n)
+    # nolint end
+    cli::cli_abort(
+      c("{.fn {what}} needs at least {needed}",
+        "x" = "The map has {points}."
+      ),
+      class = "yasomi_error_dimension", call = call
+    )
+  }
+  list(input = unname(input), output = unname(output))
+}
+
+#' Number of points of a level, in words
+#'
+#' @param level `"observations"` or `"prototypes"`.
+#' @param n the number of points.
+#' @returns A string such as `"3 observations"` or `"1 unit"`.
+#' @noRd
+level_points <- function(level, n) {
+  paste(n, level_noun(level, n))
+}
+
+#' Name of the points of a level
+#'
+#' @param level `"observations"` or `"prototypes"`.
+#' @param n the number of points, which decides the plural.
+#' @returns `"observation"`, `"observations"`, `"unit"` or `"units"`.
+#' @noRd
+level_noun <- function(level, n) {
+  noun <- if (level == "prototypes") "unit" else "observation"
+  if (n == 1) noun else paste0(noun, "s")
 }
 
 #' Penalties of the trustworthiness and of the continuity of one observation
