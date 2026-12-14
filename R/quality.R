@@ -334,6 +334,9 @@ topographic_error.som_fit <- function(object, new_data = NULL, weights = NULL,
 #' energy is a quantisation error in which each observation is represented
 #' by the neighbourhood of a unit rather than by a single prototype: it
 #' accounts both for the quantisation and for the organisation of the map.
+#' The distortion of [distortion_decomposition()] (Vesanto, Sulkava and
+#' Hollmén, 2003) keeps instead the best matching unit of each observation,
+#' the unit of its closest prototype: it is never smaller than the energy.
 #'
 #' The unit `j` that minimises the sum is the best matching unit of Heskes'
 #' assignment rule (`assignment = "heskes"` in [som_model()]): with this
@@ -342,7 +345,11 @@ topographic_error.som_fit <- function(object, new_data = NULL, weights = NULL,
 #' an assignment to the next (Heskes, 1999); with normalised influences, the
 #' batch update is not the one that minimises the energy, which can then
 #' increase slightly (see the section "Neighbourhood kernels" of
-#' [som_model()]). The energy
+#' [som_model()]). With unnormalised influences, the sums of the units of
+#' the border of the grid, which have fewer neighbours, have fewer terms:
+#' these units minimise the sum more often than those of the centre.
+#' Normalised influences, whose sums are weighted means of the squared
+#' distances, avoid this border effect. The energy
 #' depends on the radius: when the neighbourhood of each unit reduces to the
 #' unit itself (radius 0 with the `"linear"` and `"zero_one"` kernels), it
 #' is the quantisation error of the best matching units (that of
@@ -361,6 +368,11 @@ topographic_error.som_fit <- function(object, new_data = NULL, weights = NULL,
 #'   on `new_data` otherwise.
 #' @references Heskes, T. (1999) Energy functions for self-organizing maps,
 #'   in: E. Oja and S. Kaski (eds.), *Kohonen Maps*, Elsevier, pp. 303--315.
+#'
+#'   Vesanto, J., Sulkava, M. and Hollmén, J. (2003) On the decomposition
+#'   of the self-organizing map distortion measure, in: *Proceedings of the
+#'   Workshop on Self-Organizing Maps (WSOM'03)*, Hibikino, Kitakyushu,
+#'   Japan, pp. 11--16.
 #' @family quality measures
 #' @examples
 #' X <- scale(na.omit(countries[, 8:26]))
@@ -383,11 +395,7 @@ som_energy <- function(object, new_data = NULL, weights = NULL,
 som_energy.som_fit <- function(object, new_data = NULL, weights = NULL,
                                radius = NULL, ...) {
   call <- rlang::current_env()
-  if (is.null(radius)) {
-    radius <- object$model$radii[length(object$model$radii)]
-  } else {
-    check_number(radius)
-  }
+  radius <- energy_radius(object, radius)
   if (is.null(new_data)) {
     weights <- measure_weights(object, weights, NULL)
   }
@@ -411,9 +419,49 @@ som_energy.som_fit <- function(object, new_data = NULL, weights = NULL,
 #'   influences of a unit.
 #' @noRd
 local_energies <- function(model, distances, radius) {
-  nv <- neighborhood(model$grid, radius, model_control(model)$kernel.fun,
+  sums <- energy_sums(distances, energy_influences(model, radius))
+  sums[cbind(seq_len(nrow(sums)), max.col(-sums, ties.method = "first"))]
+}
+
+#' Radius of the energy of a map
+#'
+#' @param object a fitted map.
+#' @param radius `NULL` or the radius given by the user.
+#' @param call the environment of the call, for the error messages.
+#' @returns The radius: by default, the last radius of the training.
+#' @noRd
+energy_radius <- function(object, radius, call = rlang::caller_env()) {
+  if (is.null(radius)) {
+    return(object$model$radii[length(object$model$radii)])
+  }
+  check_number(radius, call = call)
+  radius
+}
+
+#' Influences between the units of the energy of a map
+#'
+#' @param model the specification of the map.
+#' @param radius the radius of the neighbourhood.
+#' @returns The square matrix of the influences, row `j` giving the
+#'   influences of the units on unit `j`, normalised as in the map.
+#' @noRd
+energy_influences <- function(model, radius) {
+  neighborhood(model$grid, radius, model_control(model)$kernel.fun,
     normalised = model$normalised
   )
-  sums <- relational_keep_positive(distances) %*% t(nv)
-  sums[cbind(seq_len(nrow(sums)), max.col(-sums, ties.method = "first"))]
+}
+
+#' Local energies of the observations at every unit
+#'
+#' @param distances the squared distances between the observations and the
+#'   prototypes (see `observation_distances()`).
+#' @param influences the influences between the units (see
+#'   `energy_influences()`).
+#' @returns A matrix with one row per observation and one column per unit:
+#'   the sum of the squared distances of the observation to the prototypes
+#'   weighted by the influences on the unit, the negative squared distances
+#'   being replaced by zero (with a warning).
+#' @noRd
+energy_sums <- function(distances, influences) {
+  relational_keep_positive(distances) %*% t(influences)
 }

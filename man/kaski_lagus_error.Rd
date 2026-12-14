@@ -97,6 +97,7 @@ Computer Science, Springer, pp. 809--814.
 \code{\link[=som_tune]{som_tune()}} to use it as a tuning criterion.
 
 Other quality measures:
+\code{\link[=distortion_decomposition]{distortion_decomposition()}},
 \code{\link[=quantisation_error.kmeans_fit]{quantisation_error.kmeans_fit()}},
 \code{\link[=som_energy]{som_energy()}},
 \code{\link[=som_reliability]{som_reliability()}},

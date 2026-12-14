@@ -417,6 +417,33 @@ autoplot(lookup, type = "u_matrix") +
   scale_colour_brewer(palette = "Reds")
 ```
 
+The full form of the u-matrix draws the distance between each pair of
+neighbouring units, rather than the mean distance of each unit. It shows
+how far the copies reach: around each country, a dark patch of units
+whose prototypes copy it, bounded by the jumps to the copies of the
+neighbouring countries, which draw walls between dissimilar countries.
+
+```{r large-lookup-full, fig.height = 4.5}
+#| fig.alt: >
+#|   The full u-matrix of the map with a final radius of 0: the grid redrawn
+#|   with hexagons of half size, the cells of the units alternating with
+#|   cells between neighbouring units, coloured by the distance between
+#|   their prototypes from dark purple (0) to yellow (6.4), with the
+#|   countries as points coloured by income group. Most countries lie in
+#|   the middle of a dark hexagonal patch of a few units, separated from
+#|   the neighbouring patches by blue cells; lines of teal and green cells,
+#|   walls of larger distances, run between some patches, more of them in
+#|   the right part of the map, among the lower income countries. The high
+#|   income countries of the left edge have no patch. The lightest walls,
+#|   yellow, are on the bottom edge left of its middle and near the right
+#|   edge.
+autoplot(lookup, type = "u_matrix", form = "full") +
+  geom_point(aes(x, y, colour = income),
+    data = on_units(lookup), inherit.aes = FALSE
+  ) +
+  scale_colour_brewer(palette = "Reds")
+```
+
 With a final radius of 3, the empty units interpolate between the
 countries, which are still represented closely (the quantisation error is
 0.42, against 2.55 for the map of 48 units above), and the u-matrix

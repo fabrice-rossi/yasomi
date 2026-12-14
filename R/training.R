@@ -16,6 +16,12 @@
 #' (`normalised = FALSE`) and the stepwise annealing, it decreases from an
 #' epoch to the next as long as the radius does not change (Heskes, 1999).
 #'
+#' The distortion (`"distortion"`) and its three terms (`"local_variance"`,
+#' `"neighbourhood_variance"` and `"neighbourhood_bias"`), computed on
+#' request only (see [distortion_decomposition()]), separate, at the radius
+#' of each assignment, the quantisation of the data from the cost of the
+#' organisation of the map.
+#'
 #' The spread of the prototypes (`"spread"`, computed on request only) is
 #' the root mean squared distance between the prototypes and their centre
 #' of mass, computed from the distances between the prototypes (see
@@ -38,8 +44,9 @@
 #'   topographic error, the error of Kaski and Lagus and the energy, the
 #'   quantisation error alone when the map was fitted without
 #'   `keep_history = TRUE`; or a subset of `"quantisation_error"`,
-#'   `"topographic_error"`, `"kaski_lagus_error"`, `"energy"` and
-#'   `"spread"`.
+#'   `"topographic_error"`, `"kaski_lagus_error"`, `"energy"`,
+#'   `"distortion"`, `"local_variance"`, `"neighbourhood_variance"`,
+#'   `"neighbourhood_bias"` and `"spread"`.
 #' @param diagonals whether the diagonal units of a rectangular grid are
 #'   neighbours, for the topographic error and the error of Kaski and Lagus
 #'   (see [topographic_error()]).
@@ -61,19 +68,28 @@
 #' tail(training_quality(map, c("quantisation_error", "topographic_error")))
 #' # the contraction of the map in its first steps
 #' head(training_quality(map, "spread"))
+#' # the distortion and its terms
+#' tail(training_quality(map, c(
+#'   "distortion", "local_variance", "neighbourhood_variance",
+#'   "neighbourhood_bias"
+#' )))
 #' @export
 training_quality <- function(object, measures = NULL, diagonals = FALSE) {
   check_som_fit(object)
   check_flag(diagonals)
+  distortion_terms <- c(
+    "distortion", "local_variance", "neighbourhood_variance",
+    "neighbourhood_bias"
+  )
   all_measures <- c(
     "quantisation_error", "topographic_error", "kaski_lagus_error", "energy",
-    "spread"
+    distortion_terms, "spread"
   )
   if (is.null(measures)) {
     measures <- if (is.null(object$history)) {
       "quantisation_error"
     } else {
-      setdiff(all_measures, "spread")
+      setdiff(all_measures, c(distortion_terms, "spread"))
     }
   } else {
     measures <- unique(match.arg(measures, all_measures, several.ok = TRUE))
@@ -110,14 +126,21 @@ training_quality <- function(object, measures = NULL, diagonals = FALSE) {
       dimnames = list(NULL, recomputed)
     )
     squared <- training_squared_data(object)
+    decompose <- any(distortion_terms %in% recomputed)
     for (k in seq_len(nrow(trace))) {
       map <- with_prototypes(object, object$history[, , k], squared)
+      if (decompose) {
+        totals <- distortion_totals(
+          distortion_decomposition(map, radius = trace$radius[k])
+        )
+      }
       values[k, ] <- vapply(recomputed, function(measure) {
         switch(measure,
           topographic_error = topographic_error(map, diagonals = diagonals),
           kaski_lagus_error = kaski_lagus_error(map, diagonals = diagonals),
           energy = som_energy(map, radius = trace$radius[k]),
-          spread = prototype_spread(map)
+          spread = prototype_spread(map),
+          totals[[measure]]
         )
       }, double(1))
     }
@@ -236,7 +259,9 @@ training_display <- function(x) {
     radius = "radius", quantisation_error = "quantisation error",
     topographic_error = "topographic error",
     kaski_lagus_error = "Kaski-Lagus error", energy = "energy",
-    spread = "spread"
+    distortion = "distortion", local_variance = "local variance",
+    neighbourhood_variance = "neighbourhood variance",
+    neighbourhood_bias = "neighbourhood bias", spread = "spread"
   )
   panels <- intersect(names(labels), names(x))
   n <- nrow(x)
@@ -259,8 +284,10 @@ training_display <- function(x) {
         labels = c("FALSE" = "changed", "TRUE" = "unchanged"),
         name = "partition"
       ) +
+      ## long names on two lines: the strips are as high as the panels
       ggplot2::facet_wrap(ggplot2::vars(.data$measure),
-        ncol = 1, scales = "free_y", strip.position = "left"
+        ncol = 1, scales = "free_y", strip.position = "left",
+        labeller = ggplot2::label_wrap_gen(width = 14)
       ) +
       ggplot2::labs(x = "assignment", y = NULL) +
       ggplot2::theme(strip.placement = "outside")

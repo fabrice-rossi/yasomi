@@ -100,6 +100,7 @@ Toolbox for Matlab 5}, Report A57, Helsinki University of Technology.
 }
 \seealso{
 Other quality measures:
+\code{\link[=distortion_decomposition]{distortion_decomposition()}},
 \code{\link[=kaski_lagus_error]{kaski_lagus_error()}},
 \code{\link[=quantisation_error.kmeans_fit]{quantisation_error.kmeans_fit()}},
 \code{\link[=som_energy]{som_energy()}},

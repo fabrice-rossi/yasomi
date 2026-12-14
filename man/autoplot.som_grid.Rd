@@ -58,6 +58,7 @@ autoplot(grid, fill = factor(clusters))
 \seealso{
 Other graphical tools:
 \code{\link[=autoplot.som_description]{autoplot.som_description()}},
+\code{\link[=autoplot.som_distortion_decomposition]{autoplot.som_distortion_decomposition()}},
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}},
 \code{\link[=autoplot.som_graph]{autoplot.som_graph()}},
 \code{\link[=autoplot.som_importance]{autoplot.som_importance()}},
