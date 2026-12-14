@@ -114,8 +114,9 @@ this unit;</p></li>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The representation of the new observations depends on the type of the
 map:</p><ul><li><p>a map fitted to vector data takes a matrix or a data frame of new
-observations, with the same variables (selected by name when the data
-used to fit the map had column names);</p></li>
+observations, with the same variables: they are selected by name when
+the data used to fit the map had distinct, non-empty column names, each
+naming exactly one column of <code>new_data</code>, and taken in order otherwise;</p></li>
 <li><p>a relational map (fitted to dissimilarities) takes the dissimilarities
 between the observations used to fit the map (in rows) and the new
 observations (in columns), a matrix, for instance a block of
