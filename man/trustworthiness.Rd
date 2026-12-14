@@ -4,21 +4,26 @@
 \alias{trustworthiness}
 \title{Trustworthiness and continuity of a self-organising map}
 \usage{
-trustworthiness(object, k = NULL)
+trustworthiness(object, k = NULL, level = c("observations", "prototypes"))
 }
 \arguments{
 \item{object}{a fitted map, an object of class \code{"som_fit"} (see \code{\link[=fit]{fit()}}),
 which must have kept its training data (\code{keep_data = TRUE}, the
-default).}
+default) with \code{level = "observations"}.}
 
 \item{k}{the sizes of the neighbourhoods, whole numbers between 1 and
-half the number of observations (by default, the sizes up to 20 or the
+half the number of points (by default, the sizes up to 20 or the
 largest possible size).}
+
+\item{level}{the points whose neighbourhoods are compared,
+\code{"observations"} (default), the training observations placed at their
+units, or \code{"prototypes"}, the prototypes placed at their units.}
 }
 \value{
 A data frame of class \code{c("som_trustworthiness", "data.frame")},
 with columns \code{k}, \code{trustworthiness} and \code{continuity}. \code{autoplot()}
-(\code{\link[=autoplot.som_trustworthiness]{autoplot.som_trustworthiness()}}) displays them.
+(\code{\link[=autoplot.som_trustworthiness]{autoplot.som_trustworthiness()}}) displays them. Its attribute
+\code{level} is the level.
 }
 \description{
 \code{trustworthiness()} measures how a fitted self-organising map preserves
@@ -55,6 +60,17 @@ observations taken at random, and the measures are the expected values
 over these random choices (computed exactly). The ties of the distances
 in the data space are broken by the order of the observations. The
 weights of the observations are not used.
+
+With \code{level = "prototypes"}, the points are the units instead of the
+observations: the prototypes, ranked by the distances between them
+(\code{\link[=prototype_distances]{prototype_distances()}}), against the units, ranked by their distances
+in the prior structure. The measures then assess the organisation of the
+prototypes alone, whatever the quantisation of the data, and need no
+data. All the units count, those without observations included. With
+the observations, the neighbours of an observation in its own unit tie
+on the map: the smallest neighbourhoods mostly measure whether the
+neighbours of an observation in the data share its unit, that is the
+quantisation of the data.
 }
 \examples{
 X <- scale(na.omit(countries[, 8:26]))
@@ -64,6 +80,9 @@ trustworthiness(map, k = c(1, 5, 10, 20))
 
 # a map trained with a final radius of 0 is folded: less trustworthy
 trustworthiness(fit(som_model(grid), X), k = c(1, 5, 10, 20))
+
+# the organisation of the prototypes alone
+trustworthiness(map, k = c(1, 5, 10, 20), level = "prototypes")
 }
 \references{
 Venna, J. and Kaski, S. (2001) Neighborhood preservation in

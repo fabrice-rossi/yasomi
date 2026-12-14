@@ -34,7 +34,7 @@
       Error in `trustworthiness()`:
       ! `trustworthiness()` needs the training data
       x The map was fitted with `keep_data = FALSE`.
-      i Fit the map with `keep_data = TRUE`.
+      i Fit the map with `keep_data = TRUE`, or use `level = "prototypes"`.
 
 ---
 
@@ -69,8 +69,8 @@
       trustworthiness(tiny)
     Condition
       Error in `trustworthiness()`:
-      ! `trustworthiness()` needs at least three observations
-      x The map was fitted to 2 observations.
+      ! `trustworthiness()` needs at least 3 observations
+      x The map has 2 observations.
 
 ---
 

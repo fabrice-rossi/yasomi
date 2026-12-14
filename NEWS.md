@@ -399,6 +399,11 @@ given by `fortify()` methods and by functions returning data frames.
   the size of the neighbourhoods; `topographic_product()` compares the
   orders of the units in the data space and in the prior structure.
 
+* `trustworthiness()` takes `level`: `"prototypes"` compares the
+  neighbourhoods of the prototypes, placed at their units, instead of those
+  of the observations, which measures the organisation of the prototypes
+  apart from the quantisation of the data, without the data (#109).
+
 * The quality measures take `weights`: weights of the observations of
   `new_data` (#13) or, without new data, weights of the training
   observations that replace those used to fit the map, so that they can be

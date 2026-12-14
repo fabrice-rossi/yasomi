@@ -301,6 +301,25 @@ test_that("trustworthiness() is the expectation over random ties", {
   expect_true(all(default$trustworthiness <= 1 & default$continuity <= 1))
 })
 
+test_that("trustworthiness() measures the prototypes on request (#109)", {
+  data <- reference_data()
+  map <- fit(som_model(reference_grids()$hex), data$train)
+  units <- trustworthiness(map, 1:5, level = "prototypes")
+  expect_identical(attr(units, "level"), "prototypes")
+  expect_identical(attr(trustworthiness(map, 1:5), "level"), "observations")
+  # the prototypes are the observations of a map with one per unit
+  points <- map
+  points$data <- map$prototypes
+  points$unit <- seq_len(map$model$grid$size)
+  expected <- trustworthiness(points, 1:5)
+  attr(expected, "level") <- "prototypes"
+  expect_equal(units, expected)
+  # without the data
+  lean <- fit(som_model(reference_grids()$hex), data$train, keep_data = FALSE)
+  expect_equal(trustworthiness(lean, 1:5, level = "prototypes"), units)
+  expect_identical(trustworthiness(map, level = "prototypes")$k, 1:5)
+})
+
 #' Topographic product computed from its definition
 #' @noRd
 topographic_product_ref <- function(map) {
