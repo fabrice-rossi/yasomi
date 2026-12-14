@@ -9,7 +9,7 @@
       * Grid: rectangular grid of 4 x 3 units, diameter 5.
       * Training: batch algorithm, continuous annealing with 22 radii from 3.333 down
       to 0.
-      * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+      * Neighbourhood: gaussian kernel, normalised, single assignment rule.
 
 ---
 

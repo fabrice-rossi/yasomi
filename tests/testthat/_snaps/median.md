@@ -9,7 +9,7 @@
       * Grid: rectangular grid of 3 x 2 units, diameter 3.606.
       * Training: median algorithm, continuous annealing with 20 radii from 2.404
       down to 0.
-      * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+      * Neighbourhood: gaussian kernel, normalised, single assignment rule.
 
 # the median algorithm is described and checked
 
@@ -30,7 +30,7 @@
       * Grid: rectangular grid of 3 x 2 units, diameter 3.606.
       * Training: median algorithm, continuous annealing with 20 radii from 2.404
       down to 0.
-      * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+      * Neighbourhood: gaussian kernel, normalised, single assignment rule.
       * Initialisation: principal component analysis.
 
 ---

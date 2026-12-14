@@ -45,15 +45,15 @@
 #'   its neighbourhood.
 #'
 #' The sum \eqn{H_c}{H_c} weights the local data variance and the bias of
-#' the cell. With unnormalised influences (`normalised = FALSE` in
-#' [som_model()], the default with the single assignment rule), it is
-#' smaller for the units of the border of the grid, which have fewer
-#' neighbours: their cells count less than those of the centre, a border
-#' effect that Vesanto et al. observe on these two terms. With normalised
-#' influences (`normalised = TRUE`), \eqn{H_c = 1}{H_c = 1}: all the cells
-#' count the same, and the local data variance is the sum of squares within
-#' the cells, a quantisation error measured from the means of the cells
-#' rather than from their prototypes. The normalisation is part of the
+#' the cell. With normalised influences (`normalised = TRUE` in
+#' [som_model()], the default), \eqn{H_c = 1}{H_c = 1}: all the cells count
+#' the same, and the local data variance is the sum of squares within the
+#' cells, a quantisation error measured from the means of the cells rather
+#' than from their prototypes. With unnormalised influences (`normalised =
+#' FALSE`, as in Vesanto et al.), \eqn{H_c}{H_c} is smaller for the units
+#' of the border of the grid, which have fewer neighbours: their cells
+#' count less than those of the centre, a border effect that Vesanto et al.
+#' observe on these two terms. The normalisation is part of the
 #' specification of the map, given to [som_model()] before the training.
 #'
 #' The terms depend on the neighbourhood kernel, on its normalisation and on
@@ -104,9 +104,7 @@
 #' @family quality measures
 #' @examples
 #' X <- scale(na.omit(countries[, 8:26]))
-#' model <- som_model(som_grid(8, 6, topology = "hexagonal"),
-#'   normalised = TRUE, min_radius = 1
-#' )
+#' model <- som_model(som_grid(8, 6, topology = "hexagonal"), min_radius = 1)
 #' map <- fit(model, X)
 #' decomposition <- distortion_decomposition(map)
 #' decomposition
@@ -412,9 +410,7 @@ tidy.som_distortion_decomposition <- function(x, ...) {
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' library(ggplot2)
 #' X <- scale(na.omit(countries[, 8:26]))
-#' model <- som_model(som_grid(8, 6, topology = "hexagonal"),
-#'   normalised = TRUE, min_radius = 1
-#' )
+#' model <- som_model(som_grid(8, 6, topology = "hexagonal"), min_radius = 1)
 #' map <- fit(model, X)
 #' autoplot(distortion_decomposition(map))
 #' autoplot(distortion_decomposition(map), common_scale = FALSE)

@@ -424,6 +424,15 @@ given by `fortify()` methods and by functions returning data frames.
   assignment rule and to the energy only: the batch and online updates use
   the unnormalised influences, so that the energy can increase slightly
   from an epoch to the next with normalised influences (#68).
+* The influences are normalised by default (`normalised = TRUE`), whatever
+  the assignment rule (it was the default with Heskes' rule only). With
+  unnormalised influences, the units of the border of the grid, which have
+  fewer neighbours, minimise the sums of Heskes' rule more often, which
+  biased the energy of the maps trained with the single rule
+  (`som_energy()`, and the energy of `glance()` and `training_quality()`),
+  and their cells weigh less in the distortion
+  (`distortion_decomposition()`). With the single rule, the normalisation
+  changes these measures, not the training (#116).
 
 ## Interpretation of a map
 

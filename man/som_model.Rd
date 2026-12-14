@@ -7,7 +7,7 @@
 som_model(
   grid,
   neighbourhood = c("gaussian", "linear", "zero_one"),
-  normalised = NULL,
+  normalised = TRUE,
   assignment = c("single", "heskes"),
   max_radius = NULL,
   min_radius = 0,
@@ -26,10 +26,10 @@ som_model(
 the prior structure into influences, \code{"gaussian"} (default), \code{"linear"}
 or \code{"zero_one"} (see the section "Neighbourhood kernels").}
 
-\item{normalised}{whether the influences are normalised (see the section
-"Neighbourhood kernels"); by default, \code{TRUE} with Heskes' assignment rule
-and \code{FALSE} otherwise. It has no effect with the \code{"single"} assignment
-rule.}
+\item{normalised}{whether the influences are normalised (default, see
+the section "Neighbourhood kernels"). With the \code{"single"} assignment
+rule, it changes the energy and the distortion of the map, not its
+training.}
 
 \item{assignment}{the rule that computes the best matching unit of an
 observation during training, \code{"single"} (default) or \code{"heskes"} (see the
@@ -162,21 +162,28 @@ The distances \eqn{d} are those of the prior structure (see
 distance, all move by the full learning rate, and the radius 1/2 keeps
 the four direct neighbours of a unit only.
 
-When \code{normalised} is \code{TRUE}, the influences of the units on a given unit
-are divided by their sum, in Heskes' assignment rule (see the section
-"Assignment rules") and in the energy (\code{\link[=som_energy]{som_energy()}}). The updates of
-the prototypes, batch and online, use the unnormalised influences: the
-batch update of a prototype is a mean of the observations weighted by
-the influences on its unit, in which dividing these influences by their
-sum would change nothing. The update that minimises the energy with
-normalised influences for fixed assignments would instead weight each
-observation by the inverse of the sum of the influences of its own unit
-(Heskes, 1999), giving more weight to the units of the border of the
-grid, which have fewer neighbours; yasomi does not implement it, so that
-with normalised influences the energy can increase slightly from an
-epoch to the next at a fixed radius. The vignette on grids
-(\code{vignette("grids", package = "yasomi")}) illustrates the three
-kernels.
+When \code{normalised} is \code{TRUE} (default), the influences of the units on a
+given unit are divided by their sum, in Heskes' assignment rule (see the
+section "Assignment rules"), in the energy (\code{\link[=som_energy]{som_energy()}}) and in the
+distortion (\code{\link[=distortion_decomposition]{distortion_decomposition()}}), so that the units of the
+border of the grid, which have fewer neighbours, count as much as the
+others. With unnormalised influences, the sums of Heskes' rule and of
+the energy have fewer terms for the units of the border, which minimise
+them more often, and the cells of these units weigh less in the
+distortion. The updates of the prototypes, batch and online, use the
+unnormalised influences: the batch update of a prototype is a mean of
+the observations weighted by the influences on its unit, in which
+dividing these influences by their sum would change nothing. With the
+single assignment rule, \code{normalised} therefore changes the energy and
+the distortion of a map, not its training. The update that minimises
+the energy with normalised influences for fixed assignments would
+instead weight each observation by the inverse of the sum of the
+influences of its own unit (Heskes, 1999), giving more weight to the
+units of the border of the grid, which have fewer neighbours; yasomi
+does not implement it, so that with normalised influences the energy
+can increase slightly from an epoch to the next at a fixed radius. The
+vignette on grids (\code{vignette("grids", package = "yasomi")}) illustrates
+the three kernels.
 }
 
 \section{Assignment rules}{
@@ -188,8 +195,11 @@ over the units \eqn{v} of the influence of \eqn{u} on \eqn{v} times the
 squared distance between the observation and the prototype of \eqn{v}:
 the prototype of the best matching unit and the prototypes of its
 neighbours must all be close to the observation. Heskes' rule is
-implemented for vector data only; \code{normalised} defaults to \code{TRUE} with
-this rule and to \code{FALSE} otherwise.
+implemented for vector data only. With unnormalised influences
+(\code{normalised = FALSE}), the setting of Heskes (1999), the batch
+algorithm minimises the energy at a fixed radius (see \code{\link[=som_energy]{som_energy()}}),
+but the units of the border of the grid, which have fewer neighbours,
+have smaller sums and attract the observations.
 }
 
 \section{Scaling}{

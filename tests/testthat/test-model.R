@@ -9,8 +9,12 @@ test_that("som_model() resolves the defaults of the annealing", {
     model$radii,
     max_radius * (1 / max_radius)^seq(0, 1, length.out = model$steps) - 1
   )
-  expect_false(model$normalised)
+  # normalised influences by default, whatever the assignment rule (#116)
+  expect_true(model$normalised)
   expect_true(som_model(grid, assignment = "heskes")$normalised)
+  raw <- som_model(grid, normalised = FALSE)
+  expect_false(raw$normalised)
+  expect_true(update(raw, normalised = NULL)$normalised)
   stepwise <- som_model(grid, algorithm = som_batch("stepwise"))
   expect_equal(stepwise$steps, max(2, ceiling(2 * max_radius)))
   expect_equal(stepwise$algorithm$max_iter, 75)

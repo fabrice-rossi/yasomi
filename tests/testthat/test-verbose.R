@@ -39,6 +39,8 @@ test_that("fit() reports its training with Heskes' rule", {
   data <- reference_data()
   model <- som_model(reference_grids()$hex, assignment = "heskes")
   expect_snapshot(map <- fit(model, data$train, verbose = TRUE))
+  raw <- update(model, normalised = FALSE, steps = 4)
+  expect_snapshot(map <- fit(raw, data$train, verbose = TRUE))
 })
 
 test_that("the R loops report the training as the compiled one", {
