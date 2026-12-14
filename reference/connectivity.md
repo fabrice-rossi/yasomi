@@ -15,7 +15,7 @@ the map in the data space.
 ## Usage
 
 ``` r
-connectivity(object, new_data = NULL, weights = NULL, ...)
+connectivity(object, new_data = NULL, weights = NULL, diagonals = FALSE, ...)
 
 # S3 method for class 'som_connectivity'
 format(x, ...)
@@ -52,6 +52,13 @@ fortify(model, data, ...)
   the training observations, replacing those used to fit the map (by
   default, the weights of the training data are used).
 
+- diagonals:
+
+  whether the diagonal units of a rectangular grid are neighbours: eight
+  neighbours per unit instead of the four direct ones (`FALSE`,
+  default). No effect on a hexagonal grid, whose units have six
+  neighbours.
+
 - ...:
 
   additional arguments passed to
@@ -85,7 +92,10 @@ with components
 - `violation`: the proportion of the total strength of the connections
   that joins units that are not neighbours;
 
-- `grid`: the prior structure of the map.
+- `grid`: the prior structure of the map;
+
+- `diagonals`: whether the diagonal units of a rectangular grid are
+  neighbours.
 
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 returns a ggplot object.
@@ -99,16 +109,19 @@ character vector.
 
 ## Details
 
-Two units are neighbours when they are at distance 1 in the prior
-structure, as for
+Two units are neighbours as for
 [`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md):
-a unit has four neighbours in a rectangular grid (the diagonal units are
-not neighbours) and six in a hexagonal one. The number of steps between
-two units is the length of the shortest path between them in the graph
-of the neighbours. In a perfectly organised map, the connected units are
-exactly the neighbours. The best and second best matching units are
-computed as for
-[`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md).
+adjacent in the lattice of the prior structure, a unit has four
+neighbours in a rectangular grid (eight with `diagonals = TRUE`) and six
+in a hexagonal one, whatever the distance of the grid. The number of
+steps between two units is the length of the shortest path between them
+in the graph of the neighbours. In a perfectly organised map, the
+connected units are exactly the neighbours. The best and second best
+matching units are computed as for
+[`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md),
+so that the proportion of the strength of the connections that are
+violations is the topographic error of the map, with the same
+`diagonals`.
 
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 draws the connections on the prior structure, as in the CONNvis display

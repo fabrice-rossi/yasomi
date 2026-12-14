@@ -11,7 +11,13 @@ folded or twisted map a high one.
 ## Usage
 
 ``` r
-topographic_error(object, new_data = NULL, weights = NULL, ...)
+topographic_error(
+  object,
+  new_data = NULL,
+  weights = NULL,
+  diagonals = FALSE,
+  ...
+)
 ```
 
 ## Arguments
@@ -34,6 +40,13 @@ topographic_error(object, new_data = NULL, weights = NULL, ...)
   the training observations, replacing those used to fit the map (by
   default, the weights of the training data are used).
 
+- diagonals:
+
+  whether the diagonal units of a rectangular grid are neighbours: eight
+  neighbours per unit instead of the four direct ones (`FALSE`,
+  default). No effect on a hexagonal grid, whose units have six
+  neighbours.
+
 - ...:
 
   additional arguments passed to
@@ -50,15 +63,26 @@ relational map), on `new_data` otherwise.
 
 ## Details
 
-Two units are neighbours when they are at distance at most 1 in the
+Two units are neighbours when they are adjacent in the lattice of the
 prior structure (see
-[`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)):
-a unit has four neighbours in a rectangular grid (the diagonal units are
-not neighbours) and six in a hexagonal one, fewer on the edges of a grid
-that do not wrap, as in the SOM Toolbox (Vesanto et al., 2000); eight in
-a rectangular grid with the maximum distance or Letrémy's. The best and
-second best matching units are those of the distances between the
-observations and all the prototypes, as for
+[`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)),
+across the edges of a cylinder or a torus too: a unit has six neighbours
+in a hexagonal grid and four in a rectangular one (the diagonal units
+are not neighbours), as in the SOM Toolbox (Vesanto et al., 2000), eight
+with `diagonals = TRUE`; fewer on the edges of a grid that do not wrap.
+The neighbours do not depend on the distance of the grid, so that maps
+trained with different distances are compared on the same neighbours.
+With the maximum distance or Letrémy's, the diagonal units are at
+distance 1: `diagonals = TRUE` then counts as neighbours all the units
+at distance at most 1.
+[`connectivity()`](https://fabrice-rossi.github.io/yasomi/reference/connectivity.md),
+[`topographic_function()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_function.md)
+and
+[`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)
+use the same neighbours.
+
+The best and second best matching units are those of the distances
+between the observations and all the prototypes, as for
 [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md).
 The proportion is weighted by the weights of the observations
 (`weights`, or those of the training data by default). A map with a
@@ -103,4 +127,9 @@ c(quantisation_error(map), topographic_error(map))
 map <- fit(som_model(grid, min_radius = 1), X)
 c(quantisation_error(map), topographic_error(map))
 #> [1] 4.05904305 0.05785124
+
+# on a rectangular grid, the diagonal units can count as neighbours
+map <- fit(som_model(som_grid(8, 6, distance = "maximum")), X)
+c(topographic_error(map), topographic_error(map, diagonals = TRUE))
+#> [1] 0.44628099 0.09090909
 ```

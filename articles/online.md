@@ -220,18 +220,17 @@ default online algorithm on the same grid, with the Euclidean distance,
 and with ten fits of Letrémy’s algorithm with the default number of
 presentations and the default half-life (a tenth of the presentations).
 
-The topographic errors of these maps are not comparable as such.
-[`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md)
-counts as neighbours the units at distance at most 1: with Letrémy’s
-distance, the diagonal units are at distance 1, so that each unit of
-Letrémy’s maps has eight neighbours, against four on the Euclidean grid
-of the default maps. The violations of the connectivity (see
-[`vignette("quality", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/quality.md))
-count the four direct neighbours on both grids: they give the
-topographic error with the direct neighbours only (`direct_error`
-below). The error of Kaski and Lagus, whose paths follow the direct
-neighbours, does not depend on the distance either. The table gives the
-median of each measure.
+The measures of the organisation of these maps count the same neighbours
+on both grids: the four direct neighbours of a unit, whatever the
+distance of the grid (see
+[`vignette("quality", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/quality.md)).
+With Letrémy’s distance, the diagonal units are at distance 1 too, and
+the training moves them with the direct neighbours at the radius 1:
+`topographic_error(diagonals = TRUE)` counts them as neighbours, on both
+grids (`diagonal_error` below), each unit then having eight neighbours,
+which lowers the errors. The paths of the error of Kaski and Lagus
+follow the direct neighbours. The table gives the median of each
+measure.
 
 ``` r
 
@@ -249,41 +248,41 @@ runs <- do.call(rbind, lapply(names(fits), function(name) {
     algorithm = factor(name, levels = names(fits)),
     quantisation_error = sapply(fits[[name]], quantisation_error),
     topographic_error = sapply(fits[[name]], topographic_error),
-    direct_error = sapply(fits[[name]], function(map) {
-      connectivity(map)$violation
-    }),
+    diagonal_error = sapply(fits[[name]], topographic_error,
+      diagonals = TRUE
+    ),
     kaski_lagus_error = sapply(fits[[name]], kaski_lagus_error)
   )
 }))
 aggregate(. ~ algorithm, data = runs, FUN = median)
-#>         algorithm quantisation_error topographic_error direct_error
-#> 1         default           2.270431        0.30165289    0.3016529
-#> 2         Letrémy           3.703644        0.07024793    0.2190083
-#> 3 Letrémy, longer           2.239108        0.15289256    0.2851240
+#>         algorithm quantisation_error topographic_error diagonal_error
+#> 1         default           2.270431         0.3016529     0.11570248
+#> 2         Letrémy           3.703644         0.2190083     0.07024793
+#> 3 Letrémy, longer           2.239108         0.2851240     0.15289256
 #>   kaski_lagus_error
-#> 1          3.942024
-#> 2          3.303522
-#> 3          4.136904
+#> 1          4.587482
+#> 2          3.657844
+#> 3          4.890373
 ```
 
-With the same neighbours, Letrémy’s maps are better organised than the
-default ones, with topographic errors of 0.22 against 0.30 (0.07 with
-their eight neighbours), and their error of Kaski and Lagus is the
-lowest, but they quantise the data less well. Each fit is a point of the
-figure below, in the plane of its quantisation error and of its
-topographic error with the direct neighbours: the default algorithm and
-Letrémy’s lie at the two ends of the trade-off between the quantisation
-of the data and the organisation of the map. Relative to their medians,
-the topographic errors of the ten fits of an algorithm vary much more
-than their quantisation errors.
+Letrémy’s maps are better organised than the default ones, with
+topographic errors of 0.22 against 0.30 (0.07 against 0.12 with eight
+neighbours), and their error of Kaski and Lagus is the lowest, 3.7
+against 4.6, but they quantise the data less well. Each fit is a point
+of the figure below, in the plane of its quantisation error and of its
+topographic error: the default algorithm and Letrémy’s lie at the two
+ends of the trade-off between the quantisation of the data and the
+organisation of the map. Relative to their medians, the topographic
+errors of the ten fits of an algorithm vary much more than their
+quantisation errors.
 
 ``` r
 
-ggplot(runs, aes(quantisation_error, direct_error,
+ggplot(runs, aes(quantisation_error, topographic_error,
   colour = algorithm, shape = algorithm
 )) +
   geom_point(size = 2.5) +
-  labs(x = "quantisation error", y = "topographic error (direct neighbours)")
+  labs(x = "quantisation error", y = "topographic error")
 ```
 
 ![A scatter plot of the 30 fits, with the quantisation error on the
@@ -297,14 +296,14 @@ and 3.8 and lower topographic errors, between 0.16 and
 0.28.](online_files/figure-html/letremy-trade-off-1.png)
 
 The component planes of a typical map of each algorithm, the fit whose
-topographic error with the direct neighbours is closest to the median
-one, show this trade-off on the maps.
+topographic error is closest to the median one, show this trade-off on
+the maps.
 
 ``` r
 
 variables <- c("gdp_per_capita", "life_expectancy", "fertility")
 typical <- sapply(c("default", "Letrémy"), function(name) {
-  errors <- runs$direct_error[runs$algorithm == name]
+  errors <- runs$topographic_error[runs$algorithm == name]
   fits[[name]][[which.min(abs(errors - median(errors)))]]
 }, simplify = FALSE)
 planes <- do.call(rbind, lapply(names(typical), function(name) {
@@ -390,12 +389,11 @@ assignment.](online_files/figure-html/letremy-training-1.png)
 With more presentations and a slower decrease of the learning rate, the
 last quarter of the training, with the radius 0, refines the prototypes:
 Letrémy’s schedule then quantises the data as well as the default one,
-but loses most of its organisation, with a topographic error of 0.29
-with the direct neighbours, close to that of the default maps, among
-which its fits mix in the figure above, and the largest error of Kaski
-and Lagus. As with the half-life above, the learning rate and the number
-of presentations trade the quantisation of the data against the
-organisation of the map.
+but loses most of its organisation, with a topographic error of 0.29,
+close to that of the default maps, among which its fits mix in the
+figure above, and the largest error of Kaski and Lagus. As with the
+half-life above, the learning rate and the number of presentations trade
+the quantisation of the data against the organisation of the map.
 
 ## Dissimilarities and kernels
 
@@ -450,7 +448,7 @@ Y <- scale(diamond_data)
 diamond_grid <- som_grid(12, 10, topology = "hexagonal")
 system.time(diamond_map <- fit(som_model(diamond_grid), Y))
 #>    user  system elapsed 
-#>   1.392   0.000   1.173
+#>   0.946   0.000   0.947
 ```
 
 Most of the time of the batch algorithm goes to the search of the best
@@ -464,7 +462,7 @@ on the number of threads.
 previous <- options(yasomi.threads = 2)
 system.time(parallel_map <- fit(som_model(diamond_grid), Y))
 #>    user  system elapsed 
-#>   1.548   0.000   0.669
+#>   0.992   0.000   0.500
 identical(parallel_map$prototypes, diamond_map$prototypes)
 #> [1] TRUE
 options(previous)
@@ -481,7 +479,7 @@ online_diamond_model <- som_model(diamond_grid, algorithm = som_online())
 set.seed(5)
 system.time(online_diamonds <- fit(online_diamond_model, Y))
 #>    user  system elapsed 
-#>   1.880   0.005   1.666
+#>   1.237   0.004   1.240
 rbind(batch = glance(diamond_map), online = glance(online_diamonds))
 #>        units observations empty_units quantisation_error topographic_error
 #> batch    120        53940           0          0.2648075         0.2301631

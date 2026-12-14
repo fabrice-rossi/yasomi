@@ -165,11 +165,15 @@ and its four direct neighbours, between the unit alone (radius 0) and
 the square of its eight neighbours (radius 1). Meant for the zero-one
 kernel and Letrémy's annealing (<code>decrease = "letremy"</code> in <code><a href="som_model.html">som_model()</a></code>),
 it is not a metric: two steps along a row are at distance 2, not 1. The
-neighbourhood kernels of the training (see <code><a href="som_model.html">som_model()</a></code>),
-the topographic error and the other measures based on the distances of
-the grid use these distances; the displays and the measures based on the
-direct neighbours of the units (u-matrix, connectivity, topographic
-function, contiguous super-clusters) use the positions of the units.</p>
+neighbourhood kernels of the training (see <code><a href="som_model.html">som_model()</a></code>) and the
+measures based on the distances of the grid (<code><a href="trustworthiness.html">trustworthiness()</a></code>,
+<code><a href="topographic_product.html">topographic_product()</a></code>, the neighbourhood frequencies of
+<code><a href="som_reliability.html">som_reliability()</a></code>) use these distances; the displays and the measures
+based on the neighbours of the units (topographic error, error of Kaski
+and Lagus, connectivity, topographic function, u-matrix, contiguous
+super-clusters) use the direct neighbours of the lattice, whatever the
+distance (and the diagonal units with <code>diagonals = TRUE</code>, see
+<code><a href="topographic_error.html">topographic_error()</a></code>).</p>
 <p>By default, the grid is a sheet, with edges. <code>wrap</code> glues opposite edges
 of the map. With <code>wrap = "horizontal"</code>, the left and right edges are
 glued: the last unit of each row is a direct neighbour of the first one,

@@ -9,7 +9,13 @@ structure.
 ## Usage
 
 ``` r
-kaski_lagus_error(object, new_data = NULL, weights = NULL, ...)
+kaski_lagus_error(
+  object,
+  new_data = NULL,
+  weights = NULL,
+  diagonals = FALSE,
+  ...
+)
 ```
 
 ## Arguments
@@ -32,6 +38,13 @@ kaski_lagus_error(object, new_data = NULL, weights = NULL, ...)
   the training observations, replacing those used to fit the map (by
   default, the weights of the training data are used).
 
+- diagonals:
+
+  whether the diagonal units of a rectangular grid are neighbours: eight
+  neighbours per unit instead of the four direct ones (`FALSE`,
+  default). No effect on a hexagonal grid, whose units have six
+  neighbours.
+
 - ...:
 
   additional arguments passed to
@@ -52,14 +65,19 @@ For each observation, the error is the distance between the observation
 and the prototype of its best matching unit, plus the length of the
 shortest path from this unit to the second best matching unit of the
 observation, in the graph whose nodes are the units, whose edges link
-direct neighbours in the prior structure, and whose edge lengths are the
-distances between the corresponding prototypes (see
+neighbouring units in the prior structure, and whose edge lengths are
+the distances between the corresponding prototypes (see
 [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md)).
-The measure is the mean of these errors over the observations, weighted
-by the weights of the observations (`weights`, or those of the training
-data by default). A map with a single unit has no second best matching
-unit: its paths have no length, and the measure is the mean distance
-between the observations and the prototype.
+The neighbours are those of
+[`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md):
+the four direct neighbours of a unit in a rectangular grid, eight with
+`diagonals = TRUE`, and six in a hexagonal grid, whatever the distance
+of the grid (the diagonal edges shorten the paths). The measure is the
+mean of these errors over the observations, weighted by the weights of
+the observations (`weights`, or those of the training data by default).
+A map with a single unit has no second best matching unit: its paths
+have no length, and the measure is the mean distance between the
+observations and the prototype.
 
 The distances are computed as for
 [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md).

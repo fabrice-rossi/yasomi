@@ -175,6 +175,16 @@ are computed by the relational formula or in the feature space, and the
 measures agree with those of the numerical map when the dissimilarities
 are Euclidean distances (see
 <code><a href="../articles/dissimilarities.html">vignette("dissimilarities", package = "yasomi")</a></code>).</p>
+<p>The topographic error, Kaski and Lagus’ error and the measures of the
+topology preservation below count as the neighbours of a unit the six
+units around it on a hexagonal grid and its four direct neighbours on a
+rectangular one, whatever the distance of the grid (see
+<code><a href="../articles/grids.html">vignette("grids", package = "yasomi")</a></code>). With
+<code>diagonals = TRUE</code>, the diagonal units of a rectangular grid
+are neighbours too, eight per unit: the topographic error is then lower,
+as more pairs of units are neighbours, and the paths of Kaski and Lagus’
+error are shorter. Maps are compared with the same
+<code>diagonals</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="topology-preservation">Topology preservation<a class="anchor" aria-label="anchor" href="#topology-preservation"></a>
@@ -210,11 +220,12 @@ them, and the violations in orange.</p>
 <p><img src="quality_files/figure-html/connectivity-smooth-1.png" class="r-plt" alt="The connections between the units of the map with a final radius of 1. All the segments but one join neighbouring cells, forming a mesh that covers most of the grid; a single short orange segment joins two units two steps apart." width="100%"></p>
 <p>The proportion of the strength of the connections that the violations
 represent is the topographic error: both count the observations whose
-two closest prototypes belong to units that are not neighbours. The
-connectivity also gives the violations of each unit (<code>units</code>)
-and the connected pairs (<code>edges</code>), from which the
-connectivity matrix <code>conn</code> can be used as a graph of the
-prototypes, for instance to cluster them.</p>
+two closest prototypes belong to units that are not neighbours, with the
+same <code>diagonals</code>. The connectivity also gives the violations
+of each unit (<code>units</code>) and the connected pairs
+(<code>edges</code>), from which the connectivity matrix
+<code>conn</code> can be used as a graph of the prototypes, for instance
+to cluster them.</p>
 <p>The u-matrix (see
 <code><a href="../articles/yasomi.html">vignette("yasomi", package = "yasomi")</a></code>) shows the
 boundaries between groups of units in another way: the mean distance

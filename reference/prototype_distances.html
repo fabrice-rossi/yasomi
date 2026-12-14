@@ -77,7 +77,7 @@ prototypes with a non-linear projection method such as Sammon's mapping
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">prototype_distances</span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'som_prototype_dist'</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span>, path <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span>, path <span class="op">=</span> <span class="cn">FALSE</span>, diagonals <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -99,6 +99,11 @@ prototypes with a non-linear projection method such as Sammon's mapping
 <dt id="arg-path">path<a class="anchor" aria-label="anchor" href="#arg-path"></a></dt>
 <dd><p>whether to give the distances along the prior structure,
 the lengths of shortest paths between the units (see Details).</p></dd>
+
+
+<dt id="arg-diagonals">diagonals<a class="anchor" aria-label="anchor" href="#arg-diagonals"></a></dt>
+<dd><p>with <code>path = TRUE</code>, whether the diagonal units of a
+rectangular grid are neighbours (see <code><a href="topographic_error.html">topographic_error()</a></code>).</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -137,9 +142,12 @@ of <a href="autoplot.som_fit.html">autoplot()</a>, the super-clusters of
 the map. With <code>path = TRUE</code>, its <code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix()</a></code> method gives instead the
 distances along the prior structure: the length of the shortest path
 between two units in the graph whose nodes are the units, whose edges link
-direct neighbours in the prior structure and whose edge lengths are the
+neighbouring units in the prior structure and whose edge lengths are the
 distances between their prototypes (the distance used by
-<code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code>).</p>
+<code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code>). The neighbours are those of
+<code><a href="topographic_error.html">topographic_error()</a></code>: the four direct neighbours of a unit in a
+rectangular grid, eight with <code>diagonals = TRUE</code>, and six in a hexagonal
+grid.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

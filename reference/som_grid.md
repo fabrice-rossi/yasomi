@@ -116,11 +116,18 @@ the zero-one kernel and Letrémy's annealing (`decrease = "letremy"` in
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)),
 it is not a metric: two steps along a row are at distance 2, not 1. The
 neighbourhood kernels of the training (see
-[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)),
-the topographic error and the other measures based on the distances of
-the grid use these distances; the displays and the measures based on the
-direct neighbours of the units (u-matrix, connectivity, topographic
-function, contiguous super-clusters) use the positions of the units.
+[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md))
+and the measures based on the distances of the grid
+([`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md),
+[`topographic_product()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_product.md),
+the neighbourhood frequencies of
+[`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md))
+use these distances; the displays and the measures based on the
+neighbours of the units (topographic error, error of Kaski and Lagus,
+connectivity, topographic function, u-matrix, contiguous super-clusters)
+use the direct neighbours of the lattice, whatever the distance (and the
+diagonal units with `diagonals = TRUE`, see
+[`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md)).
 
 By default, the grid is a sheet, with edges. `wrap` glues opposite edges
 of the map. With `wrap = "horizontal"`, the left and right edges are

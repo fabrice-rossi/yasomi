@@ -68,7 +68,7 @@ tuning
 #> ── Tuning of a self-organising map ──
 #> 
 #> • 20 fits, tuning `max_radius`.
-#> • Best fit: 17, with kaski_lagus_error 0.161565 and quantisation error
+#> • Best fit: 17, with kaski_lagus_error 0.187618 and quantisation error
 #> 0.00242659.
 #> • Best setting: `max_radius = 18.17954`.
 #> Best map:
@@ -82,7 +82,7 @@ autoplot(tuning)
 ![Two line plots of an error against the initial radius, from 2 to 21.2.
 On the left, the quantisation error varies irregularly between 0.0024
 and 0.0029; on the right, Kaski and Lagus' error varies irregularly
-between 0.161 and 0.174. The best map, circled in orange on both plots,
+between 0.188 and 0.217. The best map, circled in orange on both plots,
 has an initial radius of about 18: it has the lowest Kaski and Lagus'
 error and the second lowest quantisation
 error.](two-dimensions_files/figure-html/tuning-1.png)

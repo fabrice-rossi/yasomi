@@ -5,16 +5,23 @@ self-organising map (Villmann et al., 1997), a profile of the topology
 violations by their lengths. It compares two graphs on the units: the
 prior structure, in which the distance between two units is their number
 of steps (see
-[`connectivity()`](https://fabrice-rossi.github.io/yasomi/reference/connectivity.md)),
-and the graph induced by the data, in which two units are connected when
-they are the best and second best matching units of an observation (the
-connectivity matrix of
+[`connectivity()`](https://fabrice-rossi.github.io/yasomi/reference/connectivity.md):
+with `diagonals = TRUE`, a step can join diagonal units of a rectangular
+grid), and the graph induced by the data, in which two units are
+connected when they are the best and second best matching units of an
+observation (the connectivity matrix of
 [`connectivity()`](https://fabrice-rossi.github.io/yasomi/reference/connectivity.md)).
 
 ## Usage
 
 ``` r
-topographic_function(object, new_data = NULL, weights = NULL, ...)
+topographic_function(
+  object,
+  new_data = NULL,
+  weights = NULL,
+  diagonals = FALSE,
+  ...
+)
 
 # S3 method for class 'som_topographic_function'
 autoplot(object, ...)
@@ -45,6 +52,13 @@ fortify(model, data, ...)
   weights of the observations of `new_data` or, without `new_data`, of
   the training observations, replacing those used to fit the map (by
   default, the weights of the training data are used).
+
+- diagonals:
+
+  whether the diagonal units of a rectangular grid are neighbours: eight
+  neighbours per unit instead of the four direct ones (`FALSE`,
+  default). No effect on a hexagonal grid, whose units have six
+  neighbours.
 
 - ...:
 

@@ -17,6 +17,7 @@ som_reliability(
   radius = 1,
   clusters = NULL,
   measures = c("quantisation_error", "topographic_error", "kaski_lagus_error"),
+  diagonals = FALSE,
   verbose = FALSE
 )
 
@@ -71,6 +72,13 @@ print(x, ...)
   `"quantisation_error"`, `"topographic_error"` and
   `"kaski_lagus_error"` (default, all of them).
 
+- diagonals:
+
+  whether the diagonal units of a rectangular grid are neighbours, for
+  the topographic error and the error of Kaski and Lagus (see
+  [`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md)).
+  The neighbourhood frequencies depend on `radius` only.
+
 - verbose:
 
   whether to show a progress bar.
@@ -118,7 +126,7 @@ list with components
 - `jaccard`: with `clusters`, the matrix of the Jaccard similarities,
   one row per bootstrap map and one column per super-cluster;
 
-- `n_boot` and `radius`: the arguments.
+- `n_boot`, `radius` and `diagonals`: the arguments.
 
 [`glance()`](https://generics.r-lib.org/reference/glance.html) returns a
 data frame with one row and columns `n_boot`, `radius`, `chance`,

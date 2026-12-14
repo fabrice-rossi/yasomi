@@ -71,7 +71,7 @@ and quality measures of the prototypes used by the assignment.
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">training_quality</span><span class="op">(</span><span class="va">object</span>, measures <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">training_quality</span><span class="op">(</span><span class="va">object</span>, measures <span class="op">=</span> <span class="cn">NULL</span>, diagonals <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -89,6 +89,12 @@ quantisation error alone when the map was fitted without
 <code>keep_history = TRUE</code>; or a subset of <code>"quantisation_error"</code>,
 <code>"topographic_error"</code>, <code>"kaski_lagus_error"</code>, <code>"energy"</code> and
 <code>"spread"</code>.</p></dd>
+
+
+<dt id="arg-diagonals">diagonals<a class="anchor" aria-label="anchor" href="#arg-diagonals"></a></dt>
+<dd><p>whether the diagonal units of a rectangular grid are
+neighbours, for the topographic error and the error of Kaski and Lagus
+(see <code><a href="topographic_error.html">topographic_error()</a></code>).</p></dd>
 
 </dl></div>
     <div class="section level2">

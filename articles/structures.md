@@ -60,8 +60,8 @@ flat <- fit(som_model(som_grid(10, 10)), square)
 round <- fit(som_model(som_grid(10, 10, wrap = "both")), square)
 rbind(sheet = glance(flat)[errors], torus = glance(round)[errors])
 #>       quantisation_error topographic_error kaski_lagus_error
-#> sheet        0.001323973             0.054         0.1286564
-#> torus        0.001584892             0.611         0.2645980
+#> sheet        0.001323973             0.054         0.1330853
+#> torus        0.001584892             0.611         0.3579741
 ```
 
 The data have two variables: the prototypes are drawn in the plane of

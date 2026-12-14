@@ -554,6 +554,24 @@ methods and by functions returning data frames.
   relational map computed without the data ignored them
   ([\#13](https://github.com/fabrice-rossi/yasomi/issues/13)).
 
+- The measures that depend on the neighbours of the units on the grid,
+  [`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md),
+  [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md),
+  [`connectivity()`](https://fabrice-rossi.github.io/yasomi/reference/connectivity.md),
+  [`topographic_function()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_function.md)
+  and the distances along the grid of
+  `as.matrix(<som_prototype_dist>, path = TRUE)`, agree on them: the
+  four direct neighbours of a unit on a rectangular grid, whatever the
+  distance of the grid, or eight with `diagonals = TRUE`, and six on a
+  hexagonal grid.
+  [`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md)
+  and
+  [`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)
+  take `diagonals` too. The topographic error counted eight neighbours
+  on the grids with the maximum distance or Letrémy’s, which made it
+  incomparable with that of maps trained with the Euclidean distance
+  ([\#114](https://github.com/fabrice-rossi/yasomi/issues/114)).
+
 - The documentation of
   [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
   and
@@ -770,6 +788,12 @@ methods and by functions returning data frames.
 
 ### Breaking changes
 
+- The paths of
+  [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)
+  follow the four direct neighbours of a unit on a rectangular grid by
+  default, as its documentation said: yasomi 0.3 also joined the
+  diagonal units, which `diagonals = TRUE` restores
+  ([\#114](https://github.com/fabrice-rossi/yasomi/issues/114)).
 - The class of the prior structures created by `somgrid()` is now
   `"som_grid"` (was `"somgrid"`), to avoid a clash with the `somgrid`
   class of the class package

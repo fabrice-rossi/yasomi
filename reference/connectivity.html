@@ -89,7 +89,7 @@ the map in the data space.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">connectivity</span><span class="op">(</span><span class="va">object</span>, new_data <span class="op">=</span> <span class="cn">NULL</span>, weights <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">connectivity</span><span class="op">(</span><span class="va">object</span>, new_data <span class="op">=</span> <span class="cn">NULL</span>, weights <span class="op">=</span> <span class="cn">NULL</span>, diagonals <span class="op">=</span> <span class="cn">FALSE</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'som_connectivity'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
@@ -127,6 +127,13 @@ replacing those used to fit the map (by default, the weights of the
 training data are used).</p></dd>
 
 
+<dt id="arg-diagonals">diagonals<a class="anchor" aria-label="anchor" href="#arg-diagonals"></a></dt>
+<dd><p>whether the diagonal units of a rectangular grid are
+neighbours: eight neighbours per unit instead of the four direct ones
+(<code>FALSE</code>, default). No effect on a hexagonal grid, whose units have six
+neighbours.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>additional arguments passed to
 <a href="predict.som_numeric.html">predict()</a> with <code>new_data</code>: <code>new_data_norms</code> for
@@ -152,7 +159,9 @@ structure) and <code>violation</code> (whether the units are not neighbours);</p
 (the strength of its connections to units that are not neighbours);</p></li>
 <li><p><code>violation</code>: the proportion of the total strength of the connections
 that joins units that are not neighbours;</p></li>
-<li><p><code>grid</code>: the prior structure of the map.</p></li>
+<li><p><code>grid</code>: the prior structure of the map;</p></li>
+<li><p><code>diagonals</code>: whether the diagonal units of a rectangular grid are
+neighbours.</p></li>
 </ul><p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> returns a ggplot object. <code><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify()</a></code> returns the data frame
 <code>edges</code>, with the coordinates of the centres of the cells of the units,
 <code>x</code>, <code>y</code>, <code>xend</code> and <code>yend</code> (two rows, ending on the edge of the map,
@@ -161,14 +170,16 @@ for a connection across the edges of a cylinder or a torus).
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Two units are neighbours when they are at distance 1 in the prior
-structure, as for <code><a href="topographic_error.html">topographic_error()</a></code>: a unit has four neighbours in a
-rectangular grid (the diagonal units are not neighbours) and six in a
-hexagonal one. The number of steps between two units is the length of
-the shortest path between them in the graph of the neighbours. In a
-perfectly organised map, the connected units are exactly the neighbours.
-The best and second best matching units are computed as for
-<code><a href="topographic_error.html">topographic_error()</a></code>.</p>
+    <p>Two units are neighbours as for <code><a href="topographic_error.html">topographic_error()</a></code>: adjacent in the
+lattice of the prior structure, a unit has four neighbours in a
+rectangular grid (eight with <code>diagonals = TRUE</code>) and six in a hexagonal
+one, whatever the distance of the grid. The number of steps between two
+units is the length of the shortest path between them in the graph of
+the neighbours. In a perfectly organised map, the connected units are
+exactly the neighbours. The best and second best matching units are
+computed as for <code><a href="topographic_error.html">topographic_error()</a></code>, so that the proportion of the
+strength of the connections that are violations is the topographic
+error of the map, with the same <code>diagonals</code>.</p>
 <p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws the connections on the prior structure, as in the
 CONNvis display of Taşdemir and Merényi (2009): a segment joins the
 centres of the cells of connected units, with a width that grows with

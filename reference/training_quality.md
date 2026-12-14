@@ -12,7 +12,7 @@ displays them.
 ## Usage
 
 ``` r
-training_quality(object, measures = NULL)
+training_quality(object, measures = NULL, diagonals = FALSE)
 ```
 
 ## Arguments
@@ -29,6 +29,12 @@ training_quality(object, measures = NULL)
   alone when the map was fitted without `keep_history = TRUE`; or a
   subset of `"quantisation_error"`, `"topographic_error"`,
   `"kaski_lagus_error"`, `"energy"` and `"spread"`.
+
+- diagonals:
+
+  whether the diagonal units of a rectangular grid are neighbours, for
+  the topographic error and the error of Kaski and Lagus (see
+  [`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md)).
 
 ## Value
 

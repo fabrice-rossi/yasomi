@@ -104,6 +104,16 @@ those of the numerical map when the dissimilarities are Euclidean
 distances (see
 [`vignette("dissimilarities", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.md)).
 
+The topographic error, Kaski and Lagus’ error and the measures of the
+topology preservation below count as the neighbours of a unit the six
+units around it on a hexagonal grid and its four direct neighbours on a
+rectangular one, whatever the distance of the grid (see
+[`vignette("grids", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/grids.md)).
+With `diagonals = TRUE`, the diagonal units of a rectangular grid are
+neighbours too, eight per unit: the topographic error is then lower, as
+more pairs of units are neighbours, and the paths of Kaski and Lagus’
+error are shorter. Maps are compared with the same `diagonals`.
+
 ## Topology preservation
 
 ### Connectivity
@@ -154,10 +164,11 @@ two steps apart.](quality_files/figure-html/connectivity-smooth-1.png)
 
 The proportion of the strength of the connections that the violations
 represent is the topographic error: both count the observations whose
-two closest prototypes belong to units that are not neighbours. The
-connectivity also gives the violations of each unit (`units`) and the
-connected pairs (`edges`), from which the connectivity matrix `conn` can
-be used as a graph of the prototypes, for instance to cluster them.
+two closest prototypes belong to units that are not neighbours, with the
+same `diagonals`. The connectivity also gives the violations of each
+unit (`units`) and the connected pairs (`edges`), from which the
+connectivity matrix `conn` can be used as a graph of the prototypes, for
+instance to cluster them.
 
 The u-matrix (see
 [`vignette("yasomi", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/yasomi.md))

@@ -79,6 +79,7 @@ units are grouped into super-clusters, stable super-clusters.</p>
 <span>  radius <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  clusters <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  measures <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"quantisation_error"</span>, <span class="st">"topographic_error"</span>, <span class="st">"kaski_lagus_error"</span><span class="op">)</span>,</span>
+<span>  diagonals <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -131,6 +132,13 @@ of <code>"quantisation_error"</code>, <code>"topographic_error"</code> and
 <code>"kaski_lagus_error"</code> (default, all of them).</p></dd>
 
 
+<dt id="arg-diagonals">diagonals<a class="anchor" aria-label="anchor" href="#arg-diagonals"></a></dt>
+<dd><p>whether the diagonal units of a rectangular grid are
+neighbours, for the topographic error and the error of Kaski and Lagus
+(see <code><a href="topographic_error.html">topographic_error()</a></code>). The neighbourhood frequencies depend on
+<code>radius</code> only.</p></dd>
+
+
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
 <dd><p>whether to show a progress bar.</p></dd>
 
@@ -169,7 +177,7 @@ proportion of the bootstrap maps on which the similarity is below
 0.5); <code>NULL</code> otherwise;</p></li>
 <li><p><code>jaccard</code>: with <code>clusters</code>, the matrix of the Jaccard similarities,
 one row per bootstrap map and one column per super-cluster;</p></li>
-<li><p><code>n_boot</code> and <code>radius</code>: the arguments.</p></li>
+<li><p><code>n_boot</code>, <code>radius</code> and <code>diagonals</code>: the arguments.</p></li>
 </ul><p><code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> returns a data frame with one row and columns <code>n_boot</code>,
 <code>radius</code>, <code>chance</code>, <code>significant</code>, <code>stability</code> (the mean stability of
 the observations), then for each measure (<code>quantisation_error</code>,

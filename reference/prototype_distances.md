@@ -19,7 +19,7 @@ cluster them ([`stats::hclust()`](https://rdrr.io/r/stats/hclust.html)).
 prototype_distances(object, ...)
 
 # S3 method for class 'som_prototype_dist'
-as.matrix(x, ..., path = FALSE)
+as.matrix(x, ..., path = FALSE, diagonals = FALSE)
 ```
 
 ## Arguments
@@ -41,6 +41,12 @@ as.matrix(x, ..., path = FALSE)
 
   whether to give the distances along the prior structure, the lengths
   of shortest paths between the units (see Details).
+
+- diagonals:
+
+  with `path = TRUE`, whether the diagonal units of a rectangular grid
+  are neighbours (see
+  [`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md)).
 
 ## Value
 
@@ -97,9 +103,13 @@ the map. With `path = TRUE`, its
 [`as.matrix()`](https://rdrr.io/r/base/matrix.html) method gives instead
 the distances along the prior structure: the length of the shortest path
 between two units in the graph whose nodes are the units, whose edges
-link direct neighbours in the prior structure and whose edge lengths are
-the distances between their prototypes (the distance used by
+link neighbouring units in the prior structure and whose edge lengths
+are the distances between their prototypes (the distance used by
 [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)).
+The neighbours are those of
+[`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md):
+the four direct neighbours of a unit in a rectangular grid, eight with
+`diagonals = TRUE`, and six in a hexagonal grid.
 
 ## References
 
