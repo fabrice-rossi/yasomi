@@ -8,7 +8,7 @@
 \alias{fortify.som_connectivity}
 \title{Connectivity of the units of a self-organising map}
 \usage{
-connectivity(object, new_data = NULL, weights = NULL, ...)
+connectivity(object, new_data = NULL, weights = NULL, diagonals = FALSE, ...)
 
 \method{format}{som_connectivity}(x, ...)
 
@@ -32,6 +32,11 @@ replication counts, as in \code{\link[=fit]{fit()}}: weights of the observations
 replacing those used to fit the map (by default, the weights of the
 training data are used).}
 
+\item{diagonals}{whether the diagonal units of a rectangular grid are
+neighbours: eight neighbours per unit instead of the four direct ones
+(\code{FALSE}, default). No effect on a hexagonal grid, whose units have six
+neighbours.}
+
 \item{...}{additional arguments passed to
 \link[=predict.som_numeric]{predict()} with \code{new_data}: \code{new_data_norms} for
 a kernel map.}
@@ -54,7 +59,9 @@ structure) and \code{violation} (whether the units are not neighbours);
 (the strength of its connections to units that are not neighbours);
 \item \code{violation}: the proportion of the total strength of the connections
 that joins units that are not neighbours;
-\item \code{grid}: the prior structure of the map.
+\item \code{grid}: the prior structure of the map;
+\item \code{diagonals}: whether the diagonal units of a rectangular grid are
+neighbours.
 }
 
 \code{autoplot()} returns a ggplot object. \code{fortify()} returns the data frame
@@ -77,14 +84,16 @@ between units that are not neighbours is a topology violation, a fold of
 the map in the data space.
 }
 \details{
-Two units are neighbours when they are at distance 1 in the prior
-structure, as for \code{\link[=topographic_error]{topographic_error()}}: a unit has four neighbours in a
-rectangular grid (the diagonal units are not neighbours) and six in a
-hexagonal one. The number of steps between two units is the length of
-the shortest path between them in the graph of the neighbours. In a
-perfectly organised map, the connected units are exactly the neighbours.
-The best and second best matching units are computed as for
-\code{\link[=topographic_error]{topographic_error()}}.
+Two units are neighbours as for \code{\link[=topographic_error]{topographic_error()}}: adjacent in the
+lattice of the prior structure, a unit has four neighbours in a
+rectangular grid (eight with \code{diagonals = TRUE}) and six in a hexagonal
+one, whatever the distance of the grid. The number of steps between two
+units is the length of the shortest path between them in the graph of
+the neighbours. In a perfectly organised map, the connected units are
+exactly the neighbours. The best and second best matching units are
+computed as for \code{\link[=topographic_error]{topographic_error()}}, so that the proportion of the
+strength of the connections that are violations is the topographic
+error of the map, with the same \code{diagonals}.
 
 \code{autoplot()} draws the connections on the prior structure, as in the
 CONNvis display of Taşdemir and Merényi (2009): a segment joins the

@@ -40,6 +40,9 @@
 #'   `keep_history = TRUE`; or a subset of `"quantisation_error"`,
 #'   `"topographic_error"`, `"kaski_lagus_error"`, `"energy"` and
 #'   `"spread"`.
+#' @param diagonals whether the diagonal units of a rectangular grid are
+#'   neighbours, for the topographic error and the error of Kaski and Lagus
+#'   (see [topographic_error()]).
 #' @returns An object of class `c("som_training", "data.frame")`, with one
 #'   row per assignment and columns `assignment` (its index), `step`,
 #'   `radius`, `iteration` and `stable` (from the trace of the map, see
@@ -59,8 +62,9 @@
 #' # the contraction of the map in its first steps
 #' head(training_quality(map, "spread"))
 #' @export
-training_quality <- function(object, measures = NULL) {
+training_quality <- function(object, measures = NULL, diagonals = FALSE) {
   check_som_fit(object)
+  check_flag(diagonals)
   all_measures <- c(
     "quantisation_error", "topographic_error", "kaski_lagus_error", "energy",
     "spread"
@@ -110,8 +114,8 @@ training_quality <- function(object, measures = NULL) {
       map <- with_prototypes(object, object$history[, , k], squared)
       values[k, ] <- vapply(recomputed, function(measure) {
         switch(measure,
-          topographic_error = topographic_error(map),
-          kaski_lagus_error = kaski_lagus_error(map),
+          topographic_error = topographic_error(map, diagonals = diagonals),
+          kaski_lagus_error = kaski_lagus_error(map, diagonals = diagonals),
           energy = som_energy(map, radius = trace$radius[k]),
           spread = prototype_spread(map)
         )

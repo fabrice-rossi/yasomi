@@ -39,9 +39,12 @@
 #' the map. With `path = TRUE`, its `as.matrix()` method gives instead the
 #' distances along the prior structure: the length of the shortest path
 #' between two units in the graph whose nodes are the units, whose edges link
-#' direct neighbours in the prior structure and whose edge lengths are the
+#' neighbouring units in the prior structure and whose edge lengths are the
 #' distances between their prototypes (the distance used by
-#' [kaski_lagus_error()]).
+#' [kaski_lagus_error()]). The neighbours are those of
+#' [topographic_error()]: the four direct neighbours of a unit in a
+#' rectangular grid, eight with `diagonals = TRUE`, and six in a hexagonal
+#' grid.
 #'
 #' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
 #' @param ... not used.
@@ -127,16 +130,20 @@ new_som_prototype_dist <- function(distances, grid) {
 #' @param x an object of class `"som_prototype_dist"`.
 #' @param path whether to give the distances along the prior structure,
 #'   the lengths of shortest paths between the units (see Details).
+#' @param diagonals with `path = TRUE`, whether the diagonal units of a
+#'   rectangular grid are neighbours (see [topographic_error()]).
 #' @export
-as.matrix.som_prototype_dist <- function(x, ..., path = FALSE) {
+as.matrix.som_prototype_dist <- function(x, ..., path = FALSE,
+                                         diagonals = FALSE) {
   check_flag(path)
+  check_flag(diagonals)
   if (!path) {
     return(NextMethod())
   }
   sg <- attr(x, "grid")
-  ## the edges join the direct neighbours, diagonals included in a
-  ## rectangular grid, across the edges of a cylinder or a torus too
-  pairs <- neighbour_pairs(sg, diagonals = TRUE)
+  ## the edges join the neighbouring units, across the edges of a cylinder
+  ## or a torus too
+  pairs <- neighbour_pairs(sg, diagonals)
   distances <- as.matrix(x)[pairs]
   edges <- matrix(NA_real_, sg$size, sg$size)
   diag(edges) <- 0

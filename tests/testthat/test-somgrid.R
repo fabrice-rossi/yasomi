@@ -96,10 +96,15 @@ test_that("the grid distances drive the neighbourhoods of the training", {
   map <- fit(model, X)
   slow <- fit_som_r(model, X)
   expect_equal(map$prototypes, slow$prototypes, ignore_attr = TRUE)
-  # the topographic error counts the diagonal neighbours as adjacent
+  # the topographic error counts the direct neighbours as adjacent, and
+  # with the diagonals the units at distance 1 (#114)
   pred <- predict(map, X, second_unit = TRUE)
-  separated <- grid$dist[cbind(pred$.unit, pred$.second_unit)] > 1
-  expect_equal(topographic_error(map), mean(separated))
+  winners <- cbind(pred$.unit, pred$.second_unit)
+  separated <- grid$dist[winners] > 1
+  direct <- som_grid(5, 4)$dist[winners] > 1
+  expect_equal(topographic_error(map), mean(direct))
+  expect_equal(topographic_error(map, diagonals = TRUE), mean(separated))
+  expect_gt(mean(direct), mean(separated))
   # Letrémy's distance (#19): the same neighbours for the topographic error
   letremy <- som_grid(5, 4, distance = "letremy")
   model <- som_model(letremy, algorithm = som_batch("stepwise"))
@@ -107,9 +112,13 @@ test_that("the grid distances drive the neighbourhoods of the training", {
   slow <- fit_som_r(model, X)
   expect_equal(map$prototypes, slow$prototypes, ignore_attr = TRUE)
   pred <- predict(map, X, second_unit = TRUE)
-  separated <- grid$dist[cbind(pred$.unit, pred$.second_unit)] > 1
-  expect_equal(topographic_error(map), mean(separated))
+  winners <- cbind(pred$.unit, pred$.second_unit)
+  separated <- letremy$dist[winners] > 1
+  direct <- letremy$dist[winners] > 0.5
+  expect_equal(topographic_error(map), mean(direct))
+  expect_equal(topographic_error(map, diagonals = TRUE), mean(separated))
   expect_gt(mean(separated), 0)
+  expect_gt(mean(direct), mean(separated))
 })
 
 test_that("som_grid() checks its arguments", {

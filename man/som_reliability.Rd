@@ -15,6 +15,7 @@ som_reliability(
   radius = 1,
   clusters = NULL,
   measures = c("quantisation_error", "topographic_error", "kaski_lagus_error"),
+  diagonals = FALSE,
   verbose = FALSE
 )
 
@@ -45,6 +46,11 @@ or a vector with the super-cluster of each unit.}
 \item{measures}{the errors computed on the bootstrap maps: one or more
 of \code{"quantisation_error"}, \code{"topographic_error"} and
 \code{"kaski_lagus_error"} (default, all of them).}
+
+\item{diagonals}{whether the diagonal units of a rectangular grid are
+neighbours, for the topographic error and the error of Kaski and Lagus
+(see \code{\link[=topographic_error]{topographic_error()}}). The neighbourhood frequencies depend on
+\code{radius} only.}
 
 \item{verbose}{whether to show a progress bar.}
 
@@ -79,7 +85,7 @@ proportion of the bootstrap maps on which the similarity is below
 0.5); \code{NULL} otherwise;
 \item \code{jaccard}: with \code{clusters}, the matrix of the Jaccard similarities,
 one row per bootstrap map and one column per super-cluster;
-\item \code{n_boot} and \code{radius}: the arguments.
+\item \code{n_boot}, \code{radius} and \code{diagonals}: the arguments.
 }
 
 \code{glance()} returns a data frame with one row and columns \code{n_boot},

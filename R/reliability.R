@@ -73,6 +73,10 @@
 #' @param measures the errors computed on the bootstrap maps: one or more
 #'   of `"quantisation_error"`, `"topographic_error"` and
 #'   `"kaski_lagus_error"` (default, all of them).
+#' @param diagonals whether the diagonal units of a rectangular grid are
+#'   neighbours, for the topographic error and the error of Kaski and Lagus
+#'   (see [topographic_error()]). The neighbourhood frequencies depend on
+#'   `radius` only.
 #' @param verbose whether to show a progress bar.
 #' @param x an object of class `"som_reliability"`.
 #' @param ... not used.
@@ -102,7 +106,7 @@
 #'     0.5); `NULL` otherwise;
 #'   - `jaccard`: with `clusters`, the matrix of the Jaccard similarities,
 #'     one row per bootstrap map and one column per super-cluster;
-#'   - `n_boot` and `radius`: the arguments.
+#'   - `n_boot`, `radius` and `diagonals`: the arguments.
 #'
 #'   `glance()` returns a data frame with one row and columns `n_boot`,
 #'   `radius`, `chance`, `significant`, `stability` (the mean stability of
@@ -140,12 +144,13 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
                               "quantisation_error", "topographic_error",
                               "kaski_lagus_error"
                             ),
-                            verbose = FALSE) {
+                            diagonals = FALSE, verbose = FALSE) {
   call <- rlang::current_env()
   validate_som_model(model)
   check_count(n_boot)
   check_number(radius)
   measures <- unique(match.arg(measures, several.ok = TRUE))
+  check_flag(diagonals)
   check_flag(verbose)
   if (!is.null(clusters) && !is.function(clusters)) {
     cli::cli_abort(
@@ -194,7 +199,7 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
     chance[b] <- sum(near * outer(hits, hits))
     out <- weights * (times == 0)
     for (m in seq_along(measures)) {
-      error <- error_measure(measures[m])
+      error <- error_measure(measures[m], diagonals)
       in_bag[b, m] <- error(map)
       if (any(out > 0)) {
         out_of_bag[b, m] <- error(map, weights = out)
@@ -244,7 +249,7 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
         in_bag = as.vector(in_bag), out_of_bag = as.vector(out_of_bag)
       ),
       clusters = cluster_summary, jaccard = jaccard,
-      n_boot = as.integer(n_boot), radius = radius
+      n_boot = as.integer(n_boot), radius = radius, diagonals = diagonals
     ),
     class = "som_reliability"
   )
@@ -253,13 +258,19 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
 #' Error measures of the bootstrap maps
 #'
 #' @param measure the name of a measure, as in `som_reliability()`.
+#' @param diagonals whether the diagonal units of a rectangular grid are
+#'   neighbours (see `topographic_error()`).
 #' @returns The function that computes it on a fitted map.
 #' @noRd
-error_measure <- function(measure) {
+error_measure <- function(measure, diagonals = FALSE) {
   switch(measure,
     quantisation_error = quantisation_error,
-    topographic_error = topographic_error,
-    kaski_lagus_error = kaski_lagus_error
+    topographic_error = function(map, ...) {
+      topographic_error(map, ..., diagonals = diagonals)
+    },
+    kaski_lagus_error = function(map, ...) {
+      kaski_lagus_error(map, ..., diagonals = diagonals)
+    }
   )
 }
 
@@ -285,7 +296,7 @@ reliability_errors <- function(x) {
     measure = measures,
     label = unname(labels[measures]),
     whole = vapply(measures, function(measure) {
-      error_measure(measure)(x$reference)
+      error_measure(measure, isTRUE(x$diagonals))(x$reference)
     }, double(1), USE.NAMES = FALSE),
     in_bag = vapply(measures, function(measure) {
       mean(errors$in_bag[errors$measure == measure])

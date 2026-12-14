@@ -21,10 +21,15 @@ steps_bfs <- function(adjacent) {
   steps
 }
 
-#' Adjacency of the units at distance 1
+#' Adjacency of the units at distance 1 (or sqrt(2), the diagonal units of
+#' a rectangular grid) on a grid with the Euclidean distance
 #' @noRd
-grid_adjacency <- function(grid) {
-  abs(grid$dist - 1) < 1e-8
+grid_adjacency <- function(grid, diagonals = FALSE) {
+  near <- abs(grid$dist - 1) < 1e-8
+  if (diagonals && grid$topology == "rectangular") {
+    near <- near | abs(grid$dist - sqrt(2)) < 1e-8
+  }
+  near
 }
 
 test_that("the steps between units are those of the graph of neighbours", {
@@ -33,10 +38,16 @@ test_that("the steps between units are those of the graph of neighbours", {
       grid <- som_grid(dims[1], dims[2], topology = topology)
       steps <- lattice_steps(grid)
       expect_equal(steps, steps_bfs(grid_adjacency(grid)))
+      diagonal_steps <- lattice_steps(grid, diagonals = TRUE)
+      expect_equal(diagonal_steps, steps_bfs(grid_adjacency(grid, TRUE)))
       if (topology == "rectangular") {
-        manhattan <- abs(outer(grid$pts[, 1], grid$pts[, 1], "-")) +
-          abs(outer(grid$pts[, 2], grid$pts[, 2], "-"))
-        expect_equal(steps, manhattan, ignore_attr = TRUE)
+        dx <- abs(outer(grid$pts[, 1], grid$pts[, 1], "-"))
+        dy <- abs(outer(grid$pts[, 2], grid$pts[, 2], "-"))
+        expect_equal(steps, dx + dy, ignore_attr = TRUE)
+        # with the diagonals, the maximum distance (#114)
+        expect_equal(diagonal_steps, pmax(dx, dy), ignore_attr = TRUE)
+      } else {
+        expect_equal(diagonal_steps, steps)
       }
     }
   }
@@ -108,10 +119,10 @@ test_that("the topology measures agree on the three types of data", {
 
 #' Topographic function computed from its definition
 #' @noRd
-topographic_function_ref <- function(map, X) {
+topographic_function_ref <- function(map, X, diagonals = FALSE) {
   conn <- connectivity(map, X)$conn
   grid <- map$model$grid
-  steps <- steps_bfs(grid_adjacency(grid))
+  steps <- steps_bfs(grid_adjacency(grid, diagonals))
   hops <- steps_bfs(conn > 0)
   n <- grid$size
   f_pos <- function(k) {
@@ -145,6 +156,69 @@ test_that("topographic_function() follows its definition", {
       tf$value[tf$k == 1] + tf$value[tf$k == -1]
     )
   }
+})
+
+test_that("the topology measures can count the diagonal units (#114)", {
+  data <- reference_data()
+  grids <- list(
+    rect = som_grid(5, 4), maximum = som_grid(5, 4, distance = "maximum"),
+    hex = som_grid(5, 4, topology = "hexagonal")
+  )
+  for (name in names(grids)) {
+    grid <- grids[[name]]
+    map <- fit(som_model(grid, min_radius = 0.5), data$train,
+      weights = data$weights
+    )
+    # the neighbours of a grid with the Euclidean distance, whatever the
+    # distance of the grid
+    euclidean <- som_grid(5, 4, topology = grid$topology)
+    violations <- double(2)
+    for (diagonals in c(FALSE, TRUE)) {
+      links <- connectivity(map, diagonals = diagonals)
+      expect_identical(links$diagonals, diagonals)
+      steps <- steps_bfs(grid_adjacency(euclidean, diagonals))
+      expect_equal(
+        links$edges$steps,
+        steps[cbind(links$edges$unit, links$edges$other)]
+      )
+      # the violations of the connectivity are the topographic error
+      expect_equal(
+        links$violation,
+        topographic_error(map, diagonals = diagonals)
+      )
+      violations[diagonals + 1] <- links$violation
+      tf <- topographic_function(map, diagonals = diagonals)
+      euclidean_map <- map
+      euclidean_map$model$grid <- euclidean
+      ref <- topographic_function_ref(euclidean_map, data$train, diagonals)
+      for (k in tf$k[tf$k > 0]) {
+        expect_equal(tf$value[tf$k == k], ref$f_pos(k))
+      }
+      for (k in tf$k[tf$k < 0]) {
+        expect_equal(tf$value[tf$k == k], ref$f_neg(-k))
+      }
+    }
+    if (name == "hex") {
+      expect_equal(violations[2], violations[1])
+    } else {
+      expect_lt(violations[2], violations[1])
+    }
+    # the diagonal units are mentioned on a rectangular grid only
+    expect_identical(
+      any(grepl("diagonal", format(connectivity(map, diagonals = TRUE)))),
+      name != "hex"
+    )
+  }
+  # with the maximum distance, the diagonal units are those at distance 1
+  pred <- predict(map <- fit(som_model(grids$maximum), data$train), data$train,
+    second_unit = TRUE
+  )
+  expect_equal(
+    topographic_error(map, diagonals = TRUE),
+    mean(grids$maximum$dist[cbind(pred$.unit, pred$.second_unit)] > 1)
+  )
+  expect_error(connectivity(map, diagonals = NA), "TRUE.*FALSE")
+  expect_error(topographic_function(map, diagonals = 1), "TRUE.*FALSE")
 })
 
 test_that("a map laid on its data has no topology violation", {

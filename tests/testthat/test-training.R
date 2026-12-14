@@ -123,6 +123,31 @@ test_that("training_quality() gives the measures of each assignment", {
   expect_equal(training_quality(lean, "spread")$spread, spread)
 })
 
+test_that("training_quality() can count the diagonal units (#114)", {
+  data <- reference_data()
+  map <- fit(som_model(reference_grids()$rect, algorithm = som_batch("stepwise")),
+    data$train,
+    keep_history = TRUE
+  )
+  measures <- c("topographic_error", "kaski_lagus_error")
+  direct <- training_quality(map, measures)
+  diagonal <- training_quality(map, measures, diagonals = TRUE)
+  n <- nrow(map$trace)
+  expect_equal(direct$topographic_error[n], topographic_error(map))
+  expect_equal(
+    diagonal$topographic_error[n],
+    topographic_error(map, diagonals = TRUE)
+  )
+  expect_equal(
+    diagonal$kaski_lagus_error[n],
+    kaski_lagus_error(map, diagonals = TRUE)
+  )
+  # the diagonals shorten the paths
+  expect_true(all(diagonal$kaski_lagus_error <= direct$kaski_lagus_error))
+  expect_true(any(diagonal$kaski_lagus_error < direct$kaski_lagus_error))
+  expect_error(training_quality(map, diagonals = NA), "TRUE.*FALSE")
+})
+
 test_that("training_quality() checks its arguments", {
   data <- reference_data()
   model <- som_model(reference_grids()$hex)

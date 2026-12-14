@@ -164,9 +164,13 @@ test_that("the neighbours of a torus wrap around (#85)", {
   expect_identical(nrow(neighbour_pairs(hex)), 60L)
   # a sheet has no translations
   expect_true(all(attr(neighbour_pairs(som_grid(5, 4)), "shift") == 0))
-  # the lattice steps on a torus are the wrapped Manhattan distances
+  # the lattice steps on a torus are the wrapped Manhattan distances, the
+  # wrapped maximum distances with the diagonals (#114)
   d <- torus_differences(rect)
   expect_equal(lattice_steps(rect), d$x + d$y, ignore_attr = TRUE)
+  expect_equal(lattice_steps(rect, diagonals = TRUE), pmax(d$x, d$y),
+    ignore_attr = TRUE
+  )
 })
 
 test_that("the shortest paths between prototypes wrap around (#85)", {
@@ -176,16 +180,19 @@ test_that("the shortest paths between prototypes wrap around (#85)", {
     map <- fit(som_model(grid), X)
     pd <- prototype_distances(map)
     full <- as.matrix(pd)
-    near <- abs(grid$dist - 1) < 1e-8
-    if (topology == "rectangular") {
-      near <- near | abs(grid$dist - sqrt(2)) < 1e-8
+    for (diagonals in c(FALSE, TRUE)) {
+      near <- abs(grid$dist - 1) < 1e-8
+      if (diagonals && topology == "rectangular") {
+        near <- near | abs(grid$dist - sqrt(2)) < 1e-8
+      }
+      lengths <- ifelse(near, full, NA)
+      diag(lengths) <- 0
+      expect_equal(
+        as.matrix(pd, path = TRUE, diagonals = diagonals),
+        naive_paths(lengths),
+        ignore_attr = TRUE
+      )
     }
-    lengths <- ifelse(near, full, NA)
-    diag(lengths) <- 0
-    expect_equal(
-      as.matrix(pd, path = TRUE), naive_paths(lengths),
-      ignore_attr = TRUE
-    )
   }
 })
 

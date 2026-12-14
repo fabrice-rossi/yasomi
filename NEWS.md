@@ -394,6 +394,16 @@ given by `fortify()` methods and by functions returning data frames.
 * Fitted maps and k-means clusterings keep the weights of the observations
   even with `keep_data = FALSE`: the quality measures of a relational map
   computed without the data ignored them (#13).
+* The measures that depend on the neighbours of the units on the grid,
+  `topographic_error()`, `kaski_lagus_error()`, `connectivity()`,
+  `topographic_function()` and the distances along the grid of
+  `as.matrix(<som_prototype_dist>, path = TRUE)`, agree on them: the four
+  direct neighbours of a unit on a rectangular grid, whatever the distance
+  of the grid, or eight with `diagonals = TRUE`, and six on a hexagonal
+  grid. `training_quality()` and `som_reliability()` take `diagonals` too.
+  The topographic error counted eight neighbours on the grids with the
+  maximum distance or Letrémy's, which made it incomparable with that of
+  maps trained with the Euclidean distance (#114).
 * The documentation of `som_model()` and `som_energy()` states that the
   normalisation of the influences (`normalised = TRUE`) applies to Heskes'
   assignment rule and to the energy only: the batch and online updates use
@@ -554,6 +564,10 @@ given by `fortify()` methods and by functions returning data frames.
 
 ## Breaking changes
 
+* The paths of `kaski_lagus_error()` follow the four direct neighbours of
+  a unit on a rectangular grid by default, as its documentation said:
+  yasomi 0.3 also joined the diagonal units, which `diagonals = TRUE`
+  restores (#114).
 * The class of the prior structures created by `somgrid()` is now `"som_grid"`
   (was `"somgrid"`), to avoid a clash with the `somgrid` class of the class
   package (#4).

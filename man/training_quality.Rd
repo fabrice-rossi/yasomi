@@ -4,7 +4,7 @@
 \alias{training_quality}
 \title{Quality of a self-organising map along its training}
 \usage{
-training_quality(object, measures = NULL)
+training_quality(object, measures = NULL, diagonals = FALSE)
 }
 \arguments{
 \item{object}{a fitted map, an object of class \code{"som_fit"} (see \code{\link[=fit]{fit()}}).}
@@ -15,6 +15,10 @@ quantisation error alone when the map was fitted without
 \code{keep_history = TRUE}; or a subset of \code{"quantisation_error"},
 \code{"topographic_error"}, \code{"kaski_lagus_error"}, \code{"energy"} and
 \code{"spread"}.}
+
+\item{diagonals}{whether the diagonal units of a rectangular grid are
+neighbours, for the topographic error and the error of Kaski and Lagus
+(see \code{\link[=topographic_error]{topographic_error()}}).}
 }
 \value{
 An object of class \code{c("som_training", "data.frame")}, with one

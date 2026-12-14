@@ -229,18 +229,20 @@ korresp_distances <- function(object) {
 #' contingency table, on each part
 #'
 #' @param object a map fitted to a contingency table.
+#' @param diagonals whether the diagonal units of a rectangular grid are
+#'   neighbours.
 #' @returns A list with components `rows` and `columns`: the matrices of the
 #'   lengths of the shortest paths between the units along the prior
 #'   structure (as `as.matrix(<som_prototype_dist>, path = TRUE)`), the
 #'   distances between neighbouring prototypes being computed on the part of
 #'   the row profiles and on the part of the column profiles.
 #' @noRd
-korresp_path_distances <- function(object) {
+korresp_path_distances <- function(object, diagonals = FALSE) {
   parts <- korresp_parts(object$korresp$rows, object$korresp$columns)
   paths <- function(part) {
     distances <- c(stats::dist(object$prototypes[, part, drop = FALSE]))
     as.matrix(new_som_prototype_dist(distances, object$model$grid),
-      path = TRUE
+      path = TRUE, diagonals = diagonals
     )
   }
   list(rows = paths(parts$row_part), columns = paths(parts$column_part))

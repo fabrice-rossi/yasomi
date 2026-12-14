@@ -6,7 +6,13 @@
 \alias{fortify.som_topographic_function}
 \title{Topographic function of a self-organising map}
 \usage{
-topographic_function(object, new_data = NULL, weights = NULL, ...)
+topographic_function(
+  object,
+  new_data = NULL,
+  weights = NULL,
+  diagonals = FALSE,
+  ...
+)
 
 \method{autoplot}{som_topographic_function}(object, ...)
 
@@ -25,6 +31,11 @@ replication counts, as in \code{\link[=fit]{fit()}}: weights of the observations
 \code{new_data} or, without \code{new_data}, of the training observations,
 replacing those used to fit the map (by default, the weights of the
 training data are used).}
+
+\item{diagonals}{whether the diagonal units of a rectangular grid are
+neighbours: eight neighbours per unit instead of the four direct ones
+(\code{FALSE}, default). No effect on a hexagonal grid, whose units have six
+neighbours.}
 
 \item{...}{additional arguments passed to
 \link[=predict.som_numeric]{predict()} with \code{new_data}: \code{new_data_norms} for
@@ -45,10 +56,11 @@ ggplot object and \code{fortify()} the data frame.
 self-organising map (Villmann et al., 1997), a profile of the topology
 violations by their lengths. It compares two graphs on the units: the
 prior structure, in which the distance between two units is their
-number of steps (see \code{\link[=connectivity]{connectivity()}}), and the graph induced by the
-data, in which two units are connected when they are the best and second
-best matching units of an observation (the connectivity matrix of
-\code{\link[=connectivity]{connectivity()}}).
+number of steps (see \code{\link[=connectivity]{connectivity()}}: with \code{diagonals = TRUE}, a step
+can join diagonal units of a rectangular grid), and the graph induced
+by the data, in which two units are connected when they are the best
+and second best matching units of an observation (the connectivity
+matrix of \code{\link[=connectivity]{connectivity()}}).
 }
 \details{
 For a positive \code{k}, \eqn{\Phi(k)}{Phi(k)} is the mean number per unit of

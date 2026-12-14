@@ -254,12 +254,15 @@ lance_williams <- function(dki, dkj, dij, ni, nj, nk, method) {
 #' Neighbouring units of a grid
 #'
 #' @param grid a prior structure.
-#' @returns The logical matrix of the pairs of units at distance 1 on the
-#'   grid.
+#' @param diagonals whether the diagonal units of a rectangular grid are
+#'   neighbours (see `neighbour_pairs()`).
+#' @returns The logical matrix of the pairs of neighbouring units, adjacent
+#'   in the lattice of the grid (across the edges of a cylinder or a torus
+#'   too).
 #' @noRd
-neighbour_matrix <- function(grid) {
+neighbour_matrix <- function(grid, diagonals = FALSE) {
   adjacency <- matrix(FALSE, grid$size, grid$size)
-  pairs <- neighbour_pairs(grid)
+  pairs <- neighbour_pairs(grid, diagonals)
   adjacency[pairs] <- TRUE
   adjacency[pairs[, 2:1, drop = FALSE]] <- TRUE
   adjacency

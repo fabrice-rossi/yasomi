@@ -188,6 +188,10 @@ reference_newdata <- function(type, data = reference_data()) {
 
 #' Outputs of a fitted map recorded for a reference case
 #'
+#' The paths of Kaski and Lagus' error measure of yasomi 0.3 joined the
+#' diagonal units of a rectangular grid: they are now computed with
+#' `diagonals = TRUE` (#114), the default being the direct neighbours.
+#'
 #' @param fit a fitted map.
 #' @param case a row of `reference_cases()`.
 #' @returns A named list of outputs.
@@ -202,13 +206,13 @@ reference_outputs <- function(fit, case) {
     errors = fit$trace$error,
     radii = fit$model$radii,
     quantisation = reference_try(quantisation_error(fit)),
-    kaski_lagus = reference_try(kaski_lagus_error(fit)),
+    kaski_lagus = reference_try(kaski_lagus_error(fit, diagonals = TRUE)),
     prediction = reference_try(legacy_prediction(fit, newdata, case$type)),
     quantisation_new = reference_try(
       do.call(quantisation_error, c(list(fit), newdata))
     ),
     kaski_lagus_new = reference_try(
-      do.call(kaski_lagus_error, c(list(fit), newdata))
+      do.call(kaski_lagus_error, c(list(fit), newdata, diagonals = TRUE))
     ),
     prototype_distances = reference_try(
       legacy_prototype_distances(prototype_distances(fit))
@@ -426,7 +430,7 @@ reference_corrections <- function(expected, fit, case) {
     }
     winners <- t(apply(distances, 1, order)[1:2, , drop = FALSE])
     quant <- sqrt(pmax(distances[cbind(seq_len(nrow(winners)), winners[, 1])], 0))
-    path <- as.matrix(prototype_distances(fit), path = TRUE)
+    path <- as.matrix(prototype_distances(fit), path = TRUE, diagonals = TRUE)
     expected$kaski_lagus_new <- mean(quant + path[winners])
   }
   expected
