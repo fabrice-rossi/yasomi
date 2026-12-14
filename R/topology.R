@@ -12,14 +12,16 @@
 #' between units that are not neighbours is a topology violation, a fold of
 #' the map in the data space.
 #'
-#' Two units are neighbours when they are at distance 1 in the prior
-#' structure, as for [topographic_error()]: a unit has four neighbours in a
-#' rectangular grid (the diagonal units are not neighbours) and six in a
-#' hexagonal one. The number of steps between two units is the length of
-#' the shortest path between them in the graph of the neighbours. In a
-#' perfectly organised map, the connected units are exactly the neighbours.
-#' The best and second best matching units are computed as for
-#' [topographic_error()].
+#' Two units are neighbours as for [topographic_error()]: adjacent in the
+#' lattice of the prior structure, a unit has four neighbours in a
+#' rectangular grid (eight with `diagonals = TRUE`) and six in a hexagonal
+#' one, whatever the distance of the grid. The number of steps between two
+#' units is the length of the shortest path between them in the graph of
+#' the neighbours. In a perfectly organised map, the connected units are
+#' exactly the neighbours. The best and second best matching units are
+#' computed as for [topographic_error()], so that the proportion of the
+#' strength of the connections that are violations is the topographic
+#' error of the map, with the same `diagonals`.
 #'
 #' `autoplot()` draws the connections on the prior structure, as in the
 #' CONNvis display of Taşdemir and Merényi (2009): a segment joins the
@@ -51,7 +53,9 @@
 #'     (the strength of its connections to units that are not neighbours);
 #'   - `violation`: the proportion of the total strength of the connections
 #'     that joins units that are not neighbours;
-#'   - `grid`: the prior structure of the map.
+#'   - `grid`: the prior structure of the map;
+#'   - `diagonals`: whether the diagonal units of a rectangular grid are
+#'     neighbours.
 #'
 #'   `autoplot()` returns a ggplot object. `fortify()` returns the data frame
 #'   `edges`, with the coordinates of the centres of the cells of the units,
@@ -77,17 +81,19 @@
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' ggplot2::autoplot(links)
 #' @export
-connectivity <- function(object, new_data = NULL, weights = NULL, ...) {
+connectivity <- function(object, new_data = NULL, weights = NULL,
+                         diagonals = FALSE, ...) {
   UseMethod("connectivity")
 }
 
 #' @export
 connectivity.som_fit <- function(object, new_data = NULL, weights = NULL,
-                                 ...) {
+                                 diagonals = FALSE, ...) {
+  check_flag(diagonals)
   cadj <- winner_pairs(object, new_data, weights, ...,
     what = "The connectivity", call = rlang::current_env()
   )
-  new_som_connectivity(cadj, object$model$grid)
+  new_som_connectivity(cadj, object$model$grid, diagonals)
 }
 
 #' Strengths of the pairs of best and second best matching units
@@ -130,11 +136,13 @@ winner_pairs <- function(object, new_data, weights, ..., what, call) {
 #' @param cadj the matrix of the strengths of the ordered pairs of best and
 #'   second best matching units.
 #' @param grid the prior structure.
+#' @param diagonals whether the diagonal units of a rectangular grid are
+#'   neighbours.
 #' @returns An object of class `"som_connectivity"` (see `connectivity()`).
 #' @noRd
-new_som_connectivity <- function(cadj, grid) {
+new_som_connectivity <- function(cadj, grid, diagonals = FALSE) {
   conn <- cadj + t(cadj)
-  steps <- lattice_steps(grid)
+  steps <- lattice_steps(grid, diagonals)
   pairs <- which(conn > 0 & upper.tri(conn), arr.ind = TRUE)
   pairs <- pairs[order(pairs[, 1], pairs[, 2]), , drop = FALSE]
   edges <- data.frame(
@@ -156,7 +164,8 @@ new_som_connectivity <- function(cadj, grid) {
         violation = rowSums(far)
       ),
       violation = violation,
-      grid = grid
+      grid = grid,
+      diagonals = diagonals
     ),
     class = "som_connectivity"
   )
@@ -171,6 +180,14 @@ format.som_connectivity <- function(x, ...) {
   violations <- sum(edges$violation)
   # nolint next: object_usage_linter. Used in a cli message.
   percent <- format(100 * x$violation, digits = 3)
+  # connectivities computed before have no diagonals component
+  diagonals <- isTRUE(x$diagonals) && x$grid$topology == "rectangular"
+  # nolint next: object_usage_linter. Used in a cli message.
+  neighbours <- if (diagonals) {
+    "neighbours, diagonal units included"
+  } else {
+    "neighbours"
+  }
   cli::cli_format_method({
     cli::cli_text(
       "Connectivity of a self-organising map with {x$grid$size} unit{?s}"
@@ -178,7 +195,7 @@ format.som_connectivity <- function(x, ...) {
     cli::cli_ul(c(
       "{nrow(edges)} pair{?s} of connected units",
       "{violations} topology violation{?s} (connected units that are not
-        neighbours), {percent}% of the strength of the connections"
+        {neighbours}), {percent}% of the strength of the connections"
     ))
   })
 }
@@ -193,17 +210,20 @@ print.som_connectivity <- function(x, ...) {
 #' Steps between the units of a prior structure
 #'
 #' The length of the shortest path between two units in the graph of the
-#' neighbouring units of the prior structure (at distance 1, across the
-#' edges of a cylinder or a torus too, see `neighbour_pairs()`): six
-#' neighbours per unit in a hexagonal grid, four in a rectangular grid,
+#' neighbouring units of the prior structure (adjacent in its lattice,
+#' across the edges of a cylinder or a torus too, see `neighbour_pairs()`):
+#' six neighbours per unit in a hexagonal grid, four in a rectangular grid,
 #' where the number of steps is the sum of the differences of the
-#' coordinates (Manhattan distance).
+#' coordinates (Manhattan distance), eight with the diagonals, where it is
+#' the largest difference (maximum distance).
 #'
 #' @param grid a prior structure.
+#' @param diagonals whether the diagonal units of a rectangular grid are
+#'   neighbours.
 #' @returns The square matrix of the numbers of steps between the units.
 #' @noRd
-lattice_steps <- function(grid) {
-  pairs <- neighbour_pairs(grid)
+lattice_steps <- function(grid, diagonals = FALSE) {
+  pairs <- neighbour_pairs(grid, diagonals)
   edges <- matrix(NA_real_, grid$size, grid$size)
   diag(edges) <- 0
   edges[pairs] <- 1
@@ -217,10 +237,11 @@ lattice_steps <- function(grid) {
 #' self-organising map (Villmann et al., 1997), a profile of the topology
 #' violations by their lengths. It compares two graphs on the units: the
 #' prior structure, in which the distance between two units is their
-#' number of steps (see [connectivity()]), and the graph induced by the
-#' data, in which two units are connected when they are the best and second
-#' best matching units of an observation (the connectivity matrix of
-#' [connectivity()]).
+#' number of steps (see [connectivity()]: with `diagonals = TRUE`, a step
+#' can join diagonal units of a rectangular grid), and the graph induced
+#' by the data, in which two units are connected when they are the best
+#' and second best matching units of an observation (the connectivity
+#' matrix of [connectivity()]).
 #'
 #' For a positive `k`, \eqn{\Phi(k)}{Phi(k)} is the mean number per unit of
 #' the units connected to it in the data but more than `k` steps away in the
@@ -266,18 +287,20 @@ lattice_steps <- function(grid) {
 #' ggplot2::autoplot(folded)
 #' @export
 topographic_function <- function(object, new_data = NULL, weights = NULL,
-                                 ...) {
+                                 diagonals = FALSE, ...) {
   UseMethod("topographic_function")
 }
 
 #' @export
 topographic_function.som_fit <- function(object, new_data = NULL,
-                                         weights = NULL, ...) {
+                                         weights = NULL, diagonals = FALSE,
+                                         ...) {
+  check_flag(diagonals)
   cadj <- winner_pairs(object, new_data, weights, ...,
     what = "The topographic function", call = rlang::current_env()
   )
   grid <- object$model$grid
-  steps <- round(lattice_steps(grid))
+  steps <- round(lattice_steps(grid, diagonals))
   connected <- matrix(NA_real_, grid$size, grid$size)
   connected[cadj + t(cadj) > 0] <- 1
   diag(connected) <- 0

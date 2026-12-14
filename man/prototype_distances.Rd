@@ -7,7 +7,7 @@
 \usage{
 prototype_distances(object, ...)
 
-\method{as.matrix}{som_prototype_dist}(x, ..., path = FALSE)
+\method{as.matrix}{som_prototype_dist}(x, ..., path = FALSE, diagonals = FALSE)
 }
 \arguments{
 \item{object}{a fitted map, an object of class \code{"som_fit"} (see \code{\link[=fit]{fit()}}).}
@@ -18,6 +18,9 @@ prototype_distances(object, ...)
 
 \item{path}{whether to give the distances along the prior structure,
 the lengths of shortest paths between the units (see Details).}
+
+\item{diagonals}{with \code{path = TRUE}, whether the diagonal units of a
+rectangular grid are neighbours (see \code{\link[=topographic_error]{topographic_error()}}).}
 }
 \value{
 \code{prototype_distances()} returns an object of class
@@ -66,9 +69,12 @@ The result is a \code{"dist"} object, which also holds the prior structure of
 the map. With \code{path = TRUE}, its \code{as.matrix()} method gives instead the
 distances along the prior structure: the length of the shortest path
 between two units in the graph whose nodes are the units, whose edges link
-direct neighbours in the prior structure and whose edge lengths are the
+neighbouring units in the prior structure and whose edge lengths are the
 distances between their prototypes (the distance used by
-\code{\link[=kaski_lagus_error]{kaski_lagus_error()}}).
+\code{\link[=kaski_lagus_error]{kaski_lagus_error()}}). The neighbours are those of
+\code{\link[=topographic_error]{topographic_error()}}: the four direct neighbours of a unit in a
+rectangular grid, eight with \code{diagonals = TRUE}, and six in a hexagonal
+grid.
 }
 \examples{
 X <- scale(iris[1:4])

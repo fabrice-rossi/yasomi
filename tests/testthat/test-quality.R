@@ -1,11 +1,40 @@
 # The topographic error and the energy (#21).
 
+#' Neighbouring units of a grid with the Euclidean distance, from the
+#' distances between their positions
+#' @noRd
+naive_neighbours <- function(grid, diagonals = FALSE) {
+  near <- abs(grid$dist - 1) < 1e-8
+  if (diagonals && grid$topology == "rectangular") {
+    near <- near | abs(grid$dist - sqrt(2)) < 1e-8
+  }
+  near
+}
+
 #' Topographic error computed from the compiled second best matching units
 #' @noRd
-topographic_error_ref <- function(map, X, weights = rep(1, nrow(X))) {
+topographic_error_ref <- function(map, X, weights = rep(1, nrow(X)),
+                                  diagonals = FALSE) {
   winners <- second_bmu(map$prototypes, X)
-  separated <- abs(map$model$grid$dist[winners] - 1) > 1e-8
+  separated <- !naive_neighbours(map$model$grid, diagonals)[winners]
   sum(weights * separated) / sum(weights)
+}
+
+#' Kaski and Lagus' error computed from the shortest paths of a naive
+#' Floyd-Warshall algorithm
+#' @noRd
+kaski_lagus_error_ref <- function(map, X, weights = rep(1, nrow(X)),
+                                  diagonals = FALSE) {
+  grid <- map$model$grid
+  lengths <- as.matrix(dist(map$prototypes))
+  lengths[!naive_neighbours(grid, diagonals)] <- Inf
+  diag(lengths) <- 0
+  for (k in seq_len(grid$size)) {
+    lengths <- pmin(lengths, outer(lengths[, k], lengths[k, ], "+"))
+  }
+  winners <- second_bmu(map$prototypes, X)
+  quant <- sqrt(rowSums((X - map$prototypes[winners[, 1], ])^2))
+  sum(weights * (quant + lengths[winners])) / sum(weights)
 }
 
 #' Energy computed observation by observation
@@ -28,14 +57,16 @@ test_that("topographic_error() counts the second units that are not neighbours",
     map <- fit(som_model(grid, min_radius = 0.5), data$train,
       weights = data$weights
     )
-    expect_equal(
-      topographic_error(map),
-      topographic_error_ref(map, data$train, data$weights)
-    )
-    expect_equal(
-      topographic_error(map, data$test),
-      topographic_error_ref(map, data$test)
-    )
+    for (diagonals in c(FALSE, TRUE)) {
+      expect_equal(
+        topographic_error(map, diagonals = diagonals),
+        topographic_error_ref(map, data$train, data$weights, diagonals)
+      )
+      expect_equal(
+        topographic_error(map, data$test, diagonals = diagonals),
+        topographic_error_ref(map, data$test, diagonals = diagonals)
+      )
+    }
   }
   # the neighbours of a unit are at distance 1, without the diagonals of a
   # rectangular grid
@@ -52,6 +83,37 @@ test_that("topographic_error() counts the second units that are not neighbours",
     what = "test"
   )), rbind(c(2L, 5L), c(1L, 5L)))
   expect_equal(topographic_error(map, between), 0.5)
+  # unless the diagonal units are neighbours (#114)
+  expect_equal(topographic_error(map, between, diagonals = TRUE), 0)
+  expect_error(topographic_error(map, diagonals = NA), "TRUE.*FALSE")
+})
+
+test_that("kaski_lagus_error() follows the neighbours of the grid (#114)", {
+  data <- reference_data()
+  grids <- c(reference_grids(), list(som_grid(4, 3, distance = "maximum")))
+  for (grid in grids) {
+    map <- fit(som_model(grid, min_radius = 0.5), data$train,
+      weights = data$weights
+    )
+    # the neighbours do not depend on the distance of the grid
+    euclidean <- map
+    euclidean$model$grid <- som_grid(grid$xdim, grid$ydim, grid$topology)
+    for (diagonals in c(FALSE, TRUE)) {
+      expected <- kaski_lagus_error_ref(euclidean, data$train, data$weights,
+        diagonals = diagonals
+      )
+      expect_equal(kaski_lagus_error(map, diagonals = diagonals), expected)
+      expect_equal(
+        kaski_lagus_error(map, data$test, diagonals = diagonals),
+        kaski_lagus_error_ref(euclidean, data$test, diagonals = diagonals)
+      )
+    }
+    # the diagonals shorten the paths of a rectangular grid
+    shorter <- kaski_lagus_error(map, diagonals = TRUE) <
+      kaski_lagus_error(map) - 1e-12
+    expect_identical(shorter, grid$topology == "rectangular")
+  }
+  expect_error(kaski_lagus_error(map, diagonals = "yes"), "TRUE.*FALSE")
 })
 
 test_that("som_energy() is Heskes' energy", {

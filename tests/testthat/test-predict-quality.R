@@ -171,25 +171,32 @@ test_that("the prototype distances along the grid are shortest path lengths", {
     fit <- fit(som_model(grid), reference_data()$train)
     pd <- prototype_distances(fit)
     direct <- as.matrix(pd)
-    path <- as.matrix(pd, path = TRUE)
-    expect_false(anyNA(path))
-    expect_equal(path, t(path))
-    # paths are at least as long as the direct distances (triangle
-    # inequality in the data space), and equal to them between neighbours
-    expect_true(all(path >= direct - 1e-12))
-    neighbours <- abs(grid$dist - 1) < 1e-8
-    if (grid$topology == "rectangular") {
-      # the diagonals are neighbours in rectangular grids
-      neighbours <- neighbours | abs(grid$dist - sqrt(2)) < 1e-8
+    for (diagonals in c(FALSE, TRUE)) {
+      path <- as.matrix(pd, path = TRUE, diagonals = diagonals)
+      expect_false(anyNA(path))
+      expect_equal(path, t(path))
+      # paths are at least as long as the direct distances (triangle
+      # inequality in the data space), and equal to them between neighbours
+      expect_true(all(path >= direct - 1e-12))
+      neighbours <- abs(grid$dist - 1) < 1e-8
+      if (diagonals && grid$topology == "rectangular") {
+        # the diagonal units are neighbours too (#114)
+        neighbours <- neighbours | abs(grid$dist - sqrt(2)) < 1e-8
+      }
+      expect_equal(path[neighbours], direct[neighbours])
+      # triangle inequality
+      n <- nrow(path)
+      for (k in seq_len(n)) {
+        expect_true(all(path <= outer(path[, k], path[k, ], "+") + 1e-12))
+      }
     }
-    expect_equal(path[neighbours], direct[neighbours])
-    # triangle inequality
-    n <- nrow(path)
-    for (k in seq_len(n)) {
-      expect_true(all(path <= outer(path[, k], path[k, ], "+") + 1e-12))
-    }
+    # the diagonals shorten the paths of a rectangular grid only
+    shortened <- any(as.matrix(pd, path = TRUE, diagonals = TRUE) <
+      as.matrix(pd, path = TRUE) - 1e-12)
+    expect_identical(shortened, grid$topology == "rectangular")
   }
   expect_error(as.matrix(pd, path = NA))
+  expect_error(as.matrix(pd, path = TRUE, diagonals = NA))
   expect_error(prototype_distances(unclass(fit)), "must be a fitted map")
   expect_error(prototype_distances(fit, 2))
 })

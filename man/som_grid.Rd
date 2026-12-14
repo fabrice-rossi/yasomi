@@ -92,11 +92,15 @@ and its four direct neighbours, between the unit alone (radius 0) and
 the square of its eight neighbours (radius 1). Meant for the zero-one
 kernel and Letrémy's annealing (\code{decrease = "letremy"} in \code{\link[=som_model]{som_model()}}),
 it is not a metric: two steps along a row are at distance 2, not 1. The
-neighbourhood kernels of the training (see \code{\link[=som_model]{som_model()}}),
-the topographic error and the other measures based on the distances of
-the grid use these distances; the displays and the measures based on the
-direct neighbours of the units (u-matrix, connectivity, topographic
-function, contiguous super-clusters) use the positions of the units.
+neighbourhood kernels of the training (see \code{\link[=som_model]{som_model()}}) and the
+measures based on the distances of the grid (\code{\link[=trustworthiness]{trustworthiness()}},
+\code{\link[=topographic_product]{topographic_product()}}, the neighbourhood frequencies of
+\code{\link[=som_reliability]{som_reliability()}}) use these distances; the displays and the measures
+based on the neighbours of the units (topographic error, error of Kaski
+and Lagus, connectivity, topographic function, u-matrix, contiguous
+super-clusters) use the direct neighbours of the lattice, whatever the
+distance (and the diagonal units with \code{diagonals = TRUE}, see
+\code{\link[=topographic_error]{topographic_error()}}).
 
 By default, the grid is a sheet, with edges. \code{wrap} glues opposite edges
 of the map. With \code{wrap = "horizontal"}, the left and right edges are

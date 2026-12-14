@@ -4,7 +4,13 @@
 \alias{topographic_error}
 \title{Topographic error of a self-organising map}
 \usage{
-topographic_error(object, new_data = NULL, weights = NULL, ...)
+topographic_error(
+  object,
+  new_data = NULL,
+  weights = NULL,
+  diagonals = FALSE,
+  ...
+)
 }
 \arguments{
 \item{object}{a fitted map, an object of class \code{"som_fit"} (see \code{\link[=fit]{fit()}}).}
@@ -17,6 +23,11 @@ replication counts, as in \code{\link[=fit]{fit()}}: weights of the observations
 \code{new_data} or, without \code{new_data}, of the training observations,
 replacing those used to fit the map (by default, the weights of the
 training data are used).}
+
+\item{diagonals}{whether the diagonal units of a rectangular grid are
+neighbours: eight neighbours per unit instead of the four direct ones
+(\code{FALSE}, default). No effect on a hexagonal grid, whose units have six
+neighbours.}
 
 \item{...}{additional arguments passed to
 \link[=predict.som_numeric]{predict()} with \code{new_data}: \code{new_data_norms} for
@@ -38,16 +49,23 @@ prototypes, has a low topographic error; a folded or twisted map a high
 one.
 }
 \details{
-Two units are neighbours when they are at distance at most 1 in the
-prior structure (see \code{\link[=som_grid]{som_grid()}}): a unit has four neighbours in a
-rectangular grid (the diagonal units are not neighbours) and six in a
-hexagonal one, fewer on the edges of a grid that do not wrap, as in
-the SOM Toolbox (Vesanto et al., 2000); eight in a rectangular grid with
-the maximum distance or Letrémy's. The best and second best matching
-units are those of the distances between the observations and all the
-prototypes, as for \code{\link[=kaski_lagus_error]{kaski_lagus_error()}}. The proportion is weighted by
-the weights of the observations (\code{weights}, or those of the training
-data by default).
+Two units are neighbours when they are adjacent in the lattice of the
+prior structure (see \code{\link[=som_grid]{som_grid()}}), across the edges of a cylinder or a
+torus too: a unit has six neighbours in a hexagonal grid and four in a
+rectangular one (the diagonal units are not neighbours), as in the SOM
+Toolbox (Vesanto et al., 2000), eight with \code{diagonals = TRUE}; fewer on
+the edges of a grid that do not wrap. The neighbours do not depend on
+the distance of the grid, so that maps trained with different distances
+are compared on the same neighbours. With the maximum distance or
+Letrémy's, the diagonal units are at distance 1: \code{diagonals = TRUE} then
+counts as neighbours all the units at distance at most 1.
+\code{\link[=connectivity]{connectivity()}}, \code{\link[=topographic_function]{topographic_function()}} and \code{\link[=kaski_lagus_error]{kaski_lagus_error()}}
+use the same neighbours.
+
+The best and second best matching units are those of the distances
+between the observations and all the prototypes, as for
+\code{\link[=kaski_lagus_error]{kaski_lagus_error()}}. The proportion is weighted by the weights of the
+observations (\code{weights}, or those of the training data by default).
 A map with a single unit has no topographic error.
 }
 \examples{
@@ -62,6 +80,10 @@ c(quantisation_error(map), topographic_error(map))
 # a larger final radius keeps the map organised
 map <- fit(som_model(grid, min_radius = 1), X)
 c(quantisation_error(map), topographic_error(map))
+
+# on a rectangular grid, the diagonal units can count as neighbours
+map <- fit(som_model(som_grid(8, 6, distance = "maximum")), X)
+c(topographic_error(map), topographic_error(map, diagonals = TRUE))
 }
 \references{
 Kiviluoto, K. (1996) Topology preservation in self-organizing

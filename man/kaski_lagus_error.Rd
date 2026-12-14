@@ -4,7 +4,13 @@
 \alias{kaski_lagus_error}
 \title{Kaski and Lagus' error measure of a self-organising map}
 \usage{
-kaski_lagus_error(object, new_data = NULL, weights = NULL, ...)
+kaski_lagus_error(
+  object,
+  new_data = NULL,
+  weights = NULL,
+  diagonals = FALSE,
+  ...
+)
 }
 \arguments{
 \item{object}{a fitted map, an object of class \code{"som_fit"} (see \code{\link[=fit]{fit()}}).}
@@ -17,6 +23,11 @@ replication counts, as in \code{\link[=fit]{fit()}}: weights of the observations
 \code{new_data} or, without \code{new_data}, of the training observations,
 replacing those used to fit the map (by default, the weights of the
 training data are used).}
+
+\item{diagonals}{whether the diagonal units of a rectangular grid are
+neighbours: eight neighbours per unit instead of the four direct ones
+(\code{FALSE}, default). No effect on a hexagonal grid, whose units have six
+neighbours.}
 
 \item{...}{additional arguments passed to
 \link[=predict.som_numeric]{predict()} with \code{new_data}: \code{new_data_norms} for
@@ -39,9 +50,13 @@ For each observation, the error is the distance between the observation
 and the prototype of its best matching unit, plus the length of the
 shortest path from this unit to the second best matching unit of the
 observation, in the graph whose nodes are the units, whose edges link
-direct neighbours in the prior structure, and whose edge lengths are the
-distances between the corresponding prototypes (see
-\code{\link[=prototype_distances]{prototype_distances()}}). The measure is the mean of these errors over
+neighbouring units in the prior structure, and whose edge lengths are
+the distances between the corresponding prototypes (see
+\code{\link[=prototype_distances]{prototype_distances()}}). The neighbours are those of
+\code{\link[=topographic_error]{topographic_error()}}: the four direct neighbours of a unit in a
+rectangular grid, eight with \code{diagonals = TRUE}, and six in a hexagonal
+grid, whatever the distance of the grid (the diagonal edges shorten the
+paths). The measure is the mean of these errors over
 the observations, weighted by the weights of the observations (\code{weights},
 or those of the training data by default). A map with a single unit has
 no second best matching unit: its paths have no length, and the measure

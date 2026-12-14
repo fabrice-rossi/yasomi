@@ -158,6 +158,48 @@ test_that("som_reliability() computes the chosen measures", {
   expect_equal(levels(errors$measure), c("topographic error", "Kaski-Lagus error"))
 })
 
+test_that("som_reliability() can count the diagonal units (#114)", {
+  d <- reliability_data()
+  model <- som_model(reference_grids()$rect)
+  withr::local_seed(32)
+  direct <- som_reliability(model, d$X, n_boot = 3)
+  withr::local_seed(32)
+  diagonal <- som_reliability(model, d$X, n_boot = 3, diagonals = TRUE)
+  expect_false(direct$diagonals)
+  expect_true(diagonal$diagonals)
+  # the bootstrap samples and the neighbourhood frequencies do not change
+  expect_equal(diagonal$frequency, direct$frequency)
+  is_quantisation <- direct$errors$measure == "quantisation_error"
+  expect_equal(
+    diagonal$errors[is_quantisation, ],
+    direct$errors[is_quantisation, ]
+  )
+  withr::local_seed(32)
+  times <- tabulate(sample.int(nrow(d$X), nrow(d$X), replace = TRUE), nrow(d$X))
+  map <- fit(model, d$X, weights = times)
+  out <- times == 0
+  first <- diagonal$errors[diagonal$errors$boot == 1, ]
+  expect_equal(
+    first$in_bag[first$measure == "topographic_error"],
+    topographic_error(map, diagonals = TRUE)
+  )
+  expect_equal(
+    first$out_of_bag[first$measure == "kaski_lagus_error"],
+    kaski_lagus_error(map, d$X[out, ], diagonals = TRUE)
+  )
+  summary <- glance(diagonal)
+  expect_equal(
+    summary$topographic_error,
+    topographic_error(diagonal$reference, diagonals = TRUE)
+  )
+  expect_equal(
+    summary$kaski_lagus_error,
+    kaski_lagus_error(diagonal$reference, diagonals = TRUE)
+  )
+  expect_lt(summary$kaski_lagus_error, glance(direct)$kaski_lagus_error)
+  expect_error(som_reliability(model, d$X, diagonals = NA), "TRUE.*FALSE")
+})
+
 test_that("a super-cluster left out of a bootstrap sample has no similarity", {
   reference <- c(1, 1, 2, 2, 3)
   other <- c(1, 2, 2, 2, 1)
