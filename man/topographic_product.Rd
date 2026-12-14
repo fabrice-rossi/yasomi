@@ -60,6 +60,7 @@ Transactions on Neural Networks}, 3(4), 570--579.
 }
 \seealso{
 Other topology preservation measures:
+\code{\link[=co_ranking]{co_ranking()}},
 \code{\link[=connectivity]{connectivity()}},
 \code{\link[=topographic_function]{topographic_function()}},
 \code{\link[=trustworthiness]{trustworthiness()}}

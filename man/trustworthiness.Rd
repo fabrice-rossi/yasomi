@@ -93,6 +93,7 @@ H. Bischof and K. Hornik (eds.), \emph{Artificial Neural Networks — ICANN
 }
 \seealso{
 Other topology preservation measures:
+\code{\link[=co_ranking]{co_ranking()}},
 \code{\link[=connectivity]{connectivity()}},
 \code{\link[=topographic_function]{topographic_function()}},
 \code{\link[=topographic_product]{topographic_product()}}

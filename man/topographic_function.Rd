@@ -99,6 +99,7 @@ definition and measurement, \emph{IEEE Transactions on Neural Networks},
 }
 \seealso{
 Other topology preservation measures:
+\code{\link[=co_ranking]{co_ranking()}},
 \code{\link[=connectivity]{connectivity()}},
 \code{\link[=topographic_product]{topographic_product()}},
 \code{\link[=trustworthiness]{trustworthiness()}}

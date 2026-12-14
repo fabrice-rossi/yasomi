@@ -240,6 +240,7 @@ Computing Series No. 115.
 }
 \seealso{
 Other graphical tools:
+\code{\link[=autoplot.som_co_ranking]{autoplot.som_co_ranking()}},
 \code{\link[=autoplot.som_description]{autoplot.som_description()}},
 \code{\link[=autoplot.som_distortion_decomposition]{autoplot.som_distortion_decomposition()}},
 \code{\link[=autoplot.som_graph]{autoplot.som_graph()}},

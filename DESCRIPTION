@@ -29,7 +29,7 @@ Imports:
 Suggests:
     cluster,
     dials,
-    ggplot2,
+    ggplot2 (>= 3.5.0),
     igraph,
     knitr,
     maps,
