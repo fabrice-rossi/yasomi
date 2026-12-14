@@ -46,8 +46,9 @@ The representation of the new observations depends on the type of the
 map:
 \itemize{
 \item a map fitted to vector data takes a matrix or a data frame of new
-observations, with the same variables (selected by name when the data
-used to fit the map had column names);
+observations, with the same variables: they are selected by name when
+the data used to fit the map had distinct, non-empty column names, each
+naming exactly one column of \code{new_data}, and taken in order otherwise;
 \item a relational map (fitted to dissimilarities) takes the dissimilarities
 between the observations used to fit the map (in rows) and the new
 observations (in columns), a matrix, for instance a block of
