@@ -463,6 +463,11 @@ given by `fortify()` methods and by functions returning data frames.
 
 ## Bug fixes
 
+* With the single assignment rule, `normalised` no longer changes the
+  training, as documented: the adaptive weights of the variables and of
+  several dissimilarities were computed with the normalised influences,
+  and with compact kernels the normalisation changed the rounding that
+  breaks the ties of collapsed units, and thus the maps (#116).
 * `kaski_lagus_error()` (was `error.kaskilagus()`) on new data is correct
   for relational and kernel maps: it used the quantisation error of all the
   new data instead of the distance of each new observation to its prototype

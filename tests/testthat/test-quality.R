@@ -172,10 +172,11 @@ test_that("Heskes' rule decreases the energy at a fixed radius", {
   )
   # the batch update ignores the normalisation, which only changes Heskes'
   # rule and the energy (#68): with the single rule, the maps are the same
+  # (#116)
   single <- update(model, assignment = "single")
   normalised <- fit(update(single, normalised = TRUE), data$train)
-  plain <- fit(single, data$train)
-  expect_equal(normalised$prototypes, plain$prototypes)
+  plain <- fit(update(single, normalised = FALSE), data$train)
+  expect_identical(normalised$prototypes, plain$prototypes)
   expect_identical(normalised$unit, plain$unit)
 })
 

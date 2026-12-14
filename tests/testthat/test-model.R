@@ -70,6 +70,64 @@ test_that("Letrémy's schedule trains batch and online maps (#76)", {
   expect_snapshot(model)
 })
 
+#' Expect a model to give the same map with and without normalised
+#' influences
+#' @noRd
+expect_same_training <- function(model, data, ...) {
+  raw <- withr::with_seed(116, {
+    fit(update(model, normalised = FALSE), data, ...)
+  })
+  normalised <- withr::with_seed(116, {
+    fit(update(model, normalised = TRUE), data, ...)
+  })
+  expect_true(normalised$model$normalised)
+  fitted <- setdiff(names(raw), "model")
+  expect_identical(normalised[fitted], raw[fitted])
+}
+
+test_that("normalised does not change the training with the single rule (#116)", {
+  data <- reference_data()
+  grid <- reference_grids()$hex
+  for (kernel in c("gaussian", "linear", "zero_one")) {
+    for (annealing in c("continuous", "stepwise")) {
+      model <- som_model(grid,
+        neighbourhood = kernel,
+        algorithm = som_batch(annealing)
+      )
+      expect_same_training(model, data$train, weights = data$weights)
+      expect_same_training(model, dist(data$train))
+      expect_same_training(model, as_kernel_matrix(tcrossprod(data$train)))
+    }
+  }
+  # the adaptive weights of the variables and of several dissimilarities
+  # used the normalised influences
+  adaptive <- som_model(grid, algorithm = som_batch(adaptive = TRUE))
+  expect_same_training(adaptive, data$train)
+  expect_same_training(
+    adaptive, list(dist(data$train[, 1:2]), dist(data$train[, 3:4]))
+  )
+  zero_one <- update(adaptive, neighbourhood = "zero_one")
+  expect_same_training(zero_one, data$train)
+  # the robust, median, online and contingency table maps
+  expect_same_training(
+    som_model(grid, algorithm = som_batch(robust = "huber")), data$train
+  )
+  expect_same_training(
+    som_model(grid, neighbourhood = "zero_one", algorithm = som_median()),
+    dist(data$train)
+  )
+  expect_same_training(
+    som_model(grid, algorithm = som_online()), data$train
+  )
+  table <- withr::with_seed(116, table(
+    sample(letters[1:8], 300, replace = TRUE),
+    sample(LETTERS[1:6], 300, replace = TRUE)
+  ))
+  expect_same_training(
+    som_model(som_grid(3, 2), neighbourhood = "zero_one"), table
+  )
+})
+
 test_that("update() resolves the defaults again", {
   grid <- reference_grids()$hex
   model <- som_model(grid, steps = 7)

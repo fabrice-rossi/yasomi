@@ -715,9 +715,17 @@ robust_description <- function(algorithm) {
 #'   assignment.
 #' @returns A list with components `mode`, `radii`, `max.iter`, `kernel`
 #'   (the names of the neighbourhood kernels used by the loops, `"zeroone"`
-#'   for `"zero_one"`), `normalised`, `assignment`, `cut`, `kernel.int` (the
-#'   code of the kernel in the compiled code), `kernel.fun` (the R function
-#'   of the kernel), `assignment.int` and `keep_history`.
+#'   for `"zero_one"`), `normalised` (whether the loops normalise the
+#'   influences: only for Heskes' rule, see below), `assignment`, `cut`,
+#'   `kernel.int` (the code of the kernel in the compiled code), `kernel.fun`
+#'   (the R function of the kernel), `assignment.int` and `keep_history`.
+#'
+#' With the single assignment rule, the loops always use unnormalised
+#' influences, so that `normalised` changes the energy and the distortion
+#' of a map, not its training (#116): the normalisation cancels out in the
+#' batch updates of the prototypes, but not in the adaptive weights of the
+#' variables or of several dissimilarities, in the rounding that breaks the
+#' ties of collapsed units, nor in the threshold `cut`.
 #' @noRd
 model_control <- function(model, keep_history = FALSE) {
   kernel <- switch(model$neighbourhood,
@@ -727,8 +735,8 @@ model_control <- function(model, keep_history = FALSE) {
   list(
     mode = model$algorithm$annealing, radii = model$radii,
     max.iter = model$algorithm$max_iter, kernel = kernel,
-    normalised = model$normalised, assignment = model$assignment,
-    cut = model$algorithm$cut,
+    normalised = model$normalised && model$assignment == "heskes",
+    assignment = model$assignment, cut = model$algorithm$cut,
     robust.int = robust_code(model$algorithm),
     tuning = if (is.null(model$algorithm$tuning)) {
       NA_real_
