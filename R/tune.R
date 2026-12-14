@@ -28,6 +28,37 @@
 #' The prior structure can be tuned (with `grid = list(...)`), but most
 #' quantisation-related criteria decrease with the size of the grid.
 #'
+#' @section Pareto front:
+#' A single criterion hides the trade-off between the quantisation of the
+#' data and the organisation of the map: the final radius, for instance,
+#' trades one for the other. `measures` gives other measures of the maps,
+#' recorded for every fit. A fit *dominates* another one when it is at
+#' least as good for the criterion and every measure, and better for one of
+#' them; the fits that no other fit dominates form the *Pareto front* of the
+#' tuning, the best compromises, among which the choice is left to the
+#' user. Removing the front and repeating gives the following fronts, whose
+#' rank is recorded for every fit (a fit with a missing value has none).
+#' `som_tune()` keeps the maps of the first front.
+#'
+#' The measures are given by name, among:
+#'
+#' - `"quantisation_error"`, `"topographic_error"` and
+#'   `"kaski_lagus_error"`, the errors of [quantisation_error()],
+#'   [topographic_error()] and [kaski_lagus_error()], to minimise;
+#' - `"organisation"`, the organisation of the prototypes, the area under
+#'   the \eqn{R_{NX}(K)}{R_NX(K)} curve of their co-ranking
+#'   ([co_ranking()] with `level = "prototypes"`, see
+#'   [glance.som_co_ranking()]), from 0 for prototypes placed at random to
+#'   1, to maximise; it does not depend on the quantisation of the data;
+#' - `"size"`, the number of units of the map, to minimise, which puts the
+#'   size of the map among the objectives when the prior structure is
+#'   tuned: the quantisation error always decreases with the size;
+#'
+#' or as functions that take a fitted map and return a number to
+#' minimise, named by the names of a list (e.g. `measures =
+#' list("organisation", spread = function(map) ...)`). The criterion counts
+#' as an objective of the front too.
+#'
 #' @param model the specification of the map, created by [som_model()].
 #' @param data the data to which the maps are fitted, as for [fit()]: e.g. a
 #'   matrix or data frame of observations (which should be scaled), a `"dist"`
@@ -37,6 +68,11 @@
 #' @param n_init the number of fits of the configurations whose fit is
 #'   random: with a random initialisation or the online algorithm.
 #' @param criterion the error criterion, a function (see Details).
+#' @param measures other measures of the maps, recorded for every fit, which
+#'   define the Pareto front of the tuning with the criterion: a character
+#'   vector of the names of known measures, or a list of these names and of
+#'   named functions (see the section "Pareto front"). `NULL` (default)
+#'   records none.
 #' @param weights optional weights of the observations, as for [fit()].
 #' @param verbose whether to show a progress bar during the tuning and to
 #'   report the best configuration at its end, in a message of class
@@ -51,12 +87,18 @@
 #'     they are not single numbers, strings or flags), `run` (the index of
 #'     the fit for a configuration with a random initialisation, 1
 #'     otherwise), `criterion` (the value of the criterion) and
-#'     `quantisation_error`;
+#'     `quantisation_error`; with `measures`, one column per measure (by its
+#'     name), `front` (the rank of the Pareto front of the fit, `NA` with a
+#'     missing value) and `pareto` (whether the fit is on the first front);
 #'   - `best_index`: the row of `results` of the best map;
 #'   - `parameters`: the names of the tuned arguments;
 #'   - `criterion`: the name of the criterion, and `is_quantisation`,
 #'     whether it is [quantisation_error()];
-#'   - `model`: the `model` argument.
+#'   - `model`: the `model` argument;
+#'   - with `measures`, `objectives`, the directions (`"min"` or `"max"`) of
+#'     the objectives of the front, named by their columns in `results`
+#'     (`criterion` first), and `front_maps`, the maps of the first front,
+#'     named by their rows in `results`.
 #'
 #'   `print()` returns `x` invisibly and `format()` a character vector.
 #' @note This function is modelled after `tune()` of the e1071 package.
@@ -83,10 +125,20 @@
 #'   weights = c(rep(3, 50), rep(1, 100))
 #' )
 #' tuned$results
+#'
+#' # the trade-off between the quantisation and the organisation along the
+#' # final radius: the Pareto front
+#' X <- scale(na.omit(countries[, 8:26]))
+#' grid <- som_grid(8, 6, topology = "hexagonal")
+#' tuned <- som_tune(som_model(grid), X,
+#'   min_radius = seq(0, 2, by = 0.25), measures = "organisation"
+#' )
+#' tuned$results
+#' names(tuned$front_maps)
 #' @export
 som_tune <- function(model, data, ..., n_init = 1,
-                     criterion = quantisation_error, weights = NULL,
-                     verbose = FALSE) {
+                     criterion = quantisation_error, measures = NULL,
+                     weights = NULL, verbose = FALSE) {
   call <- rlang::current_env()
   criterion_name <- rlang::as_label(substitute(criterion))
   validate_som_model(model)
@@ -103,6 +155,7 @@ som_tune <- function(model, data, ..., n_init = 1,
   }
   values <- tune_values(rlang::list2(...))
   parameters <- as.character(names(values))
+  measures <- tune_measures(measures, parameters)
   ## the configurations: one row per combination of values
   if (length(values) == 0L) {
     configurations <- data.frame(row.names = 1L)
@@ -142,6 +195,14 @@ som_tune <- function(model, data, ..., n_init = 1,
   n_fits <- length(fits)
   scores <- double(n_fits)
   quantisation <- double(n_fits)
+  recorded <- matrix(NA_real_, n_fits, length(measures),
+    dimnames = list(NULL, names(measures))
+  )
+  directions <- c(criterion = "min", vapply(measures, function(measure) {
+    measure$direction
+  }, character(1)))
+  front <- integer()
+  front_maps <- list()
   best <- NULL
   best_index <- NA_integer_
   if (verbose) {
@@ -166,9 +227,29 @@ som_tune <- function(model, data, ..., n_init = 1,
     }
     scores[k] <- score
     quantisation[k] <- quantisation_error(map)
+    for (name in names(measures)) {
+      recorded[k, name] <- tune_measure_value(measures[[name]], map, name)
+    }
     if (!is.na(score) && (is.null(best) || score < scores[best_index])) {
       best <- map
       best_index <- k
+    }
+    if (length(measures) > 0L) {
+      ## the maps of the front so far: a new fit enters it unless a fit
+      ## of the front dominates it, and removes those it dominates
+      objectives <- minimised(cbind(scores, recorded), directions)
+      if (!anyNA(objectives[k, ])) {
+        beaten <- vapply(front, function(j) {
+          dominates(objectives[j, ], objectives[k, ])
+        }, logical(1))
+        if (!any(beaten)) {
+          kept <- !vapply(front, function(j) {
+            dominates(objectives[k, ], objectives[j, ])
+          }, logical(1))
+          front <- c(front[kept], k)
+          front_maps <- c(front_maps[kept], list(map))
+        }
+      }
     }
     if (verbose) {
       cli::cli_progress_update(.envir = call)
@@ -189,15 +270,195 @@ som_tune <- function(model, data, ..., n_init = 1,
   results$run <- run
   results$criterion <- scores
   results$quantisation_error <- quantisation
-  structure(
-    list(
-      best = best, results = results, best_index = best_index,
-      parameters = parameters, criterion = criterion_name,
-      is_quantisation = identical(criterion, quantisation_error),
-      model = model
-    ),
-    class = "som_tune"
+  tuning <- list(
+    best = best, results = results, best_index = best_index,
+    parameters = parameters, criterion = criterion_name,
+    is_quantisation = identical(criterion, quantisation_error),
+    model = model
   )
+  if (length(measures) > 0L) {
+    for (name in names(measures)) {
+      results[[name]] <- recorded[, name]
+    }
+    ranks <- pareto_ranks(minimised(cbind(scores, recorded), directions))
+    results$front <- ranks
+    results$pareto <- !is.na(ranks) & ranks == 1L
+    names(front_maps) <- as.character(front)
+    tuning$results <- results
+    tuning$objectives <- directions
+    tuning$front_maps <- front_maps[order(front)]
+  }
+  structure(tuning, class = "som_tune")
+}
+
+#' Measures known by `som_tune()`
+#'
+#' @returns A named list of the measures that `som_tune()` knows by name,
+#'   each a list with the function computing it from a fitted map and its
+#'   direction (`"min"` or `"max"`).
+#' @noRd
+tune_known_measures <- function() {
+  list(
+    quantisation_error = list(fun = quantisation_error, direction = "min"),
+    topographic_error = list(fun = topographic_error, direction = "min"),
+    kaski_lagus_error = list(fun = kaski_lagus_error, direction = "min"),
+    organisation = list(
+      fun = function(map) {
+        glance(co_ranking(map, level = "prototypes"))$auc
+      },
+      direction = "max"
+    ),
+    size = list(
+      fun = function(map) as.numeric(map$model$grid$size),
+      direction = "min"
+    )
+  )
+}
+
+#' Measures recorded by the tuning
+#'
+#' @param measures the `measures` argument of `som_tune()`.
+#' @param parameters the names of the tuned arguments.
+#' @param call the environment of the call, for the error messages.
+#' @returns A named list of measures, each a list with `fun` and
+#'   `direction`.
+#' @noRd
+tune_measures <- function(measures, parameters,
+                          call = rlang::caller_env()) {
+  if (is.null(measures)) {
+    return(list())
+  }
+  known <- tune_known_measures()
+  valid <- is.character(measures) || (is.list(measures) && !is.object(measures))
+  if (!valid || length(measures) == 0L) {
+    cli::cli_abort(
+      c("{.arg measures} must be a character vector or a list",
+        "x" = "{.arg measures} is {.obj_type_friendly {measures}}.",
+        "i" = "For instance, {.code measures = \"organisation\"}."
+      ),
+      call = call
+    )
+  }
+  measures <- as.list(measures)
+  labels <- names(measures) %||% rep("", length(measures))
+  result <- lapply(seq_along(measures), function(i) {
+    measure <- measures[[i]]
+    if (is.function(measure) && labels[i] != "") {
+      list(fun = measure, direction = "min")
+    } else if (is.function(measure)) {
+      cli::cli_abort(
+        c("The functions of {.arg measures} must be named",
+          "i" = "For instance, {.code measures = list(spread = f)}."
+        ),
+        call = call
+      )
+    } else if (rlang::is_string(measure) && measure %in% names(known)) {
+      known[[measure]]
+    } else {
+      cli::cli_abort(
+        c("{.arg measures} must contain names of known measures or functions",
+          "x" = "Element {i} is not one of them.",
+          "i" = "The known measures are {.val {names(known)}}."
+        ),
+        call = call
+      )
+    }
+  })
+  ## unnamed elements are names of known measures
+  names(result) <- labels
+  unnamed <- labels == ""
+  names(result)[unnamed] <- unlist(measures[unnamed])
+  ## the known quantisation error reuses its column of the results
+  reserved <- c(parameters, "run", "criterion", "front", "pareto")
+  own <- !vapply(result, function(measure) {
+    identical(measure, known$quantisation_error)
+  }, logical(1))
+  # nolint next: object_usage_linter. Used in a cli message.
+  bad <- unique(c(
+    intersect(names(result), reserved),
+    intersect(names(result)[own], "quantisation_error"),
+    names(result)[duplicated(names(result))]
+  ))
+  if (length(bad) > 0L) {
+    cli::cli_abort(
+      c("The names of the measures must be distinct and free",
+        "x" = "{.val {bad}} {?is/are} already used.",
+        "i" = "Tuned arguments, {.val run}, {.val criterion},
+          {.val quantisation_error}, {.val front} and {.val pareto} name
+          columns of the results."
+      ),
+      call = call
+    )
+  }
+  result
+}
+
+#' Value of a measure for a fitted map
+#'
+#' @param measure a measure, a list with `fun` and `direction`.
+#' @param map a fitted map.
+#' @param name the name of the measure, for the error messages.
+#' @param call the environment of the call, for the error messages.
+#' @returns The value, a number.
+#' @noRd
+tune_measure_value <- function(measure, map, name,
+                               call = rlang::caller_env()) {
+  value <- measure$fun(map)
+  if (!(is.numeric(value) && length(value) == 1L)) {
+    cli::cli_abort(
+      c("The measure {.val {name}} must return a single number",
+        "x" = "It returned {.obj_type_friendly {value}}."
+      ),
+      call = call
+    )
+  }
+  value
+}
+
+#' Objectives to minimise
+#'
+#' @param values a matrix with one column per objective.
+#' @param directions the directions of the objectives, `"min"` or `"max"`.
+#' @returns The matrix, the columns to maximise negated.
+#' @noRd
+minimised <- function(values, directions) {
+  values <- unname(values)
+  values[, directions == "max"] <- -values[, directions == "max"]
+  values
+}
+
+#' Whether a vector of objectives dominates another one
+#'
+#' @param a,b vectors of objectives to minimise.
+#' @returns `TRUE` when `a` is at least as good as `b` for every objective
+#'   and better for one.
+#' @noRd
+dominates <- function(a, b) {
+  all(a <= b) && any(a < b)
+}
+
+#' Ranks of the Pareto fronts
+#'
+#' @param objectives a matrix of objectives to minimise, one row per point.
+#' @returns The rank of the front of each point: 1 for the points that no
+#'   other point dominates, 2 for those that only points of the first front
+#'   dominate, and so on; `NA` for the points with a missing objective.
+#' @noRd
+pareto_ranks <- function(objectives) {
+  ranks <- rep(NA_integer_, nrow(objectives))
+  remaining <- which(stats::complete.cases(objectives))
+  rank <- 0L
+  while (length(remaining) > 0L) {
+    rank <- rank + 1L
+    beaten <- vapply(remaining, function(i) {
+      any(vapply(remaining, function(j) {
+        dominates(objectives[j, ], objectives[i, ])
+      }, logical(1)))
+    }, logical(1))
+    ranks[remaining[!beaten]] <- rank
+    remaining <- remaining[beaten]
+  }
+  ranks
 }
 
 #' Whether the fit of a specification is random
@@ -361,8 +622,16 @@ format.som_tune <- function(x, ...) {
       format(value)
     }
   }, character(1))
-  # nolint next: object_usage_linter. Used in a cli message.
+  # nolint start: object_usage_linter. Used in cli messages.
   setting <- paste(x$parameters, "=", values, collapse = ", ")
+  if (!is.null(x$objectives)) {
+    objectives <- vapply(names(x$objectives), tune_measure_label,
+      character(1),
+      x = x
+    )
+    front <- which(results$pareto)
+  }
+  # nolint end
   cli::cli_format_method({
     cli::cli_h2("Tuning of a self-organising map")
     cli::cli_ul()
@@ -382,6 +651,11 @@ format.som_tune <- function(x, ...) {
     if (length(x$parameters) > 0L) {
       cli::cli_li("Best setting: {.code {setting}}.")
     }
+    if (!is.null(x$objectives)) {
+      cli::cli_li("Pareto front of the {objectives}: {.val {length(front)}}
+        of {.val {n_fits}} fit{?s} ({cli::qty(length(front))}fit{?s} {.val
+        {front}}).")
+    }
     cli::cli_end()
     cli::cli_text("Best map:")
     cli::cli_ul()
@@ -395,4 +669,29 @@ format.som_tune <- function(x, ...) {
 print.som_tune <- function(x, ...) {
   cat(format(x, ...), sep = "\n")
   invisible(x)
+}
+
+#' Label of a measure of the tuning
+#'
+#' @param name the name of a column of the results: `"criterion"`,
+#'   `"quantisation_error"` or a measure.
+#' @param x the tuning results.
+#' @returns A label for the descriptions and the plots.
+#' @noRd
+tune_measure_label <- function(name, x) {
+  if (name == "criterion") {
+    name <- x$criterion
+  }
+  labels <- c(
+    quantisation_error = "quantisation error",
+    topographic_error = "topographic error",
+    kaski_lagus_error = "Kaski and Lagus' error",
+    organisation = "organisation of the prototypes",
+    size = "number of units"
+  )
+  if (name %in% names(labels)) {
+    unname(labels[name])
+  } else {
+    gsub("_", " ", name, fixed = TRUE)
+  }
 }

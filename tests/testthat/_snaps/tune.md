@@ -113,3 +113,81 @@
         down to 0.
         * Neighbourhood: gaussian kernel, normalised, single assignment rule.
 
+# som_tune() checks its measures (#110)
+
+    Code
+      som_tune(model, data$train, measures = 1)
+    Condition
+      Error in `som_tune()`:
+      ! `measures` must be a character vector or a list
+      x `measures` is a number.
+      i For instance, `measures = "organisation"`.
+    Code
+      som_tune(model, data$train, measures = character())
+    Condition
+      Error in `som_tune()`:
+      ! `measures` must be a character vector or a list
+      x `measures` is an empty character vector.
+      i For instance, `measures = "organisation"`.
+    Code
+      som_tune(model, data$train, measures = "trustworthiness")
+    Condition
+      Error in `som_tune()`:
+      ! `measures` must contain names of known measures or functions
+      x Element 1 is not one of them.
+      i The known measures are "quantisation_error", "topographic_error", "kaski_lagus_error", "organisation", and "size".
+    Code
+      som_tune(model, data$train, measures = list(function(map) 1))
+    Condition
+      Error in `som_tune()`:
+      ! The functions of `measures` must be named
+      i For instance, `measures = list(spread = f)`.
+    Code
+      som_tune(model, data$train, measures = c("size", "size"))
+    Condition
+      Error in `som_tune()`:
+      ! The names of the measures must be distinct and free
+      x "size" is already used.
+      i Tuned arguments, "run", "criterion", "quantisation_error", "front" and "pareto" name columns of the results.
+    Code
+      som_tune(model, data$train, min_radius = c(0, 1), measures = list(min_radius = function(
+        map) 1, run = function(map) 2))
+    Condition
+      Error in `som_tune()`:
+      ! The names of the measures must be distinct and free
+      x "min_radius" and "run" are already used.
+      i Tuned arguments, "run", "criterion", "quantisation_error", "front" and "pareto" name columns of the results.
+    Code
+      som_tune(model, data$train, measures = list(quantisation_error = function(map)
+      1))
+    Condition
+      Error in `som_tune()`:
+      ! The names of the measures must be distinct and free
+      x "quantisation_error" is already used.
+      i Tuned arguments, "run", "criterion", "quantisation_error", "front" and "pareto" name columns of the results.
+    Code
+      som_tune(model, data$train, measures = list(two = function(map) 1:2))
+    Condition
+      Error in `som_tune()`:
+      ! The measure "two" must return a single number
+      x It returned an integer vector.
+
+# print() describes the Pareto front (#110)
+
+    Code
+      print(tune)
+    Output
+      
+      -- Tuning of a self-organising map --
+      
+      * 4 fits, tuning `min_radius`.
+      * Best fit: 1, with quantisation error 0.31654.
+      * Best setting: `min_radius = 0`.
+      * Pareto front of the quantisation error and organisation of the prototypes: 2
+      of 4 fits (fits 1 and 2).
+      Best map:
+        * Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
+        * Training: batch algorithm, continuous annealing with 10 radii from 2.309
+        down to 0.
+        * Neighbourhood: gaussian kernel, normalised, single assignment rule.
+

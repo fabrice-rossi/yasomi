@@ -410,6 +410,16 @@ given by `fortify()` methods and by functions returning data frames.
   size of the neighbourhoods and the mean of `B_NX(K)`, and `autoplot()`
   draws the curves or the matrix (#109).
 
+* `som_tune()` takes `measures`, other measures of the maps recorded for
+  every fit: by name (`"quantisation_error"`, `"topographic_error"`,
+  `"kaski_lagus_error"`, `"organisation"`, the area under `R_NX(K)` of the
+  co-ranking of the prototypes, and `"size"`, the number of units) or as
+  functions. The fits that no other fit beats for the criterion and every
+  measure form the Pareto front of the tuning, the best compromises between
+  the quantisation and the organisation of the map: the results give the
+  rank of the front of each fit, and the maps of the first front are kept
+  in `front_maps` (#110).
+
 * `co_ranking()` and `trustworthiness()` take `level`: `"prototypes"`
   compares the neighbourhoods of the prototypes, placed at their units,
   instead of those of the observations, which measures the organisation of
