@@ -79,6 +79,15 @@ its prototypes.
   : Topographic error of a self-organising map
 - [`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md)
   : Energy of a self-organising map
+- [`distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md)
+  [`format(`*`<som_distortion_decomposition>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md)
+  [`print(`*`<som_distortion_decomposition>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md)
+  [`glance(`*`<som_distortion_decomposition>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md)
+  [`tidy(`*`<som_distortion_decomposition>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md)
+  : Decomposition of the distortion of a self-organising map
+- [`autoplot(`*`<som_distortion_decomposition>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_distortion_decomposition.md)
+  [`fortify(`*`<som_distortion_decomposition>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_distortion_decomposition.md)
+  : Plot the decomposition of the distortion of a self-organising map
 - [`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md)
   : Quality of a self-organising map along its training
 - [`autoplot(`*`<som_training>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_training.md)

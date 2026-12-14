@@ -87,8 +87,9 @@ and quality measures of the prototypes used by the assignment.
 topographic error, the error of Kaski and Lagus and the energy, the
 quantisation error alone when the map was fitted without
 <code>keep_history = TRUE</code>; or a subset of <code>"quantisation_error"</code>,
-<code>"topographic_error"</code>, <code>"kaski_lagus_error"</code>, <code>"energy"</code> and
-<code>"spread"</code>.</p></dd>
+<code>"topographic_error"</code>, <code>"kaski_lagus_error"</code>, <code>"energy"</code>,
+<code>"distortion"</code>, <code>"local_variance"</code>, <code>"neighbourhood_variance"</code>,
+<code>"neighbourhood_bias"</code> and <code>"spread"</code>.</p></dd>
 
 
 <dt id="arg-diagonals">diagonals<a class="anchor" aria-label="anchor" href="#arg-diagonals"></a></dt>
@@ -115,6 +116,11 @@ keep (<code>keep_data = TRUE</code>, the default). The energy is computed at the
 radius of each assignment: with Heskes' rule, unnormalised influences
 (<code>normalised = FALSE</code>) and the stepwise annealing, it decreases from an
 epoch to the next as long as the radius does not change (Heskes, 1999).</p>
+<p>The distortion (<code>"distortion"</code>) and its three terms (<code>"local_variance"</code>,
+<code>"neighbourhood_variance"</code> and <code>"neighbourhood_bias"</code>), computed on
+request only (see <code><a href="distortion_decomposition.html">distortion_decomposition()</a></code>), separate, at the radius
+of each assignment, the quantisation of the data from the cost of the
+organisation of the map.</p>
 <p>The spread of the prototypes (<code>"spread"</code>, computed on request only) is
 the root mean squared distance between the prototypes and their centre
 of mass, computed from the distances between the prototypes (see
@@ -140,6 +146,7 @@ in: E. Oja and S. Kaski (eds.), <em>Kohonen Maps</em>, Elsevier, pp. 303–315.<
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><a href="autoplot.som_training.html">autoplot()</a> to display them.</p>
 <p>Other quality measures:
+<code><a href="distortion_decomposition.html">distortion_decomposition()</a></code>,
 <code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code>,
 <code><a href="quantisation_error.html">quantisation_error.kmeans_fit()</a></code>,
 <code><a href="som_energy.html">som_energy()</a></code>,
@@ -193,6 +200,25 @@ in: E. Oja and S. Kaski (eds.), <em>Kohonen Maps</em>, Elsevier, pp. 303–315.<
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4          4    1 5.773503         4  FALSE 2.063602</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5          5    1 5.773503         5  FALSE 2.061824</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6          6    1 5.773503         6  FALSE 2.054879</span>
+<span class="r-in"><span><span class="co"># the distortion and its terms</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">tail</a></span><span class="op">(</span><span class="fu">training_quality</span><span class="op">(</span><span class="va">map</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="st">"distortion"</span>, <span class="st">"local_variance"</span>, <span class="st">"neighbourhood_variance"</span>,</span></span>
+<span class="r-in"><span>  <span class="st">"neighbourhood_bias"</span></span></span>
+<span class="r-in"><span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    assignment step    radius iteration stable distortion local_variance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 42         42   11 0.5549848         3   TRUE   8.428481       4.134635</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 43         43   12 0.3422006         1  FALSE   5.830512       3.388801</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 44         44   12 0.3422006         2   TRUE   5.825058       3.388801</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 45         45   13 0.1585338         1  FALSE   4.067804       2.922102</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 46         46   13 0.1585338         2   TRUE   4.055161       2.922102</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 47         47   14 0.0000000         1   TRUE   3.084351       2.706010</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    neighbourhood_variance neighbourhood_bias</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 42              1.9703566         2.32348923</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 43              1.3803933         1.06131742</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 44              1.3892473         1.04700970</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 45              0.8268040         0.31889734</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 46              0.8360260         0.29703291</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 47              0.3387535         0.03958751</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

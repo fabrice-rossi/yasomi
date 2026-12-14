@@ -10,7 +10,11 @@ normalisation of the map (see the section "Neighbourhood kernels" of
 The energy is a quantisation error in which each observation is
 represented by the neighbourhood of a unit rather than by a single
 prototype: it accounts both for the quantisation and for the
-organisation of the map.
+organisation of the map. The distortion of
+[`distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md)
+(Vesanto, Sulkava and Hollmén, 2003) keeps instead the best matching
+unit of each observation, the unit of its closest prototype: it is never
+smaller than the energy.
 
 ## Usage
 
@@ -69,10 +73,14 @@ influences, the batch update is not the one that minimises the energy,
 which can then increase slightly (see the section "Neighbourhood
 kernels" of
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)).
-The energy depends on the radius: when the neighbourhood of each unit
-reduces to the unit itself (radius 0 with the `"linear"` and
-`"zero_one"` kernels), it is the quantisation error of the best matching
-units (that of
+With unnormalised influences, the sums of the units of the border of the
+grid, which have fewer neighbours, have fewer terms: these units
+minimise the sum more often than those of the centre. Normalised
+influences, whose sums are weighted means of the squared distances,
+avoid this border effect. The energy depends on the radius: when the
+neighbourhood of each unit reduces to the unit itself (radius 0 with the
+`"linear"` and `"zero_one"` kernels), it is the quantisation error of
+the best matching units (that of
 [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md)
 with `new_data`). The distances are computed as for
 [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md);
@@ -85,9 +93,15 @@ warning.
 Heskes, T. (1999) Energy functions for self-organizing maps, in: E. Oja
 and S. Kaski (eds.), *Kohonen Maps*, Elsevier, pp. 303–315.
 
+Vesanto, J., Sulkava, M. and Hollmén, J. (2003) On the decomposition of
+the self-organizing map distortion measure, in: *Proceedings of the
+Workshop on Self-Organizing Maps (WSOM'03)*, Hibikino, Kitakyushu,
+Japan, pp. 11–16.
+
 ## See also
 
 Other quality measures:
+[`distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md),
 [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md),
 [`quantisation_error.kmeans_fit()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md),
 [`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md),

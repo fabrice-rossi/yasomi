@@ -101,6 +101,7 @@ Computer Science, Springer, pp. 809–814.
 to use it as a tuning criterion.
 
 Other quality measures:
+[`distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md),
 [`quantisation_error.kmeans_fit()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md),
 [`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md),
 [`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md),

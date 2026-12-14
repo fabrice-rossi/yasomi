@@ -28,7 +28,8 @@ training_quality(object, measures = NULL, diagonals = FALSE)
   the error of Kaski and Lagus and the energy, the quantisation error
   alone when the map was fitted without `keep_history = TRUE`; or a
   subset of `"quantisation_error"`, `"topographic_error"`,
-  `"kaski_lagus_error"`, `"energy"` and `"spread"`.
+  `"kaski_lagus_error"`, `"energy"`, `"distortion"`, `"local_variance"`,
+  `"neighbourhood_variance"`, `"neighbourhood_bias"` and `"spread"`.
 
 - diagonals:
 
@@ -60,6 +61,13 @@ Heskes' rule, unnormalised influences (`normalised = FALSE`) and the
 stepwise annealing, it decreases from an epoch to the next as long as
 the radius does not change (Heskes, 1999).
 
+The distortion (`"distortion"`) and its three terms (`"local_variance"`,
+`"neighbourhood_variance"` and `"neighbourhood_bias"`), computed on
+request only (see
+[`distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md)),
+separate, at the radius of each assignment, the quantisation of the data
+from the cost of the organisation of the map.
+
 The spread of the prototypes (`"spread"`, computed on request only) is
 the root mean squared distance between the prototypes and their centre
 of mass, computed from the distances between the prototypes (see
@@ -90,6 +98,7 @@ and S. Kaski (eds.), *Kohonen Maps*, Elsevier, pp. 303–315.
 to display them.
 
 Other quality measures:
+[`distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md),
 [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md),
 [`quantisation_error.kmeans_fit()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md),
 [`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md),
@@ -143,4 +152,23 @@ head(training_quality(map, "spread"))
 #> 4          4    1 5.773503         4  FALSE 2.063602
 #> 5          5    1 5.773503         5  FALSE 2.061824
 #> 6          6    1 5.773503         6  FALSE 2.054879
+# the distortion and its terms
+tail(training_quality(map, c(
+  "distortion", "local_variance", "neighbourhood_variance",
+  "neighbourhood_bias"
+)))
+#>    assignment step    radius iteration stable distortion local_variance
+#> 42         42   11 0.5549848         3   TRUE   8.428481       4.134635
+#> 43         43   12 0.3422006         1  FALSE   5.830512       3.388801
+#> 44         44   12 0.3422006         2   TRUE   5.825058       3.388801
+#> 45         45   13 0.1585338         1  FALSE   4.067804       2.922102
+#> 46         46   13 0.1585338         2   TRUE   4.055161       2.922102
+#> 47         47   14 0.0000000         1   TRUE   3.084351       2.706010
+#>    neighbourhood_variance neighbourhood_bias
+#> 42              1.9703566         2.32348923
+#> 43              1.3803933         1.06131742
+#> 44              1.3892473         1.04700970
+#> 45              0.8268040         0.31889734
+#> 46              0.8360260         0.29703291
+#> 47              0.3387535         0.03958751
 ```

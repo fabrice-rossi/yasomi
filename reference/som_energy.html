@@ -13,7 +13,10 @@ radius, computed with the neighbourhood kernel and the normalisation of
 the map (see the section &quot;Neighbourhood kernels&quot; of som_model()). The
 energy is a quantisation error in which each observation is represented
 by the neighbourhood of a unit rather than by a single prototype: it
-accounts both for the quantisation and for the organisation of the map."><meta property="og:description" content="som_energy() computes the energy of a fitted self-organising map,
+accounts both for the quantisation and for the organisation of the map.
+The distortion of distortion_decomposition() (Vesanto, Sulkava and
+Hollmén, 2003) keeps instead the best matching unit of each observation,
+the unit of its closest prototype: it is never smaller than the energy."><meta property="og:description" content="som_energy() computes the energy of a fitted self-organising map,
 Heskes' (1999) criterion: the weighted mean over the observations of
 $$\min_j \sum_k h_{jk} \|x_i - m_k\|^2,$$ where \(m_k\) is the prototype of unit k and
 \(h_{jk}\) the influence of unit k on unit j at the given
@@ -21,7 +24,10 @@ radius, computed with the neighbourhood kernel and the normalisation of
 the map (see the section &quot;Neighbourhood kernels&quot; of som_model()). The
 energy is a quantisation error in which each observation is represented
 by the neighbourhood of a unit rather than by a single prototype: it
-accounts both for the quantisation and for the organisation of the map."><meta property="og:image" content="https://fabrice-rossi.github.io/yasomi/logo.svg"></head><body>
+accounts both for the quantisation and for the organisation of the map.
+The distortion of distortion_decomposition() (Vesanto, Sulkava and
+Hollmén, 2003) keeps instead the best matching unit of each observation,
+the unit of its closest prototype: it is never smaller than the energy."><meta property="og:image" content="https://fabrice-rossi.github.io/yasomi/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -78,7 +84,10 @@ radius, computed with the neighbourhood kernel and the normalisation of
 the map (see the section "Neighbourhood kernels" of <code><a href="som_model.html">som_model()</a></code>). The
 energy is a quantisation error in which each observation is represented
 by the neighbourhood of a unit rather than by a single prototype: it
-accounts both for the quantisation and for the organisation of the map.</p>
+accounts both for the quantisation and for the organisation of the map.
+The distortion of <code><a href="distortion_decomposition.html">distortion_decomposition()</a></code> (Vesanto, Sulkava and
+Hollmén, 2003) keeps instead the best matching unit of each observation,
+the unit of its closest prototype: it is never smaller than the energy.</p>
     </div>
 
     <div class="section level2">
@@ -134,7 +143,11 @@ algorithm minimises the energy at a fixed radius, which decreases from
 an assignment to the next (Heskes, 1999); with normalised influences, the
 batch update is not the one that minimises the energy, which can then
 increase slightly (see the section "Neighbourhood kernels" of
-<code><a href="som_model.html">som_model()</a></code>). The energy
+<code><a href="som_model.html">som_model()</a></code>). With unnormalised influences, the sums of the units of
+the border of the grid, which have fewer neighbours, have fewer terms:
+these units minimise the sum more often than those of the centre.
+Normalised influences, whose sums are weighted means of the squared
+distances, avoid this border effect. The energy
 depends on the radius: when the neighbourhood of each unit reduces to the
 unit itself (radius 0 with the <code>"linear"</code> and <code>"zero_one"</code> kernels), it
 is the quantisation error of the best matching units (that of
@@ -147,10 +160,15 @@ are replaced by zero, with a warning.</p>
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Heskes, T. (1999) Energy functions for self-organizing maps,
 in: E. Oja and S. Kaski (eds.), <em>Kohonen Maps</em>, Elsevier, pp. 303–315.</p>
+<p>Vesanto, J., Sulkava, M. and Hollmén, J. (2003) On the decomposition
+of the self-organizing map distortion measure, in: <em>Proceedings of the
+Workshop on Self-Organizing Maps (WSOM'03)</em>, Hibikino, Kitakyushu,
+Japan, pp. 11–16.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other quality measures:
+<code><a href="distortion_decomposition.html">distortion_decomposition()</a></code>,
 <code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code>,
 <code><a href="quantisation_error.html">quantisation_error.kmeans_fit()</a></code>,
 <code><a href="som_reliability.html">som_reliability()</a></code>,

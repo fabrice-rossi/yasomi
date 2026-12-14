@@ -1,0 +1,85 @@
+# Plot the decomposition of the distortion of a self-organising map
+
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+draws the three terms of the distortion of a map (see
+[`distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md))
+on its prior structure, one panel per term, each cell coloured by the
+contribution of its unit: the local data variance shows where the map
+quantises the data coarsely, the neighbourhood variance where it pays
+for its organisation.
+[`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
+gives the data drawn by
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).
+
+## Usage
+
+``` r
+# S3 method for class 'som_distortion_decomposition'
+autoplot(object, common_scale = TRUE, ...)
+
+# S3 method for class 'som_distortion_decomposition'
+fortify(model, data, ...)
+```
+
+## Arguments
+
+- object, model:
+
+  an object of class `"som_distortion_decomposition"` (see
+  [`distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md)).
+
+- common_scale:
+
+  whether the panels share the scale of the contributions (default),
+  which compares the terms; with `FALSE`, the contributions are rescaled
+  to \[0, 1\] term by term, which shows the pattern of each term.
+
+- ...:
+
+  not used.
+
+- data:
+
+  not used (an argument of the generic).
+
+## Value
+
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+returns a ggplot object.
+[`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
+returns the data frame of
+[`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md)
+repeated for each term, with columns `term` (`"local variance"`,
+`"neighbourhood variance"` or `"neighbourhood bias"`, a factor), `value`
+(the contribution of the unit) and `relative` (the contribution rescaled
+to \[0, 1\] term by term).
+
+## See also
+
+Other graphical tools:
+[`autoplot.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_description.md),
+[`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md),
+[`autoplot.som_graph()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_graph.md),
+[`autoplot.som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_grid.md),
+[`autoplot.som_importance()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_importance.md),
+[`autoplot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md),
+[`autoplot.som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_reliability.md),
+[`autoplot.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_super_cluster.md),
+[`autoplot.som_training()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_training.md),
+[`autoplot.som_trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_trustworthiness.md),
+[`autoplot.som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_tune.md),
+[`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md)
+
+## Examples
+
+``` r
+library(ggplot2)
+X <- scale(na.omit(countries[, 8:26]))
+model <- som_model(som_grid(8, 6, topology = "hexagonal"),
+  normalised = TRUE, min_radius = 1
+)
+map <- fit(model, X)
+autoplot(distortion_decomposition(map))
+
+autoplot(distortion_decomposition(map), common_scale = FALSE)
+```

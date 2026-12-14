@@ -105,6 +105,7 @@ Toolbox for Matlab 5*, Report A57, Helsinki University of Technology.
 ## See also
 
 Other quality measures:
+[`distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md),
 [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md),
 [`quantisation_error.kmeans_fit()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md),
 [`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md),

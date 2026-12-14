@@ -521,6 +521,28 @@ methods and by functions returning data frames.
   radius is kept
   ([\#75](https://github.com/fabrice-rossi/yasomi/issues/75)).
 
+- [`distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md)
+  computes the distortion of a map, in which each observation is
+  represented by the neighbourhood of its best matching unit, and splits
+  it exactly into three terms, unit by unit (Vesanto, Sulkava and
+  Hollmén, 2003): the local data variance, which measures the
+  quantisation of the data, the neighbourhood variance, which measures
+  the cost of the organisation of the map, and the neighbourhood bias,
+  for the three types of data and for maps of contingency tables, with
+  missing values too.
+  [`glance()`](https://generics.r-lib.org/reference/glance.html) gives
+  the totals with the radius, the kernel and its normalisation,
+  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) the terms
+  of the units, and
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  draws them on the grid.
+  [`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md)
+  follows the distortion and its terms on request (`"distortion"`,
+  `"local_variance"`, `"neighbourhood_variance"` and
+  `"neighbourhood_bias"`), and its display writes the long names of the
+  measures on two lines
+  ([\#108](https://github.com/fabrice-rossi/yasomi/issues/108)).
+
 - New measures of the topology preservation of a map, for the three
   types of data
   ([\#61](https://github.com/fabrice-rossi/yasomi/issues/61)):

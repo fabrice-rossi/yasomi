@@ -48,19 +48,25 @@ We fit two maps with 48 units on a hexagonal grid, about 2.5 countries
 per unit. Both are initialised by a principal component analysis and
 trained with the batch algorithm; they differ by the final radius of the
 neighbourhoods: 0 (the default) for the first one, 1 for the second one.
+We normalise their influences (`normalised = TRUE`): the influences of
+the units on each unit then sum to one, so that the units of the border
+of the grid, which have fewer neighbours, count as much as the others in
+the energy and the distortion below. With the single assignment rule,
+the default, the normalisation changes these measures, not the training
+of these maps.
 
 ``` r
 
 grid <- som_grid(8, 6, topology = "hexagonal")
-sharp <- fit(som_model(grid), X)
-smooth <- fit(som_model(grid, min_radius = 1), X)
+sharp <- fit(som_model(grid, normalised = TRUE), X)
+smooth <- fit(som_model(grid, normalised = TRUE, min_radius = 1), X)
 rbind(sharp = glance(sharp), smooth = glance(smooth))
 #>        units observations empty_units quantisation_error topographic_error
 #> sharp     48          121           3           2.547765       0.132231405
 #> smooth    48          121           3           3.746213       0.008264463
-#>        kaski_lagus_error    energy
-#> sharp           3.815316  2.967398
-#> smooth          3.005976 13.292778
+#>        kaski_lagus_error   energy
+#> sharp           3.815316 2.852383
+#> smooth          3.005976 5.762164
 ```
 
 [`glance()`](https://generics.r-lib.org/reference/glance.html) gathers
@@ -113,6 +119,98 @@ With `diagonals = TRUE`, the diagonal units of a rectangular grid are
 neighbours too, eight per unit: the topographic error is then lower, as
 more pairs of units are neighbours, and the paths of Kaski and Lagus’
 error are shorter. Maps are compared with the same `diagonals`.
+
+## Quantisation and organisation: the terms of the distortion
+
+The energy mixes the two qualities of a map, and so does its
+*distortion*, in which each observation is represented by the
+neighbourhood of its best matching unit, rather than by the
+neighbourhood that represents it best (Heskes’ rule): the distortion is
+never smaller than the energy. Vesanto, Sulkava and Hollmén (2003) split
+the distortion exactly into three terms, which
+[`distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md)
+computes unit by unit, on the observations of each unit:
+
+- the *local data variance* is the spread of the observations around
+  their mean: the quantisation of the data, whatever the organisation of
+  the map;
+- the *neighbourhood variance* is the spread of the prototypes of the
+  neighbourhood of the unit, weighted by their influences: the cost of
+  the organisation of the map, which grows when neighbouring units have
+  distant prototypes;
+- the *neighbourhood bias* is the distance between the mean of the
+  observations and the weighted mean of the prototypes of the
+  neighbourhood.
+
+The terms depend on the radius, on the neighbourhood kernel and on its
+normalisation, which
+[`glance()`](https://generics.r-lib.org/reference/glance.html) reports:
+the decompositions of two maps are comparable when these are the same.
+With normalised influences, all the units count the same, and the local
+variance is the sum of squares within the units, a quantisation error
+measured from the means of the units rather than from their prototypes;
+with unnormalised ones, the default of the single assignment rule, the
+units of the border count less. The normalisation is part of the
+specification of a map, given to
+[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
+before the training, as for our two maps.
+
+``` r
+
+decompositions <- lapply(list(sharp = sharp, smooth = smooth),
+  distortion_decomposition,
+  radius = 1
+)
+do.call(rbind, lapply(decompositions, glance))
+#>        radius neighbourhood normalised distortion local_variance
+#> sharp       1      gaussian       TRUE   7.169070       2.536725
+#> smooth      1      gaussian       TRUE   5.834064       2.817806
+#>        neighbourhood_variance neighbourhood_bias
+#> sharp                3.281281           1.351065
+#> smooth               1.295504           1.720754
+```
+
+At radius 1, the first map has the lower local variance, as its
+prototypes follow the data more closely, but its neighbourhood variance
+is more than twice that of the second map: its neighbouring units have
+more distant prototypes.
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+draws the three terms of a map on its grid, and
+[`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
+gives their values: here, the neighbourhood variances of the two maps on
+a common scale.
+
+``` r
+
+cells <- do.call(rbind, lapply(names(decompositions), function(name) {
+  data.frame(fortify(decompositions[[name]]), map = name)
+}))
+ggplot(
+  subset(cells, term == "neighbourhood variance"),
+  aes(x, y, group = unit, fill = value)
+) +
+  geom_polygon() +
+  facet_wrap(vars(map)) +
+  scale_fill_viridis_c("neighbourhood\nvariance") +
+  coord_equal() +
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+```
+
+![The neighbourhood variance of the units of the two maps at radius 1,
+on their hexagonal grids of 6 rows of 8 units, on a common scale from 0
+(dark purple) to 0.2 (yellow). The cells of the map with a final radius
+of 0 are mostly blue and teal; the brightest ones, light green and
+yellow, are the second, fourth, seventh and eighth cells of its bottom
+row, and the top left cell, the sixth cell of the top row and the
+seventh cell of the third row are teal to green. Those of the map with a
+final radius of 1 are dark purple to blue, with a single teal cell in
+the bottom row, second from the
+right.](quality_files/figure-html/distortion-map-1.png)
+
+The first map pays for its organisation all over the grid, most along
+its bottom edge; the second one pays much less everywhere, most near its
+bottom right corner.
 
 ## Topology preservation
 
@@ -337,7 +435,10 @@ radius until the assignment is stable.
 
 ``` r
 
-stepwise <- som_model(grid, min_radius = 1, algorithm = som_batch("stepwise"))
+stepwise <- som_model(grid,
+  normalised = TRUE, min_radius = 1,
+  algorithm = som_batch("stepwise")
+)
 history <- fit(stepwise, X, keep_history = TRUE)
 autoplot(training_quality(history))
 ```
@@ -348,8 +449,9 @@ error, which jumps at the second assignment then decreases with the
 radius; the topographic error, which jumps from 0.02 to about 0.26 at
 the second assignment, stays around 0.1 for twenty assignments, then
 decreases to about 0.01; Kaski and Lagus' error, which falls quickly
-then slowly, and rises slightly at the end; and the energy, which
-decreases with the radius.](quality_files/figure-html/training-1.png)
+then slowly, and rises slightly at the end; and the energy, which falls
+from 18 to 13 at the second assignment, then decreases with the
+radius.](quality_files/figure-html/training-1.png)
 
 The PCA initialisation lays the prototypes on the plane of the first two
 principal components: the initial map is well organised, but it
@@ -362,6 +464,38 @@ decreases with the radius. With a final radius of 0, the last steps
 would raise the topographic error again, as the first map shows. Open
 points mark the assignments that did not change the partition of the
 observations, after which the annealing moves to the next radius.
+
+On request,
+[`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md)
+follows the distortion and its three terms too:
+
+``` r
+
+autoplot(training_quality(history, c(
+  "distortion", "local_variance", "neighbourhood_variance",
+  "neighbourhood_bias"
+)))
+```
+
+![Five panels against the index of the assignment, from 1 to 60: the
+radius, which decreases by steps from about 6 to 1; the distortion,
+which falls from 21 to 14 at the second assignment, then decreases with
+the radius to about 6; the local variance, which rises from 4.0 to 4.5
+at the second assignment, then decreases by steps to 2.7; the
+neighbourhood variance, which falls from 12 to 1.6 at the second
+assignment, stays near 2.2 for forty assignments, then decreases to 1.3;
+and the neighbourhood bias, which rises from 4.8 to 7.7 at the second
+assignment, then decreases to
+1.9.](quality_files/figure-html/training-distortion-1.png)
+
+The terms explain the first update: it divides the neighbourhood
+variance by almost eight, as it draws together the prototypes that the
+initialisation spread on the plane of the first two principal
+components, while the local variance and the bias increase: the
+compressed map pays much less for its organisation, and quantises the
+data worse. While the map unfolds, its neighbourhood variance hardly
+changes and its local variance decreases with the radius; the
+neighbourhood variance only decreases with the last radii.
 
 ## Choosing the radii
 
@@ -669,6 +803,11 @@ Springer, pp. 485–491.
 
 Vesanto, J., Himberg, J., Alhoniemi, E. and Parhankangas, J. (2000) *SOM
 Toolbox for Matlab 5*, Report A57, Helsinki University of Technology.
+
+Vesanto, J., Sulkava, M. and Hollmén, J. (2003) On the decomposition of
+the self-organizing map distortion measure, in: *Proceedings of the
+Workshop on Self-Organizing Maps (WSOM’03)*, Hibikino, Kitakyushu,
+Japan, pp. 11–16.
 
 Villmann, T., Der, R., Herrmann, M. and Martinetz, T. M. (1997) Topology
 preservation in self-organizing feature maps: exact definition and

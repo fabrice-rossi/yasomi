@@ -76,6 +76,7 @@ out.
 to use it as a tuning criterion.
 
 Other quality measures:
+[`distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md),
 [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md),
 [`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md),
 [`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md),

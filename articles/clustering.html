@@ -498,13 +498,26 @@ them.</p>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_colour_brewer</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Reds"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="clustering_files/figure-html/large-lookup-1.png" class="r-plt" alt="The u-matrix of a hexagonal grid of 40 by 25 units, the map with a final radius of 0, coloured from dark purple (mean distance 0) to yellow (3), with a point on the unit of each country, coloured by its income group from light pink (low income) to dark red (high income). The countries are spread over the whole grid, each one on a dark cell among lighter ones; high income countries are on the left, low income ones on the right. A few yellow cells stand near the top right corner, on the bottom edge left of its middle, and in the lower right part." width="100%"></p>
+<p>The full form of the u-matrix draws the distance between each pair of
+neighbouring units, rather than the mean distance of each unit. It shows
+how far the copies reach: around each country, a dark patch of units
+whose prototypes copy it, bounded by the jumps to the copies of the
+neighbouring countries, which draw walls between dissimilar
+countries.</p>
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">lookup</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span>, form <span class="op">=</span> <span class="st">"full"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, colour <span class="op">=</span> <span class="va">income</span><span class="op">)</span>,</span>
+<span>    data <span class="op">=</span> <span class="fu">on_units</span><span class="op">(</span><span class="va">lookup</span><span class="op">)</span>, inherit.aes <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_colour_brewer</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Reds"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="clustering_files/figure-html/large-lookup-full-1.png" class="r-plt" alt="The full u-matrix of the map with a final radius of 0: the grid redrawn with hexagons of half size, the cells of the units alternating with cells between neighbouring units, coloured by the distance between their prototypes from dark purple (0) to yellow (6.4), with the countries as points coloured by income group. Most countries lie in the middle of a dark hexagonal patch of a few units, separated from the neighbouring patches by blue cells; lines of teal and green cells, walls of larger distances, run between some patches, more of them in the right part of the map, among the lower income countries. The high income countries of the left edge have no patch. The lightest walls, yellow, are on the bottom edge left of its middle and near the right edge." width="100%"></p>
 <p>With a final radius of 3, the empty units interpolate between the
 countries, which are still represented closely (the quantisation error
 is 0.42, against 2.55 for the map of 48 units above), and the u-matrix
 becomes a landscape. The high income countries, similar to each other,
 lie in a dark valley on the left of the map; the distances are larger
 among the poorer countries, on its right.</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">landscape</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, colour <span class="op">=</span> <span class="va">income</span><span class="op">)</span>,</span>
 <span>    data <span class="op">=</span> <span class="fu">on_units</span><span class="op">(</span><span class="va">landscape</span><span class="op">)</span>, inherit.aes <span class="op">=</span> <span class="cn">FALSE</span></span>
@@ -517,7 +530,7 @@ indicators differ most from those of their neighbours on the map.
 Ukraine is isolated in the middle of the map, as on the map of 48 units,
 and the Democratic Republic of the Congo, Gabon, Tajikistan and
 Afghanistan stand on the border.</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">isolated</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"Ukraine"</span>, <span class="st">"Gabon"</span>, <span class="st">"Congo, Dem. Rep."</span>, <span class="st">"Tajikistan"</span>, <span class="st">"Afghanistan"</span></span>
 <span><span class="op">)</span></span>
@@ -544,7 +557,7 @@ unit has the same neighbourhood, and the edges of its display are an
 arbitrary cut. A hexagonal torus needs an even number of rows: we fit a
 torus of 40 by 24 units, with the same final radius of 3, and count the
 countries on the units of the edges of the display.</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">torus</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">40</span>, <span class="fl">24</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span>, wrap <span class="op">=</span> <span class="st">"both"</span><span class="op">)</span></span>
 <span><span class="va">round_map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">torus</span>, min_radius <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="st">"sheet"</span> <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">)</span>, <span class="st">"torus"</span> <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">round_map</span><span class="op">)</span><span class="op">)</span></span>
@@ -572,7 +585,7 @@ countries lie in a valley in the middle of the display; the poorer
 countries are on both sides, which meet across the left and right edges,
 with the highest ridges near the Democratic Republic of the Congo, on
 the right, and near Afghanistan and Tajikistan, on the left.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">round_map</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, colour <span class="op">=</span> <span class="va">income</span><span class="op">)</span>,</span>
 <span>    data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">torus</span><span class="op">$</span><span class="va">pts</span><span class="op">[</span><span class="va">round_map</span><span class="op">$</span><span class="va">unit</span>, <span class="op">]</span>, income <span class="op">=</span> <span class="va">income</span><span class="op">)</span>,</span>
