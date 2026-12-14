@@ -20,9 +20,12 @@ library(ggplot2)
 ## Specifying and fitting a map
 
 [`som_clust()`](https://fabrice-rossi.github.io/yasomi/reference/som_clust.md)
-specifies a map by the dimensions and the topology of its grid, its
-neighbourhood kernel and its initial radius (see
-[`vignette("grids", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/grids.md)).
+specifies a map by the dimensions and the topology of its grid, the
+edges of the grid that are glued (`wrap`: a sheet, a cylinder or a
+torus), its neighbourhood kernel and its initial radius (see
+[`vignette("grids", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/grids.md)
+and
+[`vignette("structures", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/structures.md)).
 The other arguments of
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
 are engine arguments, given by
@@ -187,6 +190,7 @@ over a grid of values and on resamples of the data;
 [`xdim()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md),
 [`ydim()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md),
 [`topology()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md),
+[`wrap()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md),
 [`neighbourhood()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)
 and
 [`max_radius()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)

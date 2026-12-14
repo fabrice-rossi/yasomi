@@ -21,6 +21,7 @@ som_clust(
   xdim = NULL,
   ydim = NULL,
   topology = NULL,
+  wrap = NULL,
   neighbourhood = NULL,
   max_radius = NULL
 )
@@ -32,6 +33,7 @@ update(
   xdim = NULL,
   ydim = NULL,
   topology = NULL,
+  wrap = NULL,
   neighbourhood = NULL,
   max_radius = NULL,
   fresh = FALSE,
@@ -65,6 +67,12 @@ print(x, ...)
 
   the topology of the grid, `"rectangular"` (the default) or
   `"hexagonal"` (see
+  [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)).
+
+- wrap:
+
+  the edges of the grid that are glued, `"none"` (the default, a sheet),
+  `"horizontal"` or `"vertical"` (a cylinder) or `"both"` (a torus) (see
   [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)).
 
 - neighbourhood:

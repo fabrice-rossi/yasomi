@@ -246,6 +246,12 @@ methods and by functions returning data frames.
   and
   [`max_radius()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)
   are the dials parameters of the main arguments, for tuning.
+- [`som_clust()`](https://fabrice-rossi.github.io/yasomi/reference/som_clust.md)
+  glues the edges of the grid with `wrap` (cylinders and tori, see
+  [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)),
+  tuned with the dials parameter
+  [`wrap()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)
+  ([\#105](https://github.com/fabrice-rossi/yasomi/issues/105)).
 
 ### Contingency tables
 

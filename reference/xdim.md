@@ -5,8 +5,8 @@ dials parameters for tuning the main arguments of
 with
 [`tidyclust::tune_cluster()`](https://tidyclust.tidymodels.org/reference/tune_cluster.html):
 the dimensions of the grid (`xdim()`, `ydim()`), its topology
-(`topology()`), the neighbourhood kernel (`neighbourhood()`) and its
-initial radius (`max_radius()`).
+(`topology()`), its glued edges (`wrap()`), the neighbourhood kernel
+(`neighbourhood()`) and its initial radius (`max_radius()`).
 
 ## Usage
 
@@ -16,6 +16,8 @@ xdim(range = c(2L, 15L), trans = NULL)
 ydim(range = c(2L, 15L), trans = NULL)
 
 topology(values = c("rectangular", "hexagonal"))
+
+wrap(values = c("none", "horizontal", "vertical", "both"))
 
 neighbourhood(values = c("gaussian", "linear", "zero_one"))
 
@@ -41,6 +43,14 @@ max_radius(range = c(1, 10), trans = NULL)
 A dials parameter object.
 
 ## Details
+
+A grid wraps horizontally only with at least three units per row, and
+vertically only with at least three rows, an even number of them on a
+hexagonal grid (see
+[`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)):
+when the dimensions of the grid are tuned with `wrap()`, the
+configurations whose grid cannot wrap as asked fail, and tune reports
+them.
 
 The initial radius is measured in units of the grid (the distance
 between neighbouring units is 1): when the dimensions of the grid are

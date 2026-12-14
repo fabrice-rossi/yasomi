@@ -15,6 +15,7 @@ and [`predict()`](https://rdrr.io/r/stats/predict.html).
   xdim = NULL,
   ydim = NULL,
   topology = "rectangular",
+  wrap = "none",
   ...
 )
 
@@ -27,7 +28,7 @@ and [`predict()`](https://rdrr.io/r/stats/predict.html).
 
   a numeric matrix of predictors.
 
-- xdim, ydim, topology:
+- xdim, ydim, topology, wrap:
 
   the grid (see
   [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)).

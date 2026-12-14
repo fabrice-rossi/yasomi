@@ -80,6 +80,7 @@ on a <code><a href="som_grid.html">som_grid()</a></code> and fits it with <a hre
 <span>  xdim <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ydim <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  topology <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  wrap <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  neighbourhood <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  max_radius <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
@@ -91,6 +92,7 @@ on a <code><a href="som_grid.html">som_grid()</a></code> and fits it with <a hre
 <span>  xdim <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ydim <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  topology <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  wrap <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  neighbourhood <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  max_radius <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fresh <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -124,6 +126,12 @@ required to fit the model.</p></dd>
 <dt id="arg-topology">topology<a class="anchor" aria-label="anchor" href="#arg-topology"></a></dt>
 <dd><p>the topology of the grid, <code>"rectangular"</code> (the default) or
 <code>"hexagonal"</code> (see <code><a href="som_grid.html">som_grid()</a></code>).</p></dd>
+
+
+<dt id="arg-wrap">wrap<a class="anchor" aria-label="anchor" href="#arg-wrap"></a></dt>
+<dd><p>the edges of the grid that are glued, <code>"none"</code> (the default, a
+sheet), <code>"horizontal"</code> or <code>"vertical"</code> (a cylinder) or <code>"both"</code> (a
+torus) (see <code><a href="som_grid.html">som_grid()</a></code>).</p></dd>
 
 
 <dt id="arg-neighbourhood">neighbourhood<a class="anchor" aria-label="anchor" href="#arg-neighbourhood"></a></dt>

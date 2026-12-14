@@ -102,8 +102,11 @@ tidyclust is installed.</p>
 <h2 id="specifying-and-fitting-a-map">Specifying and fitting a map<a class="anchor" aria-label="anchor" href="#specifying-and-fitting-a-map"></a>
 </h2>
 <p><code><a href="../reference/som_clust.html">som_clust()</a></code> specifies a map by the dimensions and the
-topology of its grid, its neighbourhood kernel and its initial radius
-(see <code><a href="../articles/grids.html">vignette("grids", package = "yasomi")</a></code>). The other
+topology of its grid, the edges of the grid that are glued
+(<code>wrap</code>: a sheet, a cylinder or a torus), its neighbourhood
+kernel and its initial radius (see
+<code><a href="../articles/grids.html">vignette("grids", package = "yasomi")</a></code> and
+<code><a href="../articles/structures.html">vignette("structures", package = "yasomi")</a></code>). The other
 arguments of <code><a href="../reference/som_model.html">som_model()</a></code> are engine arguments, given by
 <code><a href="https://parsnip.tidymodels.org/reference/set_engine.html" class="external-link">set_engine()</a></code>: here, the number of radii of the
 training.</p>
@@ -240,9 +243,10 @@ the species over the units of the map.</p>
 <p>The arguments of <code><a href="../reference/som_clust.html">som_clust()</a></code> can be tuned with
 <code><a href="https://tidyclust.tidymodels.org/reference/tune_cluster.html" class="external-link">tune_cluster()</a></code>, over a grid of values and on resamples of
 the data; <code><a href="../reference/xdim.html">xdim()</a></code>, <code><a href="../reference/xdim.html">ydim()</a></code>,
-<code><a href="../reference/xdim.html">topology()</a></code>, <code><a href="../reference/xdim.html">neighbourhood()</a></code> and
-<code><a href="../reference/xdim.html">max_radius()</a></code> give their dials parameters. Here, the
-dimensions of the grid are tuned by 5-fold cross-validation.</p>
+<code><a href="../reference/xdim.html">topology()</a></code>, <code><a href="../reference/xdim.html">wrap()</a></code>,
+<code><a href="../reference/xdim.html">neighbourhood()</a></code> and <code><a href="../reference/xdim.html">max_radius()</a></code> give their
+dials parameters. Here, the dimensions of the grid are tuned by 5-fold
+cross-validation.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">spec_tune</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_clust.html">som_clust</a></span><span class="op">(</span></span>
 <span>  xdim <span class="op">=</span> <span class="fu">tune</span><span class="fu">::</span><span class="fu"><a href="https://hardhat.tidymodels.org/reference/tune.html" class="external-link">tune</a></span><span class="op">(</span><span class="op">)</span>, ydim <span class="op">=</span> <span class="fu">tune</span><span class="fu">::</span><span class="fu"><a href="https://hardhat.tidymodels.org/reference/tune.html" class="external-link">tune</a></span><span class="op">(</span><span class="op">)</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span></span>

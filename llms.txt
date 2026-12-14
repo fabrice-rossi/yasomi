@@ -594,6 +594,7 @@ with tidymodels.
 - [`xdim()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)
   [`ydim()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)
   [`topology()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)
+  [`wrap()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)
   [`neighbourhood()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)
   [`max_radius()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)
   : Tuning parameters of a self-organising map
