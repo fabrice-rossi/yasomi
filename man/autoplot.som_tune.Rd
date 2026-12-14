@@ -5,13 +5,21 @@
 \alias{fortify.som_tune}
 \title{Plot the results of the tuning of a self-organising map}
 \usage{
-\method{autoplot}{som_tune}(object, ...)
+\method{autoplot}{som_tune}(object, type = c("measures", "pareto"), objectives = NULL, ...)
 
-\method{fortify}{som_tune}(model, data, ...)
+\method{fortify}{som_tune}(model, data, type = c("measures", "pareto"), objectives = NULL, ...)
 }
 \arguments{
 \item{object, model}{an object of class \code{"som_tune"} returned by
 \code{\link[=som_tune]{som_tune()}}.}
+
+\item{type}{the display: \code{"measures"} or \code{"pareto"} (see Details).}
+
+\item{objectives}{with \code{type = "pareto"}, the two objectives drawn,
+named by their columns in the results of the tuning: \code{"criterion"},
+the names of the measures or \code{"quantisation_error"} (always recorded,
+even when it is not an objective of the front). The default draws the
+criterion and the first measure.}
 
 \item{...}{not used.}
 
@@ -19,23 +27,46 @@
 }
 \value{
 \code{autoplot()} returns a ggplot object. \code{fortify()} returns a data
-frame with one row per fitted map and per error measure, and columns
-\code{setting} (the values on the horizontal axis), \code{run}, \code{measure}, \code{error}
-and \code{best} (whether the map is the best one).
+frame:
+\itemize{
+\item with \code{type = "measures"}, with one row per fitted map and per
+measure, and columns \code{setting} (the values on the horizontal axis),
+\code{run}, \code{measure}, \code{value} and \code{best} (whether the map is the best
+one);
+\item with \code{type = "pareto"}, with one row per fitted map, and columns
+\code{fit} (the row of the map in the results), \code{setting}, \code{run}, \code{x} and
+\code{y} (the two objectives), \code{pareto} (whether the map is on the
+front), \code{staircase} (whether no other map dominates it in the plane
+of the two objectives) and \code{best}.
+}
 }
 \description{
-\code{autoplot()} displays the results of \code{\link[=som_tune]{som_tune()}}: one point per fitted
-map, giving its error against the tuned parameter, with one panel for the
-quantisation error and one for the criterion of the tuning when it is
-another measure. The best map according to the criterion is circled. When
-several maps are fitted with the same parameters (random
-initialisations), a line joins the means of their errors. \code{fortify()}
-gives the data drawn by \code{autoplot()}.
+\code{autoplot()} displays the results of \code{\link[=som_tune]{som_tune()}}.
 }
 \details{
-The horizontal axis gives the values of the parameter that varies, the
-combinations of the parameters when several vary, or the runs of a random
-initialisation when no parameter varies.
+\itemize{
+\item \code{type = "measures"} (default): one point per fitted map, giving its
+error against the tuned parameter, with one panel for the
+quantisation error, one for the criterion of the tuning when it is
+another measure and one for each measure recorded with \code{measures}.
+The best map according to the criterion is circled. When several maps
+are fitted with the same parameters (random initialisations), a line
+joins the means of their values.
+\item \code{type = "pareto"}: the Pareto front of a tuning with \code{measures} (see
+the section "Pareto front" of \code{\link[=som_tune]{som_tune()}}), in the plane of two of
+its objectives: one point per fitted map, coloured by the tuned
+parameter, the maps of the front circled. A staircase joins the maps
+that no other map dominates in this plane, which are those of the
+front with two objectives; with more objectives, the front also holds
+maps better for the objectives that are not drawn.
+}
+
+\code{fortify()} gives the data drawn by \code{autoplot()}.
+
+The values of the tuned parameters, on the horizontal axis of the
+measures and in the colours of the front, are the values of the
+parameter that varies, the combinations of the parameters when several
+vary, or the runs of a random initialisation when no parameter varies.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -47,6 +78,18 @@ tuned <- som_tune(model, X,
   criterion = kaski_lagus_error
 )
 autoplot(tuned)
+
+# the trade-off between the quantisation and the organisation
+tuned <- som_tune(model, X,
+  min_radius = seq(0, 2, by = 0.25),
+  measures = c("organisation", "topographic_error")
+)
+autoplot(tuned)
+autoplot(tuned, type = "pareto")
+autoplot(tuned,
+  type = "pareto",
+  objectives = c("organisation", "topographic_error")
+)
 \dontshow{\}) # examplesIf}
 }
 \seealso{

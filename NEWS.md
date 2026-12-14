@@ -418,7 +418,9 @@ given by `fortify()` methods and by functions returning data frames.
   measure form the Pareto front of the tuning, the best compromises between
   the quantisation and the organisation of the map: the results give the
   rank of the front of each fit, and the maps of the first front are kept
-  in `front_maps` (#110).
+  in `front_maps`. `autoplot()` draws the measures against the tuned
+  parameters, or the front in the plane of two objectives (`type =
+  "pareto"`) (#110).
 
 * `co_ranking()` and `trustworthiness()` take `level`: `"prototypes"`
   compares the neighbourhoods of the prototypes, placed at their units,

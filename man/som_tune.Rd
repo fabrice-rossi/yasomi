@@ -137,7 +137,9 @@ tuned: the quantisation error always decreases with the size;
 
 or as functions that take a fitted map and return a number to
 minimise, named by the names of a list (e.g. \code{measures = list("organisation", spread = function(map) ...)}). The criterion counts
-as an objective of the front too.
+as an objective of the front too. \code{autoplot()}
+(\code{\link[=autoplot.som_tune]{autoplot.som_tune()}}) draws the front in the plane of two
+objectives.
 }
 
 \examples{

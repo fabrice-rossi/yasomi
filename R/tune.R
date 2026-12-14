@@ -57,7 +57,9 @@
 #' or as functions that take a fitted map and return a number to
 #' minimise, named by the names of a list (e.g. `measures =
 #' list("organisation", spread = function(map) ...)`). The criterion counts
-#' as an objective of the front too.
+#' as an objective of the front too. `autoplot()`
+#' ([autoplot.som_tune()]) draws the front in the plane of two
+#' objectives.
 #'
 #' @param model the specification of the map, created by [som_model()].
 #' @param data the data to which the maps are fitted, as for [fit()]: e.g. a

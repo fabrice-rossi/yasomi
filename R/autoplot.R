@@ -1185,26 +1185,52 @@ distance_polygons <- function(pd) {
 
 #' Plot the results of the tuning of a self-organising map
 #'
-#' `autoplot()` displays the results of [som_tune()]: one point per fitted
-#' map, giving its error against the tuned parameter, with one panel for the
-#' quantisation error and one for the criterion of the tuning when it is
-#' another measure. The best map according to the criterion is circled. When
-#' several maps are fitted with the same parameters (random
-#' initialisations), a line joins the means of their errors. `fortify()`
-#' gives the data drawn by `autoplot()`.
+#' `autoplot()` displays the results of [som_tune()].
 #'
-#' The horizontal axis gives the values of the parameter that varies, the
-#' combinations of the parameters when several vary, or the runs of a random
-#' initialisation when no parameter varies.
+#' - `type = "measures"` (default): one point per fitted map, giving its
+#'   error against the tuned parameter, with one panel for the
+#'   quantisation error, one for the criterion of the tuning when it is
+#'   another measure and one for each measure recorded with `measures`.
+#'   The best map according to the criterion is circled. When several maps
+#'   are fitted with the same parameters (random initialisations), a line
+#'   joins the means of their values.
+#' - `type = "pareto"`: the Pareto front of a tuning with `measures` (see
+#'   the section "Pareto front" of [som_tune()]), in the plane of two of
+#'   its objectives: one point per fitted map, coloured by the tuned
+#'   parameter, the maps of the front circled. A staircase joins the maps
+#'   that no other map dominates in this plane, which are those of the
+#'   front with two objectives; with more objectives, the front also holds
+#'   maps better for the objectives that are not drawn.
+#'
+#' `fortify()` gives the data drawn by `autoplot()`.
+#'
+#' The values of the tuned parameters, on the horizontal axis of the
+#' measures and in the colours of the front, are the values of the
+#' parameter that varies, the combinations of the parameters when several
+#' vary, or the runs of a random initialisation when no parameter varies.
 #'
 #' @param object,model an object of class `"som_tune"` returned by
 #'   [som_tune()].
 #' @param data not used (an argument of the generic).
+#' @param type the display: `"measures"` or `"pareto"` (see Details).
+#' @param objectives with `type = "pareto"`, the two objectives drawn,
+#'   named by their columns in the results of the tuning: `"criterion"`,
+#'   the names of the measures or `"quantisation_error"` (always recorded,
+#'   even when it is not an objective of the front). The default draws the
+#'   criterion and the first measure.
 #' @param ... not used.
 #' @returns `autoplot()` returns a ggplot object. `fortify()` returns a data
-#'   frame with one row per fitted map and per error measure, and columns
-#'   `setting` (the values on the horizontal axis), `run`, `measure`, `error`
-#'   and `best` (whether the map is the best one).
+#'   frame:
+#'
+#'   - with `type = "measures"`, with one row per fitted map and per
+#'     measure, and columns `setting` (the values on the horizontal axis),
+#'     `run`, `measure`, `value` and `best` (whether the map is the best
+#'     one);
+#'   - with `type = "pareto"`, with one row per fitted map, and columns
+#'     `fit` (the row of the map in the results), `setting`, `run`, `x` and
+#'     `y` (the two objectives), `pareto` (whether the map is on the
+#'     front), `staircase` (whether no other map dominates it in the plane
+#'     of the two objectives) and `best`.
 #' @family graphical tools
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' library(ggplot2)
@@ -1215,63 +1241,72 @@ distance_polygons <- function(pd) {
 #'   criterion = kaski_lagus_error
 #' )
 #' autoplot(tuned)
+#'
+#' # the trade-off between the quantisation and the organisation
+#' tuned <- som_tune(model, X,
+#'   min_radius = seq(0, 2, by = 0.25),
+#'   measures = c("organisation", "topographic_error")
+#' )
+#' autoplot(tuned)
+#' autoplot(tuned, type = "pareto")
+#' autoplot(tuned,
+#'   type = "pareto",
+#'   objectives = c("organisation", "topographic_error")
+#' )
 #' @exportS3Method ggplot2::autoplot
-autoplot.som_tune <- function(object, ...) {
+autoplot.som_tune <- function(object, type = c("measures", "pareto"),
+                              objectives = NULL, ...) {
   rlang::check_dots_empty()
-  tune_display(object)$draw()
+  type <- match.arg(type)
+  tune_display(object, type, objectives)$draw()
 }
 
 #' @rdname autoplot.som_tune
 #' @exportS3Method ggplot2::fortify
-fortify.som_tune <- function(model, data, ...) {
+fortify.som_tune <- function(model, data, type = c("measures", "pareto"),
+                             objectives = NULL, ...) {
   rlang::check_dots_empty()
-  tune_display(model)$data
+  type <- match.arg(type)
+  tune_display(model, type, objectives)$data
 }
 
 #' Display of the results of a tuning
 #'
 #' @param x an object of class `"som_tune"`.
+#' @param type `"measures"` or `"pareto"`.
+#' @param objectives the objectives drawn by the Pareto display, or `NULL`.
+#' @param call the environment of the call, for the error messages.
 #' @returns A list with `data` and `draw` (see the top of the file).
 #' @noRd
-tune_display <- function(x) {
+tune_display <- function(x, type = "measures", objectives = NULL,
+                         call = rlang::caller_env()) {
+  if (type == "pareto") {
+    return(pareto_display(x, objectives, call))
+  }
   results <- x$results
   n <- nrow(results)
-  varying <- x$parameters[vapply(x$parameters, function(name) {
-    length(unique(results[[name]])) > 1L
-  }, logical(1))]
-  if (length(varying) == 1L) {
-    setting <- results[[varying]]
-    if (!is.numeric(setting)) {
-      setting <- factor(setting, levels = unique(setting))
-    }
-    xlab <- tune_axis_label(varying)
-  } else if (length(varying) == 0L) {
-    setting <- results$run
-    xlab <- tune_axis_label("run")
-  } else {
-    labels <- do.call(paste, c(lapply(varying, function(name) {
-      paste(name, "=", results[[name]])
-    }), sep = ", "))
-    setting <- factor(labels, levels = unique(labels))
-    xlab <- "Parameters"
-  }
-  measures <- "quantisation error"
-  errors <- results$quantisation_error
+  settings <- tune_settings(x)
+  columns <- "quantisation_error"
   if (!x$is_quantisation) {
-    measures <- c(measures, gsub("_", " ", x$criterion, fixed = TRUE))
-    errors <- c(errors, results$criterion)
+    columns <- c(columns, "criterion")
   }
+  columns <- unique(c(columns, names(x$objectives)[-1]))
+  measures <- vapply(columns, tune_measure_label, character(1), x = x)
+  ## a measure that repeats the criterion is drawn once
+  columns <- columns[!duplicated(measures)]
+  measures <- measures[!duplicated(measures)]
   data <- data.frame(
-    setting = rep(setting, times = length(measures)),
+    setting = rep(settings$setting, times = length(measures)),
     run = rep(results$run, times = length(measures)),
     measure = factor(rep(measures, each = n), levels = measures),
-    error = errors,
+    value = unlist(results[columns], use.names = FALSE),
     best = rep(seq_len(n) == x$best_index, times = length(measures))
   )
+  xlab <- settings$label
   draw <- function() {
-    plot <- ggplot2::ggplot(data, ggplot2::aes(.data$setting, .data$error)) +
+    plot <- ggplot2::ggplot(data, ggplot2::aes(.data$setting, .data$value)) +
       ggplot2::geom_point()
-    if (is.numeric(data$setting) && length(varying) == 1L) {
+    if (is.numeric(data$setting) && length(settings$varying) == 1L) {
       plot <- plot + ggplot2::stat_summary(
         ggplot2::aes(group = .data$measure),
         fun = mean, geom = "line"
@@ -1283,7 +1318,124 @@ tune_display <- function(x) {
         colour = "#D55E00"
       ) +
       ggplot2::facet_wrap(ggplot2::vars(.data$measure), scales = "free_y") +
-      ggplot2::labs(x = xlab, y = "error")
+      ggplot2::labs(x = xlab, y = if (is.null(x$objectives)) "error")
+  }
+  list(data = data, draw = draw)
+}
+
+#' Values of the tuned parameters of a tuning
+#'
+#' @param x an object of class `"som_tune"`.
+#' @returns A list with `setting`, the value of each fit (the value of the
+#'   parameter that varies, a factor when it is not numerical, the
+#'   combination of the parameters that vary or the run of a random
+#'   initialisation), `label`, its label, and `varying`, the names of the
+#'   parameters that vary.
+#' @noRd
+tune_settings <- function(x) {
+  results <- x$results
+  varying <- x$parameters[vapply(x$parameters, function(name) {
+    length(unique(results[[name]])) > 1L
+  }, logical(1))]
+  if (length(varying) == 1L) {
+    setting <- results[[varying]]
+    if (!is.numeric(setting)) {
+      setting <- factor(setting, levels = unique(setting))
+    }
+    label <- tune_axis_label(varying)
+  } else if (length(varying) == 0L) {
+    setting <- results$run
+    label <- tune_axis_label("run")
+  } else {
+    labels <- do.call(paste, c(lapply(varying, function(name) {
+      paste(name, "=", results[[name]])
+    }), sep = ", "))
+    setting <- factor(labels, levels = unique(labels))
+    label <- "Parameters"
+  }
+  list(setting = setting, label = label, varying = varying)
+}
+
+#' Display of the Pareto front of a tuning
+#'
+#' @param x an object of class `"som_tune"`, tuned with `measures`.
+#' @param objectives the two objectives drawn, or `NULL` for the criterion
+#'   and the first measure.
+#' @param call the environment of the call, for the error messages.
+#' @returns A list with `data` and `draw` (see the top of the file).
+#' @noRd
+pareto_display <- function(x, objectives, call) {
+  if (is.null(x$objectives)) {
+    cli::cli_abort(
+      c("The tuning has no Pareto front",
+        "i" = "Tune the map with {.arg measures}, e.g. {.code som_tune(model,
+          data, ..., measures = \"organisation\")}."
+      ),
+      class = "yasomi_error_unsupported",
+      call = call
+    )
+  }
+  ## the quantisation error, always recorded, can be drawn too
+  directions <- c(x$objectives, quantisation_error = "min")
+  directions <- directions[!duplicated(names(directions))]
+  available <- names(directions)
+  objectives <- objectives %||% available[1:2]
+  valid <- is.character(objectives) && length(objectives) == 2L &&
+    all(objectives %in% available) && objectives[1] != objectives[2]
+  if (!valid) {
+    cli::cli_abort(
+      c("{.arg objectives} must name two distinct objectives of the tuning",
+        "i" = "The tuning recorded {.val {available}}."
+      ),
+      call = call
+    )
+  }
+  results <- x$results
+  settings <- tune_settings(x)
+  directions <- directions[objectives]
+  values <- minimised(as.matrix(results[objectives]), directions)
+  complete <- stats::complete.cases(values)
+  staircase <- complete
+  staircase[complete] <- pareto_ranks(values[complete, , drop = FALSE]) == 1L
+  data <- data.frame(
+    fit = seq_len(nrow(results)),
+    setting = settings$setting,
+    run = results$run,
+    x = results[[objectives[1]]],
+    y = results[[objectives[2]]],
+    pareto = results$pareto,
+    staircase = staircase,
+    best = seq_len(nrow(results)) == x$best_index
+  )
+  labels <- vapply(objectives, tune_measure_label, character(1), x = x)
+  draw <- function() {
+    steps <- data[data$staircase, ]
+    steps <- steps[order(steps$x, steps$y), ]
+    plot <- ggplot2::ggplot(data, ggplot2::aes(.data$x, .data$y)) +
+      ggplot2::geom_step(
+        data = steps, colour = "grey50",
+        direction = if (directions[1] == "min") "hv" else "vh"
+      ) +
+      ggplot2::geom_point(ggplot2::aes(colour = .data$setting), size = 2) +
+      ggplot2::geom_point(
+        ggplot2::aes(shape = "Pareto front"),
+        data = data[data$pareto, ], size = 4, stroke = 1, colour = "#D55E00"
+      ) +
+      ggplot2::scale_shape_manual(
+        values = 21, name = NULL,
+        guide = ggplot2::guide_legend(order = 2)
+      ) +
+      ggplot2::labs(x = labels[1], y = labels[2], colour = settings$label)
+    ## a fixed order of the legends: ggplot2 chooses one otherwise
+    if (is.numeric(data$setting)) {
+      plot + ggplot2::scale_colour_viridis_c(
+        guide = ggplot2::guide_colourbar(order = 1)
+      )
+    } else {
+      plot + ggplot2::scale_colour_viridis_d(
+        guide = ggplot2::guide_legend(order = 1)
+      )
+    }
   }
   list(data = data, draw = draw)
 }
