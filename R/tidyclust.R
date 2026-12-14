@@ -47,6 +47,9 @@
 #'   required to fit the model.
 #' @param topology the topology of the grid, `"rectangular"` (the default) or
 #'   `"hexagonal"` (see [som_grid()]).
+#' @param wrap the edges of the grid that are glued, `"none"` (the default, a
+#'   sheet), `"horizontal"` or `"vertical"` (a cylinder) or `"both"` (a
+#'   torus) (see [som_grid()]).
 #' @param neighbourhood the neighbourhood kernel (see [som_model()]).
 #' @param max_radius the initial radius of the neighbourhood (see
 #'   [som_model()]).
@@ -70,13 +73,14 @@
 #' quantisation_error(map)
 #' @export
 som_clust <- function(mode = "partition", engine = "yasomi", xdim = NULL,
-                      ydim = NULL, topology = NULL, neighbourhood = NULL,
-                      max_radius = NULL) {
+                      ydim = NULL, topology = NULL, wrap = NULL,
+                      neighbourhood = NULL, max_radius = NULL) {
   rlang::check_installed("tidyclust")
   args <- list(
     xdim = rlang::enquo(xdim),
     ydim = rlang::enquo(ydim),
     topology = rlang::enquo(topology),
+    wrap = rlang::enquo(wrap),
     neighbourhood = rlang::enquo(neighbourhood),
     max_radius = rlang::enquo(max_radius)
   )
@@ -95,7 +99,7 @@ som_clust <- function(mode = "partition", engine = "yasomi", xdim = NULL,
 #' @rdname som_clust
 #' @export
 update.som_clust <- function(object, parameters = NULL, xdim = NULL,
-                             ydim = NULL, topology = NULL,
+                             ydim = NULL, topology = NULL, wrap = NULL,
                              neighbourhood = NULL, max_radius = NULL,
                              fresh = FALSE, ...) {
   eng_args <- parsnip::update_engine_parameters(
@@ -109,6 +113,7 @@ update.som_clust <- function(object, parameters = NULL, xdim = NULL,
     xdim = rlang::enquo(xdim),
     ydim = rlang::enquo(ydim),
     topology = rlang::enquo(topology),
+    wrap = rlang::enquo(wrap),
     neighbourhood = rlang::enquo(neighbourhood),
     max_radius = rlang::enquo(max_radius)
   )
@@ -190,7 +195,7 @@ is_null_argument <- function(arg) {
 #' tidyclust only: use [tidyclust::fit.cluster_spec()] and `predict()`.
 #'
 #' @param x a numeric matrix of predictors.
-#' @param xdim,ydim,topology the grid (see [som_grid()]).
+#' @param xdim,ydim,topology,wrap the grid (see [som_grid()]).
 #' @param ... the other arguments of [som_model()].
 #' @param object a map fitted to vector data.
 #' @param new_data a numeric matrix of new predictors.
@@ -201,7 +206,8 @@ is_null_argument <- function(arg) {
 #' @keywords internal
 #' @export
 .som_clust_fit_yasomi <- function(x, xdim = NULL, ydim = NULL,
-                                  topology = "rectangular", ...) {
+                                  topology = "rectangular", wrap = "none",
+                                  ...) {
   if (is.null(xdim) || is.null(ydim)) {
     # nolint next: object_usage_linter. Used in a cli message.
     missing <- c("xdim", "ydim")[c(is.null(xdim), is.null(ydim))]
@@ -214,7 +220,7 @@ is_null_argument <- function(arg) {
       call = call("fit")
     )
   }
-  grid <- som_grid(xdim, ydim, topology = topology)
+  grid <- som_grid(xdim, ydim, topology = topology, wrap = wrap)
   fit(som_model(grid, ...), x)
 }
 
@@ -289,8 +295,14 @@ extract_fit_summary.som_fit <- function(object, ..., prefix = "Cluster_") {
 #'
 #' dials parameters for tuning the main arguments of [som_clust()] with
 #' [tidyclust::tune_cluster()]: the dimensions of the grid (`xdim()`, `ydim()`),
-#' its topology (`topology()`), the neighbourhood kernel (`neighbourhood()`)
-#' and its initial radius (`max_radius()`).
+#' its topology (`topology()`), its glued edges (`wrap()`), the neighbourhood
+#' kernel (`neighbourhood()`) and its initial radius (`max_radius()`).
+#'
+#' A grid wraps horizontally only with at least three units per row, and
+#' vertically only with at least three rows, an even number of them on a
+#' hexagonal grid (see [som_grid()]): when the dimensions of the grid are
+#' tuned with `wrap()`, the configurations whose grid cannot wrap as asked
+#' fail, and tune reports them.
 #'
 #' The initial radius is measured in units of the grid (the distance between
 #' neighbouring units is 1): when the dimensions of the grid are tuned too,
@@ -335,6 +347,16 @@ topology <- function(values = c("rectangular", "hexagonal")) {
   dials::new_qual_param(
     type = "character", values = values,
     label = c(topology = "Grid topology")
+  )
+}
+
+#' @rdname xdim
+#' @export
+wrap <- function(values = c("none", "horizontal", "vertical", "both")) {
+  rlang::check_installed("dials")
+  dials::new_qual_param(
+    type = "character", values = values,
+    label = c(wrap = "Glued edges")
   )
 }
 
@@ -394,7 +416,10 @@ register_som_clust <- function() {
       allow_sparse_x = FALSE
     )
   )
-  for (arg in c("xdim", "ydim", "topology", "neighbourhood", "max_radius")) {
+  arguments <- c(
+    "xdim", "ydim", "topology", "wrap", "neighbourhood", "max_radius"
+  )
+  for (arg in arguments) {
     modelenv::set_model_arg(
       model = "som_clust", eng = "yasomi", exposed = arg, original = arg,
       func = list(pkg = "yasomi", fun = arg), has_submodel = FALSE

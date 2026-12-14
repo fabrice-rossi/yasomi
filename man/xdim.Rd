@@ -4,6 +4,7 @@
 \alias{xdim}
 \alias{ydim}
 \alias{topology}
+\alias{wrap}
 \alias{neighbourhood}
 \alias{max_radius}
 \title{Tuning parameters of a self-organising map}
@@ -13,6 +14,8 @@ xdim(range = c(2L, 15L), trans = NULL)
 ydim(range = c(2L, 15L), trans = NULL)
 
 topology(values = c("rectangular", "hexagonal"))
+
+wrap(values = c("none", "horizontal", "vertical", "both"))
 
 neighbourhood(values = c("gaussian", "linear", "zero_one"))
 
@@ -31,10 +34,16 @@ A dials parameter object.
 \description{
 dials parameters for tuning the main arguments of \code{\link[=som_clust]{som_clust()}} with
 \code{\link[tidyclust:tune_cluster]{tidyclust::tune_cluster()}}: the dimensions of the grid (\code{xdim()}, \code{ydim()}),
-its topology (\code{topology()}), the neighbourhood kernel (\code{neighbourhood()})
-and its initial radius (\code{max_radius()}).
+its topology (\code{topology()}), its glued edges (\code{wrap()}), the neighbourhood
+kernel (\code{neighbourhood()}) and its initial radius (\code{max_radius()}).
 }
 \details{
+A grid wraps horizontally only with at least three units per row, and
+vertically only with at least three rows, an even number of them on a
+hexagonal grid (see \code{\link[=som_grid]{som_grid()}}): when the dimensions of the grid are
+tuned with \code{wrap()}, the configurations whose grid cannot wrap as asked
+fail, and tune reports them.
+
 The initial radius is measured in units of the grid (the distance between
 neighbouring units is 1): when the dimensions of the grid are tuned too,
 its range should suit the smallest and the largest grids (the default

@@ -32,9 +32,12 @@ test_that("som_clust() builds a tidyclust specification", {
 test_that("update() changes the arguments of the specification", {
   spec <- som_clust(xdim = 4, ydim = 3) |>
     tidyclust::set_engine("yasomi", steps = 5)
-  updated <- update(spec, ydim = 5, neighbourhood = "linear", steps = 8)
+  updated <- update(spec,
+    ydim = 5, wrap = "both", neighbourhood = "linear", steps = 8
+  )
   expect_equal(rlang::eval_tidy(updated$args$xdim), 4)
   expect_equal(rlang::eval_tidy(updated$args$ydim), 5)
+  expect_equal(rlang::eval_tidy(updated$args$wrap), "both")
   expect_equal(rlang::eval_tidy(updated$args$neighbourhood), "linear")
   expect_equal(rlang::eval_tidy(updated$eng_args$steps), 8)
   # as in parsnip, new engine arguments are given by set_engine()
@@ -67,6 +70,31 @@ test_that("the yasomi engine fits the map of som_model()", {
   expect_equal(map$prototypes, direct$prototypes)
   expect_equal(map$unit, direct$unit)
   expect_equal(map$model, direct$model)
+})
+
+test_that("the yasomi engine fits maps on wrapped grids", {
+  data <- tidyclust_data()
+  for (wrap in c("horizontal", "vertical", "both")) {
+    spec <- som_clust(xdim = 4, ydim = 4, topology = "hexagonal", wrap = wrap) |>
+      tidyclust::set_engine("yasomi", steps = 10)
+    map <- tidyclust::extract_fit_engine(
+      generics::fit(spec, ~., data = data$train)
+    )
+    model <- som_model(som_grid(4, 4, topology = "hexagonal", wrap = wrap),
+      steps = 10
+    )
+    direct <- generics::fit(model, data$train)
+    expect_equal(map$model$grid$wrap, wrap)
+    expect_equal(map$prototypes, direct$prototypes)
+    expect_equal(map$unit, direct$unit)
+  }
+  # the grids that cannot wrap fail as in som_grid()
+  expect_error(
+    generics::fit(som_clust(xdim = 2, ydim = 3, wrap = "horizontal"), ~.,
+      data = data$train
+    ),
+    class = "yasomi_error_unsupported"
+  )
 })
 
 test_that("the clusters are the units, in grid order", {
@@ -175,16 +203,21 @@ test_that("the tuning parameters are dials parameters", {
   expect_s3_class(topology(), "qual_param")
   expect_equal(topology()$values, c("rectangular", "hexagonal"))
   expect_equal(neighbourhood()$values, c("gaussian", "linear", "zero_one"))
+  expect_s3_class(wrap(), "qual_param")
+  expect_equal(wrap()$values, c("none", "horizontal", "vertical", "both"))
+  expect_equal(wrap(c("none", "both"))$values, c("none", "both"))
   spec <- som_clust(
     xdim = tune::tune(), ydim = tune::tune(), topology = tune::tune(),
-    neighbourhood = tune::tune(), max_radius = tune::tune()
+    wrap = tune::tune(), neighbourhood = tune::tune(),
+    max_radius = tune::tune()
   )
   parameters <- tidyclust::extract_parameter_set_dials(spec)
   expect_equal(
     parameters$id,
-    c("xdim", "ydim", "topology", "neighbourhood", "max_radius")
+    c("xdim", "ydim", "topology", "wrap", "neighbourhood", "max_radius")
   )
-  expect_equal(parameters$object[[4]]$values, neighbourhood()$values)
+  expect_equal(parameters$object[[4]]$values, wrap()$values)
+  expect_equal(parameters$object[[5]]$values, neighbourhood()$values)
 })
 
 test_that("a map is tuned in a workflow", {
@@ -214,4 +247,25 @@ test_that("a map is tuned in a workflow", {
   map <- tidyclust::extract_fit_engine(final)
   expect_equal(map$model$grid$xdim, best$xdim)
   expect_equal(map$model$neighbourhood, best$neighbourhood)
+})
+
+test_that("the wrap of the grid is tuned", {
+  skip_if_not_installed("tune")
+  skip_if_not_installed("workflows")
+  skip_if_not_installed("rsample")
+  data <- tidyclust_data()
+  spec <- som_clust(xdim = 4, ydim = 3, wrap = tune::tune()) |>
+    tidyclust::set_engine("yasomi", steps = 5)
+  wflow <- workflows::workflow(~., spec)
+  folds <- withr::with_seed(2, rsample::vfold_cv(data$train, v = 2))
+  results <- tidyclust::tune_cluster(wflow,
+    resamples = folds, grid = data.frame(wrap = c("none", "both")),
+    metrics = tidyclust::cluster_metric_set(tidyclust::sse_within_total)
+  )
+  metrics <- tune::collect_metrics(results)
+  expect_setequal(metrics$wrap, c("none", "both"))
+  best <- tune::select_best(results, metric = "sse_within_total")
+  final <- generics::fit(tune::finalize_workflow(wflow, best), data$train)
+  map <- tidyclust::extract_fit_engine(final)
+  expect_equal(map$model$grid$wrap, best$wrap)
 })

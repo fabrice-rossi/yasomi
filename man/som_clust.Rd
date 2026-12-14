@@ -13,6 +13,7 @@ som_clust(
   xdim = NULL,
   ydim = NULL,
   topology = NULL,
+  wrap = NULL,
   neighbourhood = NULL,
   max_radius = NULL
 )
@@ -23,6 +24,7 @@ som_clust(
   xdim = NULL,
   ydim = NULL,
   topology = NULL,
+  wrap = NULL,
   neighbourhood = NULL,
   max_radius = NULL,
   fresh = FALSE,
@@ -43,6 +45,10 @@ required to fit the model.}
 
 \item{topology}{the topology of the grid, \code{"rectangular"} (the default) or
 \code{"hexagonal"} (see \code{\link[=som_grid]{som_grid()}}).}
+
+\item{wrap}{the edges of the grid that are glued, \code{"none"} (the default, a
+sheet), \code{"horizontal"} or \code{"vertical"} (a cylinder) or \code{"both"} (a
+torus) (see \code{\link[=som_grid]{som_grid()}}).}
 
 \item{neighbourhood}{the neighbourhood kernel (see \code{\link[=som_model]{som_model()}}).}
 

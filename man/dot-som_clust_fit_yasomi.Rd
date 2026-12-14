@@ -10,6 +10,7 @@
   xdim = NULL,
   ydim = NULL,
   topology = "rectangular",
+  wrap = "none",
   ...
 )
 
@@ -18,7 +19,7 @@
 \arguments{
 \item{x}{a numeric matrix of predictors.}
 
-\item{xdim, ydim, topology}{the grid (see \code{\link[=som_grid]{som_grid()}}).}
+\item{xdim, ydim, topology, wrap}{the grid (see \code{\link[=som_grid]{som_grid()}}).}
 
 \item{...}{the other arguments of \code{\link[=som_model]{som_model()}}.}
 
