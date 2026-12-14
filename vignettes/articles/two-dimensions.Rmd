@@ -68,7 +68,7 @@ in `vignette("yasomi")`.
 #|   Two line plots of an error against the initial radius, from 2 to 21.2.
 #|   On the left, the quantisation error varies irregularly between 0.0024
 #|   and 0.0029; on the right, Kaski and Lagus' error varies irregularly
-#|   between 0.161 and 0.174. The best map, circled in orange on both plots,
+#|   between 0.188 and 0.217. The best map, circled in orange on both plots,
 #|   has an initial radius of about 18: it has the lowest Kaski and Lagus'
 #|   error and the second lowest quantisation error.
 grid <- som_grid(15, 15)
