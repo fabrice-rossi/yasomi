@@ -8,7 +8,7 @@ placed at its unit.
 ## Usage
 
 ``` r
-trustworthiness(object, k = NULL)
+trustworthiness(object, k = NULL, level = c("observations", "prototypes"))
 ```
 
 ## Arguments
@@ -17,13 +17,20 @@ trustworthiness(object, k = NULL)
 
   a fitted map, an object of class `"som_fit"` (see
   [`fit()`](https://generics.r-lib.org/reference/fit.html)), which must
-  have kept its training data (`keep_data = TRUE`, the default).
+  have kept its training data (`keep_data = TRUE`, the default) with
+  `level = "observations"`.
 
 - k:
 
   the sizes of the neighbourhoods, whole numbers between 1 and half the
-  number of observations (by default, the sizes up to 20 or the largest
+  number of points (by default, the sizes up to 20 or the largest
   possible size).
+
+- level:
+
+  the points whose neighbourhoods are compared, `"observations"`
+  (default), the training observations placed at their units, or
+  `"prototypes"`, the prototypes placed at their units.
 
 ## Value
 
@@ -31,7 +38,7 @@ A data frame of class `c("som_trustworthiness", "data.frame")`, with
 columns `k`, `trustworthiness` and `continuity`.
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 ([`autoplot.som_trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_trustworthiness.md))
-displays them.
+displays them. Its attribute `level` is the level.
 
 ## Details
 
@@ -63,6 +70,18 @@ over these random choices (computed exactly). The ties of the distances
 in the data space are broken by the order of the observations. The
 weights of the observations are not used.
 
+With `level = "prototypes"`, the points are the units instead of the
+observations: the prototypes, ranked by the distances between them
+([`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md)),
+against the units, ranked by their distances in the prior structure. The
+measures then assess the organisation of the prototypes alone, whatever
+the quantisation of the data, and need no data. All the units count,
+those without observations included. With the observations, the
+neighbours of an observation in its own unit tie on the map: the
+smallest neighbourhoods mostly measure whether the neighbours of an
+observation in the data share its unit, that is the quantisation of the
+data.
+
 ## References
 
 Venna, J. and Kaski, S. (2001) Neighborhood preservation in nonlinear
@@ -73,6 +92,7 @@ and K. Hornik (eds.), *Artificial Neural Networks — ICANN 2001*, vol.
 ## See also
 
 Other topology preservation measures:
+[`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md),
 [`connectivity()`](https://fabrice-rossi.github.io/yasomi/reference/connectivity.md),
 [`topographic_function()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_function.md),
 [`topographic_product()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_product.md)
@@ -97,4 +117,12 @@ trustworthiness(fit(som_model(grid), X), k = c(1, 5, 10, 20))
 #> 2  5       0.9146574  0.9225740
 #> 3 10       0.9122704  0.9227072
 #> 4 20       0.9118707  0.9152356
+
+# the organisation of the prototypes alone
+trustworthiness(map, k = c(1, 5, 10, 20), level = "prototypes")
+#>    k trustworthiness continuity
+#> 1  1       0.9455012  0.9578804
+#> 2  5       0.9791146  0.9823524
+#> 3 10       0.9556934  0.9607179
+#> 4 20       0.9173413  0.9304921
 ```

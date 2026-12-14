@@ -68,7 +68,7 @@ is placed at its unit.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">trustworthiness</span><span class="op">(</span><span class="va">object</span>, k <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">trustworthiness</span><span class="op">(</span><span class="va">object</span>, k <span class="op">=</span> <span class="cn">NULL</span>, level <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"observations"</span>, <span class="st">"prototypes"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -78,20 +78,27 @@ is placed at its unit.</p>
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
 <dd><p>a fitted map, an object of class <code>"som_fit"</code> (see <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>),
 which must have kept its training data (<code>keep_data = TRUE</code>, the
-default).</p></dd>
+default) with <code>level = "observations"</code>.</p></dd>
 
 
 <dt id="arg-k">k<a class="anchor" aria-label="anchor" href="#arg-k"></a></dt>
 <dd><p>the sizes of the neighbourhoods, whole numbers between 1 and
-half the number of observations (by default, the sizes up to 20 or the
+half the number of points (by default, the sizes up to 20 or the
 largest possible size).</p></dd>
+
+
+<dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
+<dd><p>the points whose neighbourhoods are compared,
+<code>"observations"</code> (default), the training observations placed at their
+units, or <code>"prototypes"</code>, the prototypes placed at their units.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data frame of class <code>c("som_trustworthiness", "data.frame")</code>,
 with columns <code>k</code>, <code>trustworthiness</code> and <code>continuity</code>. <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>
-(<code><a href="autoplot.som_trustworthiness.html">autoplot.som_trustworthiness()</a></code>) displays them.</p>
+(<code><a href="autoplot.som_trustworthiness.html">autoplot.som_trustworthiness()</a></code>) displays them. Its attribute
+<code>level</code> is the level.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -120,6 +127,16 @@ observations taken at random, and the measures are the expected values
 over these random choices (computed exactly). The ties of the distances
 in the data space are broken by the order of the observations. The
 weights of the observations are not used.</p>
+<p>With <code>level = "prototypes"</code>, the points are the units instead of the
+observations: the prototypes, ranked by the distances between them
+(<code><a href="prototype_distances.html">prototype_distances()</a></code>), against the units, ranked by their distances
+in the prior structure. The measures then assess the organisation of the
+prototypes alone, whatever the quantisation of the data, and need no
+data. All the units count, those without observations included. With
+the observations, the neighbours of an observation in its own unit tie
+on the map: the smallest neighbourhoods mostly measure whether the
+neighbours of an observation in the data share its unit, that is the
+quantisation of the data.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -132,6 +149,7 @@ H. Bischof and K. Hornik (eds.), <em>Artificial Neural Networks — ICANN
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other topology preservation measures:
+<code><a href="co_ranking.html">co_ranking()</a></code>,
 <code><a href="connectivity.html">connectivity()</a></code>,
 <code><a href="topographic_function.html">topographic_function()</a></code>,
 <code><a href="topographic_product.html">topographic_product()</a></code></p></div>
@@ -156,6 +174,14 @@ H. Bischof and K. Hornik (eds.), <em>Artificial Neural Networks — ICANN
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2  5       0.9146574  0.9225740</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 10       0.9122704  0.9227072</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4 20       0.9118707  0.9152356</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># the organisation of the prototypes alone</span></span></span>
+<span class="r-in"><span><span class="fu">trustworthiness</span><span class="op">(</span><span class="va">map</span>, k <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">20</span><span class="op">)</span>, level <span class="op">=</span> <span class="st">"prototypes"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    k trustworthiness continuity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  1       0.9455012  0.9578804</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  5       0.9791146  0.9823524</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 10       0.9556934  0.9607179</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 20       0.9173413  0.9304921</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -367,6 +367,119 @@ the larger ones, which its folds would otherwise mix up. Their
 continuities are almost equal: neither map tears apart the
 neighbourhoods of the countries much.
 
+### Neighbourhoods of all sizes: the co-ranking
+
+[`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md)
+compares the neighbourhoods of all sizes \\K\\ (Lee and Verleysen,
+2009): the ranks of the other points by their distances to each point,
+in the data space and on the map, are counted in a *co-ranking matrix*.
+Its curves measure the overlap of the \\K\\ nearest neighbours in the
+data space and on the map, \\R\_{NX}(K)\\, from 0 for a random
+projection to 1 when they are the same, and whether the map brings
+together points far apart in the data, as a fold does (\\B\_{NX}(K)\\
+positive, an *intrusive* map), or tears apart close points
+(\\B\_{NX}(K)\\ negative, an *extrusive* one). The observations of a
+unit are at the same place on the map: these ties are broken at random,
+and the curves are their expected values.
+
+With `level = "prototypes"`, the points are the prototypes, placed at
+their units, instead of the observations: the curves then measure the
+organisation of the prototypes alone, whatever the quantisation of the
+data
+([`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md)
+has the same option).
+[`glance()`](https://generics.r-lib.org/reference/glance.html)
+summarises the curves by the area under \\R\_{NX}(K)\\ against \\\log
+K\\, which favours the small neighbourhoods, the size \\K\_{max}\\ where
+the map does best compared with a random projection, and the mean of
+\\B\_{NX}(K)\\.
+
+``` r
+
+maps <- list("final radius 0" = sharp, "final radius 1" = smooth)
+cases <- expand.grid(
+  level = c("observations", "prototypes"), map = names(maps),
+  stringsAsFactors = FALSE
+)
+ranks <- Map(function(map, level) {
+  co_ranking(maps[[map]], level = level, keep_matrix = TRUE)
+}, cases$map, cases$level, USE.NAMES = FALSE)
+cbind(map = cases$map, do.call(rbind, lapply(ranks, glance)))
+#>              map        level size       auc k_max    mean_b_nx
+#> 1 final radius 0 observations  121 0.4262419    15  0.030505033
+#> 2 final radius 0   prototypes   48 0.4680016     6  0.031001547
+#> 3 final radius 1 observations  121 0.4191598    16  0.025692752
+#> 4 final radius 1   prototypes   48 0.5602888     6 -0.001686102
+```
+
+``` r
+
+curves <- do.call(rbind, Map(function(rank, map) {
+  cbind(fortify(rank), map = map, level = rank$level)
+}, ranks, cases$map))
+ggplot(curves, aes(k, value, colour = map)) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
+  geom_line() +
+  scale_x_log10() +
+  facet_grid(rows = vars(measure), cols = vars(level), scales = "free") +
+  labs(x = "size of the neighbourhoods", y = NULL, colour = NULL)
+```
+
+![R_NX and B_NX of the two maps against the size of the neighbourhoods,
+on a logarithmic scale, in four panels: R_NX in the top row, B_NX in the
+bottom one, for the 121 observations on the left and the 48 prototypes
+on the right. For the observations, the curves of the two maps almost
+coincide: R_NX rises from 0.18 to about 0.67 for 70 neighbours, then
+falls; B_NX dips to -0.02 for 3 to 7 neighbours, then is mostly
+positive, up to 0.055 for 96 neighbours. For the prototypes, R_NX of the
+map with a final radius of 1 is above that of the map with a final
+radius of 0 at all sizes, reaching 0.79 for 6 neighbours against 0.6;
+B_NX of the map with a final radius of 0 stays positive, between 0.015
+and 0.057, while that of the other map falls below 0 beyond 15
+neighbours.](quality_files/figure-html/co-ranking-curves-1.png)
+
+For the observations, the two maps have almost the same curves and
+areas, 0.43 and 0.42: the smallest neighbourhoods, in which the
+neighbours of a country mostly share its unit, measure the quantisation,
+slightly better for the map with a final radius of 0. For the
+prototypes, the map with a final radius of 1 is much better organised:
+its \\R\_{NX}(K)\\ is higher at all sizes, and its area is 0.56 against
+0.47. Its prototypes are about as intrusive as extrusive (a mean
+\\B\_{NX}(K)\\ close to 0), while those of the map with a final radius
+of 0 are intrusive: its folds bring together prototypes far apart in the
+data space. The co-ranking matrices of the prototypes show it: the pairs
+of the second map gather along the diagonal, while many pairs of the
+first map lie far below it, prototypes far apart in the data space being
+neighbours on the map. The co-ranking of the prototypes thus measures
+the organisation of a map apart from its quantisation, which the
+topographic error and Kaski and Lagus’ error mix.
+
+``` r
+
+prototypes <- which(cases$level == "prototypes")
+cells <- do.call(rbind, lapply(prototypes, function(i) {
+  cbind(fortify(ranks[[i]], type = "matrix"), map = cases$map[i])
+}))
+ggplot(cells, aes(map_rank, data_rank, fill = pairs)) +
+  geom_raster() +
+  scale_x_continuous(expand = c(0, 0)) +
+  scale_y_reverse(expand = c(0, 0)) +
+  scale_fill_viridis_c(transform = "log1p") +
+  coord_equal() +
+  facet_wrap(vars(map)) +
+  labs(x = "rank on the map", y = "rank in the data space")
+```
+
+![The expected co-ranking matrices of the prototypes of the two maps,
+side by side, as heat maps of the numbers of pairs of prototypes, from
+dark purple (none) to yellow (15), with the rank on the map from left to
+right and the rank in the data space downwards, from 1 to 47. The pairs
+of the map with a final radius of 1 gather in a band along the diagonal;
+those of the map with a final radius of 0 spread more widely, many of
+them far below the diagonal on the left: prototypes ranked beyond 20 in
+the data space but among the 10 nearest on the
+map.](quality_files/figure-html/co-ranking-matrix-1.png)
+
 ### Topographic product and the shape of the grid
 
 The topographic product of Bauer and Pawelzik (1992) compares, for each
@@ -777,6 +890,9 @@ Springer, pp. 809–814.
 Kiviluoto, K. (1996) Topology preservation in self-organizing maps, in:
 *Proceedings of the International Conference on Neural Networks
 (ICNN’96)*, IEEE, vol. 1, pp. 294–299.
+
+Lee, J. A. and Verleysen, M. (2009) Quality assessment of dimensionality
+reduction: rank-based criteria, *Neurocomputing*, 72(7–9), 1431–1443.
 
 Pölzlbauer, G. (2004) Survey and comparison of quality measures for
 self-organizing maps, in: *Proceedings of the Fifth Workshop on Data

@@ -561,6 +561,31 @@ methods and by functions returning data frames.
   compares the orders of the units in the data space and in the prior
   structure.
 
+- [`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md)
+  compares the neighbourhoods of all sizes in the data space and on the
+  map by their co-ranking matrix (Lee and Verleysen, 2009, 2010): its
+  curves give the overlap of the neighbourhoods, `R_NX(K)`, from 0 for a
+  random projection to 1 for a perfect one, and the balance of their
+  intrusions and extrusions, `B_NX(K)`, positive for a folded map. The
+  ties of the map are broken at random and the curves are their exact
+  expected values; the matrix is kept on request.
+  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) gives the
+  curves, [`glance()`](https://generics.r-lib.org/reference/glance.html)
+  the area under `R_NX(K)` against `log K`, the best size of the
+  neighbourhoods and the mean of `B_NX(K)`, and
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  draws the curves or the matrix
+  ([\#109](https://github.com/fabrice-rossi/yasomi/issues/109)).
+
+- [`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md)
+  and
+  [`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md)
+  take `level`: `"prototypes"` compares the neighbourhoods of the
+  prototypes, placed at their units, instead of those of the
+  observations, which measures the organisation of the prototypes apart
+  from the quantisation of the data, without the data
+  ([\#109](https://github.com/fabrice-rossi/yasomi/issues/109)).
+
 - The quality measures take `weights`: weights of the observations of
   `new_data` ([\#13](https://github.com/fabrice-rossi/yasomi/issues/13))
   or, without new data, weights of the training observations that

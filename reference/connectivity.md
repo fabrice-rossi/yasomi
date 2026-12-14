@@ -147,6 +147,7 @@ on Neural Networks*, 20(4), 549–562.
 which summarises the violations by their lengths.
 
 Other topology preservation measures:
+[`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md),
 [`topographic_function()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_function.md),
 [`topographic_product()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_product.md),
 [`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md)

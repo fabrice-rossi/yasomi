@@ -101,7 +101,8 @@ its prototypes.
 
 Functions that measure how a map preserves the topology of the data: the
 connectivity of its units, the topographic function, the trustworthiness
-and continuity of the map as a projection, the topographic product.
+and continuity of the map as a projection, the co-ranking of the
+neighbourhoods of all sizes, the topographic product.
 
 - [`connectivity()`](https://fabrice-rossi.github.io/yasomi/reference/connectivity.md)
   [`format(`*`<som_connectivity>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/connectivity.md)
@@ -118,6 +119,14 @@ and continuity of the map as a projection, the topographic product.
 - [`autoplot(`*`<som_trustworthiness>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_trustworthiness.md)
   [`fortify(`*`<som_trustworthiness>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_trustworthiness.md)
   : Plot the trustworthiness and the continuity of a map
+- [`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md)
+  : Co-ranking of the data and of a self-organising map
+- [`tidy(`*`<som_co_ranking>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/tidy.som_co_ranking.md)
+  [`glance(`*`<som_co_ranking>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/tidy.som_co_ranking.md)
+  : Tidy and glance at the co-ranking of a self-organising map
+- [`autoplot(`*`<som_co_ranking>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_co_ranking.md)
+  [`fortify(`*`<som_co_ranking>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_co_ranking.md)
+  : Display the co-ranking of a self-organising map
 - [`topographic_product()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_product.md)
   : Topographic product of a self-organising map
 

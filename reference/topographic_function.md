@@ -110,6 +110,7 @@ measurement, *IEEE Transactions on Neural Networks*, 8(2), 256–266.
 ## See also
 
 Other topology preservation measures:
+[`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md),
 [`connectivity()`](https://fabrice-rossi.github.io/yasomi/reference/connectivity.md),
 [`topographic_product()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_product.md),
 [`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md)

@@ -57,6 +57,7 @@ Neural Networks*, 3(4), 570–579.
 ## See also
 
 Other topology preservation measures:
+[`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md),
 [`connectivity()`](https://fabrice-rossi.github.io/yasomi/reference/connectivity.md),
 [`topographic_function()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_function.md),
 [`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md)
