@@ -350,7 +350,10 @@ test_that("a decomposition of the distortion is printed", {
   )
   map <- fit(model, data$train)
   expect_snapshot(print(distortion_decomposition(map)))
-  raw <- fit(som_model(reference_grids()$hex, min_radius = 1), data$train)
+  raw <- fit(
+    som_model(reference_grids()$hex, normalised = FALSE, min_radius = 1),
+    data$train
+  )
   expect_snapshot(print(distortion_decomposition(raw)))
 })
 

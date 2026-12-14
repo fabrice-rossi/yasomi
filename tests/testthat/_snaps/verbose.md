@@ -3,7 +3,7 @@
     Code
       map <- fit(model, typed, verbose = TRUE)
     Message
-      i Continuous annealing over 20 radii, gaussian neighbourhood, single assignment rule.
+      i Continuous annealing over 20 radii, gaussian (normalised) neighbourhood, single assignment rule.
       * Radius 2.309: error 0.675802
       * Radius 2.107: error 1.12614
       * Radius 1.918: error 0.773625
@@ -31,7 +31,7 @@
     Code
       map <- fit(model, typed, verbose = TRUE)
     Message
-      i Stepwise annealing over 7 radii, gaussian neighbourhood, single assignment rule.
+      i Stepwise annealing over 7 radii, gaussian (normalised) neighbourhood, single assignment rule.
       * Radius 2.309: error 0.83208 after 6 epochs (stable)
       * Radius 1.711: error 0.639121 after 2 epochs (stable)
       * Radius 1.221: error 0.51382 after 3 epochs (stable)
@@ -46,7 +46,7 @@
     Code
       map <- fit(model, typed, verbose = TRUE)
     Message
-      i Continuous annealing over 20 radii, gaussian neighbourhood, single assignment rule.
+      i Continuous annealing over 20 radii, gaussian (normalised) neighbourhood, single assignment rule.
       * Radius 2.309: error 0.675802
       * Radius 2.107: error 1.12614
       * Radius 1.918: error 0.773625
@@ -74,7 +74,7 @@
     Code
       map <- fit(model, typed, verbose = TRUE)
     Message
-      i Stepwise annealing over 7 radii, gaussian neighbourhood, single assignment rule.
+      i Stepwise annealing over 7 radii, gaussian (normalised) neighbourhood, single assignment rule.
       * Radius 2.309: error 0.83208 after 6 epochs (stable)
       * Radius 1.711: error 0.639121 after 2 epochs (stable)
       * Radius 1.221: error 0.51382 after 3 epochs (stable)
@@ -89,7 +89,7 @@
     Code
       map <- fit(model, typed, verbose = TRUE)
     Message
-      i Continuous annealing over 20 radii, gaussian neighbourhood, single assignment rule.
+      i Continuous annealing over 20 radii, gaussian (normalised) neighbourhood, single assignment rule.
       * Radius 2.309: error 0.675802
       * Radius 2.107: error 1.12614
       * Radius 1.918: error 0.773625
@@ -117,7 +117,7 @@
     Code
       map <- fit(model, typed, verbose = TRUE)
     Message
-      i Stepwise annealing over 7 radii, gaussian neighbourhood, single assignment rule.
+      i Stepwise annealing over 7 radii, gaussian (normalised) neighbourhood, single assignment rule.
       * Radius 2.309: error 0.83208 after 6 epochs (stable)
       * Radius 1.711: error 0.639121 after 2 epochs (stable)
       * Radius 1.221: error 0.51382 after 3 epochs (stable)
@@ -155,13 +155,25 @@
       * Radius 0: error 0.326559
       v Final quantisation error: 0.28197.
 
+---
+
+    Code
+      map <- fit(raw, data$train, verbose = TRUE)
+    Message
+      i Continuous annealing over 4 radii, gaussian neighbourhood, heskes assignment rule.
+      * Radius 2.309: error 4.32916
+      * Radius 1.221: error 1.11585
+      * Radius 0.4902: error 0.807717
+      * Radius 0: error 0.535856
+      v Final quantisation error: 0.323399.
+
 # fit() reports completed relational coefficients
 
     Code
       map <- fit(model, reference_typed_data("relational", data), verbose = TRUE)
     Message
       The initial prototypes do not sum to one: they are completed by the centre of mass of the observations.
-      i Continuous annealing over 20 radii, gaussian neighbourhood, single assignment rule.
+      i Continuous annealing over 20 radii, gaussian (normalised) neighbourhood, single assignment rule.
       * Radius 2.309: error 2.51536
       * Radius 2.107: error 1.75537
       * Radius 1.918: error 1.02972
@@ -233,7 +245,7 @@
     Code
       map <- fit(model, data$train, verbose = TRUE)
     Message
-      i Stepwise annealing over 4 radii, gaussian neighbourhood, single assignment rule.
+      i Stepwise annealing over 4 radii, gaussian (normalised) neighbourhood, single assignment rule.
       * Radius 2.309: error 1.12614 after 2 epochs (not stable)
       * Radius 1.221: error 0.526589 after 2 epochs (not stable)
       * Radius 0.4902: error 0.350591 after 2 epochs (not stable)
@@ -245,7 +257,7 @@
     Code
       report_training(trace, model)
     Message
-      i Stepwise annealing over 2 radii, gaussian neighbourhood, single assignment rule.
+      i Stepwise annealing over 2 radii, gaussian (normalised) neighbourhood, single assignment rule.
       * Radius 2.309: error 2 after 3 epochs (oscillating)
       * Radius 0: error 1.5 after 2 epochs (stable)
       v Final quantisation error: 1.5.

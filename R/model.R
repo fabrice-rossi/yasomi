@@ -89,21 +89,28 @@
 #' distance, all move by the full learning rate, and the radius 1/2 keeps
 #' the four direct neighbours of a unit only.
 #'
-#' When `normalised` is `TRUE`, the influences of the units on a given unit
-#' are divided by their sum, in Heskes' assignment rule (see the section
-#' "Assignment rules") and in the energy ([som_energy()]). The updates of
-#' the prototypes, batch and online, use the unnormalised influences: the
-#' batch update of a prototype is a mean of the observations weighted by
-#' the influences on its unit, in which dividing these influences by their
-#' sum would change nothing. The update that minimises the energy with
-#' normalised influences for fixed assignments would instead weight each
-#' observation by the inverse of the sum of the influences of its own unit
-#' (Heskes, 1999), giving more weight to the units of the border of the
-#' grid, which have fewer neighbours; yasomi does not implement it, so that
-#' with normalised influences the energy can increase slightly from an
-#' epoch to the next at a fixed radius. The vignette on grids
-#' (`vignette("grids", package = "yasomi")`) illustrates the three
-#' kernels.
+#' When `normalised` is `TRUE` (default), the influences of the units on a
+#' given unit are divided by their sum, in Heskes' assignment rule (see the
+#' section "Assignment rules"), in the energy ([som_energy()]) and in the
+#' distortion ([distortion_decomposition()]), so that the units of the
+#' border of the grid, which have fewer neighbours, count as much as the
+#' others. With unnormalised influences, the sums of Heskes' rule and of
+#' the energy have fewer terms for the units of the border, which minimise
+#' them more often, and the cells of these units weigh less in the
+#' distortion. The updates of the prototypes, batch and online, use the
+#' unnormalised influences: the batch update of a prototype is a mean of
+#' the observations weighted by the influences on its unit, in which
+#' dividing these influences by their sum would change nothing. With the
+#' single assignment rule, `normalised` therefore changes the energy and
+#' the distortion of a map, not its training. The update that minimises
+#' the energy with normalised influences for fixed assignments would
+#' instead weight each observation by the inverse of the sum of the
+#' influences of its own unit (Heskes, 1999), giving more weight to the
+#' units of the border of the grid, which have fewer neighbours; yasomi
+#' does not implement it, so that with normalised influences the energy
+#' can increase slightly from an epoch to the next at a fixed radius. The
+#' vignette on grids (`vignette("grids", package = "yasomi")`) illustrates
+#' the three kernels.
 #'
 #' @section Assignment rules:
 #' With the `"single"` assignment rule (default), the best matching unit of
@@ -113,8 +120,11 @@
 #' squared distance between the observation and the prototype of \eqn{v}:
 #' the prototype of the best matching unit and the prototypes of its
 #' neighbours must all be close to the observation. Heskes' rule is
-#' implemented for vector data only; `normalised` defaults to `TRUE` with
-#' this rule and to `FALSE` otherwise.
+#' implemented for vector data only. With unnormalised influences
+#' (`normalised = FALSE`), the setting of Heskes (1999), the batch
+#' algorithm minimises the energy at a fixed radius (see [som_energy()]),
+#' but the units of the border of the grid, which have fewer neighbours,
+#' have smaller sums and attract the observations.
 #'
 #' @section Scaling:
 #' With `scaling = "centre"`, [fit()] centres the variables of vector data
@@ -134,10 +144,10 @@
 #' @param neighbourhood the neighbourhood kernel that transforms distances in
 #'   the prior structure into influences, `"gaussian"` (default), `"linear"`
 #'   or `"zero_one"` (see the section "Neighbourhood kernels").
-#' @param normalised whether the influences are normalised (see the section
-#'   "Neighbourhood kernels"); by default, `TRUE` with Heskes' assignment rule
-#'   and `FALSE` otherwise. It has no effect with the `"single"` assignment
-#'   rule.
+#' @param normalised whether the influences are normalised (default, see
+#'   the section "Neighbourhood kernels"). With the `"single"` assignment
+#'   rule, it changes the energy and the distortion of the map, not its
+#'   training.
 #' @param assignment the rule that computes the best matching unit of an
 #'   observation during training, `"single"` (default) or `"heskes"` (see the
 #'   section "Assignment rules").
@@ -188,7 +198,7 @@
 #' @export
 som_model <- function(grid,
                       neighbourhood = c("gaussian", "linear", "zero_one"),
-                      normalised = NULL,
+                      normalised = TRUE,
                       assignment = c("single", "heskes"),
                       max_radius = NULL, min_radius = 0, steps = NULL,
                       decrease = c("power", "linear", "letremy"),
@@ -244,9 +254,6 @@ som_model <- function(grid,
     steps <- default_steps(algorithm, max_radius)
   }
   check_count(steps)
-  if (is.null(normalised)) {
-    normalised <- assignment == "heskes"
-  }
   check_flag(normalised)
   if (inherits(init, "som_init_given")) {
     check_dimension(init$prototypes, grid$size,
@@ -715,9 +722,17 @@ robust_description <- function(algorithm) {
 #'   assignment.
 #' @returns A list with components `mode`, `radii`, `max.iter`, `kernel`
 #'   (the names of the neighbourhood kernels used by the loops, `"zeroone"`
-#'   for `"zero_one"`), `normalised`, `assignment`, `cut`, `kernel.int` (the
-#'   code of the kernel in the compiled code), `kernel.fun` (the R function
-#'   of the kernel), `assignment.int` and `keep_history`.
+#'   for `"zero_one"`), `normalised` (whether the loops normalise the
+#'   influences: only for Heskes' rule, see below), `assignment`, `cut`,
+#'   `kernel.int` (the code of the kernel in the compiled code), `kernel.fun`
+#'   (the R function of the kernel), `assignment.int` and `keep_history`.
+#'
+#' With the single assignment rule, the loops always use unnormalised
+#' influences, so that `normalised` changes the energy and the distortion
+#' of a map, not its training (#116): the normalisation cancels out in the
+#' batch updates of the prototypes, but not in the adaptive weights of the
+#' variables or of several dissimilarities, in the rounding that breaks the
+#' ties of collapsed units, nor in the threshold `cut`.
 #' @noRd
 model_control <- function(model, keep_history = FALSE) {
   kernel <- switch(model$neighbourhood,
@@ -727,8 +742,8 @@ model_control <- function(model, keep_history = FALSE) {
   list(
     mode = model$algorithm$annealing, radii = model$radii,
     max.iter = model$algorithm$max_iter, kernel = kernel,
-    normalised = model$normalised, assignment = model$assignment,
-    cut = model$algorithm$cut,
+    normalised = model$normalised && model$assignment == "heskes",
+    assignment = model$assignment, cut = model$algorithm$cut,
     robust.int = robust_code(model$algorithm),
     tuning = if (is.null(model$algorithm$tuning)) {
       NA_real_

@@ -67,7 +67,7 @@
       
       * Grid: rectangular grid of 5 x 4 units, diameter 6.403.
       * Training: online algorithm with 27 radii from 4.269 down to 0.
-      * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+      * Neighbourhood: gaussian kernel, normalised, single assignment rule.
       * Initialisation: principal component analysis.
 
 ---
@@ -75,7 +75,7 @@
     Code
       map <- fit(update(model, steps = 3), d$X, verbose = TRUE)
     Message
-      i Online training, 10,000 presentations, over 3 radii, gaussian neighbourhood, single assignment rule.
+      i Online training, 10,000 presentations, over 3 radii, gaussian (normalised) neighbourhood, single assignment rule.
       * Radius 4.269: error 0.925765
       * Radius 1.295: error 0.315161
       * Radius 0: error 0.132738
@@ -91,5 +91,5 @@
       
       * Grid: rectangular grid of 5 x 4 units, diameter 6.403.
       * Training: online algorithm with radii 4.269, 1.295, and 0.
-      * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+      * Neighbourhood: gaussian kernel, normalised, single assignment rule.
 

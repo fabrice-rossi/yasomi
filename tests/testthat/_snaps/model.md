@@ -9,7 +9,7 @@
       * Grid: rectangular grid of 4 x 3 units (Letrémy's distance), diameter 4.
       * Training: batch algorithm, continuous annealing with 20 radii from 2 down to
       0 (Letrémy's schedule).
-      * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+      * Neighbourhood: gaussian kernel, normalised, single assignment rule.
       * Initialisation: principal component analysis.
 
 # the building blocks describe themselves
@@ -23,7 +23,7 @@
       * Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
       * Training: batch algorithm, continuous annealing with 20 radii from 2.309 down
       to 0.
-      * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+      * Neighbourhood: gaussian kernel, normalised, single assignment rule.
       * Initialisation: principal component analysis.
     Code
       som_model(grid, neighbourhood = "zero_one", assignment = "heskes", steps = 4,

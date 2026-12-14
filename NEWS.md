@@ -424,6 +424,15 @@ given by `fortify()` methods and by functions returning data frames.
   assignment rule and to the energy only: the batch and online updates use
   the unnormalised influences, so that the energy can increase slightly
   from an epoch to the next with normalised influences (#68).
+* The influences are normalised by default (`normalised = TRUE`), whatever
+  the assignment rule (it was the default with Heskes' rule only). With
+  unnormalised influences, the units of the border of the grid, which have
+  fewer neighbours, minimise the sums of Heskes' rule more often, which
+  biased the energy of the maps trained with the single rule
+  (`som_energy()`, and the energy of `glance()` and `training_quality()`),
+  and their cells weigh less in the distortion
+  (`distortion_decomposition()`). With the single rule, the normalisation
+  changes these measures, not the training (#116).
 
 ## Interpretation of a map
 
@@ -463,6 +472,11 @@ given by `fortify()` methods and by functions returning data frames.
 
 ## Bug fixes
 
+* With the single assignment rule, `normalised` no longer changes the
+  training, as documented: the adaptive weights of the variables and of
+  several dissimilarities were computed with the normalised influences,
+  and with compact kernels the normalisation changed the rounding that
+  breaks the ties of collapsed units, and thus the maps (#116).
 * `kaski_lagus_error()` (was `error.kaskilagus()`) on new data is correct
   for relational and kernel maps: it used the quantisation error of all the
   new data instead of the distance of each new observation to its prototype

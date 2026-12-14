@@ -77,7 +77,7 @@
         * Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
         * Training: batch algorithm, continuous annealing with radii 2.309, 1.454,
         0.8192, 0.3488, and 0.
-        * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+        * Neighbourhood: gaussian kernel, normalised, single assignment rule.
 
 # print() describes the tuning results
 
@@ -94,7 +94,7 @@
         * Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
         * Training: batch algorithm, continuous annealing with 10 radii from 1.309
         down to 0.
-        * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+        * Neighbourhood: gaussian kernel, normalised, single assignment rule.
 
 ---
 
@@ -111,5 +111,5 @@
         * Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
         * Training: batch algorithm, continuous annealing with 10 radii from 1.309
         down to 0.
-        * Neighbourhood: gaussian kernel, not normalised, single assignment rule.
+        * Neighbourhood: gaussian kernel, normalised, single assignment rule.
 

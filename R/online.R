@@ -28,13 +28,13 @@
 #'
 #' The updates use the neighbourhood kernel of the specification without
 #' normalisation, so that the prototype of the best matching unit moves by
-#' \eqn{\alpha_t}{alpha[t]}; `normalised` applies to Heskes' assignment rule
-#' only. For dissimilarities and kernels, the prototypes are linear
-#' combinations of the observations, and moving a prototype towards an
-#' observation updates its coefficients; the distances between the
-#' observations and the prototypes are updated incrementally, in
-#' \eqn{O(n)} operations per prototype for \eqn{n} observations (Olteanu and
-#' Villa-Vialaneix, 2015; Mariette et al., 2017).
+#' \eqn{\alpha_t}{alpha[t]}; in the training, `normalised` applies to
+#' Heskes' assignment rule only. For dissimilarities and kernels, the
+#' prototypes are linear combinations of the observations, and moving a
+#' prototype towards an observation updates its coefficients; the distances
+#' between the observations and the prototypes are updated incrementally,
+#' in \eqn{O(n)} operations per prototype for \eqn{n} observations
+#' (Olteanu and Villa-Vialaneix, 2015; Mariette et al., 2017).
 #'
 #' The training depends on the random number generator of R: set its seed with
 #' [set.seed()] to reproduce a fit.

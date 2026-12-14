@@ -42,9 +42,7 @@ gives the data drawn by \code{autoplot()}.
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 library(ggplot2)
 X <- scale(na.omit(countries[, 8:26]))
-model <- som_model(som_grid(8, 6, topology = "hexagonal"),
-  normalised = TRUE, min_radius = 1
-)
+model <- som_model(som_grid(8, 6, topology = "hexagonal"), min_radius = 1)
 map <- fit(model, X)
 autoplot(distortion_decomposition(map))
 autoplot(distortion_decomposition(map), common_scale = FALSE)

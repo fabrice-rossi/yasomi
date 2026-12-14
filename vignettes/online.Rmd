@@ -107,8 +107,8 @@ training.
 #|   0.18 during the first half of the training, then growing to about
 #|   0.15; the error of Kaski and Lagus, close to 3 during the first two
 #|   thirds of the training, then growing to 3.9; and the energy,
-#|   decreasing from 150 to about 3. The partition does not change at some
-#|   of the last assignments.
+#|   decreasing steadily from 13 to 2.6. The partition does not change at
+#|   some of the last assignments.
 autoplot(online, type = "training")
 ```
 
@@ -330,11 +330,11 @@ quantisation error of the trace still decreases at the last assignments.
 #|   radius, from 4 down to 1 at the sixth assignment, then 0.5 from the
 #|   eleventh and 0 from the sixteenth; the quantisation error, decreasing
 #|   from 9.1 to 3.6 and still decreasing at the last assignments; the
-#|   topographic error, peaking at 0.13 at the third assignment, then
-#|   between 0.01 and 0.05; the error of Kaski and Lagus, between 2.9 and
-#|   3.4, growing from 3.0 to 3.3 during the second half of the training;
-#|   and the energy, decreasing from 390 to about 4. The partition changes
-#|   at every assignment.
+#|   topographic error, from 0.04 at the first assignment to 0.21 at the
+#|   fourth, then between 0.07 and 0.19; the error of Kaski and Lagus,
+#|   between 3.0 and 3.5, growing from 3.2 to 3.5 during the second half of
+#|   the training; and the energy, decreasing irregularly from 16 to 3.6.
+#|   The partition changes at every assignment.
 set.seed(4)
 letremy <- fit(letremy_model, X, keep_history = TRUE)
 autoplot(letremy, type = "training")
