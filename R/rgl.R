@@ -30,7 +30,11 @@
 #' would print as small bumps.
 #'
 #' The scene is drawn in the current rgl device, cleared first, or in a new
-#' one.
+#' one. Embedded in a page by [rgl::rglwidget()], it is drawn at one pixel
+#' per pixel of the page: on screens of high density (two or more pixels per
+#' pixel of the page), it is less sharp than in a window of R. The
+#' `"surface"` display of [som_plotly()] is drawn at the density of the
+#' screen.
 #'
 #' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
 #' @param type the display: `"surface"` (see Details).
