@@ -75,7 +75,9 @@ one.
 }
 \examples{
 \dontshow{if (requireNamespace("rgl", quietly = TRUE)) withAutoprint(\{ # examplesIf}
-\dontshow{old <- options(rgl.useNULL = TRUE)}
+\dontshow{
+old <- options(rgl.useNULL = TRUE)
+}
 X <- scale(iris[1:4])
 map <- fit(som_model(som_grid(10, 7, topology = "hexagonal")), X)
 som_rgl(map, values = iris$Species)
@@ -85,7 +87,9 @@ som_rgl(map, observations = FALSE, base = 0.05)
 file <- tempfile(fileext = ".stl")
 rgl::writeSTL(file)
 rgl::close3d()
-\dontshow{options(old)}
+\dontshow{
+options(old)
+}
 \dontshow{\}) # examplesIf}
 }
 \references{
