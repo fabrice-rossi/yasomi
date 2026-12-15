@@ -180,6 +180,11 @@ given by `fortify()` methods and by functions returning data frames.
   `project_graph()`, with the edges of each vertex and the weight of each
   edge in the tooltips, and the importance of the variables of
   `variable_importance()`, with both measures in the tooltips (#91).
+* `som_rgl()` draws the landscape of the u-matrix with rgl (suggested), in
+  a scene that can be rotated, saved as an image or embedded in a page,
+  with the observations on it coloured by `values`. With `base`, the
+  landscape is a closed solid, which `rgl::writeSTL()` exports for 3D
+  printing (#124).
 
 ## Clustering with tidyclust
 

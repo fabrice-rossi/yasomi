@@ -178,6 +178,18 @@
     },
     {
       "@type": "SoftwareApplication",
+      "identifier": "rgl",
+      "name": "rgl",
+      "provider": {
+        "@id": "https://cran.r-project.org",
+        "@type": "Organization",
+        "name": "Comprehensive R Archive Network (CRAN)",
+        "url": "https://cran.r-project.org"
+      },
+      "sameAs": "https://CRAN.R-project.org/package=rgl"
+    },
+    {
+      "@type": "SoftwareApplication",
       "identifier": "rmarkdown",
       "name": "rmarkdown",
       "provider": {
@@ -372,7 +384,7 @@
     },
     "SystemRequirements": null
   },
-  "fileSize": "18046.17KB",
+  "fileSize": "3575.886KB",
   "citation": [
     {
       "@type": "SoftwareSourceCode",

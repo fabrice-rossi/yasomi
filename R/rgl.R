@@ -1,0 +1,252 @@
+## The 3D displays drawn with rgl (in Suggests): static renders, and solids
+## for 3D printing. Their data are those of the 3D displays of plotly
+## (R/landscape.R).
+
+#' 3D displays of a self-organising map with rgl
+#'
+#' `som_rgl()` draws the 3D displays of a fitted map in an rgl scene, which
+#' can be rotated and zoomed, saved as an image ([rgl::snapshot3d()]),
+#' embedded in an HTML page ([rgl::rglwidget()]) or exported for 3D printing
+#' ([rgl::writeSTL()], [rgl::writeOBJ()]). It is the counterpart of
+#' [som_plotly()], whose 3D displays are interactive plotly figures.
+#'
+#' The `"surface"` display draws the smooth u-matrix of [distance_surface()]
+#' as a landscape, as `som_plotly(type = "surface")`: the groups of similar
+#' units lie in light valleys, and dark ridges separate them, in the spirit
+#' of the topographic maps of Thrun et al. (2016). The surface lies on the
+#' grid of the map, whose neighbouring units are at distance 1, and its
+#' relief rises to `relief` times the largest side of the grid. Each
+#' training observation is a small sphere on the surface, spread with the
+#' other observations of its unit around the position of the unit, and
+#' coloured by `values` when they are given: one value per training
+#' observation, numerical or a factor (a character or logical vector is
+#' turned into a factor), with a legend.
+#'
+#' When `base` is positive, the landscape is a solid: walls go down from
+#' its edges to a flat bottom, `base` times the largest side of the grid
+#' below its lowest valley. Its surface is closed, its faces turned
+#' outwards: exported by [rgl::writeSTL()], it is ready for 3D printing.
+#' `observations = FALSE` leaves out the spheres of the observations, which
+#' would print as small bumps.
+#'
+#' The scene is drawn in the current rgl device, cleared first, or in a new
+#' one.
+#'
+#' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
+#' @param type the display: `"surface"` (see Details).
+#' @param values `NULL` (default) or the values used to colour the
+#'   observations, one per training observation.
+#' @param observations whether to draw the observations.
+#' @param relief the height of the relief, as a fraction of the largest
+#'   side of the grid.
+#' @param base the thickness of the base below the lowest valley, as a
+#'   fraction of the largest side of the grid; 0 (default) for a surface
+#'   without base.
+#' @param ... arguments of the methods; not used by the method for fitted
+#'   maps.
+#' @returns Invisibly, a list of the identifiers of the objects of the scene
+#'   (see [rgl::ids3d()]): `surface`, and `observations` and `legend` when
+#'   they are drawn. `rgl::writeSTL(file, ids = ids$surface)` exports the
+#'   surface alone.
+#' @references Thrun, M. C., Lerch, F., Lötsch, J. and Ultsch, A. (2016)
+#'   Visualization and 3D printing of multivariate data of biomarkers, in:
+#'   *International Conference in Central Europe on Computer Graphics,
+#'   Visualization and Computer Vision (WSCG)*, Plzen.
+#' @seealso [som_plotly()] for the interactive displays.
+#' @family graphical tools
+#' @examplesIf requireNamespace("rgl", quietly = TRUE)
+#' \dontshow{
+#' old <- options(rgl.useNULL = TRUE)
+#' }
+#' X <- scale(iris[1:4])
+#' map <- fit(som_model(som_grid(10, 7, topology = "hexagonal")), X)
+#' som_rgl(map, values = iris$Species)
+#'
+#' # a solid for 3D printing
+#' som_rgl(map, observations = FALSE, base = 0.05)
+#' file <- tempfile(fileext = ".stl")
+#' rgl::writeSTL(file)
+#' rgl::close3d()
+#' \dontshow{
+#' options(old)
+#' }
+#' @export
+som_rgl <- function(object, ...) {
+  UseMethod("som_rgl")
+}
+
+#' @rdname som_rgl
+#' @export
+som_rgl.som_fit <- function(object,
+                            type = "surface",
+                            values = NULL,
+                            observations = TRUE,
+                            relief = 0.3,
+                            base = 0,
+                            ...) {
+  rlang::check_dots_empty()
+  ## the label must be taken before the argument is evaluated
+  values_label <- argument_label(rlang::enquo(values))
+  type <- match.arg(type)
+  call <- rlang::current_env()
+  check_flag(observations, call = call)
+  check_number(relief, positive = TRUE, call = call)
+  check_number(base, call = call)
+  rlang::check_installed("rgl", reason = "to draw 3D displays.")
+  landscape <- landscape_data(object, values, call)
+  surface <- landscape$surface
+  side <- landscape_side(surface)
+  elevation <- landscape_scale(surface$z, relief * side)
+  mesh <- landscape_mesh(surface, elevation, base * side)
+  if (rgl::cur3d() == 0L) {
+    rgl::open3d(windowRect = c(50, 50, 850, 650))
+  }
+  rgl::clear3d(type = "all")
+  rgl::light3d(theta = 0, phi = 15)
+  rgl::bg3d(color = "#FFFFFF")
+  ids <- list(surface = unname(rgl::shade3d(mesh, specular = "#262626")))
+  if (observations) {
+    radius <- 0.06
+    colours <- observation_colours(landscape$values)
+    ids$observations <- rgl::spheres3d(
+      landscape$positions[, 1], landscape$positions[, 2],
+      elevation(landscape$height) + radius,
+      radius = radius, color = colours$colour, specular = "#262626"
+    )
+    if (!is.null(colours$legend)) {
+      ids$legend <- rgl::legend3d("topright",
+        legend = colours$legend$name, col = colours$legend$colour,
+        pch = 16, title = values_label, bty = "n", inset = 0.02
+      )
+    }
+  }
+  rgl::aspect3d("iso")
+  ## seen from the bottom of the grid, as the flat displays
+  rgl::view3d(theta = 0, phi = -50, fov = 30, zoom = 0.8)
+  invisible(ids)
+}
+
+#' Largest side of a landscape
+#'
+#' @param surface a surface (see `surface_matrix()`).
+#' @returns The largest side of the rectangle of the surface, 1 at least.
+#' @noRd
+landscape_side <- function(surface) {
+  max(diff(range(surface$x)), diff(range(surface$y)), 1)
+}
+
+#' Heights of a landscape
+#'
+#' @param z the values of the surface.
+#' @param height the height of the relief.
+#' @returns A function that turns values of the surface into heights: 0
+#'   for the lowest value of `z`, `height` for the largest one (0 for all
+#'   when `z` is constant).
+#' @noRd
+landscape_scale <- function(z, height) {
+  low <- min(z)
+  span <- max(z) - low
+  function(values) {
+    if (span > 0) height * (values - low) / span else 0 * values
+  }
+}
+
+#' Mesh of a landscape
+#'
+#' The top of the mesh is the surface, one quadrilateral per cell of its
+#' grid. With a base, walls go down from the edges of the surface to a
+#' flat bottom, a fan of triangles around its centre: the mesh is then
+#' closed, each edge being shared by two faces in opposite directions, and
+#' its faces are turned outwards.
+#'
+#' @param surface a surface (see `surface_matrix()`).
+#' @param elevation a function turning the values of the surface into
+#'   heights (see `landscape_scale()`).
+#' @param base the thickness of the base below the lowest height (0 for
+#'   none).
+#' @returns An rgl mesh (class `"mesh3d"`), coloured by vertex, from light
+#'   grey in the valleys to dark grey on the ridges.
+#' @noRd
+landscape_mesh <- function(surface, elevation, base) {
+  nx <- length(surface$x)
+  ny <- length(surface$y)
+  ## the vertex of column i and row j of the grid
+  top <- function(i, j) (j - 1L) * nx + i
+  x <- rep(surface$x, times = ny)
+  y <- rep(surface$y, each = nx)
+  z <- elevation(as.vector(t(surface$z)))
+  i <- rep(seq_len(nx - 1L), times = ny - 1L)
+  j <- rep(seq_len(ny - 1L), each = nx - 1L)
+  ## anticlockwise seen from above: the normals point upwards
+  quads <- rbind(top(i, j), top(i + 1L, j), top(i + 1L, j + 1L), top(i, j + 1L))
+  heights <- range(z)
+  level <- if (diff(heights) > 0) (z - heights[1]) / diff(heights) else 0 * z
+  colours <- grDevices::grey(0.95 - 0.65 * level)
+  triangles <- NULL
+  if (base > 0) {
+    ## the edge of the surface, anticlockwise seen from above
+    ring <- c(
+      top(seq_len(nx - 1L), 1L), top(nx, seq_len(ny - 1L)),
+      top(seq(nx, 2L), ny), top(1L, seq(ny, 2L))
+    )
+    n <- length(x)
+    k <- length(ring)
+    bottom <- n + seq_len(k)
+    centre <- n + k + 1L
+    following <- c(seq(2L, k), 1L)
+    ## each edge of the ring in the opposite direction of the top
+    quads <- cbind(quads, rbind(
+      ring[following], ring, bottom, bottom[following]
+    ))
+    triangles <- rbind(centre, bottom[following], bottom)
+    level <- heights[1] - base
+    x <- c(x, x[ring], mean(range(surface$x)))
+    y <- c(y, y[ring], mean(range(surface$y)))
+    z <- c(z, rep(level, k + 1L))
+    colours <- c(colours, rep("#BFBFBF", k + 1L))
+  }
+  mesh <- list(
+    vb = rbind(x, y, z, 1, deparse.level = 0), ib = unname(quads),
+    it = if (!is.null(triangles)) unname(triangles),
+    material = list(color = colours), meshColor = "vertices"
+  )
+  mesh <- mesh[!vapply(mesh, is.null, logical(1))]
+  class(mesh) <- c("mesh3d", "shape3d")
+  mesh
+}
+
+#' Colours of the observations of a 3D display
+#'
+#' @param values `NULL` or the values of the training observations (see
+#'   `check_observation_colours()`).
+#' @returns A list: `colour`, the colour of each observation (one colour
+#'   without values), and `legend`, `NULL` without values or a data frame
+#'   with the `name` and the `colour` of each entry of the legend: the
+#'   levels of a factor, or a few values of a numerical scale.
+#' @noRd
+observation_colours <- function(values) {
+  if (is.null(values)) {
+    return(list(colour = "#333333", legend = NULL))
+  }
+  if (is.factor(values)) {
+    levels <- level_groups(values)
+    colour <- character(length(values))
+    for (level in levels) {
+      colour[level$rows] <- level$colour
+    }
+    legend <- data.frame(
+      name = vapply(levels, `[[`, "", "name"),
+      colour = vapply(levels, `[[`, "", "colour")
+    )
+    return(list(colour = colour, legend = legend))
+  }
+  limits <- scale_limits(values)
+  breaks <- pretty(limits)
+  breaks <- breaks[breaks >= limits[1] & breaks <= limits[2]]
+  list(
+    colour = scale_colours(values, limits),
+    legend = data.frame(
+      name = format(breaks), colour = scale_colours(breaks, limits)
+    )
+  )
+}
