@@ -896,7 +896,7 @@ test_that("som_plotly() links the observations with other views", {
   expect_identical(linked$set, "names")
 })
 
-test_that("som_plotly() links the observations of the projection and the landscape", {
+test_that("som_plotly() links the projection and the landscape", {
   skip_if_not_installed("plotly")
   skip_if_not_installed("crosstalk")
   map <- plotly_map()
@@ -952,4 +952,48 @@ test_that("som_plotly() checks the link", {
     som_plotly(map, link = iris)
     som_plotly(map, link = crosstalk::SharedData$new(iris[1:10, ]))
   })
+})
+
+test_that("the menu of the groups of a linked map selects their observations", {
+  skip_if_not_installed("plotly")
+  skip_if_not_installed("crosstalk")
+  map <- plotly_map()
+  flowers <- crosstalk::SharedData$new(iris, group = "flowers")
+  groups <- rep(c(3L, 1L), length.out = 35)
+  groups[2] <- NA
+  for (type in c("hits", "components")) {
+    figure <- som_plotly(map, type = type, borders = groups, link = flowers)
+    data <- plotly_built(figure)
+    linked <- data$data[[length(data$data)]]
+    expect_identical(linked$meta$groups, as.character(groups)[map$unit])
+    menus <- data$layout$updatemenus
+    menu <- menus[[length(menus)]]
+    expect_identical(menu$name, "yasomi-groups")
+    expect_identical(menu$direction, "up")
+    labels <- vapply(menu$buttons, `[[`, "", "label")
+    expect_identical(labels, c("no group", "group 1", "group 3"))
+    expect_identical(
+      lapply(menu$buttons, `[[`, "args"), list(list(NULL), list("1"), list("3"))
+    )
+    expect_true(all(vapply(menu$buttons, `[[`, "", "method") == "skip"))
+    hooks <- vapply(figure$jsHooks$render, `[[`, "", "code")
+    expect_true(group_script() %in% hooks)
+  }
+  ## the variables keep their own menu on the component planes
+  expect_length(menus, 2L)
+  ## the levels of a factor, and no menu without groups or without link
+  super <- factor(c("b", "a")[rep(1:2, length.out = 35)],
+    levels = c("c", "b", "a")
+  )
+  data <- plotly_built(som_plotly(map, borders = super, link = flowers))
+  menu <- data$layout$updatemenus[[1]]
+  expect_identical(
+    vapply(menu$buttons, `[[`, "", "label"), c("no group", "group b", "group a")
+  )
+  data <- plotly_built(som_plotly(map, link = flowers))
+  expect_null(data$layout$updatemenus)
+  figure <- som_plotly(map, borders = groups)
+  expect_null(plotly_built(figure)$layout$updatemenus)
+  hooks <- vapply(figure$jsHooks$render, `[[`, "", "code")
+  expect_false(group_script() %in% hooks)
 })

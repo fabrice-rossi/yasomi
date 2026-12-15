@@ -119,7 +119,9 @@ training observation, in their order, whose keys identify the
 observations, shared with the other views. Selecting units with the box
 or the lasso of the figure selects their observations in the other
 views, and a double click clears the selection; the observations
-selected in another view are marked by dots in their units. On the
+selected in another view are marked by dots in their units. With
+\code{borders}, a menu below the map selects the observations of a whole
+group, such as a super-cluster, and shows the group selected. On the
 displays on the grid, the observations are invisible points spread
 around their units; on \code{"projection"}, they are its points, and on
 \code{"surface"}, its points too, selected by a click (plotly has no box in

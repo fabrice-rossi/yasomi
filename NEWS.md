@@ -185,7 +185,8 @@ given by `fortify()` methods and by functions returning data frames.
   `crosstalk::SharedData` object, selecting units selects their
   observations in the other views (plotly figures, tables of DT, maps of
   leaflet), and the observations selected there are marked in their
-  units (#92).
+  units. With `borders`, a menu selects the observations of a whole
+  group, such as a super-cluster (#92).
 * `som_rgl()` draws the landscape of the u-matrix with rgl (suggested), in
   a scene that can be rotated, saved as an image or embedded in a page,
   with the observations on it coloured by `values`. With `base`, the
