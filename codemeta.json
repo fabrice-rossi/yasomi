@@ -57,6 +57,18 @@
     },
     {
       "@type": "SoftwareApplication",
+      "identifier": "crosstalk",
+      "name": "crosstalk",
+      "provider": {
+        "@id": "https://cran.r-project.org",
+        "@type": "Organization",
+        "name": "Comprehensive R Archive Network (CRAN)",
+        "url": "https://cran.r-project.org"
+      },
+      "sameAs": "https://CRAN.R-project.org/package=crosstalk"
+    },
+    {
+      "@type": "SoftwareApplication",
       "identifier": "dials",
       "name": "dials",
       "provider": {
@@ -384,7 +396,7 @@
     },
     "SystemRequirements": null
   },
-  "fileSize": "3575.886KB",
+  "fileSize": "3589.583KB",
   "citation": [
     {
       "@type": "SoftwareSourceCode",

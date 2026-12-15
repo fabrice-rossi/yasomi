@@ -20,6 +20,7 @@ som_plotly(object, ...)
   global_scale = FALSE,
   clock = FALSE,
   borders = NULL,
+  link = NULL,
   tooltip = c("observations", "group", "value", "glyph"),
   glyph_size = 120,
   ...
@@ -41,6 +42,10 @@ stars by default on the displays without glyphs (see Details).}
 \item{values}{for \code{"surface"}: \code{NULL} (default) or the values used to
 colour the observations, one per training observation. For the other
 displays, see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}.}
+
+\item{link}{\code{NULL} (default) or a \link[crosstalk:SharedData]{crosstalk::SharedData} object, with
+one row per training observation, that links the map with other views
+of the observations (see the section "Linked views").}
 
 \item{tooltip}{the parts of the tooltips of the units, among
 \code{"observations"}, \code{"group"}, \code{"value"}, \code{"glyph"} and \code{"prototype"}
@@ -103,6 +108,24 @@ prototype, for vector data.
 
 The observations of the \code{"surface"} display have tooltips too: their
 name and unit, \code{values}, and the prototype of their unit.
+}
+\section{Linked views}{
+
+\code{link} links the map with other views of the training observations, in
+an HTML page or an R Markdown document, without shiny: other plotly
+figures, tables of DT, maps of leaflet, or any widget that supports
+crosstalk. It is a \link[crosstalk:SharedData]{crosstalk::SharedData} object with one row per
+training observation, in their order, whose keys identify the
+observations, shared with the other views. Selecting units with the box
+or the lasso of the figure selects their observations in the other
+views, and a double click clears the selection; the observations
+selected in another view are marked by dots in their units. On the
+displays on the grid, the observations are invisible points spread
+around their units; on \code{"projection"}, they are its points, and on
+\code{"surface"}, its points too, selected by a click (plotly has no box in
+three dimensions). \code{"mds"} and \code{"training"}, which do not draw the
+observations, ignore \code{link}. The figure can change the options of the
+selection with \code{\link[plotly:highlight]{plotly::highlight()}}.
 
 The \code{"surface"} display draws the smooth u-matrix of \code{\link[=distance_surface]{distance_surface()}}
 as a landscape: the groups of similar units lie in light valleys, and
@@ -116,6 +139,7 @@ logical vector is turned into a factor).
 plotly.js adds several megabytes to each HTML page that embeds such a
 figure.
 }
+
 \examples{
 \dontshow{if (requireNamespace("plotly", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 X <- scale(iris[1:4])
@@ -128,6 +152,17 @@ som_plotly(map, type = "components")
 som_plotly(map, tooltip = c("observations", "prototype"))
 som_plotly(map, type = "u_matrix", glyph = "bars", glyph_size = 200)
 som_plotly(map, type = "surface", values = iris$Species)
+\dontshow{\}) # examplesIf}
+\dontshow{if (rlang::is_installed(c("plotly", "crosstalk"))) withAutoprint(\{ # examplesIf}
+
+# the map linked with a scatter plot of the flowers
+flowers <- crosstalk::SharedData$new(iris, group = "flowers")
+scatter <- plotly::plot_ly(flowers,
+  x = ~Petal.Length, y = ~Petal.Width, color = ~Species,
+  type = "scatter", mode = "markers"
+) |>
+  plotly::highlight(on = "plotly_selected", off = "plotly_deselect")
+crosstalk::bscols(som_plotly(map, link = flowers), scatter)
 \dontshow{\}) # examplesIf}
 }
 \references{

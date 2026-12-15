@@ -847,3 +847,109 @@ test_that("som_plotly() checks its arguments", {
     )
   )
 })
+
+test_that("som_plotly() links the observations with other views", {
+  skip_if_not_installed("plotly")
+  skip_if_not_installed("crosstalk")
+  map <- plotly_map()
+  flowers <- crosstalk::SharedData$new(iris, group = "flowers")
+  keys <- as.character(seq_len(150))
+  pts <- map$model$grid$pts
+  for (type in c("hits", "u_matrix", "components", "prototypes", "data")) {
+    figure <- som_plotly(map, type = type, link = flowers)
+    built <- plotly::plotly_build(figure)
+    expect_true("crosstalk" %in% vapply(built$dependencies, `[[`, "", "name"))
+    data <- plotly_built(figure)
+    linked <- data$data[[length(data$data)]]
+    expect_identical(linked$key, keys)
+    expect_identical(linked$set, "flowers")
+    expect_identical(linked$hoverinfo, "skip")
+    expect_identical(linked$marker$opacity, 0)
+    positions <- spread_positions(unname(map$unit), pts, 0.35)
+    expect_equal(cbind(linked$x, linked$y), positions)
+    ## the other traces carry no key
+    expect_true(all(vapply(data$data[-length(data$data)], function(trace) {
+      is.null(trace$key)
+    }, logical(1))))
+    expect_identical(data$highlight$on, "plotly_selected")
+    expect_identical(data$highlight$off, "plotly_deselect")
+    expect_identical(data$highlight$ctGroups, "flowers")
+    expect_identical(data$highlight$selected$marker$color, "#D62728")
+    expect_identical(as.character(data$layout$dragmode), "select")
+  }
+  ## the cells of the units are smaller on the full u-matrix
+  data <- plotly_built(som_plotly(map,
+    type = "u_matrix", form = "full", link = flowers
+  ))
+  linked <- data$data[[length(data$data)]]
+  expect_equal(
+    cbind(linked$x, linked$y), spread_positions(unname(map$unit), pts, 0.2)
+  )
+  ## keys given by a column
+  named <- data.frame(name = paste("flower", 1:150), iris)
+  shared <- crosstalk::SharedData$new(named, key = ~name, group = "names")
+  data <- plotly_built(som_plotly(map,
+    type = "labels", values = iris$Species, link = shared
+  ))
+  linked <- data$data[[length(data$data)]]
+  expect_identical(linked$key, named$name)
+  expect_identical(linked$set, "names")
+})
+
+test_that("som_plotly() links the observations of the projection and the landscape", {
+  skip_if_not_installed("plotly")
+  skip_if_not_installed("crosstalk")
+  map <- plotly_map()
+  flowers <- crosstalk::SharedData$new(iris, group = "flowers")
+  keys <- as.character(seq_len(150))
+  ## the points of the projection
+  data <- plotly_built(som_plotly(map, type = "projection", link = flowers))
+  keyed <- Filter(function(trace) !is.null(trace$key), data$data)
+  expect_length(keyed, 1L)
+  expect_identical(keyed[[1]]$key, keys)
+  expect_identical(keyed[[1]]$hoverinfo, "text")
+  ## without the data, at the prototypes
+  bare <- plotly_map(keep_data = FALSE)
+  data <- plotly_built(som_plotly(bare, type = "projection", link = flowers))
+  keyed <- Filter(function(trace) !is.null(trace$key), data$data)
+  expect_length(keyed, 1L)
+  prototypes <- data$data[[length(data$data) - 1L]]
+  unit <- unname(bare$unit)
+  expect_equal(keyed[[1]]$x, prototypes$x[unit])
+  expect_equal(keyed[[1]]$y, prototypes$y[unit])
+  ## the points of the landscape, one trace per species, selected by a click
+  data <- plotly_built(som_plotly(map,
+    type = "surface", values = iris$Species, link = flowers
+  ))
+  keyed <- Filter(function(trace) !is.null(trace$key), data$data)
+  expect_identical(
+    lapply(keyed, `[[`, "key"), unname(split(keys, iris$Species))
+  )
+  expect_identical(unique(vapply(keyed, `[[`, "", "set")), "flowers")
+  expect_identical(data$highlight$on, "plotly_click")
+  expect_identical(data$highlight$off, "plotly_doubleclick")
+  expect_identical(data$highlight$selected$marker$size, 5)
+})
+
+test_that("som_plotly() checks the link", {
+  skip_if_not_installed("plotly")
+  skip_if_not_installed("crosstalk")
+  map <- plotly_map()
+  flowers <- crosstalk::SharedData$new(iris, group = "flowers")
+  expect_warning(
+    figure <- som_plotly(map, type = "mds", link = flowers),
+    class = "yasomi_warning_unused_argument"
+  )
+  data <- plotly_built(figure)
+  expect_true(all(vapply(data$data, function(trace) {
+    is.null(trace$key)
+  }, logical(1))))
+  expect_error(
+    som_plotly(map, link = crosstalk::SharedData$new(iris[1:10, ])),
+    class = "yasomi_error_dimension"
+  )
+  expect_snapshot(error = TRUE, {
+    som_plotly(map, link = iris)
+    som_plotly(map, link = crosstalk::SharedData$new(iris[1:10, ]))
+  })
+})

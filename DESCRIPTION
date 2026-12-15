@@ -28,6 +28,7 @@ Imports:
     stats
 Suggests:
     cluster,
+    crosstalk,
     dials,
     ggplot2 (>= 3.5.0),
     htmlwidgets,

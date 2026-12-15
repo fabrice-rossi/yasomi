@@ -61,6 +61,23 @@
 #' The observations of the `"surface"` display have tooltips too: their
 #' name and unit, `values`, and the prototype of their unit.
 #'
+#' @section Linked views:
+#' `link` links the map with other views of the training observations, in
+#' an HTML page or an R Markdown document, without shiny: other plotly
+#' figures, tables of DT, maps of leaflet, or any widget that supports
+#' crosstalk. It is a [crosstalk::SharedData] object with one row per
+#' training observation, in their order, whose keys identify the
+#' observations, shared with the other views. Selecting units with the box
+#' or the lasso of the figure selects their observations in the other
+#' views, and a double click clears the selection; the observations
+#' selected in another view are marked by dots in their units. On the
+#' displays on the grid, the observations are invisible points spread
+#' around their units; on `"projection"`, they are its points, and on
+#' `"surface"`, its points too, selected by a click (plotly has no box in
+#' three dimensions). `"mds"` and `"training"`, which do not draw the
+#' observations, ignore `link`. The figure can change the options of the
+#' selection with [plotly::highlight()].
+#'
 #' The `"surface"` display draws the smooth u-matrix of [distance_surface()]
 #' as a landscape: the groups of similar units lie in light valleys, and
 #' dark ridges separate them, in the spirit of the topographic maps of
@@ -83,6 +100,9 @@
 #' @param values for `"surface"`: `NULL` (default) or the values used to
 #'   colour the observations, one per training observation. For the other
 #'   displays, see [autoplot.som_fit()].
+#' @param link `NULL` (default) or a [crosstalk::SharedData] object, with
+#'   one row per training observation, that links the map with other views
+#'   of the observations (see the section "Linked views").
 #' @param tooltip the parts of the tooltips of the units, among
 #'   `"observations"`, `"group"`, `"value"`, `"glyph"` and `"prototype"`
 #'   (see Details); `NULL` or `character()` for the index and the number of
@@ -109,6 +129,16 @@
 #' som_plotly(map, tooltip = c("observations", "prototype"))
 #' som_plotly(map, type = "u_matrix", glyph = "bars", glyph_size = 200)
 #' som_plotly(map, type = "surface", values = iris$Species)
+#' @examplesIf rlang::is_installed(c("plotly", "crosstalk"))
+#'
+#' # the map linked with a scatter plot of the flowers
+#' flowers <- crosstalk::SharedData$new(iris, group = "flowers")
+#' scatter <- plotly::plot_ly(flowers,
+#'   x = ~Petal.Length, y = ~Petal.Width, color = ~Species,
+#'   type = "scatter", mode = "markers"
+#' ) |>
+#'   plotly::highlight(on = "plotly_selected", off = "plotly_deselect")
+#' crosstalk::bscols(som_plotly(map, link = flowers), scatter)
 #' @export
 som_plotly <- function(object, ...) {
   UseMethod("som_plotly")
@@ -131,6 +161,7 @@ som_plotly.som_fit <- function(object,
                                global_scale = FALSE,
                                clock = FALSE,
                                borders = NULL,
+                               link = NULL,
                                tooltip = c(
                                  "observations", "group", "value", "glyph"
                                ),
@@ -141,14 +172,16 @@ som_plotly.som_fit <- function(object,
   fill_label <- argument_label(rlang::enquo(fill))
   values_label <- argument_label(rlang::enquo(values))
   type <- match.arg(type)
-  given <- given_arguments(c(display_arguments(), "tooltip", "glyph_size"))
+  given <- given_arguments(
+    c(display_arguments(), "link", "tooltip", "glyph_size")
+  )
   tooltip <- tooltip_parts(tooltip)
   rlang::check_installed("plotly", reason = "to draw interactive displays.")
   options <- list(
     fill = fill, form = form, variables = variables,
     common_scale = common_scale, values = values, glyph = glyph,
     global_scale = global_scale, clock = clock, borders = borders,
-    tooltip = tooltip, glyph_size = glyph_size,
+    link = link, tooltip = tooltip, glyph_size = glyph_size,
     fill_label = fill_label, values_label = values_label
   )
   plotly_display(object, type, options, given)
@@ -174,13 +207,20 @@ plotly_display <- function(object, type, options, given,
   } else if (!converted) {
     c("tooltip", "glyph", "glyph_size", "global_scale", "clock")
   }
+  ## the displays that draw the observations, which link them
+  linked <- !type %in% c("mds", "training")
+  if (linked) {
+    extra <- c(extra, "link")
+  }
   if (type == "surface") {
     check_som_fit(object, arg = "object", call = call)
     warn_unused_arguments(type, given, call, extra)
+    link <- linked_observations(object, options$link, call)
     tips <- unit_tips(object, options, given, call = call)
     figure <- surface_plotly(
-      object, options$values, options$values_label, tips, call
+      object, options$values, options$values_label, tips, call, link
     )
+    figure <- with_link(figure, link, three_d = TRUE)
     return(with_tooltip_script(figure, tips))
   }
   display <- som_fit_display(object, type, options, given, call, extra)
@@ -191,6 +231,7 @@ plotly_display <- function(object, type, options, given,
     return(plotly::ggplotly(display$draw()))
   }
   size <- object$model$grid$size
+  link <- if (linked) linked_observations(object, options$link, call)
   used <- display_used(type)
   groups <- if ("borders" %in% used && !is.null(options$borders)) {
     check_unit_values(options$borders, size, arg = "borders", call = call)
@@ -201,24 +242,30 @@ plotly_display <- function(object, type, options, given,
   ## the tooltips of the displays of glyphs draw the glyphs of the units
   drawn <- if (type %in% c("prototypes", "data")) display
   tips <- unit_tips(object, options, given, groups, call, drawn = drawn)
+  form <- match.arg(options$form, c("mean", "full", "smooth", "polygon"))
   figure <- switch(type,
     hits = hits_plotly(
       object, display$data, fill, options$fill_label, groups, tips
     ),
-    u_matrix = u_matrix_plotly(
-      object, display$data,
-      match.arg(options$form, c("mean", "full", "smooth", "polygon")),
-      groups, tips
-    ),
+    u_matrix = u_matrix_plotly(object, display$data, form, groups, tips),
     components = components_plotly(
       object, display$data, options$common_scale, groups, tips
     ),
     prototypes = ,
     data = glyphs_plotly(object, display, groups, tips),
     labels = labels_plotly(object, display, groups, tips),
-    projection = projection_plotly(object, display, tips),
+    projection = projection_plotly(object, display, tips, link),
     mds = mds_plotly(object, display, fill, options$fill_label, tips)
   )
+  if (!is.null(link) && type != "projection") {
+    ## the cells of the units are smaller on the full u-matrix
+    radius <- if (type == "u_matrix" && form == "full") 0.2 else 0.35
+    positions <- spread_positions(
+      unname(object$unit), object$model$grid$pts, radius
+    )
+    figure$x$data <- c(figure$x$data, list(link_trace(positions, link)))
+  }
+  figure <- with_link(figure, link)
   with_tooltip_script(figure, tips)
 }
 
@@ -492,13 +539,23 @@ labels_plotly <- function(object, display, groups, tips) {
 #' @param tips the tooltips of the units (see `unit_tips()`).
 #' @returns A plotly figure.
 #' @noRd
-projection_plotly <- function(object, display, tips) {
+projection_plotly <- function(object, display, tips, link = NULL) {
   data <- display$data
   observations <- data[data$kind == "observation", ]
   prototypes <- data[data$kind == "prototype", ]
+  ## the observations are linked where they are drawn, or without the
+  ## data at their prototypes
+  keys <- NULL
+  at_prototypes <- NULL
+  if (!is.null(link) && nrow(observations) > 0L) {
+    keys <- list(key = I(link$key), set = link$group)
+  } else if (!is.null(link)) {
+    at <- prototypes[match(object$unit, prototypes$unit), c("x", "y")]
+    at_prototypes <- link_trace(unname(as.matrix(at)), link)
+  }
   traces <- list(
     if (nrow(observations) > 0L) {
-      list(
+      c(list(
         type = "scatter", mode = "markers",
         x = observations$x, y = observations$y,
         marker = list(color = "#8C8C8C", size = 4),
@@ -506,7 +563,7 @@ projection_plotly <- function(object, display, tips) {
           observation_labels(object), "<br>unit ", observations$unit
         ),
         hoverinfo = "text", showlegend = FALSE
-      )
+      ), keys)
     },
     segments_trace(display$edges, "#000000"),
     c(
@@ -518,7 +575,8 @@ projection_plotly <- function(object, display, tips) {
         tips, prototypes$unit, tip_text(tips, prototypes$unit)
       ),
       list(showlegend = FALSE)
-    )
+    ),
+    at_prototypes
   )
   plotly_figure(traces, scatter_layout(display$axes))
 }
@@ -612,9 +670,12 @@ mds_plotly <- function(object, display, fill, fill_label, tips) {
 #' @param values_label the title of the scale of `values`.
 #' @param tips the tooltips of the units (see `unit_tips()`).
 #' @param call the environment of the call, for the error messages.
+#' @param link `NULL` or the keys and the group of the observations (see
+#'   `linked_observations()`).
 #' @returns A plotly figure.
 #' @noRd
-surface_plotly <- function(object, values, values_label, tips, call) {
+surface_plotly <- function(object, values, values_label, tips, call,
+                           link = NULL) {
   landscape <- landscape_data(object, values, call)
   surface <- landscape$surface
   unit <- landscape$unit
@@ -656,7 +717,8 @@ surface_plotly <- function(object, values, values_label, tips, call) {
         marker = c(list(size = 3), colour)
       ),
       tip_attributes(tips, unit[rows], text[rows]),
-      list(name = group$name, showlegend = !is.null(group$name))
+      list(name = group$name, showlegend = !is.null(group$name)),
+      if (!is.null(link)) list(key = I(link$key[rows]), set = link$group)
     ))
   })
   traces <- c(list(list(
@@ -1346,4 +1408,86 @@ scatter_layout <- function(axes) {
 #' @noRd
 tooltip_style <- function() {
   list(bgcolor = "#FFFFFF", font = list(color = "#000000"), align = "left")
+}
+
+#' Observations linked with other views
+#'
+#' @param object a fitted map.
+#' @param link `NULL` or a [crosstalk::SharedData] object, with one row per
+#'   training observation.
+#' @param call the environment of the call, for the error messages.
+#' @returns `NULL` without `link`, or a list with `key`, the keys of the
+#'   training observations, and `group`, the name of the group of crosstalk
+#'   that links the views.
+#' @noRd
+linked_observations <- function(object, link, call) {
+  if (is.null(link)) {
+    return(NULL)
+  }
+  if (!inherits(link, "SharedData")) {
+    cli::cli_abort(
+      c("{.arg link} must be a {.cls SharedData} object of crosstalk",
+        "x" = "{.arg link} is {.obj_type_friendly {link}}."
+      ),
+      call = call
+    )
+  }
+  n <- length(object$unit)
+  rows <- nrow(link$origData())
+  if (rows != n) {
+    cli::cli_abort(
+      c("{.arg link} must have one row per training observation",
+        "x" = "{.arg link} has {rows} row{?s}, expected {n}."
+      ),
+      class = "yasomi_error_dimension",
+      call = call
+    )
+  }
+  list(key = as.character(link$key()), group = link$groupName())
+}
+
+#' Trace of the observations linked with other views
+#'
+#' @param positions the positions of the observations, a two-column
+#'   matrix.
+#' @param link the keys and the group of the observations (see
+#'   `linked_observations()`).
+#' @returns A trace of invisible points, without tooltips, which carry the
+#'   keys of the observations: selected, they select the observations in
+#'   the other views; the observations selected in the other views show
+#'   (see `with_link()`).
+#' @noRd
+link_trace <- function(positions, link) {
+  list(
+    type = "scatter", mode = "markers", x = positions[, 1],
+    y = positions[, 2], marker = list(opacity = 0, size = 7),
+    hoverinfo = "skip", showlegend = FALSE, key = I(link$key),
+    set = link$group
+  )
+}
+
+#' Selection of the linked observations
+#'
+#' @param figure a plotly figure.
+#' @param link `NULL` or the keys and the group of the observations (see
+#'   `linked_observations()`).
+#' @param three_d whether the figure is in three dimensions, where the
+#'   observations are selected by a click rather than by a box.
+#' @returns The figure, whose selected observations are red dots.
+#' @noRd
+with_link <- function(figure, link, three_d = FALSE) {
+  if (is.null(link)) {
+    return(figure)
+  }
+  marker <- list(opacity = 1, size = 7, color = "#D62728")
+  if (three_d) {
+    marker$size <- 5
+  } else {
+    marker$line <- list(color = "#FFFFFF", width = 1)
+  }
+  plotly::highlight(figure,
+    on = if (three_d) "plotly_click" else "plotly_selected",
+    off = if (three_d) "plotly_doubleclick" else "plotly_deselect",
+    selected = plotly::attrs_selected(marker = marker)
+  )
 }

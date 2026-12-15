@@ -88,3 +88,18 @@
       The arguments `tooltip` and `glyph_size` are ignored by the "training" display.
       i The "training" display has no option.
 
+# som_plotly() checks the link
+
+    Code
+      som_plotly(map, link = iris)
+    Condition
+      Error in `som_plotly()`:
+      ! `link` must be a <SharedData> object of crosstalk
+      x `link` is a data frame.
+    Code
+      som_plotly(map, link = crosstalk::SharedData$new(iris[1:10, ]))
+    Condition
+      Error in `som_plotly()`:
+      ! `link` must have one row per training observation
+      x `link` has 10 rows, expected 150.
+
