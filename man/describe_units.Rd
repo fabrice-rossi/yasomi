@@ -91,7 +91,9 @@ Springer, pp. 228--237.
 \seealso{
 \code{\link[=variable_importance]{variable_importance()}} for the importance of the variables in
 the assignment of the observations, \code{\link[=som_association]{som_association()}} to test the
-association of external variables with the map.
+association of external variables with the map, and the \code{"selection"}
+display of \code{\link[=som_plotly]{som_plotly()}} for the test values of the observations
+selected in an interactive page.
 
 Other fitted map tools:
 \code{\link[=format.som_fit]{format.som_fit()}},

@@ -208,6 +208,12 @@ given by `fortify()` methods and by functions returning data frames.
   from the super-clusters of the slider, and copies the groups as R code
   (a vector with `NA` for the units of no group) or downloads them as a
   CSV file (#129).
+* `som_plotly(type = "selection")` describes the observations selected in
+  any view of the group of crosstalk of `link`, on the map, in another
+  figure or by the menu of the groups: the test values of
+  `describe_units()` of the variables in the selected observations, the
+  training variables or any variables given in `values`, computed in the
+  page and drawn as sorted bars (#130).
 * `som_rgl()` draws the landscape of the u-matrix with rgl (suggested), in
   a scene that can be rotated, saved as an image or embedded in a page,
   with the observations on it coloured by `values`. With `base`, the
