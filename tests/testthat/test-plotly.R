@@ -194,6 +194,15 @@ test_that("som_plotly() draws the borders between groups", {
   expect_length(figure$data, 3)
 })
 
+test_that("the tooltips leave out the group of the units of no group", {
+  skip_if_not_installed("plotly")
+  map <- plotly_map()
+  groups <- rep(c("b", NA), length.out = 35)
+  data <- plotly_built(som_plotly(map, borders = groups))
+  tips <- Filter(function(trace) length(trace$hovertext) == 35L, data$data)
+  expect_identical(unname(tooltip_groups(tips[[1]])), groups)
+})
+
 test_that("som_plotly() draws the forms of the u-matrix", {
   skip_if_not_installed("plotly")
   map <- plotly_map()

@@ -908,8 +908,10 @@ unit_tips <- function(object, options, given, groups = NULL,
   unit <- unname(object$unit)
   details <- observation_count(tabulate(unit, size))
   if ("group" %in% parts && !is.null(groups)) {
-    details <- paste0(
-      details, ", group ", html_escape(format_values(groups))
+    ## the units of no group have none
+    grouped <- !is.na(groups)
+    details[grouped] <- paste0(
+      details[grouped], ", group ", html_escape(format_values(groups[grouped]))
     )
   }
   text <- paste0("<b>Unit ", seq_len(size), "</b><br>", details)

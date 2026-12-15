@@ -1,28 +1,8 @@
-## the traces of a built figure marked as those of a partition, and the
-## partition of each
-marked_traces <- function(data) {
-  marked <- Filter(function(trace) !is.null(trace$meta$partition), data$data)
-  list(
-    traces = marked,
-    partition = vapply(marked, function(trace) trace$meta$partition, 1)
-  )
-}
-
 ## a trace without the marks of its partition
 unmarked <- function(trace) {
   trace$meta <- NULL
   trace$visible <- NULL
   trace
-}
-
-## the group written in each tooltip of a trace, NA without one
-tooltip_groups <- function(trace) {
-  group <- regmatches(
-    trace$hovertext, regexec(", group ([^<]*)", trace$hovertext)
-  )
-  vapply(group, function(match) {
-    if (length(match) == 2L) match[2] else NA_character_
-  }, "")
 }
 
 test_that("som_plotly() draws the super-clusters of a cut tree", {

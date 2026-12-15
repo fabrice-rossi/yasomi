@@ -198,6 +198,8 @@ given by `fortify()` methods and by functions returning data frames.
   the optimal order of the leaves of the tree, spaced by their distances,
   and each super-cluster takes the hue of the mean position of its units,
   so that it keeps its colour until it is split (#128).
+* The tooltips of `som_plotly()` no longer give a group to the units of
+  no group (`NA` in `borders`) (#129).
 * `som_rgl()` draws the landscape of the u-matrix with rgl (suggested), in
   a scene that can be rotated, saved as an image or embedded in a page,
   with the observations on it coloured by `values`. With `base`, the
