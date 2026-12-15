@@ -246,6 +246,53 @@ set.seed(2)
 som_plotly(variable_importance(map))
 ```
 
+## Linked views
+
+`link` links the map with other views of the countries in the same page,
+through [crosstalk](https://rstudio.github.io/crosstalk/) and without a
+server: other plotly figures, tables of DT, maps of leaflet. The views
+share a
+[`crosstalk::SharedData`](https://rdrr.io/pkg/crosstalk/man/SharedData.html)
+object, here the complete countries identified by their names:
+
+``` r
+
+shared <- crosstalk::SharedData$new(complete,
+  key = ~country, group = "countries"
+)
+```
+
+Selecting units of the map with the box or the lasso of its toolbar
+selects their countries on the world map below, and a double click
+clears the selection:
+
+``` r
+
+som_plotly(map, fill = factor(super), borders = super, link = shared)
+```
+
+Conversely, the countries selected on the world map are marked by red
+dots in their units:
+
+``` r
+
+plotly::plot_geo(shared,
+  lon = ~longitude, lat = ~latitude, text = ~country, hoverinfo = "text"
+) |>
+  plotly::add_markers(color = I("#595959")) |>
+  plotly::highlight(
+    on = "plotly_selected", off = "plotly_deselect",
+    selected = plotly::attrs_selected(marker = list(color = "#D62728"))
+  ) |>
+  plotly::layout(geo = list(
+    projection = list(type = "natural earth"), showcountries = TRUE
+  ))
+```
+
+The landscape of the u-matrix (`type = "surface"`) and the projection
+link their points in the same way; in three dimensions, the countries
+are selected by a click.
+
 ## Large maps and further changes
 
 The displays on the grid draw the cells filled by a numerical scale as
