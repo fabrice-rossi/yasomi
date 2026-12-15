@@ -102,6 +102,31 @@ test_that("som_rgl() draws the landscape and the observations", {
   )
 })
 
+## the width and the height of a PNG file, from its header
+png_size <- function(file) {
+  header <- readBin(file, "raw", 24L)
+  bytes <- as.integer(header)
+  c(sum(bytes[17:20] * 256^(3:0)), sum(bytes[21:24] * 256^(3:0)))
+}
+
+test_that("som_rgl() draws a legend finer than the window", {
+  skip_if_not_installed("rgl")
+  local_rgl()
+  map <- plotly_map()
+  ## the current graphics device of R is kept
+  grDevices::pdf(NULL)
+  device <- grDevices::dev.cur()
+  withr::defer(grDevices::dev.off(device))
+  ids <- som_rgl(map, values = iris$Species)
+  expect_identical(grDevices::dev.cur(), device)
+  expect_equal(rgl::ids3d("background")$id, as.vector(ids$legend))
+  file <- rgl::material3d("texture", id = ids$legend)
+  viewport <- rgl::par3d("viewport")
+  expect_identical(
+    png_size(file), 3 * c(viewport[["width"]], viewport[["height"]])
+  )
+})
+
 test_that("som_rgl() colours the observations by numerical values", {
   skip_if_not_installed("rgl")
   skip_if_not_installed("viridisLite")

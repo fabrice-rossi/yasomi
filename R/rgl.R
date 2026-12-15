@@ -114,9 +114,8 @@ som_rgl.som_fit <- function(object,
       radius = radius, color = colours$colour, specular = "#262626"
     )
     if (!is.null(colours$legend)) {
-      ids$legend <- rgl::legend3d("topright",
-        legend = colours$legend$name, col = colours$legend$colour,
-        pch = 16, title = values_label, bty = "n", inset = 0.02
+      ids$legend <- rgl_legend(
+        colours$legend$name, colours$legend$colour, values_label
       )
     }
   }
@@ -124,6 +123,49 @@ som_rgl.som_fit <- function(object,
   ## seen from the bottom of the grid, as the flat displays
   rgl::view3d(theta = 0, phi = -50, fov = 30, zoom = 0.8)
   invisible(ids)
+}
+
+#' Legend of the colours of the observations of a scene of rgl
+#'
+#' The legend is a bitmap behind the scene, as with [rgl::legend3d()], but
+#' drawn `magnify` times finer than the window, at a resolution of `72 *
+#' magnify` pixels per inch: rgl resamples the bitmap of the background
+#' when it draws it, in a window as in a page (`rgl::rglwidget()`), and a
+#' bitmap of the size of the window blurred the text.
+#'
+#' @param names the labels of the legend.
+#' @param colours their colours.
+#' @param title the title of the legend.
+#' @param magnify the factor of the size and the resolution of the bitmap.
+#' @returns The identifier of the background of the scene that holds the
+#'   legend. The current graphics device of R is left as it was.
+#' @noRd
+rgl_legend <- function(names, colours, title, magnify = 3) {
+  viewport <- rgl::par3d("viewport")
+  ## the file is read when the scene is drawn or embedded in a page
+  file <- tempfile(fileext = ".png")
+  current <- grDevices::dev.cur()
+  grDevices::png(file,
+    width = magnify * viewport[["width"]],
+    height = magnify * viewport[["height"]], res = 72 * magnify
+  )
+  graphics::par(mar = c(0, 0, 0, 0))
+  graphics::plot(0, 0,
+    type = "n", xlim = 0:1, ylim = 0:1, xaxs = "i", yaxs = "i",
+    axes = FALSE, bty = "n"
+  )
+  graphics::legend("topright",
+    legend = names, col = colours, pch = 16, title = title, bty = "n",
+    inset = 0.02
+  )
+  grDevices::dev.off()
+  if (current > 1L) {
+    grDevices::dev.set(current)
+  }
+  rgl::bg3d(
+    texture = file, col = "white", lit = FALSE, front = "filled",
+    back = "filled"
+  )
 }
 
 #' Largest side of a landscape
