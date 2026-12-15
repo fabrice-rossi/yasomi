@@ -756,25 +756,9 @@ super_cluster_display <- function(object, type, dots, labels,
   }
   check_cut(object, call = call)
   given <- rlang::names2(dots)
-  allowed <- setdiff(display_arguments(), "borders")
-  unknown <- setdiff(given[given != ""], allowed)
-  # nolint next: object_usage_linter. Used in a cli message.
-  unnamed <- sum(given == "")
-  if (length(unknown) > 0L || unnamed > 0L) {
-    cli::cli_abort(
-      c("The arguments of the displays of the map must be named arguments
-         of {.fn autoplot.som_fit}, except {.arg borders}",
-        "x" = if (length(unknown) > 0L) {
-          "{cli::qty(length(unknown))}Unknown argument{?s}: {.arg {unknown}}."
-        },
-        "x" = if (unnamed > 0L) "{unnamed} unnamed argument{?s}.",
-        "i" = if ("borders" %in% unknown) {
-          "The borders are those of the super-clusters."
-        }
-      ),
-      call = call
-    )
-  }
+  check_display_dots(
+    given, setdiff(display_arguments(), "borders"), "autoplot.som_fit", call
+  )
   defaults <- list(
     fill = NULL, form = "mean", variables = NULL, common_scale = FALSE,
     values = NULL, glyph = "lines", global_scale = FALSE, clock = FALSE
@@ -794,6 +778,37 @@ super_cluster_display <- function(object, type, dots, labels,
   som_fit_display(object$map, type, options, c(given, "borders"),
     call = call
   )
+}
+
+#' Check the arguments of the displays of super-clusters
+#'
+#' @param given the names of the arguments, `""` for an unnamed one.
+#' @param allowed the names of the arguments allowed.
+#' @param fn the function whose arguments they are.
+#' @param call the environment of the call, for the error messages.
+#' @returns `NULL`, invisibly; an error when an argument is unnamed or not
+#'   allowed.
+#' @noRd
+check_display_dots <- function(given, allowed, fn, call) {
+  unknown <- setdiff(given[given != ""], allowed)
+  # nolint next: object_usage_linter. Used in a cli message.
+  unnamed <- sum(given == "")
+  if (length(unknown) > 0L || unnamed > 0L) {
+    cli::cli_abort(
+      c("The arguments of the displays of the map must be named arguments
+         of {.fn {fn}}, except {.arg borders}",
+        "x" = if (length(unknown) > 0L) {
+          "{cli::qty(length(unknown))}Unknown argument{?s}: {.arg {unknown}}."
+        },
+        "x" = if (unnamed > 0L) "{unnamed} unnamed argument{?s}.",
+        "i" = if ("borders" %in% unknown) {
+          "The borders are those of the super-clusters."
+        }
+      ),
+      call = call
+    )
+  }
+  invisible(NULL)
 }
 
 #' Dendrogram of super-clusters

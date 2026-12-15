@@ -118,7 +118,9 @@
 #'   Visualization and 3D printing of multivariate data of biomarkers, in:
 #'   *International Conference in Central Europe on Computer Graphics,
 #'   Visualization and Computer Vision (WSCG)*, Plzen.
-#' @seealso [autoplot.som_fit()] for the static displays.
+#' @seealso [autoplot.som_fit()] for the static displays,
+#'   [som_plotly.som_super_cluster()] for the displays of super-clusters,
+#'   with a slider of their number.
 #' @family graphical tools
 #' @examplesIf requireNamespace("plotly", quietly = TRUE)
 #' X <- scale(iris[1:4])
@@ -194,7 +196,11 @@ som_plotly.som_fit <- function(object,
 #' @param object a fitted map.
 #' @param type the display.
 #' @param options a list of the arguments of `som_plotly.som_fit()`, plus
-#'   the labels of the `fill` and `values` arguments.
+#'   the labels of the `fill` and `values` arguments, and the partitions of
+#'   the units of the displays of super-clusters (`partitions`, see
+#'   `super_cluster_partitions()`, with `fill`, whether the cells of the
+#'   hits are coloured by partition), whose first partition is in
+#'   `borders`.
 #' @param given the names of the arguments that were given.
 #' @param call the environment of the call, for the error messages.
 #' @returns A plotly figure.
@@ -245,20 +251,32 @@ plotly_display <- function(object, type, options, given,
   drawn <- if (type %in% c("prototypes", "data")) display
   tips <- unit_tips(object, options, given, groups, call, drawn = drawn)
   form <- match.arg(options$form, c("mean", "full", "smooth", "polygon"))
+  partitions <- options$partitions
   figure <- switch(type,
     hits = hits_plotly(
-      object, display$data, fill, options$fill_label, groups, tips
+      object, display$data, fill, options$fill_label, tips, partitions
     ),
-    u_matrix = u_matrix_plotly(object, display$data, form, groups, tips),
+    u_matrix = u_matrix_plotly(object, display$data, form, tips),
     components = components_plotly(
-      object, display$data, options$common_scale, groups, tips
+      object, display$data, options$common_scale, tips
     ),
     prototypes = ,
-    data = glyphs_plotly(object, display, groups, tips),
-    labels = labels_plotly(object, display, groups, tips),
+    data = glyphs_plotly(object, display, tips),
+    labels = labels_plotly(object, display, tips),
     projection = projection_plotly(object, display, tips, link),
     mds = mds_plotly(object, display, fill, options$fill_label, tips)
   )
+  if ("borders" %in% used) {
+    grid <- object$model$grid
+    borders <- if (is.null(partitions)) {
+      list(borders_trace(grid, groups))
+    } else {
+      partition_traces(lapply(partitions$clusters, function(cluster) {
+        list(borders_trace(grid, cluster))
+      }), partitions$start)
+    }
+    figure$x$data <- c(figure$x$data, compact_list(borders))
+  }
   if (!is.null(link) && type != "projection") {
     ## the cells of the units are smaller on the full u-matrix
     radius <- if (type == "u_matrix" && form == "full") 0.2 else 0.35
@@ -269,9 +287,17 @@ plotly_display <- function(object, type, options, given,
     if (!is.null(groups)) {
       ## the group of each observation, selected by the menu of the groups
       linked$meta <- list(groups = I(format_values(groups)[object$unit]))
+      if (length(partitions$k) > 1L) {
+        ## the units of the observations give their groups in the other
+        ## partitions of the slider
+        linked$meta$units <- I(unname(object$unit))
+      }
       figure <- with_group_menu(figure, groups)
     }
     figure$x$data <- c(figure$x$data, list(linked))
+  }
+  if (length(partitions$k) > 1L) {
+    figure <- with_partition_slider(figure, partitions, !is.null(link))
   }
   figure <- with_link(figure, link)
   with_tooltip_script(figure, tips)
@@ -284,18 +310,32 @@ plotly_display <- function(object, type, options, given,
 #' @param cells the data of the hit map (see `hits_display()`).
 #' @param fill `NULL` or the values of the units.
 #' @param fill_label the title of the scale of `fill`.
-#' @param groups `NULL` or the group of each unit.
 #' @param tips the tooltips of the units (see `unit_tips()`).
-#' @returns A plotly figure.
+#' @param partitions `NULL` or the partitions of the units (see
+#'   `plotly_display()`), which colour the cells when their `fill` is `TRUE`
+#'   (with the title `fill_label`).
+#' @returns A plotly figure, without the borders of the groups (see
+#'   `plotly_display()`).
 #' @noRd
-hits_plotly <- function(object, cells, fill, fill_label, groups, tips) {
+hits_plotly <- function(object, cells, fill, fill_label, tips,
+                        partitions = NULL) {
   grid <- object$model$grid
   units <- seq_len(grid$size)
   traces <- list(outline_trace(grid_cells(grid)))
   shapes <- NULL
   scale <- NULL
   value <- NULL
-  if (is.null(fill)) {
+  legend <- if (is.factor(fill)) fill_label
+  if (isTRUE(partitions$fill)) {
+    ## the tooltips give the super-cluster as the group
+    traces <- c(traces, partition_traces(
+      Map(function(cluster, colours) {
+        level_traces(cells, factor(cluster)[cells$unit], colours)
+      }, partitions$clusters, partitions$colours %||% list(NULL)),
+      partitions$start
+    ))
+    legend <- fill_label
+  } else if (is.null(fill)) {
     traces <- c(traces, list(filled_trace(cells, "#333333")))
   } else {
     value <- paste0(html_escape(fill_label), ": ", format_values(fill))
@@ -313,9 +353,9 @@ hits_plotly <- function(object, cells, fill, fill_label, groups, tips) {
   }
   hover <- tip_attributes(tips, units, tip_text(tips, units, value))
   traces <- c(traces, list(
-    hover_trace(grid$pts, hover, scale), borders_trace(grid, groups)
+    hover_trace(grid$pts, hover, scale)
   ))
-  plotly_figure(traces, map_layout(shapes, if (is.factor(fill)) fill_label))
+  plotly_figure(traces, map_layout(shapes, legend))
 }
 
 #' Interactive u-matrix
@@ -323,12 +363,10 @@ hits_plotly <- function(object, cells, fill, fill_label, groups, tips) {
 #' @param object a fitted map.
 #' @param data the data of the u-matrix (see `distances_display()`).
 #' @param form the form of the u-matrix.
-#' @param groups `NULL` or the group of each unit.
 #' @param tips the tooltips of the units (see `unit_tips()`).
-#' @returns A plotly figure.
+#' @returns A plotly figure, without the borders of the groups.
 #' @noRd
-u_matrix_plotly <- function(object, data, form, groups, tips) {
-  grid <- object$model$grid
+u_matrix_plotly <- function(object, data, form, tips) {
   um <- u_matrix(object, form = if (form == "full") "full" else "mean")
   distance <- format_values(um$distance)
   ## the cells between the units have no tooltip of a unit
@@ -358,7 +396,7 @@ u_matrix_plotly <- function(object, data, form, groups, tips) {
   }
   hover <- tip_attributes(tips, um$unit, text)
   traces <- c(traces, list(
-    hover_trace(cbind(um$x, um$y), hover, scale), borders_trace(grid, groups)
+    hover_trace(cbind(um$x, um$y), hover, scale)
   ))
   plotly_figure(traces, map_layout(shapes))
 }
@@ -372,11 +410,10 @@ u_matrix_plotly <- function(object, data, form, groups, tips) {
 #' @param object a fitted map.
 #' @param data the data of the component planes (see `components_display()`).
 #' @param common_scale whether the variables share a scale.
-#' @param groups `NULL` or the group of each unit.
 #' @param tips the tooltips of the units (see `unit_tips()`).
-#' @returns A plotly figure.
+#' @returns A plotly figure, without the borders of the groups.
 #' @noRd
-components_plotly <- function(object, data, common_scale, groups, tips) {
+components_plotly <- function(object, data, common_scale, tips) {
   grid <- object$model$grid
   units <- seq_len(grid$size)
   variables <- levels(data$variable)
@@ -422,9 +459,7 @@ components_plotly <- function(object, data, common_scale, groups, tips) {
   }, views, variables)
   view <- views[[1]]
   scale <- list(values = view$values, limits = view$limits, label = view$title)
-  traces <- list(
-    hover_trace(grid$pts, view$hover, scale), borders_trace(grid, groups)
-  )
+  traces <- list(hover_trace(grid$pts, view$hover, scale))
   layout <- map_layout(view$shapes)
   layout$updatemenus <- list(list(
     type = "dropdown", active = 0L, buttons = unname(buttons),
@@ -440,11 +475,10 @@ components_plotly <- function(object, data, common_scale, groups, tips) {
 #'
 #' @param object a fitted map.
 #' @param display the display of the glyphs (see `glyph_display()`).
-#' @param groups `NULL` or the group of each unit.
 #' @param tips the tooltips of the units (see `unit_tips()`).
-#' @returns A plotly figure.
+#' @returns A plotly figure, without the borders of the groups.
 #' @noRd
-glyphs_plotly <- function(object, display, groups, tips) {
+glyphs_plotly <- function(object, display, tips) {
   grid <- object$model$grid
   data <- display$data
   units <- seq_len(grid$size)
@@ -494,7 +528,7 @@ glyphs_plotly <- function(object, display, groups, tips) {
   hover <- tip_attributes(tips, units, tip_text(tips, units, value))
   traces <- c(
     list(outline_trace(grid_cells(grid), "#D9D9D9")), glyphs,
-    list(hover_trace(grid$pts, hover), borders_trace(grid, groups))
+    list(hover_trace(grid$pts, hover))
   )
   legend <- if (display$glyph == "bars" && !display$crowded) display$legend
   plotly_figure(traces, map_layout(legend = legend))
@@ -504,11 +538,10 @@ glyphs_plotly <- function(object, display, groups, tips) {
 #'
 #' @param object a fitted map.
 #' @param display the display of the labels (see `labels_display()`).
-#' @param groups `NULL` or the group of each unit.
 #' @param tips the tooltips of the units (see `unit_tips()`).
-#' @returns A plotly figure.
+#' @returns A plotly figure, without the borders of the groups.
 #' @noRd
-labels_plotly <- function(object, display, groups, tips) {
+labels_plotly <- function(object, display, tips) {
   grid <- object$model$grid
   labels <- display$data
   units <- seq_len(grid$size)
@@ -535,7 +568,7 @@ labels_plotly <- function(object, display, groups, tips) {
   hover <- tip_attributes(tips, units, tip_text(tips, units))
   traces <- c(
     list(outline_trace(grid_cells(grid))), texts,
-    list(hover_trace(grid$pts, hover), borders_trace(grid, groups))
+    list(hover_trace(grid$pts, hover))
   )
   plotly_figure(traces, map_layout())
 }
@@ -1185,15 +1218,18 @@ colour_scale <- function(n = 33L) {
 #' Groups of the levels of a factor
 #'
 #' @param values a factor.
+#' @param colours `NULL` or the colours of all the levels of `values`.
 #' @returns A list with, for each level present (and for the missing values,
-#'   if any), its `name`, its `colour` (the default hues of ggplot2, grey for
-#'   the missing values) and its `rows` in `values`.
+#'   if any), its `name`, its `colour` (from `colours`, by default the hues
+#'   of ggplot2 of the levels present, grey for the missing values) and its
+#'   `rows` in `values`.
 #' @noRd
-level_groups <- function(values) {
+level_groups <- function(values, colours = NULL) {
+  present <- levels(values) %in% values
   values <- droplevels(values)
   levels <- levels(values)
   n <- length(levels)
-  colours <- hue_colours(n)
+  colours <- if (is.null(colours)) hue_colours(n) else colours[present]
   groups <- lapply(seq_len(n), function(k) {
     list(
       name = levels[k], colour = colours[k], rows = which(values == levels[k])
@@ -1307,10 +1343,12 @@ hue_colours <- function(n) {
 #'
 #' @param cells the cells, with columns `unit`, `x` and `y`.
 #' @param values the level of each vertex.
+#' @param colours `NULL` or the colours of all the levels of `values` (see
+#'   `level_groups()`).
 #' @returns A list of plotly traces, one per level.
 #' @noRd
-level_traces <- function(cells, values) {
-  lapply(level_groups(values), function(level) {
+level_traces <- function(cells, values, colours = NULL) {
+  lapply(level_groups(values, colours), function(level) {
     filled_trace(cells[level$rows, ], level$colour, level$name)
   })
 }
@@ -1511,12 +1549,7 @@ with_link <- function(figure, link, three_d = FALSE) {
 #'   attached to the figure turns into a selection of crosstalk.
 #' @noRd
 with_group_menu <- function(figure, groups) {
-  present <- if (is.factor(groups)) {
-    levels(droplevels(groups))
-  } else {
-    sort(unique(groups[!is.na(groups)]))
-  }
-  labels <- format_values(present)
+  labels <- group_labels(groups)
   buttons <- c(
     list(list(method = "skip", label = "no group", args = list(NULL))),
     lapply(labels, function(label) {

@@ -187,6 +187,17 @@ given by `fortify()` methods and by functions returning data frames.
   leaflet), and the observations selected there are marked in their
   units. With `borders`, a menu selects the observations of a whole
   group, such as a super-cluster (#92).
+* `som_plotly()` draws the super-clusters of `super_cluster()` as
+  `autoplot()` does, the hit map filled by super-cluster and the tooltips
+  giving the super-cluster of each unit. With several numbers of
+  super-clusters in `k`, a slider below the map switches between the
+  nested partitions of the tree of the super-clusters, computed
+  beforehand: the borders, the colours, the tooltips and the menu of the
+  groups follow it. The colours convey the proximity of the
+  super-clusters: those of the finest partition are placed on a line in
+  the optimal order of the leaves of the tree, spaced by their distances,
+  and each super-cluster takes the hue of the mean position of its units,
+  so that it keeps its colour until it is split (#128).
 * `som_rgl()` draws the landscape of the u-matrix with rgl (suggested), in
   a scene that can be rotated, saved as an image or embedded in a page,
   with the observations on it coloured by `values`. With `base`, the

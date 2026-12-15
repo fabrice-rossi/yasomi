@@ -174,7 +174,9 @@ Visualization and 3D printing of multivariate data of biomarkers, in:
 Visualization and Computer Vision (WSCG)}, Plzen.
 }
 \seealso{
-\code{\link[=autoplot.som_fit]{autoplot.som_fit()}} for the static displays.
+\code{\link[=autoplot.som_fit]{autoplot.som_fit()}} for the static displays,
+\code{\link[=som_plotly.som_super_cluster]{som_plotly.som_super_cluster()}} for the displays of super-clusters,
+with a slider of their number.
 
 Other graphical tools:
 \code{\link[=autoplot.som_co_ranking]{autoplot.som_co_ranking()}},
@@ -192,6 +194,7 @@ Other graphical tools:
 \code{\link[=autoplot.som_tune]{autoplot.som_tune()}},
 \code{\link[=colour_code]{colour_code()}},
 \code{\link[=som_plotly.som_description]{som_plotly.som_description()}},
+\code{\link[=som_plotly.som_super_cluster]{som_plotly.som_super_cluster()}},
 \code{\link[=som_rgl]{som_rgl()}}
 }
 \concept{graphical tools}

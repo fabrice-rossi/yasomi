@@ -54,6 +54,7 @@ Other graphical tools:
 \code{\link[=autoplot.som_tune]{autoplot.som_tune()}},
 \code{\link[=som_plotly]{som_plotly()}},
 \code{\link[=som_plotly.som_description]{som_plotly.som_description()}},
+\code{\link[=som_plotly.som_super_cluster]{som_plotly.som_super_cluster()}},
 \code{\link[=som_rgl]{som_rgl()}}
 }
 \concept{graphical tools}

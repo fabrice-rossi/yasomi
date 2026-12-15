@@ -70,6 +70,7 @@ reference:
   - summary.som_super_cluster
   - predict.som_super_cluster
   - autoplot.som_super_cluster
+  - som_plotly.som_super_cluster
 - title: "Interpreting a map"
   desc: >
     Describe the units and the super-clusters by the variables, measure the
