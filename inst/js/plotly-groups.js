@@ -84,13 +84,18 @@ function(el, x) {
     }
   };
   var selection = null;
+  // the keys of a group against those selected, which other views may
+  // repeat (the points that plotly::highlight() adds over the selected ones
+  // carry their keys)
   var sameKeys = function(a, b) {
-    if (a.length !== b.length) {
-      return false;
-    }
     var seen = {};
     a.forEach(function(key) { seen[key] = true; });
-    return b.every(function(key) { return seen[String(key)]; });
+    var chosen = {};
+    b.forEach(function(key) { chosen[String(key)] = true; });
+    var keys = Object.keys(chosen);
+    return keys.length === a.length && keys.every(function(key) {
+      return seen[key];
+    });
   };
   // the menus show the group whose observations are those selected
   var follow = function(chosen) {
