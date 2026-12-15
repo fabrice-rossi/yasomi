@@ -1,6 +1,7 @@
 // Groups of the units of the figures of som_plotly(): the menu of the groups
 // of a linked map, and the changes of the groups made by the slider of the
-// partitions of super-clusters (plotly-partitions.js).
+// partitions of super-clusters (plotly-partitions.js) or by the editor of
+// the groups (plotly-editor.js).
 //
 // The trace of the linked observations carries their keys in key, the group
 // of crosstalk in set and the group of the unit of each observation in

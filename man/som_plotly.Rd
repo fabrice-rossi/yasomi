@@ -21,6 +21,7 @@ som_plotly(object, ...)
   clock = FALSE,
   borders = NULL,
   link = NULL,
+  edit_groups = FALSE,
   tooltip = c("observations", "group", "value", "glyph"),
   glyph_size = 120,
   ...
@@ -46,6 +47,9 @@ displays, see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}.}
 \item{link}{\code{NULL} (default) or a \link[crosstalk:SharedData]{crosstalk::SharedData} object, with
 one row per training observation, that links the map with other views
 of the observations (see the section "Linked views").}
+
+\item{edit_groups}{whether to add an editor of groups of units to the
+displays on the grid (see the section "Groups defined by hand").}
 
 \item{tooltip}{the parts of the tooltips of the units, among
 \code{"observations"}, \code{"group"}, \code{"value"}, \code{"glyph"} and \code{"prototype"}
@@ -120,14 +124,35 @@ observations, shared with the other views. Selecting units with the box
 or the lasso of the figure selects their observations in the other
 views, and a double click clears the selection; the observations
 selected in another view are marked by dots in their units. With
-\code{borders}, a menu below the map selects the observations of a whole
-group, such as a super-cluster, and shows the group selected. On the
+\code{borders} or \code{edit_groups}, a menu below the map selects the
+observations of a whole group, such as a super-cluster, and shows the
+group selected. On the
 displays on the grid, the observations are invisible points spread
 around their units; on \code{"projection"}, they are its points, and on
 \code{"surface"}, its points too, selected by a click (plotly has no box in
 three dimensions). \code{"mds"} and \code{"training"}, which do not draw the
 observations, ignore \code{link}. The figure can change the options of the
 selection with \code{\link[plotly:highlight]{plotly::highlight()}}.
+}
+
+\section{Groups defined by hand}{
+
+\code{edit_groups = TRUE} adds to the displays on the grid an editor of
+groups of units, on the left of the map, which runs in the page without
+R: groups made by hand, for instance to correct super-clusters or to
+delimit regions of the map. The editor starts from the groups of
+\code{borders}, or from none. Units selected with the box or the lasso make a
+new group, are added to the group checked in the list, or are removed
+from their groups; the groups checked are merged or deleted, and the
+list renames them and changes their colours. The borders, the markers of
+the colours of the groups at the units, the tooltips and, with \code{link},
+the menu of the groups follow the changes. "Reset" goes back to the
+groups the editor started from. "Copy R code" copies the group of each
+unit, a vector with \code{NA} for the units of no group, to give to
+\code{\link[=super_cluster]{super_cluster()}} as \code{clusters}, to \code{borders}, or to \code{\link[=describe_units]{describe_units()}};
+"CSV" downloads it as a file. The groups are lost when the page is
+closed. The hits are then not filled by groups, and the borders are those
+of the editor.
 
 The \code{"surface"} display draws the smooth u-matrix of \code{\link[=distance_surface]{distance_surface()}}
 as a landscape: the groups of similar units lie in light valleys, and

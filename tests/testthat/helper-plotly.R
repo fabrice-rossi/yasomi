@@ -1,5 +1,6 @@
 ## Helpers of the tests of the plotly displays (test-plotly.R,
-## test-plotly-explain.R and test-plotly-super-cluster.R).
+## test-plotly-explain.R, test-plotly-super-cluster.R and
+## test-plotly-editor.R).
 
 ## a map of iris with named observations, and some empty units
 plotly_map <- function(..., keep_data = TRUE) {

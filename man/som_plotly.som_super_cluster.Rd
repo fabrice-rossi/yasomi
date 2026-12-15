@@ -26,7 +26,7 @@ cut of \code{object} when it is one of them, at the smallest otherwise.}
 
 \item{...}{the options of the display, named arguments of
 \link[=som_plotly.som_fit]{som_plotly()} except \code{borders}: those of the
-displays, \code{link}, \code{tooltip} and \code{glyph_size}.}
+displays, \code{link}, \code{edit_groups}, \code{tooltip} and \code{glyph_size}.}
 }
 \value{
 A plotly figure (an htmlwidget, see \code{\link[plotly:plot_ly]{plotly::plot_ly()}}).
@@ -59,6 +59,12 @@ by the user, without a tree, have the colours of \code{\link[ggplot2:autoplot]{a
 With \code{link} (see the section "Linked views" of \code{\link[=som_plotly]{som_plotly()}}), the menu
 of the groups selects the observations of a super-cluster of the
 partition shown.
+
+With \code{edit_groups = TRUE} (see the section "Groups defined by hand" of
+\code{\link[=som_plotly]{som_plotly()}}), the editor of the groups starts from the super-clusters
+of the partition shown, in their colours, and starts again from those of
+another partition when the slider moves: the super-clusters can be
+corrected by hand, then given back to \code{\link[=super_cluster]{super_cluster()}} as \code{clusters}.
 }
 \examples{
 \dontshow{if (requireNamespace("plotly", quietly = TRUE)) withAutoprint(\{ # examplesIf}

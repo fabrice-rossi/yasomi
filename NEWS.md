@@ -200,6 +200,14 @@ given by `fortify()` methods and by functions returning data frames.
   so that it keeps its colour until it is split (#128).
 * The tooltips of `som_plotly()` no longer give a group to the units of
   no group (`NA` in `borders`) (#129).
+* `som_plotly(edit_groups = TRUE)` adds to the displays on the grid an
+  editor of groups of units, which runs in the page: units selected with
+  the box or the lasso make new groups or join or leave groups, groups are
+  merged, deleted, renamed and recoloured, and the borders, the tooltips
+  and the menu of the groups follow. The editor starts from `borders` or
+  from the super-clusters of the slider, and copies the groups as R code
+  (a vector with `NA` for the units of no group) or downloads them as a
+  CSV file (#129).
 * `som_rgl()` draws the landscape of the u-matrix with rgl (suggested), in
   a scene that can be rotated, saved as an image or embedded in a page,
   with the observations on it coloured by `values`. With `base`, the

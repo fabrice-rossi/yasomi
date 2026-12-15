@@ -71,14 +71,33 @@
 #' or the lasso of the figure selects their observations in the other
 #' views, and a double click clears the selection; the observations
 #' selected in another view are marked by dots in their units. With
-#' `borders`, a menu below the map selects the observations of a whole
-#' group, such as a super-cluster, and shows the group selected. On the
+#' `borders` or `edit_groups`, a menu below the map selects the
+#' observations of a whole group, such as a super-cluster, and shows the
+#' group selected. On the
 #' displays on the grid, the observations are invisible points spread
 #' around their units; on `"projection"`, they are its points, and on
 #' `"surface"`, its points too, selected by a click (plotly has no box in
 #' three dimensions). `"mds"` and `"training"`, which do not draw the
 #' observations, ignore `link`. The figure can change the options of the
 #' selection with [plotly::highlight()].
+#'
+#' @section Groups defined by hand:
+#' `edit_groups = TRUE` adds to the displays on the grid an editor of
+#' groups of units, on the left of the map, which runs in the page without
+#' R: groups made by hand, for instance to correct super-clusters or to
+#' delimit regions of the map. The editor starts from the groups of
+#' `borders`, or from none. Units selected with the box or the lasso make a
+#' new group, are added to the group checked in the list, or are removed
+#' from their groups; the groups checked are merged or deleted, and the
+#' list renames them and changes their colours. The borders, the markers of
+#' the colours of the groups at the units, the tooltips and, with `link`,
+#' the menu of the groups follow the changes. "Reset" goes back to the
+#' groups the editor started from. "Copy R code" copies the group of each
+#' unit, a vector with `NA` for the units of no group, to give to
+#' [super_cluster()] as `clusters`, to `borders`, or to [describe_units()];
+#' "CSV" downloads it as a file. The groups are lost when the page is
+#' closed. The hits are then not filled by groups, and the borders are those
+#' of the editor.
 #'
 #' The `"surface"` display draws the smooth u-matrix of [distance_surface()]
 #' as a landscape: the groups of similar units lie in light valleys, and
@@ -105,6 +124,8 @@
 #' @param link `NULL` (default) or a [crosstalk::SharedData] object, with
 #'   one row per training observation, that links the map with other views
 #'   of the observations (see the section "Linked views").
+#' @param edit_groups whether to add an editor of groups of units to the
+#'   displays on the grid (see the section "Groups defined by hand").
 #' @param tooltip the parts of the tooltips of the units, among
 #'   `"observations"`, `"group"`, `"value"`, `"glyph"` and `"prototype"`
 #'   (see Details); `NULL` or `character()` for the index and the number of
@@ -166,6 +187,7 @@ som_plotly.som_fit <- function(object,
                                clock = FALSE,
                                borders = NULL,
                                link = NULL,
+                               edit_groups = FALSE,
                                tooltip = c(
                                  "observations", "group", "value", "glyph"
                                ),
@@ -177,7 +199,7 @@ som_plotly.som_fit <- function(object,
   values_label <- argument_label(rlang::enquo(values))
   type <- match.arg(type)
   given <- given_arguments(
-    c(display_arguments(), "link", "tooltip", "glyph_size")
+    c(display_arguments(), "link", "edit_groups", "tooltip", "glyph_size")
   )
   tooltip <- tooltip_parts(tooltip)
   rlang::check_installed("plotly", reason = "to draw interactive displays.")
@@ -185,7 +207,8 @@ som_plotly.som_fit <- function(object,
     fill = fill, form = form, variables = variables,
     common_scale = common_scale, values = values, glyph = glyph,
     global_scale = global_scale, clock = clock, borders = borders,
-    link = link, tooltip = tooltip, glyph_size = glyph_size,
+    link = link, edit_groups = edit_groups, tooltip = tooltip,
+    glyph_size = glyph_size,
     fill_label = fill_label, values_label = values_label
   )
   plotly_display(object, type, options, given)
@@ -220,6 +243,11 @@ plotly_display <- function(object, type, options, given,
   if (linked) {
     extra <- c(extra, "link")
   }
+  ## the displays on the grid, whose groups can be edited
+  editable <- "borders" %in% display_used(type)
+  if (editable) {
+    extra <- c(extra, "edit_groups")
+  }
   if (type == "surface") {
     check_som_fit(object, arg = "object", call = call)
     warn_unused_arguments(type, given, call, extra)
@@ -238,9 +266,15 @@ plotly_display <- function(object, type, options, given,
     )
     return(plotly::ggplotly(display$draw()))
   }
-  size <- object$model$grid$size
+  grid <- object$model$grid
+  size <- grid$size
   link <- if (linked) linked_observations(object, options$link, call)
   used <- display_used(type)
+  edit <- FALSE
+  if (editable) {
+    check_flag(options$edit_groups, arg = "edit_groups", call = call)
+    edit <- options$edit_groups
+  }
   groups <- if ("borders" %in% used && !is.null(options$borders)) {
     check_unit_values(options$borders, size, arg = "borders", call = call)
   }
@@ -253,8 +287,10 @@ plotly_display <- function(object, type, options, given,
   form <- match.arg(options$form, c("mean", "full", "smooth", "polygon"))
   partitions <- options$partitions
   figure <- switch(type,
+    ## the editor colours the groups itself
     hits = hits_plotly(
-      object, display$data, fill, options$fill_label, tips, partitions
+      object, display$data, fill, options$fill_label, tips,
+      if (!edit) partitions
     ),
     u_matrix = u_matrix_plotly(object, display$data, form, tips),
     components = components_plotly(
@@ -266,8 +302,15 @@ plotly_display <- function(object, type, options, given,
     projection = projection_plotly(object, display, tips, link),
     mds = mds_plotly(object, display, fill, options$fill_label, tips)
   )
-  if ("borders" %in% used) {
-    grid <- object$model$grid
+  if (edit) {
+    ## the colours of the super-clusters of the partition shown
+    colours <- if (!is.null(partitions$colours)) {
+      partitions$colours[[partitions$start]]
+    }
+    figure$x$data <- c(figure$x$data, group_editor_traces(
+      grid, groups, colours, "group" %in% tips$parts
+    ))
+  } else if (editable) {
     borders <- if (is.null(partitions)) {
       list(borders_trace(grid, groups))
     } else {
@@ -282,29 +325,34 @@ plotly_display <- function(object, type, options, given,
   if (!is.null(link) && type != "projection") {
     ## the cells of the units are smaller on the full u-matrix
     radius <- if (type == "u_matrix" && form == "full") 0.2 else 0.35
-    positions <- spread_positions(
-      unname(object$unit), object$model$grid$pts, radius
-    )
+    positions <- spread_positions(unname(object$unit), grid$pts, radius)
     linked <- link_trace(positions, link)
-    if (!is.null(groups)) {
+    if (!is.null(groups) || edit) {
       ## the group of each observation, selected by the menu of the groups
-      linked$meta <- list(groups = I(format_values(groups)[object$unit]))
-      if (slider) {
-        ## the units of the observations give their groups in the other
-        ## partitions of the slider
+      unit_groups <- groups %||% rep(NA, size)
+      linked$meta <- list(groups = I(format_values(unit_groups)[object$unit]))
+      if (slider || edit) {
+        ## the units of the observations give their groups when the
+        ## slider or the editor changes them
         linked$meta$units <- I(unname(object$unit))
       }
-      figure <- with_group_menu(figure, groups)
+      figure <- with_group_menu(figure, unit_groups)
       menu <- TRUE
     }
     figure$x$data <- c(figure$x$data, list(linked))
   }
-  ## the script of the groups, whose changes the slider makes
-  if (menu || slider) {
+  ## the script of the groups, whose changes the slider and the editor make
+  if (menu || slider || edit) {
     figure <- htmlwidgets::onRender(figure, group_script())
   }
   if (slider) {
-    figure <- with_partition_slider(figure, partitions, !is.null(link))
+    figure <- with_partition_slider(
+      figure, partitions, !is.null(link),
+      script = !edit
+    )
+  }
+  if (edit) {
+    figure <- with_group_editor(figure)
   }
   figure <- with_link(figure, link)
   with_tooltip_script(figure, tips)
@@ -1580,8 +1628,8 @@ with_group_menu <- function(figure, groups) {
 #' @returns The JavaScript function, attached by [htmlwidgets::onRender()],
 #'   that selects the observations of a group chosen in the menu of the
 #'   groups (see `with_group_menu()`), and that changes the groups of the
-#'   tooltips and of the menu when the slider of the partitions changes
-#'   them.
+#'   tooltips and of the menu when the slider of the partitions or the
+#'   editor of the groups change them.
 #' @noRd
 group_script <- function() {
   file <- system.file("js", "plotly-groups.js", package = "yasomi")
