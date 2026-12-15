@@ -148,17 +148,25 @@ crosstalk. It is a \link[crosstalk:SharedData]{crosstalk::SharedData} object wit
 training observation, in their order, whose keys identify the
 observations, shared with the other views. Selecting units with the box
 or the lasso of the figure selects their observations in the other
-views, and a double click clears the selection; the observations
-selected in another view are marked by dots in their units. With
-\code{borders} or \code{edit_groups}, a menu below the map selects the
-observations of a whole group, such as a super-cluster, and shows the
-group selected. On the
-displays on the grid, the observations are invisible points spread
-around their units; on \code{"projection"}, they are its points, and on
-\code{"surface"}, its points too, selected by a click (plotly has no box in
-three dimensions). \code{"mds"} and \code{"training"}, which do not draw the
-observations, ignore \code{link}. The figure can change the options of the
-selection with \code{\link[plotly:highlight]{plotly::highlight()}}.
+views; the observations selected, in any view, are marked by red dots in
+their units, and the box disappears once the selection is made. A double
+click on the map, or the button "Clear the selection" of its toolbar
+(an eraser), clears the selection. With \code{borders} or \code{edit_groups}, a
+menu below the map selects the observations of a whole group, such as a
+super-cluster (its item "no group" clears the selection), and shows the
+group selected. On the displays on the grid, the observations are
+invisible points spread around their units; on \code{"projection"}, they are
+its points, and on \code{"surface"}, its points too, selected by a click
+(plotly has no box in three dimensions). \code{"mds"} and \code{"training"}, which
+do not draw the observations, ignore \code{link}. The figure can change the
+options of the selection with \code{\link[plotly:highlight]{plotly::highlight()}}.
+
+Other plotly figures linked with \code{\link[plotly:highlight]{plotly::highlight()}} keep the box of
+their selection (plotly.js 2) and send it again whenever the selection
+changes in another view: two of them, with axes, can freeze the page
+when selections alternate between them (geographic maps keep no box).
+Their points outside the box are faded, also when the selection changes
+elsewhere, unless their traces have \code{unselected = list(marker = list(opacity = 1))}.
 }
 
 \section{Description of the selected observations}{

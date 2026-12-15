@@ -956,6 +956,7 @@ test_that("som_plotly() links the observations with other views", {
     expect_identical(data$highlight$ctGroups, "flowers")
     expect_identical(data$highlight$selected$marker$color, "#D62728")
     expect_identical(as.character(data$layout$dragmode), "select")
+    expect_linked_selection(figure)
   }
   ## the cells of the units are smaller on the full u-matrix
   data <- plotly_built(som_plotly(map,
@@ -983,11 +984,13 @@ test_that("som_plotly() links the projection and the landscape", {
   flowers <- crosstalk::SharedData$new(iris, group = "flowers")
   keys <- as.character(seq_len(150))
   ## the points of the projection
-  data <- plotly_built(som_plotly(map, type = "projection", link = flowers))
+  figure <- som_plotly(map, type = "projection", link = flowers)
+  data <- plotly_built(figure)
   keyed <- Filter(function(trace) !is.null(trace$key), data$data)
   expect_length(keyed, 1L)
   expect_identical(keyed[[1]]$key, keys)
   expect_identical(keyed[[1]]$hoverinfo, "text")
+  expect_linked_selection(figure)
   ## without the data, at the prototypes
   bare <- plotly_map(keep_data = FALSE)
   data <- plotly_built(som_plotly(bare, type = "projection", link = flowers))
@@ -998,9 +1001,11 @@ test_that("som_plotly() links the projection and the landscape", {
   expect_equal(keyed[[1]]$x, prototypes$x[unit])
   expect_equal(keyed[[1]]$y, prototypes$y[unit])
   ## the points of the landscape, one trace per species, selected by a click
-  data <- plotly_built(som_plotly(map,
+  figure <- som_plotly(map,
     type = "surface", values = iris$Species, link = flowers
-  ))
+  )
+  data <- plotly_built(figure)
+  expect_linked_selection(figure)
   keyed <- Filter(function(trace) !is.null(trace$key), data$data)
   expect_identical(
     lapply(keyed, `[[`, "key"), unname(split(keys, iris$Species))
@@ -1024,6 +1029,8 @@ test_that("som_plotly() checks the link", {
   expect_true(all(vapply(data$data, function(trace) {
     is.null(trace$key)
   }, logical(1))))
+  expect_linked_selection(figure, linked = FALSE)
+  expect_linked_selection(som_plotly(map), linked = FALSE)
   expect_error(
     som_plotly(map, link = crosstalk::SharedData$new(iris[1:10, ])),
     class = "yasomi_error_dimension"

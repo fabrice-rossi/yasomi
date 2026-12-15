@@ -227,6 +227,13 @@ given by `fortify()` methods and by functions returning data frames.
   behind it (ticks across the bars), on the scale of the observations, to
   show how much they spread around it. The figure holds them once, at
   most 50 per unit (#135).
+* The linked figures of `som_plotly()` no longer freeze the page when
+  selections alternate between them and other plotly figures: plotly.js 2
+  keeps the box of a selection and sends it again whenever the figure is
+  redrawn, and `plotly::highlight()` turned it into a new selection. The
+  box disappears once the selection is made, the selection is shown by red
+  dots in every view, none of them faded, and a button of the toolbar
+  clears it (#136).
 * `som_rgl()` draws the landscape of the u-matrix with rgl (suggested), in
   a scene that can be rotated, saved as an image or embedded in a page,
   with the observations on it coloured by `values`. With `base`, the

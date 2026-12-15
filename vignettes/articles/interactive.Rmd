@@ -271,22 +271,29 @@ shared <- crosstalk::SharedData$new(complete,
 ```
 
 Selecting units of the map with the box or the lasso of its toolbar
-selects their countries on the world map below, and a double click clears
-the selection. The menu below the map selects the countries of a whole
-super-cluster, among those of the number chosen with the slider:
+selects their countries on the world map below. The countries selected,
+in any view, are marked by red dots, and the box disappears once the
+selection is made. A double click on the map, or the eraser of its toolbar
+("Clear the selection"), clears the selection. The menu below the map
+selects the countries of a whole super-cluster, among those of the number
+chosen with the slider, and its item "no group" clears the selection too:
 
 ```{r linked-map}
 som_plotly(clusters, k = 2:8, link = shared)
 ```
 
 Conversely, the countries selected on the world map are marked by red dots
-in their units:
+in their units. Its markers are not faded outside the box of a selection
+(`unselected`), which would otherwise stay faded when the selection
+changes in another view:
 
 ```{r world, fig.height = 4}
 plotly::plot_geo(shared,
   lon = ~longitude, lat = ~latitude, text = ~country, hoverinfo = "text"
 ) |>
-  plotly::add_markers(color = I("#595959")) |>
+  plotly::add_markers(
+    color = I("#595959"), unselected = list(marker = list(opacity = 1))
+  ) |>
   plotly::highlight(
     on = "plotly_selected", off = "plotly_deselect",
     selected = plotly::attrs_selected(marker = list(color = "#D62728"))
