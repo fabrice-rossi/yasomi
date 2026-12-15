@@ -314,6 +314,16 @@ methods and by functions returning data frames.
   observations, to show how much they spread around it. The figure holds
   them once, at most 50 per unit
   ([\#135](https://github.com/fabrice-rossi/yasomi/issues/135)).
+- The linked figures of
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  no longer freeze the page when selections alternate between them and
+  other plotly figures: plotly.js 2 keeps the box of a selection and
+  sends it again whenever the figure is redrawn, and
+  [`plotly::highlight()`](https://rdrr.io/pkg/plotly/man/highlight.html)
+  turned it into a new selection. The box disappears once the selection
+  is made, the selection is shown by red dots in every view, none of
+  them faded, and a button of the toolbar clears it
+  ([\#136](https://github.com/fabrice-rossi/yasomi/issues/136)).
 - [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
   draws the landscape of the u-matrix with rgl (suggested), in a scene
   that can be rotated, saved as an image or embedded in a page, with the
