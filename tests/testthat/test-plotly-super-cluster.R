@@ -135,8 +135,9 @@ test_that("the slider of som_plotly() switches the partitions of the tree", {
     unname(tooltip_groups(hover[[1]])),
     as.character(stats::cutree(tree$tree, k = 2))
   )
+  ## the script of the groups writes the groups of the tooltips
   hooks <- vapply(figure$jsHooks$render, `[[`, "", "code")
-  expect_true(partition_script() %in% hooks)
+  expect_lt(match(group_script(), hooks), match(partition_script(), hooks))
   ## numbers given, in any order: the slider starts at the cut of the tree
   cut <- super_cluster(map, k = 3)
   data <- plotly_built(som_plotly(cut, type = "u_matrix", k = c(5, 2, 3, 3)))

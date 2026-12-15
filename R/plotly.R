@@ -277,6 +277,8 @@ plotly_display <- function(object, type, options, given,
     }
     figure$x$data <- c(figure$x$data, compact_list(borders))
   }
+  slider <- length(partitions$k) > 1L
+  menu <- FALSE
   if (!is.null(link) && type != "projection") {
     ## the cells of the units are smaller on the full u-matrix
     radius <- if (type == "u_matrix" && form == "full") 0.2 else 0.35
@@ -287,16 +289,21 @@ plotly_display <- function(object, type, options, given,
     if (!is.null(groups)) {
       ## the group of each observation, selected by the menu of the groups
       linked$meta <- list(groups = I(format_values(groups)[object$unit]))
-      if (length(partitions$k) > 1L) {
+      if (slider) {
         ## the units of the observations give their groups in the other
         ## partitions of the slider
         linked$meta$units <- I(unname(object$unit))
       }
       figure <- with_group_menu(figure, groups)
+      menu <- TRUE
     }
     figure$x$data <- c(figure$x$data, list(linked))
   }
-  if (length(partitions$k) > 1L) {
+  ## the script of the groups, whose changes the slider makes
+  if (menu || slider) {
+    figure <- htmlwidgets::onRender(figure, group_script())
+  }
+  if (slider) {
     figure <- with_partition_slider(figure, partitions, !is.null(link))
   }
   figure <- with_link(figure, link)
@@ -1545,8 +1552,9 @@ with_link <- function(figure, link, three_d = FALSE) {
 #' @param groups the group of each unit.
 #' @returns The figure with a menu below the map, whose items select the
 #'   observations of the units of a group in the other views, or clear the
-#'   selection. The menu emits only an event (method "skip"), which a script
-#'   attached to the figure turns into a selection of crosstalk.
+#'   selection. The menu emits only an event (method "skip"), which the
+#'   script of `group_script()`, attached by `plotly_display()`, turns into
+#'   a selection of crosstalk.
 #' @noRd
 with_group_menu <- function(figure, groups) {
   labels <- group_labels(groups)
@@ -1562,14 +1570,16 @@ with_group_menu <- function(figure, groups) {
     yanchor = "top"
   )
   figure$x$layout$updatemenus <- c(figure$x$layout$updatemenus, list(menu))
-  htmlwidgets::onRender(figure, group_script())
+  figure
 }
 
-#' Script of the menu of the groups
+#' Script of the groups of the units
 #'
 #' @returns The JavaScript function, attached by [htmlwidgets::onRender()],
 #'   that selects the observations of a group chosen in the menu of the
-#'   groups (see `with_group_menu()`).
+#'   groups (see `with_group_menu()`), and that changes the groups of the
+#'   tooltips and of the menu when the slider of the partitions changes
+#'   them.
 #' @noRd
 group_script <- function() {
   file <- system.file("js", "plotly-groups.js", package = "yasomi")
