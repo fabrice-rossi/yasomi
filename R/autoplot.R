@@ -46,7 +46,7 @@
 autoplot.som_grid <- function(object, fill = NULL, labels = FALSE, ...) {
   rlang::check_dots_empty()
   ## the label must be taken before the argument is evaluated
-  fill_label <- rlang::as_label(rlang::enquo(fill))
+  fill_label <- argument_label(rlang::enquo(fill))
   check_flag(labels)
   display <- grid_display(object, fill, labels, fill_label)
   display$draw()
@@ -251,6 +251,7 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   Self-Organizing Map*, PhD thesis, Helsinki University of Technology,
 #'   Espoo (Finland), Acta Polytechnica Scandinavica, Mathematics and
 #'   Computing Series No. 115.
+#' @seealso [som_plotly()] for interactive versions of these displays.
 #' @family graphical tools
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' library(ggplot2)
@@ -301,8 +302,8 @@ autoplot.som_fit <- function(object,
                              ...) {
   rlang::check_dots_empty()
   ## the labels must be taken before the arguments are evaluated
-  fill_label <- rlang::as_label(rlang::enquo(fill))
-  values_label <- rlang::as_label(rlang::enquo(values))
+  fill_label <- argument_label(rlang::enquo(fill))
+  values_label <- argument_label(rlang::enquo(values))
   type <- match.arg(type)
   given <- given_arguments(display_arguments())
   options <- list(
@@ -356,6 +357,46 @@ display_arguments <- function() {
   )
 }
 
+#' Warn that a glyph ignores `clock`
+#'
+#' @param glyph the glyph.
+#' @param given the names of the arguments that were given.
+#' @param call the environment of the call, for the warning.
+#' @returns `NULL`, invisibly.
+#' @noRd
+warn_unused_clock <- function(glyph, given, call) {
+  if ("clock" %in% given && glyph != "stars") {
+    cli::cli_warn(
+      c("The argument {.arg clock} is ignored by the {.val {glyph}} glyph.",
+        "i" = "{.arg clock} applies to the {.val stars} glyph."
+      ),
+      class = "yasomi_warning_unused_argument",
+      call = call
+    )
+  }
+  invisible()
+}
+
+#' Label of an argument
+#'
+#' A column of a data frame, `data$name` or `data[["name"]]`, is labelled
+#' by its name, as ggplot2 names the variables mapped in [ggplot2::aes()];
+#' another expression by its text.
+#'
+#' @param quo the quosure of the argument (see [rlang::enquo()]).
+#' @returns A string, the title of the legend of the argument.
+#' @noRd
+argument_label <- function(quo) {
+  expr <- rlang::quo_get_expr(quo)
+  ## data$name, data$"name" or data[["name"]], not data[[i]]
+  column <- rlang::is_call(expr, "$", n = 2) ||
+    (rlang::is_call(expr, "[[", n = 2) && rlang::is_string(expr[[3]]))
+  if (column) {
+    return(as.character(expr[[3]]))
+  }
+  rlang::as_label(quo)
+}
+
 #' Arguments given in a call
 #'
 #' @param names the names of formal arguments of the calling function.
@@ -377,37 +418,14 @@ given_arguments <- function(names, env = rlang::caller_env()) {
 #'   labels of the `fill` and `values` arguments.
 #' @param given the names of the arguments that were given.
 #' @param call the environment of the call, for the error messages.
+#' @param extra the names of other arguments that the display uses (those
+#'   of `som_plotly()`).
 #' @returns A list with `data` and `draw` (see the top of the file).
 #' @noRd
 som_fit_display <- function(object, type, options, given,
-                            call = rlang::caller_env()) {
+                            call = rlang::caller_env(), extra = character()) {
   check_som_fit(object, arg = "object", call = call)
-  used <- switch(type,
-    hits = c("fill", "borders"),
-    u_matrix = c("form", "borders"),
-    components = c("variables", "common_scale", "borders"),
-    prototypes = ,
-    data = c("values", "glyph", "global_scale", "clock", "borders"),
-    labels = c("values", "borders"),
-    mds = "fill",
-    projection = ,
-    training = character()
-  )
-  unused <- setdiff(given, used)
-  if (length(unused) > 0L) {
-    cli::cli_warn(
-      c("{cli::qty(length(unused))}The argument{?s} {.arg {unused}}
-         {?is/are} ignored by the {.val {type}} display.",
-        "i" = if (length(used) > 0L) {
-          "The {.val {type}} display uses {.arg {used}}."
-        } else {
-          "The {.val {type}} display has no option."
-        }
-      ),
-      class = "yasomi_warning_unused_argument",
-      call = call
-    )
-  }
+  used <- warn_unused_arguments(type, given, call, extra)
   display <- switch(type,
     hits = hits_display(object, options$fill, options$fill_label, call),
     u_matrix = distances_display(
@@ -430,6 +448,55 @@ som_fit_display <- function(object, type, options, given,
     )
   }
   display
+}
+
+#' Arguments used by a display of a fitted map
+#'
+#' @param type the display (of `autoplot.som_fit()` or `som_plotly()`).
+#' @returns The names of the arguments of `display_arguments()` that the
+#'   display uses.
+#' @noRd
+display_used <- function(type) {
+  switch(type,
+    hits = c("fill", "borders"),
+    u_matrix = c("form", "borders"),
+    components = c("variables", "common_scale", "borders"),
+    prototypes = ,
+    data = c("values", "glyph", "global_scale", "clock", "borders"),
+    labels = c("values", "borders"),
+    mds = "fill",
+    surface = "values",
+    projection = ,
+    training = character()
+  )
+}
+
+#' Warn about the arguments that a display ignores
+#'
+#' @param type the display.
+#' @param given the names of the arguments that were given.
+#' @param call the environment of the call, for the warning.
+#' @param extra the names of other arguments that the display uses.
+#' @returns The names of the arguments that the display uses, invisibly.
+#' @noRd
+warn_unused_arguments <- function(type, given, call, extra = character()) {
+  used <- c(display_used(type), extra)
+  unused <- setdiff(given, used)
+  if (length(unused) > 0L) {
+    cli::cli_warn(
+      c("{cli::qty(length(unused))}The argument{?s} {.arg {unused}}
+         {?is/are} ignored by the {.val {type}} display.",
+        "i" = if (length(used) > 0L) {
+          "The {.val {type}} display uses {.arg {used}}."
+        } else {
+          "The {.val {type}} display has no option."
+        }
+      ),
+      class = "yasomi_warning_unused_argument",
+      call = call
+    )
+  }
+  invisible(used)
 }
 
 #' Add the borders between groups of units to a display
@@ -499,7 +566,8 @@ hits_display <- function(object, fill, fill_label, call, limits = NULL) {
 #' @param object a fitted map.
 #' @param values `NULL` or the labels of the observations.
 #' @param call the environment of the call, for the error messages.
-#' @returns A list with `data` and `draw` (see the top of the file).
+#' @returns A list with `data` and `draw` (see the top of the file), and
+#'   `size`, the font size of the labels.
 #' @noRd
 labels_display <- function(object, values, call) {
   grid <- object$model$grid
@@ -555,7 +623,7 @@ labels_display <- function(object, values, call) {
       ggplot2::geom_text(size = size) +
       map_layers()
   }
-  list(data = labels, draw = draw)
+  list(data = labels, draw = draw, size = size)
 }
 
 #' Positions of labels stacked in the cells of their units
@@ -643,7 +711,13 @@ components_display <- function(object, variables, common_scale, call) {
 #' @param options the arguments of `autoplot.som_fit()`.
 #' @param given the names of the arguments that were given.
 #' @param call the environment of the call, for the error messages.
-#' @returns A list with `data` and `draw` (see the top of the file).
+#' @returns A list with `data` and `draw` (see the top of the file), and
+#'   what `som_plotly()` draws: the `glyph`, the `values` drawn (a matrix
+#'   with one row per glyph and named columns), the `units` of the rows,
+#'   whether they are rescaled together (`global_scale`), the `alpha` of
+#'   the lines and the stars, the title of the `legend` of the bars,
+#'   whether they are `crowded` (no legend), and `counts`, `NULL` or, when
+#'   `values` are the counts of the levels of a factor, these counts.
 #' @noRd
 glyph_display <- function(object, type, options, given, call) {
   grid <- object$model$grid
@@ -715,15 +789,7 @@ glyph_display <- function(object, type, options, given, call) {
       }
     }
   }
-  if ("clock" %in% given && glyph != "stars") {
-    cli::cli_warn(
-      c("The argument {.arg clock} is ignored by the {.val {glyph}} glyph.",
-        "i" = "{.arg clock} applies to the {.val stars} glyph."
-      ),
-      class = "yasomi_warning_unused_argument",
-      call = call
-    )
-  }
+  warn_unused_clock(glyph, given, call)
   if (is.null(colnames(values))) {
     colnames(values) <- prototype_variable_names(values)
   }
@@ -734,13 +800,13 @@ glyph_display <- function(object, type, options, given, call) {
   ## the colours of more variables cannot be told apart
   crowded <- glyph == "bars" && ncol(values) > 12L
   fill_label <- if (counts) options$values_label else "variable"
+  alpha <- if (type == "data" && !counts) 0.4 else 1
   draw <- function() {
     plot <- ggplot2::ggplot(data) +
       ggplot2::geom_polygon(
         ggplot2::aes(.data$x, .data$y, group = .data$unit),
         data = grid_cells(grid), fill = NA, colour = "grey85"
       )
-    alpha <- if (type == "data" && !counts) 0.4 else 1
     plot <- plot + switch(glyph,
       lines = ggplot2::geom_path(
         ggplot2::aes(.data$x, .data$y, group = .data$group),
@@ -761,7 +827,27 @@ glyph_display <- function(object, type, options, given, call) {
     )
     plot + map_layers()
   }
-  list(data = data, draw = draw)
+  list(
+    data = data, draw = draw, glyph = glyph, values = values, units = units,
+    global_scale = global_scale, alpha = alpha, legend = fill_label,
+    crowded = crowded, counts = if (counts) values
+  )
+}
+
+#' Values of glyphs rescaled to the unit interval
+#'
+#' @param values a numerical matrix with one row per glyph.
+#' @param global_scale whether the values are rescaled together, or each
+#'   column on its own.
+#' @returns The matrix of the rescaled values.
+#' @noRd
+glyph_scale <- function(values, global_scale) {
+  if (global_scale) {
+    scaled <- rescale_unit(values)
+  } else {
+    scaled <- apply(values, 2, rescale_unit)
+  }
+  matrix(scaled, nrow = nrow(values))
 }
 
 #' Coordinates of glyphs
@@ -790,13 +876,7 @@ glyph_data <- function(values, centres, units, topology, glyph,
   p <- ncol(values)
   width <- 0.4
   height <- if (topology == "rectangular") 0.45 else 0.33
-  if (global_scale) {
-    scaled <- matrix(rescale_unit(values), nrow = n)
-  } else {
-    scaled <- apply(values, 2, rescale_unit)
-    dim(scaled) <- c(n, p)
-  }
-  scaled <- as.vector(t(scaled))
+  scaled <- as.vector(t(glyph_scale(values, global_scale)))
   base <- data.frame(
     group = rep(seq_len(n), each = p),
     unit = rep(units, each = p),
@@ -843,7 +923,9 @@ glyph_data <- function(values, centres, units, topology, glyph,
 #'
 #' @param object a fitted map.
 #' @param call the environment of the call, for the error messages.
-#' @returns A list with `data` and `draw` (see the top of the file).
+#' @returns A list with `data` and `draw` (see the top of the file),
+#'   `edges` (the segments between the neighbouring units) and `axes` (the
+#'   titles of the axes).
 #' @noRd
 projection_display <- function(object, call) {
   if (!inherits(object, "som_numeric")) {
@@ -909,7 +991,7 @@ projection_display <- function(object, call) {
       ggplot2::coord_equal() +
       ggplot2::labs(x = axes[1], y = axes[2])
   }
-  list(data = data, draw = draw)
+  list(data = data, draw = draw, edges = edges, axes = axes)
 }
 
 #' Multidimensional scaling of the prototypes of a map
@@ -918,7 +1000,9 @@ projection_display <- function(object, call) {
 #' @param fill `NULL` or values, one per unit.
 #' @param fill_label the title of the fill legend.
 #' @param call the environment of the call, for the error messages.
-#' @returns A list with `data` and `draw` (see the top of the file).
+#' @returns A list with `data` and `draw` (see the top of the file),
+#'   `edges` (the segments between the neighbouring units) and `axes` (the
+#'   titles of the axes).
 #' @noRd
 mds_display <- function(object, fill, fill_label, call) {
   grid <- object$model$grid
@@ -983,7 +1067,7 @@ mds_display <- function(object, fill, fill_label, call) {
       ggplot2::coord_equal() +
       ggplot2::labs(x = axes[1], y = axes[2], size = "observations")
   }
-  list(data = data, draw = draw)
+  list(data = data, draw = draw, edges = edges, axes = axes)
 }
 
 #' Classical multidimensional scaling in two dimensions

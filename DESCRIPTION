@@ -30,12 +30,14 @@ Suggests:
     cluster,
     dials,
     ggplot2 (>= 3.5.0),
+    htmlwidgets,
     igraph,
     knitr,
     maps,
     MASS,
     modelenv,
     parsnip,
+    plotly,
     rmarkdown,
     rsample,
     spelling,
@@ -44,6 +46,7 @@ Suggests:
     tidyclust,
     tune,
     vdiffr,
+    viridisLite,
     withr,
     workflows
 LinkingTo:

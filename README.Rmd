@@ -193,8 +193,7 @@ irises of each species assigned to each unit, on a common scale.
 #|   (blue) observations assigned to the unit. Setosa observations occupy the
 #|   three leftmost columns, versicolor the middle of the grid and virginica
 #|   its right part, with a few units mixing versicolor and virginica.
-autoplot(som, type = "data", values = iris$Species) +
-  labs(fill = "Species")
+autoplot(som, type = "data", values = iris$Species)
 ```
 
 ### Dissimilarities and kernels

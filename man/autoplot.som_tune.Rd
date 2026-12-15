@@ -106,6 +106,8 @@ Other graphical tools:
 \code{\link[=autoplot.som_super_cluster]{autoplot.som_super_cluster()}},
 \code{\link[=autoplot.som_training]{autoplot.som_training()}},
 \code{\link[=autoplot.som_trustworthiness]{autoplot.som_trustworthiness()}},
-\code{\link[=colour_code]{colour_code()}}
+\code{\link[=colour_code]{colour_code()}},
+\code{\link[=som_plotly]{som_plotly()}},
+\code{\link[=som_plotly.som_description]{som_plotly.som_description()}}
 }
 \concept{graphical tools}

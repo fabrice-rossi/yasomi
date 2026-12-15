@@ -99,12 +99,15 @@ reference:
   desc: >
     Methods of the `autoplot()` generic of ggplot2 that display a fitted map
     (hit map, u-matrix, component planes, glyphs, projection), its prior
-    structure and the distances between its prototypes, and colour coding
+    structure and the distances between its prototypes, their interactive
+    versions with plotly, with the u-matrix as a landscape, and colour coding
     of the data with a map.
   contents:
   - autoplot.som_fit
   - autoplot.som_grid
   - autoplot.som_prototype_dist
+  - som_plotly
+  - som_plotly.som_description
   - colour_code
 - title: "Data of the displays"
   desc: "Functions that give the data of the displays as data frames, for custom displays."
@@ -152,4 +155,5 @@ articles:
 - title: "Examples"
   contents:
   - articles/two-dimensions
+  - articles/interactive
   - articles/tidyclust
