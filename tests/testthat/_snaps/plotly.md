@@ -82,9 +82,9 @@
 ---
 
     Code
-      figure <- som_plotly(map, type = "data", tooltip = "glyph", glyph_size = 100)
+      figure <- som_plotly(map, type = "training", tooltip = "glyph", glyph_size = 100)
     Condition
       Warning in `som_plotly()`:
-      The arguments `tooltip` and `glyph_size` are ignored by the "data" display.
-      i The "data" display uses `values`, `glyph`, `global_scale`, `clock`, and `borders`.
+      The arguments `tooltip` and `glyph_size` are ignored by the "training" display.
+      i The "training" display has no option.
 

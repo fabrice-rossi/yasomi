@@ -20,15 +20,16 @@
 #'
 #' The displays and their arguments are those of [autoplot.som_fit()],
 #' which returns ggplot objects. The displays on the grid (`"hits"`,
-#' `"u_matrix"`, `"components"` and `"labels"`), `"projection"` and `"mds"`
-#' are built from their data (see [fortify.som_fit()]), with a few traces
-#' whatever the size of the map: the cells filled with the colours of a
-#' numerical scale are drawn as layout shapes, under invisible points at
-#' the centres of the units, which carry the tooltips and the colour bar;
-#' the cells of the levels of a factor form one trace per level, which a
-#' click on the legend shows or hides. The other displays (`"prototypes"`,
-#' `"data"` and `"training"`) are converted from [autoplot.som_fit()] by
-#' [plotly::ggplotly()], which needs ggplot2.
+#' `"u_matrix"`, `"components"`, `"prototypes"`, `"data"` and `"labels"`),
+#' `"projection"` and `"mds"` are built from their data (see
+#' [fortify.som_fit()]), with a few traces whatever the size of the map:
+#' the cells filled with the colours of a numerical scale are drawn as
+#' layout shapes, under invisible points at the centres of the units, which
+#' carry the tooltips and the colour bar; the cells of the levels of a
+#' factor form one trace per level, as the bars of a variable, which a click
+#' on the legend shows or hides; the lines and the stars of the glyphs form
+#' a single trace. The `"training"` display is converted from
+#' [autoplot.som_fit()] by [plotly::ggplotly()], which needs ggplot2.
 #'
 #' The `"components"` display shows one variable at a time, chosen in a
 #' menu, with its own colour scale in the units of the prototypes, or with
@@ -40,7 +41,7 @@
 #' * `"observations"`: the names of its first four observations;
 #' * `"group"`: its group, when `borders` is given;
 #' * `"value"`: the value displayed (`fill`, the distance of the u-matrix,
-#'   the component);
+#'   the component, the counts of the levels of a factor in `values`);
 #' * `"glyph"`: its prototype drawn as a glyph, for vector data, `glyph`
 #'   choosing it as in [autoplot.som_fit()], a star by default (a radar,
 #'   turning anticlockwise from the right, or clockwise from the top when
@@ -49,7 +50,11 @@
 #'   variables together when `global_scale` is `TRUE`); the dashed line is
 #'   the mean of the prototypes, the variables are named when there are at
 #'   most eight of them, and the component planes highlight the variable
-#'   shown. `glyph_size` sets the size of the glyphs;
+#'   shown. The `"prototypes"` and `"data"` displays draw instead the
+#'   glyphs of the unit as they do, larger and rescaled as them: its
+#'   prototype or its row of `values`, its observations, or the counts of
+#'   the levels of a factor, the dashed line being their mean over all the
+#'   units. `glyph_size` sets the size of the glyphs;
 #' * `"prototype"`: the values of the first eight variables of its
 #'   prototype, for vector data.
 #'
@@ -73,8 +78,8 @@
 #'   `"surface"` (see Details).
 #' @param fill,form,variables,common_scale,glyph,global_scale,clock,borders
 #'   the options of the displays (see [autoplot.som_fit()]); `glyph`,
-#'   `global_scale` and `clock` also choose the glyphs of the tooltips, by
-#'   default stars, for the other displays (see Details).
+#'   `global_scale` and `clock` also apply to the glyphs of the tooltips,
+#'   stars by default on the displays without glyphs (see Details).
 #' @param values for `"surface"`: `NULL` (default) or the values used to
 #'   colour the observations, one per training observation. For the other
 #'   displays, see [autoplot.som_fit()].
@@ -161,9 +166,12 @@ som_plotly.som_fit <- function(object,
 #' @noRd
 plotly_display <- function(object, type, options, given,
                            call = rlang::caller_env()) {
-  converted <- type %in% c("prototypes", "data", "training")
-  ## the arguments of the tooltips
-  extra <- if (!converted) {
+  converted <- type == "training"
+  ## the arguments of the tooltips; those of the glyphs are already used
+  ## by the displays of glyphs
+  extra <- if (type %in% c("prototypes", "data")) {
+    c("tooltip", "glyph_size")
+  } else if (!converted) {
     c("tooltip", "glyph", "glyph_size", "global_scale", "clock")
   }
   if (type == "surface") {
@@ -190,7 +198,9 @@ plotly_display <- function(object, type, options, given,
   fill <- if ("fill" %in% used && !is.null(options$fill)) {
     check_unit_values(options$fill, size, arg = "fill", call = call)
   }
-  tips <- unit_tips(object, options, given, groups, call)
+  ## the tooltips of the displays of glyphs draw the glyphs of the units
+  drawn <- if (type %in% c("prototypes", "data")) display
+  tips <- unit_tips(object, options, given, groups, call, drawn = drawn)
   figure <- switch(type,
     hits = hits_plotly(
       object, display$data, fill, options$fill_label, groups, tips
@@ -203,6 +213,8 @@ plotly_display <- function(object, type, options, given,
     components = components_plotly(
       object, display$data, options$common_scale, groups, tips
     ),
+    prototypes = ,
+    data = glyphs_plotly(object, display, groups, tips),
     labels = labels_plotly(object, display, groups, tips),
     projection = projection_plotly(object, display, tips),
     mds = mds_plotly(object, display, fill, options$fill_label, tips)
@@ -364,6 +376,73 @@ components_plotly <- function(object, data, common_scale, groups, tips) {
     x = 0, xanchor = "left", y = 1, yanchor = "bottom"
   ))
   plotly_figure(traces, layout)
+}
+
+#' Interactive glyphs of the prototypes or of the data
+#'
+#' The lines and the stars form a single trace, the bars a filled trace per
+#' variable (or level of a factor).
+#'
+#' @param object a fitted map.
+#' @param display the display of the glyphs (see `glyph_display()`).
+#' @param groups `NULL` or the group of each unit.
+#' @param tips the tooltips of the units (see `unit_tips()`).
+#' @returns A plotly figure.
+#' @noRd
+glyphs_plotly <- function(object, display, groups, tips) {
+  grid <- object$model$grid
+  data <- display$data
+  units <- seq_len(grid$size)
+  if (display$glyph == "bars") {
+    corners <- data.frame(
+      x = c(data$xmin, data$xmax, data$xmax, data$xmin),
+      y = c(data$ymin, data$ymin, data$ymax, data$ymax),
+      unit = rep(seq_len(nrow(data)), 4L)
+    )
+    corners <- corners[order(corners$unit), ]
+    variable <- rep(data$variable, each = 4L)
+    glyphs <- lapply(level_groups(variable), function(level) {
+      trace <- filled_trace(corners[level$rows, ], level$colour, level$name)
+      trace$showlegend <- !display$crowded
+      trace
+    })
+  } else {
+    xy <- if (display$glyph == "stars") {
+      polygon_coordinates(data$x, data$y, data$group)
+    } else {
+      path_coordinates(data$x, data$y, data$group)
+    }
+    colour <- if (display$alpha < 1) {
+      sprintf("rgba(0, 0, 0, %g)", display$alpha)
+    } else {
+      "#000000"
+    }
+    glyphs <- list(list(
+      type = "scatter", mode = "lines", x = xy$x, y = xy$y,
+      line = list(color = colour, width = 1), hoverinfo = "skip",
+      showlegend = FALSE
+    ))
+  }
+  value <- NULL
+  if (!is.null(display$counts)) {
+    ## the counts of the levels present in each unit
+    counts <- display$counts
+    value <- rep("", grid$size)
+    ## one level per line: their names may hold commas
+    value[display$units] <- apply(counts, 1, function(n) {
+      present <- n > 0
+      paste0(html_escape(colnames(counts)[present]), ": ", n[present],
+        collapse = "<br>"
+      )
+    })
+  }
+  hover <- tip_attributes(tips, units, tip_text(tips, units, value))
+  traces <- c(
+    list(outline_trace(grid_cells(grid), "#D9D9D9")), glyphs,
+    list(hover_trace(grid$pts, hover), borders_trace(grid, groups))
+  )
+  legend <- if (display$glyph == "bars" && !display$crowded) display$legend
+  plotly_figure(traces, map_layout(legend = legend))
 }
 
 #' Interactive labels of the observations
@@ -676,44 +755,50 @@ tooltip_parts <- function(tooltip, call = rlang::caller_env()) {
 #'   given.
 #' @param groups `NULL` or the group of each unit.
 #' @param call the environment of the call, for the error messages.
+#' @param drawn `NULL` or the display of the glyphs of the prototypes or of
+#'   the data (see `glyph_display()`), whose glyphs the tooltips draw in
+#'   place of the prototypes.
 #' @param max_names the largest number of observations named.
 #' @param max_variables the largest number of variables listed.
 #' @returns A list: `parts`, the parts of the tooltips; `text`, the HTML text
 #'   of the tooltip of each unit (its index, its number of observations,
 #'   its group and the names of its observations, as requested);
 #'   `prototype`, the HTML text of the values of the prototype of each unit
-#'   or empty strings; `glyphs`, `NULL` or the glyphs of the prototypes
-#'   (see `tooltip_glyphs()`).
+#'   or empty strings; `glyphs`, `NULL` or the glyphs of the units (see
+#'   `tooltip_glyphs()`).
 #' @noRd
 unit_tips <- function(object, options, given, groups = NULL,
-                      call = rlang::caller_env(),
+                      call = rlang::caller_env(), drawn = NULL,
                       max_names = 4L, max_variables = 8L) {
   parts <- options$tooltip
   numeric <- inherits(object, "som_numeric")
+  size <- object$model$grid$size
   glyphs <- NULL
-  if ("glyph" %in% parts && numeric) {
-    glyph <- if ("glyph" %in% given) {
-      match.arg(options$glyph, c("lines", "stars", "bars"))
-    } else {
-      "stars"
-    }
-    warn_unused_clock(glyph, given, call)
+  if ("glyph" %in% parts && (numeric || !is.null(drawn))) {
     check_number(options$glyph_size,
       positive = TRUE, arg = "glyph_size", call = call
     )
-    check_flag(options$global_scale, arg = "global_scale", call = call)
-    check_flag(options$clock, arg = "clock", call = call)
+    if (is.null(drawn)) {
+      glyph <- if ("glyph" %in% given) {
+        match.arg(options$glyph, c("lines", "stars", "bars"))
+      } else {
+        "stars"
+      }
+      warn_unused_clock(glyph, given, call)
+      check_flag(options$global_scale, arg = "global_scale", call = call)
+      check_flag(options$clock, arg = "clock", call = call)
+      drawn <- list(
+        glyph = glyph, values = object$prototypes, units = seq_len(size),
+        global_scale = options$global_scale
+      )
+    }
     glyphs <- tooltip_glyphs(
-      object$prototypes, glyph, options$glyph_size, options$global_scale,
-      options$clock
+      drawn$values, drawn$units, size, drawn$glyph, options$glyph_size,
+      drawn$global_scale, options$clock
     )
   }
-  size <- object$model$grid$size
   unit <- unname(object$unit)
-  hits <- tabulate(unit, size)
-  details <- ifelse(hits == 0L, "no observation",
-    paste0(hits, ifelse(hits == 1L, " observation", " observations"))
-  )
+  details <- observation_count(tabulate(unit, size))
   if ("group" %in% parts && !is.null(groups)) {
     details <- paste0(
       details, ", group ", html_escape(format_values(groups))
@@ -759,41 +844,52 @@ prototype_lines <- function(prototypes, max_variables) {
   )
 }
 
-#' Glyphs of the prototypes in the tooltips
+#' Glyphs of the units in the tooltips
 #'
-#' The prototypes are rescaled as the glyphs of `glyph_data()`; the script
-#' of `tooltip_script()` draws them.
+#' The values are rescaled as the glyphs of `glyph_data()`; the script of
+#' `tooltip_script()` draws them.
 #'
-#' @param prototypes the prototypes of a map.
+#' @param values a numerical matrix with one row per glyph: the prototypes,
+#'   or the values drawn by the `"prototypes"` and `"data"` displays.
+#' @param units the unit of each row of `values`.
+#' @param size the number of units.
 #' @param glyph the glyph, `"stars"`, `"lines"` or `"bars"`.
-#' @param size the width of the glyphs, in pixels.
+#' @param glyph_size the width of the glyphs, in pixels.
 #' @param global_scale whether the variables are rescaled together.
 #' @param clock whether the axes of the stars turn clockwise from the top.
 #' @param max_names the largest number of variables named on the axes.
-#' @returns A list: `values`, the rescaled values of each prototype, and
-#'   `meta`, the information shared by the glyphs: the glyph and its size,
-#'   the rescaled mean of the prototypes, the direction of the axes of the
-#'   stars and the names of the variables.
+#' @returns A list: `values`, for each unit, the list of the rescaled rows
+#'   of `values` (series of the glyphs, kept as arrays by `I()`), in
+#'   thousandths, and `meta`, the information shared by the glyphs: the
+#'   glyph and its size, the rescaled mean of the rows, the direction of the
+#'   axes of the stars, the names of the variables and the colours of the
+#'   bars, those of the variables on the map.
 #' @noRd
-tooltip_glyphs <- function(prototypes, glyph, size, global_scale, clock,
-                           max_names = 8L) {
-  units <- nrow(prototypes)
-  ## the mean is within the range of the prototypes: it does not change
-  ## their scale
-  values <- rbind(prototypes, colMeans(prototypes, na.rm = TRUE))
-  if (global_scale) {
-    scaled <- rescale_unit(values)
-  } else {
-    scaled <- apply(values, 2, rescale_unit)
+tooltip_glyphs <- function(values, units, size, glyph, glyph_size,
+                           global_scale, clock, max_names = 8L) {
+  n <- nrow(values)
+  ## the mean is within the range of the rows: it does not change their
+  ## scale
+  scaled <- glyph_scale(
+    rbind(values, colMeans(values, na.rm = TRUE)), global_scale
+  )
+  ## in thousandths: plotly writes every double with 17 digits
+  scaled <- round(1000 * scaled)
+  storage.mode(scaled) <- "integer"
+  rows <- split(seq_len(n), factor(units, levels = seq_len(size)))
+  names <- colnames(values)
+  if (is.null(names)) {
+    names <- prototype_variable_names(values)
   }
-  scaled <- round(matrix(scaled, nrow = units + 1L), 3)
-  names <- prototype_variable_names(prototypes)
   list(
-    values = lapply(seq_len(units), function(k) scaled[k, ]),
+    values = lapply(unname(rows), function(members) {
+      lapply(members, function(row) I(scaled[row, ]))
+    }),
     meta = compact_list(list(
-      tooltip = "glyph", glyph = glyph, size = size,
-      mean = scaled[units + 1L, ], clock = clock,
-      variables = if (length(names) <= max_names) names
+      tooltip = "glyph", glyph = glyph, size = glyph_size,
+      mean = scaled[n + 1L, ], clock = clock,
+      variables = if (length(names) <= max_names) names,
+      colours = if (glyph == "bars") hue_colours(ncol(values))
     ))
   )
 }
@@ -803,13 +899,15 @@ tooltip_glyphs <- function(prototypes, glyph, size, global_scale, clock,
 #' @param tips the tooltips of the units (see `unit_tips()`).
 #' @param units the units.
 #' @param value `NULL` or the HTML text of the values displayed, one per
-#'   unit of `units`, shown when the tooltips have the `"value"` part.
+#'   unit of `units` (empty for none), shown when the tooltips have the
+#'   `"value"` part.
 #' @returns The HTML text of the tooltips.
 #' @noRd
 tip_text <- function(tips, units, value = NULL) {
   text <- tips$text[units]
   if (!is.null(value) && "value" %in% tips$parts) {
-    text <- paste0(text, "<br>", value)
+    shown <- value != ""
+    text[shown] <- paste0(text[shown], "<br>", value[shown])
   }
   paste0(text, tips$prototype[units])
 }
@@ -911,6 +1009,18 @@ item_lines <- function(items, max_items, width = 30L) {
     text <- paste0(text, "<br>and ", more, " more")
   }
   text
+}
+
+#' Numbers of observations in a tooltip
+#'
+#' @param n the numbers of observations.
+#' @returns The text of each number, `"no observation"`, `"1 observation"`,
+#'   `"2 observations"`...
+#' @noRd
+observation_count <- function(n) {
+  ifelse(n == 0L, "no observation",
+    paste0(n, ifelse(n == 1L, " observation", " observations"))
+  )
 }
 
 #' Labels of the training observations of a map
@@ -1015,8 +1125,7 @@ level_groups <- function(values) {
   values <- droplevels(values)
   levels <- levels(values)
   n <- length(levels)
-  hues <- seq(15, 375, length.out = n + 1L)[seq_len(n)]
-  colours <- grDevices::hcl(h = hues, c = 100, l = 65)
+  colours <- hue_colours(n)
   groups <- lapply(seq_len(n), function(k) {
     list(
       name = levels[k], colour = colours[k], rows = which(values == levels[k])
@@ -1041,6 +1150,19 @@ level_groups <- function(values) {
 polygon_coordinates <- function(x, y, group) {
   rows <- split(seq_along(x), factor(group, levels = unique(group)))
   index <- unlist(lapply(rows, function(i) c(i, i[1L], NA)), use.names = FALSE)
+  list(x = x[index], y = y[index])
+}
+
+#' Coordinates of paths in a single trace
+#'
+#' @param x,y the coordinates of the points.
+#' @param group the path of each point.
+#' @returns A list of the coordinates `x` and `y` of the paths, in the
+#'   order of their first points, each followed by `NA`.
+#' @noRd
+path_coordinates <- function(x, y, group) {
+  rows <- split(seq_along(x), factor(group, levels = unique(group)))
+  index <- unlist(lapply(rows, function(i) c(i, NA)), use.names = FALSE)
   list(x = x[index], y = y[index])
 }
 
@@ -1072,13 +1194,14 @@ polygon_shapes <- function(polygons, group, colours) {
 #' Trace of the outlines of cells
 #'
 #' @param cells the cells (see [grid_cells()]).
-#' @returns A plotly trace: the outlines of the cells, in grey.
+#' @param colour the colour of the outlines.
+#' @returns A plotly trace: the outlines of the cells.
 #' @noRd
-outline_trace <- function(cells) {
+outline_trace <- function(cells, colour = "#B3B3B3") {
   xy <- polygon_coordinates(cells$x, cells$y, cells$unit)
   list(
     type = "scatter", mode = "lines", x = xy$x, y = xy$y,
-    line = list(color = "#B3B3B3", width = 1), hoverinfo = "skip",
+    line = list(color = colour, width = 1), hoverinfo = "skip",
     showlegend = FALSE
   )
 }
@@ -1099,6 +1222,17 @@ filled_trace <- function(cells, colour, name = NULL) {
     hoveron = "points", hoverinfo = "skip", name = name,
     showlegend = !is.null(name)
   ))
+}
+
+#' Colours of the levels of a factor
+#'
+#' @param n the number of levels.
+#' @returns The `n` colours of the discrete scales of ggplot2, equally
+#'   spaced hues.
+#' @noRd
+hue_colours <- function(n) {
+  hues <- seq(15, 375, length.out = n + 1L)[seq_len(n)]
+  grDevices::hcl(h = hues, c = 100, l = 65)
 }
 
 #' Traces of cells coloured by the levels of a factor

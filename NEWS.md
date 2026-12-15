@@ -164,11 +164,13 @@ given by `fortify()` methods and by functions returning data frames.
   chosen by `tooltip`: their observations, their group, the value
   displayed, their prototype drawn as a glyph (a star by default, or the
   profile or the bars of `glyph`, of size `glyph_size`, drawn by a script
-  of the figure, as plotly writes only text in its tooltips) or its
-  values. The displays on
-  the grid, the projection and the multidimensional scaling are built
-  from their data with a few traces, whatever the size of the map; the
-  component planes show one variable at a time, chosen in a menu. The
+  of the figure, as plotly writes only text in its tooltips; the glyphs
+  displays draw their own glyphs of the unit, e.g. its observations) or
+  the values of the prototype. The displays on
+  the grid, glyphs included, the projection and the multidimensional
+  scaling are built from their data with a few traces, whatever the size
+  of the map; the component planes show one variable at a time, chosen in
+  a menu, and the training is converted by `plotly::ggplotly()`. The
   `"surface"` display draws the u-matrix as a landscape in three
   dimensions, the observations lying on it around their units, coloured
   by `values` (#91).

@@ -102,6 +102,22 @@ rectangle, and double click to come back):
 som_plotly(map, type = "labels", borders = super)
 ```
 
+The glyphs of the prototypes, by default profiles over the indicators,
+are drawn in the cells, and the tooltips draw the glyph of each unit
+larger:
+
+```{r prototypes}
+som_plotly(map, type = "prototypes", borders = super)
+```
+
+The glyphs of the data show the countries, or other values of them, here
+the counts of their regions in each unit, which the tooltips list and
+draw:
+
+```{r data}
+som_plotly(map, type = "data", values = complete$region, borders = super)
+```
+
 ## The u-matrix as a landscape
 
 The `"surface"` display raises the smooth u-matrix into a landscape: the
@@ -126,9 +142,8 @@ too, and the name and unit of each country on its observations.
 som_plotly(map, type = "mds", fill = factor(super))
 ```
 
-The other displays of `autoplot()`, the glyphs of the prototypes or of the
-data and the training, are converted from their ggplot2 version by
-`plotly::ggplotly()`.
+The training of the map (`type = "training"`) is converted from its
+ggplot2 version by `plotly::ggplotly()`.
 
 ## Large maps and further changes
 

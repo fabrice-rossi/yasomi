@@ -35,8 +35,8 @@ maps.}
 \code{"surface"} (see Details).}
 
 \item{fill, form, variables, common_scale, glyph, global_scale, clock, borders}{the options of the displays (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}); \code{glyph},
-\code{global_scale} and \code{clock} also choose the glyphs of the tooltips, by
-default stars, for the other displays (see Details).}
+\code{global_scale} and \code{clock} also apply to the glyphs of the tooltips,
+stars by default on the displays without glyphs (see Details).}
 
 \item{values}{for \code{"surface"}: \code{NULL} (default) or the values used to
 colour the observations, one per training observation. For the other
@@ -62,15 +62,16 @@ dimensions.
 \details{
 The displays and their arguments are those of \code{\link[=autoplot.som_fit]{autoplot.som_fit()}},
 which returns ggplot objects. The displays on the grid (\code{"hits"},
-\code{"u_matrix"}, \code{"components"} and \code{"labels"}), \code{"projection"} and \code{"mds"}
-are built from their data (see \code{\link[=fortify.som_fit]{fortify.som_fit()}}), with a few traces
-whatever the size of the map: the cells filled with the colours of a
-numerical scale are drawn as layout shapes, under invisible points at
-the centres of the units, which carry the tooltips and the colour bar;
-the cells of the levels of a factor form one trace per level, which a
-click on the legend shows or hides. The other displays (\code{"prototypes"},
-\code{"data"} and \code{"training"}) are converted from \code{\link[=autoplot.som_fit]{autoplot.som_fit()}} by
-\code{\link[plotly:ggplotly]{plotly::ggplotly()}}, which needs ggplot2.
+\code{"u_matrix"}, \code{"components"}, \code{"prototypes"}, \code{"data"} and \code{"labels"}),
+\code{"projection"} and \code{"mds"} are built from their data (see
+\code{\link[=fortify.som_fit]{fortify.som_fit()}}), with a few traces whatever the size of the map:
+the cells filled with the colours of a numerical scale are drawn as
+layout shapes, under invisible points at the centres of the units, which
+carry the tooltips and the colour bar; the cells of the levels of a
+factor form one trace per level, as the bars of a variable, which a click
+on the legend shows or hides; the lines and the stars of the glyphs form
+a single trace. The \code{"training"} display is converted from
+\code{\link[=autoplot.som_fit]{autoplot.som_fit()}} by \code{\link[plotly:ggplotly]{plotly::ggplotly()}}, which needs ggplot2.
 
 The \code{"components"} display shows one variable at a time, chosen in a
 menu, with its own colour scale in the units of the prototypes, or with
@@ -82,7 +83,7 @@ and the parts chosen by \code{tooltip}:
 \item \code{"observations"}: the names of its first four observations;
 \item \code{"group"}: its group, when \code{borders} is given;
 \item \code{"value"}: the value displayed (\code{fill}, the distance of the u-matrix,
-the component);
+the component, the counts of the levels of a factor in \code{values});
 \item \code{"glyph"}: its prototype drawn as a glyph, for vector data, \code{glyph}
 choosing it as in \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}, a star by default (a radar,
 turning anticlockwise from the right, or clockwise from the top when
@@ -91,7 +92,11 @@ Each variable is rescaled to the range of the prototypes (all the
 variables together when \code{global_scale} is \code{TRUE}); the dashed line is
 the mean of the prototypes, the variables are named when there are at
 most eight of them, and the component planes highlight the variable
-shown. \code{glyph_size} sets the size of the glyphs;
+shown. The \code{"prototypes"} and \code{"data"} displays draw instead the
+glyphs of the unit as they do, larger and rescaled as them: its
+prototype or its row of \code{values}, its observations, or the counts of
+the levels of a factor, the dashed line being their mean over all the
+units. \code{glyph_size} sets the size of the glyphs;
 \item \code{"prototype"}: the values of the first eight variables of its
 prototype, for vector data.
 }

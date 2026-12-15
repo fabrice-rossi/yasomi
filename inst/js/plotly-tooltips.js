@@ -1,14 +1,17 @@
-// Tooltips of the figures of som_plotly() that draw the prototypes as
-// glyphs: plotly.js writes only text in its own tooltips. The points of
-// the traces whose meta.tooltip is "glyph" carry the HTML text of their
-// tooltip in hovertext (with hoverinfo "none", plotly.js writes none) and
-// the rescaled values of the prototype of their unit in customdata (an
-// empty array for a point that is not a unit). meta holds the glyph and
-// its width in pixels, the rescaled mean of the prototypes, the direction
-// of the axes of the stars, the names of the variables (when they are
-// few) and the variable to highlight (from 1).
+// Tooltips of the figures of som_plotly() that draw glyphs: plotly.js
+// writes only text in its own tooltips. The points of the traces whose
+// meta.tooltip is "glyph" carry the HTML text of their tooltip in
+// hovertext (with hoverinfo "none", plotly.js writes none) and, in
+// customdata, the series of the glyphs of their unit: the rescaled values
+// of its prototype, or of the values that the display draws in it (its
+// observations, the counts of the levels of a factor), in thousandths, an
+// empty array for a point that is not a unit. meta holds the glyph and its
+// width in pixels, the rescaled mean of the series of all the units, the
+// direction of the axes of the stars, the names of the variables (when
+// they are few), the colours of the bars (those of the variables on the
+// map) and the variable to highlight (from 1).
 //
-// Each glyph is drawn by a function of `glyphs`, which takes the values
+// Each glyph is drawn by a function of `glyphs`, which takes the series
 // and meta and returns an SVG element in pixels, with the frame that its
 // box must hold at least: another glyph needs only another such function.
 // This function is called by htmlwidgets::onRender() when the figure is
@@ -43,6 +46,15 @@ function(el, x) {
     return Array.isArray(value) ? value : [value];
   }
 
+  // the series of a unit, each an array of values
+  function seriesOf(value) {
+    var series = asArray(value);
+    if (series.length > 0 && !Array.isArray(series[0])) {
+      return [series];
+    }
+    return series;
+  }
+
   function element(name, attributes) {
     var node = document.createElementNS(svgns, name);
     Object.keys(attributes).forEach(function(key) {
@@ -51,39 +63,49 @@ function(el, x) {
     return node;
   }
 
-  // what every glyph needs: the size, the names (when there is one per
-  // variable), the mean and the variable highlighted (from 0, -1 for none)
-  function setting(values, meta) {
-    var n = values.length;
+  // what every glyph needs: the number of variables, the size, the names
+  // (when there is one per variable), the mean, the variable highlighted
+  // (from 0, -1 for none) and the style of the series: a single one is
+  // filled, several are drawn lighter
+  function setting(series, meta) {
+    var n = series[0].length;
     var names = asArray(meta.variables);
     var mean = asArray(meta.mean);
     var highlight =
       typeof meta.highlight === "number" ? meta.highlight - 1 : -1;
+    var single = series.length === 1;
     return {
       n: n,
       size: Number(meta.size) > 0 ? Number(meta.size) : 120,
       names: names.length === n ? names : [],
       mean: mean.length === n ? mean : [],
-      highlight: highlight >= 0 && highlight < n ? highlight : -1,
+      highlight: single && highlight >= 0 && highlight < n ? highlight : -1,
+      fill: single ? "rgba(0, 0, 0, 0.15)" : "none",
+      stroke: single ? "#000000" : "rgba(0, 0, 0, 0.45)",
+      // the values are in thousandths
       value: function(v) {
-        return Number(v) || 0;
+        return (Number(v) || 0) / 1000;
       }
     };
   }
 
+  // a name longer than 16 characters is shortened: the text of the
+  // tooltip gives it whole
   function name(svg, text, x, y, attributes, chosen) {
     var label = element("text", Object.assign({
       x: x, y: y, "font-size": 10, fill: chosen ? "#000000" : "#595959",
       "font-weight": chosen ? "bold" : "normal"
     }, attributes));
-    label.textContent = text;
+    text = String(text);
+    label.textContent =
+      text.length > 16 ? text.slice(0, 15) + "\u2026" : text;
     svg.appendChild(label);
   }
 
   // stars: the axes turn anticlockwise from the right, or clockwise from
   // the top, as the "stars" glyphs of autoplot()
-  function stars(values, meta) {
-    var s = setting(values, meta);
+  function stars(series, meta) {
+    var s = setting(series, meta);
     var radius = s.size / 2;
     var clock = meta.clock === true;
     var svg = element("svg", {});
@@ -125,12 +147,16 @@ function(el, x) {
         "stroke-dasharray": "3,2"
       }));
     }
-    svg.appendChild(element("polygon", {
-      points: points(values), fill: "rgba(0, 0, 0, 0.15)",
-      stroke: "#000000", "stroke-linejoin": "round"
-    }));
+    series.forEach(function(values) {
+      svg.appendChild(element("polygon", {
+        points: points(values), fill: s.fill, stroke: s.stroke,
+        "stroke-linejoin": "round"
+      }));
+    });
     if (s.highlight >= 0) {
-      var dot = vertex(s.highlight, radius * s.value(values[s.highlight]));
+      var dot = vertex(
+        s.highlight, radius * s.value(series[0][s.highlight])
+      );
       svg.appendChild(element("circle", {
         cx: dot[0], cy: dot[1], r: 2.5, fill: "#000000"
       }));
@@ -154,9 +180,9 @@ function(el, x) {
     return slot;
   }
 
-  // lines: a profile over parallel axes, low values at the bottom
-  function lines(values, meta) {
-    var s = setting(values, meta);
+  // lines: profiles over parallel axes, low values at the bottom
+  function lines(series, meta) {
+    var s = setting(series, meta);
     var height = Math.round(0.6 * s.size);
     var svg = element("svg", {});
     var slot = slots(s, svg, height);
@@ -181,33 +207,48 @@ function(el, x) {
         "stroke-dasharray": "3,2"
       }));
     }
-    svg.appendChild(element("polyline", {
-      points: points(values), fill: "none", stroke: "#000000",
-      "stroke-width": 1.5, "stroke-linejoin": "round"
-    }));
+    series.forEach(function(values) {
+      svg.appendChild(element("polyline", {
+        points: points(values), fill: "none", stroke: s.stroke,
+        "stroke-width": 1.5, "stroke-linejoin": "round"
+      }));
+    });
     if (s.highlight >= 0) {
       svg.appendChild(element("circle", {
         cx: (s.highlight + 0.5) * slot,
-        cy: height * (1 - s.value(values[s.highlight])), r: 2.5,
+        cy: height * (1 - s.value(series[0][s.highlight])), r: 2.5,
         fill: "#000000"
       }));
     }
     return svg;
   }
 
-  // bars: from the bottom, the mean as a dashed line across each slot
-  function bars(values, meta) {
-    var s = setting(values, meta);
+  // bars: from the bottom, in the colours of the variables, the mean as a
+  // dashed line across each slot; several series share each slot
+  function bars(series, meta) {
+    var s = setting(series, meta);
     var height = Math.round(0.6 * s.size);
     var svg = element("svg", {});
     var slot = slots(s, svg, height);
-    for (var i = 0; i < s.n; i++) {
-      var top = height * (1 - s.value(values[i]));
-      svg.appendChild(element("rect", {
-        x: (i + 0.1) * slot, y: top, width: 0.8 * slot, height: height - top,
-        fill: i === s.highlight ? "#333333" : "#A6A6A6"
-      }));
-    }
+    var width = 0.8 * slot / series.length;
+    var colours = asArray(meta.colours);
+    var coloured = colours.length === s.n;
+    series.forEach(function(values, k) {
+      for (var i = 0; i < s.n; i++) {
+        var top = height * (1 - s.value(values[i]));
+        var chosen = i === s.highlight;
+        var bar = {
+          x: (i + 0.1) * slot + k * width, y: top, width: width,
+          height: height - top,
+          fill: coloured ? colours[i] : (chosen ? "#333333" : "#A6A6A6")
+        };
+        if (chosen && coloured) {
+          bar.stroke = "#000000";
+          bar["stroke-width"] = 1.5;
+        }
+        svg.appendChild(element("rect", bar));
+      }
+    });
     svg.appendChild(element("line", {
       x1: 0, y1: height, x2: s.size, y2: height, stroke: "#595959"
     }));
@@ -253,16 +294,16 @@ function(el, x) {
 
   // the text, then the glyph centred below it; the text wraps at the
   // width of the glyph
-  function show(text, values, meta) {
+  function show(text, series, meta) {
     box.innerHTML = "";
     var body = document.createElement("div");
     body.innerHTML = text;
     box.appendChild(body);
     box.style.maxWidth = minWidth + "px";
     box.style.display = "block";
-    if (values.length > 0) {
+    if (series.length > 0 && series[0].length > 0) {
       var draw = glyphs[meta.glyph] || stars;
-      var svg = draw(values, meta);
+      var svg = draw(series, meta);
       svg.style.display = "block";
       svg.style.margin = "6px auto 2px";
       box.appendChild(svg);
@@ -298,8 +339,8 @@ function(el, x) {
     }
     var index = point.pointNumber;
     var texts = asArray(trace.hovertext);
-    var custom = trace.customdata;
-    var values = asArray(Array.isArray(custom) ? custom[index] : custom);
-    show(texts.length === 1 ? texts[0] : texts[index], values, trace.meta);
+    var custom = asArray(trace.customdata);
+    var series = seriesOf(custom.length === 1 ? custom[0] : custom[index]);
+    show(texts.length === 1 ? texts[0] : texts[index], series, trace.meta);
   });
 }

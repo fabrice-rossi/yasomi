@@ -63,7 +63,7 @@ glyph_ref <- function(map, global_scale = FALSE) {
       apply(values, 2, function(v) diff(range(v))), "/"
     )
   }
-  round(unname(scaled), 3)
+  round(1000 * unname(scaled))
 }
 
 ## the options of the tooltips of som_plotly()
@@ -632,6 +632,13 @@ test_that("som_plotly() shows the chosen parts of the tooltips", {
   meta <- figure$data[[3]]$meta
   expect_identical(meta$glyph, "bars")
   expect_equal(meta$size, 200)
+  ## the bars have the colours of the variables of the glyphs of the map
+  bars <- plotly_built(som_plotly(map, type = "prototypes", glyph = "bars"))
+  expect_identical(
+    unlist(meta$colours),
+    vapply(bars$data[2:5], function(trace) trace$fillcolor, "")
+  )
+  expect_null(plotly_built(som_plotly(map))$data[[3]]$meta$colours)
   ## a map without vector prototypes has no glyph
   relational <- fit(som_model(som_grid(3, 2)), dist(scale(iris[1:4])))
   figure <- som_plotly(relational, tooltip = c("glyph", "prototype"))
@@ -650,14 +657,156 @@ test_that("the scales of the colours handle missing and equal values", {
   expect_equal(vapply(scale, `[[`, 0, 1), c(0, 0.5, 1))
 })
 
-test_that("som_plotly() converts the other displays from autoplot()", {
+test_that("som_plotly() draws the glyphs of the prototypes", {
+  skip_if_not_installed("plotly")
+  map <- plotly_map()
+  grid <- map$model$grid
+  options <- list(glyph = "lines", global_scale = FALSE, clock = FALSE)
+  ## the lines: a single trace of paths, as fortify()
+  figure <- plotly_built(som_plotly(map, type = "prototypes"))
+  expect_length(figure$data, 3)
+  expect_identical(figure$data[[1]]$line$color, "#D9D9D9")
+  lines <- figure$data[[2]]
+  data <- som_fit_display(map, "prototypes", options, character())$data
+  x <- unlist(lapply(lines$x, function(v) if (is.null(v)) NA else v))
+  expect_equal(x, unlist(lapply(split(data$x, data$group), c, NA)),
+    ignore_attr = TRUE
+  )
+  expect_identical(lines$line$color, "#000000")
+  ## the tooltips draw the same glyphs
+  hover <- figure$data[[3]]
+  expect_identical(hover$meta$glyph, "lines")
+  expect_equal(unlist(hover$customdata[[4]]), glyph_ref(map)[4, ])
+  ## the stars are closed
+  options$glyph <- "stars"
+  figure <- plotly_built(som_plotly(map,
+    type = "prototypes", glyph = "stars", global_scale = TRUE
+  ))
+  expect_length(trace_polygons(figure$data[[2]]), grid$size)
+  expect_identical(figure$data[[3]]$meta$glyph, "stars")
+  expect_equal(
+    unlist(figure$data[[3]]$customdata[[4]]),
+    glyph_ref(map, global_scale = TRUE)[4, ]
+  )
+  ## the bars: a filled trace per variable, in the legend
+  figure <- plotly_built(som_plotly(map,
+    type = "prototypes", glyph = "bars", borders = rep(1:2, c(14, 21))
+  ))
+  bars <- figure$data[2:5]
+  expect_identical(
+    vapply(bars, `[[`, "", "name"),
+    colnames(map$prototypes)
+  )
+  expect_identical(
+    vapply(bars, `[[`, "", "fillcolor"),
+    c("#F8766D", "#7CAE00", "#00BFC4", "#C77CFF")
+  )
+  options$glyph <- "bars"
+  data <- som_fit_display(map, "prototypes", options, character())$data
+  rects <- trace_polygons(bars[[2]])
+  expect_length(rects, grid$size)
+  second <- data[data$variable == "Sepal.Width", ][2, ]
+  expect_equal(rects[[2]]$x, c(second$xmin, second$xmax, second$xmax, second$xmin))
+  expect_equal(rects[[2]]$y, c(second$ymin, second$ymin, second$ymax, second$ymax))
+  expect_identical(figure$layout$legend$title$text, "variable")
+  expect_length(figure$data, 7)
+  ## more than twelve variables have no legend
+  set.seed(2)
+  wide <- fit(som_model(som_grid(3, 2)), matrix(rnorm(260), 20))
+  figure <- plotly_built(som_plotly(wide, type = "prototypes", glyph = "bars"))
+  expect_false(any(vapply(figure$data[2:14], `[[`, TRUE, "showlegend")))
+  expect_null(figure$layout$legend)
+})
+
+test_that("som_plotly() draws the glyphs of the data", {
+  skip_if_not_installed("plotly")
+  map <- plotly_map()
+  grid <- map$model$grid
+  hits <- tabulate(map$unit, grid$size)
+  ## the observations, transparent
+  figure <- plotly_built(som_plotly(map, type = "data"))
+  lines <- figure$data[[2]]
+  expect_identical(lines$line$color, "rgba(0, 0, 0, 0.4)")
+  expect_identical(sum(is.na(unlist(lapply(lines$x, function(v) {
+    if (is.null(v)) NA else v
+  })))), 150L)
+  ## the tooltips draw the observations of the units, rescaled as the
+  ## display
+  hover <- figure$data[[3]]
+  expect_identical(hover$meta$glyph, "lines")
+  k <- which(hits == 2)[1]
+  series <- hover$customdata[[k]]
+  expect_length(series, 2)
+  data <- rbind(map$data, colMeans(map$data))
+  scaled <- sweep(
+    sweep(data, 2, apply(data, 2, min)), 2,
+    apply(data, 2, function(v) diff(range(v))), "/"
+  )
+  expect_equal(
+    unlist(series[[2]]),
+    round(1000 * unname(scaled[which(map$unit == k)[2], ]))
+  )
+  expect_equal(
+    unlist(hover$meta$mean),
+    round(1000 * unname(scaled[nrow(scaled), ]))
+  )
+  expect_length(hover$customdata[[which(hits == 0)[1]]], 0)
+  ## the counts of the levels of a factor, as bars and in the tooltips
+  figure <- plotly_built(som_plotly(map, type = "data", values = iris$Species))
+  bars <- figure$data[2:4]
+  expect_identical(vapply(bars, `[[`, "", "name"), levels(iris$Species))
+  expect_identical(figure$layout$legend$title$text, "Species")
+  hover <- figure$data[[5]]
+  counts <- table(factor(map$unit, levels = seq_len(grid$size)), iris$Species)
+  k <- which(counts[, "versicolor"] > 0 & counts[, "virginica"] > 0)[1]
+  expect_match(unlist(hover$hovertext)[k], paste0(
+    "<br>versicolor: ", counts[k, "versicolor"],
+    "<br>virginica: ", counts[k, "virginica"], "$"
+  ))
+  ## no value for an empty unit
+  expect_match(
+    unlist(hover$hovertext)[which(hits == 0)[1]],
+    "<br>no observation$"
+  )
+  ## the tooltips draw the bars of the counts, on a common scale, in the
+  ## colours of the levels
+  expect_identical(hover$meta$glyph, "bars")
+  expect_identical(
+    unlist(hover$meta$colours),
+    vapply(bars, function(trace) trace$fillcolor, "")
+  )
+  drawn <- counts[rowSums(counts) > 0, ]
+  expect_equal(
+    unlist(hover$customdata[[k]]),
+    round(1000 * as.vector(counts[k, ]) / max(drawn))
+  )
+  expect_equal(
+    unlist(hover$meta$mean),
+    round(1000 * colMeans(drawn) / max(drawn)),
+    ignore_attr = TRUE
+  )
+  expect_identical(unlist(hover$meta$variables), levels(iris$Species))
+  ## the glyphs of other values of a map without vector prototypes
+  relational <- fit(som_model(som_grid(3, 2)), dist(scale(iris[1:4])))
+  figure <- som_plotly(relational, type = "data", values = iris$Species)
+  expect_length(figure$jsHooks$render, 1)
+  expect_identical(plotly_built(figure)$data[[5]]$hoverinfo, "none")
+  ## the prototypes display draws the values given in the tooltips too
+  values <- matrix(seq_len(12), ncol = 2)
+  figure <- plotly_built(som_plotly(relational,
+    type = "prototypes", values = values
+  ))
+  hover <- figure$data[[length(figure$data)]]
+  expect_equal(unlist(hover$customdata[[1]]), c(0, 0))
+  expect_identical(unlist(hover$meta$variables), c("V1", "V2"))
+})
+
+test_that("som_plotly() converts the training from autoplot()", {
   skip_if_not_installed("plotly")
   skip_if_not_installed("ggplot2")
   map <- plotly_map()
-  for (type in c("prototypes", "data", "training")) {
-    figure <- plotly_built(som_plotly(map, type = type))
-    expect_gt(length(figure$data), 0)
-  }
+  figure <- plotly_built(som_plotly(map, type = "training"))
+  expect_gt(length(figure$data), 0)
 })
 
 test_that("the figures of som_plotly() can be extended", {
@@ -713,10 +862,14 @@ test_that("som_plotly() checks its arguments", {
     error = TRUE
   )
   expect_snapshot(figure <- som_plotly(map, glyph = "lines", clock = TRUE))
+  expect_no_warning(som_plotly(map,
+    type = "data", tooltip = "glyph", glyph_size = 100, glyph = "stars",
+    clock = TRUE
+  ))
   skip_if_not_installed("ggplot2")
   expect_snapshot(
     figure <- som_plotly(map,
-      type = "data", tooltip = "glyph", glyph_size = 100
+      type = "training", tooltip = "glyph", glyph_size = 100
     )
   )
 })

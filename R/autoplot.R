@@ -711,7 +711,13 @@ components_display <- function(object, variables, common_scale, call) {
 #' @param options the arguments of `autoplot.som_fit()`.
 #' @param given the names of the arguments that were given.
 #' @param call the environment of the call, for the error messages.
-#' @returns A list with `data` and `draw` (see the top of the file).
+#' @returns A list with `data` and `draw` (see the top of the file), and
+#'   what `som_plotly()` draws: the `glyph`, the `values` drawn (a matrix
+#'   with one row per glyph and named columns), the `units` of the rows,
+#'   whether they are rescaled together (`global_scale`), the `alpha` of
+#'   the lines and the stars, the title of the `legend` of the bars,
+#'   whether they are `crowded` (no legend), and `counts`, `NULL` or, when
+#'   `values` are the counts of the levels of a factor, these counts.
 #' @noRd
 glyph_display <- function(object, type, options, given, call) {
   grid <- object$model$grid
@@ -794,13 +800,13 @@ glyph_display <- function(object, type, options, given, call) {
   ## the colours of more variables cannot be told apart
   crowded <- glyph == "bars" && ncol(values) > 12L
   fill_label <- if (counts) options$values_label else "variable"
+  alpha <- if (type == "data" && !counts) 0.4 else 1
   draw <- function() {
     plot <- ggplot2::ggplot(data) +
       ggplot2::geom_polygon(
         ggplot2::aes(.data$x, .data$y, group = .data$unit),
         data = grid_cells(grid), fill = NA, colour = "grey85"
       )
-    alpha <- if (type == "data" && !counts) 0.4 else 1
     plot <- plot + switch(glyph,
       lines = ggplot2::geom_path(
         ggplot2::aes(.data$x, .data$y, group = .data$group),
@@ -821,7 +827,27 @@ glyph_display <- function(object, type, options, given, call) {
     )
     plot + map_layers()
   }
-  list(data = data, draw = draw)
+  list(
+    data = data, draw = draw, glyph = glyph, values = values, units = units,
+    global_scale = global_scale, alpha = alpha, legend = fill_label,
+    crowded = crowded, counts = if (counts) values
+  )
+}
+
+#' Values of glyphs rescaled to the unit interval
+#'
+#' @param values a numerical matrix with one row per glyph.
+#' @param global_scale whether the values are rescaled together, or each
+#'   column on its own.
+#' @returns The matrix of the rescaled values.
+#' @noRd
+glyph_scale <- function(values, global_scale) {
+  if (global_scale) {
+    scaled <- rescale_unit(values)
+  } else {
+    scaled <- apply(values, 2, rescale_unit)
+  }
+  matrix(scaled, nrow = nrow(values))
 }
 
 #' Coordinates of glyphs
@@ -850,13 +876,7 @@ glyph_data <- function(values, centres, units, topology, glyph,
   p <- ncol(values)
   width <- 0.4
   height <- if (topology == "rectangular") 0.45 else 0.33
-  if (global_scale) {
-    scaled <- matrix(rescale_unit(values), nrow = n)
-  } else {
-    scaled <- apply(values, 2, rescale_unit)
-    dim(scaled) <- c(n, p)
-  }
-  scaled <- as.vector(t(scaled))
+  scaled <- as.vector(t(glyph_scale(values, global_scale)))
   base <- data.frame(
     group = rep(seq_len(n), each = p),
     unit = rep(units, each = p),
