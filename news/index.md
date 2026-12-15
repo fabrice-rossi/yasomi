@@ -297,6 +297,16 @@ methods and by functions returning data frames.
   or any variables given in `values`, computed in the page and drawn as
   sorted bars
   ([\#130](https://github.com/fabrice-rossi/yasomi/issues/130)).
+- The `"prototypes"` and `"data"` displays of
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  highlight a variable across their glyphs, chosen in a menu above the
+  map or, for bars, by hovering or clicking the legend: the vertices of
+  the variable are marked in colour on the lines and the stars, which
+  are dimmed, or the bars of the other variables are dimmed, and the
+  tooltips give its value and highlight it on their glyphs. The
+  component planes highlight the variable shown on the glyphs of their
+  tooltips in the same colour
+  ([\#131](https://github.com/fabrice-rossi/yasomi/issues/131)).
 - [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
   draws the landscape of the u-matrix with rgl (suggested), in a scene
   that can be rotated, saved as an image or embedded in a page, with the
