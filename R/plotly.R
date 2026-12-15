@@ -118,7 +118,9 @@
 #'   Visualization and 3D printing of multivariate data of biomarkers, in:
 #'   *International Conference in Central Europe on Computer Graphics,
 #'   Visualization and Computer Vision (WSCG)*, Plzen.
-#' @seealso [autoplot.som_fit()] for the static displays.
+#' @seealso [autoplot.som_fit()] for the static displays,
+#'   [som_plotly.som_super_cluster()] for the displays of super-clusters,
+#'   with a slider of their number.
 #' @family graphical tools
 #' @examplesIf requireNamespace("plotly", quietly = TRUE)
 #' X <- scale(iris[1:4])
@@ -194,7 +196,11 @@ som_plotly.som_fit <- function(object,
 #' @param object a fitted map.
 #' @param type the display.
 #' @param options a list of the arguments of `som_plotly.som_fit()`, plus
-#'   the labels of the `fill` and `values` arguments.
+#'   the labels of the `fill` and `values` arguments, and the partitions of
+#'   the units of the displays of super-clusters (`partitions`, see
+#'   `super_cluster_partitions()`, with `fill`, whether the cells of the
+#'   hits are coloured by partition), whose first partition is in
+#'   `borders`.
 #' @param given the names of the arguments that were given.
 #' @param call the environment of the call, for the error messages.
 #' @returns A plotly figure.
@@ -245,8 +251,11 @@ plotly_display <- function(object, type, options, given,
   drawn <- if (type %in% c("prototypes", "data")) display
   tips <- unit_tips(object, options, given, groups, call, drawn = drawn)
   form <- match.arg(options$form, c("mean", "full", "smooth", "polygon"))
+  partitions <- options$partitions
   figure <- switch(type,
-    hits = hits_plotly(object, display$data, fill, options$fill_label, tips),
+    hits = hits_plotly(
+      object, display$data, fill, options$fill_label, tips, partitions
+    ),
     u_matrix = u_matrix_plotly(object, display$data, form, tips),
     components = components_plotly(
       object, display$data, options$common_scale, tips
@@ -258,8 +267,15 @@ plotly_display <- function(object, type, options, given,
     mds = mds_plotly(object, display, fill, options$fill_label, tips)
   )
   if ("borders" %in% used) {
-    borders <- borders_trace(object$model$grid, groups)
-    figure$x$data <- c(figure$x$data, compact_list(list(borders)))
+    grid <- object$model$grid
+    borders <- if (is.null(partitions)) {
+      list(borders_trace(grid, groups))
+    } else {
+      partition_traces(lapply(partitions$clusters, function(cluster) {
+        list(borders_trace(grid, cluster))
+      }), partitions$start)
+    }
+    figure$x$data <- c(figure$x$data, compact_list(borders))
   }
   if (!is.null(link) && type != "projection") {
     ## the cells of the units are smaller on the full u-matrix
@@ -271,9 +287,17 @@ plotly_display <- function(object, type, options, given,
     if (!is.null(groups)) {
       ## the group of each observation, selected by the menu of the groups
       linked$meta <- list(groups = I(format_values(groups)[object$unit]))
+      if (length(partitions$k) > 1L) {
+        ## the units of the observations give their groups in the other
+        ## partitions of the slider
+        linked$meta$units <- I(unname(object$unit))
+      }
       figure <- with_group_menu(figure, groups)
     }
     figure$x$data <- c(figure$x$data, list(linked))
+  }
+  if (length(partitions$k) > 1L) {
+    figure <- with_partition_slider(figure, partitions, !is.null(link))
   }
   figure <- with_link(figure, link)
   with_tooltip_script(figure, tips)
@@ -287,17 +311,30 @@ plotly_display <- function(object, type, options, given,
 #' @param fill `NULL` or the values of the units.
 #' @param fill_label the title of the scale of `fill`.
 #' @param tips the tooltips of the units (see `unit_tips()`).
+#' @param partitions `NULL` or the partitions of the units (see
+#'   `plotly_display()`), which colour the cells when their `fill` is `TRUE`
+#'   (with the title `fill_label`).
 #' @returns A plotly figure, without the borders of the groups (see
 #'   `plotly_display()`).
 #' @noRd
-hits_plotly <- function(object, cells, fill, fill_label, tips) {
+hits_plotly <- function(object, cells, fill, fill_label, tips,
+                        partitions = NULL) {
   grid <- object$model$grid
   units <- seq_len(grid$size)
   traces <- list(outline_trace(grid_cells(grid)))
   shapes <- NULL
   scale <- NULL
   value <- NULL
-  if (is.null(fill)) {
+  legend <- if (is.factor(fill)) fill_label
+  if (isTRUE(partitions$fill)) {
+    ## the tooltips give the super-cluster as the group
+    traces <- c(traces, partition_traces(
+      lapply(partitions$clusters, function(cluster) {
+        level_traces(cells, factor(cluster)[cells$unit])
+      }), partitions$start
+    ))
+    legend <- fill_label
+  } else if (is.null(fill)) {
     traces <- c(traces, list(filled_trace(cells, "#333333")))
   } else {
     value <- paste0(html_escape(fill_label), ": ", format_values(fill))
@@ -317,7 +354,7 @@ hits_plotly <- function(object, cells, fill, fill_label, tips) {
   traces <- c(traces, list(
     hover_trace(grid$pts, hover, scale)
   ))
-  plotly_figure(traces, map_layout(shapes, if (is.factor(fill)) fill_label))
+  plotly_figure(traces, map_layout(shapes, legend))
 }
 
 #' Interactive u-matrix
@@ -1506,12 +1543,7 @@ with_link <- function(figure, link, three_d = FALSE) {
 #'   attached to the figure turns into a selection of crosstalk.
 #' @noRd
 with_group_menu <- function(figure, groups) {
-  present <- if (is.factor(groups)) {
-    levels(droplevels(groups))
-  } else {
-    sort(unique(groups[!is.na(groups)]))
-  }
-  labels <- format_values(present)
+  labels <- group_labels(groups)
   buttons <- c(
     list(list(method = "skip", label = "no group", args = list(NULL))),
     lapply(labels, function(label) {
