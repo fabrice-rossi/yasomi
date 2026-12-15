@@ -31,6 +31,12 @@
 #' of the groups selects the observations of a super-cluster of the
 #' partition shown.
 #'
+#' With `edit_groups = TRUE` (see the section "Groups defined by hand" of
+#' [som_plotly()]), the editor of the groups starts from the super-clusters
+#' of the partition shown, in their colours, and starts again from those of
+#' another partition when the slider moves: the super-clusters can be
+#' corrected by hand, then given back to [super_cluster()] as `clusters`.
+#'
 #' @param object super-clusters, an object of class `"som_super_cluster"`
 #'   (see [super_cluster()]).
 #' @param type the display of the map (see [autoplot.som_super_cluster()]).
@@ -42,7 +48,7 @@
 #'   cut of `object` when it is one of them, at the smallest otherwise.
 #' @param ... the options of the display, named arguments of
 #'   [som_plotly()][som_plotly.som_fit()] except `borders`: those of the
-#'   displays, `link`, `tooltip` and `glyph_size`.
+#'   displays, `link`, `edit_groups`, `tooltip` and `glyph_size`.
 #' @returns A plotly figure (an htmlwidget, see [plotly::plot_ly()]).
 #' @references Bar-Joseph, Z., Gifford, D. K. and Jaakkola, T. S. (2001)
 #'   Fast optimal leaf ordering for hierarchical clustering,
@@ -79,7 +85,8 @@ som_plotly.som_super_cluster <- function(object,
   dots <- list(...)
   given <- rlang::names2(dots)
   allowed <- c(
-    setdiff(display_arguments(), "borders"), "link", "tooltip", "glyph_size"
+    setdiff(display_arguments(), "borders"), "link", "edit_groups", "tooltip",
+    "glyph_size"
   )
   check_display_dots(given, allowed, "som_plotly.som_fit", call)
   rlang::check_installed("plotly", reason = "to draw interactive displays.")
@@ -87,8 +94,8 @@ som_plotly.som_super_cluster <- function(object,
   defaults <- list(
     fill = NULL, form = "mean", variables = NULL, common_scale = FALSE,
     values = NULL, glyph = "lines", global_scale = FALSE, clock = FALSE,
-    link = NULL, tooltip = c("observations", "group", "value", "glyph"),
-    glyph_size = 120
+    link = NULL, edit_groups = FALSE,
+    tooltip = c("observations", "group", "value", "glyph"), glyph_size = 120
   )
   options <- utils::modifyList(defaults, dots, keep.null = TRUE)
   options$tooltip <- tooltip_parts(options$tooltip, call = call)
@@ -370,22 +377,31 @@ group_labels <- function(groups) {
 #' @param partitions the partitions (see `super_cluster_partitions()`).
 #' @param menu whether the figure has the menu of the groups, which the
 #'   slider leaves on its left.
+#' @param script whether the script of `partition_script()` shows the
+#'   partitions (the editor of the groups does it otherwise).
 #' @returns The figure with a slider below the map. Its steps emit only an
 #'   event (method "skip"), which the script of `partition_script()` turns
 #'   into the display of the partition of the step: its index and the
 #'   group of each unit are the arguments of the step, with the groups of
-#'   the menu of the groups.
+#'   the menu of the groups and their colours.
 #' @noRd
-with_partition_slider <- function(figure, partitions, menu) {
-  steps <- Map(function(cluster, k, index) {
-    list(
-      method = "skip", label = as.character(k), value = as.character(k),
-      args = list(list(
+with_partition_slider <- function(figure, partitions, menu, script = TRUE) {
+  steps <- Map(
+    function(cluster, k, index, colours) {
+      state <- list(
         partition = index - 1L, labels = I(format_values(cluster)),
         groups = I(group_labels(cluster))
-      ))
-    )
-  }, partitions$clusters, partitions$k, seq_along(partitions$k))
+      )
+      if (!is.null(colours)) {
+        state$colours <- I(colours)
+      }
+      list(
+        method = "skip", label = as.character(k), value = as.character(k),
+        args = list(state)
+      )
+    }, partitions$clusters, partitions$k, seq_along(partitions$k),
+    partitions$colours %||% list(NULL)
+  )
   slider <- list(
     name = "yasomi-partitions", active = partitions$start - 1L,
     steps = unname(steps), currentvalue = list(prefix = "super-clusters: "),
@@ -393,6 +409,9 @@ with_partition_slider <- function(figure, partitions, menu) {
     yanchor = "top"
   )
   figure$x$layout$sliders <- c(figure$x$layout$sliders, list(slider))
+  if (!script) {
+    return(figure)
+  }
   htmlwidgets::onRender(figure, partition_script())
 }
 

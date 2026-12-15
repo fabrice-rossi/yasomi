@@ -1,28 +1,8 @@
-## the traces of a built figure marked as those of a partition, and the
-## partition of each
-marked_traces <- function(data) {
-  marked <- Filter(function(trace) !is.null(trace$meta$partition), data$data)
-  list(
-    traces = marked,
-    partition = vapply(marked, function(trace) trace$meta$partition, 1)
-  )
-}
-
 ## a trace without the marks of its partition
 unmarked <- function(trace) {
   trace$meta <- NULL
   trace$visible <- NULL
   trace
-}
-
-## the group written in each tooltip of a trace, NA without one
-tooltip_groups <- function(trace) {
-  group <- regmatches(
-    trace$hovertext, regexec(", group ([^<]*)", trace$hovertext)
-  )
-  vapply(group, function(match) {
-    if (length(match) == 2L) match[2] else NA_character_
-  }, "")
 }
 
 test_that("som_plotly() draws the super-clusters of a cut tree", {
@@ -135,8 +115,9 @@ test_that("the slider of som_plotly() switches the partitions of the tree", {
     unname(tooltip_groups(hover[[1]])),
     as.character(stats::cutree(tree$tree, k = 2))
   )
+  ## the script of the groups writes the groups of the tooltips
   hooks <- vapply(figure$jsHooks$render, `[[`, "", "code")
-  expect_true(partition_script() %in% hooks)
+  expect_lt(match(group_script(), hooks), match(partition_script(), hooks))
   ## numbers given, in any order: the slider starts at the cut of the tree
   cut <- super_cluster(map, k = 3)
   data <- plotly_built(som_plotly(cut, type = "u_matrix", k = c(5, 2, 3, 3)))

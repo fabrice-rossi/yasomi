@@ -288,6 +288,35 @@ The landscape of the u-matrix (`type = "surface"`) and the projection link
 their points in the same way; in three dimensions, the countries are
 selected by a click.
 
+## Groups defined by hand
+
+`edit_groups = TRUE` adds an editor of groups of units on the left of the
+map, which runs in the page: groups made by hand, to correct
+super-clusters or to delimit regions of the map. With super-clusters, the
+editor starts from those of the slider, and starts again from those of
+another number when the slider moves. Units selected with the box or the
+lasso make a new group ("New group"), join the group checked in the list
+("Add to") or leave their groups ("Remove"); "Merge" and "Delete" act on
+the groups checked, whose names and colours the list changes, and "Reset"
+goes back to the super-clusters. The borders, the markers of the groups,
+the tooltips and the menu of the groups follow the changes, and the menu
+selects the countries of a group on the world map above:
+
+```{r editor}
+som_plotly(clusters, k = 2:8, link = shared, edit_groups = TRUE)
+```
+
+"Copy R code" copies the group of each unit, a vector with `NA` for the
+units of no group, which goes back to R as the clusters of
+`describe_units()` or `super_cluster()` (where the units of no group form
+a super-cluster of their own); "CSV" downloads it as a file:
+
+```{r edited, eval = FALSE}
+edited <- c(1, 1, 1, 2, NA) # the code copied from the editor
+describe_units(map, clusters = edited)
+autoplot(super_cluster(map, clusters = edited))
+```
+
 ## Large maps and further changes
 
 The displays on the grid draw the cells filled by a numerical scale as

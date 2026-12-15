@@ -1,5 +1,6 @@
-## Helpers of the tests of the plotly displays (test-plotly.R and
-## test-plotly-explain.R).
+## Helpers of the tests of the plotly displays (test-plotly.R,
+## test-plotly-explain.R, test-plotly-super-cluster.R and
+## test-plotly-editor.R).
 
 ## a map of iris with named observations, and some empty units
 plotly_map <- function(..., keep_data = TRUE) {
@@ -25,4 +26,24 @@ plotly_built <- function(figure) {
     x
   }
   plain(built$x)
+}
+
+## the traces of a built figure marked as those of a partition, and the
+## partition of each
+marked_traces <- function(data) {
+  marked <- Filter(function(trace) !is.null(trace$meta$partition), data$data)
+  list(
+    traces = marked,
+    partition = vapply(marked, function(trace) trace$meta$partition, 1)
+  )
+}
+
+## the group written in each tooltip of a trace, NA without one
+tooltip_groups <- function(trace) {
+  group <- regmatches(
+    trace$hovertext, regexec(", group ([^<]*)", trace$hovertext)
+  )
+  vapply(group, function(match) {
+    if (length(match) == 2L) match[2] else NA_character_
+  }, "")
 }
