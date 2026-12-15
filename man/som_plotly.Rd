@@ -105,7 +105,7 @@ Each variable is rescaled to the range of the prototypes (all the
 variables together when \code{global_scale} is \code{TRUE}); the dashed line is
 the mean of the prototypes, the variables are named when there are at
 most eight of them, and the component planes highlight the variable
-shown. The \code{"prototypes"} and \code{"data"} displays draw instead the
+shown, in colour. The \code{"prototypes"} and \code{"data"} displays draw instead the
 glyphs of the unit as they do, larger and rescaled as them: its
 prototype or its row of \code{values}, its observations, or the counts of
 the levels of a factor, the dashed line being their mean over all the
