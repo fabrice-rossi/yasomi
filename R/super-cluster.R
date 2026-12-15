@@ -702,7 +702,7 @@ autoplot.som_super_cluster <- function(object,
                                        ),
                                        ...) {
   type <- match.arg(type)
-  labels <- vapply(rlang::enquos(...), rlang::as_label, character(1))
+  labels <- vapply(rlang::enquos(...), argument_label, character(1))
   super_cluster_display(object, type, list(...), labels)$draw()
 }
 
@@ -716,7 +716,7 @@ fortify.som_super_cluster <- function(model, data,
                                       ),
                                       ...) {
   type <- match.arg(type)
-  labels <- vapply(rlang::enquos(...), rlang::as_label, character(1))
+  labels <- vapply(rlang::enquos(...), argument_label, character(1))
   super_cluster_display(model, type, list(...), labels)$data
 }
 

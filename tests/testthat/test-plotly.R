@@ -395,15 +395,15 @@ test_that("som_plotly() draws the u-matrix as a landscape", {
     vapply(figure$data[-1], `[[`, "", "name"),
     levels(iris$Species)
   )
-  expect_identical(figure$layout$legend$title$text, "iris$Species")
-  expect_match(unlist(figure$data[[2]]$text)[1], "<br>iris\\$Species: setosa$")
+  expect_identical(figure$layout$legend$title$text, "Species")
+  expect_match(unlist(figure$data[[2]]$text)[1], "<br>Species: setosa$")
   figure <- plotly_built(som_plotly(map,
     type = "surface",
     values = iris$Petal.Length
   ))
   points <- figure$data[[2]]
   expect_equal(unlist(points$marker$color), iris$Petal.Length)
-  expect_identical(points$marker$colorbar$title$text, "iris$Petal.Length")
+  expect_identical(points$marker$colorbar$title$text, "Petal.Length")
   expect_identical(figure$layout$scene$xaxis$visible, FALSE)
   ## a character vector is a factor
   figure <- plotly_built(som_plotly(map,

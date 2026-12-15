@@ -10,6 +10,18 @@ polygon_areas <- function(data, group) {
   }, numeric(1))
 }
 
+test_that("the legends name the columns of data frames", {
+  label <- function(x) argument_label(rlang::enquo(x))
+  data <- list(a = 1)
+  i <- 1
+  expect_identical(label(data$a), "a")
+  expect_identical(label(data$"a"), "a")
+  expect_identical(label(data[["a"]]), "a")
+  expect_identical(label(data[[i]]), "data[[i]]")
+  expect_identical(label(factor(data$a)), "factor(data$a)")
+  expect_identical(label(i), "i")
+})
+
 test_that("fortify() gives the cells of a grid", {
   skip_if_not_installed("ggplot2")
   grid <- reference_grids()$hex

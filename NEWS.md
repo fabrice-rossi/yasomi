@@ -117,7 +117,9 @@ given by `fortify()` methods and by functions returning data frames.
   additional variables are available for every type of map. The cells of
   the hit map can be filled by values per unit (`fill`), e.g. a clustering
   of the prototypes; the glyphs show any values per unit or per observation
-  (`values`), a factor being shown by its counts in each unit.
+  (`values`), a factor being shown by its counts in each unit. The legend
+  of a column of a data frame, `data$name` or `data[["name"]]`, is titled
+  by its name.
 * Star glyphs can be drawn as clocks (`clock = TRUE` in `autoplot()`),
   starting at the top and turning clockwise, for cyclic variables such as
   the hours of a day; bar glyphs of more than 12 variables, whose colours

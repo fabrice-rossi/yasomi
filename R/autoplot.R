@@ -46,7 +46,7 @@
 autoplot.som_grid <- function(object, fill = NULL, labels = FALSE, ...) {
   rlang::check_dots_empty()
   ## the label must be taken before the argument is evaluated
-  fill_label <- rlang::as_label(rlang::enquo(fill))
+  fill_label <- argument_label(rlang::enquo(fill))
   check_flag(labels)
   display <- grid_display(object, fill, labels, fill_label)
   display$draw()
@@ -302,8 +302,8 @@ autoplot.som_fit <- function(object,
                              ...) {
   rlang::check_dots_empty()
   ## the labels must be taken before the arguments are evaluated
-  fill_label <- rlang::as_label(rlang::enquo(fill))
-  values_label <- rlang::as_label(rlang::enquo(values))
+  fill_label <- argument_label(rlang::enquo(fill))
+  values_label <- argument_label(rlang::enquo(values))
   type <- match.arg(type)
   given <- given_arguments(display_arguments())
   options <- list(
@@ -355,6 +355,26 @@ display_arguments <- function() {
     "fill", "form", "variables", "common_scale", "values", "glyph",
     "global_scale", "clock", "borders"
   )
+}
+
+#' Label of an argument
+#'
+#' A column of a data frame, `data$name` or `data[["name"]]`, is labelled
+#' by its name, as ggplot2 names the variables mapped in [ggplot2::aes()];
+#' another expression by its text.
+#'
+#' @param quo the quosure of the argument (see [rlang::enquo()]).
+#' @returns A string, the title of the legend of the argument.
+#' @noRd
+argument_label <- function(quo) {
+  expr <- rlang::quo_get_expr(quo)
+  ## data$name, data$"name" or data[["name"]], not data[[i]]
+  column <- rlang::is_call(expr, "$", n = 2) ||
+    (rlang::is_call(expr, "[[", n = 2) && rlang::is_string(expr[[3]]))
+  if (column) {
+    return(as.character(expr[[3]]))
+  }
+  rlang::as_label(quo)
 }
 
 #' Arguments given in a call

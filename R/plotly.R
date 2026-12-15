@@ -97,8 +97,8 @@ som_plotly.som_fit <- function(object,
                                ...) {
   rlang::check_dots_empty()
   ## the labels must be taken before the arguments are evaluated
-  fill_label <- rlang::as_label(rlang::enquo(fill))
-  values_label <- rlang::as_label(rlang::enquo(values))
+  fill_label <- argument_label(rlang::enquo(fill))
+  values_label <- argument_label(rlang::enquo(values))
   type <- match.arg(type)
   given <- given_arguments(display_arguments())
   rlang::check_installed("plotly", reason = "to draw interactive displays.")

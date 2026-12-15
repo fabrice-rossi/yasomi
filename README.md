@@ -188,8 +188,7 @@ Additional variables can be displayed on the grid, here the numbers of
 irises of each species assigned to each unit, on a common scale.
 
 ``` r
-autoplot(som, type = "data", values = iris$Species) +
-  labs(fill = "Species")
+autoplot(som, type = "data", values = iris$Species)
 ```
 
 <img src="man/figures/README-species-1.png" alt="Bar plots on a hexagonal grid of 10 by 7 units, with three bars per unit giving the numbers of setosa (red), versicolor (green) and virginica (blue) observations assigned to the unit. Setosa observations occupy the three leftmost columns, versicolor the middle of the grid and virginica its right part, with a few units mixing versicolor and virginica." width="100%" />
