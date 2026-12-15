@@ -246,19 +246,21 @@ plotly_display <- function(object, type, options, given,
   tips <- unit_tips(object, options, given, groups, call, drawn = drawn)
   form <- match.arg(options$form, c("mean", "full", "smooth", "polygon"))
   figure <- switch(type,
-    hits = hits_plotly(
-      object, display$data, fill, options$fill_label, groups, tips
-    ),
-    u_matrix = u_matrix_plotly(object, display$data, form, groups, tips),
+    hits = hits_plotly(object, display$data, fill, options$fill_label, tips),
+    u_matrix = u_matrix_plotly(object, display$data, form, tips),
     components = components_plotly(
-      object, display$data, options$common_scale, groups, tips
+      object, display$data, options$common_scale, tips
     ),
     prototypes = ,
-    data = glyphs_plotly(object, display, groups, tips),
-    labels = labels_plotly(object, display, groups, tips),
+    data = glyphs_plotly(object, display, tips),
+    labels = labels_plotly(object, display, tips),
     projection = projection_plotly(object, display, tips, link),
     mds = mds_plotly(object, display, fill, options$fill_label, tips)
   )
+  if ("borders" %in% used) {
+    borders <- borders_trace(object$model$grid, groups)
+    figure$x$data <- c(figure$x$data, compact_list(list(borders)))
+  }
   if (!is.null(link) && type != "projection") {
     ## the cells of the units are smaller on the full u-matrix
     radius <- if (type == "u_matrix" && form == "full") 0.2 else 0.35
@@ -284,11 +286,11 @@ plotly_display <- function(object, type, options, given,
 #' @param cells the data of the hit map (see `hits_display()`).
 #' @param fill `NULL` or the values of the units.
 #' @param fill_label the title of the scale of `fill`.
-#' @param groups `NULL` or the group of each unit.
 #' @param tips the tooltips of the units (see `unit_tips()`).
-#' @returns A plotly figure.
+#' @returns A plotly figure, without the borders of the groups (see
+#'   `plotly_display()`).
 #' @noRd
-hits_plotly <- function(object, cells, fill, fill_label, groups, tips) {
+hits_plotly <- function(object, cells, fill, fill_label, tips) {
   grid <- object$model$grid
   units <- seq_len(grid$size)
   traces <- list(outline_trace(grid_cells(grid)))
@@ -313,7 +315,7 @@ hits_plotly <- function(object, cells, fill, fill_label, groups, tips) {
   }
   hover <- tip_attributes(tips, units, tip_text(tips, units, value))
   traces <- c(traces, list(
-    hover_trace(grid$pts, hover, scale), borders_trace(grid, groups)
+    hover_trace(grid$pts, hover, scale)
   ))
   plotly_figure(traces, map_layout(shapes, if (is.factor(fill)) fill_label))
 }
@@ -323,12 +325,10 @@ hits_plotly <- function(object, cells, fill, fill_label, groups, tips) {
 #' @param object a fitted map.
 #' @param data the data of the u-matrix (see `distances_display()`).
 #' @param form the form of the u-matrix.
-#' @param groups `NULL` or the group of each unit.
 #' @param tips the tooltips of the units (see `unit_tips()`).
-#' @returns A plotly figure.
+#' @returns A plotly figure, without the borders of the groups.
 #' @noRd
-u_matrix_plotly <- function(object, data, form, groups, tips) {
-  grid <- object$model$grid
+u_matrix_plotly <- function(object, data, form, tips) {
   um <- u_matrix(object, form = if (form == "full") "full" else "mean")
   distance <- format_values(um$distance)
   ## the cells between the units have no tooltip of a unit
@@ -358,7 +358,7 @@ u_matrix_plotly <- function(object, data, form, groups, tips) {
   }
   hover <- tip_attributes(tips, um$unit, text)
   traces <- c(traces, list(
-    hover_trace(cbind(um$x, um$y), hover, scale), borders_trace(grid, groups)
+    hover_trace(cbind(um$x, um$y), hover, scale)
   ))
   plotly_figure(traces, map_layout(shapes))
 }
@@ -372,11 +372,10 @@ u_matrix_plotly <- function(object, data, form, groups, tips) {
 #' @param object a fitted map.
 #' @param data the data of the component planes (see `components_display()`).
 #' @param common_scale whether the variables share a scale.
-#' @param groups `NULL` or the group of each unit.
 #' @param tips the tooltips of the units (see `unit_tips()`).
-#' @returns A plotly figure.
+#' @returns A plotly figure, without the borders of the groups.
 #' @noRd
-components_plotly <- function(object, data, common_scale, groups, tips) {
+components_plotly <- function(object, data, common_scale, tips) {
   grid <- object$model$grid
   units <- seq_len(grid$size)
   variables <- levels(data$variable)
@@ -422,9 +421,7 @@ components_plotly <- function(object, data, common_scale, groups, tips) {
   }, views, variables)
   view <- views[[1]]
   scale <- list(values = view$values, limits = view$limits, label = view$title)
-  traces <- list(
-    hover_trace(grid$pts, view$hover, scale), borders_trace(grid, groups)
-  )
+  traces <- list(hover_trace(grid$pts, view$hover, scale))
   layout <- map_layout(view$shapes)
   layout$updatemenus <- list(list(
     type = "dropdown", active = 0L, buttons = unname(buttons),
@@ -440,11 +437,10 @@ components_plotly <- function(object, data, common_scale, groups, tips) {
 #'
 #' @param object a fitted map.
 #' @param display the display of the glyphs (see `glyph_display()`).
-#' @param groups `NULL` or the group of each unit.
 #' @param tips the tooltips of the units (see `unit_tips()`).
-#' @returns A plotly figure.
+#' @returns A plotly figure, without the borders of the groups.
 #' @noRd
-glyphs_plotly <- function(object, display, groups, tips) {
+glyphs_plotly <- function(object, display, tips) {
   grid <- object$model$grid
   data <- display$data
   units <- seq_len(grid$size)
@@ -494,7 +490,7 @@ glyphs_plotly <- function(object, display, groups, tips) {
   hover <- tip_attributes(tips, units, tip_text(tips, units, value))
   traces <- c(
     list(outline_trace(grid_cells(grid), "#D9D9D9")), glyphs,
-    list(hover_trace(grid$pts, hover), borders_trace(grid, groups))
+    list(hover_trace(grid$pts, hover))
   )
   legend <- if (display$glyph == "bars" && !display$crowded) display$legend
   plotly_figure(traces, map_layout(legend = legend))
@@ -504,11 +500,10 @@ glyphs_plotly <- function(object, display, groups, tips) {
 #'
 #' @param object a fitted map.
 #' @param display the display of the labels (see `labels_display()`).
-#' @param groups `NULL` or the group of each unit.
 #' @param tips the tooltips of the units (see `unit_tips()`).
-#' @returns A plotly figure.
+#' @returns A plotly figure, without the borders of the groups.
 #' @noRd
-labels_plotly <- function(object, display, groups, tips) {
+labels_plotly <- function(object, display, tips) {
   grid <- object$model$grid
   labels <- display$data
   units <- seq_len(grid$size)
@@ -535,7 +530,7 @@ labels_plotly <- function(object, display, groups, tips) {
   hover <- tip_attributes(tips, units, tip_text(tips, units))
   traces <- c(
     list(outline_trace(grid_cells(grid))), texts,
-    list(hover_trace(grid$pts, hover), borders_trace(grid, groups))
+    list(hover_trace(grid$pts, hover))
   )
   plotly_figure(traces, map_layout())
 }
