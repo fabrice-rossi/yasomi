@@ -71,7 +71,11 @@ outwards: exported by \code{\link[rgl:writeSTL]{rgl::writeSTL()}}, it is ready f
 would print as small bumps.
 
 The scene is drawn in the current rgl device, cleared first, or in a new
-one.
+one. Embedded in a page by \code{\link[rgl:rglwidget]{rgl::rglwidget()}}, it is drawn at one pixel
+per pixel of the page: on screens of high density (two or more pixels per
+pixel of the page), it is less sharp than in a window of R. The
+\code{"surface"} display of \code{\link[=som_plotly]{som_plotly()}} is drawn at the density of the
+screen.
 }
 \examples{
 \dontshow{if (requireNamespace("rgl", quietly = TRUE)) withAutoprint(\{ # examplesIf}
