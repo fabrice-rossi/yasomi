@@ -149,7 +149,11 @@ outwards: exported by <code><a href="https://dmurdoch.github.io/rgl/dev/referenc
 <code>observations = FALSE</code> leaves out the spheres of the observations, which
 would print as small bumps.</p>
 <p>The scene is drawn in the current rgl device, cleared first, or in a new
-one.</p>
+one. Embedded in a page by <code><a href="https://dmurdoch.github.io/rgl/dev/reference/rglwidget.html" class="external-link">rgl::rglwidget()</a></code>, it is drawn at one pixel
+per pixel of the page: on screens of high density (two or more pixels per
+pixel of the page), it is less sharp than in a window of R. The
+<code>"surface"</code> display of <code><a href="som_plotly.html">som_plotly()</a></code> is drawn at the density of the
+screen.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

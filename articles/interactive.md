@@ -180,7 +180,13 @@ saved as an image
 ([`rgl::snapshot3d()`](https://dmurdoch.github.io/rgl/dev/reference/snapshot.html))
 or embedded in a page, here by
 [`rgl::rglwidget()`](https://dmurdoch.github.io/rgl/dev/reference/rglwidget.html).
-`relief` sets the height of the ridges:
+`relief` sets the height of the ridges.
+
+In a page, rgl draws its scenes at one pixel per pixel of the page,
+while the screens of high density, as those of most laptops and phones,
+have two or more: there, the scenes below, and the labels of their
+legend, are less sharp than in a window of R. The landscape of plotly
+above is drawn at the density of the screen.
 
 ``` r
 

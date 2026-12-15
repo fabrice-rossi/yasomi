@@ -358,9 +358,21 @@ each neighbour, at the middle of the segment joining them for the
 closest prototypes, and pulled towards the centre of the unit as the
 distance between the prototypes grows. Groups of similar units touch,
 and gaps separate them.</p>
+<p>The classical u-matrix (first, the default <code>"mean"</code> form)
+colours each unit by the mean distance between its prototype and those
+of its neighbours. The polygon form (second) keeps these colours and
+shows the distance to each neighbour by the shape of the polygon: a unit
+close to some neighbours and far from others has an average colour, but
+its polygon touches the first ones and is pulled away from the others.
+The units around the two yellow units, far from all their neighbours,
+are dented on their side, and the dark units of the left half, which
+look alike on the classical u-matrix, form compact groups of touching
+polygons:</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span>, form <span class="op">=</span> <span class="st">"polygon"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="interpretation_files/figure-html/polygon-1.png" class="r-plt" alt="The 48 units of the map drawn as polygons coloured by their mean distance to their neighbours. The polygons of the left half of the map are large, dark and almost touch; those of the right part are lighter, smaller and separated by gaps. Two small yellow polygons, in the second row from the bottom and at the top right corner, are units far from all their neighbours." width="100%"></p>
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span>, form <span class="op">=</span> <span class="st">"polygon"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="interpretation_files/figure-html/polygon-1.png" class="r-plt" alt="The 48 hexagonal units of the map coloured by the mean distance of their prototype to those of their neighbours. The units of the left half are dark, those of the right part lighter; two units are yellow, in the second row from the bottom and at the top right corner.
+" width="100%"><img src="interpretation_files/figure-html/polygon-2.png" class="r-plt" alt="The 48 units of the map drawn as polygons coloured by their mean distance to their neighbours. The polygons of the left half of the map are large, dark and almost touch; those of the right part are lighter, smaller and separated by gaps. Two small yellow polygons, in the second row from the bottom and at the top right corner, are units far from all their neighbours, and the polygons around them are dented on their side." width="100%"></p>
 </div>
 <div class="section level2">
 <h2 id="graphs-and-maps">Graphs and maps<a class="anchor" aria-label="anchor" href="#graphs-and-maps"></a>

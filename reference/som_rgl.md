@@ -94,7 +94,13 @@ it is ready for 3D printing. `observations = FALSE` leaves out the
 spheres of the observations, which would print as small bumps.
 
 The scene is drawn in the current rgl device, cleared first, or in a new
-one.
+one. Embedded in a page by
+[`rgl::rglwidget()`](https://dmurdoch.github.io/rgl/dev/reference/rglwidget.html),
+it is drawn at one pixel per pixel of the page: on screens of high
+density (two or more pixels per pixel of the page), it is less sharp
+than in a window of R. The `"surface"` display of
+[`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+is drawn at the density of the screen.
 
 ## References
 
