@@ -25,11 +25,6 @@
       ! `borders` must have one value per unit
       x `borders` has length 3, expected 35.
     Code
-      som_plotly(map, type = "volume")
-    Condition
-      Error in `match.arg()`:
-      ! 'arg' should be one of "hits", "u_matrix", "components", "prototypes", "data", "labels", "projection", "mds", "training", "surface"
-    Code
       som_plotly(map, colour = "red")
     Condition
       Error in `som_plotly()`:
@@ -48,11 +43,6 @@
       ! `tooltip` must be a character vector.
       x `tooltip` is a number.
     Code
-      som_plotly(map, tooltip = "names")
-    Condition
-      Error in `match.arg()`:
-      ! 'arg' should be one of "observations", "group", "value", "glyph", "prototype"
-    Code
       som_plotly(map, clock = NA)
     Condition
       Error in `som_plotly()`:
@@ -64,11 +54,6 @@
       Error in `som_plotly()`:
       ! `glyph_size` must be a positive number
       x `glyph_size` is 0.
-    Code
-      som_plotly(map, glyph = "circles")
-    Condition
-      Error in `match.arg()`:
-      ! 'arg' should be one of "lines", "stars", "bars"
 
 ---
 

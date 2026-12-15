@@ -81,6 +81,19 @@
 #' observations, ignore `link`. The figure can change the options of the
 #' selection with [plotly::highlight()].
 #'
+#' @section Description of the selected observations:
+#' The `"selection"` display, which needs `link`, is a figure of its own,
+#' placed in the page next to the views of the observations (for instance
+#' with [crosstalk::bscols()]): whenever the selection of the observations
+#' changes, in any view of the group of `link` (the map itself, another
+#' figure, a table, the menu of the groups), it draws the test values of
+#' the variables in the selected observations against all of them, as
+#' [describe_units()] computes them for a group of observations: the
+#' numerical variables, and the indicators of the levels of the categorical
+#' ones, sorted by test value, with lines at -2 and 2. The weights of the
+#' map are those of the observations. The variables are embedded in the
+#' page, which computes the test values without R.
+#'
 #' @section Groups defined by hand:
 #' `edit_groups = TRUE` adds to the displays on the grid an editor of
 #' groups of units, on the left of the map, which runs in the page without
@@ -112,15 +125,19 @@
 #' figure.
 #'
 #' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
-#' @param type the display: one of the displays of [autoplot.som_fit()], or
-#'   `"surface"` (see Details).
+#' @param type the display: one of the displays of [autoplot.som_fit()],
+#'   `"surface"` (see Details) or `"selection"` (see the section
+#'   "Description of the selected observations").
 #' @param fill,form,variables,common_scale,glyph,global_scale,clock,borders
 #'   the options of the displays (see [autoplot.som_fit()]); `glyph`,
 #'   `global_scale` and `clock` also apply to the glyphs of the tooltips,
 #'   stars by default on the displays without glyphs (see Details).
 #' @param values for `"surface"`: `NULL` (default) or the values used to
-#'   colour the observations, one per training observation. For the other
-#'   displays, see [autoplot.som_fit()].
+#'   colour the observations, one per training observation. For
+#'   `"selection"`: `NULL` (default) for the training variables of a map of
+#'   vector data, in their original units, or the variables described, as
+#'   the `data` of [describe_units()]. For the other displays, see
+#'   [autoplot.som_fit()].
 #' @param link `NULL` (default) or a [crosstalk::SharedData] object, with
 #'   one row per training observation, that links the map with other views
 #'   of the observations (see the section "Linked views").
@@ -175,7 +192,8 @@ som_plotly.som_fit <- function(object,
                                type = c(
                                  "hits", "u_matrix", "components",
                                  "prototypes", "data", "labels",
-                                 "projection", "mds", "training", "surface"
+                                 "projection", "mds", "training", "surface",
+                                 "selection"
                                ),
                                fill = NULL,
                                form = c("mean", "full", "smooth", "polygon"),
@@ -247,6 +265,11 @@ plotly_display <- function(object, type, options, given,
   editable <- "borders" %in% display_used(type)
   if (editable) {
     extra <- c(extra, "edit_groups")
+  }
+  if (type == "selection") {
+    check_som_fit(object, arg = "object", call = call)
+    warn_unused_arguments(type, given, call, "link")
+    return(selection_plotly(object, options$values, options$link, call))
   }
   if (type == "surface") {
     check_som_fit(object, arg = "object", call = call)

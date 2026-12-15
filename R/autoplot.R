@@ -465,7 +465,8 @@ display_used <- function(type) {
     data = c("values", "glyph", "global_scale", "clock", "borders"),
     labels = c("values", "borders"),
     mds = "fill",
-    surface = "values",
+    surface = ,
+    selection = "values",
     projection = ,
     training = character()
   )

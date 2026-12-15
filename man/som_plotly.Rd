@@ -10,7 +10,7 @@ som_plotly(object, ...)
 \method{som_plotly}{som_fit}(
   object,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
-    "projection", "mds", "training", "surface"),
+    "projection", "mds", "training", "surface", "selection"),
   fill = NULL,
   form = c("mean", "full", "smooth", "polygon"),
   variables = NULL,
@@ -33,16 +33,20 @@ som_plotly(object, ...)
 \item{...}{arguments of the methods; not used by the method for fitted
 maps.}
 
-\item{type}{the display: one of the displays of \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}, or
-\code{"surface"} (see Details).}
+\item{type}{the display: one of the displays of \code{\link[=autoplot.som_fit]{autoplot.som_fit()}},
+\code{"surface"} (see Details) or \code{"selection"} (see the section
+"Description of the selected observations").}
 
 \item{fill, form, variables, common_scale, glyph, global_scale, clock, borders}{the options of the displays (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}); \code{glyph},
 \code{global_scale} and \code{clock} also apply to the glyphs of the tooltips,
 stars by default on the displays without glyphs (see Details).}
 
 \item{values}{for \code{"surface"}: \code{NULL} (default) or the values used to
-colour the observations, one per training observation. For the other
-displays, see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}.}
+colour the observations, one per training observation. For
+\code{"selection"}: \code{NULL} (default) for the training variables of a map of
+vector data, in their original units, or the variables described, as
+the \code{data} of \code{\link[=describe_units]{describe_units()}}. For the other displays, see
+\code{\link[=autoplot.som_fit]{autoplot.som_fit()}}.}
 
 \item{link}{\code{NULL} (default) or a \link[crosstalk:SharedData]{crosstalk::SharedData} object, with
 one row per training observation, that links the map with other views
@@ -133,6 +137,21 @@ around their units; on \code{"projection"}, they are its points, and on
 three dimensions). \code{"mds"} and \code{"training"}, which do not draw the
 observations, ignore \code{link}. The figure can change the options of the
 selection with \code{\link[plotly:highlight]{plotly::highlight()}}.
+}
+
+\section{Description of the selected observations}{
+
+The \code{"selection"} display, which needs \code{link}, is a figure of its own,
+placed in the page next to the views of the observations (for instance
+with \code{\link[crosstalk:bscols]{crosstalk::bscols()}}): whenever the selection of the observations
+changes, in any view of the group of \code{link} (the map itself, another
+figure, a table, the menu of the groups), it draws the test values of
+the variables in the selected observations against all of them, as
+\code{\link[=describe_units]{describe_units()}} computes them for a group of observations: the
+numerical variables, and the indicators of the levels of the categorical
+ones, sorted by test value, with lines at -2 and 2. The weights of the
+map are those of the observations. The variables are embedded in the
+page, which computes the test values without R.
 }
 
 \section{Groups defined by hand}{

@@ -64,7 +64,9 @@
 #'   Springer, pp. 228--237.
 #' @seealso [variable_importance()] for the importance of the variables in
 #'   the assignment of the observations, [som_association()] to test the
-#'   association of external variables with the map.
+#'   association of external variables with the map, and the `"selection"`
+#'   display of [som_plotly()] for the test values of the observations
+#'   selected in an interactive page.
 #' @family fitted map tools
 #' @examples
 #' X <- scale(iris[1:4])
@@ -168,14 +170,16 @@ observation_groups <- function(object, clusters, call) {
 #' @param object a fitted map.
 #' @param data `NULL` or the variables.
 #' @param call the environment of the call, for the error messages.
+#' @param arg the name of the argument of the variables, for the error
+#'   messages.
 #' @returns A data frame with one row per training observation.
 #' @noRd
-description_data <- function(object, data, call) {
+description_data <- function(object, data, call, arg = "data") {
   n <- length(object$unit)
   if (is.null(data)) {
     if (!inherits(object, "som_numeric") || inherits(object, "som_korresp")) {
       cli::cli_abort(
-        c("{.arg data} must be given for this map",
+        c("{.arg {arg}} must be given for this map",
           "x" = "The training variables describe maps of vector data only.",
           "i" = "Give variables with one row per training observation."
         ),
@@ -185,8 +189,10 @@ description_data <- function(object, data, call) {
     }
     if (is.null(object$data)) {
       abort_missing_data("The description of the training variables",
-        hint = "Give the variables in {.arg data}, or fit the map with
-                {.code keep_data = TRUE}.",
+        hint = paste0(
+          "Give the variables in {.arg ", arg, "}, or fit the map with
+           {.code keep_data = TRUE}."
+        ),
         call = call
       )
     }
@@ -202,7 +208,7 @@ description_data <- function(object, data, call) {
   data <- as.data.frame(data)
   if (nrow(data) != n) {
     cli::cli_abort(
-      c("{.arg data} must have one row per training observation",
+      c("{.arg {arg}} must have one row per training observation",
         "x" = "It has {nrow(data)} row{?s}, expected {n}."
       ),
       class = "yasomi_error_dimension",
