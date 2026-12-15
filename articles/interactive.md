@@ -324,6 +324,37 @@ The landscape of the u-matrix (`type = "surface"`) and the projection
 link their points in the same way; in three dimensions, the countries
 are selected by a click.
 
+## Describing the selection
+
+The `"selection"` display describes the countries selected in any view
+of `shared`: the test values of the variables in the selected countries
+against all of them, as
+[`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md)
+computes them for a unit or a super-cluster (see
+[`vignette("interpretation")`](https://fabrice-rossi.github.io/yasomi/articles/interpretation.md)),
+sorted, with dashed lines at -2 and 2. Its `values` are here the
+indicators, in the units of the training, and the region and the income
+group of the countries, whose levels are over- or under-represented in
+the selection. It is a figure of its own, placed next to a map here,
+which describes the countries selected on the map, by the menu of the
+groups or on the world map above:
+
+``` r
+
+described <- complete[c(indicators, "region", "income")]
+htmltools::div(
+  style = "display: flex; flex-wrap: wrap; gap: 1em;",
+  htmltools::div(
+    style = "flex: 1 1 360px; min-width: 0;",
+    som_plotly(clusters, link = shared)
+  ),
+  htmltools::div(
+    style = "flex: 1 1 360px; min-width: 0;",
+    som_plotly(map, type = "selection", link = shared, values = described)
+  )
+)
+```
+
 ## Groups defined by hand
 
 `edit_groups = TRUE` adds an editor of groups of units on the left of
@@ -336,7 +367,8 @@ list (“Add to”) or leave their groups (“Remove”); “Merge” and “Del
 act on the groups checked, whose names and colours the list changes, and
 “Reset” goes back to the super-clusters. The borders, the markers of the
 groups, the tooltips and the menu of the groups follow the changes, and
-the menu selects the countries of a group on the world map above:
+the menu selects the countries of a group on the world map and describes
+them in the figure of the selection above:
 
 ``` r
 

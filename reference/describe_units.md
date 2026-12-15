@@ -96,7 +96,10 @@ maps: making a treasure-map reveal its secrets, in: N. Zhong and L. Zhou
 for the importance of the variables in the assignment of the
 observations,
 [`som_association()`](https://fabrice-rossi.github.io/yasomi/reference/som_association.md)
-to test the association of external variables with the map.
+to test the association of external variables with the map, and the
+`"selection"` display of
+[`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+for the test values of the observations selected in an interactive page.
 
 Other fitted map tools:
 [`format.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/format.som_fit.md),

@@ -289,6 +289,14 @@ methods and by functions returning data frames.
   groups as R code (a vector with `NA` for the units of no group) or
   downloads them as a CSV file
   ([\#129](https://github.com/fabrice-rossi/yasomi/issues/129)).
+- `som_plotly(type = "selection")` describes the observations selected
+  in any view of the group of crosstalk of `link`, on the map, in
+  another figure or by the menu of the groups: the test values of
+  [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md)
+  of the variables in the selected observations, the training variables
+  or any variables given in `values`, computed in the page and drawn as
+  sorted bars
+  ([\#130](https://github.com/fabrice-rossi/yasomi/issues/130)).
 - [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
   draws the landscape of the u-matrix with rgl (suggested), in a scene
   that can be rotated, saved as an image or embedded in a page, with the
