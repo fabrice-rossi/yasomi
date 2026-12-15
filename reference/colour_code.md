@@ -57,7 +57,8 @@ Other graphical tools:
 [`autoplot.som_trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_trustworthiness.md),
 [`autoplot.som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_tune.md),
 [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md),
-[`som_plotly.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.som_description.md)
+[`som_plotly.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.som_description.md),
+[`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
 
 ## Examples
 

@@ -9,10 +9,12 @@ draws the same displays, with the same arguments, as interactive
 and their tooltips describe the units under the pointer, with the names
 of their observations, the values of their prototype, their group and
 the value displayed. It also draws the u-matrix as a landscape in three
-dimensions. plotly is suggested by yasomi, not required. Each page that
-holds such a figure carries plotly.js, a script of several megabytes:
-the interactive displays are therefore shown in this article of the
-website, and not in the vignettes of the package.
+dimensions, which
+[`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
+draws with rgl too. plotly and rgl are suggested by yasomi, not
+required. Each page that holds such a figure carries plotly.js, a script
+of several megabytes: the interactive displays are therefore shown in
+this article of the website, and not in the vignettes of the package.
 
 ``` r
 
@@ -137,6 +139,42 @@ the regions:
 ``` r
 
 som_plotly(map, type = "surface", values = complete$region)
+```
+
+## The landscape with rgl
+
+[`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
+draws the same landscape with [rgl](https://dmurdoch.github.io/rgl/), in
+a scene that turns with the mouse in a window of R, and that can be
+saved as an image
+([`rgl::snapshot3d()`](https://dmurdoch.github.io/rgl/dev/reference/snapshot.html))
+or embedded in a page, here by
+[`rgl::rglwidget()`](https://dmurdoch.github.io/rgl/dev/reference/rglwidget.html).
+`relief` sets the height of the ridges:
+
+``` r
+
+som_rgl(map, values = complete$region)
+rgl::rglwidget()
+```
+
+The landscape can also be printed in three dimensions: `base` raises
+walls from its edges down to a flat bottom, and
+[`rgl::writeSTL()`](https://dmurdoch.github.io/rgl/dev/reference/readSTL.html)
+exports this closed solid in the STL format read by the software of 3D
+printers. The countries are left out, as they would print as small
+bumps:
+
+``` r
+
+som_rgl(map, observations = FALSE, base = 0.05)
+rgl::rglwidget()
+```
+
+``` r
+
+file <- tempfile(fileext = ".stl")
+rgl::writeSTL(file)
 ```
 
 ## Projection and scaling

@@ -572,6 +572,8 @@ with a map.
   [`som_plotly(`*`<som_graph>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.som_description.md)
   [`som_plotly(`*`<som_importance>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.som_description.md)
   : Interactive displays of the interpretation of a map
+- [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
+  : 3D displays of a self-organising map with rgl
 - [`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md)
   : Colour coding of data with a self-organising map
 

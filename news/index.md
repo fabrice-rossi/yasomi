@@ -251,6 +251,14 @@ methods and by functions returning data frames.
   [`variable_importance()`](https://fabrice-rossi.github.io/yasomi/reference/variable_importance.md),
   with both measures in the tooltips
   ([\#91](https://github.com/fabrice-rossi/yasomi/issues/91)).
+- [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
+  draws the landscape of the u-matrix with rgl (suggested), in a scene
+  that can be rotated, saved as an image or embedded in a page, with the
+  observations on it coloured by `values`. With `base`, the landscape is
+  a closed solid, which
+  [`rgl::writeSTL()`](https://dmurdoch.github.io/rgl/dev/reference/readSTL.html)
+  exports for 3D printing
+  ([\#124](https://github.com/fabrice-rossi/yasomi/issues/124)).
 
 ### Clustering with tidyclust
 

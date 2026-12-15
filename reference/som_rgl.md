@@ -1,0 +1,141 @@
+# 3D displays of a self-organising map with rgl
+
+`som_rgl()` draws the 3D displays of a fitted map in an rgl scene, which
+can be rotated and zoomed, saved as an image
+([`rgl::snapshot3d()`](https://dmurdoch.github.io/rgl/dev/reference/snapshot.html)),
+embedded in an HTML page
+([`rgl::rglwidget()`](https://dmurdoch.github.io/rgl/dev/reference/rglwidget.html))
+or exported for 3D printing
+([`rgl::writeSTL()`](https://dmurdoch.github.io/rgl/dev/reference/readSTL.html),
+[`rgl::writeOBJ()`](https://dmurdoch.github.io/rgl/dev/reference/writeOBJ.html)).
+It is the counterpart of
+[`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md),
+whose 3D displays are interactive plotly figures.
+
+## Usage
+
+``` r
+som_rgl(object, ...)
+
+# S3 method for class 'som_fit'
+som_rgl(
+  object,
+  type = "surface",
+  values = NULL,
+  observations = TRUE,
+  relief = 0.3,
+  base = 0,
+  ...
+)
+```
+
+## Arguments
+
+- object:
+
+  a fitted map, an object of class `"som_fit"` (see
+  [`fit()`](https://generics.r-lib.org/reference/fit.html)).
+
+- ...:
+
+  arguments of the methods; not used by the method for fitted maps.
+
+- type:
+
+  the display: `"surface"` (see Details).
+
+- values:
+
+  `NULL` (default) or the values used to colour the observations, one
+  per training observation.
+
+- observations:
+
+  whether to draw the observations.
+
+- relief:
+
+  the height of the relief, as a fraction of the largest side of the
+  grid.
+
+- base:
+
+  the thickness of the base below the lowest valley, as a fraction of
+  the largest side of the grid; 0 (default) for a surface without base.
+
+## Value
+
+Invisibly, a list of the identifiers of the objects of the scene (see
+[`rgl::ids3d()`](https://dmurdoch.github.io/rgl/dev/reference/scene.html)):
+`surface`, and `observations` and `legend` when they are drawn.
+`rgl::writeSTL(file, ids = ids$surface)` exports the surface alone.
+
+## Details
+
+The `"surface"` display draws the smooth u-matrix of
+[`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)
+as a landscape, as `som_plotly(type = "surface")`: the groups of similar
+units lie in light valleys, and dark ridges separate them, in the spirit
+of the topographic maps of Thrun et al. (2016). The surface lies on the
+grid of the map, whose neighbouring units are at distance 1, and its
+relief rises to `relief` times the largest side of the grid. Each
+training observation is a small sphere on the surface, spread with the
+other observations of its unit around the position of the unit, and
+coloured by `values` when they are given: one value per training
+observation, numerical or a factor (a character or logical vector is
+turned into a factor), with a legend.
+
+When `base` is positive, the landscape is a solid: walls go down from
+its edges to a flat bottom, `base` times the largest side of the grid
+below its lowest valley. Its surface is closed, its faces turned
+outwards: exported by
+[`rgl::writeSTL()`](https://dmurdoch.github.io/rgl/dev/reference/readSTL.html),
+it is ready for 3D printing. `observations = FALSE` leaves out the
+spheres of the observations, which would print as small bumps.
+
+The scene is drawn in the current rgl device, cleared first, or in a new
+one.
+
+## References
+
+Thrun, M. C., Lerch, F., Lötsch, J. and Ultsch, A. (2016) Visualization
+and 3D printing of multivariate data of biomarkers, in: *International
+Conference in Central Europe on Computer Graphics, Visualization and
+Computer Vision (WSCG)*, Plzen.
+
+## See also
+
+[`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+for the interactive displays.
+
+Other graphical tools:
+[`autoplot.som_co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_co_ranking.md),
+[`autoplot.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_description.md),
+[`autoplot.som_distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_distortion_decomposition.md),
+[`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md),
+[`autoplot.som_graph()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_graph.md),
+[`autoplot.som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_grid.md),
+[`autoplot.som_importance()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_importance.md),
+[`autoplot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md),
+[`autoplot.som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_reliability.md),
+[`autoplot.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_super_cluster.md),
+[`autoplot.som_training()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_training.md),
+[`autoplot.som_trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_trustworthiness.md),
+[`autoplot.som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_tune.md),
+[`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md),
+[`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md),
+[`som_plotly.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.som_description.md)
+
+## Examples
+
+``` r
+X <- scale(iris[1:4])
+map <- fit(som_model(som_grid(10, 7, topology = "hexagonal")), X)
+som_rgl(map, values = iris$Species)
+
+# a solid for 3D printing
+som_rgl(map, observations = FALSE, base = 0.05)
+file <- tempfile(fileext = ".stl")
+rgl::writeSTL(file)
+rgl::close3d()
+```
