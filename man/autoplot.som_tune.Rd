@@ -108,6 +108,7 @@ Other graphical tools:
 \code{\link[=autoplot.som_trustworthiness]{autoplot.som_trustworthiness()}},
 \code{\link[=colour_code]{colour_code()}},
 \code{\link[=som_plotly]{som_plotly()}},
-\code{\link[=som_plotly.som_description]{som_plotly.som_description()}}
+\code{\link[=som_plotly.som_description]{som_plotly.som_description()}},
+\code{\link[=som_rgl]{som_rgl()}}
 }
 \concept{graphical tools}

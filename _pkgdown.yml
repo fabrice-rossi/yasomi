@@ -108,6 +108,7 @@ reference:
   - autoplot.som_prototype_dist
   - som_plotly
   - som_plotly.som_description
+  - som_rgl
   - colour_code
 - title: "Data of the displays"
   desc: "Functions that give the data of the displays as data frames, for custom displays."

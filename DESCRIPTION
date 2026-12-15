@@ -38,6 +38,7 @@ Suggests:
     modelenv,
     parsnip,
     plotly,
+    rgl,
     rmarkdown,
     rsample,
     spelling,
