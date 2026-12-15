@@ -79,11 +79,13 @@ tooltips add the mean distance of each unit to its neighbours, and draw
 the prototypes here as larger profiles over parallel axes (`glyph`
 chooses the glyphs of the tooltips as those of the prototypes in
 `autoplot()`: stars, lines or bars, and `glyph_size` their width in
-pixels):
+pixels). The `"data"` part of `tooltip` draws the countries of each unit
+behind its profile, lighter, to show how much they spread around it:
 
 ```{r u-matrix}
 som_plotly(map,
-  type = "u_matrix", borders = super, glyph = "lines", glyph_size = 200
+  type = "u_matrix", borders = super, glyph = "lines", glyph_size = 200,
+  tooltip = c("observations", "group", "value", "glyph", "data")
 )
 ```
 

@@ -68,6 +68,15 @@
 #'   prototype or its row of `values`, its observations, or the counts of
 #'   the levels of a factor, the dashed line being their mean over all the
 #'   units. `glyph_size` sets the size of the glyphs;
+#' * `"data"`: with `"glyph"`, the glyph of the prototype also draws the
+#'   observations of the unit, lighter and behind it (ticks across the
+#'   bars), to show how much they spread around it: at most 50 of them,
+#'   evenly spread among them, rescaled with the prototypes to the range of
+#'   the observations. It needs the training data (`keep_data = TRUE` in
+#'   [fit()]); the figure holds the observations once, whatever the number
+#'   of its points in each unit. The `"data"` display, whose glyphs are the
+#'   observations already, and the `"prototypes"` display of other
+#'   `values` ignore it;
 #' * `"prototype"`: the values of the first eight variables of its
 #'   prototype, for vector data.
 #'
@@ -157,9 +166,9 @@
 #' @param edit_groups whether to add an editor of groups of units to the
 #'   displays on the grid (see the section "Groups defined by hand").
 #' @param tooltip the parts of the tooltips of the units, among
-#'   `"observations"`, `"group"`, `"value"`, `"glyph"` and `"prototype"`
-#'   (see Details); `NULL` or `character()` for the index and the number of
-#'   observations of the units only.
+#'   `"observations"`, `"group"`, `"value"`, `"glyph"`, `"data"` and
+#'   `"prototype"` (see Details); `NULL` or `character()` for the index and
+#'   the number of observations of the units only.
 #' @param glyph_size the width of the glyphs of the tooltips, in pixels
 #'   (the diameter of the stars), 120 by default.
 #' @param ... arguments of the methods; not used by the method for fitted
@@ -924,7 +933,7 @@ compact_list <- function(x) {
 tooltip_parts <- function(tooltip,
                           choices = c(
                             "observations", "group", "value", "glyph",
-                            "prototype"
+                            "data", "prototype"
                           ),
                           call = rlang::caller_env()) {
   if (length(tooltip) == 0L) {
@@ -985,12 +994,26 @@ unit_tips <- function(object, options, given, groups = NULL,
       check_flag(options$clock, arg = "clock", call = call)
       drawn <- list(
         glyph = glyph, values = object$prototypes, units = seq_len(size),
-        global_scale = options$global_scale
+        global_scale = options$global_scale, prototypes = TRUE
       )
+    }
+    ## the observations of the units behind their prototypes
+    members <- NULL
+    if ("data" %in% parts && numeric && isTRUE(drawn$prototypes)) {
+      if (is.null(object$data)) {
+        abort_missing_data(
+          "The {.val data} part of {.arg tooltip}",
+          "Fit the map with {.code keep_data = TRUE}, or leave {.val data}
+           out of {.arg tooltip}.",
+          call = call
+        )
+      }
+      members <- list(values = completed_data(object), units = object$unit)
     }
     glyphs <- tooltip_glyphs(
       drawn$values, drawn$units, size, drawn$glyph, options$glyph_size,
-      drawn$global_scale, options$clock
+      drawn$global_scale, options$clock,
+      members = members
     )
   }
   unit <- unname(object$unit)
@@ -1056,20 +1079,28 @@ prototype_lines <- function(prototypes, max_variables) {
 #' @param global_scale whether the variables are rescaled together.
 #' @param clock whether the axes of the stars turn clockwise from the top.
 #' @param max_names the largest number of variables named on the axes.
+#' @param members `NULL` or the observations drawn behind the prototypes, a
+#'   list: their `values`, a matrix with the columns of `values`, and their
+#'   `units`.
+#' @param max_members the largest number of observations drawn in a unit,
+#'   evenly spread among them.
 #' @returns A list: `values`, for each unit, the list of the rescaled rows
 #'   of `values` (series of the glyphs, kept as arrays by `I()`), in
-#'   thousandths, and `meta`, the information shared by the glyphs: the
-#'   glyph and its size, the rescaled mean of the rows, the direction of the
-#'   axes of the stars, the names of the variables and the colours of the
-#'   bars, those of the variables on the map.
+#'   thousandths; `members`, `NULL` or, for each unit, the list of the
+#'   rescaled rows of its observations; and `meta`, the information shared
+#'   by the glyphs: the glyph and its size, the rescaled mean of the rows,
+#'   the direction of the axes of the stars, the names of the variables and
+#'   the colours of the bars, those of the variables on the map.
 #' @noRd
 tooltip_glyphs <- function(values, units, size, glyph, glyph_size,
-                           global_scale, clock, max_names = 8L) {
+                           global_scale, clock, max_names = 8L,
+                           members = NULL, max_members = 50L) {
   n <- nrow(values)
   ## the mean is within the range of the rows: it does not change their
-  ## scale
+  ## scale; the observations widen it
   scaled <- glyph_scale(
-    rbind(values, colMeans(values, na.rm = TRUE)), global_scale
+    rbind(values, colMeans(values, na.rm = TRUE), members$values),
+    global_scale
   )
   ## in thousandths: plotly writes every double with 17 digits
   scaled <- round(1000 * scaled)
@@ -1079,10 +1110,23 @@ tooltip_glyphs <- function(values, units, size, glyph, glyph_size,
   if (is.null(names)) {
     names <- prototype_variable_names(values)
   }
+  series <- function(groups) {
+    lapply(unname(groups), function(group) {
+      if (length(group) > max_members) {
+        group <- group[round(seq(1, length(group), length.out = max_members))]
+      }
+      lapply(group, function(row) I(scaled[row, ]))
+    })
+  }
+  if (!is.null(members)) {
+    members <- series(split(
+      n + 1L + seq_len(nrow(members$values)),
+      factor(members$units, levels = seq_len(size))
+    ))
+  }
   list(
-    values = lapply(unname(rows), function(members) {
-      lapply(members, function(row) I(scaled[row, ]))
-    }),
+    values = series(rows),
+    members = members,
     meta = compact_list(list(
       tooltip = "glyph", glyph = glyph, size = glyph_size,
       mean = scaled[n + 1L, ], clock = clock,
@@ -1123,7 +1167,9 @@ tip_text <- function(tips, units, value = NULL) {
 #' @param text the HTML text of the tooltip of each point.
 #' @param highlight `NULL` or the index of the variable to highlight on the
 #'   glyphs.
-#' @returns A list of attributes of a trace.
+#' @returns A list of attributes of a trace. When the glyphs draw the
+#'   observations of the units, which the figure holds once (see
+#'   `with_tooltip_script()`), `meta$unit_of` gives the unit of each point.
 #' @noRd
 tip_attributes <- function(tips, units, text, highlight = NULL) {
   if (is.null(tips$glyphs)) {
@@ -1136,6 +1182,9 @@ tip_attributes <- function(tips, units, text, highlight = NULL) {
   if (!is.null(highlight) && !is.na(highlight)) {
     meta$highlight <- highlight
   }
+  if (!is.null(tips$glyphs$members)) {
+    meta$unit_of <- I(units)
+  }
   list(
     hovertext = text, hoverinfo = "none", customdata = values, meta = meta
   )
@@ -1146,11 +1195,17 @@ tip_attributes <- function(tips, units, text, highlight = NULL) {
 #' @param figure a plotly figure.
 #' @param tips the tooltips of the units (see `unit_tips()`).
 #' @returns The figure, with the script of `tooltip_script()` when its
-#'   tooltips have glyphs.
+#'   tooltips have glyphs, and the observations their glyphs draw in each
+#'   unit, if any, in `layout$meta$members`: once for all the points of the
+#'   figure, whatever the number of points of each unit (the labels, the
+#'   observations of the landscape).
 #' @noRd
 with_tooltip_script <- function(figure, tips) {
   if (is.null(tips$glyphs)) {
     return(figure)
+  }
+  if (!is.null(tips$glyphs$members)) {
+    figure$x$layout$meta$members <- tips$glyphs$members
   }
   htmlwidgets::onRender(figure, tooltip_script())
 }
