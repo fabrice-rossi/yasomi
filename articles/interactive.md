@@ -264,7 +264,8 @@ shared <- crosstalk::SharedData$new(complete,
 
 Selecting units of the map with the box or the lasso of its toolbar
 selects their countries on the world map below, and a double click
-clears the selection:
+clears the selection. The menu below the map selects the countries of a
+whole super-cluster:
 
 ``` r
 

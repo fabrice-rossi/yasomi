@@ -257,7 +257,8 @@ methods and by functions returning data frames.
   [`crosstalk::SharedData`](https://rdrr.io/pkg/crosstalk/man/SharedData.html)
   object, selecting units selects their observations in the other views
   (plotly figures, tables of DT, maps of leaflet), and the observations
-  selected there are marked in their units
+  selected there are marked in their units. With `borders`, a menu
+  selects the observations of a whole group, such as a super-cluster
   ([\#92](https://github.com/fabrice-rossi/yasomi/issues/92)).
 - [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
   draws the landscape of the u-matrix with rgl (suggested), in a scene
