@@ -833,17 +833,18 @@ test_that("som_plotly() checks its arguments", {
       som_plotly(map, type = "surface", values = matrix(1:150, 75))
       som_plotly(map, fill = 1:3)
       som_plotly(map, type = "u_matrix", borders = 1:3)
-      som_plotly(map, type = "volume")
       som_plotly(map, colour = "red")
       som_plotly(list())
       som_plotly(map, tooltip = 1)
-      som_plotly(map, tooltip = "names")
       som_plotly(map, clock = NA)
       som_plotly(map, glyph_size = 0)
-      som_plotly(map, glyph = "circles")
     },
     error = TRUE
   )
+  ## the messages of match.arg() change with the versions of R
+  expect_error(som_plotly(map, type = "volume"), "should be one of")
+  expect_error(som_plotly(map, tooltip = "names"), "should be one of")
+  expect_error(som_plotly(map, glyph = "circles"), "should be one of")
   expect_snapshot(figure <- som_plotly(map, glyph = "lines", clock = TRUE))
   expect_no_warning(som_plotly(map,
     type = "data", tooltip = "glyph", glyph_size = 100, glyph = "stars",
