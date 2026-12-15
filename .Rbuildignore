@@ -12,3 +12,4 @@
 ^codemeta\.json$
 ^\.lintr$
 ^data-raw$
+^\.claude$
