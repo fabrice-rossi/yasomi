@@ -51,6 +51,7 @@ Other graphical tools:
 \code{\link[=autoplot.som_super_cluster]{autoplot.som_super_cluster()}},
 \code{\link[=autoplot.som_training]{autoplot.som_training()}},
 \code{\link[=autoplot.som_trustworthiness]{autoplot.som_trustworthiness()}},
-\code{\link[=autoplot.som_tune]{autoplot.som_tune()}}
+\code{\link[=autoplot.som_tune]{autoplot.som_tune()}},
+\code{\link[=som_plotly]{som_plotly()}}
 }
 \concept{graphical tools}

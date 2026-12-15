@@ -36,6 +36,7 @@ Suggests:
     MASS,
     modelenv,
     parsnip,
+    plotly,
     rmarkdown,
     rsample,
     spelling,
@@ -44,6 +45,7 @@ Suggests:
     tidyclust,
     tune,
     vdiffr,
+    viridisLite,
     withr,
     workflows
 LinkingTo:

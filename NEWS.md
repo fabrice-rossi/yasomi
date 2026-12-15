@@ -156,6 +156,16 @@ given by `fortify()` methods and by functions returning data frames.
   has equal scales on both axes, so that hexagons are regular and squares
   square (#45).
 * graphics and grDevices are no longer imported.
+* `som_plotly()` draws the displays of a fitted map as interactive plotly
+  figures (plotly is suggested), with the types and the arguments of
+  `autoplot()`, and tooltips that describe the units: their observations,
+  their prototype, their group and the value displayed. The displays on
+  the grid, the projection and the multidimensional scaling are built
+  from their data with a few traces, whatever the size of the map; the
+  component planes show one variable at a time, chosen in a menu. The
+  `"surface"` display draws the u-matrix as a landscape in three
+  dimensions, the observations lying on it around their units, coloured
+  by `values` (#91).
 
 ## Clustering with tidyclust
 

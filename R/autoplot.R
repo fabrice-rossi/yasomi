@@ -251,6 +251,7 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   Self-Organizing Map*, PhD thesis, Helsinki University of Technology,
 #'   Espoo (Finland), Acta Polytechnica Scandinavica, Mathematics and
 #'   Computing Series No. 115.
+#' @seealso [som_plotly()] for interactive versions of these displays.
 #' @family graphical tools
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' library(ggplot2)

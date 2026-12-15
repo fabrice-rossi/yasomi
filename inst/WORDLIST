@@ -59,11 +59,13 @@ LabelSOM
 Lafferty
 Lagus
 Lebart
+Lerch
 Letrémy
 Letrémy's
 Lifecycle
 Longo
 López
+Lötsch
 Magnano
 Malsburg
 Mariette
@@ -86,6 +88,7 @@ Parhankangas
 Pawelzik
 Peluffo
 Piron
+Plzen
 Polytechnica
 Pouderoux
 Pölzlbauer
@@ -110,6 +113,7 @@ Somervuo
 Statistique
 Sulkava
 Taşdemir
+Thrun
 Tino
 Tobor
 Türkiye
@@ -121,6 +125,7 @@ Vialaneix
 Villmann
 Vorbrüggen
 WDA
+WSCG
 WSOM
 Weiszfeld
 analyze
@@ -142,9 +147,11 @@ frac
 geq
 ggplot
 grDevices
+htmlwidget
 igraph
 ij
 jj
+js
 kohonen
 l'algorithme
 l'analyse
@@ -162,6 +169,7 @@ nonlinear
 nonlinearly
 nonvectorial
 pkgdown
+plotly
 rangle
 rceil
 rd
