@@ -645,9 +645,10 @@ test_that("som_plotly() draws the glyphs of the prototypes", {
   map <- plotly_map()
   grid <- map$model$grid
   options <- list(glyph = "lines", global_scale = FALSE, clock = FALSE)
-  ## the lines: a single trace of paths, as fortify()
+  ## the lines: a single trace of paths, as fortify(), and the vertices of
+  ## a highlighted variable
   figure <- plotly_built(som_plotly(map, type = "prototypes"))
-  expect_length(figure$data, 3)
+  expect_length(figure$data, 4)
   expect_identical(figure$data[[1]]$line$color, "#D9D9D9")
   lines <- figure$data[[2]]
   data <- som_fit_display(map, "prototypes", options, character())$data
@@ -655,7 +656,7 @@ test_that("som_plotly() draws the glyphs of the prototypes", {
   expect_equal(x, unlist(lapply(split(data$x, data$group), c, NA)),
     ignore_attr = TRUE
   )
-  expect_identical(lines$line$color, "#000000")
+  expect_identical(lines$line$color, "rgba(0, 0, 0, 1)")
   ## the tooltips draw the same glyphs
   hover <- figure$data[[3]]
   expect_identical(hover$meta$glyph, "lines")
@@ -772,14 +773,15 @@ test_that("som_plotly() draws the glyphs of the data", {
   ## the glyphs of other values of a map without vector prototypes
   relational <- fit(som_model(som_grid(3, 2)), dist(scale(iris[1:4])))
   figure <- som_plotly(relational, type = "data", values = iris$Species)
-  expect_length(figure$jsHooks$render, 1)
+  ## the highlight of a variable and the tooltips
+  expect_length(figure$jsHooks$render, 2)
   expect_identical(plotly_built(figure)$data[[5]]$hoverinfo, "none")
   ## the prototypes display draws the values given in the tooltips too
   values <- matrix(seq_len(12), ncol = 2)
   figure <- plotly_built(som_plotly(relational,
     type = "prototypes", values = values
   ))
-  hover <- figure$data[[length(figure$data)]]
+  hover <- highlight_traces(figure)$tips[[1]]
   expect_equal(unlist(hover$customdata[[1]]), c(0, 0))
   expect_identical(unlist(hover$meta$variables), c("V1", "V2"))
 })

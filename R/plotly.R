@@ -26,14 +26,27 @@
 #' the cells filled with the colours of a numerical scale are drawn as
 #' layout shapes, under invisible points at the centres of the units, which
 #' carry the tooltips and the colour bar; the cells of the levels of a
-#' factor form one trace per level, as the bars of a variable, which a click
-#' on the legend shows or hides; the lines and the stars of the glyphs form
-#' a single trace. The `"training"` display is converted from
-#' [autoplot.som_fit()] by [plotly::ggplotly()], which needs ggplot2.
+#' factor form one trace per level, which a click on the legend shows or
+#' hides; the bars of a variable form one trace too, and the lines and the
+#' stars of the glyphs a single trace. The `"training"` display is
+#' converted from [autoplot.som_fit()] by [plotly::ggplotly()], which needs
+#' ggplot2.
 #'
 #' The `"components"` display shows one variable at a time, chosen in a
 #' menu, with its own colour scale in the units of the prototypes, or with
 #' a scale common to all the variables when `common_scale` is `TRUE`.
+#'
+#' The `"prototypes"` and `"data"` displays highlight a variable (or a
+#' level of a factor) across their glyphs, to compare it between the units.
+#' It is chosen in the menu above the map, whose list shows each variable
+#' under the pointer until the pointer leaves it, or, for bars, by the
+#' legend: hovering an item shows its variable, a click chooses it and a
+#' second click goes back to none. The lines and the stars are dimmed and
+#' the vertices of the variable marked in colour, with a segment from the
+#' centre of the star or from the bottom of the profile (a dot for each
+#' observation of `"data"`); the bars of the other variables are dimmed.
+#' The tooltips give the value of the variable, or the mean and the range
+#' of the observations of the unit, and highlight it on their glyphs.
 #'
 #' The tooltip of a unit gives its index and its number of observations,
 #' and the parts chosen by `tooltip`:
@@ -549,7 +562,8 @@ components_plotly <- function(object, data, common_scale, tips) {
 #' Interactive glyphs of the prototypes or of the data
 #'
 #' The lines and the stars form a single trace, the bars a filled trace per
-#' variable (or level of a factor).
+#' variable (or level of a factor). A menu highlights a variable across the
+#' glyphs (see `with_variable_highlight()`).
 #'
 #' @param object a fitted map.
 #' @param display the display of the glyphs (see `glyph_display()`).
@@ -568,26 +582,26 @@ glyphs_plotly <- function(object, display, tips) {
     )
     corners <- corners[order(corners$unit), ]
     variable <- rep(data$variable, each = 4L)
-    glyphs <- lapply(level_groups(variable), function(level) {
+    glyphs <- Map(function(level, k) {
       trace <- filled_trace(corners[level$rows, ], level$colour, level$name)
       trace$showlegend <- !display$crowded
+      ## the bars of the k-th variable, dimmed when another is highlighted
+      trace$meta <- list(highlight_role = "bars", variable = k)
       trace
-    })
+    }, level_groups(variable), seq_len(nlevels(variable)))
   } else {
     xy <- if (display$glyph == "stars") {
       polygon_coordinates(data$x, data$y, data$group)
     } else {
       path_coordinates(data$x, data$y, data$group)
     }
-    colour <- if (display$alpha < 1) {
-      sprintf("rgba(0, 0, 0, %g)", display$alpha)
-    } else {
-      "#000000"
-    }
+    ## the colour of the lines, then dimmed when a variable is highlighted
+    colours <- sprintf("rgba(0, 0, 0, %g)", display$alpha * c(1, 0.3))
     glyphs <- list(list(
       type = "scatter", mode = "lines", x = xy$x, y = xy$y,
-      line = list(color = colour, width = 1), hoverinfo = "skip",
-      showlegend = FALSE
+      line = list(color = colours[1], width = 1), hoverinfo = "skip",
+      showlegend = FALSE,
+      meta = list(highlight_role = "glyphs", colours = colours)
     ))
   }
   value <- NULL
@@ -604,12 +618,15 @@ glyphs_plotly <- function(object, display, tips) {
     })
   }
   hover <- tip_attributes(tips, units, tip_text(tips, units, value))
+  ## the tooltips, which give the value of the variable highlighted
+  hover$meta$highlight_role <- "tips"
   traces <- c(
     list(outline_trace(grid_cells(grid), "#D9D9D9")), glyphs,
     list(hover_trace(grid$pts, hover))
   )
   legend <- if (display$glyph == "bars" && !display$crowded) display$legend
-  plotly_figure(traces, map_layout(legend = legend))
+  figure <- plotly_figure(traces, map_layout(legend = legend))
+  with_variable_highlight(figure, display, grid, tips)
 }
 
 #' Interactive labels of the observations
