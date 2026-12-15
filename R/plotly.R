@@ -70,7 +70,9 @@
 #' observations, shared with the other views. Selecting units with the box
 #' or the lasso of the figure selects their observations in the other
 #' views, and a double click clears the selection; the observations
-#' selected in another view are marked by dots in their units. On the
+#' selected in another view are marked by dots in their units. With
+#' `borders`, a menu below the map selects the observations of a whole
+#' group, such as a super-cluster, and shows the group selected. On the
 #' displays on the grid, the observations are invisible points spread
 #' around their units; on `"projection"`, they are its points, and on
 #' `"surface"`, its points too, selected by a click (plotly has no box in
@@ -263,7 +265,13 @@ plotly_display <- function(object, type, options, given,
     positions <- spread_positions(
       unname(object$unit), object$model$grid$pts, radius
     )
-    figure$x$data <- c(figure$x$data, list(link_trace(positions, link)))
+    linked <- link_trace(positions, link)
+    if (!is.null(groups)) {
+      ## the group of each observation, selected by the menu of the groups
+      linked$meta <- list(groups = I(format_values(groups)[object$unit]))
+      figure <- with_group_menu(figure, groups)
+    }
+    figure$x$data <- c(figure$x$data, list(linked))
   }
   figure <- with_link(figure, link)
   with_tooltip_script(figure, tips)
@@ -1490,4 +1498,47 @@ with_link <- function(figure, link, three_d = FALSE) {
     off = if (three_d) "plotly_doubleclick" else "plotly_deselect",
     selected = plotly::attrs_selected(marker = marker)
   )
+}
+
+#' Menu of the groups of a linked figure
+#'
+#' @param figure a plotly figure on the grid, whose observations are linked
+#'   with other views (see `link_trace()`).
+#' @param groups the group of each unit.
+#' @returns The figure with a menu below the map, whose items select the
+#'   observations of the units of a group in the other views, or clear the
+#'   selection. The menu emits only an event (method "skip"), which a script
+#'   attached to the figure turns into a selection of crosstalk.
+#' @noRd
+with_group_menu <- function(figure, groups) {
+  present <- if (is.factor(groups)) {
+    levels(droplevels(groups))
+  } else {
+    sort(unique(groups[!is.na(groups)]))
+  }
+  labels <- format_values(present)
+  buttons <- c(
+    list(list(method = "skip", label = "no group", args = list(NULL))),
+    lapply(labels, function(label) {
+      list(method = "skip", label = paste("group", label), args = list(label))
+    })
+  )
+  menu <- list(
+    name = "yasomi-groups", type = "dropdown", active = 0L,
+    buttons = buttons, direction = "up", x = 0, xanchor = "left", y = 0,
+    yanchor = "top"
+  )
+  figure$x$layout$updatemenus <- c(figure$x$layout$updatemenus, list(menu))
+  htmlwidgets::onRender(figure, group_script())
+}
+
+#' Script of the menu of the groups
+#'
+#' @returns The JavaScript function, attached by [htmlwidgets::onRender()],
+#'   that selects the observations of a group chosen in the menu of the
+#'   groups (see `with_group_menu()`).
+#' @noRd
+group_script <- function() {
+  file <- system.file("js", "plotly-groups.js", package = "yasomi")
+  paste(readLines(file, encoding = "UTF-8"), collapse = "\n")
 }
