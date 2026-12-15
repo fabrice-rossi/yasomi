@@ -9,7 +9,8 @@
 // width in pixels, the rescaled mean of the series of all the units, the
 // direction of the axes of the stars, the names of the variables (when
 // they are few), the colours of the bars (those of the variables on the
-// map) and the variable to highlight (from 1).
+// map) and the variable to highlight (from 1), drawn in the colour of the
+// highlights of R/plotly-highlight.R.
 //
 // The descriptions of describe_units() draw their test values as the glyph
 // "tests", with the threshold of the labels in meta.
@@ -27,6 +28,8 @@ function(el, x) {
   var svgns = "http://www.w3.org/2000/svg";
   var axisColour = "#D9D9D9";
   var meanColour = "#808080";
+  // highlight_colour() of R/plotly-highlight.R
+  var accent = "#D55E00";
   // the narrowest box: its text wraps beyond the width of the glyph
   var minWidth = 180;
   var box = document.createElement("div");
@@ -68,8 +71,9 @@ function(el, x) {
 
   // what every glyph needs: the number of variables, the size, the names
   // (when there is one per variable), the mean, the variable highlighted
-  // (from 0, -1 for none) and the style of the series: a single one is
-  // filled, several are drawn lighter
+  // (from 0, -1 for none), the style of the series (a single one is
+  // filled, several are drawn lighter) and that of the dots on the
+  // variable highlighted
   function setting(series, meta) {
     var n = series[0].length;
     var names = asArray(meta.variables);
@@ -82,9 +86,11 @@ function(el, x) {
       size: Number(meta.size) > 0 ? Number(meta.size) : 120,
       names: names.length === n ? names : [],
       mean: mean.length === n ? mean : [],
-      highlight: single && highlight >= 0 && highlight < n ? highlight : -1,
+      highlight: highlight >= 0 && highlight < n ? highlight : -1,
       fill: single ? "rgba(0, 0, 0, 0.15)" : "none",
       stroke: single ? "#000000" : "rgba(0, 0, 0, 0.45)",
+      dot: single ? {r: 3, fill: accent} :
+        {r: 2, fill: accent, "fill-opacity": 0.7},
       // the values are in thousandths
       value: function(v) {
         return (Number(v) || 0) / 1000;
@@ -92,10 +98,12 @@ function(el, x) {
     };
   }
 
-  // a name longer than `longest` characters (16 by default) is shortened
+  // a name longer than `longest` characters (16 by default) is shortened;
+  // a chosen one is bold, in the colour of the highlights unless
+  // `attributes` give another
   function name(svg, text, x, y, attributes, chosen, longest) {
     var label = element("text", Object.assign({
-      x: x, y: y, "font-size": 10, fill: chosen ? "#000000" : "#595959",
+      x: x, y: y, "font-size": 10, fill: chosen ? accent : "#595959",
       "font-weight": chosen ? "bold" : "normal"
     }, attributes));
     var most = longest || 16;
@@ -129,8 +137,7 @@ function(el, x) {
       var end = vertex(i, radius);
       svg.appendChild(element("line", {
         x1: 0, y1: 0, x2: end[0], y2: end[1],
-        stroke: chosen ? "#000000" : axisColour,
-        "stroke-width": chosen ? 1.5 : 1
+        stroke: chosen ? accent : axisColour, "stroke-width": chosen ? 2 : 1
       }));
       if (s.names.length > 0) {
         // the name beyond the end of its axis
@@ -157,12 +164,12 @@ function(el, x) {
       }));
     });
     if (s.highlight >= 0) {
-      var dot = vertex(
-        s.highlight, radius * s.value(series[0][s.highlight])
-      );
-      svg.appendChild(element("circle", {
-        cx: dot[0], cy: dot[1], r: 2.5, fill: "#000000"
-      }));
+      series.forEach(function(values) {
+        var dot = vertex(s.highlight, radius * s.value(values[s.highlight]));
+        svg.appendChild(element("circle", Object.assign({
+          cx: dot[0], cy: dot[1]
+        }, s.dot)));
+      });
     }
     svg.frame = [-radius, -radius, radius, radius];
     return svg;
@@ -200,8 +207,7 @@ function(el, x) {
       var x = (i + 0.5) * slot;
       svg.appendChild(element("line", {
         x1: x, y1: 0, x2: x, y2: height,
-        stroke: chosen ? "#000000" : axisColour,
-        "stroke-width": chosen ? 1.5 : 1
+        stroke: chosen ? accent : axisColour, "stroke-width": chosen ? 2 : 1
       }));
     }
     if (s.mean.length > 0) {
@@ -217,17 +223,20 @@ function(el, x) {
       }));
     });
     if (s.highlight >= 0) {
-      svg.appendChild(element("circle", {
-        cx: (s.highlight + 0.5) * slot,
-        cy: height * (1 - s.value(series[0][s.highlight])), r: 2.5,
-        fill: "#000000"
-      }));
+      series.forEach(function(values) {
+        svg.appendChild(element("circle", Object.assign({
+          cx: (s.highlight + 0.5) * slot,
+          cy: height * (1 - s.value(values[s.highlight]))
+        }, s.dot)));
+      });
     }
     return svg;
   }
 
   // bars: from the bottom, in the colours of the variables, the mean as a
-  // dashed line across each slot; several series share each slot
+  // dashed line across each slot; several series share each slot. The
+  // bars of the other variables are dimmed when one is highlighted, or
+  // grey bars are drawn in the colour of the highlights
   function bars(series, meta) {
     var s = setting(series, meta);
     var height = Math.round(0.6 * s.size);
@@ -243,11 +252,10 @@ function(el, x) {
         var bar = {
           x: (i + 0.1) * slot + k * width, y: top, width: width,
           height: height - top,
-          fill: coloured ? colours[i] : (chosen ? "#333333" : "#A6A6A6")
+          fill: coloured ? colours[i] : (chosen ? accent : "#A6A6A6")
         };
-        if (chosen && coloured) {
-          bar.stroke = "#000000";
-          bar["stroke-width"] = 1.5;
+        if (coloured && s.highlight >= 0 && !chosen) {
+          bar["fill-opacity"] = 0.3;
         }
         svg.appendChild(element("rect", bar));
       }
@@ -290,9 +298,12 @@ function(el, x) {
         "fill-opacity": strong ? 1 : 0.35
       }));
       if (names.length === n) {
+        // the names of the strong values in bold black
+        var bold = strong && value !== 0;
         name(svg, names[i], -4, (i + 0.5) * row, {
-          "text-anchor": "end", "dominant-baseline": "middle"
-        }, strong && value !== 0, 24);
+          "text-anchor": "end", "dominant-baseline": "middle",
+          fill: bold ? "#000000" : "#595959"
+        }, bold, 24);
       }
     }
     svg.appendChild(element("line", {

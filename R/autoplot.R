@@ -876,7 +876,7 @@ glyph_data <- function(values, centres, units, topology, glyph,
   n <- nrow(values)
   p <- ncol(values)
   width <- 0.4
-  height <- if (topology == "rectangular") 0.45 else 0.33
+  height <- glyph_half_height(topology)
   scaled <- as.vector(t(glyph_scale(values, global_scale)))
   base <- data.frame(
     group = rep(seq_len(n), each = p),
@@ -918,6 +918,15 @@ glyph_data <- function(values, centres, units, topology, glyph,
     base$ymax <- base$ymin + 2 * height * scaled
   }
   base
+}
+
+#' Half-height of the box of a glyph
+#'
+#' @param topology the topology of the grid.
+#' @returns The half-height of the box of the lines and the bars.
+#' @noRd
+glyph_half_height <- function(topology) {
+  if (topology == "rectangular") 0.45 else 0.33
 }
 
 #' The map in the data space

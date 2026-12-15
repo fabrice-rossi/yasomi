@@ -30,6 +30,14 @@ plotly_built <- function(figure) {
 
 ## the traces of a built figure marked as those of a partition, and the
 ## partition of each
+## the traces changed by the highlight of a variable, by their role
+highlight_traces <- function(data) {
+  marked <- Filter(
+    function(trace) !is.null(trace$meta$highlight_role), data$data
+  )
+  split(marked, vapply(marked, function(trace) trace$meta$highlight_role, ""))
+}
+
 marked_traces <- function(data) {
   marked <- Filter(function(trace) !is.null(trace$meta$partition), data$data)
   list(

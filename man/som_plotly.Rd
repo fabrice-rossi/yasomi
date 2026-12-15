@@ -81,14 +81,27 @@ which returns ggplot objects. The displays on the grid (\code{"hits"},
 the cells filled with the colours of a numerical scale are drawn as
 layout shapes, under invisible points at the centres of the units, which
 carry the tooltips and the colour bar; the cells of the levels of a
-factor form one trace per level, as the bars of a variable, which a click
-on the legend shows or hides; the lines and the stars of the glyphs form
-a single trace. The \code{"training"} display is converted from
-\code{\link[=autoplot.som_fit]{autoplot.som_fit()}} by \code{\link[plotly:ggplotly]{plotly::ggplotly()}}, which needs ggplot2.
+factor form one trace per level, which a click on the legend shows or
+hides; the bars of a variable form one trace too, and the lines and the
+stars of the glyphs a single trace. The \code{"training"} display is
+converted from \code{\link[=autoplot.som_fit]{autoplot.som_fit()}} by \code{\link[plotly:ggplotly]{plotly::ggplotly()}}, which needs
+ggplot2.
 
 The \code{"components"} display shows one variable at a time, chosen in a
 menu, with its own colour scale in the units of the prototypes, or with
 a scale common to all the variables when \code{common_scale} is \code{TRUE}.
+
+The \code{"prototypes"} and \code{"data"} displays highlight a variable (or a
+level of a factor) across their glyphs, to compare it between the units.
+It is chosen in the menu above the map, whose list shows each variable
+under the pointer until the pointer leaves it, or, for bars, by the
+legend: hovering an item shows its variable, a click chooses it and a
+second click goes back to none. The lines and the stars are dimmed and
+the vertices of the variable marked in colour, with a segment from the
+centre of the star or from the bottom of the profile (a dot for each
+observation of \code{"data"}); the bars of the other variables are dimmed.
+The tooltips give the value of the variable, or the mean and the range
+of the observations of the unit, and highlight it on their glyphs.
 
 The tooltip of a unit gives its index and its number of observations,
 and the parts chosen by \code{tooltip}:
@@ -105,7 +118,7 @@ Each variable is rescaled to the range of the prototypes (all the
 variables together when \code{global_scale} is \code{TRUE}); the dashed line is
 the mean of the prototypes, the variables are named when there are at
 most eight of them, and the component planes highlight the variable
-shown. The \code{"prototypes"} and \code{"data"} displays draw instead the
+shown, in colour. The \code{"prototypes"} and \code{"data"} displays draw instead the
 glyphs of the unit as they do, larger and rescaled as them: its
 prototype or its row of \code{values}, its observations, or the counts of
 the levels of a factor, the dashed line being their mean over all the
