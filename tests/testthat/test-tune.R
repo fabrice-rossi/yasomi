@@ -168,3 +168,159 @@ test_that("print() describes the tuning results", {
   kl <- tune_reference(criterion = kaski_lagus_error)
   expect_snapshot(print(kl$tune))
 })
+
+test_that("pareto_ranks() sorts the points into fronts (#110)", {
+  set.seed(2)
+  for (d in 2:3) {
+    # integer values: ties and identical points
+    objectives <- matrix(sample(0:4, 40 * d, replace = TRUE), ncol = d)
+    objectives[c(3, 17), 2] <- NA
+    ranks <- pareto_ranks(objectives)
+    expect_identical(which(is.na(ranks)), c(3L, 17L))
+    complete <- which(!is.na(ranks))
+    dominance <- dominance_ref(objectives[complete, ])
+    rank <- ranks[complete]
+    for (j in seq_along(complete)) {
+      dominating <- which(dominance[, j])
+      # no point of a front is dominated by a point of the same front or a
+      # later one
+      expect_true(all(rank[dominating] < rank[j]))
+      # a point of a later front is dominated by one of the previous front
+      if (rank[j] > 1L) {
+        expect_true(any(rank[dominating] == rank[j] - 1L))
+      }
+    }
+  }
+  expect_identical(pareto_ranks(matrix(1, 1, 2)), 1L)
+})
+
+test_that("som_tune() records measures and their Pareto front (#110)", {
+  data <- reference_data()
+  grid <- reference_grids()$hex
+  model <- som_model(grid, steps = 10)
+  radii <- c(0, 0.5, 1, 1.5)
+  spread <- function(map) -sum(apply(map$prototypes, 2, stats::sd))
+  tune <- som_tune(model, data$train,
+    min_radius = radii, criterion = kaski_lagus_error,
+    measures = list("organisation", "size", "quantisation_error",
+      spread = spread
+    )
+  )
+  results <- tune$results
+  expect_named(results, c(
+    "min_radius", "run", "criterion", "quantisation_error", "organisation",
+    "size", "spread", "front", "pareto"
+  ))
+  expect_identical(tune$objectives, c(
+    criterion = "min", organisation = "max", size = "min",
+    quantisation_error = "min", spread = "min"
+  ))
+  maps <- lapply(radii, function(radius) {
+    fit(update(model, min_radius = radius), data$train)
+  })
+  expect_equal(results$organisation, vapply(maps, function(map) {
+    glance(co_ranking(map, level = "prototypes"))$auc
+  }, numeric(1)))
+  expect_equal(results$size, rep(grid$size, 4))
+  expect_equal(results$spread, vapply(maps, spread, numeric(1)))
+  expect_equal(results$quantisation_error, vapply(
+    maps, quantisation_error,
+    numeric(1)
+  ))
+  # the front, from the definition of dominance
+  objectives <- cbind(
+    results$criterion, -results$organisation, results$size,
+    results$quantisation_error, results$spread
+  )
+  dominated <- colSums(dominance_ref(objectives)) > 0
+  expect_identical(results$pareto, !dominated)
+  expect_identical(results$pareto, results$front == 1L)
+  # the maps of the front
+  front <- which(results$pareto)
+  expect_named(tune$front_maps, as.character(front))
+  for (k in front) {
+    expect_equal(
+      tune$front_maps[[as.character(k)]]$prototypes,
+      maps[[k]]$prototypes
+    )
+  }
+  # without measures, nothing changes
+  plain <- som_tune(model, data$train, min_radius = radii)
+  expect_named(plain$results, c(
+    "min_radius", "run", "criterion", "quantisation_error"
+  ))
+  expect_null(plain$objectives)
+  expect_null(plain$front_maps)
+})
+
+test_that("the maps of the front follow the random fits (#110)", {
+  data <- reference_data()
+  model <- som_model(reference_grids()$rect,
+    steps = 5,
+    init = som_init_random()
+  )
+  set.seed(5)
+  tune <- som_tune(model, data$train,
+    min_radius = c(0, 1), n_init = 6,
+    measures = c("organisation", "topographic_error")
+  )
+  results <- tune$results
+  objectives <- cbind(
+    results$criterion, -results$organisation, results$topographic_error
+  )
+  expect_identical(results$pareto, colSums(dominance_ref(objectives)) == 0)
+  expect_named(tune$front_maps, as.character(which(results$pareto)))
+  for (k in which(results$pareto)) {
+    map <- tune$front_maps[[as.character(k)]]
+    expect_equal(quantisation_error(map), results$criterion[k])
+    expect_equal(topographic_error(map), results$topographic_error[k])
+  }
+})
+
+test_that("a fit with a missing measure is not on the front (#110)", {
+  data <- reference_data()
+  model <- som_model(reference_grids()$hex, steps = 5)
+  missing <- function(map) {
+    if (map$model$min_radius == 0) NA_real_ else map$model$min_radius
+  }
+  tune <- som_tune(model, data$train,
+    min_radius = c(0, 0.5, 1), measures = list(radius = missing)
+  )
+  expect_identical(tune$results$front, c(NA, 1L, 2L))
+  expect_identical(tune$results$pareto, c(FALSE, TRUE, FALSE))
+  expect_named(tune$front_maps, "2")
+})
+
+test_that("som_tune() checks its measures (#110)", {
+  data <- reference_data()
+  model <- som_model(reference_grids()$hex, steps = 5)
+  expect_snapshot(error = TRUE, {
+    som_tune(model, data$train, measures = 1)
+    som_tune(model, data$train, measures = character())
+    som_tune(model, data$train, measures = "trustworthiness")
+    som_tune(model, data$train, measures = list(function(map) 1))
+    som_tune(model, data$train, measures = c("size", "size"))
+    som_tune(model, data$train,
+      min_radius = c(0, 1),
+      measures = list(min_radius = function(map) 1, run = function(map) 2)
+    )
+    som_tune(model, data$train,
+      measures = list(quantisation_error = function(map) 1)
+    )
+    som_tune(model, data$train, measures = list(two = function(map) 1:2))
+  })
+  # a known measure under another name
+  tune <- som_tune(model, data$train,
+    min_radius = c(0, 1), measures = list(units = "size")
+  )
+  expect_identical(tune$objectives, c(criterion = "min", units = "min"))
+})
+
+test_that("print() describes the Pareto front (#110)", {
+  data <- reference_data()
+  model <- som_model(reference_grids()$hex, steps = 10)
+  tune <- som_tune(model, data$train,
+    min_radius = c(0, 0.5, 1, 1.5), measures = "organisation"
+  )
+  expect_snapshot(print(tune))
+})

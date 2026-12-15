@@ -498,6 +498,74 @@ test_that("the displays on the grid draw borders between groups of units", {
   expect_snapshot(ggplot2::autoplot(map, borders = 1:3), error = TRUE)
 })
 
+test_that("fortify() describes the Pareto front (#110)", {
+  skip_if_not_installed("ggplot2")
+  data <- reference_data()
+  model <- som_model(reference_grids()$hex, steps = 10)
+  spread <- function(map) -sum(apply(map$prototypes, 2, stats::sd))
+  tune <- som_tune(model, data$train,
+    min_radius = seq(0, 1.5, by = 0.25), criterion = kaski_lagus_error,
+    measures = list("organisation", "kaski_lagus_error", spread = spread)
+  )
+  results <- tune$results
+  # the measures, the criterion drawn once
+  measures <- ggplot2::fortify(tune)
+  expect_identical(levels(measures$measure), c(
+    "quantisation error", "Kaski and Lagus' error",
+    "organisation of the prototypes", "spread"
+  ))
+  expect_equal(measures$value, c(
+    results$quantisation_error, results$criterion, results$organisation,
+    results$spread
+  ))
+  # the front in the plane of two objectives
+  front <- ggplot2::fortify(tune, type = "pareto")
+  expect_named(front, c(
+    "fit", "setting", "run", "x", "y", "pareto", "staircase", "best"
+  ))
+  expect_equal(front$x, results$criterion)
+  expect_equal(front$y, results$organisation)
+  expect_identical(front$pareto, results$pareto)
+  expect_identical(which(front$best), tune$best_index)
+  for (objectives in list(
+    c("criterion", "organisation"), c("organisation", "spread"),
+    c("spread", "quantisation_error")
+  )) {
+    plane <- ggplot2::fortify(tune, type = "pareto", objectives = objectives)
+    values <- as.matrix(results[objectives])
+    values[, objectives == "organisation"] <-
+      -values[, objectives == "organisation"]
+    expect_identical(
+      plane$staircase,
+      colSums(dominance_ref(values)) == 0
+    )
+    # the staircase is a part of the front of all the objectives
+    expect_true(all(plane$pareto[plane$staircase]))
+  }
+  # with two objectives, the staircase is the front
+  two <- som_tune(model, data$train,
+    min_radius = seq(0, 1.5, by = 0.25), measures = "organisation"
+  )
+  plane <- ggplot2::fortify(two, type = "pareto")
+  expect_identical(plane$staircase, plane$pareto)
+  # a parameter that is not numerical has discrete colours
+  kernels <- som_tune(model, data$train,
+    neighbourhood = c("gaussian", "linear"), measures = "organisation"
+  )
+  plane <- ggplot2::fortify(kernels, type = "pareto")
+  expect_identical(levels(plane$setting), c("gaussian", "linear"))
+  built <- ggplot2::ggplot_build(ggplot2::autoplot(kernels, type = "pareto"))
+  expect_true(built$plot$scales$get_scales("colour")$is_discrete())
+  expect_snapshot(error = TRUE, {
+    ggplot2::autoplot(som_tune(model, data$train), type = "pareto")
+    ggplot2::autoplot(tune, type = "pareto", objectives = "spread")
+    ggplot2::autoplot(tune, type = "pareto", objectives = c("spread", "size"))
+    ggplot2::autoplot(tune,
+      type = "pareto", objectives = c("spread", "spread")
+    )
+  })
+})
+
 test_that("fortify() describes the tuning results", {
   skip_if_not_installed("ggplot2")
   data <- reference_data()
@@ -511,11 +579,11 @@ test_that("fortify() describes the tuning results", {
   tuned <- ggplot2::fortify(tune)
   expect_equal(
     levels(tuned$measure),
-    c("quantisation error", "kaski lagus error")
+    c("quantisation error", "Kaski and Lagus' error")
   )
   expect_equal(tuned$setting, rep(radii, 2))
   expect_equal(
-    tuned$error,
+    tuned$value,
     c(tune$results$quantisation_error, tune$results$criterion)
   )
   expect_equal(which(tuned$best), tune$best_index + c(0, 3))
@@ -691,6 +759,22 @@ test_that("the displays are drawn", {
     max_radius = seq(2, 3, length.out = 3), criterion = kaski_lagus_error
   )
   vdiffr::expect_doppelganger("tuning", ggplot2::autoplot(tune))
+  front <- som_tune(som_model(reference_grids()$hex, steps = 10), data$train,
+    min_radius = seq(0, 1.5, by = 0.25),
+    measures = c("organisation", "topographic_error")
+  )
+  vdiffr::expect_doppelganger("tuning measures", ggplot2::autoplot(front))
+  vdiffr::expect_doppelganger(
+    "pareto front",
+    ggplot2::autoplot(front, type = "pareto")
+  )
+  vdiffr::expect_doppelganger(
+    "pareto front maximised",
+    ggplot2::autoplot(front,
+      type = "pareto",
+      objectives = c("organisation", "topographic_error")
+    )
+  )
 })
 
 test_that("the smooth u-matrix is drawn", {

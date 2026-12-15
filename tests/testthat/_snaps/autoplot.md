@@ -213,6 +213,33 @@
       ! `borders` must have one value per unit
       x `borders` has length 3, expected 12.
 
+# fortify() describes the Pareto front (#110)
+
+    Code
+      ggplot2::autoplot(som_tune(model, data$train), type = "pareto")
+    Condition
+      Error in `ggplot2::autoplot()`:
+      ! The tuning has no Pareto front
+      i Tune the map with `measures`, e.g. `som_tune(model, data, ..., measures = "organisation")`.
+    Code
+      ggplot2::autoplot(tune, type = "pareto", objectives = "spread")
+    Condition
+      Error in `ggplot2::autoplot()`:
+      ! `objectives` must name two distinct objectives of the tuning
+      i The tuning recorded "criterion", "organisation", "kaski_lagus_error", "spread", and "quantisation_error".
+    Code
+      ggplot2::autoplot(tune, type = "pareto", objectives = c("spread", "size"))
+    Condition
+      Error in `ggplot2::autoplot()`:
+      ! `objectives` must name two distinct objectives of the tuning
+      i The tuning recorded "criterion", "organisation", "kaski_lagus_error", "spread", and "quantisation_error".
+    Code
+      ggplot2::autoplot(tune, type = "pareto", objectives = c("spread", "spread"))
+    Condition
+      Error in `ggplot2::autoplot()`:
+      ! `objectives` must name two distinct objectives of the tuning
+      i The tuning recorded "criterion", "organisation", "kaski_lagus_error", "spread", and "quantisation_error".
+
 # the labels display writes the observations in their cells
 
     Code

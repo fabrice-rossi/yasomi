@@ -12,6 +12,7 @@ som_tune(
   ...,
   n_init = 1,
   criterion = quantisation_error,
+  measures = NULL,
   weights = NULL,
   verbose = FALSE
 )
@@ -35,6 +36,12 @@ random: with a random initialisation or the online algorithm.}
 
 \item{criterion}{the error criterion, a function (see Details).}
 
+\item{measures}{other measures of the maps, recorded for every fit, which
+define the Pareto front of the tuning with the criterion: a character
+vector of the names of known measures, or a list of these names and of
+named functions (see the section "Pareto front"). \code{NULL} (default)
+records none.}
+
 \item{weights}{optional weights of the observations, as for \code{\link[=fit]{fit()}}.}
 
 \item{verbose}{whether to show a progress bar during the tuning and to
@@ -53,12 +60,18 @@ tuned argument (the candidate values, or descriptions of them when
 they are not single numbers, strings or flags), \code{run} (the index of
 the fit for a configuration with a random initialisation, 1
 otherwise), \code{criterion} (the value of the criterion) and
-\code{quantisation_error};
+\code{quantisation_error}; with \code{measures}, one column per measure (by its
+name), \code{front} (the rank of the Pareto front of the fit, \code{NA} with a
+missing value) and \code{pareto} (whether the fit is on the first front);
 \item \code{best_index}: the row of \code{results} of the best map;
 \item \code{parameters}: the names of the tuned arguments;
 \item \code{criterion}: the name of the criterion, and \code{is_quantisation},
 whether it is \code{\link[=quantisation_error]{quantisation_error()}};
-\item \code{model}: the \code{model} argument.
+\item \code{model}: the \code{model} argument;
+\item with \code{measures}, \code{objectives}, the directions (\code{"min"} or \code{"max"}) of
+the objectives of the front, named by their columns in \code{results}
+(\code{criterion} first), and \code{front_maps}, the maps of the first front,
+named by their rows in \code{results}.
 }
 
 \code{print()} returns \code{x} invisibly and \code{format()} a character vector.
@@ -94,6 +107,41 @@ quantisation-related criteria decrease with the size of the grid.
 \note{
 This function is modelled after \code{tune()} of the e1071 package.
 }
+\section{Pareto front}{
+
+A single criterion hides the trade-off between the quantisation of the
+data and the organisation of the map: the final radius, for instance,
+trades one for the other. \code{measures} gives other measures of the maps,
+recorded for every fit. A fit \emph{dominates} another one when it is at
+least as good for the criterion and every measure, and better for one of
+them; the fits that no other fit dominates form the \emph{Pareto front} of the
+tuning, the best compromises, among which the choice is left to the
+user. Removing the front and repeating gives the following fronts, whose
+rank is recorded for every fit (a fit with a missing value has none).
+\code{som_tune()} keeps the maps of the first front.
+
+The measures are given by name, among:
+\itemize{
+\item \code{"quantisation_error"}, \code{"topographic_error"} and
+\code{"kaski_lagus_error"}, the errors of \code{\link[=quantisation_error]{quantisation_error()}},
+\code{\link[=topographic_error]{topographic_error()}} and \code{\link[=kaski_lagus_error]{kaski_lagus_error()}}, to minimise;
+\item \code{"organisation"}, the organisation of the prototypes, the area under
+the \eqn{R_{NX}(K)}{R_NX(K)} curve of their co-ranking
+(\code{\link[=co_ranking]{co_ranking()}} with \code{level = "prototypes"}, see
+\code{\link[=glance.som_co_ranking]{glance.som_co_ranking()}}), from 0 for prototypes placed at random to
+1, to maximise; it does not depend on the quantisation of the data;
+\item \code{"size"}, the number of units of the map, to minimise, which puts the
+size of the map among the objectives when the prior structure is
+tuned: the quantisation error always decreases with the size;
+}
+
+or as functions that take a fitted map and return a number to
+minimise, named by the names of a list (e.g. \code{measures = list("organisation", spread = function(map) ...)}). The criterion counts
+as an objective of the front too. \code{autoplot()}
+(\code{\link[=autoplot.som_tune]{autoplot.som_tune()}}) draws the front in the plane of two
+objectives.
+}
+
 \examples{
 X <- scale(iris[1:4])
 model <- som_model(som_grid(8, 8, topology = "hexagonal"))
@@ -115,6 +163,16 @@ tuned <- som_tune(model, X,
   weights = c(rep(3, 50), rep(1, 100))
 )
 tuned$results
+
+# the trade-off between the quantisation and the organisation along the
+# final radius: the Pareto front
+X <- scale(na.omit(countries[, 8:26]))
+grid <- som_grid(8, 6, topology = "hexagonal")
+tuned <- som_tune(som_model(grid), X,
+  min_radius = seq(0, 2, by = 0.25), measures = "organisation"
+)
+tuned$results
+names(tuned$front_maps)
 }
 \seealso{
 \link[=autoplot.som_tune]{autoplot()} to display the results.
