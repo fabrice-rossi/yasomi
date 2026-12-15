@@ -329,9 +329,10 @@ hits_plotly <- function(object, cells, fill, fill_label, tips,
   if (isTRUE(partitions$fill)) {
     ## the tooltips give the super-cluster as the group
     traces <- c(traces, partition_traces(
-      lapply(partitions$clusters, function(cluster) {
-        level_traces(cells, factor(cluster)[cells$unit])
-      }), partitions$start
+      Map(function(cluster, colours) {
+        level_traces(cells, factor(cluster)[cells$unit], colours)
+      }, partitions$clusters, partitions$colours %||% list(NULL)),
+      partitions$start
     ))
     legend <- fill_label
   } else if (is.null(fill)) {
@@ -1217,15 +1218,18 @@ colour_scale <- function(n = 33L) {
 #' Groups of the levels of a factor
 #'
 #' @param values a factor.
+#' @param colours `NULL` or the colours of all the levels of `values`.
 #' @returns A list with, for each level present (and for the missing values,
-#'   if any), its `name`, its `colour` (the default hues of ggplot2, grey for
-#'   the missing values) and its `rows` in `values`.
+#'   if any), its `name`, its `colour` (from `colours`, by default the hues
+#'   of ggplot2 of the levels present, grey for the missing values) and its
+#'   `rows` in `values`.
 #' @noRd
-level_groups <- function(values) {
+level_groups <- function(values, colours = NULL) {
+  present <- levels(values) %in% values
   values <- droplevels(values)
   levels <- levels(values)
   n <- length(levels)
-  colours <- hue_colours(n)
+  colours <- if (is.null(colours)) hue_colours(n) else colours[present]
   groups <- lapply(seq_len(n), function(k) {
     list(
       name = levels[k], colour = colours[k], rows = which(values == levels[k])
@@ -1339,10 +1343,12 @@ hue_colours <- function(n) {
 #'
 #' @param cells the cells, with columns `unit`, `x` and `y`.
 #' @param values the level of each vertex.
+#' @param colours `NULL` or the colours of all the levels of `values` (see
+#'   `level_groups()`).
 #' @returns A list of plotly traces, one per level.
 #' @noRd
-level_traces <- function(cells, values) {
-  lapply(level_groups(values), function(level) {
+level_traces <- function(cells, values, colours = NULL) {
+  lapply(level_groups(values, colours), function(level) {
     filled_trace(cells[level$rows, ], level$colour, level$name)
   })
 }

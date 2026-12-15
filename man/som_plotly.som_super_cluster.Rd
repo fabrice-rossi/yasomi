@@ -44,6 +44,18 @@ switches between the partitions of the tree of the super-clusters (see
 \code{\link[=super_cluster]{super_cluster()}}), which are nested: the borders, the colours of the
 cells and the tooltips follow the number chosen. The partitions are
 computed beforehand and embedded in the figure, which needs no server.
+
+The colours of the super-clusters convey their proximity, as the colour
+coding of \code{\link[=colour_code]{colour_code()}}: the super-clusters of the finest partition
+are placed on a line, in the order of the leaves of the tree that puts
+the closest super-clusters next to each other (Bar-Joseph et al., 2001),
+half the line being spread evenly and half by the distances between the
+centroids of the prototypes of consecutive super-clusters. Each
+super-cluster of a partition takes the hue of the mean position of its
+units on this line, on a scale of hues from red to violet. A super-cluster
+keeps its colour from one partition to the next until it is split, the
+two parts taking colours on either side of its own. Super-clusters given
+by the user, without a tree, have the colours of \code{\link[ggplot2:autoplot]{autoplot()}}.
 With \code{link} (see the section "Linked views" of \code{\link[=som_plotly]{som_plotly()}}), the menu
 of the groups selects the observations of a super-cluster of the
 partition shown.
@@ -67,6 +79,11 @@ crosstalk::bscols(
     plotly::add_markers()
 )
 \dontshow{\}) # examplesIf}
+}
+\references{
+Bar-Joseph, Z., Gifford, D. K. and Jaakkola, T. S. (2001)
+Fast optimal leaf ordering for hierarchical clustering,
+\emph{Bioinformatics}, 17(suppl. 1), S22–S29.
 }
 \seealso{
 \code{\link[=som_plotly]{som_plotly()}} for the displays of the maps themselves.

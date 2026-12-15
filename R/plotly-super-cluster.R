@@ -15,6 +15,18 @@
 #' [super_cluster()]), which are nested: the borders, the colours of the
 #' cells and the tooltips follow the number chosen. The partitions are
 #' computed beforehand and embedded in the figure, which needs no server.
+#'
+#' The colours of the super-clusters convey their proximity, as the colour
+#' coding of [colour_code()]: the super-clusters of the finest partition
+#' are placed on a line, in the order of the leaves of the tree that puts
+#' the closest super-clusters next to each other (Bar-Joseph et al., 2001),
+#' half the line being spread evenly and half by the distances between the
+#' centroids of the prototypes of consecutive super-clusters. Each
+#' super-cluster of a partition takes the hue of the mean position of its
+#' units on this line, on a scale of hues from red to violet. A super-cluster
+#' keeps its colour from one partition to the next until it is split, the
+#' two parts taking colours on either side of its own. Super-clusters given
+#' by the user, without a tree, have the colours of [autoplot()].
 #' With `link` (see the section "Linked views" of [som_plotly()]), the menu
 #' of the groups selects the observations of a super-cluster of the
 #' partition shown.
@@ -32,6 +44,9 @@
 #'   [som_plotly()][som_plotly.som_fit()] except `borders`: those of the
 #'   displays, `link`, `tooltip` and `glyph_size`.
 #' @returns A plotly figure (an htmlwidget, see [plotly::plot_ly()]).
+#' @references Bar-Joseph, Z., Gifford, D. K. and Jaakkola, T. S. (2001)
+#'   Fast optimal leaf ordering for hierarchical clustering,
+#'   *Bioinformatics*, 17(suppl. 1), S22–S29.
 #' @seealso [som_plotly()] for the displays of the maps themselves.
 #' @family graphical tools
 #' @examplesIf requireNamespace("plotly", quietly = TRUE)
@@ -99,14 +114,22 @@ som_plotly.som_super_cluster <- function(object,
 #' @param k the `k` argument of `som_plotly.som_super_cluster()`.
 #' @param call the environment of the call, for the error messages.
 #' @returns A list with `k`, the numbers of super-clusters in increasing
-#'   order, `clusters`, the super-cluster of each unit for each of them, and
-#'   `start`, the index of the partition shown first.
+#'   order, `clusters`, the super-cluster of each unit for each of them,
+#'   `colours`, the colour of each super-cluster of each of them (see
+#'   `partition_colours()`; `NULL` without a tree), and `start`, the index
+#'   of the partition shown first.
 #' @noRd
 super_cluster_partitions <- function(object, k, call) {
   size <- object$map$model$grid$size
   if (is.null(k)) {
     if (!is.na(object$k)) {
-      return(list(k = object$k, clusters = list(object$cluster), start = 1L))
+      clusters <- list(object$cluster)
+      colours <- if (!is.null(object$tree)) {
+        partition_colours(object, clusters)
+      }
+      return(list(
+        k = object$k, clusters = clusters, colours = colours, start = 1L
+      ))
     }
     k <- seq.int(2L, min(10L, size))
   } else {
@@ -123,7 +146,156 @@ super_cluster_partitions <- function(object, k, call) {
   }
   clusters <- lapply(k, function(n) unname(stats::cutree(object$tree, k = n)))
   start <- match(object$k, k)
-  list(k = k, clusters = clusters, start = if (is.na(start)) 1L else start)
+  list(
+    k = k, clusters = clusters,
+    colours = partition_colours(object, clusters),
+    start = if (is.na(start)) 1L else start
+  )
+}
+
+#' Colours of nested partitions of super-clusters
+#'
+#' The super-clusters of the finest partition are placed on a line, in the
+#' optimal order of the leaves of their tree (see `leaf_order()`), half the
+#' line being spread evenly and half by the distances between the
+#' centroids of consecutive super-clusters. The colour of a super-cluster
+#' of any partition is the hue of the mean position of its units, from red
+#' (15 degrees) to violet (285 degrees), a scale that does not wrap.
+#'
+#' @param object an object of class `"som_super_cluster"` with a tree.
+#' @param clusters the super-cluster of each unit for each partition, cuts
+#'   of the tree into increasing numbers of super-clusters.
+#' @returns A list with, for each partition, the colour of each of its
+#'   super-clusters.
+#' @noRd
+partition_colours <- function(object, clusters) {
+  finest <- clusters[[length(clusters)]]
+  k <- max(finest)
+  members <- split(seq_along(finest), finest)
+  ## the distances between the centroids of the prototypes of the
+  ## super-clusters, from the squared distances between the prototypes
+  squared <- as.matrix(prototype_distances(object$map))^2
+  within <- vapply(members, function(units) mean(squared[units, units]), 1)
+  pairs <- expand.grid(a = seq_len(k), b = seq_len(k))
+  between <- matrix(mapply(function(a, b) {
+    mean(squared[members[[a]], members[[b]]])
+  }, pairs$a, pairs$b), k, k)
+  centroids <- sqrt(pmax(between - outer(within, within, "+") / 2, 0))
+  order <- if (k > 1L) {
+    leaf_order(super_cluster_merges(object$tree, finest), centroids)
+  } else {
+    1L
+  }
+  ## the super-cluster of the first unit at the red end
+  if (order[1] > order[k]) {
+    order <- rev(order)
+  }
+  even <- seq(0, 1, length.out = k)
+  gaps <- centroids[cbind(order[-k], order[-1])]
+  spread <- if (sum(gaps) > 0) c(0, cumsum(gaps)) / sum(gaps) else even
+  position <- numeric(k)
+  position[order] <- (even + spread) / 2
+  units <- position[finest]
+  lapply(clusters, function(cluster) {
+    mean_position <- vapply(split(units, cluster), mean, 1)
+    grDevices::hcl(h = 15 + 270 * unname(mean_position), c = 100, l = 65)
+  })
+}
+
+#' Tree of the super-clusters of a cut
+#'
+#' @param tree the hierarchical clustering of the units, an object of class
+#'   `"hclust"`.
+#' @param finest the super-cluster of each unit in its cut into `k > 1`
+#'   super-clusters.
+#' @returns The last `k - 1` merges of the tree, which join the
+#'   super-clusters: a `(k - 1) x 2` matrix as the `merge` component of
+#'   [stats::hclust()] objects, whose leaves (negative) are the
+#'   super-clusters and whose positive values refer to these merges.
+#' @noRd
+super_cluster_merges <- function(tree, finest) {
+  merge <- tree$merge
+  below <- nrow(merge) + 1L - max(finest)
+  top <- merge[seq.int(below + 1L, nrow(merge)), , drop = FALSE]
+  relabel <- function(element) {
+    if (element > below) {
+      return(element - below)
+    }
+    ## a unit of the subtree below the cut gives its super-cluster
+    while (element > 0L) {
+      element <- merge[element, 1]
+    }
+    -finest[-element]
+  }
+  matrix(vapply(top, relabel, 1L), ncol = 2L)
+}
+
+#' Optimal order of the leaves of a tree
+#'
+#' Among the orders of the leaves of a binary tree (each merge can be
+#' flipped), the order that minimises the sum of the distances between
+#' consecutive leaves, by the dynamic programming of Bar-Joseph, Gifford
+#' and Jaakkola (2001): for each merge, the cost of the best order of its
+#' leaves between any two of them on its two sides.
+#'
+#' @param merge the merges of the tree over `n > 1` leaves, an
+#'   `(n - 1) x 2` matrix as the `merge` component of [stats::hclust()]
+#'   objects.
+#' @param distances the `n x n` matrix of the distances between the leaves.
+#' @returns The leaves, in order.
+#' @noRd
+leaf_order <- function(merge, distances) {
+  nodes <- vector("list", nrow(merge))
+  for (i in seq_len(nrow(merge))) {
+    ## the merges come after those of their subtrees
+    parts <- lapply(merge[i, ], function(element) {
+      if (element < 0L) {
+        list(leaves = -element, cost = matrix(0, 1L, 1L))
+      } else {
+        nodes[[element]]
+      }
+    })
+    left <- parts[[1]]
+    right <- parts[[2]]
+    n_left <- length(left$leaves)
+    n_right <- length(right$leaves)
+    between <- distances[left$leaves, right$leaves, drop = FALSE]
+    cost <- matrix(Inf, n_left + n_right, n_left + n_right)
+    choice <- array(NA_integer_, c(n_left, n_right, 2L))
+    for (a in seq_len(n_left)) {
+      for (b in seq_len(n_right)) {
+        ## from a to c on the left, then from d to b on the right
+        total <- outer(left$cost[a, ], right$cost[, b], "+") + between
+        best <- which.min(total)
+        cost[a, n_left + b] <- total[best]
+        cost[n_left + b, a] <- total[best]
+        choice[a, b, ] <- c((best - 1L) %% n_left, (best - 1L) %/% n_left) + 1L
+      }
+    }
+    nodes[[i]] <- list(
+      leaves = c(left$leaves, right$leaves), cost = cost, choice = choice,
+      n_left = n_left
+    )
+  }
+  ## the order of the leaves of an element from its a-th to its b-th leaf
+  path <- function(element, a, b) {
+    if (element < 0L) {
+      return(-element)
+    }
+    node <- nodes[[element]]
+    if (a > node$n_left) {
+      return(rev(path(element, b, a)))
+    }
+    ends <- node$choice[a, b - node$n_left, ]
+    c(
+      path(merge[element, 1], a, ends[1]),
+      path(merge[element, 2], ends[2], b - node$n_left)
+    )
+  }
+  root <- nodes[[nrow(merge)]]
+  size <- length(root$leaves)
+  best <- which.min(root$cost) - 1L
+  path(nrow(merge), best %% size + 1L, best %/% size + 1L)
 }
 
 #' Check numbers of super-clusters

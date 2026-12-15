@@ -43,7 +43,8 @@ test_that("som_plotly() draws the super-clusters of a cut tree", {
   }, TRUE)))
   ## the cells coloured by super-cluster, then the borders
   cells <- fortify.som_fit(map, type = "hits")
-  levels <- level_traces(cells, factor(clusters$cluster)[cells$unit])
+  colours <- partition_colours(clusters, list(clusters$cluster))[[1]]
+  levels <- level_traces(cells, factor(clusters$cluster)[cells$unit], colours)
   borders <- borders_trace(grid, clusters$cluster)
   expect_identical(
     lapply(marked$traces, unmarked),
@@ -77,10 +78,15 @@ test_that("som_plotly() draws the super-clusters of a cut tree", {
       plotly_built(plotly_figure(list(borders), list()))$data[[1]]$x
     )
   }
-  ## super-clusters given by the user
+  ## super-clusters given by the user, with the colours of autoplot()
   given <- super_cluster(map, clusters = rep(c("b", "a"), length.out = 35))
   data <- plotly_built(som_plotly(given, type = "u_matrix"))
   expect_length(marked_traces(data)$traces, 1L)
+  data <- plotly_built(som_plotly(given))
+  fills <- vapply(marked_traces(data)$traces, function(trace) {
+    trace$fillcolor %||% NA_character_
+  }, "")
+  expect_identical(fills[!is.na(fills)], hue_colours(2))
 })
 
 test_that("the slider of som_plotly() switches the partitions of the tree", {
@@ -100,9 +106,11 @@ test_that("the slider of som_plotly() switches the partitions of the tree", {
   expect_true(all(vapply(steps, `[[`, "", "method") == "skip"))
   cells <- fortify.som_fit(map, type = "hits")
   marked <- marked_traces(data)
+  clusters <- lapply(2:10, function(k) unname(stats::cutree(tree$tree, k = k)))
+  colours <- partition_colours(tree, clusters)
   for (j in seq_along(steps)) {
     k <- j + 1L
-    cluster <- unname(stats::cutree(tree$tree, k = k))
+    cluster <- clusters[[j]]
     args <- steps[[j]]$args[[1]]
     expect_identical(args$partition, j - 1L)
     expect_identical(args$labels, as.character(cluster))
@@ -110,7 +118,7 @@ test_that("the slider of som_plotly() switches the partitions of the tree", {
     ## the cells coloured by super-cluster and the borders of the partition,
     ## hidden except those of the first
     traces <- marked$traces[marked$partition == j - 1L]
-    levels <- level_traces(cells, factor(cluster)[cells$unit])
+    levels <- level_traces(cells, factor(cluster)[cells$unit], colours[[j]])
     expected <- c(levels, list(borders_trace(grid, cluster)))
     expect_identical(
       lapply(traces, unmarked),
@@ -226,4 +234,131 @@ test_that("som_plotly() checks the options of the super-clusters", {
     class = "yasomi_warning_unused_argument"
   )
   expect_error(som_plotly(tree, tooltip = "names"))
+})
+
+## every order of the leaves of a tree, by brute force
+tree_orders <- function(merge, element = nrow(merge)) {
+  if (element < 0) {
+    return(list(-element))
+  }
+  left <- tree_orders(merge, merge[element, 1])
+  right <- tree_orders(merge, merge[element, 2])
+  orders <- list()
+  for (a in left) {
+    for (b in right) {
+      orders <- c(orders, list(c(a, b), c(b, a)))
+    }
+  }
+  orders
+}
+
+## the sum of the distances between consecutive leaves
+path_length <- function(order, distances) {
+  sum(distances[cbind(order[-length(order)], order[-1])])
+}
+
+test_that("leaf_order() finds the optimal order of the leaves of a tree", {
+  withr::local_seed(3)
+  for (trial in 1:30) {
+    n <- 2L + trial %% 7L
+    X <- matrix(stats::rnorm(2L * n), n)
+    distances <- as.matrix(stats::dist(X))
+    method <- c("ward.D2", "average", "single", "complete")[trial %% 4L + 1L]
+    tree <- stats::hclust(stats::dist(X), method = method)
+    found <- leaf_order(tree$merge, distances)
+    expect_setequal(found, seq_len(n))
+    expect_true(list(found) %in% tree_orders(tree$merge))
+    best <- min(vapply(tree_orders(tree$merge), path_length, 1,
+      distances = distances
+    ))
+    expect_equal(path_length(found, distances), best)
+  }
+})
+
+test_that("super_cluster_merges() gives the tree of the super-clusters", {
+  map <- plotly_map()
+  for (contiguous in c(FALSE, TRUE)) {
+    tree <- super_cluster(map, contiguous = contiguous)$tree
+    finest <- stats::cutree(tree, k = 7)
+    top <- super_cluster_merges(tree, finest)
+    expect_identical(dim(top), c(6L, 2L))
+    ## its cuts give those of the tree of the units
+    top_tree <- structure(
+      list(merge = top, height = seq_len(6), order = seq_len(7)),
+      class = "hclust"
+    )
+    for (k in 1:7) {
+      coarse <- stats::cutree(top_tree, k = k)[finest]
+      expect_identical(
+        match(coarse, unique(coarse)),
+        unname(stats::cutree(tree, k = k))
+      )
+    }
+  }
+})
+
+test_that("the colours of the super-clusters convey their proximity", {
+  map <- plotly_map()
+  tree <- super_cluster(map)
+  clusters <- lapply(2:6, function(k) unname(stats::cutree(tree$tree, k = k)))
+  colours <- partition_colours(tree, clusters)
+  ## a naive version: the centroids of the prototypes, the best order of
+  ## the six super-clusters among the permutations whose coarser
+  ## super-clusters are contiguous
+  finest <- clusters[[5]]
+  centroids <- rowsum(map$prototypes, finest) / as.vector(table(finest))
+  distances <- as.matrix(stats::dist(centroids))
+  permutations <- function(x) {
+    if (length(x) <= 1L) {
+      return(list(x))
+    }
+    unlist(lapply(seq_along(x), function(i) {
+      lapply(permutations(x[-i]), function(rest) c(x[i], rest))
+    }), recursive = FALSE)
+  }
+  contiguous <- function(order) {
+    all(vapply(clusters, function(cluster) {
+      ## the coarser super-cluster of each super-cluster, in order
+      coarse <- cluster[match(order, finest)]
+      length(rle(coarse)$values) == length(unique(coarse))
+    }, TRUE))
+  }
+  candidates <- Filter(contiguous, permutations(1:6))
+  lengths <- vapply(candidates, path_length, 1, distances = distances)
+  order <- candidates[[which.min(lengths)]]
+  if (order[1] > order[6]) {
+    order <- rev(order)
+  }
+  gaps <- distances[cbind(order[-6], order[-1])]
+  position <- numeric(6)
+  position[order] <- (seq(0, 1, length.out = 6) + c(0, cumsum(gaps)) /
+    sum(gaps)) / 2
+  for (j in seq_along(clusters)) {
+    mean_position <- tapply(position[finest], clusters[[j]], mean)
+    expect_identical(
+      colours[[j]],
+      grDevices::hcl(h = 15 + 270 * as.vector(mean_position), c = 100, l = 65)
+    )
+  }
+  ## a super-cluster that is not split keeps its colour
+  for (j in 1:4) {
+    for (cluster in seq_len(j + 2L)) {
+      units <- clusters[[j + 1L]] == cluster
+      parent <- unique(clusters[[j]][units])
+      if (sum(clusters[[j]] == parent) == sum(units)) {
+        expect_identical(colours[[j + 1L]][cluster], colours[[j]][parent])
+      }
+    }
+  }
+  ## a single super-cluster, and a relational map
+  expect_length(partition_colours(tree, list(rep(1L, 35)))[[1]], 1L)
+  D <- stats::dist(scale(iris[1:4]))
+  relational <- fit(som_model(som_grid(5, 4)), D)
+  colours <- partition_colours(
+    super_cluster(relational),
+    lapply(2:4, function(k) {
+      unname(stats::cutree(super_cluster(relational)$tree, k = k))
+    })
+  )
+  expect_length(colours[[3]], 4L)
 })

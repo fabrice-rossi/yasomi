@@ -129,7 +129,10 @@ of super-clusters in `k`, a slider below the map switches between the
 partitions of the tree of the super-clusters, which are nested: moving
 it by one step splits a super-cluster in two, or merges two, and leaves
 the others as they are. The borders, the colours and the tooltips follow
-the slider, which starts at the five super-clusters of `clusters`:
+the slider, which starts at the five super-clusters of `clusters`. The
+colours convey the proximity of the super-clusters: close super-clusters
+have close hues, and a super-cluster keeps its colour until it is split,
+its two parts taking hues on either side of its own:
 
 ```{r super-clusters}
 som_plotly(clusters, k = 2:8)
