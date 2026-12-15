@@ -174,6 +174,12 @@ given by `fortify()` methods and by functions returning data frames.
   `"surface"` display draws the u-matrix as a landscape in three
   dimensions, the observations lying on it around their units, coloured
   by `values` (#91).
+* `som_plotly()` also draws the descriptions of `describe_units()`, whose
+  tooltips draw the test values of all the variables in the unit or the
+  super-cluster, or list the largest ones, the graphs projected by
+  `project_graph()`, with the edges of each vertex and the weight of each
+  edge in the tooltips, and the importance of the variables of
+  `variable_importance()`, with both measures in the tooltips (#91).
 
 ## Clustering with tidyclust
 

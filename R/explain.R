@@ -580,7 +580,8 @@ fortify.som_description <- function(model, data,
 #' @param n the maximal number of labels of each group.
 #' @param threshold the minimal absolute test value of the labels.
 #' @param call the environment of the call, for the error messages.
-#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`).
+#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`),
+#'   and for `"labels"`, the `size` of the labels (in millimetres).
 #' @noRd
 description_display <- function(object, type, n, threshold,
                                 call = rlang::caller_env()) {
@@ -598,10 +599,9 @@ description_display <- function(object, type, n, threshold,
   check_number(threshold, call = call)
   object$label <- description_labels(object)
   if (type == "heatmap") {
-    ## the order of the data, the labels changed by the user last
-    labels <- attr(object, "labels")
-    labels <- unique(c(labels[labels %in% object$label], object$label))
-    return(description_heatmap(as.data.frame(object), labels))
+    return(description_heatmap(
+      as.data.frame(object), description_order(object)
+    ))
   }
   selected <- object[abs(object$test_value) >= threshold, ]
   selected <- selected[order(
@@ -652,7 +652,18 @@ description_display <- function(object, type, n, threshold,
     }
     plot + map_layers()
   }
-  list(data = labels, draw = draw)
+  list(data = labels, draw = draw, size = stacked$size)
+}
+
+#' Order of the labels of a description
+#'
+#' @param object a description, with a `label` column.
+#' @returns The labels of the variables and levels: in the order of the
+#'   data, the labels changed by the user last.
+#' @noRd
+description_order <- function(object) {
+  labels <- attr(object, "labels")
+  unique(c(labels[labels %in% object$label], object$label))
 }
 
 #' Units where the labels of groups of units are written
@@ -749,7 +760,8 @@ fortify.som_importance <- function(model, data,
 #'
 #' @param object an object of class `"som_importance"`.
 #' @param measure the measure of importance.
-#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`).
+#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`),
+#'   and the `title` of the measure.
 #' @noRd
 importance_display <- function(object, measure) {
   importance <- data.frame(
@@ -776,5 +788,5 @@ importance_display <- function(object, measure) {
       ) +
       ggplot2::labs(x = title, y = NULL)
   }
-  list(data = importance, draw = draw)
+  list(data = importance, draw = draw, title = title)
 }

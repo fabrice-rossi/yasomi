@@ -145,6 +145,53 @@ som_plotly(map, type = "mds", fill = factor(super))
 The training of the map (`type = "training"`) is converted from its
 ggplot2 version by `plotly::ggplotly()`.
 
+## Interpreting the map
+
+`som_plotly()` also draws the displays of the tools of
+`vignette("interpretation")`. The labels of the description of the
+super-clusters are written on the map; the tooltip of a unit draws the
+test values of all the indicators in its super-cluster, red above the mean
+and blue below, pale within the threshold of the labels (the dashed
+lines):
+
+```{r description}
+description <- describe_units(map, clusters = clusters)
+som_plotly(description, n = 3)
+```
+
+The tooltips of the heat map give the mean of each indicator in each
+super-cluster and over all the countries, the test value and its p-value:
+
+```{r description-heatmap, fig.height = 6}
+som_plotly(description, type = "heatmap")
+```
+
+A graph between the countries, here from each country to the three whose
+capitals are the closest, is projected onto the super-clusters; the
+tooltips of the vertices give their edges, and those at the middle of the
+edges their weights:
+
+```{r graph}
+radians <- pi / 180
+latitude <- complete$latitude * radians
+longitude <- complete$longitude * radians
+cosines <- outer(sin(latitude), sin(latitude)) +
+  outer(cos(latitude), cos(latitude)) * cos(outer(longitude, longitude, "-"))
+distances <- 6371 * acos(pmin(pmax(cosines, -1), 1))
+diag(distances) <- Inf
+nearest <- t(apply(distances, 1, order))[, 1:3]
+edges <- cbind(rep(seq_len(nrow(complete)), 3), c(nearest))
+som_plotly(project_graph(map, edges, clusters))
+```
+
+The tooltips of the importance of the indicators give both measures, with
+their standard deviations:
+
+```{r importance, fig.height = 6}
+set.seed(2)
+som_plotly(variable_importance(map))
+```
+
 ## Large maps and further changes
 
 The displays on the grid draw the cells filled by a numerical scale as

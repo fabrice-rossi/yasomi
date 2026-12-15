@@ -63,6 +63,7 @@ Other graphical tools:
 \code{\link[=autoplot.som_trustworthiness]{autoplot.som_trustworthiness()}},
 \code{\link[=autoplot.som_tune]{autoplot.som_tune()}},
 \code{\link[=colour_code]{colour_code()}},
-\code{\link[=som_plotly]{som_plotly()}}
+\code{\link[=som_plotly]{som_plotly()}},
+\code{\link[=som_plotly.som_description]{som_plotly.som_description()}}
 }
 \concept{graphical tools}

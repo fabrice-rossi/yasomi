@@ -724,10 +724,16 @@ compact_list <- function(x) {
 #' Parts of the tooltips
 #'
 #' @param tooltip the `tooltip` argument of `som_plotly()`.
+#' @param choices the possible parts.
 #' @param call the environment of the call, for the error messages.
 #' @returns The parts of the tooltips, a character vector, empty for none.
 #' @noRd
-tooltip_parts <- function(tooltip, call = rlang::caller_env()) {
+tooltip_parts <- function(tooltip,
+                          choices = c(
+                            "observations", "group", "value", "glyph",
+                            "prototype"
+                          ),
+                          call = rlang::caller_env()) {
   if (length(tooltip) == 0L) {
     return(character())
   }
@@ -739,10 +745,7 @@ tooltip_parts <- function(tooltip, call = rlang::caller_env()) {
       call = call
     )
   }
-  match.arg(tooltip,
-    c("observations", "group", "value", "glyph", "prototype"),
-    several.ok = TRUE
-  )
+  match.arg(tooltip, choices, several.ok = TRUE)
 }
 
 #' Tooltips of the units of a map

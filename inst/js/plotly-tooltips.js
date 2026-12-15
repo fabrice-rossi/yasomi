@@ -11,6 +11,9 @@
 // they are few), the colours of the bars (those of the variables on the
 // map) and the variable to highlight (from 1).
 //
+// The descriptions of describe_units() draw their test values as the glyph
+// "tests", with the threshold of the labels in meta.
+//
 // Each glyph is drawn by a function of `glyphs`, which takes the series
 // and meta and returns an SVG element in pixels, with the frame that its
 // box must hold at least: another glyph needs only another such function.
@@ -89,16 +92,16 @@ function(el, x) {
     };
   }
 
-  // a name longer than 16 characters is shortened: the text of the
-  // tooltip gives it whole
-  function name(svg, text, x, y, attributes, chosen) {
+  // a name longer than `longest` characters (16 by default) is shortened
+  function name(svg, text, x, y, attributes, chosen, longest) {
     var label = element("text", Object.assign({
       x: x, y: y, "font-size": 10, fill: chosen ? "#000000" : "#595959",
       "font-weight": chosen ? "bold" : "normal"
     }, attributes));
+    var most = longest || 16;
     text = String(text);
     label.textContent =
-      text.length > 16 ? text.slice(0, 15) + "\u2026" : text;
+      text.length > most ? text.slice(0, most - 1) + "\u2026" : text;
     svg.appendChild(label);
   }
 
@@ -262,7 +265,53 @@ function(el, x) {
     return svg;
   }
 
-  var glyphs = {stars: stars, lines: lines, bars: bars};
+  // tests: the test values of the description of a group, one horizontal
+  // bar per variable or level from the zero line, red above the mean and
+  // blue below, pale within the threshold (the dashed lines); the values
+  // are in thousandths of the largest one
+  function tests(series, meta) {
+    var values = series[0];
+    var n = values.length;
+    var names = asArray(meta.variables);
+    var size = Number(meta.size) > 0 ? Number(meta.size) : 120;
+    var threshold = Number(meta.threshold) || 0;
+    var row = 13;
+    var height = n * row;
+    var centre = size / 2;
+    var svg = element("svg", {});
+    for (var i = 0; i < n; i++) {
+      var value = (Number(values[i]) || 0) / 1000;
+      var strong = Math.abs(value) >= threshold;
+      var length = Math.abs(value) * centre;
+      svg.appendChild(element("rect", {
+        x: value > 0 ? centre : centre - length, y: i * row + 2,
+        width: length, height: row - 4,
+        fill: value > 0 ? "#B2182B" : "#2166AC",
+        "fill-opacity": strong ? 1 : 0.35
+      }));
+      if (names.length === n) {
+        name(svg, names[i], -4, (i + 0.5) * row, {
+          "text-anchor": "end", "dominant-baseline": "middle"
+        }, strong && value !== 0, 24);
+      }
+    }
+    svg.appendChild(element("line", {
+      x1: centre, y1: 0, x2: centre, y2: height, stroke: "#595959"
+    }));
+    if (threshold > 0 && threshold <= 1) {
+      [-1, 1].forEach(function(side) {
+        var x = centre + side * threshold * centre;
+        svg.appendChild(element("line", {
+          x1: x, y1: 0, x2: x, y2: height, stroke: meanColour,
+          "stroke-dasharray": "3,2"
+        }));
+      });
+    }
+    svg.frame = [0, 0, size, height];
+    return svg;
+  }
+
+  var glyphs = {stars: stars, lines: lines, bars: bars, tests: tests};
 
   // the size of a glyph, names included, once it is in the page
   function fit(svg) {
