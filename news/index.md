@@ -601,6 +601,14 @@ methods and by functions returning data frames.
   from the quantisation of the data, without the data
   ([\#109](https://github.com/fabrice-rossi/yasomi/issues/109)).
 
+- [`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md)
+  and
+  [`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md)
+  take `new_data`: new observations, placed at their best matching
+  units, are ranked among the training observations, which measures how
+  well the map places data it was not fitted to
+  ([\#120](https://github.com/fabrice-rossi/yasomi/issues/120)).
+
 - The quality measures take `weights`: weights of the observations of
   `new_data` ([\#13](https://github.com/fabrice-rossi/yasomi/issues/13))
   or, without new data, weights of the training observations that

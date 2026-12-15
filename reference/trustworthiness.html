@@ -68,7 +68,13 @@ is placed at its unit.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">trustworthiness</span><span class="op">(</span><span class="va">object</span>, k <span class="op">=</span> <span class="cn">NULL</span>, level <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"observations"</span>, <span class="st">"prototypes"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">trustworthiness</span><span class="op">(</span></span>
+<span>  <span class="va">object</span>,</span>
+<span>  k <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  level <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"observations"</span>, <span class="st">"prototypes"</span><span class="op">)</span>,</span>
+<span>  new_data <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -83,8 +89,8 @@ default) with <code>level = "observations"</code>.</p></dd>
 
 <dt id="arg-k">k<a class="anchor" aria-label="anchor" href="#arg-k"></a></dt>
 <dd><p>the sizes of the neighbourhoods, whole numbers between 1 and
-half the number of points (by default, the sizes up to 20 or the
-largest possible size).</p></dd>
+half the number of candidate neighbours of a point (by default, the
+sizes up to 20 or the largest possible size).</p></dd>
 
 
 <dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
@@ -92,13 +98,24 @@ largest possible size).</p></dd>
 <code>"observations"</code> (default), the training observations placed at their
 units, or <code>"prototypes"</code>, the prototypes placed at their units.</p></dd>
 
+
+<dt id="arg-new-data">new_data<a class="anchor" aria-label="anchor" href="#arg-new-data"></a></dt>
+<dd><p>optional new observations, represented as for
+<a href="predict.som_numeric.html">predict()</a>, whose neighbourhoods among the
+training observations are compared, with <code>level = "observations"</code>.</p></dd>
+
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p><code>new_data_norms</code> for a kernel map with <code>new_data</code> (see
+<a href="predict.som_numeric.html">predict()</a>), nothing otherwise.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data frame of class <code>c("som_trustworthiness", "data.frame")</code>,
 with columns <code>k</code>, <code>trustworthiness</code> and <code>continuity</code>. <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>
 (<code><a href="autoplot.som_trustworthiness.html">autoplot.som_trustworthiness()</a></code>) displays them. Its attribute
-<code>level</code> is the level.</p>
+<code>level</code> is the level, <code>"new observations"</code> with <code>new_data</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -137,6 +154,12 @@ the observations, the neighbours of an observation in its own unit tie
 on the map: the smallest neighbourhoods mostly measure whether the
 neighbours of an observation in the data share its unit, that is the
 quantisation of the data.</p>
+<p>With <code>new_data</code>, the points are new observations, placed at their best
+matching units (see <a href="predict.som_numeric.html">predict()</a>), and their
+neighbours are the training observations, as for <code><a href="co_ranking.html">co_ranking()</a></code>: the
+measures assess the placement of new data among the training data. The
+penalties are normalised by their largest values with \(N\)
+candidate neighbours instead of \(N - 1\).</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

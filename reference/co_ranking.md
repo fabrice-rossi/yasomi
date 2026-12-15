@@ -13,7 +13,9 @@ the neighbourhoods of `K` points, for all `K`.
 co_ranking(
   object,
   level = c("observations", "prototypes"),
-  keep_matrix = FALSE
+  keep_matrix = FALSE,
+  new_data = NULL,
+  ...
 )
 ```
 
@@ -35,16 +37,32 @@ co_ranking(
 - keep_matrix:
 
   whether to keep the expected co-ranking matrix, of size \\(N - 1)^2\\
-  (`FALSE` by default: the curves are computed without it).
+  (\\N^2\\ with `new_data`; `FALSE` by default: the curves are computed
+  without it).
+
+- new_data:
+
+  optional new observations, represented as for
+  [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md),
+  whose neighbourhoods among the training observations are compared (see
+  Details), with `level = "observations"`.
+
+- ...:
+
+  `new_data_norms` for a kernel map with `new_data` (see
+  [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)),
+  nothing otherwise.
 
 ## Value
 
 An object of class `"som_co_ranking"`, a list with components:
 
-- `curves`: a data frame with columns `k`, from 1 to \\N - 1\\, `q_nx`,
-  `lcmc`, `b_nx` and `r_nx` (`NA` for \\K = N - 1\\);
+- `curves`: a data frame with columns `k`, from 1 to the number of
+  candidate neighbours (\\N - 1\\, or \\N\\ with `new_data`), `q_nx`,
+  `lcmc`, `b_nx` and `r_nx` (`NA` for the largest `k`);
 
-- `level` and `size`, the number \\N\\ of points;
+- `level` (`"new observations"` with `new_data`) and `size`, the number
+  of points (of new observations with `new_data`);
 
 - `matrix`: the expected co-ranking matrix, its rows indexed by the
   ranks in the data space and its columns by the ranks on the map, or
@@ -114,6 +132,22 @@ organisation of the map. With `level = "prototypes"`, the curves assess
 the organisation of the prototypes alone, all the units counting, those
 without observations included.
 
+With `new_data`, the points are new observations, placed at their best
+matching units (see
+[predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)),
+and their neighbours are the training observations, which the map must
+have kept (except a relational map, given the dissimilarities between
+the training and the new observations): the curves measure how well the
+map places new data among its training data, as the out-of-sample errors
+of
+[`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md).
+Each new observation ranks the \\N\\ training observations, from 1 to
+\\N\\: the formulas above hold with \\N\\ candidate neighbours instead
+of \\N - 1\\, and the number of new observations instead of \\N\\ in
+\\Q\_{NX}(K)\\ and \\B\_{NX}(K)\\. The missing values of new vectors are
+completed by the prototypes of their units, as those of the training
+observations.
+
 The curves are summarised (see
 [`glance.som_co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/tidy.som_co_ranking.md))
 by the area under \\R\_{NX}(K)\\ against \\\log K\\, the mean of
@@ -178,6 +212,13 @@ head(tidy(ranks))
 glance(co_ranking(map, level = "prototypes"))
 #>        level size       auc k_max  mean_b_nx
 #> 1 prototypes   48 0.5361801     6 0.02291254
+
+# new observations, among the training ones
+train <- seq(1, nrow(X), by = 2)
+half <- fit(som_model(grid, min_radius = 1), X[train, ])
+glance(co_ranking(half, new_data = X[-train, ]))
+#>              level size       auc k_max  mean_b_nx
+#> 1 new observations   60 0.4927344     9 0.02244461
 
 # the prototypes of a map trained with a final radius of 0 are less
 # organised

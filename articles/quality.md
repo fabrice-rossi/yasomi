@@ -480,6 +480,40 @@ them far below the diagonal on the left: prototypes ranked beyond 20 in
 the data space but among the 10 nearest on the
 map.](quality_files/figure-html/co-ranking-matrix-1.png)
 
+The co-ranking and the trustworthiness apply to new data too: with
+`new_data`, each new observation, placed at its best matching unit,
+ranks the training observations in the data space and on the map. We fit
+the map with a final radius of 1 to two thirds of the countries, and
+compare the co-ranking of its training countries with that of the other
+ones, and their quantisation errors:
+
+``` r
+
+set.seed(1)
+train <- sort(sample(nrow(X), 81))
+held <- fit(som_model(grid, min_radius = 1), X[train, ])
+rbind(
+  training = glance(co_ranking(held)),
+  new = glance(co_ranking(held, new_data = X[-train, ]))
+)
+#>                     level size       auc k_max   mean_b_nx
+#> training     observations   81 0.4548600    11  0.00693581
+#> new      new observations   40 0.4403096    13 -0.02440676
+c(
+  training = quantisation_error(held),
+  new = quantisation_error(held, new_data = X[-train, ])
+)
+#> training      new 
+#> 3.310761 5.208449
+```
+
+The quantisation error of the new countries is much larger than that of
+the training ones (5.2 against 3.3): the prototypes fit their training
+data. Their co-ranking is almost as good (an area of 0.44 against 0.45):
+the map places new data among its training data nearly as well as it
+arranges them, its organisation generalising much better than its
+quantisation.
+
 ### Topographic product and the shape of the grid
 
 The topographic product of Bauer and Pawelzik (1992) compares, for each

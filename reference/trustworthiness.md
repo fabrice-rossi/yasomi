@@ -8,7 +8,13 @@ placed at its unit.
 ## Usage
 
 ``` r
-trustworthiness(object, k = NULL, level = c("observations", "prototypes"))
+trustworthiness(
+  object,
+  k = NULL,
+  level = c("observations", "prototypes"),
+  new_data = NULL,
+  ...
+)
 ```
 
 ## Arguments
@@ -23,8 +29,8 @@ trustworthiness(object, k = NULL, level = c("observations", "prototypes"))
 - k:
 
   the sizes of the neighbourhoods, whole numbers between 1 and half the
-  number of points (by default, the sizes up to 20 or the largest
-  possible size).
+  number of candidate neighbours of a point (by default, the sizes up to
+  20 or the largest possible size).
 
 - level:
 
@@ -32,13 +38,27 @@ trustworthiness(object, k = NULL, level = c("observations", "prototypes"))
   (default), the training observations placed at their units, or
   `"prototypes"`, the prototypes placed at their units.
 
+- new_data:
+
+  optional new observations, represented as for
+  [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md),
+  whose neighbourhoods among the training observations are compared,
+  with `level = "observations"`.
+
+- ...:
+
+  `new_data_norms` for a kernel map with `new_data` (see
+  [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)),
+  nothing otherwise.
+
 ## Value
 
 A data frame of class `c("som_trustworthiness", "data.frame")`, with
 columns `k`, `trustworthiness` and `continuity`.
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 ([`autoplot.som_trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_trustworthiness.md))
-displays them. Its attribute `level` is the level.
+displays them. Its attribute `level` is the level, `"new observations"`
+with `new_data`.
 
 ## Details
 
@@ -81,6 +101,15 @@ neighbours of an observation in its own unit tie on the map: the
 smallest neighbourhoods mostly measure whether the neighbours of an
 observation in the data share its unit, that is the quantisation of the
 data.
+
+With `new_data`, the points are new observations, placed at their best
+matching units (see
+[predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)),
+and their neighbours are the training observations, as for
+[`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md):
+the measures assess the placement of new data among the training data.
+The penalties are normalised by their largest values with \\N\\
+candidate neighbours instead of \\N - 1\\.
 
 ## References
 

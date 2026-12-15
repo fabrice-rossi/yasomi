@@ -77,7 +77,9 @@ the neighbourhoods of <code>K</code> points, for all <code>K</code>.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">co_ranking</span><span class="op">(</span></span>
 <span>  <span class="va">object</span>,</span>
 <span>  level <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"observations"</span>, <span class="st">"prototypes"</span><span class="op">)</span>,</span>
-<span>  keep_matrix <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  keep_matrix <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  new_data <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -99,15 +101,28 @@ units, or <code>"prototypes"</code>, the prototypes placed at their units.</p></
 
 <dt id="arg-keep-matrix">keep_matrix<a class="anchor" aria-label="anchor" href="#arg-keep-matrix"></a></dt>
 <dd><p>whether to keep the expected co-ranking matrix, of
-size \((N - 1)^2\) (<code>FALSE</code> by default: the curves are
-computed without it).</p></dd>
+size \((N - 1)^2\) (\(N^2\) with <code>new_data</code>;
+<code>FALSE</code> by default: the curves are computed without it).</p></dd>
+
+
+<dt id="arg-new-data">new_data<a class="anchor" aria-label="anchor" href="#arg-new-data"></a></dt>
+<dd><p>optional new observations, represented as for
+<a href="predict.som_numeric.html">predict()</a>, whose neighbourhoods among the
+training observations are compared (see Details), with <code>level = "observations"</code>.</p></dd>
+
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p><code>new_data_norms</code> for a kernel map with <code>new_data</code> (see
+<a href="predict.som_numeric.html">predict()</a>), nothing otherwise.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An object of class <code>"som_co_ranking"</code>, a list with components:</p><ul><li><p><code>curves</code>: a data frame with columns <code>k</code>, from 1 to \(N - 1\), <code>q_nx</code>,
-<code>lcmc</code>, <code>b_nx</code> and <code>r_nx</code> (<code>NA</code> for \(K = N - 1\));</p></li>
-<li><p><code>level</code> and <code>size</code>, the number \(N\) of points;</p></li>
+    <p>An object of class <code>"som_co_ranking"</code>, a list with components:</p><ul><li><p><code>curves</code>: a data frame with columns <code>k</code>, from 1 to the number of
+candidate neighbours (\(N - 1\), or \(N\) with <code>new_data</code>),
+<code>q_nx</code>, <code>lcmc</code>, <code>b_nx</code> and <code>r_nx</code> (<code>NA</code> for the largest <code>k</code>);</p></li>
+<li><p><code>level</code> (<code>"new observations"</code> with <code>new_data</code>) and <code>size</code>, the
+number of points (of new observations with <code>new_data</code>);</p></li>
 <li><p><code>matrix</code>: the expected co-ranking matrix, its rows indexed by the ranks
 in the data space and its columns by the ranks on the map, or <code>NULL</code>.</p></li>
 </ul><p><code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> gives the curves, <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> their summaries, <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>
@@ -159,6 +174,19 @@ share its unit, that is the quantisation of the data, and for large
 \(K\) the organisation of the map. With <code>level = "prototypes"</code>, the
 curves assess the organisation of the prototypes alone, all the units
 counting, those without observations included.</p>
+<p>With <code>new_data</code>, the points are new observations, placed at their best
+matching units (see <a href="predict.som_numeric.html">predict()</a>), and their
+neighbours are the training observations, which the map must have kept
+(except a relational map, given the dissimilarities between the training
+and the new observations): the curves measure how well the map places
+new data among its training data, as the out-of-sample errors of
+<code><a href="quantisation_error.html">quantisation_error()</a></code>. Each new observation ranks the \(N\)
+training observations, from 1 to \(N\): the formulas above hold with
+\(N\) candidate neighbours instead of \(N - 1\), and the
+number of new observations instead of \(N\) in
+\(Q_{NX}(K)\) and \(B_{NX}(K)\). The missing values
+of new vectors are completed by the prototypes of their units, as those
+of the training observations.</p>
 <p>The curves are summarised (see <code><a href="tidy.som_co_ranking.html">glance.som_co_ranking()</a></code>) by the area
 under \(R_{NX}(K)\) against \(\log K\), the mean of
 \(R_{NX}(K)\) with weights \(1/K\), which favours the
@@ -221,6 +249,13 @@ while preserving both local and global structure, <em>Neurocomputing</em>,
 <span class="r-in"><span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="fu">co_ranking</span><span class="op">(</span><span class="va">map</span>, level <span class="op">=</span> <span class="st">"prototypes"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        level size       auc k_max  mean_b_nx</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 prototypes   48 0.5361801     6 0.02291254</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># new observations, among the training ones</span></span></span>
+<span class="r-in"><span><span class="va">train</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span>, by <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">half</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span>, min_radius <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, <span class="va">X</span><span class="op">[</span><span class="va">train</span>, <span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="fu">co_ranking</span><span class="op">(</span><span class="va">half</span>, new_data <span class="op">=</span> <span class="va">X</span><span class="op">[</span><span class="op">-</span><span class="va">train</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>              level size       auc k_max  mean_b_nx</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 new observations   60 0.4927344     9 0.02244461</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># the prototypes of a map trained with a final radius of 0 are less</span></span></span>
 <span class="r-in"><span><span class="co"># organised</span></span></span>

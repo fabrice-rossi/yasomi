@@ -36,9 +36,10 @@ data frame of the curves, with columns `k`, `q_nx`, `lcmc`, `b_nx` and
 [`glance()`](https://generics.r-lib.org/reference/glance.html) returns a
 data frame with one row and columns `level`, `size` (the number of
 points), `auc` (the area under \\R\_{NX}(K)\\ against \\\log K\\, its
-mean with weights \\1/K\\ for \\K\\ from 1 to \\N - 2\\), `k_max` (the
-size of the neighbourhoods with the largest \\LCMC\\) and `mean_b_nx`
-(the mean of \\B\_{NX}(K)\\ for \\K\\ from 1 to \\N - 1\\).
+mean with weights \\1/K\\ for \\K\\ from 1 to \\N - 2\\, or \\N - 1\\
+with new data), `k_max` (the size of the neighbourhoods with the largest
+\\LCMC\\) and `mean_b_nx` (the mean of \\B\_{NX}(K)\\ over all the
+sizes).
 
 ## Examples
 
