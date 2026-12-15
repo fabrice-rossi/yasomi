@@ -717,8 +717,9 @@ components_display <- function(object, variables, common_scale, call) {
 #'   with one row per glyph and named columns), the `units` of the rows,
 #'   whether they are rescaled together (`global_scale`), the `alpha` of
 #'   the lines and the stars, the title of the `legend` of the bars,
-#'   whether they are `crowded` (no legend), and `counts`, `NULL` or, when
-#'   `values` are the counts of the levels of a factor, these counts.
+#'   whether they are `crowded` (no legend), `counts`, `NULL` or, when
+#'   `values` are the counts of the levels of a factor, these counts, and
+#'   whether the glyphs are the `prototypes` of the map.
 #' @noRd
 glyph_display <- function(object, type, options, given, call) {
   grid <- object$model$grid
@@ -729,6 +730,7 @@ glyph_display <- function(object, type, options, given, call) {
   check_flag(clock, arg = "clock", call = call)
   values <- options$values
   counts <- FALSE
+  prototypes <- type == "prototypes" && is.null(values)
   if (type == "prototypes") {
     if (is.null(values)) {
       if (!inherits(object, "som_numeric")) {
@@ -831,7 +833,7 @@ glyph_display <- function(object, type, options, given, call) {
   list(
     data = data, draw = draw, glyph = glyph, values = values, units = units,
     global_scale = global_scale, alpha = alpha, legend = fill_label,
-    crowded = crowded, counts = if (counts) values
+    crowded = crowded, counts = if (counts) values, prototypes = prototypes
   )
 }
 

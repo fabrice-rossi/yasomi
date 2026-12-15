@@ -56,9 +56,9 @@ of the observations (see the section "Linked views").}
 displays on the grid (see the section "Groups defined by hand").}
 
 \item{tooltip}{the parts of the tooltips of the units, among
-\code{"observations"}, \code{"group"}, \code{"value"}, \code{"glyph"} and \code{"prototype"}
-(see Details); \code{NULL} or \code{character()} for the index and the number of
-observations of the units only.}
+\code{"observations"}, \code{"group"}, \code{"value"}, \code{"glyph"}, \code{"data"} and
+\code{"prototype"} (see Details); \code{NULL} or \code{character()} for the index and
+the number of observations of the units only.}
 
 \item{glyph_size}{the width of the glyphs of the tooltips, in pixels
 (the diameter of the stars), 120 by default.}
@@ -123,6 +123,15 @@ glyphs of the unit as they do, larger and rescaled as them: its
 prototype or its row of \code{values}, its observations, or the counts of
 the levels of a factor, the dashed line being their mean over all the
 units. \code{glyph_size} sets the size of the glyphs;
+\item \code{"data"}: with \code{"glyph"}, the glyph of the prototype also draws the
+observations of the unit, lighter and behind it (ticks across the
+bars), to show how much they spread around it: at most 50 of them,
+evenly spread among them, rescaled with the prototypes to the range of
+the observations. It needs the training data (\code{keep_data = TRUE} in
+\code{\link[=fit]{fit()}}); the figure holds the observations once, whatever the number
+of its points in each unit. The \code{"data"} display, whose glyphs are the
+observations already, and the \code{"prototypes"} display of other
+\code{values} ignore it;
 \item \code{"prototype"}: the values of the first eight variables of its
 prototype, for vector data.
 }

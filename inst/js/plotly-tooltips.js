@@ -12,6 +12,11 @@
 // map) and the variable to highlight (from 1), drawn in the colour of the
 // highlights of R/plotly-highlight.R.
 //
+// When the glyphs of the prototypes also draw the observations of the
+// units, the figure holds them once, in layout.meta.members (for each
+// unit, its series, rescaled as the prototypes), and meta.unit_of gives
+// the unit of each point: they are drawn lighter, behind the prototype.
+//
 // The descriptions of describe_units() draw their test values as the glyph
 // "tests", with the threshold of the labels in meta.
 //
@@ -71,26 +76,48 @@ function(el, x) {
 
   // what every glyph needs: the number of variables, the size, the names
   // (when there is one per variable), the mean, the variable highlighted
-  // (from 0, -1 for none), the style of the series (a single one is
-  // filled, several are drawn lighter) and that of the dots on the
-  // variable highlighted
+  // (from 0, -1 for none), whether the series after the first are the
+  // observations of its unit (meta.members), the order in which the series
+  // are drawn, their style (a single one, or a prototype in front of its
+  // observations, is filled; several series, or the observations, are
+  // drawn lighter) and that of their dots on the variable highlighted
   function setting(series, meta) {
     var n = series[0].length;
     var names = asArray(meta.variables);
     var mean = asArray(meta.mean);
     var highlight =
       typeof meta.highlight === "number" ? meta.highlight - 1 : -1;
-    var single = series.length === 1;
+    var members = meta.members === true && series.length > 1;
+    var single = series.length === 1 || members;
+    var order = series.map(function(values, k) {
+      return k;
+    });
+    if (members) {
+      // the prototype last, in front
+      order.push(order.shift());
+    }
+    var front = {fill: "rgba(0, 0, 0, 0.15)", stroke: "#000000", width: 1.5};
+    var light = members ?
+      {fill: "none", stroke: "rgba(0, 0, 0, 0.25)", width: 1} :
+      {fill: "none", stroke: "rgba(0, 0, 0, 0.45)", width: 1.5};
     return {
       n: n,
       size: Number(meta.size) > 0 ? Number(meta.size) : 120,
       names: names.length === n ? names : [],
       mean: mean.length === n ? mean : [],
       highlight: highlight >= 0 && highlight < n ? highlight : -1,
-      fill: single ? "rgba(0, 0, 0, 0.15)" : "none",
-      stroke: single ? "#000000" : "rgba(0, 0, 0, 0.45)",
-      dot: single ? {r: 3, fill: accent} :
-        {r: 2, fill: accent, "fill-opacity": 0.7},
+      members: members,
+      order: order,
+      style: function(k) {
+        return single && k === 0 ? front : light;
+      },
+      dot: function(k) {
+        if (single && k === 0) {
+          return {r: 3, fill: accent};
+        }
+        return members ? {r: 1.5, fill: accent, "fill-opacity": 0.5} :
+          {r: 2, fill: accent, "fill-opacity": 0.7};
+      },
       // the values are in thousandths
       value: function(v) {
         return (Number(v) || 0) / 1000;
@@ -157,18 +184,21 @@ function(el, x) {
         "stroke-dasharray": "3,2"
       }));
     }
-    series.forEach(function(values) {
+    s.order.forEach(function(k) {
+      var style = s.style(k);
       svg.appendChild(element("polygon", {
-        points: points(values), fill: s.fill, stroke: s.stroke,
+        points: points(series[k]), fill: style.fill, stroke: style.stroke,
         "stroke-linejoin": "round"
       }));
     });
     if (s.highlight >= 0) {
-      series.forEach(function(values) {
-        var dot = vertex(s.highlight, radius * s.value(values[s.highlight]));
+      s.order.forEach(function(k) {
+        var dot = vertex(
+          s.highlight, radius * s.value(series[k][s.highlight])
+        );
         svg.appendChild(element("circle", Object.assign({
           cx: dot[0], cy: dot[1]
-        }, s.dot)));
+        }, s.dot(k))));
       });
     }
     svg.frame = [-radius, -radius, radius, radius];
@@ -216,36 +246,39 @@ function(el, x) {
         "stroke-dasharray": "3,2"
       }));
     }
-    series.forEach(function(values) {
+    s.order.forEach(function(k) {
+      var style = s.style(k);
       svg.appendChild(element("polyline", {
-        points: points(values), fill: "none", stroke: s.stroke,
-        "stroke-width": 1.5, "stroke-linejoin": "round"
+        points: points(series[k]), fill: "none", stroke: style.stroke,
+        "stroke-width": style.width, "stroke-linejoin": "round"
       }));
     });
     if (s.highlight >= 0) {
-      series.forEach(function(values) {
+      s.order.forEach(function(k) {
         svg.appendChild(element("circle", Object.assign({
           cx: (s.highlight + 0.5) * slot,
-          cy: height * (1 - s.value(values[s.highlight]))
-        }, s.dot)));
+          cy: height * (1 - s.value(series[k][s.highlight]))
+        }, s.dot(k))));
       });
     }
     return svg;
   }
 
   // bars: from the bottom, in the colours of the variables, the mean as a
-  // dashed line across each slot; several series share each slot. The
-  // bars of the other variables are dimmed when one is highlighted, or
-  // grey bars are drawn in the colour of the highlights
+  // dashed line across each slot; several series share each slot, but
+  // the observations of a prototype are ticks across its bars. The bars of
+  // the other variables are dimmed when one is highlighted, or grey bars
+  // are drawn in the colour of the highlights
   function bars(series, meta) {
     var s = setting(series, meta);
     var height = Math.round(0.6 * s.size);
     var svg = element("svg", {});
     var slot = slots(s, svg, height);
-    var width = 0.8 * slot / series.length;
+    var drawn = s.members ? series.slice(0, 1) : series;
+    var width = 0.8 * slot / drawn.length;
     var colours = asArray(meta.colours);
     var coloured = colours.length === s.n;
-    series.forEach(function(values, k) {
+    drawn.forEach(function(values, k) {
       for (var i = 0; i < s.n; i++) {
         var top = height * (1 - s.value(values[i]));
         var chosen = i === s.highlight;
@@ -258,6 +291,15 @@ function(el, x) {
           bar["fill-opacity"] = 0.3;
         }
         svg.appendChild(element("rect", bar));
+      }
+    });
+    series.slice(drawn.length).forEach(function(values) {
+      for (var i = 0; i < s.n; i++) {
+        var y = height * (1 - s.value(values[i]));
+        svg.appendChild(element("line", {
+          x1: (i + 0.1) * slot, y1: y, x2: (i + 0.9) * slot, y2: y,
+          stroke: "rgba(0, 0, 0, 0.35)"
+        }));
       }
     });
     svg.appendChild(element("line", {
@@ -401,6 +443,18 @@ function(el, x) {
     var texts = asArray(trace.hovertext);
     var custom = asArray(trace.customdata);
     var series = seriesOf(custom.length === 1 ? custom[0] : custom[index]);
-    show(texts.length === 1 ? texts[0] : texts[index], series, trace.meta);
+    var meta = trace.meta;
+    // the observations of the unit of the point, held once by the figure
+    var members = el.layout.meta && el.layout.meta.members;
+    if (members && meta.unit_of !== undefined && series.length > 0) {
+      var units = asArray(meta.unit_of);
+      var unit = units.length === 1 ? units[0] : units[index];
+      var observed = unit ? seriesOf(asArray(members)[unit - 1]) : [];
+      if (observed.length > 0) {
+        series = series.concat(observed);
+        meta = Object.assign({}, meta, {members: true});
+      }
+    }
+    show(texts.length === 1 ? texts[0] : texts[index], series, meta);
   });
 }

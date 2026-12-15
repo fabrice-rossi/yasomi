@@ -1,3 +1,13 @@
+# the glyphs of the tooltips draw the observations of the units
+
+    Code
+      som_plotly(map, tooltip = parts)
+    Condition
+      Error in `som_plotly()`:
+      ! The "data" part of `tooltip` needs the training data
+      x The map was fitted with `keep_data = FALSE`.
+      i Fit the map with `keep_data = TRUE`, or leave "data" out of `tooltip`.
+
 # som_plotly() checks its arguments
 
     Code

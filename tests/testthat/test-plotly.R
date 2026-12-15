@@ -629,6 +629,74 @@ test_that("som_plotly() shows the chosen parts of the tooltips", {
   expect_identical(plotly_built(figure)$data[[3]]$hoverinfo, "text")
 })
 
+test_that("the glyphs of the tooltips draw the observations of the units", {
+  skip_if_not_installed("plotly")
+  map <- plotly_map()
+  grid <- map$model$grid
+  parts <- c("observations", "glyph", "data")
+  figure <- som_plotly(map, tooltip = parts)
+  expect_length(figure$jsHooks$render, 1)
+  data <- plotly_built(figure)
+  ## the observations of each unit, once for the figure, rescaled with the
+  ## prototypes and their mean
+  members <- data$layout$meta$members
+  expect_length(members, grid$size)
+  all <- rbind(map$prototypes, colMeans(map$prototypes), map$data)
+  scaled <- round(1000 * unname(sweep(
+    sweep(all, 2, apply(all, 2, min)), 2,
+    apply(all, 2, function(v) diff(range(v))), "/"
+  )))
+  observations <- scaled[-seq_len(grid$size + 1), ]
+  k <- which(tabulate(map$unit, grid$size) > 1)[1]
+  expect_equal(
+    do.call(rbind, lapply(members[[k]], unlist)),
+    observations[map$unit == k, ],
+    ignore_attr = TRUE
+  )
+  expect_length(members[[which(tabulate(map$unit, grid$size) == 0)[1]]], 0)
+  ## the prototypes on the same scale, and the unit of each point
+  hover <- data$data[[length(data$data)]]
+  expect_equal(unlist(hover$customdata[[k]]), scaled[k, ])
+  expect_equal(unlist(hover$meta$mean), scaled[grid$size + 1, ])
+  expect_identical(unlist(hover$meta$unit_of), seq_len(grid$size))
+  ## the labels give the unit of each observation
+  data <- plotly_built(som_plotly(map, type = "labels", tooltip = parts))
+  expect_identical(unlist(data$data[[2]]$meta$unit_of), unname(map$unit))
+  ## at most max_members observations of each unit, evenly spread
+  glyphs <- tooltip_glyphs(map$prototypes, seq_len(grid$size), grid$size,
+    "stars", 120, FALSE, FALSE,
+    members = list(values = map$data, units = map$unit), max_members = 2L
+  )
+  crowded <- which.max(tabulate(map$unit, grid$size))
+  rows <- which(map$unit == crowded)
+  expect_equal(
+    do.call(rbind, lapply(glyphs$members[[crowded]], unclass)),
+    observations[rows[c(1, length(rows))], ],
+    ignore_attr = TRUE
+  )
+  ## not without the glyphs, nor where the glyphs are not the prototypes
+  no_members <- function(...) {
+    expect_null(plotly_built(som_plotly(map, ...))$layout$meta$members)
+  }
+  no_members(tooltip = c("observations", "data"))
+  no_members(type = "data", tooltip = parts)
+  no_members(type = "prototypes", values = map$prototypes[, 1:2], tooltip = parts)
+  data <- plotly_built(som_plotly(map, type = "prototypes", tooltip = parts))
+  expect_length(data$layout$meta$members, grid$size)
+  ## a map without vector prototypes has no glyphs to draw them in
+  relational <- fit(som_model(som_grid(3, 2)), dist(scale(iris[1:4])))
+  expect_null(
+    plotly_built(som_plotly(relational, tooltip = parts))$layout$meta$members
+  )
+  ## the training data are needed
+  map$data <- NULL
+  expect_error(
+    som_plotly(map, tooltip = parts),
+    class = "yasomi_error_missing_data"
+  )
+  expect_snapshot(som_plotly(map, tooltip = parts), error = TRUE)
+})
+
 test_that("the scales of the colours handle missing and equal values", {
   expect_identical(scale_limits(c(NA, NA)), c(0, 1))
   expect_identical(scale_limits(c(2, NA, 2)), c(1.5, 2.5))

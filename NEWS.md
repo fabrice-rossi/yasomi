@@ -222,6 +222,11 @@ given by `fortify()` methods and by functions returning data frames.
   value and highlight it on their glyphs. The component planes highlight
   the variable shown on the glyphs of their tooltips in the same colour
   (#131).
+* The `"data"` part of the tooltips of `som_plotly()` draws the
+  observations of each unit in the glyph of its prototype, lighter and
+  behind it (ticks across the bars), on the scale of the observations, to
+  show how much they spread around it. The figure holds them once, at
+  most 50 per unit (#135).
 * `som_rgl()` draws the landscape of the u-matrix with rgl (suggested), in
   a scene that can be rotated, saved as an image or embedded in a page,
   with the observations on it coloured by `values`. With `base`, the
