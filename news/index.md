@@ -577,6 +577,21 @@ methods and by functions returning data frames.
   draws the curves or the matrix
   ([\#109](https://github.com/fabrice-rossi/yasomi/issues/109)).
 
+- [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
+  takes `measures`, other measures of the maps recorded for every fit:
+  by name (`"quantisation_error"`, `"topographic_error"`,
+  `"kaski_lagus_error"`, `"organisation"`, the area under `R_NX(K)` of
+  the co-ranking of the prototypes, and `"size"`, the number of units)
+  or as functions. The fits that no other fit beats for the criterion
+  and every measure form the Pareto front of the tuning, the best
+  compromises between the quantisation and the organisation of the map:
+  the results give the rank of the front of each fit, and the maps of
+  the first front are kept in `front_maps`.
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  draws the measures against the tuned parameters, or the front in the
+  plane of two objectives (`type = "pareto"`)
+  ([\#110](https://github.com/fabrice-rossi/yasomi/issues/110)).
+
 - [`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md)
   and
   [`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md)

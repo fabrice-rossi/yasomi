@@ -15,6 +15,7 @@ som_tune(
   ...,
   n_init = 1,
   criterion = quantisation_error,
+  measures = NULL,
   weights = NULL,
   verbose = FALSE
 )
@@ -55,6 +56,14 @@ print(x, ...)
 
   the error criterion, a function (see Details).
 
+- measures:
+
+  other measures of the maps, recorded for every fit, which define the
+  Pareto front of the tuning with the criterion: a character vector of
+  the names of known measures, or a list of these names and of named
+  functions (see the section "Pareto front"). `NULL` (default) records
+  none.
+
 - weights:
 
   optional weights of the observations, as for
@@ -82,7 +91,9 @@ components
   they are not single numbers, strings or flags), `run` (the index of
   the fit for a configuration with a random initialisation, 1
   otherwise), `criterion` (the value of the criterion) and
-  `quantisation_error`;
+  `quantisation_error`; with `measures`, one column per measure (by its
+  name), `front` (the rank of the Pareto front of the fit, `NA` with a
+  missing value) and `pareto` (whether the fit is on the first front);
 
 - `best_index`: the row of `results` of the best map;
 
@@ -92,7 +103,12 @@ components
   it is
   [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md);
 
-- `model`: the `model` argument.
+- `model`: the `model` argument;
+
+- with `measures`, `objectives`, the directions (`"min"` or `"max"`) of
+  the objectives of the front, named by their columns in `results`
+  (`criterion` first), and `front_maps`, the maps of the first front,
+  named by their rows in `results`.
 
 [`print()`](https://rdrr.io/r/base/print.html) returns `x` invisibly and
 [`format()`](https://rdrr.io/r/base/format.html) a character vector.
@@ -136,6 +152,49 @@ with the size of the grid.
 This function is modelled after
 [`tune()`](https://hardhat.tidymodels.org/reference/tune.html) of the
 e1071 package.
+
+## Pareto front
+
+A single criterion hides the trade-off between the quantisation of the
+data and the organisation of the map: the final radius, for instance,
+trades one for the other. `measures` gives other measures of the maps,
+recorded for every fit. A fit *dominates* another one when it is at
+least as good for the criterion and every measure, and better for one of
+them; the fits that no other fit dominates form the *Pareto front* of
+the tuning, the best compromises, among which the choice is left to the
+user. Removing the front and repeating gives the following fronts, whose
+rank is recorded for every fit (a fit with a missing value has none).
+`som_tune()` keeps the maps of the first front.
+
+The measures are given by name, among:
+
+- `"quantisation_error"`, `"topographic_error"` and
+  `"kaski_lagus_error"`, the errors of
+  [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md),
+  [`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md)
+  and
+  [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md),
+  to minimise;
+
+- `"organisation"`, the organisation of the prototypes, the area under
+  the \\R\_{NX}(K)\\ curve of their co-ranking
+  ([`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md)
+  with `level = "prototypes"`, see
+  [`glance.som_co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/tidy.som_co_ranking.md)),
+  from 0 for prototypes placed at random to 1, to maximise; it does not
+  depend on the quantisation of the data;
+
+- `"size"`, the number of units of the map, to minimise, which puts the
+  size of the map among the objectives when the prior structure is
+  tuned: the quantisation error always decreases with the size;
+
+or as functions that take a fitted map and return a number to minimise,
+named by the names of a list (e.g.
+`measures = list("organisation", spread = function(map) ...)`). The
+criterion counts as an objective of the front too.
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+([`autoplot.som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_tune.md))
+draws the front in the plane of two objectives.
 
 ## See also
 
@@ -211,4 +270,25 @@ tuned$results
 #> 6        linear        random (observations)   1 0.06150819         0.06150819
 #> 7        linear        random (observations)   2 0.05294258         0.05294258
 #> 8        linear        random (observations)   3 0.05839237         0.05839237
+
+# the trade-off between the quantisation and the organisation along the
+# final radius: the Pareto front
+X <- scale(na.omit(countries[, 8:26]))
+grid <- som_grid(8, 6, topology = "hexagonal")
+tuned <- som_tune(som_model(grid), X,
+  min_radius = seq(0, 2, by = 0.25), measures = "organisation"
+)
+tuned$results
+#>   min_radius run criterion quantisation_error organisation front pareto
+#> 1       0.00   1  2.702000           2.702000    0.4434215     1   TRUE
+#> 2       0.25   1  2.888749           2.888749    0.4838945     1   TRUE
+#> 3       0.50   1  3.264833           3.264833    0.5197180     1   TRUE
+#> 4       0.75   1  3.697975           3.697975    0.5294599     1   TRUE
+#> 5       1.00   1  4.059043           4.059043    0.5361801     1   TRUE
+#> 6       1.25   1  4.263475           4.263475    0.5372221     1   TRUE
+#> 7       1.50   1  4.566084           4.566084    0.5388247     1   TRUE
+#> 8       1.75   1  4.783354           4.783354    0.5386137     2  FALSE
+#> 9       2.00   1  4.992971           4.992971    0.5362105     3  FALSE
+names(tuned$front_maps)
+#> [1] "1" "2" "3" "4" "5" "6" "7"
 ```

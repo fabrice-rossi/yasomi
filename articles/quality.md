@@ -606,34 +606,89 @@ neighbourhood variance only decreases with the last radii.
 
 The measures quantify the trade-off between the quantisation and the
 organisation of a map, controlled by the final radius of the
-neighbourhoods:
+neighbourhoods.
+[`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
+fits a map for each final radius and, besides its criterion (the
+quantisation error by default), records the measures given in
+`measures`: here the organisation of the prototypes, the area under the
+\\R\_{NX}(K)\\ curve of their co-ranking (see above), and the
+topographic error.
 
 ``` r
 
-radii <- seq(0, 3, by = 0.5)
-tradeoff <- do.call(rbind, lapply(radii, function(radius) {
-  map <- fit(som_model(grid, min_radius = radius), X)
-  data.frame(
-    radius = radius,
-    measure = c("quantisation error", "topographic error"),
-    value = c(quantisation_error(map), topographic_error(map))
-  )
-}))
-ggplot(tradeoff, aes(radius, value)) +
-  geom_line() +
-  geom_point() +
-  facet_wrap(vars(measure), scales = "free_y") +
-  labs(x = "final radius", y = NULL)
+final <- som_tune(som_model(grid), X,
+  min_radius = seq(0, 3, by = 0.25),
+  measures = c("organisation", "topographic_error")
+)
+autoplot(final)
 ```
 
-![Two panels against the final radius, from 0 to 3: the quantisation
-error increases steadily from about 2.5 to 5.4; the topographic error
-falls from about 0.13 at radius 0 to 0.03 at radius 0.5 and about 0.01
-at radius 1, then stays below
-0.02.](quality_files/figure-html/radius-1.png)
+![Three panels against the final radius, from 0 to 3. The quantisation
+error increases steadily from 2.5 to 5.4. The organisation of the
+prototypes increases quickly from 0.47 at radius 0 to 0.55 at radius 0.5
+and 0.56 at radius 1, peaks at 0.563 at radius 1.5, then decreases
+slowly to 0.554 at radius 3. The topographic error falls from 0.13 at
+radius 0 to 0.03 at radius 0.5 and 0.008 at radius 1, then stays below
+0.02. The map with a final radius of 0, the best for the quantisation
+error, is circled.](quality_files/figure-html/radius-1.png)
 
-A final radius between 0.5 and 1 keeps the map organised at a moderate
-cost in quantisation.
+No final radius is best for the three measures. A map *dominates*
+another one when it is at least as good for every measure and better for
+one of them; the maps that no other map dominates form the *Pareto
+front* of the tuning, the best compromises, among which the choice is
+ours. The results give the rank of the front of each map (removing the
+first front, the maps that no other map dominates form the second one,
+and so on), and
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+draws the front in the plane of two measures, by default the criterion
+and the first measure:
+
+``` r
+
+autoplot(final, type = "pareto")
+```
+
+![The organisation of the prototypes against the quantisation error, one
+point per final radius, coloured from dark purple (0) to yellow (3). A
+staircase joins the maps with a final radius of 0, 0.25, 0.5, 0.75, 1
+and 1.5, rising steeply from a quantisation error of 2.5 to 3.3
+(organisation from 0.47 to 0.55), then almost flat up to 4.3 (0.563).
+The maps of the front are circled: those of the staircase and those with
+a final radius of 1.75 and 2, to the right of the staircase and slightly
+below it. The maps with a radius of 1.25 and from 2.25 to 3 are not
+circled, the last ones down to the
+right.](quality_files/figure-html/pareto-1.png)
+
+``` r
+
+subset(
+  final$results, pareto,
+  c(min_radius, quantisation_error, organisation, topographic_error)
+)
+#>   min_radius quantisation_error organisation topographic_error
+#> 1       0.00           2.547765    0.4680016       0.132231405
+#> 2       0.25           2.914581    0.5220168       0.066115702
+#> 3       0.50           3.287539    0.5475449       0.033057851
+#> 4       0.75           3.500110    0.5528299       0.041322314
+#> 5       1.00           3.746213    0.5602888       0.008264463
+#> 7       1.50           4.301005    0.5632822       0.008264463
+#> 8       1.75           4.482969    0.5609113       0.000000000
+#> 9       2.00           4.681220    0.5612944       0.000000000
+```
+
+Along the staircase, each map buys organisation with quantisation. From
+a final radius of 0 to 0.5, the area under \\R\_{NX}(K)\\ grows from
+0.47 to 0.55 for a quantisation error growing from 2.5 to 3.3; from 1 to
+1.5, it barely moves (from 0.560 to 0.563) for an error growing from 3.7
+to 4.3. The knee of the front, between 0.5 and 1, is the best
+compromise: a final radius between 0.5 and 1 keeps the map organised at
+a moderate cost in quantisation. The maps with a final radius of 1.75
+and 2 are on the front by their topographic error of 0 only, and larger
+radii are dominated: they degrade the quantisation and the organisation
+of the prototypes together. The maps of the front are kept, in
+`final$front_maps`. When the prior structure is tuned too
+(`grid = list(...)`), `measures = "size"` makes the number of units an
+objective: the quantisation error always decreases with it.
 
 ### The initial radius
 

@@ -2,25 +2,16 @@
 
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 displays the results of
-[`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md):
-one point per fitted map, giving its error against the tuned parameter,
-with one panel for the quantisation error and one for the criterion of
-the tuning when it is another measure. The best map according to the
-criterion is circled. When several maps are fitted with the same
-parameters (random initialisations), a line joins the means of their
-errors.
-[`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
-gives the data drawn by
-[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).
+[`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md).
 
 ## Usage
 
 ``` r
 # S3 method for class 'som_tune'
-autoplot(object, ...)
+autoplot(object, type = c("measures", "pareto"), objectives = NULL, ...)
 
 # S3 method for class 'som_tune'
-fortify(model, data, ...)
+fortify(model, data, type = c("measures", "pareto"), objectives = NULL, ...)
 ```
 
 ## Arguments
@@ -29,6 +20,18 @@ fortify(model, data, ...)
 
   an object of class `"som_tune"` returned by
   [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md).
+
+- type:
+
+  the display: `"measures"` or `"pareto"` (see Details).
+
+- objectives:
+
+  with `type = "pareto"`, the two objectives drawn, named by their
+  columns in the results of the tuning: `"criterion"`, the names of the
+  measures or `"quantisation_error"` (always recorded, even when it is
+  not an objective of the front). The default draws the criterion and
+  the first measure.
 
 - ...:
 
@@ -43,15 +46,46 @@ fortify(model, data, ...)
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 returns a ggplot object.
 [`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
-returns a data frame with one row per fitted map and per error measure,
-and columns `setting` (the values on the horizontal axis), `run`,
-`measure`, `error` and `best` (whether the map is the best one).
+returns a data frame:
+
+- with `type = "measures"`, with one row per fitted map and per measure,
+  and columns `setting` (the values on the horizontal axis), `run`,
+  `measure`, `value` and `best` (whether the map is the best one);
+
+- with `type = "pareto"`, with one row per fitted map, and columns `fit`
+  (the row of the map in the results), `setting`, `run`, `x` and `y`
+  (the two objectives), `pareto` (whether the map is on the front),
+  `staircase` (whether no other map dominates it in the plane of the two
+  objectives) and `best`.
 
 ## Details
 
-The horizontal axis gives the values of the parameter that varies, the
-combinations of the parameters when several vary, or the runs of a
-random initialisation when no parameter varies.
+- `type = "measures"` (default): one point per fitted map, giving its
+  error against the tuned parameter, with one panel for the quantisation
+  error, one for the criterion of the tuning when it is another measure
+  and one for each measure recorded with `measures`. The best map
+  according to the criterion is circled. When several maps are fitted
+  with the same parameters (random initialisations), a line joins the
+  means of their values.
+
+- `type = "pareto"`: the Pareto front of a tuning with `measures` (see
+  the section "Pareto front" of
+  [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)),
+  in the plane of two of its objectives: one point per fitted map,
+  coloured by the tuned parameter, the maps of the front circled. A
+  staircase joins the maps that no other map dominates in this plane,
+  which are those of the front with two objectives; with more
+  objectives, the front also holds maps better for the objectives that
+  are not drawn.
+
+[`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
+gives the data drawn by
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).
+
+The values of the tuned parameters, on the horizontal axis of the
+measures and in the colours of the front, are the values of the
+parameter that varies, the combinations of the parameters when several
+vary, or the runs of a random initialisation when no parameter varies.
 
 ## See also
 
@@ -81,4 +115,21 @@ tuned <- som_tune(model, X,
   criterion = kaski_lagus_error
 )
 autoplot(tuned)
+
+
+# the trade-off between the quantisation and the organisation
+tuned <- som_tune(model, X,
+  min_radius = seq(0, 2, by = 0.25),
+  measures = c("organisation", "topographic_error")
+)
+autoplot(tuned)
+
+autoplot(tuned, type = "pareto")
+
+autoplot(tuned,
+  type = "pareto",
+  objectives = c("organisation", "topographic_error")
+)
+#> `geom_path()`: Each group consists of only one observation.
+#> ℹ Do you need to adjust the group aesthetic?
 ```
