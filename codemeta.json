@@ -82,6 +82,18 @@
     },
     {
       "@type": "SoftwareApplication",
+      "identifier": "htmlwidgets",
+      "name": "htmlwidgets",
+      "provider": {
+        "@id": "https://cran.r-project.org",
+        "@type": "Organization",
+        "name": "Comprehensive R Archive Network (CRAN)",
+        "url": "https://cran.r-project.org"
+      },
+      "sameAs": "https://CRAN.R-project.org/package=htmlwidgets"
+    },
+    {
+      "@type": "SoftwareApplication",
       "identifier": "igraph",
       "name": "igraph",
       "provider": {
@@ -360,7 +372,7 @@
     },
     "SystemRequirements": null
   },
-  "fileSize": "3454.606KB",
+  "fileSize": "18046.17KB",
   "citation": [
     {
       "@type": "SoftwareSourceCode",

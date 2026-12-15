@@ -7,16 +7,16 @@
 ## are written as plotly.js expects them (`plotly_figure()`): plotly R
 ## would recycle their attributes over the points, and a per-point
 ## `hoverinfo = "skip"` of the outlines hides the tooltips of the units.
+## plotly.js writes only text in its tooltips: when they show the
+## prototypes as glyphs, a script (inst/js/plotly-tooltips.js, attached by
+## htmlwidgets::onRender()) draws them in a box of its own.
 
 #' Interactive displays of a self-organising map
 #'
 #' `som_plotly()` draws the displays of a fitted map as interactive plotly
 #' figures, which can be zoomed, panned and saved, and whose tooltips
-#' describe the units: their index, their number of observations and the
-#' names of the first eight, their group when `borders` is given, the
-#' values of the first eight variables of their prototype for vector data,
-#' and the value displayed. It also draws the u-matrix as a landscape in
-#' three dimensions.
+#' describe the units. It also draws the u-matrix as a landscape in three
+#' dimensions.
 #'
 #' The displays and their arguments are those of [autoplot.som_fit()],
 #' which returns ggplot objects. The displays on the grid (`"hits"`,
@@ -34,6 +34,28 @@
 #' menu, with its own colour scale in the units of the prototypes, or with
 #' a scale common to all the variables when `common_scale` is `TRUE`.
 #'
+#' The tooltip of a unit gives its index and its number of observations,
+#' and the parts chosen by `tooltip`:
+#'
+#' * `"observations"`: the names of its first four observations;
+#' * `"group"`: its group, when `borders` is given;
+#' * `"value"`: the value displayed (`fill`, the distance of the u-matrix,
+#'   the component);
+#' * `"glyph"`: its prototype drawn as a glyph, for vector data, `glyph`
+#'   choosing it as in [autoplot.som_fit()], a star by default (a radar,
+#'   turning anticlockwise from the right, or clockwise from the top when
+#'   `clock` is `TRUE`), a profile over parallel axes (`"lines"`) or bars.
+#'   Each variable is rescaled to the range of the prototypes (all the
+#'   variables together when `global_scale` is `TRUE`); the dashed line is
+#'   the mean of the prototypes, the variables are named when there are at
+#'   most eight of them, and the component planes highlight the variable
+#'   shown. `glyph_size` sets the size of the glyphs;
+#' * `"prototype"`: the values of the first eight variables of its
+#'   prototype, for vector data.
+#'
+#' The observations of the `"surface"` display have tooltips too: their
+#' name and unit, `values`, and the prototype of their unit.
+#'
 #' The `"surface"` display draws the smooth u-matrix of [distance_surface()]
 #' as a landscape: the groups of similar units lie in light valleys, and
 #' dark ridges separate them, in the spirit of the topographic maps of
@@ -50,10 +72,18 @@
 #' @param type the display: one of the displays of [autoplot.som_fit()], or
 #'   `"surface"` (see Details).
 #' @param fill,form,variables,common_scale,glyph,global_scale,clock,borders
-#'   the options of the displays (see [autoplot.som_fit()]).
+#'   the options of the displays (see [autoplot.som_fit()]); `glyph`,
+#'   `global_scale` and `clock` also choose the glyphs of the tooltips, by
+#'   default stars, for the other displays (see Details).
 #' @param values for `"surface"`: `NULL` (default) or the values used to
 #'   colour the observations, one per training observation. For the other
 #'   displays, see [autoplot.som_fit()].
+#' @param tooltip the parts of the tooltips of the units, among
+#'   `"observations"`, `"group"`, `"value"`, `"glyph"` and `"prototype"`
+#'   (see Details); `NULL` or `character()` for the index and the number of
+#'   observations of the units only.
+#' @param glyph_size the width of the glyphs of the tooltips, in pixels
+#'   (the diameter of the stars), 120 by default.
 #' @param ... arguments of the methods; not used by the method for fitted
 #'   maps.
 #' @returns A plotly figure (an htmlwidget, see [plotly::plot_ly()]).
@@ -71,6 +101,8 @@
 #' som_plotly(map, fill = factor(clusters))
 #' som_plotly(map, type = "u_matrix", borders = clusters)
 #' som_plotly(map, type = "components")
+#' som_plotly(map, tooltip = c("observations", "prototype"))
+#' som_plotly(map, type = "u_matrix", glyph = "bars", glyph_size = 200)
 #' som_plotly(map, type = "surface", values = iris$Species)
 #' @export
 som_plotly <- function(object, ...) {
@@ -94,18 +126,24 @@ som_plotly.som_fit <- function(object,
                                global_scale = FALSE,
                                clock = FALSE,
                                borders = NULL,
+                               tooltip = c(
+                                 "observations", "group", "value", "glyph"
+                               ),
+                               glyph_size = 120,
                                ...) {
   rlang::check_dots_empty()
   ## the labels must be taken before the arguments are evaluated
   fill_label <- argument_label(rlang::enquo(fill))
   values_label <- argument_label(rlang::enquo(values))
   type <- match.arg(type)
-  given <- given_arguments(display_arguments())
+  given <- given_arguments(c(display_arguments(), "tooltip", "glyph_size"))
+  tooltip <- tooltip_parts(tooltip)
   rlang::check_installed("plotly", reason = "to draw interactive displays.")
   options <- list(
     fill = fill, form = form, variables = variables,
     common_scale = common_scale, values = values, glyph = glyph,
     global_scale = global_scale, clock = clock, borders = borders,
+    tooltip = tooltip, glyph_size = glyph_size,
     fill_label = fill_label, values_label = values_label
   )
   plotly_display(object, type, options, given)
@@ -123,13 +161,22 @@ som_plotly.som_fit <- function(object,
 #' @noRd
 plotly_display <- function(object, type, options, given,
                            call = rlang::caller_env()) {
+  converted <- type %in% c("prototypes", "data", "training")
+  ## the arguments of the tooltips
+  extra <- if (!converted) {
+    c("tooltip", "glyph", "glyph_size", "global_scale", "clock")
+  }
   if (type == "surface") {
     check_som_fit(object, arg = "object", call = call)
-    warn_unused_arguments(type, given, call)
-    return(surface_plotly(object, options$values, options$values_label, call))
+    warn_unused_arguments(type, given, call, extra)
+    tips <- unit_tips(object, options, given, call = call)
+    figure <- surface_plotly(
+      object, options$values, options$values_label, tips, call
+    )
+    return(with_tooltip_script(figure, tips))
   }
-  display <- som_fit_display(object, type, options, given, call)
-  if (type %in% c("prototypes", "data", "training")) {
+  display <- som_fit_display(object, type, options, given, call, extra)
+  if (converted) {
     rlang::check_installed("ggplot2",
       reason = "to convert the displays drawn by `autoplot()`."
     )
@@ -143,19 +190,24 @@ plotly_display <- function(object, type, options, given,
   fill <- if ("fill" %in% used && !is.null(options$fill)) {
     check_unit_values(options$fill, size, arg = "fill", call = call)
   }
-  switch(type,
-    hits = hits_plotly(object, display$data, fill, options$fill_label, groups),
+  tips <- unit_tips(object, options, given, groups, call)
+  figure <- switch(type,
+    hits = hits_plotly(
+      object, display$data, fill, options$fill_label, groups, tips
+    ),
     u_matrix = u_matrix_plotly(
       object, display$data,
-      match.arg(options$form, c("mean", "full", "smooth", "polygon")), groups
+      match.arg(options$form, c("mean", "full", "smooth", "polygon")),
+      groups, tips
     ),
     components = components_plotly(
-      object, display$data, options$common_scale, groups
+      object, display$data, options$common_scale, groups, tips
     ),
-    labels = labels_plotly(object, display, groups),
-    projection = projection_plotly(object, display),
-    mds = mds_plotly(object, display, fill, options$fill_label)
+    labels = labels_plotly(object, display, groups, tips),
+    projection = projection_plotly(object, display, tips),
+    mds = mds_plotly(object, display, fill, options$fill_label, tips)
   )
+  with_tooltip_script(figure, tips)
 }
 
 
@@ -166,20 +218,20 @@ plotly_display <- function(object, type, options, given,
 #' @param fill `NULL` or the values of the units.
 #' @param fill_label the title of the scale of `fill`.
 #' @param groups `NULL` or the group of each unit.
+#' @param tips the tooltips of the units (see `unit_tips()`).
 #' @returns A plotly figure.
 #' @noRd
-hits_plotly <- function(object, cells, fill, fill_label, groups) {
+hits_plotly <- function(object, cells, fill, fill_label, groups, tips) {
   grid <- object$model$grid
-  text <- unit_tooltips(object, groups)
+  units <- seq_len(grid$size)
   traces <- list(outline_trace(grid_cells(grid)))
   shapes <- NULL
   scale <- NULL
+  value <- NULL
   if (is.null(fill)) {
     traces <- c(traces, list(filled_trace(cells, "#333333")))
   } else {
-    text <- paste0(
-      text, "<br>", html_escape(fill_label), ": ", format_values(fill)
-    )
+    value <- paste0(html_escape(fill_label), ": ", format_values(fill))
     if (is.numeric(fill)) {
       ## the scale of the cells drawn, as in ggplot2
       limits <- scale_limits(cells$fill)
@@ -192,8 +244,9 @@ hits_plotly <- function(object, cells, fill, fill_label, groups) {
       traces <- c(traces, level_traces(cells, cells$fill))
     }
   }
+  hover <- tip_attributes(tips, units, tip_text(tips, units, value))
   traces <- c(traces, list(
-    hover_trace(grid$pts, text, scale), borders_trace(grid, groups)
+    hover_trace(grid$pts, hover, scale), borders_trace(grid, groups)
   ))
   plotly_figure(traces, map_layout(shapes, if (is.factor(fill)) fill_label))
 }
@@ -204,16 +257,18 @@ hits_plotly <- function(object, cells, fill, fill_label, groups) {
 #' @param data the data of the u-matrix (see `distances_display()`).
 #' @param form the form of the u-matrix.
 #' @param groups `NULL` or the group of each unit.
+#' @param tips the tooltips of the units (see `unit_tips()`).
 #' @returns A plotly figure.
 #' @noRd
-u_matrix_plotly <- function(object, data, form, groups) {
+u_matrix_plotly <- function(object, data, form, groups, tips) {
   grid <- object$model$grid
   um <- u_matrix(object, form = if (form == "full") "full" else "mean")
-  tooltips <- unit_tooltips(object, groups)
   distance <- format_values(um$distance)
+  ## the cells between the units have no tooltip of a unit
+  mean_distance <- paste0("mean distance to the neighbours: ", distance)
   text <- ifelse(is.na(um$unit),
     paste0("distance between neighbours: ", distance),
-    paste0(tooltips[um$unit], "<br>mean distance to the neighbours: ", distance)
+    tip_text(tips, um$unit, mean_distance)
   )
   if (form == "smooth") {
     surface <- surface_matrix(data)
@@ -234,8 +289,9 @@ u_matrix_plotly <- function(object, data, form, groups) {
     )
     scale <- list(values = um$distance, limits = limits, label = "distance")
   }
+  hover <- tip_attributes(tips, um$unit, text)
   traces <- c(traces, list(
-    hover_trace(cbind(um$x, um$y), text, scale), borders_trace(grid, groups)
+    hover_trace(cbind(um$x, um$y), hover, scale), borders_trace(grid, groups)
   ))
   plotly_figure(traces, map_layout(shapes))
 }
@@ -250,12 +306,15 @@ u_matrix_plotly <- function(object, data, form, groups) {
 #' @param data the data of the component planes (see `components_display()`).
 #' @param common_scale whether the variables share a scale.
 #' @param groups `NULL` or the group of each unit.
+#' @param tips the tooltips of the units (see `unit_tips()`).
 #' @returns A plotly figure.
 #' @noRd
-components_plotly <- function(object, data, common_scale, groups) {
+components_plotly <- function(object, data, common_scale, groups, tips) {
   grid <- object$model$grid
-  tooltips <- unit_tooltips(object, groups)
+  units <- seq_len(grid$size)
   variables <- levels(data$variable)
+  ## the variables highlighted on the glyphs of the tooltips
+  axes <- match(variables, prototype_variable_names(object$prototypes))
   common <- if (common_scale) scale_limits(data$value)
   views <- lapply(variables, function(variable) {
     cells <- data[data$variable == variable, ]
@@ -269,33 +328,35 @@ components_plotly <- function(object, data, common_scale, groups) {
       ),
       values = values,
       limits = limits,
-      text = paste0(
-        tooltips, "<br><b>", html_escape(variable), ": ",
-        format_values(values), "</b>"
+      hover = tip_attributes(tips, units,
+        tip_text(tips, units, paste0(
+          "<b>", html_escape(variable), ": ", format_values(values), "</b>"
+        )),
+        highlight = axes[variables == variable]
       ),
       title = if (common_scale) "value" else variable
     )
   })
   buttons <- Map(function(view, variable) {
+    restyle <- list(
+      hovertext = list(view$hover$hovertext),
+      marker.color = list(view$values),
+      marker.cmin = view$limits[1],
+      marker.cmax = view$limits[2],
+      marker.colorbar.title.text = view$title
+    )
+    if (!is.null(view$hover$meta)) {
+      restyle$meta <- list(view$hover$meta)
+    }
     list(
       method = "update", label = variable,
-      args = list(
-        list(
-          text = list(view$text),
-          marker.color = list(view$values),
-          marker.cmin = view$limits[1],
-          marker.cmax = view$limits[2],
-          marker.colorbar.title.text = view$title
-        ),
-        list(shapes = view$shapes),
-        list(0L)
-      )
+      args = list(restyle, list(shapes = view$shapes), list(0L))
     )
   }, views, variables)
   view <- views[[1]]
   scale <- list(values = view$values, limits = view$limits, label = view$title)
   traces <- list(
-    hover_trace(grid$pts, view$text, scale), borders_trace(grid, groups)
+    hover_trace(grid$pts, view$hover, scale), borders_trace(grid, groups)
   )
   layout <- map_layout(view$shapes)
   layout$updatemenus <- list(list(
@@ -310,12 +371,13 @@ components_plotly <- function(object, data, common_scale, groups) {
 #' @param object a fitted map.
 #' @param display the display of the labels (see `labels_display()`).
 #' @param groups `NULL` or the group of each unit.
+#' @param tips the tooltips of the units (see `unit_tips()`).
 #' @returns A plotly figure.
 #' @noRd
-labels_plotly <- function(object, display, groups) {
+labels_plotly <- function(object, display, groups, tips) {
   grid <- object$model$grid
   labels <- display$data
-  tooltips <- unit_tooltips(object, groups)
+  units <- seq_len(grid$size)
   ## the font size of ggplot2 (in mm) in pixels of 1/96 inch
   font <- max(6, display$size * 96 / 25.4)
   kinds <- if (is.null(labels$type)) {
@@ -325,17 +387,21 @@ labels_plotly <- function(object, display, groups) {
   }
   texts <- lapply(kinds, function(kind) {
     rows <- kind$rows
-    compact_list(list(
-      type = "scatter", mode = "text", x = labels$x[rows], y = labels$y[rows],
-      text = html_escape(labels$label[rows]),
-      textfont = list(size = font, color = kind$colour),
-      hovertext = tooltips[labels$unit[rows]], hoverinfo = "text",
-      name = kind$name, showlegend = !is.null(kind$name)
+    unit <- labels$unit[rows]
+    compact_list(c(
+      list(
+        type = "scatter", mode = "text", x = labels$x[rows],
+        y = labels$y[rows], text = html_escape(labels$label[rows]),
+        textfont = list(size = font, color = kind$colour)
+      ),
+      tip_attributes(tips, unit, tip_text(tips, unit)),
+      list(name = kind$name, showlegend = !is.null(kind$name))
     ))
   })
+  hover <- tip_attributes(tips, units, tip_text(tips, units))
   traces <- c(
     list(outline_trace(grid_cells(grid))), texts,
-    list(hover_trace(grid$pts, tooltips), borders_trace(grid, groups))
+    list(hover_trace(grid$pts, hover), borders_trace(grid, groups))
   )
   plotly_figure(traces, map_layout())
 }
@@ -344,9 +410,10 @@ labels_plotly <- function(object, display, groups) {
 #'
 #' @param object a fitted map.
 #' @param display the projection (see `projection_display()`).
+#' @param tips the tooltips of the units (see `unit_tips()`).
 #' @returns A plotly figure.
 #' @noRd
-projection_plotly <- function(object, display) {
+projection_plotly <- function(object, display, tips) {
   data <- display$data
   observations <- data[data$kind == "observation", ]
   prototypes <- data[data$kind == "prototype", ]
@@ -363,11 +430,15 @@ projection_plotly <- function(object, display) {
       )
     },
     segments_trace(display$edges, "#000000"),
-    list(
-      type = "scatter", mode = "markers", x = prototypes$x, y = prototypes$y,
-      marker = list(color = "#000000", size = 6),
-      text = unit_tooltips(object)[prototypes$unit], hoverinfo = "text",
-      showlegend = FALSE
+    c(
+      list(
+        type = "scatter", mode = "markers", x = prototypes$x,
+        y = prototypes$y, marker = list(color = "#000000", size = 6)
+      ),
+      tip_attributes(
+        tips, prototypes$unit, tip_text(tips, prototypes$unit)
+      ),
+      list(showlegend = FALSE)
     )
   )
   plotly_figure(traces, scatter_layout(display$axes))
@@ -379,16 +450,15 @@ projection_plotly <- function(object, display) {
 #' @param display the scaling (see `mds_display()`).
 #' @param fill `NULL` or the values of the units.
 #' @param fill_label the title of the scale of `fill`.
+#' @param tips the tooltips of the units (see `unit_tips()`).
 #' @returns A plotly figure.
 #' @noRd
-mds_plotly <- function(object, display, fill, fill_label) {
+mds_plotly <- function(object, display, fill, fill_label, tips) {
   data <- display$data
-  text <- unit_tooltips(object)
-  if (!is.null(fill)) {
-    text <- paste0(
-      text, "<br>", html_escape(fill_label), ": ", format_values(fill)
-    )
+  value <- if (!is.null(fill)) {
+    paste0(html_escape(fill_label), ": ", format_values(fill))
   }
+  text <- tip_text(tips, seq_len(nrow(data)), value)
   empty <- which(data$size == 0)
   hit <- which(data$size > 0)
   ## areas proportional to the numbers of observations, at most 24 pixels
@@ -417,25 +487,31 @@ mds_plotly <- function(object, display, fill, fill_label) {
     } else {
       list(color = group$colour)
     }
-    compact_list(list(
-      type = "scatter", mode = "markers", x = data$x[rows], y = data$y[rows],
-      marker = c(marker, list(size = data$size[rows]), colour),
-      text = text[rows], hoverinfo = "text", name = group$name,
-      showlegend = !is.null(group$name)
+    compact_list(c(
+      list(
+        type = "scatter", mode = "markers", x = data$x[rows],
+        y = data$y[rows],
+        marker = c(marker, list(size = data$size[rows]), colour)
+      ),
+      tip_attributes(tips, rows, text[rows]),
+      list(name = group$name, showlegend = !is.null(group$name))
     ))
   })
   traces <- c(
     list(
       segments_trace(display$edges, "#999999"),
       if (length(empty) > 0L) {
-        list(
-          type = "scatter", mode = "markers",
-          x = data$x[empty], y = data$y[empty],
-          marker = list(
-            symbol = "x-thin", size = 7,
-            line = list(color = "#595959", width = 1.5)
+        c(
+          list(
+            type = "scatter", mode = "markers",
+            x = data$x[empty], y = data$y[empty],
+            marker = list(
+              symbol = "x-thin", size = 7,
+              line = list(color = "#595959", width = 1.5)
+            )
           ),
-          text = text[empty], hoverinfo = "text", showlegend = FALSE
+          tip_attributes(tips, empty, text[empty]),
+          list(showlegend = FALSE)
         )
       }
     ),
@@ -455,10 +531,11 @@ mds_plotly <- function(object, display, fill, fill_label) {
 #' @param object a fitted map.
 #' @param values `NULL` or the values of the training observations.
 #' @param values_label the title of the scale of `values`.
+#' @param tips the tooltips of the units (see `unit_tips()`).
 #' @param call the environment of the call, for the error messages.
 #' @returns A plotly figure.
 #' @noRd
-surface_plotly <- function(object, values, values_label, call) {
+surface_plotly <- function(object, values, values_label, tips, call) {
   grid <- object$model$grid
   unit <- unname(object$unit)
   if (!is.null(values)) {
@@ -471,12 +548,13 @@ surface_plotly <- function(object, values, values_label, call) {
   ## the points lie just above the surface
   height <- surface_heights(surface, positions) +
     0.01 * diff(range(surface$z))
-  text <- paste0(observation_labels(object), "<br>unit ", unit)
-  if (!is.null(values)) {
+  text <- paste0("<b>", observation_labels(object), "</b><br>unit ", unit)
+  if (!is.null(values) && "value" %in% tips$parts) {
     text <- paste0(
       text, "<br>", html_escape(values_label), ": ", format_values(values)
     )
   }
+  text <- paste0(text, tips$prototype[unit])
   groups <- if (is.factor(values)) {
     level_groups(values)
   } else {
@@ -497,12 +575,14 @@ surface_plotly <- function(object, values, values_label, call) {
     } else {
       list(color = group$colour)
     }
-    compact_list(list(
-      type = "scatter3d", mode = "markers", x = positions[rows, 1],
-      y = positions[rows, 2], z = height[rows],
-      marker = c(list(size = 3), colour), text = text[rows],
-      hoverinfo = "text", name = group$name,
-      showlegend = !is.null(group$name)
+    compact_list(c(
+      list(
+        type = "scatter3d", mode = "markers", x = positions[rows, 1],
+        y = positions[rows, 2], z = height[rows],
+        marker = c(list(size = 3), colour)
+      ),
+      tip_attributes(tips, unit[rows], text[rows]),
+      list(name = group$name, showlegend = !is.null(group$name))
     ))
   })
   traces <- c(list(list(
@@ -562,76 +642,271 @@ compact_list <- function(x) {
   x[!vapply(x, is.null, logical(1))]
 }
 
+#' Parts of the tooltips
+#'
+#' @param tooltip the `tooltip` argument of `som_plotly()`.
+#' @param call the environment of the call, for the error messages.
+#' @returns The parts of the tooltips, a character vector, empty for none.
+#' @noRd
+tooltip_parts <- function(tooltip, call = rlang::caller_env()) {
+  if (length(tooltip) == 0L) {
+    return(character())
+  }
+  if (!is.character(tooltip)) {
+    cli::cli_abort(
+      c("{.arg tooltip} must be a character vector.",
+        "x" = "{.arg tooltip} is {.obj_type_friendly {tooltip}}."
+      ),
+      call = call
+    )
+  }
+  match.arg(tooltip,
+    c("observations", "group", "value", "glyph", "prototype"),
+    several.ok = TRUE
+  )
+}
+
 #' Tooltips of the units of a map
 #'
 #' @param object a fitted map.
+#' @param options the options of `som_plotly()`: `tooltip`, the parts of
+#'   the tooltips, and `glyph`, `glyph_size`, `global_scale` and `clock`,
+#'   the glyphs.
+#' @param given the names of the arguments of `som_plotly()` that were
+#'   given.
 #' @param groups `NULL` or the group of each unit.
-#' @param max_items the largest number of observations and of variables
-#'   listed.
-#' @returns A character vector with the HTML text of the tooltip of each
-#'   unit: its index, its number of observations and their names (when the
-#'   map has them), its group, and the values of its prototype for vector
-#'   data.
+#' @param call the environment of the call, for the error messages.
+#' @param max_names the largest number of observations named.
+#' @param max_variables the largest number of variables listed.
+#' @returns A list: `parts`, the parts of the tooltips; `text`, the HTML text
+#'   of the tooltip of each unit (its index, its number of observations,
+#'   its group and the names of its observations, as requested);
+#'   `prototype`, the HTML text of the values of the prototype of each unit
+#'   or empty strings; `glyphs`, `NULL` or the glyphs of the prototypes
+#'   (see `tooltip_glyphs()`).
 #' @noRd
-unit_tooltips <- function(object, groups = NULL, max_items = 8L) {
+unit_tips <- function(object, options, given, groups = NULL,
+                      call = rlang::caller_env(),
+                      max_names = 4L, max_variables = 8L) {
+  parts <- options$tooltip
+  numeric <- inherits(object, "som_numeric")
+  glyphs <- NULL
+  if ("glyph" %in% parts && numeric) {
+    glyph <- if ("glyph" %in% given) {
+      match.arg(options$glyph, c("lines", "stars", "bars"))
+    } else {
+      "stars"
+    }
+    warn_unused_clock(glyph, given, call)
+    check_number(options$glyph_size,
+      positive = TRUE, arg = "glyph_size", call = call
+    )
+    check_flag(options$global_scale, arg = "global_scale", call = call)
+    check_flag(options$clock, arg = "clock", call = call)
+    glyphs <- tooltip_glyphs(
+      object$prototypes, glyph, options$glyph_size, options$global_scale,
+      options$clock
+    )
+  }
   size <- object$model$grid$size
   unit <- unname(object$unit)
   hits <- tabulate(unit, size)
-  text <- paste0(
-    "<b>Unit ", seq_len(size), "</b><br>",
-    ifelse(hits == 0L, "no observation",
-      paste0(hits, ifelse(hits == 1L, " observation", " observations"))
-    )
+  details <- ifelse(hits == 0L, "no observation",
+    paste0(hits, ifelse(hits == 1L, " observation", " observations"))
   )
-  names <- map_observation_names(object)
-  if (!is.null(names)) {
-    members <- split(names, factor(unit, levels = seq_len(size)))
-    listed <- vapply(members, item_lines, character(1), max_items = max_items)
-    text <- paste0(text, listed)
-  }
-  if (!is.null(groups)) {
-    text <- paste0(text, "<br>group: ", html_escape(format_values(groups)))
-  }
-  if (inherits(object, "som_numeric")) {
-    prototypes <- object$prototypes
-    variables <- html_escape(prototype_variable_names(prototypes))
-    shown <- seq_len(min(ncol(prototypes), max_items))
-    hidden <- ncol(prototypes) - length(shown)
-    values <- vapply(seq_len(size), function(k) {
-      paste0("<br>", variables[shown], ": ",
-        format_values(prototypes[k, shown]),
-        collapse = ""
-      )
-    }, character(1))
-    ## an empty line before the prototype
-    text <- paste0(
-      text, "<br>", values,
-      if (hidden > 0L) paste0("<br>and ", hidden, " more variables")
+  if ("group" %in% parts && !is.null(groups)) {
+    details <- paste0(
+      details, ", group ", html_escape(format_values(groups))
     )
   }
-  text
+  text <- paste0("<b>Unit ", seq_len(size), "</b><br>", details)
+  names <- map_observation_names(object)
+  if ("observations" %in% parts && !is.null(names)) {
+    members <- split(names, factor(unit, levels = seq_len(size)))
+    ## the box of the glyphs breaks the lines of the names itself
+    width <- if (is.null(glyphs)) 30L
+    text <- paste0(text, vapply(members, item_lines, character(1),
+      max_items = max_names, width = width
+    ))
+  }
+  prototype <- rep("", size)
+  if ("prototype" %in% parts && numeric) {
+    prototype <- prototype_lines(object$prototypes, max_variables)
+  }
+  list(parts = parts, text = text, prototype = prototype, glyphs = glyphs)
+}
+
+#' Values of the prototypes listed in their tooltips
+#'
+#' @param prototypes the prototypes of a map.
+#' @param max_variables the largest number of variables listed.
+#' @returns The HTML text listing the first variables of each prototype,
+#'   after an empty line.
+#' @noRd
+prototype_lines <- function(prototypes, max_variables) {
+  variables <- html_escape(prototype_variable_names(prototypes))
+  shown <- seq_len(min(ncol(prototypes), max_variables))
+  hidden <- ncol(prototypes) - length(shown)
+  values <- vapply(seq_len(nrow(prototypes)), function(k) {
+    paste0("<br>", variables[shown], ": ",
+      format_values(prototypes[k, shown]),
+      collapse = ""
+    )
+  }, character(1))
+  paste0(
+    "<br>", values,
+    if (hidden > 0L) paste0("<br>and ", hidden, " more variables")
+  )
+}
+
+#' Glyphs of the prototypes in the tooltips
+#'
+#' The prototypes are rescaled as the glyphs of `glyph_data()`; the script
+#' of `tooltip_script()` draws them.
+#'
+#' @param prototypes the prototypes of a map.
+#' @param glyph the glyph, `"stars"`, `"lines"` or `"bars"`.
+#' @param size the width of the glyphs, in pixels.
+#' @param global_scale whether the variables are rescaled together.
+#' @param clock whether the axes of the stars turn clockwise from the top.
+#' @param max_names the largest number of variables named on the axes.
+#' @returns A list: `values`, the rescaled values of each prototype, and
+#'   `meta`, the information shared by the glyphs: the glyph and its size,
+#'   the rescaled mean of the prototypes, the direction of the axes of the
+#'   stars and the names of the variables.
+#' @noRd
+tooltip_glyphs <- function(prototypes, glyph, size, global_scale, clock,
+                           max_names = 8L) {
+  units <- nrow(prototypes)
+  ## the mean is within the range of the prototypes: it does not change
+  ## their scale
+  values <- rbind(prototypes, colMeans(prototypes, na.rm = TRUE))
+  if (global_scale) {
+    scaled <- rescale_unit(values)
+  } else {
+    scaled <- apply(values, 2, rescale_unit)
+  }
+  scaled <- round(matrix(scaled, nrow = units + 1L), 3)
+  names <- prototype_variable_names(prototypes)
+  list(
+    values = lapply(seq_len(units), function(k) scaled[k, ]),
+    meta = compact_list(list(
+      tooltip = "glyph", glyph = glyph, size = size,
+      mean = scaled[units + 1L, ], clock = clock,
+      variables = if (length(names) <= max_names) names
+    ))
+  )
+}
+
+#' Text of the tooltips of units
+#'
+#' @param tips the tooltips of the units (see `unit_tips()`).
+#' @param units the units.
+#' @param value `NULL` or the HTML text of the values displayed, one per
+#'   unit of `units`, shown when the tooltips have the `"value"` part.
+#' @returns The HTML text of the tooltips.
+#' @noRd
+tip_text <- function(tips, units, value = NULL) {
+  text <- tips$text[units]
+  if (!is.null(value) && "value" %in% tips$parts) {
+    text <- paste0(text, "<br>", value)
+  }
+  paste0(text, tips$prototype[units])
+}
+
+#' Attributes of a trace that carries tooltips
+#'
+#' Without glyphs, plotly.js writes the tooltips. With glyphs, plotly.js
+#' writes none (`hoverinfo = "none"`, its events still fire) and the script
+#' of `tooltip_script()` draws them from `hovertext`, `customdata` and
+#' `meta`.
+#'
+#' @param tips the tooltips of the units (see `unit_tips()`).
+#' @param units the unit of each point, `NA` for a point that is not a
+#'   unit.
+#' @param text the HTML text of the tooltip of each point.
+#' @param highlight `NULL` or the index of the variable to highlight on the
+#'   glyphs.
+#' @returns A list of attributes of a trace.
+#' @noRd
+tip_attributes <- function(tips, units, text, highlight = NULL) {
+  if (is.null(tips$glyphs)) {
+    return(list(hovertext = text, hoverinfo = "text"))
+  }
+  values <- lapply(units, function(unit) {
+    if (is.na(unit)) list() else tips$glyphs$values[[unit]]
+  })
+  meta <- tips$glyphs$meta
+  if (!is.null(highlight) && !is.na(highlight)) {
+    meta$highlight <- highlight
+  }
+  list(
+    hovertext = text, hoverinfo = "none", customdata = values, meta = meta
+  )
+}
+
+#' Attach the script of the tooltips to a figure
+#'
+#' @param figure a plotly figure.
+#' @param tips the tooltips of the units (see `unit_tips()`).
+#' @returns The figure, with the script of `tooltip_script()` when its
+#'   tooltips have glyphs.
+#' @noRd
+with_tooltip_script <- function(figure, tips) {
+  if (is.null(tips$glyphs)) {
+    return(figure)
+  }
+  htmlwidgets::onRender(figure, tooltip_script())
+}
+
+#' Script that draws the tooltips with glyphs
+#'
+#' @returns The JavaScript function, a string, called by
+#'   [htmlwidgets::onRender()] when the figure is drawn.
+#' @noRd
+tooltip_script <- function() {
+  file <- system.file("js", "plotly-tooltips.js", package = "yasomi")
+  paste(readLines(file, encoding = "UTF-8"), collapse = "\n")
 }
 
 #' Names listed in a tooltip
 #'
 #' @param items the names.
 #' @param max_items the largest number of names listed.
-#' @param width the number of characters after which a line is broken.
-#' @returns The HTML text listing the first names, separated by commas, on
-#'   lines broken between names, starting with a line break, or `""`
-#'   without names.
+#' @param width the largest number of characters of a line, a longer name
+#'   being alone on its line; `NULL` to leave the lines to the box of the
+#'   tooltip, which breaks them between the names.
+#' @returns The HTML text listing the first names, separated by commas,
+#'   starting with a line break, or `""` without names.
 #' @noRd
-item_lines <- function(items, max_items, width = 40L) {
+item_lines <- function(items, max_items, width = 30L) {
   if (length(items) == 0L) {
     return("")
   }
   more <- length(items) - max_items
   items <- utils::head(items, max_items)
-  ## a line holds the names that start before its end
-  start <- cumsum(c(0L, utils::head(nchar(items) + 2L, -1L)))
-  lines <- split(html_escape(items), start %/% width)
-  lines <- vapply(lines, paste, character(1), collapse = ", ")
-  text <- paste0("<br>", paste(lines, collapse = ",<br>"))
+  if (is.null(width)) {
+    names <- paste0(
+      "<span style=\"white-space: nowrap\">", html_escape(items), "</span>"
+    )
+    text <- paste0("<br>", paste(names, collapse = ", "))
+  } else {
+    ## the names are added to a line while it holds them
+    line <- integer(length(items))
+    used <- nchar(items[1])
+    for (k in seq_along(items)[-1]) {
+      used <- used + 2L + nchar(items[k])
+      line[k] <- line[k - 1L]
+      if (used > width) {
+        line[k] <- line[k] + 1L
+        used <- nchar(items[k])
+      }
+    }
+    lines <- vapply(split(html_escape(items), line), paste, character(1),
+      collapse = ", "
+    )
+    text <- paste0("<br>", paste(lines, collapse = ",<br>"))
+  }
   if (more > 0L) {
     text <- paste0(text, "<br>and ", more, " more")
   }
@@ -841,13 +1116,13 @@ level_traces <- function(cells, values) {
 #' Trace of the tooltips of the units
 #'
 #' @param positions a two-column matrix of the positions of the tooltips.
-#' @param text the tooltips.
+#' @param tooltips the attributes of the tooltips (see `tip_attributes()`).
 #' @param scale `NULL` or a list with the `values` of the units, the
 #'   `limits` of their scale and its `label`, for the colour bar.
 #' @returns A plotly trace: invisible points carrying the tooltips (and the
 #'   colour bar).
 #' @noRd
-hover_trace <- function(positions, text, scale = NULL) {
+hover_trace <- function(positions, tooltips, scale = NULL) {
   marker <- list(opacity = 0, size = 10)
   if (!is.null(scale)) {
     marker <- c(marker, list(
@@ -856,10 +1131,12 @@ hover_trace <- function(positions, text, scale = NULL) {
       colorbar = list(title = list(text = scale$label))
     ))
   }
-  list(
-    type = "scatter", mode = "markers", x = positions[, 1],
-    y = positions[, 2], marker = marker, text = text, hoverinfo = "text",
-    showlegend = FALSE
+  c(
+    list(
+      type = "scatter", mode = "markers", x = positions[, 1],
+      y = positions[, 2], marker = marker
+    ),
+    tooltips, list(showlegend = FALSE)
   )
 }
 

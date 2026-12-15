@@ -357,6 +357,26 @@ display_arguments <- function() {
   )
 }
 
+#' Warn that a glyph ignores `clock`
+#'
+#' @param glyph the glyph.
+#' @param given the names of the arguments that were given.
+#' @param call the environment of the call, for the warning.
+#' @returns `NULL`, invisibly.
+#' @noRd
+warn_unused_clock <- function(glyph, given, call) {
+  if ("clock" %in% given && glyph != "stars") {
+    cli::cli_warn(
+      c("The argument {.arg clock} is ignored by the {.val {glyph}} glyph.",
+        "i" = "{.arg clock} applies to the {.val stars} glyph."
+      ),
+      class = "yasomi_warning_unused_argument",
+      call = call
+    )
+  }
+  invisible()
+}
+
 #' Label of an argument
 #'
 #' A column of a data frame, `data$name` or `data[["name"]]`, is labelled
@@ -398,12 +418,14 @@ given_arguments <- function(names, env = rlang::caller_env()) {
 #'   labels of the `fill` and `values` arguments.
 #' @param given the names of the arguments that were given.
 #' @param call the environment of the call, for the error messages.
+#' @param extra the names of other arguments that the display uses (those
+#'   of `som_plotly()`).
 #' @returns A list with `data` and `draw` (see the top of the file).
 #' @noRd
 som_fit_display <- function(object, type, options, given,
-                            call = rlang::caller_env()) {
+                            call = rlang::caller_env(), extra = character()) {
   check_som_fit(object, arg = "object", call = call)
-  used <- warn_unused_arguments(type, given, call)
+  used <- warn_unused_arguments(type, given, call, extra)
   display <- switch(type,
     hits = hits_display(object, options$fill, options$fill_label, call),
     u_matrix = distances_display(
@@ -454,10 +476,11 @@ display_used <- function(type) {
 #' @param type the display.
 #' @param given the names of the arguments that were given.
 #' @param call the environment of the call, for the warning.
+#' @param extra the names of other arguments that the display uses.
 #' @returns The names of the arguments that the display uses, invisibly.
 #' @noRd
-warn_unused_arguments <- function(type, given, call) {
-  used <- display_used(type)
+warn_unused_arguments <- function(type, given, call, extra = character()) {
+  used <- c(display_used(type), extra)
   unused <- setdiff(given, used)
   if (length(unused) > 0L) {
     cli::cli_warn(
@@ -760,15 +783,7 @@ glyph_display <- function(object, type, options, given, call) {
       }
     }
   }
-  if ("clock" %in% given && glyph != "stars") {
-    cli::cli_warn(
-      c("The argument {.arg clock} is ignored by the {.val {glyph}} glyph.",
-        "i" = "{.arg clock} applies to the {.val stars} glyph."
-      ),
-      class = "yasomi_warning_unused_argument",
-      call = call
-    )
-  }
+  warn_unused_clock(glyph, given, call)
   if (is.null(colnames(values))) {
     colnames(values) <- prototype_variable_names(values)
   }

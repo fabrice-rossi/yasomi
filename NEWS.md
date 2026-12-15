@@ -160,8 +160,12 @@ given by `fortify()` methods and by functions returning data frames.
 * graphics and grDevices are no longer imported.
 * `som_plotly()` draws the displays of a fitted map as interactive plotly
   figures (plotly is suggested), with the types and the arguments of
-  `autoplot()`, and tooltips that describe the units: their observations,
-  their prototype, their group and the value displayed. The displays on
+  `autoplot()`, and tooltips that describe the units, with the parts
+  chosen by `tooltip`: their observations, their group, the value
+  displayed, their prototype drawn as a glyph (a star by default, or the
+  profile or the bars of `glyph`, of size `glyph_size`, drawn by a script
+  of the figure, as plotly writes only text in its tooltips) or its
+  values. The displays on
   the grid, the projection and the multidimensional scaling are built
   from their data with a few traces, whatever the size of the map; the
   component planes show one variable at a time, chosen in a menu. The

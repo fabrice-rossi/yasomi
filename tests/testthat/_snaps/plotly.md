@@ -41,4 +41,50 @@
     Condition
       Error in `UseMethod()`:
       ! no applicable method for 'som_plotly' applied to an object of class "list"
+    Code
+      som_plotly(map, tooltip = 1)
+    Condition
+      Error in `som_plotly()`:
+      ! `tooltip` must be a character vector.
+      x `tooltip` is a number.
+    Code
+      som_plotly(map, tooltip = "names")
+    Condition
+      Error in `match.arg()`:
+      ! 'arg' should be one of "observations", "group", "value", "glyph", "prototype"
+    Code
+      som_plotly(map, clock = NA)
+    Condition
+      Error in `som_plotly()`:
+      ! `clock` must be `TRUE` or `FALSE`
+      x `clock` is NA.
+    Code
+      som_plotly(map, glyph_size = 0)
+    Condition
+      Error in `som_plotly()`:
+      ! `glyph_size` must be a positive number
+      x `glyph_size` is 0.
+    Code
+      som_plotly(map, glyph = "circles")
+    Condition
+      Error in `match.arg()`:
+      ! 'arg' should be one of "lines", "stars", "bars"
+
+---
+
+    Code
+      figure <- som_plotly(map, glyph = "lines", clock = TRUE)
+    Condition
+      Warning in `som_plotly()`:
+      The argument `clock` is ignored by the "lines" glyph.
+      i `clock` applies to the "stars" glyph.
+
+---
+
+    Code
+      figure <- som_plotly(map, type = "data", tooltip = "glyph", glyph_size = 100)
+    Condition
+      Warning in `som_plotly()`:
+      The arguments `tooltip` and `glyph_size` are ignored by the "data" display.
+      i The "data" display uses `values`, `glyph`, `global_scale`, `clock`, and `borders`.
 

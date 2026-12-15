@@ -20,6 +20,8 @@ som_plotly(object, ...)
   global_scale = FALSE,
   clock = FALSE,
   borders = NULL,
+  tooltip = c("observations", "group", "value", "glyph"),
+  glyph_size = 120,
   ...
 )
 }
@@ -32,11 +34,21 @@ maps.}
 \item{type}{the display: one of the displays of \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}, or
 \code{"surface"} (see Details).}
 
-\item{fill, form, variables, common_scale, glyph, global_scale, clock, borders}{the options of the displays (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
+\item{fill, form, variables, common_scale, glyph, global_scale, clock, borders}{the options of the displays (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}); \code{glyph},
+\code{global_scale} and \code{clock} also choose the glyphs of the tooltips, by
+default stars, for the other displays (see Details).}
 
 \item{values}{for \code{"surface"}: \code{NULL} (default) or the values used to
 colour the observations, one per training observation. For the other
 displays, see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}.}
+
+\item{tooltip}{the parts of the tooltips of the units, among
+\code{"observations"}, \code{"group"}, \code{"value"}, \code{"glyph"} and \code{"prototype"}
+(see Details); \code{NULL} or \code{character()} for the index and the number of
+observations of the units only.}
+
+\item{glyph_size}{the width of the glyphs of the tooltips, in pixels
+(the diameter of the stars), 120 by default.}
 }
 \value{
 A plotly figure (an htmlwidget, see \code{\link[plotly:plot_ly]{plotly::plot_ly()}}).
@@ -44,11 +56,8 @@ A plotly figure (an htmlwidget, see \code{\link[plotly:plot_ly]{plotly::plot_ly(
 \description{
 \code{som_plotly()} draws the displays of a fitted map as interactive plotly
 figures, which can be zoomed, panned and saved, and whose tooltips
-describe the units: their index, their number of observations and the
-names of the first eight, their group when \code{borders} is given, the
-values of the first eight variables of their prototype for vector data,
-and the value displayed. It also draws the u-matrix as a landscape in
-three dimensions.
+describe the units. It also draws the u-matrix as a landscape in three
+dimensions.
 }
 \details{
 The displays and their arguments are those of \code{\link[=autoplot.som_fit]{autoplot.som_fit()}},
@@ -66,6 +75,29 @@ click on the legend shows or hides. The other displays (\code{"prototypes"},
 The \code{"components"} display shows one variable at a time, chosen in a
 menu, with its own colour scale in the units of the prototypes, or with
 a scale common to all the variables when \code{common_scale} is \code{TRUE}.
+
+The tooltip of a unit gives its index and its number of observations,
+and the parts chosen by \code{tooltip}:
+\itemize{
+\item \code{"observations"}: the names of its first four observations;
+\item \code{"group"}: its group, when \code{borders} is given;
+\item \code{"value"}: the value displayed (\code{fill}, the distance of the u-matrix,
+the component);
+\item \code{"glyph"}: its prototype drawn as a glyph, for vector data, \code{glyph}
+choosing it as in \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}, a star by default (a radar,
+turning anticlockwise from the right, or clockwise from the top when
+\code{clock} is \code{TRUE}), a profile over parallel axes (\code{"lines"}) or bars.
+Each variable is rescaled to the range of the prototypes (all the
+variables together when \code{global_scale} is \code{TRUE}); the dashed line is
+the mean of the prototypes, the variables are named when there are at
+most eight of them, and the component planes highlight the variable
+shown. \code{glyph_size} sets the size of the glyphs;
+\item \code{"prototype"}: the values of the first eight variables of its
+prototype, for vector data.
+}
+
+The observations of the \code{"surface"} display have tooltips too: their
+name and unit, \code{values}, and the prototype of their unit.
 
 The \code{"surface"} display draws the smooth u-matrix of \code{\link[=distance_surface]{distance_surface()}}
 as a landscape: the groups of similar units lie in light valleys, and
@@ -88,6 +120,8 @@ clusters <- cutree(hclust(prototype_distances(map), method = "ward.D2"), 3)
 som_plotly(map, fill = factor(clusters))
 som_plotly(map, type = "u_matrix", borders = clusters)
 som_plotly(map, type = "components")
+som_plotly(map, tooltip = c("observations", "prototype"))
+som_plotly(map, type = "u_matrix", glyph = "bars", glyph_size = 200)
 som_plotly(map, type = "surface", values = iris$Species)
 \dontshow{\}) # examplesIf}
 }

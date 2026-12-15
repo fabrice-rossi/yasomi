@@ -47,26 +47,48 @@ super <- clusters$cluster
 
 The hit map, filled by the super-clusters, with the borders between them.
 A click on a super-cluster in the legend hides its units, a double click
-shows them alone; the tooltip of a unit lists its countries, its
-super-cluster and the first values of its prototype:
+shows them alone. The tooltip of a unit names its first countries and
+gives its super-cluster, and draws its prototype as a star: each
+indicator on an axis, from the smallest value of the prototypes at the
+centre to the largest at the end, the dashed polygon being the mean of
+the prototypes:
 
 ```{r hits}
 som_plotly(map, fill = factor(super), borders = super)
+```
+
+The `tooltip` argument chooses the parts of the tooltips: here the values
+of the first eight indicators of the prototypes instead of the stars, and
+no names (`tooltip = NULL` keeps the index and the number of countries of
+the units only):
+
+```{r hits-values}
+som_plotly(map,
+  fill = factor(super), borders = super,
+  tooltip = c("group", "value", "prototype")
+)
 ```
 
 The u-matrix, with the same borders, shows the distances between
 neighbouring prototypes (see `vignette("quality")`): they are small in the
 dark cells of the left half of the map, where most countries of Europe and
 Central Asia lie, and larger in the lighter cells of the right half. Its
-tooltips add the mean distance of each unit to its neighbours.
+tooltips add the mean distance of each unit to its neighbours, and draw
+the prototypes here as larger profiles over parallel axes (`glyph`
+chooses the glyphs of the tooltips as those of the prototypes in
+`autoplot()`: stars, lines or bars, and `glyph_size` their width in
+pixels):
 
 ```{r u-matrix}
-som_plotly(map, type = "u_matrix", borders = super)
+som_plotly(map,
+  type = "u_matrix", borders = super, glyph = "lines", glyph_size = 200
+)
 ```
 
 The component planes show one indicator at a time, chosen in the menu at
 the top left, each on its own colour scale (or on a scale common to all of
-them with `common_scale = TRUE`):
+them with `common_scale = TRUE`); the stars of the tooltips highlight the
+indicator shown:
 
 ```{r components}
 som_plotly(map, type = "components")
@@ -86,8 +108,8 @@ The `"surface"` display raises the smooth u-matrix into a landscape: the
 groups of similar units lie in light valleys, and ridges separate them, in
 the spirit of the topographic maps of Thrun et al. (2016). The countries
 are points on the surface, spread around their units, here coloured by
-their region. The landscape turns with the mouse, and the legend hides or
-shows the regions:
+their region; their tooltips draw the prototypes of their units. The
+landscape turns with the mouse, and the legend hides or shows the regions:
 
 ```{r surface, fig.height = 6}
 som_plotly(map, type = "surface", values = complete$region)
