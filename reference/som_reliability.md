@@ -240,29 +240,29 @@ reliability
 #> ── Reliability of a self-organising map ──
 #> 
 #> • 20 bootstrap samples; neighbours: units at most 1 apart.
-#> • Pairs of observations neighbours by chance: 18.8%; pairs whose neighbourhood
-#>   differs from chance: 83.2%.
-#> • Mean stability of the neighbourhoods of the observations: 0.767.
-#> • Quantisation error: 0.14 (whole data), 0.1144 in the bag and 0.2637 out of
-#>   the bag (means).
-#> • Topographic error: 0.03333 (whole data), 0.08967 in the bag and 0.1194 out of
-#>   the bag (means).
-#> • Kaski-Lagus error: 1.048 (whole data), 1.04 in the bag and 1.26 out of the
+#> • Pairs of observations neighbours by chance: 19%; pairs whose neighbourhood
+#>   differs from chance: 81.6%.
+#> • Mean stability of the neighbourhoods of the observations: 0.77.
+#> • Quantisation error: 0.14 (whole data), 0.128 in the bag and 0.2671 out of the
 #>   bag (means).
-#> • Stability of the super-clusters (mean Jaccard similarity): 0.98, 0.65, and
-#>   0.42.
+#> • Topographic error: 0.03333 (whole data), 0.08033 in the bag and 0.1228 out of
+#>   the bag (means).
+#> • Kaski-Lagus error: 1.048 (whole data), 1.057 in the bag and 1.292 out of the
+#>   bag (means).
+#> • Stability of the super-clusters (mean Jaccard similarity): 0.94, 0.69, and
+#>   0.47.
 reliability$clusters
 #>   super_cluster   jaccard dissolved
-#> 1             1 0.9785818      0.00
-#> 2             2 0.6454480      0.15
-#> 3             3 0.4160500      0.70
+#> 1             1 0.9423226      0.00
+#> 2             2 0.6918615      0.25
+#> 3             3 0.4721737      0.65
 glance(reliability)
-#>   n_boot radius    chance significant stability quantisation_error
-#> 1     20      1 0.1883378   0.8321253   0.76739          0.1399841
+#>   n_boot radius  chance significant stability quantisation_error
+#> 1     20      1 0.18992   0.8161074 0.7695597          0.1399841
 #>   quantisation_error_in_bag quantisation_error_out_of_bag topographic_error
-#> 1                 0.1143635                     0.2637147        0.03333333
+#> 1                 0.1279664                     0.2671191        0.03333333
 #>   topographic_error_in_bag topographic_error_out_of_bag kaski_lagus_error
-#> 1               0.08966667                    0.1193554          1.048003
+#> 1               0.08033333                    0.1228438          1.048003
 #>   kaski_lagus_error_in_bag kaski_lagus_error_out_of_bag   jaccard
-#> 1                 1.039612                     1.259907 0.6800266
+#> 1                 1.056865                     1.291848 0.7021193
 ```

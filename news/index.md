@@ -156,7 +156,9 @@ methods and by functions returning data frames.
   variables are available for every type of map. The cells of the hit
   map can be filled by values per unit (`fill`), e.g. a clustering of
   the prototypes; the glyphs show any values per unit or per observation
-  (`values`), a factor being shown by its counts in each unit.
+  (`values`), a factor being shown by its counts in each unit. The
+  legend of a column of a data frame, `data$name` or `data[["name"]]`,
+  is titled by its name.
 - Star glyphs can be drawn as clocks (`clock = TRUE` in
   [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)),
   starting at the top and turning clockwise, for cyclic variables such
@@ -217,6 +219,38 @@ methods and by functions returning data frames.
   and squares square
   ([\#45](https://github.com/fabrice-rossi/yasomi/issues/45)).
 - graphics and grDevices are no longer imported.
+- [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  draws the displays of a fitted map as interactive plotly figures
+  (plotly is suggested), with the types and the arguments of
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html),
+  and tooltips that describe the units, with the parts chosen by
+  `tooltip`: their observations, their group, the value displayed, their
+  prototype drawn as a glyph (a star by default, or the profile or the
+  bars of `glyph`, of size `glyph_size`, drawn by a script of the
+  figure, as plotly writes only text in its tooltips; the glyphs
+  displays draw their own glyphs of the unit, e.g. its observations) or
+  the values of the prototype. The displays on the grid, glyphs
+  included, the projection and the multidimensional scaling are built
+  from their data with a few traces, whatever the size of the map; the
+  component planes show one variable at a time, chosen in a menu, and
+  the training is converted by
+  [`plotly::ggplotly()`](https://rdrr.io/pkg/plotly/man/ggplotly.html).
+  The `"surface"` display draws the u-matrix as a landscape in three
+  dimensions, the observations lying on it around their units, coloured
+  by `values`
+  ([\#91](https://github.com/fabrice-rossi/yasomi/issues/91)).
+- [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  also draws the descriptions of
+  [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md),
+  whose tooltips draw the test values of all the variables in the unit
+  or the super-cluster, or list the largest ones, the graphs projected
+  by
+  [`project_graph()`](https://fabrice-rossi.github.io/yasomi/reference/project_graph.md),
+  with the edges of each vertex and the weight of each edge in the
+  tooltips, and the importance of the variables of
+  [`variable_importance()`](https://fabrice-rossi.github.io/yasomi/reference/variable_importance.md),
+  with both measures in the tooltips
+  ([\#91](https://github.com/fabrice-rossi/yasomi/issues/91)).
 
 ### Clustering with tidyclust
 

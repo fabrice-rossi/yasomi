@@ -27,5 +27,7 @@
 
 - [A map of two-dimensional
   data](https://fabrice-rossi.github.io/yasomi/articles/two-dimensions.md):
+- [Interactive
+  displays](https://fabrice-rossi.github.io/yasomi/articles/interactive.md):
 - [Self-organising maps with
   tidyclust](https://fabrice-rossi.github.io/yasomi/articles/tidyclust.md):

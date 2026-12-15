@@ -205,8 +205,9 @@ Methods of the
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 generic of ggplot2 that display a fitted map (hit map, u-matrix,
 component planes, glyphs, projection), its prior structure and the
-distances between its prototypes, and colour coding of the data with a
-map.
+distances between its prototypes, their interactive versions with
+plotly, with the u-matrix as a landscape, and colour coding of the data
+with a map.
 
 - [`autoplot(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)
   [`fortify(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)
@@ -217,6 +218,12 @@ map.
 - [`autoplot(`*`<som_prototype_dist>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md)
   [`fortify(`*`<som_prototype_dist>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md)
   : Plot the distances between the prototypes of a self-organising map
+- [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  : Interactive displays of a self-organising map
+- [`som_plotly(`*`<som_description>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.som_description.md)
+  [`som_plotly(`*`<som_graph>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.som_description.md)
+  [`som_plotly(`*`<som_importance>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.som_description.md)
+  : Interactive displays of the interpretation of a map
 - [`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md)
   : Colour coding of data with a self-organising map
 

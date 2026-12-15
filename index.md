@@ -202,8 +202,7 @@ irises of each species assigned to each unit, on a common scale.
 
 ``` r
 
-autoplot(som, type = "data", values = iris$Species) +
-  labs(fill = "Species")
+autoplot(som, type = "data", values = iris$Species)
 ```
 
 ![Bar plots on a hexagonal grid of 10 by 7 units, with three bars per

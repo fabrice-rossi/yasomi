@@ -1,0 +1,231 @@
+# Interactive displays
+
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+draws the displays of a self-organising map as ggplot2 figures (see
+[`vignette("yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/yasomi.md)).
+[`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+draws the same displays, with the same arguments, as interactive
+[plotly](https://plotly.com/r/) figures: they can be zoomed and panned,
+and their tooltips describe the units under the pointer, with the names
+of their observations, the values of their prototype, their group and
+the value displayed. It also draws the u-matrix as a landscape in three
+dimensions. plotly is suggested by yasomi, not required. Each page that
+holds such a figure carries plotly.js, a script of several megabytes:
+the interactive displays are therefore shown in this article of the
+website, and not in the vignettes of the package.
+
+``` r
+
+library(yasomi)
+```
+
+The map is fitted to the complete World Bank indicators of the
+`countries` data, prepared as in
+[`vignette("yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/yasomi.md),
+on a grid of 12 x 9 units with a final radius of 1. The prototypes are
+grouped into five super-clusters (see
+[`vignette("clustering")`](https://fabrice-rossi.github.io/yasomi/articles/clustering.md)):
+
+``` r
+
+indicators <- names(countries)[8:26]
+complete <- countries[complete.cases(countries[indicators]), ]
+skewed <- c("gdp_per_capita", "co2_per_capita", "trade", "infant_mortality")
+complete[skewed] <- log(complete[skewed])
+X <- scale(complete[indicators])
+rownames(X) <- complete$country
+grid <- som_grid(12, 9, topology = "hexagonal")
+map <- fit(som_model(grid, min_radius = 1), X)
+clusters <- super_cluster(map, k = 5)
+super <- clusters$cluster
+```
+
+## Displays on the grid
+
+The hit map, filled by the super-clusters, with the borders between
+them. A click on a super-cluster in the legend hides its units, a double
+click shows them alone. The tooltip of a unit names its first countries
+and gives its super-cluster, and draws its prototype as a star: each
+indicator on an axis, from the smallest value of the prototypes at the
+centre to the largest at the end, the dashed polygon being the mean of
+the prototypes:
+
+``` r
+
+som_plotly(map, fill = factor(super), borders = super)
+```
+
+The `tooltip` argument chooses the parts of the tooltips: here the
+values of the first eight indicators of the prototypes instead of the
+stars, and no names (`tooltip = NULL` keeps the index and the number of
+countries of the units only):
+
+``` r
+
+som_plotly(map,
+  fill = factor(super), borders = super,
+  tooltip = c("group", "value", "prototype")
+)
+```
+
+The u-matrix, with the same borders, shows the distances between
+neighbouring prototypes (see
+[`vignette("quality")`](https://fabrice-rossi.github.io/yasomi/articles/quality.md)):
+they are small in the dark cells of the left half of the map, where most
+countries of Europe and Central Asia lie, and larger in the lighter
+cells of the right half. Its tooltips add the mean distance of each unit
+to its neighbours, and draw the prototypes here as larger profiles over
+parallel axes (`glyph` chooses the glyphs of the tooltips as those of
+the prototypes in
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html):
+stars, lines or bars, and `glyph_size` their width in pixels):
+
+``` r
+
+som_plotly(map,
+  type = "u_matrix", borders = super, glyph = "lines", glyph_size = 200
+)
+```
+
+The component planes show one indicator at a time, chosen in the menu at
+the top left, each on its own colour scale (or on a scale common to all
+of them with `common_scale = TRUE`); the stars of the tooltips highlight
+the indicator shown:
+
+``` r
+
+som_plotly(map, type = "components")
+```
+
+The names of the countries are written in the cells of their units. They
+are small, but they can be read by zooming on a part of the map (drag a
+rectangle, and double click to come back):
+
+``` r
+
+som_plotly(map, type = "labels", borders = super)
+```
+
+The glyphs of the prototypes, by default profiles over the indicators,
+are drawn in the cells, and the tooltips draw the glyph of each unit
+larger:
+
+``` r
+
+som_plotly(map, type = "prototypes", borders = super)
+```
+
+The glyphs of the data show the countries, or other values of them, here
+the counts of their regions in each unit, which the tooltips list and
+draw:
+
+``` r
+
+som_plotly(map, type = "data", values = complete$region, borders = super)
+```
+
+## The u-matrix as a landscape
+
+The `"surface"` display raises the smooth u-matrix into a landscape: the
+groups of similar units lie in light valleys, and ridges separate them,
+in the spirit of the topographic maps of Thrun et al. (2016). The
+countries are points on the surface, spread around their units, here
+coloured by their region; their tooltips draw the prototypes of their
+units. The landscape turns with the mouse, and the legend hides or shows
+the regions:
+
+``` r
+
+som_plotly(map, type = "surface", values = complete$region)
+```
+
+## Projection and scaling
+
+The multidimensional scaling of the prototypes places them by their
+distances, with the tooltips of their units. The projection of the map
+on the first principal plane of the data (`type = "projection"`) has
+them too, and the name and unit of each country on its observations.
+
+``` r
+
+som_plotly(map, type = "mds", fill = factor(super))
+```
+
+The training of the map (`type = "training"`) is converted from its
+ggplot2 version by
+[`plotly::ggplotly()`](https://rdrr.io/pkg/plotly/man/ggplotly.html).
+
+## Interpreting the map
+
+[`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+also draws the displays of the tools of
+[`vignette("interpretation")`](https://fabrice-rossi.github.io/yasomi/articles/interpretation.md).
+The labels of the description of the super-clusters are written on the
+map; the tooltip of a unit draws the test values of all the indicators
+in its super-cluster, red above the mean and blue below, pale within the
+threshold of the labels (the dashed lines):
+
+``` r
+
+description <- describe_units(map, clusters = clusters)
+som_plotly(description, n = 3)
+```
+
+The tooltips of the heat map give the mean of each indicator in each
+super-cluster and over all the countries, the test value and its
+p-value:
+
+``` r
+
+som_plotly(description, type = "heatmap")
+```
+
+A graph between the countries, here from each country to the three whose
+capitals are the closest, is projected onto the super-clusters; the
+tooltips of the vertices give their edges, and those at the middle of
+the edges their weights:
+
+``` r
+
+radians <- pi / 180
+latitude <- complete$latitude * radians
+longitude <- complete$longitude * radians
+cosines <- outer(sin(latitude), sin(latitude)) +
+  outer(cos(latitude), cos(latitude)) * cos(outer(longitude, longitude, "-"))
+distances <- 6371 * acos(pmin(pmax(cosines, -1), 1))
+diag(distances) <- Inf
+nearest <- t(apply(distances, 1, order))[, 1:3]
+edges <- cbind(rep(seq_len(nrow(complete)), 3), c(nearest))
+som_plotly(project_graph(map, edges, clusters))
+```
+
+The tooltips of the importance of the indicators give both measures,
+with their standard deviations:
+
+``` r
+
+set.seed(2)
+som_plotly(variable_importance(map))
+```
+
+## Large maps and further changes
+
+The displays on the grid draw the cells filled by a numerical scale as
+shapes of the layout, under a single layer of invisible points that
+carries the tooltips and the colour bar: a map of 1000 units has as few
+traces as a small one, where `plotly::ggplotly(autoplot(...))` would
+make a trace per cell. The figures are plotly objects, which the
+functions of plotly change further:
+
+``` r
+
+som_plotly(map, type = "u_matrix", form = "smooth") |>
+  plotly::layout(title = "Smooth u-matrix of the countries")
+```
+
+## References
+
+Thrun, M. C., Lerch, F., Lötsch, J. and Ultsch, A. (2016) Visualization
+and 3D printing of multivariate data of biomarkers, in: *International
+Conference in Central Europe on Computer Graphics, Visualization and
+Computer Vision (WSCG)*, Plzen.

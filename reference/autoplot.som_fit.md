@@ -273,6 +273,9 @@ Computing Series No. 115.
 
 ## See also
 
+[`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+for interactive versions of these displays.
+
 Other graphical tools:
 [`autoplot.som_co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_co_ranking.md),
 [`autoplot.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_description.md),
@@ -286,7 +289,9 @@ Other graphical tools:
 [`autoplot.som_training()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_training.md),
 [`autoplot.som_trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_trustworthiness.md),
 [`autoplot.som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_tune.md),
-[`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md)
+[`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md),
+[`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md),
+[`som_plotly.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.som_description.md)
 
 ## Examples
 
