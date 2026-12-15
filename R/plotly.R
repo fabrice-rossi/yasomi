@@ -91,17 +91,26 @@
 #' training observation, in their order, whose keys identify the
 #' observations, shared with the other views. Selecting units with the box
 #' or the lasso of the figure selects their observations in the other
-#' views, and a double click clears the selection; the observations
-#' selected in another view are marked by dots in their units. With
-#' `borders` or `edit_groups`, a menu below the map selects the
-#' observations of a whole group, such as a super-cluster, and shows the
-#' group selected. On the
-#' displays on the grid, the observations are invisible points spread
-#' around their units; on `"projection"`, they are its points, and on
-#' `"surface"`, its points too, selected by a click (plotly has no box in
-#' three dimensions). `"mds"` and `"training"`, which do not draw the
-#' observations, ignore `link`. The figure can change the options of the
-#' selection with [plotly::highlight()].
+#' views; the observations selected, in any view, are marked by red dots in
+#' their units, and the box disappears once the selection is made. A double
+#' click on the map, or the button "Clear the selection" of its toolbar
+#' (an eraser), clears the selection. With `borders` or `edit_groups`, a
+#' menu below the map selects the observations of a whole group, such as a
+#' super-cluster (its item "no group" clears the selection), and shows the
+#' group selected. On the displays on the grid, the observations are
+#' invisible points spread around their units; on `"projection"`, they are
+#' its points, and on `"surface"`, its points too, selected by a click
+#' (plotly has no box in three dimensions). `"mds"` and `"training"`, which
+#' do not draw the observations, ignore `link`. The figure can change the
+#' options of the selection with [plotly::highlight()].
+#'
+#' Other plotly figures linked with [plotly::highlight()] keep the box of
+#' their selection (plotly.js 2) and send it again whenever the selection
+#' changes in another view: two of them, with axes, can freeze the page
+#' when selections alternate between them (geographic maps keep no box).
+#' Their points outside the box are faded, also when the selection changes
+#' elsewhere, unless their traces have `unselected = list(marker =
+#' list(opacity = 1))`.
 #'
 #' @section Description of the selected observations:
 #' The `"selection"` display, which needs `link`, is a figure of its own,
@@ -1671,7 +1680,14 @@ link_trace <- function(positions, link) {
 #'   `linked_observations()`).
 #' @param three_d whether the figure is in three dimensions, where the
 #'   observations are selected by a click rather than by a box.
-#' @returns The figure, whose selected observations are red dots.
+#' @returns The figure, whose selected observations are red dots, with a
+#'   button of the toolbar that clears the selection. The script of
+#'   `link_script()` removes the box of a selection once made (see
+#'   `inst/js/plotly-link.js`). The red dots do not copy the points selected
+#'   by plotly (`selectedpoints = NULL`): their indices are those of the
+#'   whole trace, and they faded some of the dots. Nor do they copy the keys
+#'   (`key = NULL`): a box selected them with the points under them, and
+#'   their keys twice.
 #' @noRd
 with_link <- function(figure, link, three_d = FALSE) {
   if (is.null(link)) {
@@ -1683,11 +1699,30 @@ with_link <- function(figure, link, three_d = FALSE) {
   } else {
     marker$line <- list(color = "#FFFFFF", width = 1)
   }
-  plotly::highlight(figure,
+  figure <- plotly::highlight(figure,
     on = if (three_d) "plotly_click" else "plotly_selected",
     off = if (three_d) "plotly_doubleclick" else "plotly_deselect",
-    selected = plotly::attrs_selected(marker = marker)
+    selected = plotly::attrs_selected(
+      marker = marker, selectedpoints = NULL, key = NULL
+    )
   )
+  figure <- plotly::config(figure, modeBarButtonsToAdd = list(list(
+    name = "Clear the selection",
+    icon = htmlwidgets::JS("Plotly.Icons.eraseshape"),
+    click = htmlwidgets::JS(
+      "function(gd) { if (gd.yasomiLink) { gd.yasomiLink.clear(); } }"
+    )
+  )))
+  htmlwidgets::onRender(figure, link_script())
+}
+
+#' Script of the selections of a linked figure
+#'
+#' @returns The JavaScript code of `inst/js/plotly-link.js`.
+#' @noRd
+link_script <- function() {
+  file <- system.file("js", "plotly-link.js", package = "yasomi")
+  paste(readLines(file, encoding = "UTF-8"), collapse = "\n")
 }
 
 #' Menu of the groups of a linked figure

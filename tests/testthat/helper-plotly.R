@@ -28,8 +28,6 @@ plotly_built <- function(figure) {
   plain(built$x)
 }
 
-## the traces of a built figure marked as those of a partition, and the
-## partition of each
 ## the traces changed by the highlight of a variable, by their role
 highlight_traces <- function(data) {
   marked <- Filter(
@@ -38,6 +36,36 @@ highlight_traces <- function(data) {
   split(marked, vapply(marked, function(trace) trace$meta$highlight_role, ""))
 }
 
+## the selection of a linked figure: the script that removes the box of a
+## selection, the button that clears it, and red dots that copy neither the
+## points selected by plotly nor the keys
+expect_linked_selection <- function(figure, linked = TRUE) {
+  hooks <- vapply(figure$jsHooks$render, `[[`, "", "code")
+  ## the buttons added to those of plotly R
+  buttons <- Filter(is.list, figure$x$config$modeBarButtonsToAdd)
+  expect_true(all(
+    c("hoverclosest", "hovercompare") %in% figure$x$config$modeBarButtonsToAdd
+  ))
+  if (!linked) {
+    expect_false(link_script() %in% hooks)
+    expect_length(buttons, 0L)
+    return(invisible())
+  }
+  expect_true(link_script() %in% hooks)
+  expect_length(buttons, 1L)
+  expect_identical(buttons[[1]]$name, "Clear the selection")
+  expect_s3_class(buttons[[1]]$icon, "JS_EVAL")
+  expect_s3_class(buttons[[1]]$click, "JS_EVAL")
+  expect_match(buttons[[1]]$click, "gd.yasomiLink.clear()", fixed = TRUE)
+  ## nulls, which the red dots copy
+  selected <- plotly::plotly_build(figure)$x$highlight$selected
+  expect_true(all(c("selectedpoints", "key") %in% names(selected)))
+  expect_null(selected$selectedpoints)
+  expect_null(selected$key)
+}
+
+## the traces of a built figure marked as those of a partition, and the
+## partition of each
 marked_traces <- function(data) {
   marked <- Filter(function(trace) !is.null(trace$meta$partition), data$data)
   list(
