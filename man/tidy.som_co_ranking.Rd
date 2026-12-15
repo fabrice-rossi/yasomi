@@ -21,10 +21,10 @@
 returns a data frame with one row and columns \code{level}, \code{size} (the
 number of points), \code{auc} (the area under \eqn{R_{NX}(K)}{R_NX(K)}
 against \eqn{\log K}{log K}, its mean with weights \eqn{1/K}{1/K} for
-\eqn{K}{K} from 1 to \eqn{N - 2}{N - 2}), \code{k_max} (the size of the
-neighbourhoods with the largest \eqn{LCMC}{LCMC}) and \code{mean_b_nx} (the
-mean of \eqn{B_{NX}(K)}{B_NX(K)} for \eqn{K}{K} from 1 to \eqn{N -
-  1}{N - 1}).
+\eqn{K}{K} from 1 to \eqn{N - 2}{N - 2}, or \eqn{N - 1}{N - 1} with
+new data), \code{k_max} (the size of the neighbourhoods with the largest
+\eqn{LCMC}{LCMC}) and \code{mean_b_nx} (the mean of
+\eqn{B_{NX}(K)}{B_NX(K)} over all the sizes).
 }
 \description{
 \code{tidy()} gives the curves computed by \code{\link[=co_ranking]{co_ranking()}}, \code{glance()} their

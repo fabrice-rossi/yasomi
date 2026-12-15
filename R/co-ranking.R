@@ -59,6 +59,20 @@
 #' curves assess the organisation of the prototypes alone, all the units
 #' counting, those without observations included.
 #'
+#' With `new_data`, the points are new observations, placed at their best
+#' matching units (see [predict()][predict.som_numeric()]), and their
+#' neighbours are the training observations, which the map must have kept
+#' (except a relational map, given the dissimilarities between the training
+#' and the new observations): the curves measure how well the map places
+#' new data among its training data, as the out-of-sample errors of
+#' [quantisation_error()]. Each new observation ranks the \eqn{N}{N}
+#' training observations, from 1 to \eqn{N}{N}: the formulas above hold with
+#' \eqn{N}{N} candidate neighbours instead of \eqn{N - 1}{N - 1}, and the
+#' number of new observations instead of \eqn{N}{N} in
+#' \eqn{Q_{NX}(K)}{Q_NX(K)} and \eqn{B_{NX}(K)}{B_NX(K)}. The missing values
+#' of new vectors are completed by the prototypes of their units, as those
+#' of the training observations.
+#'
 #' The curves are summarised (see [glance.som_co_ranking()]) by the area
 #' under \eqn{R_{NX}(K)}{R_NX(K)} against \eqn{\log K}{log K}, the mean of
 #' \eqn{R_{NX}(K)}{R_NX(K)} with weights \eqn{1/K}{1/K}, which favours the
@@ -75,12 +89,20 @@
 #'   `"observations"` (default), the training observations placed at their
 #'   units, or `"prototypes"`, the prototypes placed at their units.
 #' @param keep_matrix whether to keep the expected co-ranking matrix, of
-#'   size \eqn{(N - 1)^2}{(N - 1)^2} (`FALSE` by default: the curves are
-#'   computed without it).
+#'   size \eqn{(N - 1)^2}{(N - 1)^2} (\eqn{N^2}{N^2} with `new_data`;
+#'   `FALSE` by default: the curves are computed without it).
+#' @param new_data optional new observations, represented as for
+#'   [predict()][predict.som_numeric()], whose neighbourhoods among the
+#'   training observations are compared (see Details), with `level =
+#'   "observations"`.
+#' @param ... `new_data_norms` for a kernel map with `new_data` (see
+#'   [predict()][predict.som_numeric()]), nothing otherwise.
 #' @returns An object of class `"som_co_ranking"`, a list with components:
-#'   - `curves`: a data frame with columns `k`, from 1 to \eqn{N - 1}, `q_nx`,
-#'     `lcmc`, `b_nx` and `r_nx` (`NA` for \eqn{K = N - 1}{K = N - 1});
-#'   - `level` and `size`, the number \eqn{N} of points;
+#'   - `curves`: a data frame with columns `k`, from 1 to the number of
+#'     candidate neighbours (\eqn{N - 1}, or \eqn{N} with `new_data`),
+#'     `q_nx`, `lcmc`, `b_nx` and `r_nx` (`NA` for the largest `k`);
+#'   - `level` (`"new observations"` with `new_data`) and `size`, the
+#'     number of points (of new observations with `new_data`);
 #'   - `matrix`: the expected co-ranking matrix, its rows indexed by the ranks
 #'     in the data space and its columns by the ranks on the map, or `NULL`.
 #'
@@ -115,6 +137,11 @@
 #' # the organisation of the prototypes alone
 #' glance(co_ranking(map, level = "prototypes"))
 #'
+#' # new observations, among the training ones
+#' train <- seq(1, nrow(X), by = 2)
+#' half <- fit(som_model(grid, min_radius = 1), X[train, ])
+#' glance(co_ranking(half, new_data = X[-train, ]))
+#'
 #' # the prototypes of a map trained with a final radius of 0 are less
 #' # organised
 #' glance(co_ranking(fit(som_model(grid), X), level = "prototypes"))
@@ -122,21 +149,28 @@
 #' ggplot2::autoplot(ranks)
 #' @export
 co_ranking <- function(object, level = c("observations", "prototypes"),
-                       keep_matrix = FALSE) {
+                       keep_matrix = FALSE, new_data = NULL, ...) {
   check_som_fit(object)
   level <- match.arg(level)
   check_flag(keep_matrix)
-  distances <- topology_distances(object, level, "co_ranking", 3)
+  distances <- topology_distances(object, level, "co_ranking", 3,
+    new_data = new_data, ...
+  )
+  if (!is.null(new_data)) {
+    level <- "new observations"
+  }
   n <- nrow(distances$input)
-  sums <- co_ranking_sums(distances$input, distances$output, keep_matrix)
-  k <- seq_len(n - 1)
+  sums <- co_ranking_sums(distances, keep_matrix)
+  ## the number of candidate neighbours of each point
+  candidates <- ncol(distances$input) - distances$self
+  k <- seq_len(candidates)
   q_nx <- sums$inside / (k * n)
-  r_nx <- ((n - 1) * q_nx - k) / (n - 1 - k)
-  r_nx[n - 1] <- NA_real_
+  r_nx <- (candidates * q_nx - k) / (candidates - k)
+  r_nx[candidates] <- NA_real_
   structure(
     list(
       curves = data.frame(
-        k = k, q_nx = q_nx, lcmc = q_nx - k / (n - 1),
+        k = k, q_nx = q_nx, lcmc = q_nx - k / candidates,
         b_nx = (sums$extrusions - sums$intrusions) / (k * n), r_nx = r_nx
       ),
       level = level, size = n, matrix = sums$matrix
@@ -153,18 +187,22 @@ co_ranking <- function(object, level = c("observations", "prototypes"),
 #' ..., a + m`. The sums over the first `K` rows and columns are
 #' accumulated for all `K` at once, by their increments in `K`.
 #'
-#' @param input the distances between the points in the data space (their
-#'   ties are broken by the order of the points).
-#' @param output the distances between the points on the map.
+#' @param distances the list returned by `topology_distances()`: the
+#'   distances in the data space (whose ties are broken by the order of the
+#'   candidates) and on the map between the points and their candidate
+#'   neighbours.
 #' @param keep_matrix whether to compute the expected co-ranking matrix.
-#' @returns A list with the expected sums, for `K` from 1 to `N - 1`, of the
+#' @returns A list with the expected sums, for `K` from 1 to the number of
+#'   candidates of a point (`N - 1` for `N` points without new data), of the
 #'   first `K` rows and columns (`inside`), of its mild intrusions, below
 #'   the diagonal (`intrusions`), and of its mild extrusions, above it
 #'   (`extrusions`), and the expected matrix (`matrix`, or `NULL`).
 #' @noRd
-co_ranking_sums <- function(input, output, keep_matrix = FALSE) {
+co_ranking_sums <- function(distances, keep_matrix = FALSE) {
+  input <- distances$input
+  output <- distances$output
   n <- nrow(input)
-  m <- n - 1L
+  m <- ncol(input) - distances$self
   ## the inside sums jump when K reaches the rank in the data, then grow
   ## by 1 / tied while K runs through the possible ranks on the map
   jumps <- double(m)
@@ -173,7 +211,7 @@ co_ranking_sums <- function(input, output, keep_matrix = FALSE) {
   intrusions <- double(m)
   expected <- if (keep_matrix) matrix(0, m, m + 1L) else NULL
   for (i in seq_len(n)) {
-    others <- seq_len(n)[-i]
+    others <- topology_candidates(distances, i)
     rho <- rank(input[i, others], ties.method = "first")
     ties <- map_ties(output[i, others])
     before <- ties$closer
@@ -244,7 +282,12 @@ format.som_co_ranking <- function(x, ...) {
   summary <- glance(x)
   # nolint start: object_usage_linter. Used in cli messages.
   points <- level_points(x$level, x$size)
-  best <- level_points(x$level, summary$k_max)
+  ## the neighbours of new observations are training observations
+  neighbours <- if (x$level == "prototypes") "prototypes" else "observations"
+  best <- level_points(neighbours, summary$k_max)
+  if (x$level == "new observations") {
+    points <- paste(points, "among", nrow(x$curves), "training observations")
+  }
   auc <- format(summary$auc, digits = 4)
   lcmc <- format(max(x$curves$lcmc), digits = 4)
   b_nx <- format(summary$mean_b_nx, digits = 4)
@@ -280,10 +323,10 @@ print.som_co_ranking <- function(x, ...) {
 #'   returns a data frame with one row and columns `level`, `size` (the
 #'   number of points), `auc` (the area under \eqn{R_{NX}(K)}{R_NX(K)}
 #'   against \eqn{\log K}{log K}, its mean with weights \eqn{1/K}{1/K} for
-#'   \eqn{K}{K} from 1 to \eqn{N - 2}{N - 2}), `k_max` (the size of the
-#'   neighbourhoods with the largest \eqn{LCMC}{LCMC}) and `mean_b_nx` (the
-#'   mean of \eqn{B_{NX}(K)}{B_NX(K)} for \eqn{K}{K} from 1 to \eqn{N -
-#'   1}{N - 1}).
+#'   \eqn{K}{K} from 1 to \eqn{N - 2}{N - 2}, or \eqn{N - 1}{N - 1} with
+#'   new data), `k_max` (the size of the neighbourhoods with the largest
+#'   \eqn{LCMC}{LCMC}) and `mean_b_nx` (the mean of
+#'   \eqn{B_{NX}(K)}{B_NX(K)} over all the sizes).
 #' @examples
 #' X <- scale(na.omit(countries[, 8:26]))
 #' map <- fit(som_model(som_grid(8, 6, topology = "hexagonal")), X)
@@ -301,7 +344,7 @@ tidy.som_co_ranking <- function(x, ...) {
 glance.som_co_ranking <- function(x, ...) {
   rlang::check_dots_empty()
   curves <- x$curves
-  k <- seq_len(x$size - 2)
+  k <- seq_len(nrow(curves) - 1)
   data.frame(
     level = x$level, size = x$size,
     auc = sum(curves$r_nx[k] / k) / sum(1 / k),

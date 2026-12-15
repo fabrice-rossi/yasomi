@@ -368,19 +368,31 @@ topographic_function.som_fit <- function(object, new_data = NULL,
 #' neighbours of an observation in the data share its unit, that is the
 #' quantisation of the data.
 #'
+#' With `new_data`, the points are new observations, placed at their best
+#' matching units (see [predict()][predict.som_numeric()]), and their
+#' neighbours are the training observations, as for [co_ranking()]: the
+#' measures assess the placement of new data among the training data. The
+#' penalties are normalised by their largest values with \eqn{N}{N}
+#' candidate neighbours instead of \eqn{N - 1}{N - 1}.
+#'
 #' @param object a fitted map, an object of class `"som_fit"` (see [fit()]),
 #'   which must have kept its training data (`keep_data = TRUE`, the
 #'   default) with `level = "observations"`.
 #' @param k the sizes of the neighbourhoods, whole numbers between 1 and
-#'   half the number of points (by default, the sizes up to 20 or the
-#'   largest possible size).
+#'   half the number of candidate neighbours of a point (by default, the
+#'   sizes up to 20 or the largest possible size).
 #' @param level the points whose neighbourhoods are compared,
 #'   `"observations"` (default), the training observations placed at their
 #'   units, or `"prototypes"`, the prototypes placed at their units.
+#' @param new_data optional new observations, represented as for
+#'   [predict()][predict.som_numeric()], whose neighbourhoods among the
+#'   training observations are compared, with `level = "observations"`.
+#' @param ... `new_data_norms` for a kernel map with `new_data` (see
+#'   [predict()][predict.som_numeric()]), nothing otherwise.
 #' @returns A data frame of class `c("som_trustworthiness", "data.frame")`,
 #'   with columns `k`, `trustworthiness` and `continuity`. `autoplot()`
 #'   ([autoplot.som_trustworthiness()]) displays them. Its attribute
-#'   `level` is the level.
+#'   `level` is the level, `"new observations"` with `new_data`.
 #' @references Venna, J. and Kaski, S. (2001) Neighborhood preservation in
 #'   nonlinear projection methods: an experimental study, in: G. Dorffner,
 #'   H. Bischof and K. Hornik (eds.), *Artificial Neural Networks — ICANN
@@ -400,14 +412,22 @@ topographic_function.som_fit <- function(object, new_data = NULL,
 #' trustworthiness(map, k = c(1, 5, 10, 20), level = "prototypes")
 #' @export
 trustworthiness <- function(object, k = NULL,
-                            level = c("observations", "prototypes")) {
+                            level = c("observations", "prototypes"),
+                            new_data = NULL, ...) {
   check_som_fit(object)
   level <- match.arg(level)
-  distances <- topology_distances(object, level, "trustworthiness", 3)
+  distances <- topology_distances(object, level, "trustworthiness", 3,
+    new_data = new_data, ...
+  )
+  if (!is.null(new_data)) {
+    level <- "new observations"
+  }
   input <- distances$input
   output <- distances$output
   n <- nrow(input)
-  largest <- floor((n - 1) / 2)
+  ## the number of candidate neighbours of each point
+  candidates <- ncol(input) - distances$self
+  largest <- floor(candidates / 2)
   if (is.null(k)) {
     k <- seq_len(min(20, largest))
   } else {
@@ -415,24 +435,30 @@ trustworthiness <- function(object, k = NULL,
       all(k == round(k)) && all(k >= 1) && all(k <= largest)
     if (!valid) {
       # nolint next: object_usage_linter. Used in a cli message.
-      noun <- level_noun(level, 2)
+      reference <- if (distances$self) {
+        paste("other", level_noun(level, 2))
+      } else {
+        "training observations"
+      }
       cli::cli_abort(
         c("{.arg k} must contain whole numbers between 1 and {largest}",
-          "i" = "The sizes of the neighbourhoods must be less than half the
-            number of {noun} ({n})."
+          "i" = "The sizes of the neighbourhoods must be at most half the
+            number of {reference} ({candidates})."
         )
       )
     }
   }
   penalties <- matrix(0, length(k), 2)
   for (i in seq_len(n)) {
-    others <- seq_len(n)[-i]
+    others <- topology_candidates(distances, i)
     rank_input <- rank(input[i, others], ties.method = "first")
     penalties <- penalties + neighbourhood_penalties(
       rank_input, output[i, others], k
     )
   }
-  scale <- 2 / (n * k * (2 * n - 3 * k - 1))
+  ## the largest penalty of a point, the k farthest candidates of the data
+  ## being its k nearest on the map
+  scale <- 2 / (n * k * (2 * candidates - 3 * k + 1))
   structure(
     data.frame(
       k = as.integer(k),
@@ -447,19 +473,41 @@ trustworthiness <- function(object, k = NULL,
 #' Distances between the points of a topology measure
 #'
 #' The distances in the data space and on the map between the training
-#' observations, each placed at its unit, or between the prototypes.
+#' observations, each placed at its unit, or between the prototypes, or
+#' between new observations, placed at their best matching units, and the
+#' training observations.
 #'
 #' @param object a fitted map.
 #' @param level `"observations"` or `"prototypes"`.
 #' @param what the name of the function, for the error messages.
 #' @param fewest the smallest number of points the measure needs.
+#' @param new_data new observations, represented as for `predict()`, or
+#'   `NULL`.
+#' @param ... `new_data_norms` for a kernel map with new data, nothing
+#'   otherwise.
 #' @param call the environment of the call, for the error messages.
-#' @returns A list with the square matrices `input`, the distances in the
-#'   data space (squared distances for the observations of kernel maps,
-#'   which have the same order), and `output`, the distances on the map.
+#' @returns A list with `input`, the distances in the data space (squared
+#'   distances for the observations of kernel maps, which have the same
+#'   order), and `output`, the distances on the map, between the points (in
+#'   rows) and their candidate neighbours (in columns), and `self`, whether
+#'   the points are their own candidates, to leave out of their ranks
+#'   (square matrices), or not (new data).
 #' @noRd
-topology_distances <- function(object, level, what, fewest,
-                               call = rlang::caller_env()) {
+topology_distances <- function(object, level, what, fewest, new_data = NULL,
+                               ..., call = rlang::caller_env()) {
+  if (!is.null(new_data)) {
+    if (level == "prototypes") {
+      cli::cli_abort(
+        c("{.arg new_data} needs {.code level = \"observations\"}",
+          "i" = "New observations are compared with the training
+            observations, not with the prototypes."
+        ),
+        call = call
+      )
+    }
+    return(new_data_distances(object, new_data, ..., what = what, call = call))
+  }
+  rlang::check_dots_empty(call = call)
   grid_dist <- grid_distances(object$model$grid)
   if (level == "prototypes") {
     input <- as.matrix(prototype_distances(object))
@@ -488,12 +536,69 @@ topology_distances <- function(object, level, what, fewest,
       class = "yasomi_error_dimension", call = call
     )
   }
-  list(input = unname(input), output = unname(output))
+  list(input = unname(input), output = unname(output), self = TRUE)
+}
+
+#' Distances between new and training observations
+#'
+#' The new observations are placed at their best matching units; the
+#' missing values of new vectors are completed by the prototypes of these
+#' units, as those of the training observations.
+#'
+#' @inheritParams topology_distances
+#' @returns The list of `topology_distances()`, the new observations in
+#'   rows and the training observations in columns, with `self = FALSE`.
+#' @noRd
+new_data_distances <- function(object, new_data, ..., what, call) {
+  if (inherits(object, "som_korresp")) {
+    abort_korresp_new_data(call)
+  }
+  if (!inherits(object, "som_relational") && is.null(object$data)) {
+    abort_missing_data(paste0("{.fn ", what, "} with {.arg new_data}"),
+      hint = "Fit the map with {.code keep_data = TRUE}.",
+      call = call
+    )
+  }
+  if (inherits(object, "som_kernel")) {
+    unit <- new_data_units(object, new_data, ..., call = call)$.unit
+    norms <- list(...)$new_data_norms
+    input <- sweep(-2 * t(new_data), 2, diag(unclass(object$data)), "+") +
+      norms
+  } else if (inherits(object, "som_relational")) {
+    unit <- new_data_units(object, new_data, ..., call = call)$.unit
+    input <- t(combine_new_dissimilarities(object, new_data, call))
+  } else {
+    rlang::check_dots_empty(call = call)
+    vectors <- prepare_new_vectors(object, new_data, call = call)
+    unit <- bmu(object$prototypes, vectors)$clusters
+    missing <- which(is.na(vectors), arr.ind = TRUE)
+    vectors[missing] <- object$prototypes[
+      cbind(unit[missing[, 1]], missing[, 2])
+    ]
+    input <- cross_distances(vectors, completed_data(object))
+  }
+  grid_dist <- grid_distances(object$model$grid)
+  list(
+    input = unname(input),
+    output = unname(grid_dist[unit, object$unit, drop = FALSE]),
+    self = FALSE
+  )
+}
+
+#' Candidate neighbours of a point of a topology measure
+#'
+#' @param distances the list returned by `topology_distances()`.
+#' @param i the index of the point.
+#' @returns The columns of the candidate neighbours of the point.
+#' @noRd
+topology_candidates <- function(distances, i) {
+  columns <- seq_len(ncol(distances$input))
+  if (distances$self) columns[-i] else columns
 }
 
 #' Number of points of a level, in words
 #'
-#' @param level `"observations"` or `"prototypes"`.
+#' @param level `"observations"`, `"prototypes"` or `"new observations"`.
 #' @param n the number of points.
 #' @returns A string such as `"3 observations"` or `"1 unit"`.
 #' @noRd
@@ -503,12 +608,17 @@ level_points <- function(level, n) {
 
 #' Name of the points of a level
 #'
-#' @param level `"observations"` or `"prototypes"`.
+#' @param level `"observations"`, `"prototypes"` or `"new observations"`.
 #' @param n the number of points, which decides the plural.
-#' @returns `"observation"`, `"observations"`, `"unit"` or `"units"`.
+#' @returns `"observation"`, `"unit"` or `"new observation"`, in the plural
+#'   when `n` is not 1.
 #' @noRd
 level_noun <- function(level, n) {
-  noun <- if (level == "prototypes") "unit" else "observation"
+  noun <- switch(level,
+    prototypes = "unit",
+    "new observations" = "new observation",
+    "observation"
+  )
   if (n == 1) noun else paste0(noun, "s")
 }
 

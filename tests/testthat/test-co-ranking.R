@@ -1,13 +1,15 @@
 # Co-ranking matrix and its curves (#109).
 
 #' Expected co-ranking matrix computed from its definition: the rank on the
-#' map of a point is uniform over the ranks of the points tied with it
+#' map of a point is uniform over the ranks of the points tied with it. The
+#' points are the rows, their candidate neighbours the columns, themselves
+#' excluded when `self` (square matrices)
 #' @noRd
-co_ranking_matrix_ref <- function(input, output) {
-  n <- nrow(input)
-  q <- matrix(0, n - 1, n - 1)
-  for (i in seq_len(n)) {
-    others <- setdiff(seq_len(n), i)
+co_ranking_matrix_ref <- function(input, output, self = TRUE) {
+  m <- ncol(input) - self
+  q <- matrix(0, m, m)
+  for (i in seq_len(nrow(input))) {
+    others <- if (self) setdiff(seq_len(m + 1), i) else seq_len(m)
     rho <- rank(input[i, others], ties.method = "first")
     for (j in seq_along(others)) {
       d <- output[i, others[j]]
@@ -34,11 +36,11 @@ co_ranking_plain_ref <- function(input, output) {
   q
 }
 
-#' Curves of a co-ranking matrix computed from the blocks of the matrix
+#' Curves of a co-ranking matrix of n points computed from the blocks of the
+#' matrix
 #' @noRd
-co_ranking_curves_ref <- function(q) {
+co_ranking_curves_ref <- function(q, n = nrow(q) + 1) {
   m <- nrow(q)
-  n <- m + 1
   k <- seq_len(m)
   inside <- intrusions <- extrusions <- double(m)
   for (size in k) {
@@ -48,10 +50,10 @@ co_ranking_curves_ref <- function(q) {
     extrusions[size] <- sum(block[upper.tri(block)])
   }
   q_nx <- inside / (k * n)
-  r_nx <- ((n - 1) * q_nx - k) / (n - 1 - k)
+  r_nx <- (m * q_nx - k) / (m - k)
   r_nx[m] <- NA
   data.frame(
-    k = k, q_nx = q_nx, lcmc = q_nx - k / (n - 1),
+    k = k, q_nx = q_nx, lcmc = q_nx - k / m,
     b_nx = (extrusions - intrusions) / (k * n), r_nx = r_nx
   )
 }
@@ -59,13 +61,12 @@ co_ranking_curves_ref <- function(q) {
 #' Trustworthiness and continuity computed from a co-ranking matrix (Lee
 #' and Verleysen, 2009)
 #' @noRd
-trustworthiness_from_matrix <- function(q, k) {
+trustworthiness_from_matrix <- function(q, k, n = nrow(q) + 1) {
   m <- nrow(q)
-  n <- m + 1
   t(vapply(k, function(size) {
     far <- seq_len(m) > size
     near <- !far
-    scale <- 2 / (n * size * (2 * n - 3 * size - 1))
+    scale <- 2 / (n * size * (2 * m - 3 * size + 1))
     c(
       trustworthiness = 1 - scale *
         sum((seq_len(m)[far] - size) * q[far, near, drop = FALSE]),
@@ -103,7 +104,10 @@ test_that("the co-ranking of distances without ties is the plain one", {
   points <- matrix(rnorm(60), 30)
   input <- as.matrix(dist(points))
   output <- as.matrix(dist(points[, 1]))
-  sums <- co_ranking_sums(input, output, keep_matrix = TRUE)
+  sums <- co_ranking_sums(
+    list(input = input, output = output, self = TRUE),
+    keep_matrix = TRUE
+  )
   q <- co_ranking_plain_ref(input, output)
   expect_equal(sums$matrix, q)
   curves <- co_ranking_curves_ref(q)
@@ -111,7 +115,7 @@ test_that("the co-ranking of distances without ties is the plain one", {
   expect_equal(sums$inside, curves$q_nx * k * 30)
   expect_equal(sums$extrusions - sums$intrusions, curves$b_nx * k * 30)
   # a perfect projection keeps every rank
-  perfect <- co_ranking_sums(input, input)
+  perfect <- co_ranking_sums(list(input = input, output = input, self = TRUE))
   expect_equal(perfect$inside, k * 30)
   expect_equal(perfect$intrusions, double(29))
   expect_equal(perfect$extrusions, double(29))
@@ -121,15 +125,19 @@ test_that("B_NX is positive for an intrusive projection", {
   # a line folded in its middle brings its two ends together: their
   # intrusions push the close points down the ranks
   line <- seq(-5, 5, length.out = 21)
-  folded <- co_ranking_sums(
-    as.matrix(dist(line)), as.matrix(dist(abs(line + 0.01)))
-  )
+  folded <- co_ranking_sums(list(
+    input = as.matrix(dist(line)), output = as.matrix(dist(abs(line + 0.01))),
+    self = TRUE
+  ))
   b_nx <- (folded$extrusions - folded$intrusions) / (seq_len(20) * 21)
   expect_gt(mean(b_nx), 0)
   # a circle cut open tears apart the neighbours across the cut
   angle <- seq(0, 2 * pi, length.out = 22)[-22]
   circle <- cbind(cos(angle), sin(angle))
-  cut <- co_ranking_sums(as.matrix(dist(circle)), as.matrix(dist(angle)))
+  cut <- co_ranking_sums(list(
+    input = as.matrix(dist(circle)), output = as.matrix(dist(angle)),
+    self = TRUE
+  ))
   b_nx <- (cut$extrusions - cut$intrusions) / (seq_len(20) * 21)
   expect_lt(mean(b_nx), 0)
 })
@@ -168,6 +176,116 @@ test_that("the co-ranking agrees on the three types of data", {
       )
     }
   }
+})
+
+test_that("co_ranking() ranks new observations among the training ones", {
+  data <- reference_data()
+  map <- fit(som_model(reference_grids()$hex, min_radius = 1), data$train)
+  new <- data$test
+  input <- as.matrix(dist(rbind(new, data$train)))[
+    seq_len(nrow(new)), nrow(new) + seq_len(nrow(data$train))
+  ]
+  units <- predict(map, new)$.unit
+  output <- round(map$model$grid$dist, 8)[units, map$unit]
+  q <- co_ranking_matrix_ref(input, output, self = FALSE)
+  ranks <- co_ranking(map, keep_matrix = TRUE, new_data = new)
+  expect_identical(ranks$level, "new observations")
+  expect_identical(ranks$size, nrow(new))
+  expect_equal(dim(ranks$matrix), rep(nrow(data$train), 2))
+  expect_equal(ranks$matrix, q)
+  expect_equal(ranks$curves, co_ranking_curves_ref(q, n = nrow(new)))
+  expect_equal(glance(ranks)$size, nrow(new))
+  # the trustworthiness, from the same matrix
+  k <- seq_len(nrow(data$train) / 2)
+  tc <- trustworthiness(map, k, new_data = new)
+  expect_identical(attr(tc, "level"), "new observations")
+  expected <- trustworthiness_from_matrix(q, k, n = nrow(new))
+  expect_equal(tc$trustworthiness, expected[, "trustworthiness"])
+  expect_equal(tc$continuity, expected[, "continuity"])
+  expect_snapshot(print(ranks))
+})
+
+test_that("missing values of new data are completed by their units", {
+  data <- reference_data()
+  map <- fit(som_model(reference_grids()$hex, min_radius = 1), data$train)
+  new <- data$test
+  new[c(1, 5, 12), 2] <- NA
+  new[3, c(1, 4)] <- NA
+  units <- predict(map, new)$.unit
+  completed <- new
+  missing <- which(is.na(new), arr.ind = TRUE)
+  completed[missing] <- map$prototypes[cbind(units[missing[, 1]], missing[, 2])]
+  expect_equal(
+    co_ranking(map, new_data = new),
+    co_ranking(map, new_data = completed)
+  )
+  expect_equal(
+    trustworthiness(map, new_data = new),
+    trustworthiness(map, new_data = completed)
+  )
+})
+
+test_that("the co-ranking of new data agrees on the three types of data", {
+  withr::local_seed(110)
+  d <- equivalence_data()
+  new <- matrix(stats::runif(10 * ncol(d$X)), 10)
+  map <- fit(som_model(d$grid, min_radius = 0.5), d$X)
+  cross <- as.matrix(dist(rbind(d$X, new)))[
+    seq_len(nrow(d$X)), nrow(d$X) + seq_len(nrow(new))
+  ]
+  fits <- list(
+    relational = list(data = d$D, new = list(cross)),
+    kernel = list(
+      data = d$K,
+      new = list(tcrossprod(d$X, new), new_data_norms = rowSums(new^2))
+    )
+  )
+  for (other in fits) {
+    fitted <- fit(som_model(d$grid, min_radius = 0.5), other$data)
+    numeric <- map
+    numeric$prototypes <- fitted$prototypes %*% d$X
+    numeric$unit <- fitted$unit
+    expect_equal(
+      rlang::exec(co_ranking, fitted,
+        new_data = other$new[[1]],
+        !!!other$new[-1]
+      ),
+      co_ranking(numeric, new_data = new)
+    )
+    expect_equal(
+      rlang::exec(trustworthiness, fitted,
+        new_data = other$new[[1]],
+        !!!other$new[-1]
+      ),
+      trustworthiness(numeric, new_data = new)
+    )
+  }
+  # without the training dissimilarities
+  lean <- fit(som_model(d$grid, min_radius = 0.5), d$D, keep_data = FALSE)
+  expect_equal(
+    co_ranking(lean, new_data = cross),
+    co_ranking(fit(som_model(d$grid, min_radius = 0.5), d$D), new_data = cross)
+  )
+})
+
+test_that("the co-ranking of new data checks its arguments", {
+  data <- reference_data()
+  model <- som_model(reference_grids()$hex)
+  map <- fit(model, data$train)
+  lean <- fit(model, data$train, keep_data = FALSE)
+  kernel <- fit(model, as_kernel_matrix(tcrossprod(data$train)))
+  korresp <- fit(som_model(som_grid(2, 2)), table(
+    rep(c("a", "b", "c"), 4), rep(c("x", "y"), 6)
+  ))
+  expect_snapshot(error = TRUE, {
+    co_ranking(map, level = "prototypes", new_data = data$test)
+    co_ranking(lean, new_data = data$test)
+    trustworthiness(map, k = 26, new_data = data$test)
+    co_ranking(map, new_data = data$test, new_data_norms = 1)
+    co_ranking(map, new_data_norms = 1)
+    co_ranking(kernel, new_data = tcrossprod(data$train, data$test))
+    co_ranking(korresp, new_data = matrix(1, 2, 2))
+  })
 })
 
 test_that("glance() summarises the curves of the co-ranking", {
