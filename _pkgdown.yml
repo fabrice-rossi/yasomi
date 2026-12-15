@@ -154,4 +154,5 @@ articles:
 - title: "Examples"
   contents:
   - articles/two-dimensions
+  - articles/interactive
   - articles/tidyclust
