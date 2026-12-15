@@ -307,6 +307,13 @@ methods and by functions returning data frames.
   component planes highlight the variable shown on the glyphs of their
   tooltips in the same colour
   ([\#131](https://github.com/fabrice-rossi/yasomi/issues/131)).
+- The `"data"` part of the tooltips of
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  draws the observations of each unit in the glyph of its prototype,
+  lighter and behind it (ticks across the bars), on the scale of the
+  observations, to show how much they spread around it. The figure holds
+  them once, at most 50 per unit
+  ([\#135](https://github.com/fabrice-rossi/yasomi/issues/135)).
 - [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
   draws the landscape of the u-matrix with rgl (suggested), in a scene
   that can be rotated, saved as an image or embedded in a page, with the

@@ -80,12 +80,15 @@ to its neighbours, and draw the prototypes here as larger profiles over
 parallel axes (`glyph` chooses the glyphs of the tooltips as those of
 the prototypes in
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html):
-stars, lines or bars, and `glyph_size` their width in pixels):
+stars, lines or bars, and `glyph_size` their width in pixels). The
+`"data"` part of `tooltip` draws the countries of each unit behind its
+profile, lighter, to show how much they spread around it:
 
 ``` r
 
 som_plotly(map,
-  type = "u_matrix", borders = super, glyph = "lines", glyph_size = 200
+  type = "u_matrix", borders = super, glyph = "lines", glyph_size = 200,
+  tooltip = c("observations", "group", "value", "glyph", "data")
 )
 ```
 
