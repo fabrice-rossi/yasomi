@@ -449,7 +449,7 @@ Y <- scale(diamond_data)
 diamond_grid <- som_grid(12, 10, topology = "hexagonal")
 system.time(diamond_map <- fit(som_model(diamond_grid), Y))
 #>    user  system elapsed 
-#>     1.1     0.0     1.1
+#>   1.385   0.000   1.165
 ```
 
 Most of the time of the batch algorithm goes to the search of the best
@@ -463,7 +463,7 @@ on the number of threads.
 previous <- options(yasomi.threads = 2)
 system.time(parallel_map <- fit(som_model(diamond_grid), Y))
 #>    user  system elapsed 
-#>   1.159   0.000   0.583
+#>   1.542   0.000   0.666
 identical(parallel_map$prototypes, diamond_map$prototypes)
 #> [1] TRUE
 options(previous)
@@ -480,7 +480,7 @@ online_diamond_model <- som_model(diamond_grid, algorithm = som_online())
 set.seed(5)
 system.time(online_diamonds <- fit(online_diamond_model, Y))
 #>    user  system elapsed 
-#>   1.624   0.006   1.630
+#>   1.845   0.006   1.632
 rbind(batch = glance(diamond_map), online = glance(online_diamonds))
 #>        units observations empty_units quantisation_error topographic_error
 #> batch    120        53940           0          0.2648075         0.2301631

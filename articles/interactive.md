@@ -126,6 +126,36 @@ draw:
 som_plotly(map, type = "data", values = complete$region, borders = super)
 ```
 
+## The number of super-clusters
+
+[`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+also draws the super-clusters of
+[`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md),
+as [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+does: the cells of the hit map are coloured by super-cluster, and the
+tooltip of each unit gives its super-cluster. With several numbers of
+super-clusters in `k`, a slider below the map switches between the
+partitions of the tree of the super-clusters, which are nested: moving
+it by one step splits a super-cluster in two, or merges two, and leaves
+the others as they are. The borders, the colours and the tooltips follow
+the slider, which starts at the five super-clusters of `clusters`. The
+colours convey the proximity of the super-clusters: close super-clusters
+have close hues, and a super-cluster keeps its colour until it is split,
+its two parts taking hues on either side of its own:
+
+``` r
+
+som_plotly(clusters, k = 2:8)
+```
+
+On the u-matrix, the slider compares the borders of each partition with
+the ridges of the distances between the prototypes:
+
+``` r
+
+som_plotly(clusters, type = "u_matrix", k = 2:8)
+```
+
 ## The u-matrix as a landscape
 
 The `"surface"` display raises the smooth u-matrix into a landscape: the
@@ -265,11 +295,11 @@ shared <- crosstalk::SharedData$new(complete,
 Selecting units of the map with the box or the lasso of its toolbar
 selects their countries on the world map below, and a double click
 clears the selection. The menu below the map selects the countries of a
-whole super-cluster:
+whole super-cluster, among those of the number chosen with the slider:
 
 ``` r
 
-som_plotly(map, fill = factor(super), borders = super, link = shared)
+som_plotly(clusters, k = 2:8, link = shared)
 ```
 
 Conversely, the countries selected on the world map are marked by red

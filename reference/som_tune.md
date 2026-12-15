@@ -264,12 +264,12 @@ tuned$results
 #>   neighbourhood                         init run  criterion quantisation_error
 #> 1      gaussian principal component analysis   1 0.05803108         0.05803108
 #> 2        linear principal component analysis   1 0.05832446         0.05832446
-#> 3      gaussian        random (observations)   1 0.05892260         0.05892260
-#> 4      gaussian        random (observations)   2 0.06279548         0.06279548
-#> 5      gaussian        random (observations)   3 0.05787802         0.05787802
-#> 6        linear        random (observations)   1 0.07193459         0.07193459
-#> 7        linear        random (observations)   2 0.05972001         0.05972001
-#> 8        linear        random (observations)   3 0.06458982         0.06458982
+#> 3      gaussian        random (observations)   1 0.05611155         0.05611155
+#> 4      gaussian        random (observations)   2 0.06542022         0.06542022
+#> 5      gaussian        random (observations)   3 0.06685487         0.06685487
+#> 6        linear        random (observations)   1 0.05423510         0.05423510
+#> 7        linear        random (observations)   2 0.05449047         0.05449047
+#> 8        linear        random (observations)   3 0.05839237         0.05839237
 
 # the trade-off between the quantisation and the organisation along the
 # final radius: the Pareto front
