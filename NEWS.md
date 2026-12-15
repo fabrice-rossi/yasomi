@@ -428,6 +428,11 @@ given by `fortify()` methods and by functions returning data frames.
   the prototypes apart from the quantisation of the data, without the data
   (#109).
 
+* `co_ranking()` and `trustworthiness()` take `new_data`: new observations,
+  placed at their best matching units, are ranked among the training
+  observations, which measures how well the map places data it was not
+  fitted to (#120).
+
 * The quality measures take `weights`: weights of the observations of
   `new_data` (#13) or, without new data, weights of the training
   observations that replace those used to fit the map, so that they can be

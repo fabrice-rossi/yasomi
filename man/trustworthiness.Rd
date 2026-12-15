@@ -4,7 +4,13 @@
 \alias{trustworthiness}
 \title{Trustworthiness and continuity of a self-organising map}
 \usage{
-trustworthiness(object, k = NULL, level = c("observations", "prototypes"))
+trustworthiness(
+  object,
+  k = NULL,
+  level = c("observations", "prototypes"),
+  new_data = NULL,
+  ...
+)
 }
 \arguments{
 \item{object}{a fitted map, an object of class \code{"som_fit"} (see \code{\link[=fit]{fit()}}),
@@ -12,18 +18,25 @@ which must have kept its training data (\code{keep_data = TRUE}, the
 default) with \code{level = "observations"}.}
 
 \item{k}{the sizes of the neighbourhoods, whole numbers between 1 and
-half the number of points (by default, the sizes up to 20 or the
-largest possible size).}
+half the number of candidate neighbours of a point (by default, the
+sizes up to 20 or the largest possible size).}
 
 \item{level}{the points whose neighbourhoods are compared,
 \code{"observations"} (default), the training observations placed at their
 units, or \code{"prototypes"}, the prototypes placed at their units.}
+
+\item{new_data}{optional new observations, represented as for
+\link[=predict.som_numeric]{predict()}, whose neighbourhoods among the
+training observations are compared, with \code{level = "observations"}.}
+
+\item{...}{\code{new_data_norms} for a kernel map with \code{new_data} (see
+\link[=predict.som_numeric]{predict()}), nothing otherwise.}
 }
 \value{
 A data frame of class \code{c("som_trustworthiness", "data.frame")},
 with columns \code{k}, \code{trustworthiness} and \code{continuity}. \code{autoplot()}
 (\code{\link[=autoplot.som_trustworthiness]{autoplot.som_trustworthiness()}}) displays them. Its attribute
-\code{level} is the level.
+\code{level} is the level, \code{"new observations"} with \code{new_data}.
 }
 \description{
 \code{trustworthiness()} measures how a fitted self-organising map preserves
@@ -71,6 +84,13 @@ the observations, the neighbours of an observation in its own unit tie
 on the map: the smallest neighbourhoods mostly measure whether the
 neighbours of an observation in the data share its unit, that is the
 quantisation of the data.
+
+With \code{new_data}, the points are new observations, placed at their best
+matching units (see \link[=predict.som_numeric]{predict()}), and their
+neighbours are the training observations, as for \code{\link[=co_ranking]{co_ranking()}}: the
+measures assess the placement of new data among the training data. The
+penalties are normalised by their largest values with \eqn{N}{N}
+candidate neighbours instead of \eqn{N - 1}{N - 1}.
 }
 \examples{
 X <- scale(na.omit(countries[, 8:26]))

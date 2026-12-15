@@ -43,7 +43,7 @@
     Condition
       Error in `trustworthiness()`:
       ! `k` must contain whole numbers between 1 and 24
-      i The sizes of the neighbourhoods must be less than half the number of observations (50).
+      i The sizes of the neighbourhoods must be at most half the number of other observations (49).
 
 ---
 
@@ -52,7 +52,7 @@
     Condition
       Error in `trustworthiness()`:
       ! `k` must contain whole numbers between 1 and 24
-      i The sizes of the neighbourhoods must be less than half the number of observations (50).
+      i The sizes of the neighbourhoods must be at most half the number of other observations (49).
 
 ---
 
@@ -61,7 +61,7 @@
     Condition
       Error in `trustworthiness()`:
       ! `k` must contain whole numbers between 1 and 24
-      i The sizes of the neighbourhoods must be less than half the number of observations (50).
+      i The sizes of the neighbourhoods must be at most half the number of other observations (49).
 
 ---
 

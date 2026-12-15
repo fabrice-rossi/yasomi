@@ -7,7 +7,9 @@
 co_ranking(
   object,
   level = c("observations", "prototypes"),
-  keep_matrix = FALSE
+  keep_matrix = FALSE,
+  new_data = NULL,
+  ...
 )
 }
 \arguments{
@@ -20,15 +22,24 @@ default) with \code{level = "observations"}.}
 units, or \code{"prototypes"}, the prototypes placed at their units.}
 
 \item{keep_matrix}{whether to keep the expected co-ranking matrix, of
-size \eqn{(N - 1)^2}{(N - 1)^2} (\code{FALSE} by default: the curves are
-computed without it).}
+size \eqn{(N - 1)^2}{(N - 1)^2} (\eqn{N^2}{N^2} with \code{new_data};
+\code{FALSE} by default: the curves are computed without it).}
+
+\item{new_data}{optional new observations, represented as for
+\link[=predict.som_numeric]{predict()}, whose neighbourhoods among the
+training observations are compared (see Details), with \code{level = "observations"}.}
+
+\item{...}{\code{new_data_norms} for a kernel map with \code{new_data} (see
+\link[=predict.som_numeric]{predict()}), nothing otherwise.}
 }
 \value{
 An object of class \code{"som_co_ranking"}, a list with components:
 \itemize{
-\item \code{curves}: a data frame with columns \code{k}, from 1 to \eqn{N - 1}, \code{q_nx},
-\code{lcmc}, \code{b_nx} and \code{r_nx} (\code{NA} for \eqn{K = N - 1}{K = N - 1});
-\item \code{level} and \code{size}, the number \eqn{N} of points;
+\item \code{curves}: a data frame with columns \code{k}, from 1 to the number of
+candidate neighbours (\eqn{N - 1}, or \eqn{N} with \code{new_data}),
+\code{q_nx}, \code{lcmc}, \code{b_nx} and \code{r_nx} (\code{NA} for the largest \code{k});
+\item \code{level} (\code{"new observations"} with \code{new_data}) and \code{size}, the
+number of points (of new observations with \code{new_data});
 \item \code{matrix}: the expected co-ranking matrix, its rows indexed by the ranks
 in the data space and its columns by the ranks on the map, or \code{NULL}.
 }
@@ -97,6 +108,20 @@ share its unit, that is the quantisation of the data, and for large
 curves assess the organisation of the prototypes alone, all the units
 counting, those without observations included.
 
+With \code{new_data}, the points are new observations, placed at their best
+matching units (see \link[=predict.som_numeric]{predict()}), and their
+neighbours are the training observations, which the map must have kept
+(except a relational map, given the dissimilarities between the training
+and the new observations): the curves measure how well the map places
+new data among its training data, as the out-of-sample errors of
+\code{\link[=quantisation_error]{quantisation_error()}}. Each new observation ranks the \eqn{N}{N}
+training observations, from 1 to \eqn{N}{N}: the formulas above hold with
+\eqn{N}{N} candidate neighbours instead of \eqn{N - 1}{N - 1}, and the
+number of new observations instead of \eqn{N}{N} in
+\eqn{Q_{NX}(K)}{Q_NX(K)} and \eqn{B_{NX}(K)}{B_NX(K)}. The missing values
+of new vectors are completed by the prototypes of their units, as those
+of the training observations.
+
 The curves are summarised (see \code{\link[=glance.som_co_ranking]{glance.som_co_ranking()}}) by the area
 under \eqn{R_{NX}(K)}{R_NX(K)} against \eqn{\log K}{log K}, the mean of
 \eqn{R_{NX}(K)}{R_NX(K)} with weights \eqn{1/K}{1/K}, which favours the
@@ -116,6 +141,11 @@ head(tidy(ranks))
 
 # the organisation of the prototypes alone
 glance(co_ranking(map, level = "prototypes"))
+
+# new observations, among the training ones
+train <- seq(1, nrow(X), by = 2)
+half <- fit(som_model(grid, min_radius = 1), X[train, ])
+glance(co_ranking(half, new_data = X[-train, ]))
 
 # the prototypes of a map trained with a final radius of 0 are less
 # organised
