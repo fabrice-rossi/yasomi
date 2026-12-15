@@ -301,14 +301,34 @@ of the segment joining them for the closest prototypes, and pulled
 towards the centre of the unit as the distance between the prototypes
 grows. Groups of similar units touch, and gaps separate them.
 
-```{r polygon}
-#| fig.alt: >
-#|   The 48 units of the map drawn as polygons coloured by their mean
-#|   distance to their neighbours. The polygons of the left half of the
-#|   map are large, dark and almost touch; those of the right part are
-#|   lighter, smaller and separated by gaps. Two small yellow polygons, in
-#|   the second row from the bottom and at the top right corner, are units
-#|   far from all their neighbours.
+The classical u-matrix (first, the default `"mean"` form) colours each
+unit by the mean distance between its prototype and those of its
+neighbours. The polygon form (second) keeps these colours and shows the
+distance to each neighbour by the shape of the polygon: a unit close to
+some neighbours and far from others has an average colour, but its
+polygon touches the first ones and is pulled away from the others. The
+units around the two yellow units, far from all their neighbours, are
+dented on their side, and the dark units of the left half, which look
+alike on the classical u-matrix, form compact groups of touching
+polygons:
+
+```{r polygon, fig.show = "hold"}
+#| fig.alt:
+#|   - >
+#|     The 48 hexagonal units of the map coloured by the mean distance of
+#|     their prototype to those of their neighbours. The units of the left
+#|     half are dark, those of the right part lighter; two units are
+#|     yellow, in the second row from the bottom and at the top right
+#|     corner.
+#|   - >
+#|     The 48 units of the map drawn as polygons coloured by their mean
+#|     distance to their neighbours. The polygons of the left half of the
+#|     map are large, dark and almost touch; those of the right part are
+#|     lighter, smaller and separated by gaps. Two small yellow polygons,
+#|     in the second row from the bottom and at the top right corner, are
+#|     units far from all their neighbours, and the polygons around them
+#|     are dented on their side.
+autoplot(som, type = "u_matrix")
 autoplot(som, type = "u_matrix", form = "polygon")
 ```
 
