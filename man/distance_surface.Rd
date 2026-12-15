@@ -85,6 +85,7 @@ Other plotting data:
 \code{\link[=grid_borders]{grid_borders()}},
 \code{\link[=grid_cells]{grid_cells()}},
 \code{\link[=grid_edges]{grid_edges()}},
-\code{\link[=u_matrix]{u_matrix()}}
+\code{\link[=u_matrix]{u_matrix()}},
+\code{\link[=with_projection]{with_projection()}}
 }
 \concept{plotting data}

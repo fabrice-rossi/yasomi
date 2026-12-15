@@ -41,7 +41,11 @@
 #' along the remaining one of the first three axes. A ring is laid on the
 #' ellipse of the first two axes. Data without enough principal axes of
 #' positive variance (four for a torus, three for a cylinder, two for a
-#' ring) get the layout of the sheet.
+#' ring) get the layout of the sheet. The units of a sphere (see
+#' [som_sphere()]) are laid on the ellipsoid of the first three principal
+#' axes, within two standard deviations of the centre along each of them,
+#' its poles on the third axis; a missing axis (in data of one or two
+#' variables) flattens the ellipsoid.
 #'
 #' `som_init_random()` draws the prototypes at random, with one of three
 #' methods:
@@ -343,6 +347,9 @@ principal_sdev <- function(data, weights) {
 #'   a torus laid in more dimensions, see `wrapped_grid_layout()`.
 #' @noRd
 pca_grid_layout <- function(sdev, grid) {
+  if (is_sphere(grid)) {
+    return(sphere_grid_layout(sdev, grid))
+  }
   ## a ring needs two principal axes, a cylinder three, a torus four
   needed <- switch(wrap_shape(grid),
     sheet = 0L,

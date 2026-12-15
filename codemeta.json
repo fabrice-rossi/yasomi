@@ -226,6 +226,18 @@
     },
     {
       "@type": "SoftwareApplication",
+      "identifier": "sf",
+      "name": "sf",
+      "provider": {
+        "@id": "https://cran.r-project.org",
+        "@type": "Organization",
+        "name": "Comprehensive R Archive Network (CRAN)",
+        "url": "https://cran.r-project.org"
+      },
+      "sameAs": "https://CRAN.R-project.org/package=sf"
+    },
+    {
+      "@type": "SoftwareApplication",
       "identifier": "spelling",
       "name": "spelling",
       "provider": {
@@ -396,7 +408,7 @@
     },
     "SystemRequirements": null
   },
-  "fileSize": "3589.583KB",
+  "fileSize": "4159.082KB",
   "citation": [
     {
       "@type": "SoftwareSourceCode",

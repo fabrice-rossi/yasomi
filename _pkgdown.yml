@@ -15,6 +15,7 @@ reference:
     initialisation of its prototypes.
   contents:
   - som_grid
+  - som_sphere
   - suggest_grid
   - som_model
   - update.som_model
@@ -115,6 +116,7 @@ reference:
   desc: "Functions that give the data of the displays as data frames, for custom displays."
   contents:
   - grid_cells
+  - with_projection
   - grid_edges
   - grid_borders
   - u_matrix

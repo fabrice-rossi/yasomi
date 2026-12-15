@@ -128,6 +128,7 @@ connections, values of the full u-matrix) is drawn on the edges, next to
 each of the two units (see \code{\link[=grid_edges]{grid_edges()}} and \code{\link[=u_matrix]{u_matrix()}}). The PCA
 initialisation lays a torus on a flat torus and a cylinder on an
 elliptic cylinder in the space of the data (see \code{\link[=som_init_pca]{som_init_pca()}}).
+\code{\link[=som_sphere]{som_sphere()}} creates a closed prior structure without edges, a sphere.
 
 The size of the grid, \code{diam}, sets the default radii of the training.
 For a rectangular grid, it is the distance between the corners of the
@@ -190,6 +191,7 @@ Other SOM fitting:
 \code{\link[=som_median]{som_median()}},
 \code{\link[=som_model]{som_model()}},
 \code{\link[=som_online]{som_online()}},
+\code{\link[=som_sphere]{som_sphere()}},
 \code{\link[=som_tune]{som_tune()}},
 \code{\link[=suggest_grid]{suggest_grid()}},
 \code{\link[=update.som_model]{update.som_model()}}

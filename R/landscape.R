@@ -21,6 +21,16 @@ landscape_data <- function(object, values, call) {
   if (!is.null(values)) {
     values <- check_observation_colours(values, length(unit), call)
   }
+  if (is_sphere(grid)) {
+    cli::cli_abort(
+      c("The landscape of the u-matrix is not drawn on a sphere yet.",
+        "i" = "Draw the smooth u-matrix with {.code autoplot(object, type =
+               \"u_matrix\", form = \"smooth\")}."
+      ),
+      class = "yasomi_error_unsupported",
+      call = call
+    )
+  }
   surface <- surface_matrix(distance_surface(object,
     nx = 10 * grid$xdim + 1, ny = 10 * grid$ydim + 1
   ))

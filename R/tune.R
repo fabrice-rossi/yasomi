@@ -570,6 +570,8 @@ tune_label <- function(value) {
     "online"
   } else if (inherits(value, "som_median")) {
     paste0("median (", value$annealing, ")")
+  } else if (inherits(value, "som_grid") && is_sphere(value)) {
+    paste0("sphere (", value$size, " units)")
   } else if (inherits(value, "som_grid")) {
     label <- sprintf("%d x %d %s", value$xdim, value$ydim, value$topology)
     shape <- wrap_shape(value)
