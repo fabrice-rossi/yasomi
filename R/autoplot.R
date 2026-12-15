@@ -382,32 +382,7 @@ given_arguments <- function(names, env = rlang::caller_env()) {
 som_fit_display <- function(object, type, options, given,
                             call = rlang::caller_env()) {
   check_som_fit(object, arg = "object", call = call)
-  used <- switch(type,
-    hits = c("fill", "borders"),
-    u_matrix = c("form", "borders"),
-    components = c("variables", "common_scale", "borders"),
-    prototypes = ,
-    data = c("values", "glyph", "global_scale", "clock", "borders"),
-    labels = c("values", "borders"),
-    mds = "fill",
-    projection = ,
-    training = character()
-  )
-  unused <- setdiff(given, used)
-  if (length(unused) > 0L) {
-    cli::cli_warn(
-      c("{cli::qty(length(unused))}The argument{?s} {.arg {unused}}
-         {?is/are} ignored by the {.val {type}} display.",
-        "i" = if (length(used) > 0L) {
-          "The {.val {type}} display uses {.arg {used}}."
-        } else {
-          "The {.val {type}} display has no option."
-        }
-      ),
-      class = "yasomi_warning_unused_argument",
-      call = call
-    )
-  }
+  used <- warn_unused_arguments(type, given, call)
   display <- switch(type,
     hits = hits_display(object, options$fill, options$fill_label, call),
     u_matrix = distances_display(
@@ -430,6 +405,54 @@ som_fit_display <- function(object, type, options, given,
     )
   }
   display
+}
+
+#' Arguments used by a display of a fitted map
+#'
+#' @param type the display (of `autoplot.som_fit()` or `som_plotly()`).
+#' @returns The names of the arguments of `display_arguments()` that the
+#'   display uses.
+#' @noRd
+display_used <- function(type) {
+  switch(type,
+    hits = c("fill", "borders"),
+    u_matrix = c("form", "borders"),
+    components = c("variables", "common_scale", "borders"),
+    prototypes = ,
+    data = c("values", "glyph", "global_scale", "clock", "borders"),
+    labels = c("values", "borders"),
+    mds = "fill",
+    surface = "values",
+    projection = ,
+    training = character()
+  )
+}
+
+#' Warn about the arguments that a display ignores
+#'
+#' @param type the display.
+#' @param given the names of the arguments that were given.
+#' @param call the environment of the call, for the warning.
+#' @returns The names of the arguments that the display uses, invisibly.
+#' @noRd
+warn_unused_arguments <- function(type, given, call) {
+  used <- display_used(type)
+  unused <- setdiff(given, used)
+  if (length(unused) > 0L) {
+    cli::cli_warn(
+      c("{cli::qty(length(unused))}The argument{?s} {.arg {unused}}
+         {?is/are} ignored by the {.val {type}} display.",
+        "i" = if (length(used) > 0L) {
+          "The {.val {type}} display uses {.arg {used}}."
+        } else {
+          "The {.val {type}} display has no option."
+        }
+      ),
+      class = "yasomi_warning_unused_argument",
+      call = call
+    )
+  }
+  invisible(used)
 }
 
 #' Add the borders between groups of units to a display
@@ -499,7 +522,8 @@ hits_display <- function(object, fill, fill_label, call, limits = NULL) {
 #' @param object a fitted map.
 #' @param values `NULL` or the labels of the observations.
 #' @param call the environment of the call, for the error messages.
-#' @returns A list with `data` and `draw` (see the top of the file).
+#' @returns A list with `data` and `draw` (see the top of the file), and
+#'   `size`, the font size of the labels.
 #' @noRd
 labels_display <- function(object, values, call) {
   grid <- object$model$grid
@@ -555,7 +579,7 @@ labels_display <- function(object, values, call) {
       ggplot2::geom_text(size = size) +
       map_layers()
   }
-  list(data = labels, draw = draw)
+  list(data = labels, draw = draw, size = size)
 }
 
 #' Positions of labels stacked in the cells of their units
@@ -843,7 +867,9 @@ glyph_data <- function(values, centres, units, topology, glyph,
 #'
 #' @param object a fitted map.
 #' @param call the environment of the call, for the error messages.
-#' @returns A list with `data` and `draw` (see the top of the file).
+#' @returns A list with `data` and `draw` (see the top of the file),
+#'   `edges` (the segments between the neighbouring units) and `axes` (the
+#'   titles of the axes).
 #' @noRd
 projection_display <- function(object, call) {
   if (!inherits(object, "som_numeric")) {
@@ -909,7 +935,7 @@ projection_display <- function(object, call) {
       ggplot2::coord_equal() +
       ggplot2::labs(x = axes[1], y = axes[2])
   }
-  list(data = data, draw = draw)
+  list(data = data, draw = draw, edges = edges, axes = axes)
 }
 
 #' Multidimensional scaling of the prototypes of a map
@@ -918,7 +944,9 @@ projection_display <- function(object, call) {
 #' @param fill `NULL` or values, one per unit.
 #' @param fill_label the title of the fill legend.
 #' @param call the environment of the call, for the error messages.
-#' @returns A list with `data` and `draw` (see the top of the file).
+#' @returns A list with `data` and `draw` (see the top of the file),
+#'   `edges` (the segments between the neighbouring units) and `axes` (the
+#'   titles of the axes).
 #' @noRd
 mds_display <- function(object, fill, fill_label, call) {
   grid <- object$model$grid
@@ -983,7 +1011,7 @@ mds_display <- function(object, fill, fill_label, call) {
       ggplot2::coord_equal() +
       ggplot2::labs(x = axes[1], y = axes[2], size = "observations")
   }
-  list(data = data, draw = draw)
+  list(data = data, draw = draw, edges = edges, axes = axes)
 }
 
 #' Classical multidimensional scaling in two dimensions
