@@ -244,9 +244,12 @@ given by `fortify()` methods and by functions returning data frames.
   of zooming it or selecting a box (the toolbar still zooms, pans and
   selects, for one gesture), the drop-down menus become the selection
   lists of the system, whose items plotly.js ignored when tapped, and the
-  buttons of the editor of the groups are larger. The buttons of the
-  toolbar no longer overlap on pages whose style sheets float their icons,
-  such as the site of yasomi.
+  buttons of the editor of the groups are larger. On a phone held upright,
+  the figures have a compact layout: the legends and the colour bars are
+  horizontal, below the plot, so that the map takes the whole width, and
+  the editor of the groups moves below the map. The buttons of the toolbar
+  no longer overlap on pages whose style sheets float their icons, such as
+  the site of yasomi.
 * `som_rgl()` draws the landscape of the u-matrix with rgl (suggested), in
   a scene that can be rotated, saved as an image or embedded in a page,
   coloured with its contour lines as the landscape of `som_plotly()`,

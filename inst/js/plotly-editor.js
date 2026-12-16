@@ -21,7 +21,7 @@
 // borders and the markers, and calls the script of the groups
 // (plotly-groups.js), which writes the groups in the tooltips and in the menu
 // of the groups. el.yasomiEditor gives the state of the editor and its
-// actions, for checks. This function is called by htmlwidgets::onRender()
+// actions, for checks, and dock(), which moves the panel below the figure. This function is called by htmlwidgets::onRender()
 // when the figure is drawn.
 function(el, x) {
   if (el.yasomiEditor) {
@@ -153,8 +153,26 @@ function(el, x) {
   output.readOnly = true;
   body.appendChild(output);
   el.appendChild(panel);
+  // the panel lies over the left margin of the figure or, docked, below
+  // the figure (on narrow touch screens, by plotly-touch.js)
+  var docked = false;
   var fit = function() {
-    panel.style.maxHeight = Math.max(el.clientHeight - 8, 100) + "px";
+    panel.style.maxHeight = docked ? "none" :
+      Math.max(el.clientHeight - 8, 100) + "px";
+  };
+  var dock = function(below) {
+    if (below === docked) {
+      return;
+    }
+    docked = below;
+    panel.style.position = below ? "static" : "absolute";
+    panel.style.width = below ? "auto" : "190px";
+    if (below) {
+      el.parentNode.insertBefore(panel, el.nextSibling);
+    } else {
+      el.appendChild(panel);
+    }
+    fit();
   };
   fit();
   el.on("plotly_relayout", fit);
@@ -527,6 +545,7 @@ function(el, x) {
   });
 
   state = copyState(base);
+  editor.dock = dock;
   el.yasomiEditor = editor;
   showSelection();
   showList();

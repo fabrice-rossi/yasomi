@@ -34,7 +34,16 @@
 // and emits plotly_buttonclicked, as plotly.js does, for the scripts that
 // handle the menus (plotly-groups.js, plotly-highlight.js); the select
 // elements follow the changes of the menus (their items, the active one).
-// The annotation named after a menu, its title, is hidden with it.
+// The annotation named after a menu, its title, is hidden with it, and a
+// slider beside the menu of the groups takes the whole width.
+//
+// On such a device, a narrow figure (a phone held upright: less than 500
+// pixels) has a compact layout, restored when it widens: the legend and the
+// colour bars are horizontal, at the bottom of the figure (placed in pixels
+// of the container, from the heights measured once drawn: the legend at the
+// bottom, the colour bars above it, then the x axis or the slider below the
+// plot), the maps (no axes, or a scene) lose their left margin, and the
+// panel of the editor of the groups moves below the figure.
 //
 // This function is called by htmlwidgets::onRender() when the figure is
 // drawn.
@@ -318,6 +327,12 @@ function(el, x) {
           hidden["annotations[" + a + "].visible"] = false;
         }
       });
+      if (name === "yasomi-groups") {
+        (el.layout.sliders || []).forEach(function(slider, s) {
+          hidden["sliders[" + s + "].x"] = 0;
+          hidden["sliders[" + s + "].len"] = 1;
+        });
+      }
     });
     el.parentNode.insertBefore(bar, el);
     Plotly.relayout(el, hidden);
@@ -325,5 +340,273 @@ function(el, x) {
       replaced.forEach(fill);
     });
   }
+
+  // the compact layout of narrow figures
+  var narrow = 500;
+  var gap = 6;
+  var get = function(object, path) {
+    return path.split(".").reduce(function(value, name) {
+      return value === null || value === undefined ? undefined : value[name];
+    }, object);
+  };
+  // the values given before the compact layout, to restore them (null:
+  // the default of plotly.js)
+  var saved = {layout: {}, traces: {}};
+  var save = function(store, object, update) {
+    Object.keys(update).forEach(function(path) {
+      if (!(path in store)) {
+        var value = get(object, path);
+        store[path] = value === undefined ? null : value;
+      }
+    });
+  };
+  // the changes of the values given (the others are already set; null
+  // restores a default, which plotly.js removes from the layout)
+  var changes = function(object, update) {
+    var changed = {};
+    Object.keys(update).forEach(function(path) {
+      var value = get(object, path);
+      var wanted = update[path];
+      if ((value === undefined ? null : value) !==
+        (wanted === undefined ? null : wanted)) {
+        changed[path] = wanted;
+      }
+    });
+    return changed;
+  };
+  var empty = function(update) {
+    return Object.keys(update).length === 0;
+  };
+  // the visible colour bars, with the prefix of their attributes
+  var colourBars = function() {
+    var found = [];
+    el._fullData.forEach(function(trace) {
+      if (trace.visible !== true) {
+        return;
+      }
+      if (trace.showscale === true && trace.colorbar) {
+        found.push({
+          index: trace.index, uid: trace.uid, full: trace, prefix: "colorbar."
+        });
+      } else if (trace.marker && trace.marker.showscale === true &&
+        trace.marker.colorbar) {
+        found.push({
+          index: trace.index, uid: trace.uid, full: trace,
+          prefix: "marker.colorbar."
+        });
+      }
+    });
+    return found;
+  };
+  // the drawings of the colour bars of a trace: their class is cb and the
+  // uid of the trace (cb<uid>-marker for the markers of some traces)
+  var barNodes = function(uid) {
+    var name = "cb" + uid;
+    return Array.prototype.filter.call(el.querySelectorAll("g.colorbar"),
+      function(node) {
+        return Array.prototype.some.call(node.classList, function(item) {
+          return item === name || item.indexOf(name + "-") === 0;
+        });
+      });
+  };
+  var isMap = function(layout) {
+    var hidden = function(axis) {
+      return !axis || axis.visible === false;
+    };
+    return !!layout.scene || hidden(layout.xaxis) && hidden(layout.yaxis);
+  };
+  // the changes of the layout and of the traces towards the compact layout
+  // (or back): null when there is none
+  var target = function() {
+    var layout = el._fullLayout;
+    var wide = layout.width >= narrow;
+    var update = {layout: {}, traces: [], dock: !wide};
+    if (wide) {
+      update.layout = changes(el.layout, saved.layout);
+      Object.keys(saved.traces).forEach(function(index) {
+        var changed = changes(el.data[index], saved.traces[index]);
+        if (!empty(changed)) {
+          update.traces.push({index: Number(index), update: changed});
+        }
+      });
+      return update;
+    }
+    var height = layout.height;
+    var bars = colourBars();
+    var legend = layout.showlegend ? el.querySelector("g.legend") : null;
+    var turned = {};
+    var pending = false;
+    if (legend) {
+      turned = {
+        "legend.orientation": "h", "legend.xref": "container", "legend.x": 0,
+        "legend.xanchor": "left", "legend.yref": "container",
+        "legend.yanchor": "bottom", "legend.title.side": "top",
+        // the traces of the selections of plotly::highlight() have a legend
+        // group, after which a horizontal legend puts an item per line
+        "legend.traceorder": "normal"
+      };
+      pending = layout.legend.orientation !== "h";
+    }
+    bars.forEach(function(bar) {
+      var trace = {};
+      var options = {
+        orientation: "h", xref: "paper", x: 0.5, xanchor: "center",
+        lenmode: "fraction", len: 0.9, thickness: 12, "title.side": "top",
+        yref: "paper", yanchor: "bottom", ypad: 4
+      };
+      Object.keys(options).forEach(function(name) {
+        trace[bar.prefix + name] = options[name];
+      });
+      bar.update = trace;
+      pending = pending || get(bar.full, bar.prefix + "orientation") !== "h";
+    });
+    // the heights, once the legend and the colour bars are horizontal
+    var box = el.getBoundingClientRect();
+    var plotBottom = box.top + layout._size.t + layout._size.h;
+    var below = function(selector) {
+      return Array.prototype.reduce.call(el.querySelectorAll(selector),
+        function(extent, node) {
+          var rect = node.getBoundingClientRect();
+          return rect.height > 0 ?
+            Math.max(extent, Math.ceil(rect.bottom - plotBottom)) : extent;
+        }, 0);
+    };
+    // first at the bottom, until they are measured
+    var bottom = 4;
+    if (legend) {
+      turned["legend.y"] = bottom / height;
+      if (!pending) {
+        bottom += Math.ceil(legend.getBoundingClientRect().height) + gap;
+      }
+    }
+    var stack = bars.slice().reverse().map(function(bar) {
+      var node = barNodes(bar.uid)[0];
+      var position = bottom;
+      if (!pending && node) {
+        bottom += Math.ceil(node.getBoundingClientRect().height) + gap;
+      }
+      return {bar: bar, position: position};
+    });
+    var above = layout.scene ? 0 :
+      Math.max(below(".slider-container"), below(".xaxislayer-above"),
+        below(".g-xtitle"));
+    var margins = {};
+    var marginBottom = pending ? layout.margin.b : bottom + above;
+    if (!pending) {
+      margins["margin.b"] = marginBottom;
+    }
+    // the colour bars in the coordinates of the plot: plotly.js 2 draws the
+    // title of a horizontal bar placed in those of the container over the
+    // bar
+    var plotHeight = height - layout._size.t - marginBottom;
+    stack.forEach(function(item) {
+      var y = (item.position - marginBottom) / plotHeight;
+      item.bar.update[item.bar.prefix + "y"] = Math.round(y * 1e4) / 1e4;
+    });
+    if (isMap(layout)) {
+      margins["margin.l"] = 8;
+      margins["margin.r"] = 8;
+    }
+    Object.assign(turned, margins);
+    save(saved.layout, el.layout, turned);
+    update.layout = changes(el.layout, turned);
+    bars.forEach(function(bar) {
+      saved.traces[bar.index] = saved.traces[bar.index] || {};
+      save(saved.traces[bar.index], el.data[bar.index], bar.update);
+      var changed = changes(el.data[bar.index], bar.update);
+      if (!empty(changed)) {
+        update.traces.push({index: bar.index, update: changed});
+      }
+    });
+    return update;
+  };
+  // the ranges of the axes given: plotly.js writes the ranges it widens to
+  // keep the scale of the maps into the layout, which a narrower plot then
+  // widens again (the maps shrink at each change of the plot): those of the
+  // data of the widget in the page are given again
+  var given;
+  var givenRanges = function(update) {
+    if (given === undefined) {
+      given = null;
+      var script = document.querySelector(
+        "script[data-for=\"" + el.id + "\"]");
+      try {
+        given = JSON.parse(script.textContent).x.layout;
+      } catch (error) {
+        given = null;
+      }
+    }
+    ["xaxis", "yaxis"].forEach(function(axis) {
+      var range = given && given[axis] && given[axis].range;
+      if (Array.isArray(range)) {
+        update[axis + ".range"] = range.slice();
+      }
+    });
+  };
+  var lastWidth = el._fullLayout.width;
+  var busy = false;
+  var rounds = 0;
+  // the times of the last updates: a figure that never settles stops
+  var times = [];
+  var compact = function(again) {
+    if (busy) {
+      return;
+    }
+    rounds = again ? rounds + 1 : 0;
+    var now = Date.now();
+    times = times.filter(function(time) {
+      return now - time < 2000;
+    });
+    if (times.length >= 10) {
+      return;
+    }
+    var update = target();
+    if (el.yasomiEditor && el.yasomiEditor.dock) {
+      el.yasomiEditor.dock(update.dock);
+    }
+    var resized = Object.keys(update.layout).some(function(path) {
+      return path.indexOf("margin.") === 0;
+    }) || el._fullLayout.width !== lastWidth;
+    lastWidth = el._fullLayout.width;
+    if (resized && !el._fullLayout.scene) {
+      givenRanges(update.layout);
+    }
+    if (rounds > 4 || empty(update.layout) && update.traces.length === 0) {
+      return;
+    }
+    busy = true;
+    times.push(now);
+    var done = Promise.resolve(empty(update.layout) ? null :
+      Plotly.relayout(el, update.layout));
+    update.traces.forEach(function(trace) {
+      done = done.then(function() {
+        // plotly.js 2 keeps the ticks of a colour bar turned by a restyle
+        // (the old and the new ones, then a figure too high): the bar is
+        // drawn again
+        var turn = Object.keys(trace.update).some(function(path) {
+          return /colorbar\.orientation$/.test(path);
+        });
+        var full = el._fullData.find(function(data) {
+          return data.index === trace.index;
+        });
+        if (turn && full) {
+          barNodes(full.uid).forEach(function(node) {
+            node.parentNode.removeChild(node);
+          });
+        }
+        return Plotly.restyle(el, trace.update, [trace.index]);
+      });
+    });
+    done.then(function() {
+      busy = false;
+      compact(true);
+    }, function() {
+      busy = false;
+    });
+  };
+  el.on("plotly_afterplot", function() {
+    compact(false);
+  });
+  compact(false);
   el.yasomiTouch = {coarse: true, menus: replaced.length > 0 ? bar : null};
 }

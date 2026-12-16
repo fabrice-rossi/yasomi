@@ -240,9 +240,13 @@ page: the zoom, the pan and the box selection of the toolbar act for one
 gesture, and a double tap resets the axes; the drop-down menus (the
 variables of the component planes, the groups of a linked map, the
 variable highlighted on the glyphs) become the selection lists of the
-system, above the figure; the buttons of the editor are larger. Nothing
-changes with a mouse. The scenes in three dimensions keep the gestures
-of plotly.
+system, above the figure; the buttons of the editor are larger. On such
+a device, a figure narrower than 500 pixels (a phone held upright) has a
+compact layout, so that the map takes the whole width: its legend and
+colour bars are horizontal, below the plot, the maps lose their left
+margin and the editor of the groups moves below the figure; the figure
+takes back its layout when it widens. Nothing changes with a mouse. The
+scenes in three dimensions keep the gestures of plotly.
 }
 
 \examples{

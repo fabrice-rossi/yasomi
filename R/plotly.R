@@ -178,9 +178,13 @@
 #' gesture, and a double tap resets the axes; the drop-down menus (the
 #' variables of the component planes, the groups of a linked map, the
 #' variable highlighted on the glyphs) become the selection lists of the
-#' system, above the figure; the buttons of the editor are larger. Nothing
-#' changes with a mouse. The scenes in three dimensions keep the gestures
-#' of plotly.
+#' system, above the figure; the buttons of the editor are larger. On such
+#' a device, a figure narrower than 500 pixels (a phone held upright) has a
+#' compact layout, so that the map takes the whole width: its legend and
+#' colour bars are horizontal, below the plot, the maps lose their left
+#' margin and the editor of the groups moves below the figure; the figure
+#' takes back its layout when it widens. Nothing changes with a mouse. The
+#' scenes in three dimensions keep the gestures of plotly.
 #'
 #' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
 #' @param type the display: one of the displays of [autoplot.som_fit()],
@@ -1437,8 +1441,9 @@ tooltip_script <- function() {
 #'   (`inst/css/yasomi-plotly.css`) and the script of `touch_script()`: a
 #'   tap shows the tooltip of the point tapped (a tap on the tooltip hides
 #'   it) and, on a linked map, selects the observations of its unit; on a
-#'   device whose main pointer is a finger, a swipe scrolls the page and the
-#'   dropdown menus are select elements (see `inst/js/plotly-touch.js`).
+#'   device whose main pointer is a finger, a swipe scrolls the page, the
+#'   dropdown menus are select elements and narrow figures have a compact
+#'   layout (see `inst/js/plotly-touch.js`).
 #' @noRd
 with_touch <- function(figure) {
   style <- htmltools::htmlDependency(
