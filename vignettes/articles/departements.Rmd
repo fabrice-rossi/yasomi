@@ -39,10 +39,16 @@ variables <- departements_variables
 table(variables$group)
 ```
 
-The intensities are skewed: the density goes from 15 inhabitants per km²
-in the Lozère to 20,000 in Paris. Their logarithm is taken (`log1p()`, as
-some départements have no campsite pitch), and the map scales all the
-indicators (`scaling = "unit_variance"`). Several groups hold the shares
+Six indicators are intensities, skewed towards large values: the
+density (from 15 inhabitants per km² in the Lozère to 20,000 in Paris),
+the jobs per 100 employed residents, and the business creations, hotel
+rooms, campsite pitches and other tourist accommodations per 1,000
+inhabitants. They are replaced by the logarithm of 1 plus their value
+(`log1p()`) rather than by their logarithm, which would be infinite for
+the Hauts-de-Seine, without any campsite pitch. The 1 is negligible for
+the large values and only dampens the differences between the smallest
+ones, of a few accommodations per 1,000 inhabitants. The map then scales
+all the indicators (`scaling = "unit_variance"`). Several groups hold the shares
 of a partition: the age classes, the diplomas, the socio-professional
 categories, the sectors of the salaried jobs. These shares sum to 100, so
 they are negatively correlated by construction (a département with many
@@ -164,19 +170,33 @@ autoplot(map,
 )
 ```
 
-The u-matrix gives the mean distance of each prototype to those of its
-neighbours: the units of the Paris region are far from their neighbours,
-and the units of the left half of the map close to each other.
+The full u-matrix (`form = "full"`) shows the distance between the
+prototypes of each pair of neighbouring units, in a cell between them,
+and the mean distance of each prototype to its neighbours, in the cells
+of the units drawn at half size. The largest distances isolate Paris,
+from the Rhône (20) and the Hauts-de-Seine (16), and divide the Paris
+region: the Seine-Saint-Denis (`93`) is far from the Seine-et-Marne and
+the Essonne (`77`, `91`). Elsewhere, the distances go from 3 to 9: the
+units of the Mediterranean départements, in the middle of the top row,
+are a little apart from their neighbours (7 to 9), and no border
+separates the rest of the left half of the map, where the units are
+close to each other.
 
 ```{r u-matrix}
 #| fig.alt: >
-#|   The hexagonal grid coloured by the mean distance of each
-#|   prototype to those of its neighbours, from 5 (dark purple) to 17
-#|   (yellow). The top right unit, Paris, is yellow, the unit below it
-#|   green, and the other units of the right column and of the bottom right
-#|   corner blue-green; the left and the middle of the map are dark, the
-#|   darkest units in the middle row.
-autoplot(map, type = "u_matrix")
+#|   The hexagonal grid in its full form: small cells for the units,
+#|   coloured by the mean distance of their prototype to those of their
+#|   neighbours, and cells between neighbouring units, coloured by the
+#|   distance between their prototypes, from 3 (dark purple) to 20
+#|   (yellow). The cell between Paris, in the top right corner, and the
+#|   Rhône, to its left in the second row, is yellow; those between Paris
+#|   and the Hauts-de-Seine, below it, and between the Seine-Saint-Denis,
+#|   in the bottom right corner, and its left neighbour are light green;
+#|   the cells of the right column and of the bottom right corner are
+#|   blue-green. The left and the middle of the map are dark, with
+#|   slightly lighter cells around the Mediterranean units, in the middle
+#|   of the top row, and the darkest cells in the middle row.
+autoplot(map, type = "u_matrix", form = "full")
 ```
 
 ## Super-clusters and the map of France
@@ -251,12 +271,53 @@ ggplot(outlines, aes(long, lat, group = group, fill = super_cluster)) +
   theme_void()
 ```
 
-Contiguous super-clusters (`contiguous = TRUE`) merge only neighbouring
-groups of units on the map. Numbered as the Ward super-clusters they
-overlap most, they differ in the first one: the Mediterranean départements
-form a super-cluster of their own, and the rest of the south and the west
-joins the north, the east and the centre (5). They explain as much of the
-variance.
+The six super-clusters are connected regions of the map, although the
+clustering of the prototypes ignores the grid: this is a sign that the
+map preserves the topology of the data, as a fold of the map would split
+a super-cluster between distant units.
+
+Contiguous super-clusters (`contiguous = TRUE`) use the grid otherwise.
+They segment the map into regions, as Murtagh (1995) proposed for
+interpreting a map, by a contiguity-constrained clustering (Murtagh,
+1985): every merge of the tree joins groups of units that are neighbours
+on the map, so that every cut of the tree gives connected regions. It is
+a different hierarchy, not a correction of the unconstrained one, and
+its super-clusters can differ even when the unconstrained ones are
+connected: one merge of the unconstrained tree between groups that are
+not neighbours suffices. Here, one of the 34 merges joined such groups.
+The Nord (`59`), in the bottom row, joined the units of the Pas-de-Calais
+and of the Aisne, the Ardennes, the Aube and the Somme, at the left end
+of the row, before the unit that separates it from them (`54 57 76 90`):
+
+```{r contiguous-merges}
+## the merges of the tree between groups of units that are not neighbours
+edges <- grid_edges(grid)
+neighbours <- matrix(FALSE, grid$size, grid$size)
+neighbours[cbind(c(edges$from, edges$to), c(edges$to, edges$from))] <- TRUE
+merges <- clusters$tree$merge
+merged <- list()
+for (step in seq_len(nrow(merges))) {
+  sides <- lapply(merges[step, ], function(j) if (j < 0) -j else merged[[j]])
+  merged[[step]] <- unlist(sides)
+  if (!any(neighbours[sides[[1]], sides[[2]]])) {
+    cat("merge", step, "of", nrow(merges), "\n")
+    for (units in sides) {
+      cat("  units", units, ":", departements$code[map$unit %in% units], "\n")
+    }
+  }
+}
+```
+
+The constrained tree makes the same first 17 merges; the Nord joins the
+group of the unit between them later, and the next merges differ: the
+first units of the third and fourth rows (`03 16 18 36 ...` and `53 72
+79`) join the south and the west rather than the north and the east, and
+these two regions then merge before the Mediterranean joins them.
+Numbered as the Ward super-clusters they overlap most, the six contiguous
+super-clusters differ in the first one: the Mediterranean départements
+form a super-cluster of their own, as the full u-matrix suggested, and
+the rest of the south and the west joins the north, the east and the
+centre (5). They explain as much of the variance:
 
 ```{r contiguous}
 contiguous <- super_cluster(map, k = 6, contiguous = TRUE)
@@ -282,24 +343,28 @@ c(
 #|   and the rest of the south and the west joins the north, the east and
 #|   the centre in super-cluster 5 (blue), which covers most of France; the
 #|   other super-clusters are the same on both maps.
-partitions <- rbind(
-  data.frame(outlines,
-    partition = "Ward",
-    group_of = factor(ward_groups, 1:6)[departement]
-  ),
-  data.frame(outlines,
-    partition = "contiguous",
-    group_of = factor(matching[contiguous_groups], 1:6)[departement]
-  )
-)
-partitions$partition <- factor(partitions$partition, c("Ward", "contiguous"))
-ggplot(partitions, aes(long, lat, group = group, fill = group_of)) +
-  geom_polygon(colour = "white", linewidth = 0.1) +
-  facet_wrap(vars(partition)) +
-  coord_quickmap() +
-  labs(fill = "super-cluster") +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+## maps of France side by side, one per partition, given as the
+## super-cluster of each département
+france_partitions <- function(...) {
+  partitions <- list(...)
+  panels <- do.call(rbind, lapply(names(partitions), function(name) {
+    data.frame(outlines,
+      partition = name,
+      group_of = factor(partitions[[name]], 1:6)[departement]
+    )
+  }))
+  panels$partition <- factor(panels$partition, names(partitions))
+  ggplot(panels, aes(.data$long, .data$lat,
+    group = .data$group, fill = .data$group_of
+  )) +
+    geom_polygon(colour = "white", linewidth = 0.1) +
+    facet_wrap(vars(.data$partition)) +
+    coord_quickmap() +
+    labs(fill = "super-cluster") +
+    theme_void() +
+    theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+}
+france_partitions(Ward = ward_groups, contiguous = matching[contiguous_groups])
 ```
 
 How reliable are they? `som_reliability()` fits the model to bootstrap
@@ -430,6 +495,99 @@ the small groups, such as the three indicators of tourism, have a small
 dispersion in the units and get large weights, which balances in part
 their small number of indicators. The groups of commuting, education and
 occupations weigh more than those of the economy and of the facilities.
+
+### With and without the adaptive weights
+
+The weights change the map little: 87 of the 96 départements are in the
+same unit with and without them, and the nine others in a neighbouring
+unit or one unit further.
+
+```{r adaptive-units}
+sum(grouped$unit == map$unit)
+```
+
+The share of the variance of an indicator between the units, its
+correlation ratio (see `som_association()`), measures how well the map
+organises it. Averaged over the indicators of each group, it is the same
+with and without the weights, between the units and, give or take 0.07,
+between the six super-clusters of each map:
+
+```{r adaptive-ratios}
+grouped_clusters <- super_cluster(grouped, k = 6)
+## the mean correlation ratio of the indicators of each group, between the
+## units or the super-clusters (the p-values are not used)
+group_ratios <- function(fitted, clusters = NULL) {
+  association <- som_association(fitted, X, clusters, n_perm = 1)
+  tapply(association$association, groups[association$variable], mean)
+}
+ratios <- cbind(
+  units = group_ratios(map),
+  units_adaptive = group_ratios(grouped),
+  clusters = group_ratios(map, clusters),
+  clusters_adaptive = group_ratios(grouped, grouped_clusters)
+)
+round(ratios[names(sort(group_weights, decreasing = TRUE)), ], 2)
+```
+
+The super-clusters, however, differ. Numbered as the super-clusters
+without weights they overlap most, those of the weighted map separate the
+Mediterranean départements, with the Hautes-Alpes and the Savoie (1), from
+the rest of the south and the west, which joins the north, the east and
+the centre (5), as the contiguous super-clusters did. Five départements
+around Paris and Lyon (the Ain, the Eure, the Eure-et-Loir, the Loiret
+and the Oise) join them too, and leave the large cities alone in
+super-cluster 4:
+
+```{r adaptive-clusters}
+adaptive_groups <- grouped_clusters$cluster[grouped$unit]
+adaptive_overlaps <- table(adaptive = adaptive_groups, ward = ward_groups)
+adaptive_overlaps
+adaptive_matching <- apply(adaptive_overlaps, 1, which.max)
+```
+
+```{r adaptive-france, fig.height = 4}
+#| fig.alt: >
+#|   Two maps of France side by side, the départements coloured
+#|   by super-cluster: on the left those of the map without weights, as on
+#|   the previous maps; on the right those of the map with the adaptive
+#|   weights, numbered as the super-clusters without weights they overlap
+#|   most. On the right, the Mediterranean départements, Corsica, the
+#|   Hautes-Alpes and the Savoie form super-cluster 1 (red); the rest of the
+#|   south and the west joins the north, the east and the centre in
+#|   super-cluster 5 (blue), which covers most of France, with the Ain and
+#|   four départements near Paris; super-cluster 4 (cyan) keeps the
+#|   départements of the large cities, from the Gironde to Alsace; the
+#|   Paris region (3 and 6) and the Rhône with the Hauts-de-Seine (2) are
+#|   the same on both maps.
+france_partitions(
+  "without weights" = ward_groups,
+  "adaptive weights" = adaptive_matching[adaptive_groups]
+)
+```
+
+The weights thus move the border that the bootstrap found the least
+stable, between the south and the west and the north and the east, to the
+edge of the Mediterranean départements, which the full u-matrix showed. The
+votes follow the super-clusters of the weighted map a little better:
+
+```{r adaptive-votes}
+## the correlation ratios of the votes between the super-clusters
+vote_ratios <- function(fitted, clusters) {
+  som_association(fitted, votes, clusters, n_perm = 1)$association
+}
+round(data.frame(
+  without = vote_ratios(map, clusters),
+  adaptive = vote_ratios(grouped, grouped_clusters),
+  row.names = names(votes)
+), 2)
+```
+
+The super-clusters of the weighted map explain much more of the variance
+of the votes for Éric Zemmour, whose best results were on the
+Mediterranean, and more of those for Emmanuel Macron, Anne Hidalgo,
+Philippe Poutou and Yannick Jadot, but less of those for Jean Lassalle,
+who did better in the whole of the south and the west, the first
+super-cluster without weights.
 
 ## Missing values
 
@@ -745,7 +903,8 @@ htmltools::div(
 
 The editor of groups (`edit_groups = TRUE`) changes the super-clusters by
 hand, for instance to separate the Mediterranean départements from the
-rest of the south and the west, as the contiguous super-clusters did:
+rest of the south and the west, as the contiguous super-clusters and
+those of the adaptive weights did:
 
 ```{r editor}
 som_plotly(clusters, k = 2:8, link = shared, edit_groups = TRUE)
@@ -796,3 +955,10 @@ Hennig, C. (2007) Cluster-wise assessment of cluster stability,
 Kondor, R. I. and Lafferty, J. (2002) Diffusion kernels on graphs and
 other discrete input spaces, in: *Proceedings of the 19th International
 Conference on Machine Learning (ICML 2002)*, 315–322.
+
+Murtagh, F. (1985) A survey of algorithms for contiguity-constrained
+clustering and related problems, *The Computer Journal*, 28(1), 82–88.
+
+Murtagh, F. (1995) Interpreting the Kohonen self-organizing feature map
+using contiguity-constrained clustering, *Pattern Recognition Letters*,
+16(4), 399–408.
