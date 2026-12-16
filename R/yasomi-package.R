@@ -83,7 +83,7 @@
 ## usethis namespace: start
 #' @importFrom stats as.dist dist predict runif
 #' @importFrom Rcpp sourceCpp
-#' @importFrom rlang .data
+#' @importFrom rlang .data %||%
 #' @useDynLib yasomi, .registration = TRUE
 ## usethis namespace: end
 NULL

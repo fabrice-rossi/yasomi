@@ -183,7 +183,10 @@ importFrom(generics,
   glance,
   tidy
 )
-importFrom(rlang,.data)
+importFrom(rlang,
+  "%||%",
+  .data
+)
 importFrom(stats,
   as.dist,
   dist,
