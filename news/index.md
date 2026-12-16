@@ -326,6 +326,25 @@ methods and by functions returning data frames.
   is made, the selection is shown by red dots in every view, none of
   them faded, and a button of the toolbar clears it
   ([\#136](https://github.com/fabrice-rossi/yasomi/issues/136)).
+- The figures of
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  work on touch screens
+  ([\#147](https://github.com/fabrice-rossi/yasomi/issues/147)). A tap
+  shows the tooltip of a unit (plotly.js shows none), which a tap on the
+  tooltip hides, and on a linked map adds the observations of the unit
+  to the selection, or removes them; a tap no longer clears the
+  selection, nor resets the axes (plotly.js took it for a double click).
+  On a phone or a tablet, a swipe over a figure in two dimensions
+  scrolls the page instead of zooming it or selecting a box, and two
+  fingers zoom and move it (the toolbar still zooms, pans and selects,
+  for one gesture), the drop-down menus become the selection lists of
+  the system, whose items plotly.js ignored when tapped, and the buttons
+  of the editor of the groups are larger. On a phone held upright, the
+  figures have a compact layout: the legends and the colour bars are
+  horizontal, below the plot, so that the map takes the whole width, and
+  the editor of the groups moves below the map. The buttons of the
+  toolbar no longer overlap on pages whose style sheets float their
+  icons, such as the site of yasomi.
 - [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
   draws the landscape of the u-matrix with rgl (suggested), in a scene
   that can be rotated, saved as an image or embedded in a page, coloured

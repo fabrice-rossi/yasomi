@@ -8,8 +8,13 @@ draws the same displays, with the same arguments, as interactive
 [plotly](https://plotly.com/r/) figures: they can be zoomed and panned,
 and their tooltips describe the units under the pointer, with the names
 of their observations, the values of their prototype, their group and
-the value displayed. It also draws the u-matrix as a landscape in three
-dimensions, which
+the value displayed. On a touch screen, a tap shows the tooltip of a
+unit (a tap on the tooltip hides it), a swipe over a figure scrolls the
+page and two fingers zoom and move it; on a phone held upright, the
+legends go below the maps, which take the whole width (see the section
+“Touch screens” of
+[`?som_plotly`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)).
+It also draws the u-matrix as a landscape in three dimensions, which
 [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
 draws with rgl too. plotly and rgl are suggested by yasomi, not
 required. Each page that holds such a figure carries plotly.js, a script
@@ -104,7 +109,8 @@ som_plotly(map, type = "components")
 
 The names of the countries are written in the cells of their units. They
 are small, but they can be read by zooming on a part of the map (drag a
-rectangle, and double click to come back):
+rectangle, and double click to come back; on a phone or a tablet, spread
+two fingers on the map, and double tap):
 
 ``` r
 
@@ -116,7 +122,9 @@ are drawn in the cells, and the tooltips draw the glyph of each unit
 larger. The menu above the map highlights an indicator in every profile,
 to compare it between the units: the profiles are dimmed, a segment from
 their bottom marks the value of the indicator, and the tooltips give it.
-Moving the pointer down the open list shows each indicator in turn:
+With a mouse, moving the pointer down the open list shows each indicator
+in turn; on a phone or a tablet, the menu is a selection list above the
+map:
 
 ``` r
 
@@ -339,13 +347,14 @@ shared <- crosstalk::SharedData$new(complete,
 ```
 
 Selecting units of the map with the box or the lasso of its toolbar
-selects their countries on the world map below. The countries selected,
-in any view, are marked by red dots, and the box disappears once the
-selection is made. A double click on the map, or the eraser of its
-toolbar (“Clear the selection”), clears the selection. The menu below
-the map selects the countries of a whole super-cluster, among those of
-the number chosen with the slider, and its item “no group” clears the
-selection too:
+selects their countries on the world map below; on a touch screen, a tap
+on a unit adds its countries to the selection, or removes them. The
+countries selected, in any view, are marked by red dots, and the box
+disappears once the selection is made. A double click (or a double tap)
+on the map, or the eraser of its toolbar (“Clear the selection”), clears
+the selection. The menu below the map selects the countries of a whole
+super-cluster, among those of the number chosen with the slider, and its
+item “no group” clears the selection too:
 
 ``` r
 
@@ -416,13 +425,14 @@ the map, which runs in the page: groups made by hand, to correct
 super-clusters or to delimit regions of the map. With super-clusters,
 the editor starts from those of the slider, and starts again from those
 of another number when the slider moves. Units selected with the box or
-the lasso make a new group (“New group”), join the group checked in the
-list (“Add to”) or leave their groups (“Remove”); “Merge” and “Delete”
-act on the groups checked, whose names and colours the list changes, and
-“Reset” goes back to the super-clusters. The borders, the markers of the
-groups, the tooltips and the menu of the groups follow the changes, and
-the menu selects the countries of a group on the world map and describes
-them in the figure of the selection above:
+the lasso, or tapped on a touch screen, make a new group (“New group”),
+join the group checked in the list (“Add to”) or leave their groups
+(“Remove”); “Merge” and “Delete” act on the groups checked, whose names
+and colours the list changes, and “Reset” goes back to the
+super-clusters. The borders, the markers of the groups, the tooltips and
+the menu of the groups follow the changes, and the menu selects the
+countries of a group on the world map and describes them in the figure
+of the selection above:
 
 ``` r
 
