@@ -383,14 +383,6 @@ test_that("a sphere is described (#93)", {
   expect_identical(wrap_shape(som_sphere(2)), "sphere")
 })
 
-test_that("the landscape is not drawn on a sphere yet (#93)", {
-  map <- fit(som_model(som_sphere(2)), sphere_data())
-  expect_error(
-    landscape_data(map, NULL, rlang::current_env()),
-    class = "yasomi_error_unsupported"
-  )
-})
-
 test_that("the displays of a sphere are stable (#93)", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("vdiffr")
@@ -464,10 +456,6 @@ test_that("the plotly displays of a sphere are built (#93)", {
   expect_equal(contour$contours$size, breaks[2] - breaks[1])
   expect_false(contour$autocontour)
   expect_false(anyNA(unlist(contour$z)))
-  expect_error(
-    som_plotly(map, type = "surface"),
-    class = "yasomi_error_unsupported"
-  )
 })
 
 test_that("the rings of the cells do not depend on the rounding (#93)", {

@@ -172,8 +172,9 @@ given by `fortify()` methods and by functions returning data frames.
   of the map; the component planes show one variable at a time, chosen in
   a menu, and the training is converted by `plotly::ggplotly()`. The
   `"surface"` display draws the u-matrix as a landscape in three
-  dimensions, the observations lying on it around their units, coloured
-  by `values` (#91).
+  dimensions, coloured as the u-matrix of `autoplot()` and with its
+  contour lines, the observations lying on it around their units,
+  coloured by `values` (#91).
 * `som_plotly()` also draws the descriptions of `describe_units()`, whose
   tooltips draw the test values of all the variables in the unit or the
   super-cluster, or list the largest ones, the graphs projected by
@@ -236,6 +237,7 @@ given by `fortify()` methods and by functions returning data frames.
   clears it (#136).
 * `som_rgl()` draws the landscape of the u-matrix with rgl (suggested), in
   a scene that can be rotated, saved as an image or embedded in a page,
+  coloured with its contour lines as the landscape of `som_plotly()`,
   with the observations on it coloured by `values`. With `base`, the
   landscape is a closed solid, which `rgl::writeSTL()` exports for 3D
   printing (#124).
@@ -328,15 +330,15 @@ given by `fortify()` methods and by functions returning data frames.
   whose \(10 f^2 + 2\) units have six neighbours each, except twelve with
   five (#93). The distances between the units are those of the great
   circles, scaled so that neighbours are at distance 1 on average. All the
-  types of data, algorithms, measures and displays on the grid work on a
-  sphere, except the landscape of the u-matrix (`som_plotly(type =
-  "surface")` and `som_rgl()`) for now: the PCA initialisation lays it on
-  the ellipsoid of the first three principal axes, and the displays draw
-  it on a map of the world
-  with the Equal Earth projection, which keeps the areas, cut along a
-  meridian. `with_projection()` changes the centre of the map, or its
+  types of data, algorithms, measures and displays work on a sphere: the
+  PCA initialisation lays it on the ellipsoid of the first three
+  principal axes, and the displays on the grid draw it on a map of the
+  world with the Equal Earth projection, which keeps the areas, cut along
+  a meridian. `with_projection()` changes the centre of the map, or its
   projection, given as a PROJ string computed by the sf package (in
-  Suggests).
+  Suggests). The landscape of the u-matrix (`som_plotly(type =
+  "surface")`, `som_rgl()`) is a globe, the u-matrix smoothed over the
+  sphere, without relief unless `som_rgl()` raises it.
 * `suggest_grid()` suggests the dimensions of a grid for data, as the SOM
   Toolbox for Matlab does: by default 5 sqrt(n) units for n observations,
   with sides in the ratio of the standard deviations of the data along

@@ -431,6 +431,16 @@ test_that("som_plotly() draws the u-matrix as a landscape", {
   expected <- distance_surface(map, nx = 71, ny = 51)
   z <- surface$z
   expect_equal(as.vector(t(z)), expected$distance)
+  ## the viridis scale, as the u-matrix of the flat displays, and the
+  ## contour lines at the levels of the smooth u-matrix
+  expect_identical(surface$colorscale, colour_scale())
+  levels <- landscape_levels(expected$distance)
+  expect_identical(surface$contours$z$show, TRUE)
+  expect_equal(
+    unlist(surface$contours$z[c("start", "end", "size")]),
+    c(start = levels[1], end = levels[length(levels)], size = 0.1)
+  )
+  expect_equal(diff(levels), rep(0.1, length(levels) - 1L))
   ## the observations lie just above the surface, near their units
   points <- figure$data[[2]]
   expect_identical(points$type, "scatter3d")
@@ -483,6 +493,10 @@ test_that("som_plotly() draws the u-matrix as a landscape", {
   points <- figure$data[[2]]
   expect_equal(unlist(points$marker$color), iris$Petal.Length)
   expect_identical(points$marker$colorbar$title$text, "Petal.Length")
+  ## the numbers take the viridis scale, the surface is grey
+  expect_identical(
+    figure$data[[1]]$colorscale, landscape_colours(grey = TRUE)
+  )
   expect_identical(figure$layout$scene$xaxis$visible, FALSE)
   ## a character vector is a factor
   figure <- plotly_built(som_plotly(map,
@@ -1083,4 +1097,14 @@ test_that("the menu of the groups of a linked map selects their observations", {
   expect_null(plotly_built(figure)$layout$updatemenus)
   hooks <- vapply(figure$jsHooks$render, `[[`, "", "code")
   expect_false(group_script() %in% hooks)
+})
+
+test_that("a flat landscape has no contour lines", {
+  skip_if_not_installed("plotly")
+  map <- fit(
+    som_model(som_grid(2, 1), init = som_init_given(rbind(c(0, 0), c(0, 0)))),
+    matrix(0, 4, 2)
+  )
+  figure <- plotly_built(som_plotly(map, type = "surface"))
+  expect_null(figure$data[[1]]$contours)
 })

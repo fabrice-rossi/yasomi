@@ -1,11 +1,11 @@
 # som_rgl() checks its arguments
 
     Code
-      som_rgl(map, relief = 0)
+      som_rgl(map, relief = -1)
     Condition
       Error in `som_rgl()`:
-      ! `relief` must be a positive number
-      x `relief` is 0.
+      ! `relief` must be a non-negative number
+      x `relief` is -1.
     Code
       som_rgl(map, base = -1)
     Condition
@@ -18,6 +18,12 @@
       Error in `som_rgl()`:
       ! `observations` must be `TRUE` or `FALSE`
       x `observations` is NA.
+    Code
+      som_rgl(map, contours = "yes")
+    Condition
+      Error in `som_rgl()`:
+      ! `contours` must be `TRUE` or `FALSE`
+      x `contours` is "yes".
     Code
       som_rgl(map, values = 1:3)
     Condition

@@ -12,22 +12,37 @@
 #'
 #' The `"surface"` display draws the smooth u-matrix of [distance_surface()]
 #' as a landscape, as `som_plotly(type = "surface")`: the groups of similar
-#' units lie in light valleys, and dark ridges separate them, in the spirit
-#' of the topographic maps of Thrun et al. (2016). The surface lies on the
-#' grid of the map, whose neighbouring units are at distance 1, and its
-#' relief rises to `relief` times the largest side of the grid. Each
-#' training observation is a small sphere on the surface, spread with the
-#' other observations of its unit around the position of the unit, and
-#' coloured by `values` when they are given: one value per training
-#' observation, numerical or a factor (a character or logical vector is
-#' turned into a factor), with a legend.
+#' units lie in valleys, and ridges separate them, in the spirit of the
+#' topographic maps of Thrun et al. (2016). The surface is coloured by the
+#' u-matrix on the viridis scale, as the u-matrix of
+#' [autoplot()][autoplot.som_fit()], with contour lines at the levels of
+#' the bands of its smooth form; it is grey, from light valleys to dark
+#' ridges, when the observations are coloured by numbers, which take the
+#' viridis scale. The surface lies on the grid of the map, whose
+#' neighbouring units are at distance 1, and its relief rises to `relief`
+#' times the largest side of the grid. Each training observation is a small
+#' sphere on the surface, spread with the other observations of its unit
+#' around the position of the unit, and coloured by `values` when they are
+#' given: one value per training observation, numerical or a factor (a
+#' character or logical vector is turned into a factor), with a legend.
 #'
-#' When `base` is positive, the landscape is a solid: walls go down from
-#' its edges to a flat bottom, `base` times the largest side of the grid
-#' below its lowest valley. Its surface is closed, its faces turned
-#' outwards: exported by [rgl::writeSTL()], it is ready for 3D printing.
-#' `observations = FALSE` leaves out the spheres of the observations, which
-#' would print as small bumps.
+#' On a sphere (see [som_sphere()]), the surface is a globe, whose centre
+#' faces the viewer, its north upwards, as on the map of the sphere (see
+#' [with_projection()]). The u-matrix of its units is smoothed over the
+#' sphere by a Gaussian kernel, whose standard deviation is 0.4 times the
+#' mean distance between neighbouring units. The globe has no relief by
+#' default: a positive `relief` raises the ridges, the valleys staying on
+#' the sphere whose neighbouring units are at distance 1, `relief` times
+#' its radius above it on the highest ridge.
+#'
+#' When `base` is positive, the landscape of a flat grid is a solid: walls
+#' go down from its edges to a flat bottom, `base` times the largest side
+#' of the grid below its lowest valley. Its surface is closed, its faces
+#' turned outwards: exported by [rgl::writeSTL()], it is ready for 3D
+#' printing. A globe is a solid without base. `observations = FALSE`
+#' leaves out the spheres of the observations, which would print as small
+#' bumps, and `contours = FALSE` the contour lines, which
+#' [rgl::writeSTL()] exports as thin cylinders.
 #'
 #' The scene is drawn in the current rgl device, cleared first, or in a new
 #' one. Embedded in a page by [rgl::rglwidget()], it is drawn at one pixel
@@ -41,24 +56,26 @@
 #' @param values `NULL` (default) or the values used to colour the
 #'   observations, one per training observation.
 #' @param observations whether to draw the observations.
+#' @param contours whether to draw the contour lines.
 #' @param relief the height of the relief, as a fraction of the largest
-#'   side of the grid.
+#'   side of the grid, or of the radius of the globe of a sphere; `NULL`
+#'   (default) for 0.3 on a flat grid and 0 (no relief) on a sphere.
 #' @param base the thickness of the base below the lowest valley, as a
 #'   fraction of the largest side of the grid; 0 (default) for a surface
-#'   without base.
+#'   without base. Not used on a sphere.
 #' @param ... arguments of the methods; not used by the method for fitted
 #'   maps.
 #' @returns Invisibly, a list of the identifiers of the objects of the scene
-#'   (see [rgl::ids3d()]): `surface`, and `observations` and `legend` when
-#'   they are drawn. `rgl::writeSTL(file, ids = ids$surface)` exports the
-#'   surface alone.
+#'   (see [rgl::ids3d()]): `surface`, and `contours`, `observations` and
+#'   `legend` when they are drawn. `rgl::writeSTL(file, ids = ids$surface)`
+#'   exports the surface alone.
 #' @references Thrun, M. C., Lerch, F., Lötsch, J. and Ultsch, A. (2016)
 #'   Visualization and 3D printing of multivariate data of biomarkers, in:
 #'   *International Conference in Central Europe on Computer Graphics,
 #'   Visualization and Computer Vision (WSCG)*, Plzen.
 #' @seealso [som_plotly()] for the interactive displays.
 #' @family graphical tools
-#' @examplesIf requireNamespace("rgl", quietly = TRUE)
+#' @examplesIf rlang::is_installed(c("rgl", "viridisLite"))
 #' \dontshow{
 #' old <- options(rgl.useNULL = TRUE)
 #' }
@@ -67,9 +84,13 @@
 #' som_rgl(map, values = iris$Species)
 #'
 #' # a solid for 3D printing
-#' som_rgl(map, observations = FALSE, base = 0.05)
+#' som_rgl(map, observations = FALSE, contours = FALSE, base = 0.05)
 #' file <- tempfile(fileext = ".stl")
 #' rgl::writeSTL(file)
+#'
+#' # a globe
+#' globe <- fit(som_model(som_sphere(3)), X)
+#' som_rgl(globe, values = iris$Species)
 #' rgl::close3d()
 #' \dontshow{
 #' options(old)
@@ -85,7 +106,8 @@ som_rgl.som_fit <- function(object,
                             type = "surface",
                             values = NULL,
                             observations = TRUE,
-                            relief = 0.3,
+                            contours = TRUE,
+                            relief = NULL,
                             base = 0,
                             ...) {
   rlang::check_dots_empty()
@@ -94,28 +116,39 @@ som_rgl.som_fit <- function(object,
   type <- match.arg(type)
   call <- rlang::current_env()
   check_flag(observations, call = call)
-  check_number(relief, positive = TRUE, call = call)
+  check_flag(contours, call = call)
+  sphere <- is_sphere(object$model$grid)
+  if (is.null(relief)) {
+    relief <- if (sphere) 0 else 0.3
+  } else {
+    check_number(relief, call = call)
+  }
   check_number(base, call = call)
   rlang::check_installed("rgl", reason = "to draw 3D displays.")
-  landscape <- landscape_data(object, values, call)
-  surface <- landscape$surface
-  side <- landscape_side(surface)
-  elevation <- landscape_scale(surface$z, relief * side)
-  mesh <- landscape_mesh(surface, elevation, base * side)
+  scene <- if (sphere) {
+    globe_scene(object, values, relief, base, call)
+  } else {
+    landscape_scene(object, values, relief, base, call)
+  }
   if (rgl::cur3d() == 0L) {
     rgl::open3d(windowRect = c(50, 50, 850, 650))
   }
   rgl::clear3d(type = "all")
   rgl::light3d(theta = 0, phi = 15)
   rgl::bg3d(color = "#FFFFFF")
-  ids <- list(surface = unname(rgl::shade3d(mesh, specular = "#262626")))
+  ids <- list(surface = unname(rgl::shade3d(scene$mesh, specular = "#262626")))
+  lines <- scene$contours
+  if (contours && nrow(lines$start) > 0L) {
+    ends <- matrix(0, 2L * nrow(lines$start), 3L)
+    ends[c(TRUE, FALSE), ] <- lines$start
+    ends[c(FALSE, TRUE), ] <- lines$end
+    ids$contours <- rgl::segments3d(ends, color = contour_colour(), lit = FALSE)
+  }
   if (observations) {
-    radius <- 0.06
-    colours <- observation_colours(landscape$values)
+    colours <- observation_colours(scene$values)
     ids$observations <- rgl::spheres3d(
-      landscape$positions[, 1], landscape$positions[, 2],
-      elevation(landscape$height) + radius,
-      radius = radius, color = colours$colour, specular = "#262626"
+      scene$positions[, 1], scene$positions[, 2], scene$positions[, 3],
+      radius = scene$radius, color = colours$colour, specular = "#262626"
     )
     if (!is.null(colours$legend)) {
       ids$legend <- rgl_legend(
@@ -124,9 +157,114 @@ som_rgl.som_fit <- function(object,
     }
   }
   rgl::aspect3d("iso")
-  ## seen from the bottom of the grid, as the flat displays
-  rgl::view3d(theta = 0, phi = -50, fov = 30, zoom = 0.8)
+  rgl::view3d(theta = 0, phi = scene$phi, fov = 30, zoom = scene$zoom)
   invisible(ids)
+}
+
+#' Scene of the landscape of the u-matrix of a flat grid
+#'
+#' @param object a fitted map on a flat grid.
+#' @param values `NULL` or the values of the training observations.
+#' @param relief the height of the relief, as a fraction of the largest
+#'   side of the grid.
+#' @param base the thickness of the base, as a fraction of the largest
+#'   side of the grid.
+#' @param call the environment of the call, for the error messages.
+#' @returns A list: `mesh`, the landscape (see `landscape_mesh()`),
+#'   coloured by `vertex_colours()`, with the normals of its vertices
+#'   when it has no base; `contours`, its contour lines (see
+#'   `mesh_contours()`), just above it; `positions`, the centres of the
+#'   spheres of the observations (a three-column matrix), of radius
+#'   `radius`, just above the surface; `values`, checked; `phi`, the
+#'   elevation of the view: seen from the bottom of the grid, as the flat
+#'   displays; and `zoom`, its zoom.
+#' @noRd
+landscape_scene <- function(object, values, relief, base, call) {
+  landscape <- landscape_data(object, values, call)
+  surface <- landscape$surface
+  side <- landscape_side(surface)
+  elevation <- landscape_scale(surface$z, relief * side)
+  value <- as.vector(t(surface$z))
+  colours <- vertex_colours(value, is.numeric(landscape$values))
+  top <- cbind(
+    rep(surface$x, times = length(surface$y)),
+    rep(surface$y, each = length(surface$x)),
+    elevation(value) + 0.003 * side
+  )
+  mesh <- landscape_mesh(surface, elevation, base * side, colours)
+  if (base == 0) {
+    ## the normals of the vertices shade the surface smoothly; the walls
+    ## of a base share the vertices of its edges, and would blur them
+    mesh <- rgl::addNormals(mesh)
+  }
+  radius <- 0.06
+  list(
+    mesh = mesh,
+    contours = mesh_contours(
+      top, grid_triangles(length(surface$x), length(surface$y)), value,
+      landscape_levels(value)
+    ),
+    positions = cbind(
+      landscape$positions, elevation(landscape$height) + radius
+    ),
+    radius = radius, values = landscape$values, phi = -50, zoom = 0.8
+  )
+}
+
+#' Scene of the globe of the u-matrix of a sphere
+#'
+#' The globe is turned so that the centre of the map of the sphere faces
+#' the viewer, its north upwards (the second axis of rgl, the third one
+#' being towards the viewer).
+#'
+#' @inheritParams landscape_scene
+#' @param object a fitted map on a sphere.
+#' @param relief the height of the relief, as a fraction of the radius of
+#'   the globe.
+#' @param base the thickness of the base: not used, with a warning when
+#'   positive.
+#' @returns A list as `landscape_scene()`, `phi` being 0; the zoom leaves
+#'   room for the legend, in the upper right corner.
+#' @noRd
+globe_scene <- function(object, values, relief, base, call) {
+  if (base > 0) {
+    cli::cli_warn(
+      c("{.arg base} is not used on a sphere.",
+        "i" = "The globe is a closed solid."
+      ),
+      class = "yasomi_warning_unused_argument",
+      call = call
+    )
+  }
+  globe <- globe_data(object, values, call)
+  relief_mesh <- globe_mesh(globe, relief)
+  ## the centre of the map towards the viewer, its north upwards
+  view <- function(points) points[, c(2, 3, 1), drop = FALSE]
+  mesh <- list(
+    vb = rbind(t(view(relief_mesh$points)), 1, deparse.level = 0),
+    it = t(unname(globe$triangles)),
+    material = list(
+      color = vertex_colours(globe$value, is.numeric(globe$values))
+    ),
+    meshColor = "vertices"
+  )
+  class(mesh) <- c("mesh3d", "shape3d")
+  ## the normals of the vertices shade the globe smoothly, not face by face
+  mesh <- rgl::addNormals(mesh)
+  contours <- mesh_contours(
+    view(relief_mesh$points), globe$triangles, globe$value,
+    landscape_levels(globe$value)
+  )
+  ## just above the surface
+  contours$start <- 1.003 * contours$start
+  contours$end <- 1.003 * contours$end
+  radius <- 0.06
+  centres <- relief_mesh$elevation(globe$height, globe$positions) +
+    radius * globe$positions
+  list(
+    mesh = mesh, contours = contours, positions = view(centres),
+    radius = radius, values = globe$values, phi = 0, zoom = 1.15
+  )
 }
 
 #' Legend of the colours of the observations of a scene of rgl
@@ -210,10 +348,12 @@ landscape_scale <- function(z, height) {
 #'   heights (see `landscape_scale()`).
 #' @param base the thickness of the base below the lowest height (0 for
 #'   none).
-#' @returns An rgl mesh (class `"mesh3d"`), coloured by vertex, from light
-#'   grey in the valleys to dark grey on the ridges.
+#' @param colours the colours of the vertices of the surface, column by
+#'   column of its grid (see `vertex_colours()`).
+#' @returns An rgl mesh (class `"mesh3d"`), coloured by vertex, its base
+#'   light grey.
 #' @noRd
-landscape_mesh <- function(surface, elevation, base) {
+landscape_mesh <- function(surface, elevation, base, colours) {
   nx <- length(surface$x)
   ny <- length(surface$y)
   ## the vertex of column i and row j of the grid
@@ -226,8 +366,6 @@ landscape_mesh <- function(surface, elevation, base) {
   ## anticlockwise seen from above: the normals point upwards
   quads <- rbind(top(i, j), top(i + 1L, j), top(i + 1L, j + 1L), top(i, j + 1L))
   heights <- range(z)
-  level <- if (diff(heights) > 0) (z - heights[1]) / diff(heights) else 0 * z
-  colours <- grDevices::grey(0.95 - 0.65 * level)
   triangles <- NULL
   if (base > 0) {
     ## the edge of the surface, anticlockwise seen from above

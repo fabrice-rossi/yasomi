@@ -204,13 +204,23 @@ closed. The hits are then not filled by groups, and the borders are those
 of the editor.
 
 The \code{"surface"} display draws the smooth u-matrix of \code{\link[=distance_surface]{distance_surface()}}
-as a landscape: the groups of similar units lie in light valleys, and
-dark ridges separate them, in the spirit of the topographic maps of
-Thrun et al. (2016). Each training observation is a point on the
-surface, spread with the other observations of its unit around the
+as a landscape: the groups of similar units lie in valleys, and ridges
+separate them, in the spirit of the topographic maps of Thrun et al.
+(2016). The surface is coloured by the u-matrix on the viridis scale, as
+the u-matrix of \link[=autoplot.som_fit]{autoplot()}, with contour lines at
+the levels of the bands of its smooth form; it is grey, from light
+valleys to dark ridges, when the observations are coloured by numbers,
+which take the viridis scale. Each training observation is a point on
+the surface, spread with the other observations of its unit around the
 position of the unit, and coloured by \code{values} when they are given: one
 value per training observation, numerical or a factor (a character or
-logical vector is turned into a factor).
+logical vector is turned into a factor). On a sphere (see
+\code{\link[=som_sphere]{som_sphere()}}), the surface is a globe without relief, whose centre
+faces the viewer, its north upwards, as on the map of the sphere (see
+\code{\link[=with_projection]{with_projection()}}): the u-matrix of its units is smoothed over the
+sphere by a Gaussian kernel, whose standard deviation is 0.4 times the
+mean distance between neighbouring units. \code{\link[=som_rgl]{som_rgl()}} can raise its
+relief.
 
 plotly.js adds several megabytes to each HTML page that embeds such a
 figure.
