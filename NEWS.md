@@ -235,6 +235,17 @@ given by `fortify()` methods and by functions returning data frames.
   box disappears once the selection is made, the selection is shown by red
   dots in every view, none of them faded, and a button of the toolbar
   clears it (#136).
+* The figures of `som_plotly()` work on touch screens (#147). A tap shows
+  the tooltip of a unit (plotly.js shows none), and on a linked map adds
+  the observations of the unit to the selection, or removes them; a tap
+  no longer clears the selection, nor resets the axes (plotly.js took it
+  for a double click). On a phone or a tablet, a swipe over a figure in
+  two dimensions scrolls the page instead of zooming it or selecting a
+  box (the toolbar still zooms, pans and selects, for one gesture), the
+  drop-down menus become the selection lists of the system, whose items
+  plotly.js ignored when tapped, and the buttons of the editor of the
+  groups are larger. The buttons of the toolbar no longer overlap on pages
+  whose style sheets float their icons, such as the site of yasomi.
 * `som_rgl()` draws the landscape of the u-matrix with rgl (suggested), in
   a scene that can be rotated, saved as an image or embedded in a page,
   coloured with its contour lines as the landscape of `som_plotly()`,

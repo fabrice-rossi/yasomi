@@ -425,7 +425,15 @@ function(el, x) {
       place();
     }
   });
+  // a tap gives no mousemove: the tooltip of a tap (plotly-touch.js) is
+  // placed at the finger
+  el.addEventListener("pointerdown", function(event) {
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
+  }, true);
   el.addEventListener("mouseleave", hide);
+  // the box is fixed on the screen: it would stay there as the page scrolls
+  window.addEventListener("scroll", hide, {passive: true});
   el.on("plotly_unhover", hide);
   el.on("plotly_hover", function(data) {
     var point = data.points && data.points[0];

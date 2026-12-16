@@ -138,6 +138,28 @@ prototype, for vector data.
 
 The observations of the \code{"surface"} display have tooltips too: their
 name and unit, \code{values}, and the prototype of their unit.
+
+The \code{"surface"} display draws the smooth u-matrix of \code{\link[=distance_surface]{distance_surface()}}
+as a landscape: the groups of similar units lie in valleys, and ridges
+separate them, in the spirit of the topographic maps of Thrun et al.
+(2016). The surface is coloured by the u-matrix on the viridis scale, as
+the u-matrix of \link[=autoplot.som_fit]{autoplot()}, with contour lines at
+the levels of the bands of its smooth form; it is grey, from light
+valleys to dark ridges, when the observations are coloured by numbers,
+which take the viridis scale. Each training observation is a point on
+the surface, spread with the other observations of its unit around the
+position of the unit, and coloured by \code{values} when they are given: one
+value per training observation, numerical or a factor (a character or
+logical vector is turned into a factor). On a sphere (see
+\code{\link[=som_sphere]{som_sphere()}}), the surface is a globe without relief, whose centre
+faces the viewer, its north upwards, as on the map of the sphere (see
+\code{\link[=with_projection]{with_projection()}}): the u-matrix of its units is smoothed over the
+sphere by a Gaussian kernel, whose standard deviation is 0.4 times the
+mean distance between neighbouring units. \code{\link[=som_rgl]{som_rgl()}} can raise its
+relief.
+
+plotly.js adds several megabytes to each HTML page that embeds such a
+figure.
 }
 \section{Linked views}{
 
@@ -202,28 +224,24 @@ unit, a vector with \code{NA} for the units of no group, to give to
 "CSV" downloads it as a file. The groups are lost when the page is
 closed. The hits are then not filled by groups, and the borders are those
 of the editor.
+}
 
-The \code{"surface"} display draws the smooth u-matrix of \code{\link[=distance_surface]{distance_surface()}}
-as a landscape: the groups of similar units lie in valleys, and ridges
-separate them, in the spirit of the topographic maps of Thrun et al.
-(2016). The surface is coloured by the u-matrix on the viridis scale, as
-the u-matrix of \link[=autoplot.som_fit]{autoplot()}, with contour lines at
-the levels of the bands of its smooth form; it is grey, from light
-valleys to dark ridges, when the observations are coloured by numbers,
-which take the viridis scale. Each training observation is a point on
-the surface, spread with the other observations of its unit around the
-position of the unit, and coloured by \code{values} when they are given: one
-value per training observation, numerical or a factor (a character or
-logical vector is turned into a factor). On a sphere (see
-\code{\link[=som_sphere]{som_sphere()}}), the surface is a globe without relief, whose centre
-faces the viewer, its north upwards, as on the map of the sphere (see
-\code{\link[=with_projection]{with_projection()}}): the u-matrix of its units is smoothed over the
-sphere by a Gaussian kernel, whose standard deviation is 0.4 times the
-mean distance between neighbouring units. \code{\link[=som_rgl]{som_rgl()}} can raise its
-relief.
+\section{Touch screens}{
 
-plotly.js adds several megabytes to each HTML page that embeds such a
-figure.
+plotly is designed for a mouse. On a touch screen, a tap shows the
+tooltip of the unit (or of the point) under the finger, and a second tap
+on it, or a tap out of the figure, hides it. On a linked map, the tap
+also adds the observations of the unit to the selection, or removes them
+when they are all selected, and selects or unselects the unit in the
+editor of the groups. On a phone or a tablet (a device whose main pointer
+is a finger), a swipe over the figures in two dimensions scrolls the
+page: the zoom, the pan and the box selection of the toolbar act for one
+gesture, and a double tap resets the axes; the drop-down menus (the
+variables of the component planes, the groups of a linked map, the
+variable highlighted on the glyphs) become the selection lists of the
+system, above the figure; the buttons of the editor are larger. Nothing
+changes with a mouse. The scenes in three dimensions keep the gestures
+of plotly.
 }
 
 \examples{

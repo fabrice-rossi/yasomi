@@ -190,8 +190,8 @@ test_that("the editor of the groups adds the menu of the groups", {
   linked <- Filter(function(trace) !is.null(trace$set), data$data)[[1]]
   expect_identical(linked$meta$groups, groups[map$unit])
   expect_identical(linked$meta$units, unname(map$unit))
-  ## without the editor or the slider, the menu needs no unit
+  ## without the editor or the slider, the units serve the taps (#147)
   data <- plotly_built(som_plotly(map, borders = groups, link = flowers))
   linked <- Filter(function(trace) !is.null(trace$set), data$data)[[1]]
-  expect_null(linked$meta$units)
+  expect_identical(linked$meta$units, unname(map$unit))
 })

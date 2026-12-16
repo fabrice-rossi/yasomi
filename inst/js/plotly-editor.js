@@ -10,7 +10,8 @@
 //
 // A panel on the left of the map lists the groups, each with a box to check
 // it, its colour and its name, which can be changed, and its number of units.
-// Its buttons make a new group of the units selected (by a box or a lasso),
+// Its buttons make a new group of the units selected (by a box or a lasso,
+// or by taps with a finger: the event yasomi_unit_tap of plotly-touch.js),
 // add them to the group checked, remove them from their groups, merge the
 // groups checked into the first one, delete the groups checked, and go back
 // to the groups the editor started from, or to the partition of the slider
@@ -113,8 +114,13 @@ function(el, x) {
     body.style.display = hidden ? "" : "none";
     toggle.textContent = hidden ? "−" : "+";
   });
-  var buttonStyle = "font: 11px sans-serif; padding: 2px 4px; margin: 1px;" +
-    "cursor: pointer;";
+  // larger buttons for a finger (#147)
+  var coarse = typeof window.matchMedia === "function" &&
+    window.matchMedia("(pointer: coarse)").matches;
+  var buttonStyle = (coarse ?
+    "font: 14px sans-serif; padding: 6px 8px; min-height: 40px;" :
+    "font: 11px sans-serif; padding: 2px 4px;") +
+    "margin: 1px; cursor: pointer;";
   var row = function(parent) {
     var div = make("div",
       "display: flex; flex-wrap: wrap; gap: 2px; margin: 3px 0;");
@@ -166,7 +172,37 @@ function(el, x) {
       units + (units === 1 ? " unit selected" : " units selected");
   };
   el.on("plotly_selected", showSelection);
-  el.on("plotly_deselect", showSelection);
+  // plotly.js unselects the units before a deselection, except after a
+  // double tap (plotly-touch.js), which unselects the units tapped
+  el.on("plotly_deselect", function() {
+    if (selection().length === 0) {
+      showSelection();
+      return;
+    }
+    setTimeout(function() {
+      Plotly.restyle(el, {selectedpoints: [null]}, [traces.units])
+        .then(showSelection);
+    }, 0);
+  });
+  // a tap on a unit with a finger (plotly-touch.js) selects it, or
+  // unselects it. The tap then selects the observations of the unit: when
+  // plotly::highlight() starts to dim the other ones, it unselects the
+  // points of every trace, hence the selection set afterwards
+  el.on("yasomi_unit_tap", function(event) {
+    var units = selection();
+    var index = event.unit - 1;
+    var at = units.indexOf(index);
+    if (at >= 0) {
+      units.splice(at, 1);
+    } else {
+      units.push(index);
+    }
+    setTimeout(function() {
+      Plotly.restyle(el, {
+        selectedpoints: [units.length > 0 ? units : null]
+      }, [traces.units]).then(showSelection);
+    }, 0);
+  });
   var say = function(message) {
     status.textContent = message || "";
   };

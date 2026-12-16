@@ -90,7 +90,7 @@ som_plotly.som_description <- function(object,
   rlang::check_installed("plotly", reason = "to draw interactive displays.")
   display <- description_display(object, type, n, threshold, call = call)
   if (type == "heatmap") {
-    return(description_heatmap_plotly(display$data))
+    return(with_touch(description_heatmap_plotly(display$data)))
   }
   if ("glyph" %in% tooltip) {
     check_number(glyph_size, positive = TRUE, arg = "glyph_size", call = call)
@@ -132,7 +132,7 @@ som_plotly.som_description <- function(object,
     texts,
     list(hover_trace(grid$pts, tip_attributes(tips, units, tips$text)))
   )
-  with_tooltip_script(plotly_figure(traces, map_layout()), tips)
+  with_touch(with_tooltip_script(plotly_figure(traces, map_layout()), tips))
 }
 
 #' Tooltips of the units of a description
@@ -325,7 +325,7 @@ som_plotly.som_graph <- function(object, ...) {
       graph_vertex_trace(object$vertices, object$edges, kind, counted)
     )
   )
-  plotly_figure(traces, map_layout())
+  with_touch(plotly_figure(traces, map_layout()))
 }
 
 #' Traces of the edges of a projected graph
@@ -485,5 +485,5 @@ som_plotly.som_importance <- function(object,
     ## the tooltip of a variable along its whole row
     hovermode = "y", hoverlabel = tooltip_style()
   )
-  plotly_figure(list(trace), layout)
+  with_touch(plotly_figure(list(trace), layout))
 }

@@ -182,10 +182,11 @@ test_that("the slider of som_plotly() changes the groups of a linked map", {
   expect_identical(c(slider$x, slider$len), c(0.25, 0.75))
   hooks <- vapply(figure$jsHooks$render, `[[`, "", "code")
   expect_true(all(c(group_script(), partition_script()) %in% hooks))
-  ## a single partition has no units of the observations
+  ## with a single partition, the units of the observations serve the taps
+  ## (#147)
   data <- plotly_built(som_plotly(tree, link = flowers))
   linked <- data$data[[length(data$data)]]
-  expect_null(linked$meta$units)
+  expect_identical(linked$meta$units, unname(map$unit))
 })
 
 test_that("som_plotly() checks the options of the super-clusters", {

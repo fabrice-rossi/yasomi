@@ -117,9 +117,7 @@ test_that("som_plotly() draws the hit map with the tooltips of the units", {
   expect_equal(unlist(hover$meta$mean), scaled[grid$size + 1, ])
   expect_identical(unlist(hover$meta$variables), colnames(map$prototypes))
   expect_false(hover$meta$clock)
-  hooks <- som_plotly(map)$jsHooks$render
-  expect_length(hooks, 1)
-  expect_identical(hooks[[1]]$code, tooltip_script())
+  expect_identical(figure_scripts(som_plotly(map)), tooltip_script())
   expect_match(tooltip_script(), "^// Tooltips")
   expect_match(tooltip_script(), "el.on(\"plotly_hover\"", fixed = TRUE)
   expect_identical(figure$layout$hovermode, "closest")
@@ -263,6 +261,8 @@ test_that("som_plotly() shows the components one at a time", {
     variables = c("Petal.Width", "Sepal.Length")
   ))
   menu <- figure$layout$updatemenus[[1]]
+  ## named for the select element of the touch screens (#147)
+  expect_identical(menu$name, "yasomi-components")
   expect_identical(
     vapply(menu$buttons, `[[`, "", "label"),
     c("Petal.Width", "Sepal.Length")
@@ -485,7 +485,9 @@ test_that("som_plotly() draws the u-matrix as a landscape", {
       )
     )
   )
-  expect_null(som_plotly(map, type = "surface", tooltip = NULL)$jsHooks$render)
+  expect_length(
+    figure_scripts(som_plotly(map, type = "surface", tooltip = NULL)), 0
+  )
   figure <- plotly_built(som_plotly(map,
     type = "surface",
     values = iris$Petal.Length
@@ -582,7 +584,7 @@ test_that("som_plotly() shows the chosen parts of the tooltips", {
   ## the index and the number of observations only
   for (tooltip in list(NULL, character())) {
     figure <- som_plotly(map, fill = groups, borders = groups, tooltip = tooltip)
-    expect_null(figure$jsHooks$render)
+    expect_length(figure_scripts(figure), 0)
     hover <- plotly_built(figure)$data[[2]]
     expect_identical(hover$hoverinfo, "text")
     expect_null(hover$customdata)
@@ -639,7 +641,7 @@ test_that("som_plotly() shows the chosen parts of the tooltips", {
   ## a map without vector prototypes has no glyph
   relational <- fit(som_model(som_grid(3, 2)), dist(scale(iris[1:4])))
   figure <- som_plotly(relational, tooltip = c("glyph", "prototype"))
-  expect_null(figure$jsHooks$render)
+  expect_length(figure_scripts(figure), 0)
   expect_identical(plotly_built(figure)$data[[3]]$hoverinfo, "text")
 })
 
@@ -649,7 +651,7 @@ test_that("the glyphs of the tooltips draw the observations of the units", {
   grid <- map$model$grid
   parts <- c("observations", "glyph", "data")
   figure <- som_plotly(map, tooltip = parts)
-  expect_length(figure$jsHooks$render, 1)
+  expect_length(figure_scripts(figure), 1)
   data <- plotly_built(figure)
   ## the observations of each unit, once for the figure, rescaled with the
   ## prototypes and their mean
@@ -856,7 +858,7 @@ test_that("som_plotly() draws the glyphs of the data", {
   relational <- fit(som_model(som_grid(3, 2)), dist(scale(iris[1:4])))
   figure <- som_plotly(relational, type = "data", values = iris$Species)
   ## the highlight of a variable and the tooltips
-  expect_length(figure$jsHooks$render, 2)
+  expect_length(figure_scripts(figure), 2)
   expect_identical(plotly_built(figure)$data[[5]]$hoverinfo, "none")
   ## the prototypes display draws the values given in the tooltips too
   values <- matrix(seq_len(12), ncol = 2)
@@ -889,6 +891,50 @@ test_that("the figures of som_plotly() can be extended", {
   expect_length(built$data, 2)
   expect_identical(built$layout$title, "u-matrix")
   expect_false(built$layout$xaxis$visible)
+})
+
+test_that("every figure of som_plotly() supports touch screens", {
+  skip_if_not_installed("plotly")
+  map <- plotly_map()
+  tree <- super_cluster(map, k = 3)
+  description <- describe_units(map, clusters = tree)
+  set.seed(1)
+  figures <- list(
+    som_plotly(map),
+    som_plotly(map, type = "components"),
+    som_plotly(map, type = "surface"),
+    som_plotly(tree, k = 2:4),
+    som_plotly(description),
+    som_plotly(description, type = "heatmap"),
+    som_plotly(project_graph(map, cbind(1:149, 2:150))),
+    som_plotly(variable_importance(map, n_perm = 2))
+  )
+  for (figure in figures) {
+    ## the script, last (see figure_scripts()), and the stylesheet
+    figure_scripts(figure)
+    dependencies <- Filter(
+      function(dependency) identical(dependency$name, "yasomi-plotly"),
+      figure$dependencies
+    )
+    expect_length(dependencies, 1)
+    expect_identical(dependencies[[1]]$stylesheet, "yasomi-plotly.css")
+  }
+  css <- file.path(dependencies[[1]]$src$file, "yasomi-plotly.css")
+  expect_match(
+    paste(readLines(css), collapse = "\n"), ".modebar-btn",
+    fixed = TRUE
+  )
+  expect_match(touch_script(), "^// Touch screens")
+  expect_match(touch_script(), "Plotly.Fx.hover(el, down", fixed = TRUE)
+  ## the units of the points of the tooltips, for the taps
+  tipped <- function(figure) {
+    Filter(function(trace) !is.null(trace$hovertext), plotly_built(figure)$data)
+  }
+  hover <- tipped(som_plotly(map, tooltip = NULL))
+  expect_length(hover, 1)
+  expect_identical(hover[[1]]$meta$unit_of, seq_len(map$model$grid$size))
+  labels <- tipped(som_plotly(map, type = "labels", tooltip = NULL))
+  expect_identical(labels[[1]]$meta$unit_of, unname(map$unit))
 })
 
 test_that("som_plotly() checks its arguments", {

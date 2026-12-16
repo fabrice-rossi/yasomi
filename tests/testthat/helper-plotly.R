@@ -1,6 +1,6 @@
 ## Helpers of the tests of the plotly displays (test-plotly.R,
-## test-plotly-explain.R, test-plotly-super-cluster.R and
-## test-plotly-editor.R).
+## test-plotly-explain.R, test-plotly-super-cluster.R,
+## test-plotly-editor.R and test-plotly-selection.R).
 
 ## a map of iris with named observations, and some empty units
 plotly_map <- function(..., keep_data = TRUE) {
@@ -26,6 +26,14 @@ plotly_built <- function(figure) {
     x
   }
   plain(built$x)
+}
+
+## the scripts attached to a figure, in order, without that of the touch
+## screens, which every figure of som_plotly() has last (#147)
+figure_scripts <- function(figure) {
+  hooks <- vapply(figure$jsHooks$render, `[[`, "", "code")
+  expect_identical(hooks[length(hooks)], touch_script())
+  hooks[-length(hooks)]
 }
 
 ## the traces changed by the highlight of a variable, by their role

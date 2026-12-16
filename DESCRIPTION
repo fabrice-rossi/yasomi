@@ -31,6 +31,7 @@ Suggests:
     crosstalk,
     dials,
     ggplot2 (>= 3.5.0),
+    htmltools,
     htmlwidgets,
     igraph,
     knitr,

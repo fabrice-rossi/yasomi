@@ -59,7 +59,9 @@ with_variable_highlight <- function(figure, display, grid, tips) {
     ## room for the annotation on its left
     pad = list(l = 64)
   )))
+  ## the title of the menu, named as the menu: plotly-touch.js hides both
   layout$annotations <- c(layout$annotations, list(list(
+    name = "yasomi-variables",
     text = "Highlight", xref = "paper", yref = "paper", x = 0, y = 1,
     xanchor = "left", yanchor = "bottom", yshift = 8, showarrow = FALSE
   )))

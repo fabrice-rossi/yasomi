@@ -26,7 +26,7 @@ test_that("som_plotly() draws the labels of a description", {
   groups <- attr(description, "unit_groups")
   variables <- colnames(map$prototypes)
   figure <- som_plotly(description, n = 3)
-  expect_length(figure$jsHooks$render, 1)
+  expect_length(figure_scripts(figure), 1)
   data <- plotly_built(figure)$data
   ## outlines, borders, labels above and below the mean, units
   expect_length(data, 5)
@@ -78,9 +78,11 @@ test_that("som_plotly() lists the test values of a description", {
   description <- case$description
   groups <- attr(description, "unit_groups")
   figure <- som_plotly(description, tooltip = "values")
-  expect_null(figure$jsHooks$render)
+  expect_length(figure_scripts(figure), 0)
   hover <- plotly_built(figure)$data[[5]]
-  expect_null(hover$meta)
+  ## the units of the points only, for the taps (#147)
+  units <- seq_len(nrow(case$map$prototypes))
+  expect_identical(hover$meta, list(unit_of = units))
   expect_identical(hover$hoverinfo, "text")
   ## the test values above the threshold, the largest first
   rows <- description[description$group == 2, ]
