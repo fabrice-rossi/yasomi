@@ -112,7 +112,9 @@ som_plotly.som_super_cluster <- function(object,
     options$fill_label <- "super-cluster"
   }
   options$partitions <- partitions
-  plotly_display(object$map, type, options, c(given, "borders"), call)
+  with_touch(
+    plotly_display(object$map, type, options, c(given, "borders"), call)
+  )
 }
 
 #' Partitions of the units shown by the displays of super-clusters

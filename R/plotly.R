@@ -83,6 +83,28 @@
 #' The observations of the `"surface"` display have tooltips too: their
 #' name and unit, `values`, and the prototype of their unit.
 #'
+#' The `"surface"` display draws the smooth u-matrix of [distance_surface()]
+#' as a landscape: the groups of similar units lie in valleys, and ridges
+#' separate them, in the spirit of the topographic maps of Thrun et al.
+#' (2016). The surface is coloured by the u-matrix on the viridis scale, as
+#' the u-matrix of [autoplot()][autoplot.som_fit()], with contour lines at
+#' the levels of the bands of its smooth form; it is grey, from light
+#' valleys to dark ridges, when the observations are coloured by numbers,
+#' which take the viridis scale. Each training observation is a point on
+#' the surface, spread with the other observations of its unit around the
+#' position of the unit, and coloured by `values` when they are given: one
+#' value per training observation, numerical or a factor (a character or
+#' logical vector is turned into a factor). On a sphere (see
+#' [som_sphere()]), the surface is a globe without relief, whose centre
+#' faces the viewer, its north upwards, as on the map of the sphere (see
+#' [with_projection()]): the u-matrix of its units is smoothed over the
+#' sphere by a Gaussian kernel, whose standard deviation is 0.4 times the
+#' mean distance between neighbouring units. [som_rgl()] can raise its
+#' relief.
+#'
+#' plotly.js adds several megabytes to each HTML page that embeds such a
+#' figure.
+#'
 #' @section Linked views:
 #' `link` links the map with other views of the training observations, in
 #' an HTML page or an R Markdown document, without shiny: other plotly
@@ -143,27 +165,26 @@
 #' closed. The hits are then not filled by groups, and the borders are those
 #' of the editor.
 #'
-#' The `"surface"` display draws the smooth u-matrix of [distance_surface()]
-#' as a landscape: the groups of similar units lie in valleys, and ridges
-#' separate them, in the spirit of the topographic maps of Thrun et al.
-#' (2016). The surface is coloured by the u-matrix on the viridis scale, as
-#' the u-matrix of [autoplot()][autoplot.som_fit()], with contour lines at
-#' the levels of the bands of its smooth form; it is grey, from light
-#' valleys to dark ridges, when the observations are coloured by numbers,
-#' which take the viridis scale. Each training observation is a point on
-#' the surface, spread with the other observations of its unit around the
-#' position of the unit, and coloured by `values` when they are given: one
-#' value per training observation, numerical or a factor (a character or
-#' logical vector is turned into a factor). On a sphere (see
-#' [som_sphere()]), the surface is a globe without relief, whose centre
-#' faces the viewer, its north upwards, as on the map of the sphere (see
-#' [with_projection()]): the u-matrix of its units is smoothed over the
-#' sphere by a Gaussian kernel, whose standard deviation is 0.4 times the
-#' mean distance between neighbouring units. [som_rgl()] can raise its
-#' relief.
-#'
-#' plotly.js adds several megabytes to each HTML page that embeds such a
-#' figure.
+#' @section Touch screens:
+#' plotly is designed for a mouse. On a touch screen, a tap shows the
+#' tooltip of the unit (or of the point) under the finger, and a tap on the
+#' tooltip, a second tap on the unit, or a tap out of the figure, hides it.
+#' On a linked map, the tap also adds the observations of the unit to the
+#' selection, or removes them when they are all selected, and selects or
+#' unselects the unit in the editor of the groups. On a phone or a tablet (a
+#' device whose main pointer is a finger), a swipe over the figures in two
+#' dimensions scrolls the page, and two fingers zoom and move them (the
+#' point between the fingers stays between them): the zoom, the pan and the
+#' box selection of the toolbar act for one gesture, and a double tap resets
+#' the axes; the drop-down menus (the variables of the component planes, the
+#' groups of a linked map, the variable highlighted on the glyphs) become
+#' the selection lists of the system, above the figure; the buttons of the
+#' editor are larger. On such a device, a figure narrower than 500 pixels (a
+#' phone held upright) has a compact layout, so that the map takes the whole
+#' width: its legend and colour bars are horizontal, below the plot, the
+#' maps lose their left margin and the editor of the groups moves below the
+#' figure; the figure takes back its layout when it widens. Nothing changes
+#' with a mouse. The scenes in three dimensions keep the gestures of plotly.
 #'
 #' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
 #' @param type the display: one of the displays of [autoplot.som_fit()],
@@ -270,7 +291,7 @@ som_plotly.som_fit <- function(object,
     glyph_size = glyph_size,
     fill_label = fill_label, values_label = values_label
   )
-  plotly_display(object, type, options, given)
+  with_touch(plotly_display(object, type, options, given))
 }
 
 #' Interactive display of a fitted map
@@ -391,15 +412,14 @@ plotly_display <- function(object, type, options, given,
     radius <- if (type == "u_matrix" && form == "full") 0.2 else 0.35
     positions <- spread_positions(unname(object$unit), grid$pts, radius)
     linked <- link_trace(positions, link)
+    ## the units of the observations: a tap on a unit selects them (see
+    ## with_touch()), and they give their groups when the slider or the
+    ## editor changes them
+    linked$meta <- list(units = I(unname(object$unit)))
     if (!is.null(groups) || edit) {
       ## the group of each observation, selected by the menu of the groups
       unit_groups <- groups %||% rep(NA, size)
-      linked$meta <- list(groups = I(format_values(unit_groups)[object$unit]))
-      if (slider || edit) {
-        ## the units of the observations give their groups when the
-        ## slider or the editor changes them
-        linked$meta$units <- I(unname(object$unit))
-      }
+      linked$meta$groups <- I(format_values(unit_groups)[object$unit])
       figure <- with_group_menu(figure, unit_groups)
       menu <- TRUE
     }
@@ -618,7 +638,8 @@ components_plotly <- function(object, data, common_scale, tips) {
       marker.cmax = view$limits[2],
       marker.colorbar.title.text = view$title
     )
-    if (!is.null(view$hover$meta)) {
+    ## the glyphs of the tooltips of the variable
+    if (!is.null(tips$glyphs)) {
       restyle$meta <- list(view$hover$meta)
     }
     list(
@@ -631,8 +652,9 @@ components_plotly <- function(object, data, common_scale, tips) {
   traces <- list(hover_trace(grid$pts, view$hover, scale))
   layout <- map_layout(view$shapes)
   layout$updatemenus <- list(list(
-    type = "dropdown", active = 0L, buttons = unname(buttons),
-    x = 0, xanchor = "left", y = 1, yanchor = "bottom"
+    name = "yasomi-components", type = "dropdown", active = 0L,
+    buttons = unname(buttons), x = 0, xanchor = "left", y = 1,
+    yanchor = "bottom"
   ))
   plotly_figure(traces, layout)
 }
@@ -1358,13 +1380,16 @@ tip_text <- function(tips, units, value = NULL) {
 #' @param text the HTML text of the tooltip of each point.
 #' @param highlight `NULL` or the index of the variable to highlight on the
 #'   glyphs.
-#' @returns A list of attributes of a trace. When the glyphs draw the
-#'   observations of the units, which the figure holds once (see
-#'   `with_tooltip_script()`), `meta$unit_of` gives the unit of each point.
+#' @returns A list of attributes of a trace, whose `meta$unit_of` gives the
+#'   unit of each point: that of a tap on a linked map (see `with_touch()`),
+#'   and the observations that the glyphs draw in it, when they draw those
+#'   of the units, which the figure holds once (see `with_tooltip_script()`).
 #' @noRd
 tip_attributes <- function(tips, units, text, highlight = NULL) {
   if (is.null(tips$glyphs)) {
-    return(list(hovertext = text, hoverinfo = "text"))
+    return(list(
+      hovertext = text, hoverinfo = "text", meta = list(unit_of = I(units))
+    ))
   }
   values <- lapply(units, function(unit) {
     if (is.na(unit)) list() else tips$glyphs$values[[unit]]
@@ -1373,9 +1398,7 @@ tip_attributes <- function(tips, units, text, highlight = NULL) {
   if (!is.null(highlight) && !is.na(highlight)) {
     meta$highlight <- highlight
   }
-  if (!is.null(tips$glyphs$members)) {
-    meta$unit_of <- I(units)
-  }
+  meta$unit_of <- I(units)
   list(
     hovertext = text, hoverinfo = "none", customdata = values, meta = meta
   )
@@ -1408,6 +1431,37 @@ with_tooltip_script <- function(figure, tips) {
 #' @noRd
 tooltip_script <- function() {
   file <- system.file("js", "plotly-tooltips.js", package = "yasomi")
+  paste(readLines(file, encoding = "UTF-8"), collapse = "\n")
+}
+
+#' Support of touch screens
+#'
+#' @param figure a plotly figure of `som_plotly()`.
+#' @returns The figure with the stylesheet of the figures of yasomi
+#'   (`inst/css/yasomi-plotly.css`) and the script of `touch_script()`: a
+#'   tap shows the tooltip of the point tapped (a tap on the tooltip hides
+#'   it) and, on a linked map, selects the observations of its unit; on a
+#'   device whose main pointer is a finger, a swipe scrolls the page, two
+#'   fingers zoom and move a figure in two dimensions, the dropdown menus
+#'   are select elements and narrow figures have a compact layout (see
+#'   `inst/js/plotly-touch.js`).
+#' @noRd
+with_touch <- function(figure) {
+  style <- htmltools::htmlDependency(
+    "yasomi-plotly", as.character(utils::packageVersion("yasomi")),
+    src = system.file("css", package = "yasomi"),
+    stylesheet = "yasomi-plotly.css", all_files = FALSE
+  )
+  figure$dependencies <- c(figure$dependencies, list(style))
+  htmlwidgets::onRender(figure, touch_script())
+}
+
+#' Script of the touch screens
+#'
+#' @returns The JavaScript code of `inst/js/plotly-touch.js`.
+#' @noRd
+touch_script <- function() {
+  file <- system.file("js", "plotly-touch.js", package = "yasomi")
   paste(readLines(file, encoding = "UTF-8"), collapse = "\n")
 }
 

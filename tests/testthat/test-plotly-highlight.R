@@ -27,6 +27,8 @@ test_that("som_plotly() highlights a variable on the profiles of the prototypes"
   expect_identical(menu$menu$active, 0L)
   expect_null(menu$menu$buttons[[1]]$args[[1]])
   expect_identical(data$layout$annotations[[1]]$text, "Highlight")
+  ## the title is hidden with the menu on touch screens (#147)
+  expect_identical(data$layout$annotations[[1]]$name, menu$menu$name)
   ## the ranges of the cells, which the dots do not widen
   cells <- grid_cells(grid)
   expect_equal(unlist(data$layout$xaxis$range), range(cells$x))

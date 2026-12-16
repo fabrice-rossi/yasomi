@@ -30,8 +30,7 @@ test_that("the selection display embeds the observations and the variables", {
   expect_identical(figure$height, 400L)
   ## crosstalk, and the script that draws the selections
   expect_true("crosstalk" %in% vapply(figure$dependencies, `[[`, "", "name"))
-  hooks <- vapply(figure$jsHooks$render, `[[`, "", "code")
-  expect_identical(hooks, selection_script())
+  expect_identical(figure_scripts(figure), selection_script())
   expect_match(selection_script(), "el.yasomiSelection", fixed = TRUE)
 })
 
