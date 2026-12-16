@@ -214,7 +214,13 @@ which take the viridis scale. Each training observation is a point on
 the surface, spread with the other observations of its unit around the
 position of the unit, and coloured by \code{values} when they are given: one
 value per training observation, numerical or a factor (a character or
-logical vector is turned into a factor).
+logical vector is turned into a factor). On a sphere (see
+\code{\link[=som_sphere]{som_sphere()}}), the surface is a globe without relief, whose centre
+faces the viewer, its north upwards, as on the map of the sphere (see
+\code{\link[=with_projection]{with_projection()}}): the u-matrix of its units is smoothed over the
+sphere by a Gaussian kernel, whose standard deviation is 0.4 times the
+mean distance between neighbouring units. \code{\link[=som_rgl]{som_rgl()}} can raise its
+relief.
 
 plotly.js adds several megabytes to each HTML page that embeds such a
 figure.

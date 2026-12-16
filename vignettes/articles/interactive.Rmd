@@ -199,6 +199,30 @@ file <- tempfile(fileext = ".stl")
 rgl::writeSTL(file)
 ```
 
+## The globe of a sphere
+
+On a sphere (see `vignette("structures")`), the landscape is a globe: the
+u-matrix of the units is smoothed over the sphere, and the globe turns
+with the mouse, without the cut of the map of the world drawn by the
+other displays. Its centre faces the viewer, its north upwards, as on that
+map. On a sphere of 92 units, the countries of Sub-Saharan Africa face the
+viewer, those of Latin America and the Caribbean are on their left, those
+of the Middle East and North Africa on their right, and those of Europe
+and Central Asia on the far side of the globe:
+
+```{r globe, fig.height = 6}
+on_sphere <- fit(som_model(som_sphere(3)), X)
+som_plotly(on_sphere, type = "surface", values = complete$region)
+```
+
+The globe has no relief: `som_rgl()` can raise its ridges, `relief` times
+its radius on the highest one.
+
+```{r globe-rgl}
+som_rgl(on_sphere, values = complete$region, relief = 0.2)
+rgl::rglwidget()
+```
+
 ## Projection and scaling
 
 The multidimensional scaling of the prototypes places them by their

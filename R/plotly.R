@@ -154,7 +154,13 @@
 #' the surface, spread with the other observations of its unit around the
 #' position of the unit, and coloured by `values` when they are given: one
 #' value per training observation, numerical or a factor (a character or
-#' logical vector is turned into a factor).
+#' logical vector is turned into a factor). On a sphere (see
+#' [som_sphere()]), the surface is a globe without relief, whose centre
+#' faces the viewer, its north upwards, as on the map of the sphere (see
+#' [with_projection()]): the u-matrix of its units is smoothed over the
+#' sphere by a Gaussian kernel, whose standard deviation is 0.4 times the
+#' mean distance between neighbouring units. [som_rgl()] can raise its
+#' relief.
 #'
 #' plotly.js adds several megabytes to each HTML page that embeds such a
 #' figure.
@@ -887,7 +893,11 @@ surface_plotly <- function(object, values, values_label, tips, call,
   ## the colour bar of the surface above that or the legend of the points
   upper_half <- list(len = 0.45, y = 1, yanchor = "top")
   lower_half <- list(len = 0.45, y = 0.45, yanchor = "top")
-  scene <- landscape_plotly_scene(object, values, call, upper_half)
+  scene <- if (is_sphere(object$model$grid)) {
+    globe_plotly_scene(object, values, call, upper_half)
+  } else {
+    landscape_plotly_scene(object, values, call, upper_half)
+  }
   unit <- scene$unit
   values <- scene$values
   positions <- scene$positions
@@ -992,6 +1002,44 @@ landscape_plotly_scene <- function(object, values, call, colorbar) {
   )
 }
 
+#' Interactive globe of the u-matrix of a sphere
+#'
+#' The globe is turned so that the centre of the map of the sphere faces
+#' the camera, its north upwards (see `globe_data()`); it has no relief.
+#'
+#' @inheritParams landscape_plotly_scene
+#' @param object a fitted map on a sphere.
+#' @returns A list as `landscape_plotly_scene()`.
+#' @noRd
+globe_plotly_scene <- function(object, values, call, colorbar) {
+  globe <- globe_data(object, values, call)
+  points <- globe$radius * globe$vertices
+  ## the points and the contour lines lie just above the surface
+  positions <- 1.01 * globe$radius * globe$positions
+  contours <- mesh_contours(
+    1.003 * points, globe$triangles, globe$value,
+    landscape_levels(globe$value)
+  )
+  triangles <- globe$triangles - 1L
+  surface <- list(
+    type = "mesh3d", x = points[, 1], y = points[, 2], z = points[, 3],
+    i = triangles[, 1], j = triangles[, 2], k = triangles[, 3],
+    intensity = globe$value,
+    colorscale = landscape_colours(is.numeric(globe$values)),
+    colorbar = c(list(title = list(text = "distance")), colorbar),
+    hovertemplate = "distance %{intensity:.3g}<extra></extra>"
+  )
+  list(
+    surface = c(list(surface), contour_trace(contours)),
+    unit = globe$unit, values = globe$values, positions = positions,
+    view = list(
+      aspectmode = "data",
+      ## the centre of the map towards the camera, the north upwards
+      camera = list(eye = list(x = 1.7, y = 0, z = 0))
+    )
+  )
+}
+
 #' Colours of the landscape of the u-matrix
 #'
 #' @param grey whether the surface is grey, when the observations take the
@@ -1014,6 +1062,28 @@ landscape_colours <- function(grey) {
 #' @noRd
 contour_colour <- function() {
   "#333333"
+}
+
+#' Trace of contour lines in 3D
+#'
+#' @param contours the contour lines (see `mesh_contours()`).
+#' @returns `NULL` without segments, otherwise a list holding a trace of
+#'   lines, the segments separated by missing values, which hides no
+#'   tooltip.
+#' @noRd
+contour_trace <- function(contours) {
+  n <- nrow(contours$start)
+  if (n == 0L) {
+    return(NULL)
+  }
+  ends <- matrix(NA_real_, 3L * n, 3L)
+  ends[3L * seq_len(n) - 2L, ] <- contours$start
+  ends[3L * seq_len(n) - 1L, ] <- contours$end
+  list(list(
+    type = "scatter3d", mode = "lines", x = ends[, 1], y = ends[, 2],
+    z = ends[, 3], line = list(color = contour_colour(), width = 2),
+    hoverinfo = "skip", showlegend = FALSE
+  ))
 }
 
 #' A plotly figure from its traces and its layout
