@@ -28,7 +28,13 @@
 // gesture, after which the drag mode is reset. A double tap resets the
 // axes and emits plotly_deselect, which clears the selections (that of
 // plotly::highlight(), the units of the editor) as a double click in the
-// select mode of plotly.js. Their dropdown menus are
+// select mode of plotly.js. Two fingers zoom and move them, which plotly.js
+// does not: the ranges of the plot under the fingers are relaid out, one
+// relayout at a time, so that the point between the fingers stays between
+// them, the scale of both axes changing as the distance between the
+// fingers (a map keeps its aspect ratio); plotly.js does not see the second
+// finger, and ends the gesture of the first one without a click
+// (el._dragging is false). Their dropdown menus are
 // replaced by select elements above the figure (the picker of the system):
 // choosing an item runs its button, sets the active item of the hidden menu
 // and emits plotly_buttonclicked, as plotly.js does, for the scripts that
@@ -223,6 +229,148 @@ function(el, x) {
     return;
   }
 
+  // two fingers zoom and move a figure in two dimensions, which plotly.js
+  // does not: the point of the plot between the fingers stays between them,
+  // and both axes change their scale by the ratio of the distances between
+  // the fingers (a map keeps its aspect ratio)
+  var pinchZoom = function() {
+    var pinch = null;
+    // the latest ranges of the gesture, drawn one relayout at a time
+    var waiting = null;
+    var drawing = false;
+    var draw = function() {
+      if (drawing || waiting === null) {
+        return;
+      }
+      var update = waiting;
+      waiting = null;
+      drawing = true;
+      Promise.resolve(Plotly.relayout(el, update)).then(function() {
+        drawing = false;
+        draw();
+      }, function() {
+        drawing = false;
+      });
+    };
+    var fingers = function(touches) {
+      var a = touches[0];
+      var b = touches[1];
+      return {
+        x: (a.clientX + b.clientX) / 2,
+        y: (a.clientY + b.clientY) / 2,
+        distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+      };
+    };
+    // the axes of the plot under a point of the viewport, with its range in
+    // linear coordinates and its pixels in the viewport
+    var axisAt = function(axis, origin) {
+      return {
+        name: axis._name, fixed: axis.fixedrange === true,
+        low: axis.r2l(axis.range[0]), high: axis.r2l(axis.range[1]),
+        start: origin + axis._offset, length: axis._length, axis: axis
+      };
+    };
+    var plotAt = function(x, y) {
+      var paper = el.querySelector(".main-svg");
+      var plots = el._fullLayout._plots || {};
+      if (!paper) {
+        return null;
+      }
+      var box = paper.getBoundingClientRect();
+      var found = null;
+      Object.keys(plots).forEach(function(id) {
+        var xaxis = plots[id].xaxis;
+        var yaxis = plots[id].yaxis;
+        if (found || !xaxis || !yaxis) {
+          return;
+        }
+        var horizontal = axisAt(xaxis, box.left);
+        var vertical = axisAt(yaxis, box.top);
+        var inside = x >= horizontal.start &&
+          x <= horizontal.start + horizontal.length &&
+          y >= vertical.start && y <= vertical.start + vertical.length;
+        if (inside && !(horizontal.fixed && vertical.fixed)) {
+          found = {x: horizontal, y: vertical};
+        }
+      });
+      return found;
+    };
+    // the range of an axis that puts the value at the pixel from of the
+    // start of the gesture at the pixel to, with a span scaled by ratio
+    // (the vertical pixels go downwards)
+    var moved = function(state, from, to, ratio, vertical) {
+      var span = state.high - state.low;
+      var position = function(pixel) {
+        var fraction = (pixel - state.start) / state.length;
+        return vertical ? 1 - fraction : fraction;
+      };
+      var value = state.low + position(from) * span;
+      var low = value - position(to) * span * ratio;
+      return [state.axis.l2r(low), state.axis.l2r(low + span * ratio)];
+    };
+    el.addEventListener("touchstart", function(event) {
+      if (event.touches.length !== 2 || !event.cancelable) {
+        return;
+      }
+      var start = fingers(event.touches);
+      var axes = plotAt(start.x, start.y);
+      if (axes === null || start.distance < 1) {
+        return;
+      }
+      // neither the browser (its zoom of the page) nor plotly.js sees the
+      // second finger, and plotly.js ends the gesture of the first one
+      // without a click (as a drag)
+      event.preventDefault();
+      event.stopPropagation();
+      el._dragging = false;
+      hide();
+      pinch = {start: start, axes: axes};
+    }, {capture: true, passive: false});
+    el.addEventListener("touchmove", function(event) {
+      if (pinch === null) {
+        return;
+      }
+      if (event.cancelable) {
+        event.preventDefault();
+      }
+      event.stopPropagation();
+      // a finger lifted: the figure stays as it is
+      if (event.touches.length !== 2) {
+        return;
+      }
+      var now = fingers(event.touches);
+      var ratio = pinch.start.distance / Math.max(now.distance, 1);
+      ratio = Math.min(Math.max(ratio, 0.02), 50);
+      var update = {};
+      var x = pinch.axes.x;
+      var y = pinch.axes.y;
+      if (!x.fixed) {
+        update[x.name + ".range"] = moved(x, pinch.start.x, now.x, ratio,
+          false);
+      }
+      if (!y.fixed) {
+        update[y.name + ".range"] = moved(y, pinch.start.y, now.y, ratio,
+          true);
+      }
+      waiting = update;
+      draw();
+    }, {capture: true, passive: false});
+    var end = function(event) {
+      if (pinch === null) {
+        return;
+      }
+      // no mouse events of the browser after the gesture
+      if (event.cancelable) {
+        event.preventDefault();
+      }
+      if (event.touches.length === 0) {
+        pinch = null;
+      }
+    };
+    el.addEventListener("touchend", end, {capture: true, passive: false});
+    el.addEventListener("touchcancel", end, {capture: true, passive: false});
+  };
+
   // no drag mode on the figures in two dimensions
   var flat = !el._fullLayout.scene && !el._fullLayout.geo &&
     !el._fullLayout.mapbox;
@@ -245,6 +393,7 @@ function(el, x) {
     el.on("plotly_doubleclick", function() {
       el.emit("plotly_deselect", null);
     });
+    pinchZoom();
   }
 
   // the dropdown menus as select elements

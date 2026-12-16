@@ -231,22 +231,22 @@ of the editor.
 plotly is designed for a mouse. On a touch screen, a tap shows the
 tooltip of the unit (or of the point) under the finger, and a tap on the
 tooltip, a second tap on the unit, or a tap out of the figure, hides it.
-On a linked map, the tap
-also adds the observations of the unit to the selection, or removes them
-when they are all selected, and selects or unselects the unit in the
-editor of the groups. On a phone or a tablet (a device whose main pointer
-is a finger), a swipe over the figures in two dimensions scrolls the
-page: the zoom, the pan and the box selection of the toolbar act for one
-gesture, and a double tap resets the axes; the drop-down menus (the
-variables of the component planes, the groups of a linked map, the
-variable highlighted on the glyphs) become the selection lists of the
-system, above the figure; the buttons of the editor are larger. On such
-a device, a figure narrower than 500 pixels (a phone held upright) has a
-compact layout, so that the map takes the whole width: its legend and
-colour bars are horizontal, below the plot, the maps lose their left
-margin and the editor of the groups moves below the figure; the figure
-takes back its layout when it widens. Nothing changes with a mouse. The
-scenes in three dimensions keep the gestures of plotly.
+On a linked map, the tap also adds the observations of the unit to the
+selection, or removes them when they are all selected, and selects or
+unselects the unit in the editor of the groups. On a phone or a tablet (a
+device whose main pointer is a finger), a swipe over the figures in two
+dimensions scrolls the page, and two fingers zoom and move them (the
+point between the fingers stays between them): the zoom, the pan and the
+box selection of the toolbar act for one gesture, and a double tap resets
+the axes; the drop-down menus (the variables of the component planes, the
+groups of a linked map, the variable highlighted on the glyphs) become
+the selection lists of the system, above the figure; the buttons of the
+editor are larger. On such a device, a figure narrower than 500 pixels (a
+phone held upright) has a compact layout, so that the map takes the whole
+width: its legend and colour bars are horizontal, below the plot, the
+maps lose their left margin and the editor of the groups moves below the
+figure; the figure takes back its layout when it widens. Nothing changes
+with a mouse. The scenes in three dimensions keep the gestures of plotly.
 }
 
 \examples{
