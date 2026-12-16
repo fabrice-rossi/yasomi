@@ -32,7 +32,7 @@ neighbourhood relations between the units (see som_model())."><meta property="og
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
-    <li><a class="dropdown-item" href="../articles/structures.html">Sheets, cylinders, tori, lines and rings</a></li>
+    <li><a class="dropdown-item" href="../articles/structures.html">Sheets, cylinders, tori, spheres, lines and rings</a></li>
     <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
     <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
@@ -199,7 +199,8 @@ between neighbours across these edges (borders between super-clusters,
 connections, values of the full u-matrix) is drawn on the edges, next to
 each of the two units (see <code><a href="grid_edges.html">grid_edges()</a></code> and <code><a href="u_matrix.html">u_matrix()</a></code>). The PCA
 initialisation lays a torus on a flat torus and a cylinder on an
-elliptic cylinder in the space of the data (see <code><a href="som_init_pca.html">som_init_pca()</a></code>).</p>
+elliptic cylinder in the space of the data (see <code><a href="som_init_pca.html">som_init_pca()</a></code>).
+<code><a href="som_sphere.html">som_sphere()</a></code> creates a closed prior structure without edges, a sphere.</p>
 <p>The size of the grid, <code>diam</code>, sets the default radii of the training.
 For a rectangular grid, it is the distance between the corners of the
 rectangle covered by the cells of the units:
@@ -233,6 +234,7 @@ and relational outputs, R package,
 <code><a href="som_median.html">som_median()</a></code>,
 <code><a href="som_model.html">som_model()</a></code>,
 <code><a href="som_online.html">som_online()</a></code>,
+<code><a href="som_sphere.html">som_sphere()</a></code>,
 <code><a href="som_tune.html">som_tune()</a></code>,
 <code><a href="suggest_grid.html">suggest_grid()</a></code>,
 <code><a href="update.som_model.html">update.som_model()</a></code></p></div>

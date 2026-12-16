@@ -98,7 +98,13 @@ or of the second and third ones, whichever have the closest standard
 deviations, and the segment along the remaining one of the first three
 axes. A ring is laid on the ellipse of the first two axes. Data without
 enough principal axes of positive variance (four for a torus, three for
-a cylinder, two for a ring) get the layout of the sheet.
+a cylinder, two for a ring) get the layout of the sheet. The units of a
+sphere (see
+[`som_sphere()`](https://fabrice-rossi.github.io/yasomi/reference/som_sphere.md))
+are laid on the ellipsoid of the first three principal axes, within two
+standard deviations of the centre along each of them, its poles on the
+third axis; a missing axis (in data of one or two variables) flattens
+the ellipsoid.
 
 `som_init_random()` draws the prototypes at random, with one of three
 methods:
@@ -138,6 +144,7 @@ Other SOM fitting:
 [`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md),
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
 [`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md),
+[`som_sphere()`](https://fabrice-rossi.github.io/yasomi/reference/som_sphere.md),
 [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md),
 [`suggest_grid()`](https://fabrice-rossi.github.io/yasomi/reference/suggest_grid.md),
 [`update.som_model()`](https://fabrice-rossi.github.io/yasomi/reference/update.som_model.md)

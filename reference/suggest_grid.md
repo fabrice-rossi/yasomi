@@ -96,6 +96,7 @@ Other SOM fitting:
 [`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md),
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
 [`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md),
+[`som_sphere()`](https://fabrice-rossi.github.io/yasomi/reference/som_sphere.md),
 [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md),
 [`update.som_model()`](https://fabrice-rossi.github.io/yasomi/reference/update.som_model.md)
 

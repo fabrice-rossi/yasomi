@@ -159,6 +159,8 @@ and
 The PCA initialisation lays a torus on a flat torus and a cylinder on an
 elliptic cylinder in the space of the data (see
 [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)).
+[`som_sphere()`](https://fabrice-rossi.github.io/yasomi/reference/som_sphere.md)
+creates a closed prior structure without edges, a sphere.
 
 The size of the grid, `diam`, sets the default radii of the training.
 For a rectangular grid, it is the distance between the corners of the
@@ -194,6 +196,7 @@ Other SOM fitting:
 [`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md),
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
 [`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md),
+[`som_sphere()`](https://fabrice-rossi.github.io/yasomi/reference/som_sphere.md),
 [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md),
 [`suggest_grid()`](https://fabrice-rossi.github.io/yasomi/reference/suggest_grid.md),
 [`update.som_model()`](https://fabrice-rossi.github.io/yasomi/reference/update.som_model.md)

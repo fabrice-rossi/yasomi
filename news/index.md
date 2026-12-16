@@ -453,6 +453,23 @@ methods and by functions returning data frames.
   in the space of the first three.
   [`grid_edges()`](https://fabrice-rossi.github.io/yasomi/reference/grid_edges.md)
   gains a `wrap` column.
+- [`som_sphere()`](https://fabrice-rossi.github.io/yasomi/reference/som_sphere.md)
+  creates a spherical prior structure, a geodesic grid: the faces of an
+  icosahedron divided into triangles, projected onto a sphere, whose (10
+  f^2 + 2) units have six neighbours each, except twelve with five
+  ([\#93](https://github.com/fabrice-rossi/yasomi/issues/93)). The
+  distances between the units are those of the great circles, scaled so
+  that neighbours are at distance 1 on average. All the types of data,
+  algorithms, measures and displays on the grid work on a sphere, except
+  the landscape of the u-matrix (`som_plotly(type = "surface")` and
+  [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md))
+  for now: the PCA initialisation lays it on the ellipsoid of the first
+  three principal axes, and the displays draw it on a map of the world
+  with the Equal Earth projection, which keeps the areas, cut along a
+  meridian.
+  [`with_projection()`](https://fabrice-rossi.github.io/yasomi/reference/with_projection.md)
+  changes the centre of the map, or its projection, given as a PROJ
+  string computed by the sf package (in Suggests).
 - [`suggest_grid()`](https://fabrice-rossi.github.io/yasomi/reference/suggest_grid.md)
   suggests the dimensions of a grid for data, as the SOM Toolbox for
   Matlab does: by default 5 sqrt(n) units for n observations, with sides

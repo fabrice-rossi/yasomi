@@ -1,4 +1,4 @@
-# Sheets, cylinders, tori, lines and rings
+# Sheets, cylinders, tori, spheres, lines and rings
 
 The grid of a self-organising map, its *prior structure*, says which
 units are neighbours, hence which prototypes should be close in the data
@@ -17,8 +17,11 @@ for their distances):
 - a *line*, a grid of a single row or column;
 - a *ring*, a line whose two ends are glued (a single row that wraps).
 
+[`som_sphere()`](https://fabrice-rossi.github.io/yasomi/reference/som_sphere.md)
+gives a sixth one, a *sphere*.
+
 A map preserves the topology of the data only when their structure
-resembles its own: elsewhere, it folds. This vignette compares the five
+resembles its own: elsewhere, it folds. This vignette compares the six
 shapes on data that suit them, or not, and on the electricity demand of
 a city.
 
@@ -729,6 +732,102 @@ cycles of these windows or of the daily curves: the seasons come back
 along the same path, as above, and the working days, the Saturdays and
 the Sundays differ by their level and their shape, without a loop.
 
+## Spheres
+
+[`som_sphere()`](https://fabrice-rossi.github.io/yasomi/reference/som_sphere.md)
+lays the units on a sphere, at the vertices of a geodesic grid: the
+faces of an icosahedron divided into triangles, each edge into
+`subdivisions` segments, projected onto the sphere. Its \\10 f^2 + 2\\
+units, for \\f\\ subdivisions, have six neighbours each, except twelve
+of them, which have five. A sphere has no border, as a torus, but it is
+the most regular grid on a closed surface. Its distances are those of
+the great circles, scaled so that neighbours are at distance 1 on
+average.
+
+On directions in space, points spread over a sphere, a sheet must fold
+or tear, and a torus too. A sphere of 92 units (3 subdivisions) is
+compared with a sheet and a torus of 96 units.
+
+``` r
+
+set.seed(4)
+points <- matrix(rnorm(3000), ncol = 3)
+directions <- points / sqrt(rowSums(points^2))
+colnames(directions) <- c("x", "y", "z")
+on_sheet <- fit(
+  som_model(som_grid(12, 8, topology = "hexagonal")), directions
+)
+on_torus <- fit(
+  som_model(som_grid(12, 8, topology = "hexagonal", wrap = "both")),
+  directions
+)
+on_sphere <- fit(som_model(som_sphere(3)), directions)
+rbind(
+  sheet = glance(on_sheet)[errors], torus = glance(on_torus)[errors],
+  sphere = glance(on_sphere)[errors]
+)
+#>        quantisation_error topographic_error kaski_lagus_error
+#> sheet          0.01814006             0.092         0.6449894
+#> torus          0.02013787             0.181         0.6103715
+#> sphere         0.01781505             0.000         0.4812797
+```
+
+The sphere has the smallest errors, and no topographic error: the
+neighbours of each unit hold the neighbouring directions.
+
+The displays draw the sphere on a map of the world, cut along a
+meridian, with the Equal Earth projection, which keeps the areas: the
+cells are hexagons, and twelve pentagons, and the cells of the poles are
+bands along the top and the bottom of the map. The cells on the meridian
+of the cut jut out of the map, and their neighbours are on the other
+edge.
+
+``` r
+
+autoplot(on_sphere, type = "components") +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+```
+
+![Three maps of the sphere of 92 units, drawn with the Equal Earth
+projection, one per coordinate x, y and z, whose cells are coloured from
+dark blue (the minimum) to yellow (the maximum). Each coordinate is
+highest in one region of the sphere and lowest in the opposite one: x is
+highest at the top right and lowest at the bottom left, y lowest in the
+middle and highest on the left and right edges, z highest at the top
+left and lowest below the centre, on the
+right.](structures_files/figure-html/directions-planes-1.png)
+
+Each coordinate has a single maximum and a single minimum, at opposite
+points of the sphere, as a coordinate of the points of a globe: the
+sphere of the map lies on the sphere of the data.
+[`with_projection()`](https://fabrice-rossi.github.io/yasomi/reference/with_projection.md)
+changes the centre of the map, for instance to show a region cut by the
+edge, or the projection, given as a PROJ string when the sf package is
+installed (`"+proj=moll"`, Mollweide’s projection, `"+proj=robin"`,
+Robinson’s, …). The positions of the units on the sphere, in the
+`sphere` component of the grid, give the longitude and the latitude of a
+unit, here the one whose prototype has the largest `z`.
+
+``` r
+
+grid <- on_sphere$model$grid
+top <- grid$sphere[which.max(on_sphere$prototypes[, "z"]), ]
+centre <- c(atan2(top[2], top[1]), asin(top[3])) * 180 / pi
+centred <- with_projection(on_sphere, centre = centre)
+autoplot(centred, type = "components", variables = "z")
+```
+
+![The map of the sphere centred on the unit whose prototype has the
+largest z, its cells coloured by z from dark blue (the minimum) to
+yellow (the maximum). The coordinate is highest in the middle of the map
+and decreases in rings around it, down to its minimum on the left and
+right edges, where the darkest cells are, most of them on the
+right.](structures_files/figure-html/directions-centred-1.png)
+
+The coordinate decreases in rings around the centre of the map, and its
+minimum, at the opposite point of the sphere, is split between the left
+and right edges.
+
 ## Lines
 
 A grid of a single row or column is a line (a column is laid out as a
@@ -857,8 +956,11 @@ of organisation, whereas the ring has no topographic error.
   back along the same path, and suit a sheet.
 - A line orders the observations along their main direction: it gives a
   seriation of the observations, or a colour code.
-- A ring suits cyclic data, such as directions, or the times of a day or
-  of a year.
+- A ring suits cyclic data, such as directions in a plane, or the times
+  of a day or of a year.
+- A sphere suits directions in space, and large maps without borders: it
+  is more regular than a torus, every unit having the same number of
+  neighbours but twelve, and its displays cut it along a single line.
 
 The organisation of a map, measured by the topographic error and the
 error of Kaski and Lagus, shows whether its structure suits the data:

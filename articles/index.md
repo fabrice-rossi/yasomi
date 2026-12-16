@@ -6,7 +6,7 @@
   yasomi](https://fabrice-rossi.github.io/yasomi/articles/yasomi.md):
 - [Prior structures and
   neighbourhoods](https://fabrice-rossi.github.io/yasomi/articles/grids.md):
-- [Sheets, cylinders, tori, lines and
+- [Sheets, cylinders, tori, spheres, lines and
   rings](https://fabrice-rossi.github.io/yasomi/articles/structures.md):
 - [Quality of a
   map](https://fabrice-rossi.github.io/yasomi/articles/quality.md):

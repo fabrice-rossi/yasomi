@@ -94,7 +94,8 @@ Other plotting data:
 [`grid_borders()`](https://fabrice-rossi.github.io/yasomi/reference/grid_borders.md),
 [`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md),
 [`grid_edges()`](https://fabrice-rossi.github.io/yasomi/reference/grid_edges.md),
-[`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)
+[`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md),
+[`with_projection()`](https://fabrice-rossi.github.io/yasomi/reference/with_projection.md)
 
 ## Examples
 

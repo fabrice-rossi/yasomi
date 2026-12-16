@@ -19,6 +19,8 @@ initialisation of its prototypes.
   [`format(`*`<som_grid>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)
   [`print(`*`<som_grid>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)
   : Prior structure of a self-organising map
+- [`som_sphere()`](https://fabrice-rossi.github.io/yasomi/reference/som_sphere.md)
+  : Spherical prior structure of a self-organising map
 - [`suggest_grid()`](https://fabrice-rossi.github.io/yasomi/reference/suggest_grid.md)
   : Suggest a prior structure for data
 - [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
@@ -238,6 +240,8 @@ displays.
 
 - [`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md)
   : Cells of the prior structure of a self-organising map
+- [`with_projection()`](https://fabrice-rossi.github.io/yasomi/reference/with_projection.md)
+  : Change the projection of a spherical map
 - [`grid_edges()`](https://fabrice-rossi.github.io/yasomi/reference/grid_edges.md)
   : Edges between neighbouring units of a self-organising map
 - [`grid_borders()`](https://fabrice-rossi.github.io/yasomi/reference/grid_borders.md)

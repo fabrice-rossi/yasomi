@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Sheets, cylinders, tori, lines and rings • yasomi</title>
+<title>Sheets, cylinders, tori, spheres, lines and rings • yasomi</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -20,7 +20,7 @@
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Sheets, cylinders, tori, lines and rings">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Sheets, cylinders, tori, spheres, lines and rings">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -45,7 +45,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
-    <li><a class="dropdown-item" href="../articles/structures.html">Sheets, cylinders, tori, lines and rings</a></li>
+    <li><a class="dropdown-item" href="../articles/structures.html">Sheets, cylinders, tori, spheres, lines and rings</a></li>
     <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
     <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
@@ -76,7 +76,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.svg" class="logo" alt=""><h1>Sheets, cylinders, tori, lines and rings</h1>
+      <img src="../logo.svg" class="logo" alt=""><h1>Sheets, cylinders, tori, spheres, lines and rings</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/fabrice-rossi/yasomi/blob/master/vignettes/structures.Rmd" class="external-link"><code>vignettes/structures.Rmd</code></a></small>
@@ -102,8 +102,9 @@ are all glued, so that every unit has the same neighbourhood;</li>
 <li>a <em>ring</em>, a line whose two ends are glued (a single row that
 wraps).</li>
 </ul>
+<p><code><a href="../reference/som_sphere.html">som_sphere()</a></code> gives a sixth one, a <em>sphere</em>.</p>
 <p>A map preserves the topology of the data only when their structure
-resembles its own: elsewhere, it folds. This vignette compares the five
+resembles its own: elsewhere, it folds. This vignette compares the six
 shapes on data that suit them, or not, and on the electricity demand of
 a city.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
@@ -616,13 +617,82 @@ loop.</p>
 </div>
 </div>
 <div class="section level2">
+<h2 id="spheres">Spheres<a class="anchor" aria-label="anchor" href="#spheres"></a>
+</h2>
+<p><code><a href="../reference/som_sphere.html">som_sphere()</a></code> lays the units on a sphere, at the vertices
+of a geodesic grid: the faces of an icosahedron divided into triangles,
+each edge into <code>subdivisions</code> segments, projected onto the
+sphere. Its <span class="math inline">\(10 f^2 + 2\)</span> units, for
+<span class="math inline">\(f\)</span> subdivisions, have six neighbours
+each, except twelve of them, which have five. A sphere has no border, as
+a torus, but it is the most regular grid on a closed surface. Its
+distances are those of the great circles, scaled so that neighbours are
+at distance 1 on average.</p>
+<p>On directions in space, points spread over a sphere, a sheet must
+fold or tear, and a torus too. A sphere of 92 units (3 subdivisions) is
+compared with a sheet and a torus of 96 units.</p>
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span></span>
+<span><span class="va">points</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">3000</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="va">directions</span> <span class="op">&lt;-</span> <span class="va">points</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">points</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">directions</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x"</span>, <span class="st">"y"</span>, <span class="st">"z"</span><span class="op">)</span></span>
+<span><span class="va">on_sheet</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">12</span>, <span class="fl">8</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span>, <span class="va">directions</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">on_torus</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">12</span>, <span class="fl">8</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span>, wrap <span class="op">=</span> <span class="st">"both"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="va">directions</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">on_sphere</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_sphere.html">som_sphere</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span><span class="op">)</span>, <span class="va">directions</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
+<span>  sheet <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">on_sheet</span><span class="op">)</span><span class="op">[</span><span class="va">errors</span><span class="op">]</span>, torus <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">on_torus</span><span class="op">)</span><span class="op">[</span><span class="va">errors</span><span class="op">]</span>,</span>
+<span>  sphere <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">on_sphere</span><span class="op">)</span><span class="op">[</span><span class="va">errors</span><span class="op">]</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt;        quantisation_error topographic_error kaski_lagus_error</span></span>
+<span><span class="co">#&gt; sheet          0.01814006             0.092         0.6449894</span></span>
+<span><span class="co">#&gt; torus          0.02013787             0.181         0.6103715</span></span>
+<span><span class="co">#&gt; sphere         0.01781505             0.000         0.4812797</span></span></code></pre></div>
+<p>The sphere has the smallest errors, and no topographic error: the
+neighbours of each unit hold the neighbouring directions.</p>
+<p>The displays draw the sphere on a map of the world, cut along a
+meridian, with the Equal Earth projection, which keeps the areas: the
+cells are hexagons, and twelve pentagons, and the cells of the poles are
+bands along the top and the bottom of the map. The cells on the meridian
+of the cut jut out of the map, and their neighbours are on the other
+edge.</p>
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">on_sphere</span>, type <span class="op">=</span> <span class="st">"components"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>margin <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">margin</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="structures_files/figure-html/directions-planes-1.png" class="r-plt" alt="Three maps of the sphere of 92 units, drawn with the Equal Earth projection, one per coordinate x, y and z, whose cells are coloured from dark blue (the minimum) to yellow (the maximum). Each coordinate is highest in one region of the sphere and lowest in the opposite one: x is highest at the top right and lowest at the bottom left, y lowest in the middle and highest on the left and right edges, z highest at the top left and lowest below the centre, on the right." width="100%"></p>
+<p>Each coordinate has a single maximum and a single minimum, at
+opposite points of the sphere, as a coordinate of the points of a globe:
+the sphere of the map lies on the sphere of the data.
+<code><a href="../reference/with_projection.html">with_projection()</a></code> changes the centre of the map, for
+instance to show a region cut by the edge, or the projection, given as a
+PROJ string when the sf package is installed (<code>"+proj=moll"</code>,
+Mollweide’s projection, <code>"+proj=robin"</code>, Robinson’s, …). The
+positions of the units on the sphere, in the <code>sphere</code>
+component of the grid, give the longitude and the latitude of a unit,
+here the one whose prototype has the largest <code>z</code>.</p>
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">grid</span> <span class="op">&lt;-</span> <span class="va">on_sphere</span><span class="op">$</span><span class="va">model</span><span class="op">$</span><span class="va">grid</span></span>
+<span><span class="va">top</span> <span class="op">&lt;-</span> <span class="va">grid</span><span class="op">$</span><span class="va">sphere</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.max</a></span><span class="op">(</span><span class="va">on_sphere</span><span class="op">$</span><span class="va">prototypes</span><span class="op">[</span>, <span class="st">"z"</span><span class="op">]</span><span class="op">)</span>, <span class="op">]</span></span>
+<span><span class="va">centre</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">atan2</a></span><span class="op">(</span><span class="va">top</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, <span class="va">top</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">asin</a></span><span class="op">(</span><span class="va">top</span><span class="op">[</span><span class="fl">3</span><span class="op">]</span><span class="op">)</span><span class="op">)</span> <span class="op">*</span> <span class="fl">180</span> <span class="op">/</span> <span class="va">pi</span></span>
+<span><span class="va">centred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/with_projection.html">with_projection</a></span><span class="op">(</span><span class="va">on_sphere</span>, centre <span class="op">=</span> <span class="va">centre</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">centred</span>, type <span class="op">=</span> <span class="st">"components"</span>, variables <span class="op">=</span> <span class="st">"z"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="structures_files/figure-html/directions-centred-1.png" class="r-plt" alt="The map of the sphere centred on the unit whose prototype has the largest z, its cells coloured by z from dark blue (the minimum) to yellow (the maximum). The coordinate is highest in the middle of the map and decreases in rings around it, down to its minimum on the left and right edges, where the darkest cells are, most of them on the right." width="100%"></p>
+<p>The coordinate decreases in rings around the centre of the map, and
+its minimum, at the opposite point of the sphere, is split between the
+left and right edges.</p>
+</div>
+<div class="section level2">
 <h2 id="lines">Lines<a class="anchor" aria-label="anchor" href="#lines"></a>
 </h2>
 <p>A grid of a single row or column is a line (a column is laid out as a
 row). A map on a line orders the observations along a curve through the
 data: it is a <em>seriation</em> of the observations. On a line of 20
 units, the countries go from the richest to the poorest.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">line</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="va">by_unit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="va">complete</span><span class="op">$</span><span class="va">country</span>, <span class="va">line</span><span class="op">$</span><span class="va">unit</span><span class="op">)</span></span>
 <span><span class="va">by_unit</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">10</span>, <span class="fl">20</span><span class="op">)</span><span class="op">]</span></span>
@@ -641,14 +711,14 @@ units, the countries go from the richest to the poorest.</p>
 <p>The order of the units follows the first principal axis of the
 countries, as the rank correlation of the units of the countries with
 their principal scores shows.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">line</span><span class="op">$</span><span class="va">unit</span>, <span class="fu"><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">prcomp</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">$</span><span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, method <span class="op">=</span> <span class="st">"spearman"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] -0.9361841</span></span>
 <span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">line</span><span class="op">)</span><span class="op">[</span><span class="va">errors</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   quantisation_error topographic_error kaski_lagus_error</span></span>
 <span><span class="co">#&gt; 1           3.999765         0.2892562          6.584711</span></span></code></pre></div>
 <p>The prototypes of a line are profiles along it.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">along</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gdp_per_capita"</span>, <span class="st">"fertility"</span>, <span class="st">"internet"</span>, <span class="st">"forest"</span><span class="op">)</span></span>
 <span><span class="va">profiles</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">line</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span></span>
@@ -682,7 +752,7 @@ data.</p>
 points spread around a circle, a line must break the circle somewhere:
 its two ends are close in the data, but far apart on the line. A ring
 closes the circle.</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
 <span><span class="va">angle</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">500</span>, <span class="fl">0</span>, <span class="fl">2</span> <span class="op">*</span> <span class="va">pi</span><span class="op">)</span></span>
 <span><span class="va">circle</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">cos</a></span><span class="op">(</span><span class="va">angle</span><span class="op">)</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">angle</span><span class="op">)</span><span class="op">)</span> <span class="op">*</span> <span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">500</span>, sd <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span><span class="op">)</span></span>
@@ -692,7 +762,7 @@ closes the circle.</p>
 <span><span class="co">#&gt;      quantisation_error topographic_error kaski_lagus_error</span></span>
 <span><span class="co">#&gt; line        0.009642597             0.028         0.5425773</span></span>
 <span><span class="co">#&gt; ring        0.009453913             0.000         0.3949087</span></span></code></pre></div>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">show_maps</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>line <span class="op">=</span> <span class="va">open</span>, ring <span class="op">=</span> <span class="va">closed</span><span class="op">)</span>, <span class="va">circle</span><span class="op">)</span></span></code></pre></div>
 <p><img src="structures_files/figure-html/circle-maps-1.png" class="r-plt" alt="Two panels of 500 grey points spread around a circle of radius 1, with the prototypes of a map of 20 units joined by segments between neighbouring units. On the left, the line follows the circle but leaves a gap on its left, between its two ends. On the right, the ring follows the whole circle and closes it." width="100%"></p>
 <p>The observations of the gap left by the line are close to both of its
@@ -715,8 +785,11 @@ seasons come back, but the daily curves of the electricity demand come
 back along the same path, and suit a sheet.</li>
 <li>A line orders the observations along their main direction: it gives
 a seriation of the observations, or a colour code.</li>
-<li>A ring suits cyclic data, such as directions, or the times of a day
-or of a year.</li>
+<li>A ring suits cyclic data, such as directions in a plane, or the
+times of a day or of a year.</li>
+<li>A sphere suits directions in space, and large maps without borders:
+it is more regular than a torus, every unit having the same number of
+neighbours but twelve, and its displays cut it along a single line.</li>
 </ul>
 <p>The organisation of a map, measured by the topographic error and the
 error of Kaski and Lagus, shows whether its structure suits the data:

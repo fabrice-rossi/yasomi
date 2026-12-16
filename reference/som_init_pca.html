@@ -32,7 +32,7 @@ a fit."><meta property="og:image" content="https://fabrice-rossi.github.io/yasom
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grids.html">Prior structures and neighbourhoods</a></li>
-    <li><a class="dropdown-item" href="../articles/structures.html">Sheets, cylinders, tori, lines and rings</a></li>
+    <li><a class="dropdown-item" href="../articles/structures.html">Sheets, cylinders, tori, spheres, lines and rings</a></li>
     <li><a class="dropdown-item" href="../articles/quality.html">Quality of a map</a></li>
     <li><a class="dropdown-item" href="../articles/clustering.html">Clustering with a map, and its reliability</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
@@ -154,7 +154,11 @@ ones, whichever have the closest standard deviations, and the segment
 along the remaining one of the first three axes. A ring is laid on the
 ellipse of the first two axes. Data without enough principal axes of
 positive variance (four for a torus, three for a cylinder, two for a
-ring) get the layout of the sheet.</p>
+ring) get the layout of the sheet. The units of a sphere (see
+<code><a href="som_sphere.html">som_sphere()</a></code>) are laid on the ellipsoid of the first three principal
+axes, within two standard deviations of the centre along each of them,
+its poles on the third axis; a missing axis (in data of one or two
+variables) flattens the ellipsoid.</p>
 <p><code>som_init_random()</code> draws the prototypes at random, with one of three
 methods:</p><ul><li><p><code>"observations"</code> (default): a random subset of the observations
 (drawn with replacement when the grid is larger than the data set).
@@ -187,6 +191,7 @@ their coefficients over the observations, one column per observation
 <code><a href="som_median.html">som_median()</a></code>,
 <code><a href="som_model.html">som_model()</a></code>,
 <code><a href="som_online.html">som_online()</a></code>,
+<code><a href="som_sphere.html">som_sphere()</a></code>,
 <code><a href="som_tune.html">som_tune()</a></code>,
 <code><a href="suggest_grid.html">suggest_grid()</a></code>,
 <code><a href="update.som_model.html">update.som_model()</a></code></p></div>
