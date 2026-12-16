@@ -1,0 +1,11 @@
+/* The scenes of rgl have a fixed width (rglwidget() takes no percentage),
+   and Bootstrap makes their figure an inline block, as wide as its
+   content: on a phone, they made the pages wider than the screen. rgl
+   draws them at the width of their element. */
+.figure {
+  max-width: 100%;
+}
+
+.rglWebGL {
+  max-width: 100%;
+}
