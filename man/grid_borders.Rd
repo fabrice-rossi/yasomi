@@ -48,6 +48,7 @@ Other plotting data:
 \code{\link[=distance_surface]{distance_surface()}},
 \code{\link[=grid_cells]{grid_cells()}},
 \code{\link[=grid_edges]{grid_edges()}},
-\code{\link[=u_matrix]{u_matrix()}}
+\code{\link[=u_matrix]{u_matrix()}},
+\code{\link[=with_projection]{with_projection()}}
 }
 \concept{plotting data}

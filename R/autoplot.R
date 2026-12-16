@@ -502,7 +502,13 @@ warn_unused_arguments <- function(type, given, call, extra = character()) {
 
 #' Add the borders between groups of units to a display
 #'
-#' @param display a list with `data` and `draw` (see the top of the file).
+#' The sides of the cells of a sphere that jut out of its map are clipped to
+#' its outline on the smooth u-matrix, which ends there.
+#'
+#' @param display a list with `data` and `draw` (see the top of the file),
+#'   and `outline`, the outline of the map of a sphere, for its smooth
+#'   u-matrix (whose display also has `surface`, the surface over the
+#'   whole rectangle, see `sphere_surface()`).
 #' @param grid the prior structure of the map.
 #' @param borders the group of each unit.
 #' @param call the environment of the call, for the error messages.
@@ -511,6 +517,9 @@ warn_unused_arguments <- function(type, given, call, extra = character()) {
 with_borders <- function(display, grid, borders, call) {
   borders <- check_unit_values(borders, grid$size, arg = "borders", call = call)
   segments <- grid_borders(grid, borders)
+  if (!is.null(display$outline)) {
+    segments <- clip_segments(segments, display$outline)
+  }
   draw <- display$draw
   display$draw <- function() {
     draw() + ggplot2::geom_segment(
@@ -1198,10 +1207,28 @@ fortify.som_prototype_dist <- function(model, data,
 #' @noRd
 distances_display <- function(pd, form) {
   grid <- attr(pd, "grid")
+  if (form == "smooth" && is_sphere(grid)) {
+    nodes <- surface_nodes(grid, 10)
+    surface <- sphere_surface(pd, "mean", nodes[1], nodes[2])
+    data <- surface[c("x", "y", "distance")]
+    data$distance[!surface$inside] <- NA
+    draw <- function() {
+      ggplot2::ggplot(sphere_contours(surface, grid), ggplot2::aes(
+        .data$x, .data$y,
+        group = .data$group, subgroup = .data$subgroup, fill = .data$level
+      )) +
+        ggplot2::geom_polygon() +
+        ggplot2::labs(fill = "distance") +
+        map_layers()
+    }
+    return(list(
+      data = data, draw = draw, outline = sphere_outline(grid),
+      surface = surface
+    ))
+  }
   if (form == "smooth") {
-    data <- distance_surface(pd,
-      nx = 10 * grid$xdim + 1, ny = 10 * grid$ydim + 1
-    )
+    nodes <- surface_nodes(grid, 10)
+    data <- distance_surface(pd, nx = nodes[1], ny = nodes[2])
     draw <- function() {
       ggplot2::ggplot(data, ggplot2::aes(.data$x, .data$y,
         z = .data$distance
@@ -1217,9 +1244,13 @@ distances_display <- function(pd, form) {
     cells <- distance_polygons(pd)
   } else {
     um <- u_matrix(pd, form = form)
-    cells <- cell_polygons(cbind(um$x, um$y), grid$topology,
-      scale = if (form == "mean") 1 else 0.5
-    )
+    cells <- if (is_sphere(grid)) {
+      sphere_value_cells(grid, form)
+    } else {
+      cell_polygons(cbind(um$x, um$y), grid$topology,
+        scale = if (form == "mean") 1 else 0.5
+      )
+    }
   }
   data <- data.frame(
     cell = cells$cell,
@@ -1257,6 +1288,9 @@ distance_polygons <- function(pd) {
     (distances - min(distances)) / spread
   } else {
     0 * distances
+  }
+  if (is_sphere(grid)) {
+    return(sphere_distance_polygons(grid, pairs, relative))
   }
   ## the direction from the first unit of each pair to the second (to its
   ## copy across the edges of a cylinder or a torus), and back

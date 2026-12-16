@@ -323,6 +323,20 @@ given by `fortify()` methods and by functions returning data frames.
   a flat torus, the product of two ellipses in the planes of the first
   four principal axes, and a cylinder on an elliptic cylinder, in the
   space of the first three. `grid_edges()` gains a `wrap` column.
+* `som_sphere()` creates a spherical prior structure, a geodesic grid: the
+  faces of an icosahedron divided into triangles, projected onto a sphere,
+  whose \(10 f^2 + 2\) units have six neighbours each, except twelve with
+  five (#93). The distances between the units are those of the great
+  circles, scaled so that neighbours are at distance 1 on average. All the
+  types of data, algorithms, measures and displays on the grid work on a
+  sphere, except the landscape of the u-matrix (`som_plotly(type =
+  "surface")` and `som_rgl()`) for now: the PCA initialisation lays it on
+  the ellipsoid of the first three principal axes, and the displays draw
+  it on a map of the world
+  with the Equal Earth projection, which keeps the areas, cut along a
+  meridian. `with_projection()` changes the centre of the map, or its
+  projection, given as a PROJ string computed by the sf package (in
+  Suggests).
 * `suggest_grid()` suggests the dimensions of a grid for data, as the SOM
   Toolbox for Matlab does: by default 5 sqrt(n) units for n observations,
   with sides in the ratio of the standard deviations of the data along

@@ -42,7 +42,11 @@
 grid_cells <- function(x, scale = 1) {
   grid <- data_layer_grid(x)
   scale <- check_cell_scale(scale, grid$size)
-  cells <- cell_polygons(grid$pts, grid$topology, scale)
+  cells <- if (is_sphere(grid)) {
+    sphere_cells(grid, scale)
+  } else {
+    cell_polygons(grid$pts, grid$topology, scale)
+  }
   names(cells)[1] <- "unit"
   cells
 }
@@ -175,6 +179,14 @@ grid_borders <- function(x, groups) {
   groups <- check_unit_values(groups, grid$size)
   pairs <- neighbour_pairs(grid)
   different <- groups[pairs[, 1]] != groups[pairs[, 2]]
+  if (is_sphere(grid)) {
+    pairs <- pairs[different, , drop = FALSE]
+    sides <- sphere_sides(grid, pairs)
+    return(data.frame(
+      from = pairs[sides$pair, 1], to = pairs[sides$pair, 2],
+      x = sides$x, y = sides$y, xend = sides$xend, yend = sides$yend
+    ))
+  }
   shift <- attr(pairs, "shift")[different, , drop = FALSE]
   pairs <- pairs[different, , drop = FALSE]
   from <- grid$pts[pairs[, 1], , drop = FALSE]
@@ -221,6 +233,9 @@ grid_borders <- function(x, groups) {
 #'   or a torus).
 #' @noRd
 neighbour_pairs <- function(grid, diagonals = FALSE) {
+  if (is_sphere(grid)) {
+    return(sphere_pairs(grid))
+  }
   shifts <- grid_shifts(grid)
   lengths <- 1
   if (diagonals && grid$topology == "rectangular") {
@@ -259,6 +274,9 @@ neighbour_pairs <- function(grid, diagonals = FALSE) {
 #'   `yend`; a segment across the wrap gives two rows.
 #' @noRd
 wrapped_segments <- function(grid, from, to) {
+  if (is_sphere(grid)) {
+    return(sphere_segments(grid, from, to))
+  }
   start <- grid$pts[from, , drop = FALSE]
   end <- grid$pts[to, , drop = FALSE]
   shift <- nearest_shifts(grid, from, to)
@@ -435,6 +453,18 @@ u_matrix <- function(x, form = c("mean", "full")) {
   if (form == "mean" || nrow(pairs) == 0L) {
     return(units)
   }
+  if (is_sphere(grid)) {
+    ## the values between neighbours are at the points of the sphere twice
+    ## as fine
+    finer <- sphere_finer(grid)
+    between <- data.frame(
+      unit = NA_integer_,
+      x = unname(finer$grid$pts[finer$pairs, 1]),
+      y = unname(finer$grid$pts[finer$pairs, 2]),
+      distance = pair_distances
+    )
+    return(rbind(units, between))
+  }
   shift <- attr(pairs, "shift")
   ends <- grid$pts[pairs[, 2], , drop = FALSE] + shift
   middles <- (grid$pts[pairs[, 1], , drop = FALSE] + ends) / 2
@@ -537,6 +567,12 @@ distance_surface <- function(x, form = c("mean", "full"), nx = NULL,
       ),
       class = "yasomi_error_dimension"
     )
+  }
+  if (is_sphere(grid)) {
+    surface <- sphere_surface(pd, form, nx, ny)
+    surface$distance[!surface$inside] <- NA
+    surface$inside <- NULL
+    return(surface)
   }
   ## a single row of units (a line or a ring, a column being laid out as a
   ## row) has no height

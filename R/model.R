@@ -218,7 +218,9 @@ som_model <- function(grid,
     algorithm = algorithm, init = init, scaling = scaling
   )
   if (is.null(max_radius)) {
-    max_radius <- if (decrease == "letremy") {
+    max_radius <- if (decrease == "letremy" && is_sphere(grid)) {
+      max(1, floor(grid$diam / 2))
+    } else if (decrease == "letremy") {
       max(1, floor(max(grid$xdim, grid$ydim) / 2))
     } else {
       2 / 3 * grid$diam + 1

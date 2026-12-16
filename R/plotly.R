@@ -346,7 +346,7 @@ plotly_display <- function(object, type, options, given,
       object, display$data, fill, options$fill_label, tips,
       if (!edit) partitions
     ),
-    u_matrix = u_matrix_plotly(object, display$data, form, tips),
+    u_matrix = u_matrix_plotly(object, display, form, tips),
     components = components_plotly(
       object, display$data, options$common_scale, tips
     ),
@@ -469,13 +469,18 @@ hits_plotly <- function(object, cells, fill, fill_label, tips,
 
 #' Interactive u-matrix
 #'
+#' The smooth u-matrix of a sphere is drawn over the whole rectangle around
+#' its map, under a white mask with a hole of the shape of the map: plotly
+#' draws the nodes outside the map, missing, as a staircase.
+#'
 #' @param object a fitted map.
-#' @param data the data of the u-matrix (see `distances_display()`).
+#' @param display the display of the u-matrix (see `distances_display()`).
 #' @param form the form of the u-matrix.
 #' @param tips the tooltips of the units (see `unit_tips()`).
 #' @returns A plotly figure, without the borders of the groups.
 #' @noRd
-u_matrix_plotly <- function(object, data, form, tips) {
+u_matrix_plotly <- function(object, display, form, tips) {
+  data <- display$data
   um <- u_matrix(object, form = if (form == "full") "full" else "mean")
   distance <- format_values(um$distance)
   ## the cells between the units have no tooltip of a unit
@@ -485,14 +490,34 @@ u_matrix_plotly <- function(object, data, form, tips) {
     tip_text(tips, um$unit, mean_distance)
   )
   if (form == "smooth") {
-    surface <- surface_matrix(data)
-    traces <- list(list(
-      type = "contour", x = surface$x, y = surface$y, z = surface$z,
-      colorscale = colour_scale(), ncontours = 10L,
-      contours = list(coloring = "fill", showlines = FALSE),
-      colorbar = list(title = list(text = "distance")), hoverinfo = "skip"
-    ))
     shapes <- NULL
+    contours <- list(coloring = "fill", showlines = FALSE)
+    levels <- list(ncontours = 10L)
+    if (!is.null(display$outline)) {
+      ## the levels of the values on the map, as in autoplot()
+      data <- display$surface[c("x", "y", "distance")]
+      shapes <- list(outline_mask(display$outline))
+      breaks <- pretty(range(data$distance[display$surface$inside]), 10)
+      contours <- c(contours, list(
+        start = breaks[1], end = breaks[length(breaks)],
+        size = breaks[2] - breaks[1]
+      ))
+      levels <- list(
+        autocontour = FALSE, zmin = breaks[1], zmax = breaks[length(breaks)]
+      )
+    }
+    surface <- surface_matrix(data)
+    traces <- list(c(
+      list(
+        type = "contour", x = surface$x, y = surface$y, z = surface$z,
+        colorscale = colour_scale()
+      ),
+      levels,
+      list(
+        contours = contours,
+        colorbar = list(title = list(text = "distance")), hoverinfo = "skip"
+      )
+    ))
     scale <- NULL
   } else {
     traces <- list()
@@ -508,6 +533,31 @@ u_matrix_plotly <- function(object, data, form, tips) {
     hover_trace(cbind(um$x, um$y), hover, scale)
   ))
   plotly_figure(traces, map_layout(shapes))
+}
+
+#' White mask around the map of a sphere
+#'
+#' @param outline the outline of the map (see `sphere_outline()`).
+#' @returns A plotly shape: a rectangle one unit larger than the map on
+#'   each side, with a hole of the shape of the map (even-odd rule), drawn
+#'   above the traces.
+#' @noRd
+outline_mask <- function(outline) {
+  x <- range(outline[, 1]) + c(-1, 1)
+  y <- range(outline[, 2]) + c(-1, 1)
+  hole <- paste0(
+    "M", paste(sprintf("%.4f,%.4f", outline[, 1], outline[, 2]),
+      collapse = "L"
+    ), "Z"
+  )
+  list(
+    type = "path", layer = "above", fillrule = "evenodd",
+    fillcolor = "#FFFFFF", line = list(width = 0),
+    path = paste0(
+      sprintf("M%.4f,%.4fH%.4fV%.4fH%.4fZ", x[1], y[1], x[2], y[2], x[1]),
+      hole
+    )
+  )
 }
 
 #' Interactive component planes

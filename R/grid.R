@@ -65,6 +65,7 @@
 #' each of the two units (see [grid_edges()] and [u_matrix()]). The PCA
 #' initialisation lays a torus on a flat torus and a cylinder on an
 #' elliptic cylinder in the space of the data (see [som_init_pca()]).
+#' [som_sphere()] creates a closed prior structure without edges, a sphere.
 #'
 #' The size of the grid, `diam`, sets the default radii of the training.
 #' For a rectangular grid, it is the distance between the corners of the
@@ -576,6 +577,14 @@ print.som_grid <- function(x, ...) {
 #'   horizontally into a cylinder, diameter 7.81"`.
 #' @noRd
 grid_description <- function(somgrid) {
+  if (is_sphere(somgrid)) {
+    return(paste0(
+      "geodesic sphere of ", somgrid$size, " units (",
+      somgrid$subdivisions, " subdivision",
+      if (somgrid$subdivisions > 1) "s", "), diameter ",
+      format(somgrid$diam, digits = 4)
+    ))
+  }
   distance <- if (identical(somgrid$distance, "euclidean")) {
     ""
   } else {
@@ -596,10 +605,13 @@ grid_description <- function(somgrid) {
 #' Shape of a prior structure
 #'
 #' @param grid a prior structure.
-#' @returns `"sheet"`, `"ring"` (a single row that wraps), `"cylinder"` or
-#'   `"torus"`.
+#' @returns `"sheet"`, `"ring"` (a single row that wraps), `"cylinder"`,
+#'   `"torus"` or `"sphere"`.
 #' @noRd
 wrap_shape <- function(grid) {
+  if (is_sphere(grid)) {
+    return("sphere")
+  }
   directions <- wrap_directions(grid)
   if (all(directions)) {
     "torus"

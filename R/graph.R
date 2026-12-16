@@ -343,7 +343,7 @@ fortify.som_graph <- function(model, data, type = c("edges", "vertices"),
 #' @noRd
 graph_segments <- function(object) {
   edges <- object$edges
-  if (!is_wrapped(object$grid)) {
+  if (!is_wrapped(object$grid) && !is_sphere(object$grid)) {
     return(edges)
   }
   vertices <- object$vertices

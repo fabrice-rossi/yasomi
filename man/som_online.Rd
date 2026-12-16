@@ -106,6 +106,7 @@ Other SOM fitting:
 \code{\link[=som_init_pca]{som_init_pca()}},
 \code{\link[=som_median]{som_median()}},
 \code{\link[=som_model]{som_model()}},
+\code{\link[=som_sphere]{som_sphere()}},
 \code{\link[=som_tune]{som_tune()}},
 \code{\link[=suggest_grid]{suggest_grid()}},
 \code{\link[=update.som_model]{update.som_model()}}
