@@ -14,12 +14,17 @@
 #' [autoplot()][autoplot.som_super_cluster()]) help to choose the number of
 #' super-clusters.
 #'
-#' With `contiguous = TRUE`, the clustering is constrained by the grid: only
-#' super-clusters that contain neighbouring units can be merged, so that each
-#' super-cluster is a connected region of the map (Murtagh, 1985). The
-#' merges use the Lance and Williams update of the chosen method; the
+#' With `contiguous = TRUE`, the clustering is constrained by the grid, to
+#' segment the map into regions (Murtagh, 1995): at every merge, only
+#' super-clusters that contain neighbouring units can be merged (Murtagh,
+#' 1985), so that every cut of the tree gives connected regions of the map.
+#' The merges use the Lance and Williams update of the chosen method; the
 #' heights of a constrained tree may then decrease from one merge to the
-#' next (an inversion), which prevents a cut at a given height.
+#' next (an inversion), which prevents a cut at a given height. The
+#' constrained tree is a different hierarchy, not a correction of the
+#' unconstrained one: its super-clusters can differ even when those of the
+#' unconstrained tree are connected, as soon as one of the merges that led
+#' to them joined super-clusters that were not neighbours.
 #'
 #' A clustering of the units computed otherwise is given by `clusters`.
 #'
@@ -55,6 +60,10 @@
 #' @references Murtagh, F. (1985) A survey of algorithms for
 #'   contiguity-constrained clustering and related problems, *The Computer
 #'   Journal*, 28(1), 82–88.
+#'
+#'   Murtagh, F. (1995) Interpreting the Kohonen self-organizing feature map
+#'   using contiguity-constrained clustering, *Pattern Recognition Letters*,
+#'   16(4), 399–408.
 #' @seealso [summary()][summary.som_super_cluster()] and
 #'   [autoplot()][autoplot.som_super_cluster()].
 #' @family clustering

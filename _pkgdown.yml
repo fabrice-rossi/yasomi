@@ -138,6 +138,9 @@ reference:
   contents:
   - countries
   - adelaide_demand
+  - departements
+  - departements_variables
+  - departements_adjacency
 - title: "Re-exported functions"
   contents:
   - reexports
@@ -161,3 +164,4 @@ articles:
   - articles/two-dimensions
   - articles/interactive
   - articles/tidyclust
+  - articles/departements
