@@ -144,10 +144,14 @@
 #' of the editor.
 #'
 #' The `"surface"` display draws the smooth u-matrix of [distance_surface()]
-#' as a landscape: the groups of similar units lie in light valleys, and
-#' dark ridges separate them, in the spirit of the topographic maps of
-#' Thrun et al. (2016). Each training observation is a point on the
-#' surface, spread with the other observations of its unit around the
+#' as a landscape: the groups of similar units lie in valleys, and ridges
+#' separate them, in the spirit of the topographic maps of Thrun et al.
+#' (2016). The surface is coloured by the u-matrix on the viridis scale, as
+#' the u-matrix of [autoplot()][autoplot.som_fit()], with contour lines at
+#' the levels of the bands of its smooth form; it is grey, from light
+#' valleys to dark ridges, when the observations are coloured by numbers,
+#' which take the viridis scale. Each training observation is a point on
+#' the surface, spread with the other observations of its unit around the
 #' position of the unit, and coloured by `values` when they are given: one
 #' value per training observation, numerical or a factor (a character or
 #' logical vector is turned into a factor).
@@ -880,13 +884,13 @@ mds_plotly <- function(object, display, fill, fill_label, tips) {
 #' @noRd
 surface_plotly <- function(object, values, values_label, tips, call,
                            link = NULL) {
-  landscape <- landscape_data(object, values, call)
-  surface <- landscape$surface
-  unit <- landscape$unit
-  values <- landscape$values
-  positions <- landscape$positions
-  ## the points lie just above the surface
-  height <- landscape$height + 0.01 * diff(range(surface$z))
+  ## the colour bar of the surface above that or the legend of the points
+  upper_half <- list(len = 0.45, y = 1, yanchor = "top")
+  lower_half <- list(len = 0.45, y = 0.45, yanchor = "top")
+  scene <- landscape_plotly_scene(object, values, call, upper_half)
+  unit <- scene$unit
+  values <- scene$values
+  positions <- scene$positions
   text <- paste0("<b>", observation_labels(object), "</b><br>unit ", unit)
   if (!is.null(values) && "value" %in% tips$parts) {
     text <- paste0(
@@ -899,9 +903,6 @@ surface_plotly <- function(object, values, values_label, tips, call,
   } else {
     list(list(rows = seq_along(unit), colour = "#000000"))
   }
-  ## the colour bar of the surface above that or the legend of the points
-  upper_half <- list(len = 0.45, y = 1, yanchor = "top")
-  lower_half <- list(len = 0.45, y = 0.45, yanchor = "top")
   points <- lapply(groups, function(group) {
     rows <- group$rows
     colour <- if (is.numeric(values)) {
@@ -917,31 +918,20 @@ surface_plotly <- function(object, values, values_label, tips, call,
     compact_list(c(
       list(
         type = "scatter3d", mode = "markers", x = positions[rows, 1],
-        y = positions[rows, 2], z = height[rows],
-        marker = c(list(size = 3), colour)
+        y = positions[rows, 2], z = positions[rows, 3],
+        marker = c(
+          list(size = 3, line = list(color = "#FFFFFF", width = 1)), colour
+        )
       ),
       tip_attributes(tips, unit[rows], text[rows]),
       list(name = group$name, showlegend = !is.null(group$name)),
       if (!is.null(link)) list(key = I(link$key[rows]), set = link$group)
     ))
   })
-  traces <- c(list(list(
-    type = "surface", x = surface$x, y = surface$y, z = surface$z,
-    colorscale = list(list(0, "#F2F2F2"), list(1, "#4D4D4D")),
-    colorbar = c(list(title = list(text = "distance")), upper_half),
-    hovertemplate = "distance %{z:.3g}<extra></extra>"
-  )), points)
   hidden <- list(visible = FALSE)
-  width <- max(diff(range(surface$x)), 1)
   layout <- list(
-    scene = list(
-      xaxis = hidden, yaxis = hidden, zaxis = hidden,
-      aspectmode = "manual",
-      aspectratio = list(
-        x = 1, y = max(diff(range(surface$y)), 1) / width, z = 0.3
-      ),
-      ## seen from the bottom of the grid, as the flat displays
-      camera = list(eye = list(x = 0.15, y = -1.3, z = 0.85))
+    scene = c(
+      list(xaxis = hidden, yaxis = hidden, zaxis = hidden), scene$view
     ),
     hoverlabel = tooltip_style()
   )
@@ -951,7 +941,79 @@ surface_plotly <- function(object, values, values_label, tips, call,
       lower_half[c("y", "yanchor")]
     )
   }
-  plotly_figure(traces, layout)
+  plotly_figure(c(scene$surface, points), layout)
+}
+
+#' Interactive landscape of the u-matrix of a flat grid
+#'
+#' @param object a fitted map on a flat grid.
+#' @param values `NULL` or the values of the training observations.
+#' @param call the environment of the call, for the error messages.
+#' @param colorbar the position of the colour bar of the surface.
+#' @returns A list: `surface`, the traces of the surface (with its contour
+#'   lines); `unit`, `values` (see `landscape_data()`); `positions`, the
+#'   coordinates of the observations, just above the surface (a
+#'   three-column matrix); `view`, the attributes of the scene that set
+#'   the aspect and the camera.
+#' @noRd
+landscape_plotly_scene <- function(object, values, call, colorbar) {
+  landscape <- landscape_data(object, values, call)
+  surface <- landscape$surface
+  ## the points lie just above the surface
+  height <- landscape$height + 0.01 * diff(range(surface$z))
+  width <- max(diff(range(surface$x)), 1)
+  ## at least two levels, unless the surface is flat: pretty() makes
+  ## three intervals at least
+  levels <- landscape_levels(surface$z)
+  contours <- if (length(levels) > 0L) {
+    list(z = list(
+      show = TRUE, start = levels[1], end = levels[length(levels)],
+      size = levels[2] - levels[1], color = contour_colour(), width = 2
+    ))
+  }
+  list(
+    surface = list(compact_list(list(
+      type = "surface", x = surface$x, y = surface$y, z = surface$z,
+      colorscale = landscape_colours(is.numeric(landscape$values)),
+      colorbar = c(list(title = list(text = "distance")), colorbar),
+      contours = contours,
+      hovertemplate = "distance %{z:.3g}<extra></extra>"
+    ))),
+    unit = landscape$unit, values = landscape$values,
+    positions = cbind(landscape$positions, height),
+    view = list(
+      aspectmode = "manual",
+      aspectratio = list(
+        x = 1, y = max(diff(range(surface$y)), 1) / width, z = 0.3
+      ),
+      ## seen from the bottom of the grid, as the flat displays
+      camera = list(eye = list(x = 0.15, y = -1.3, z = 0.85))
+    )
+  )
+}
+
+#' Colours of the landscape of the u-matrix
+#'
+#' @param grey whether the surface is grey, when the observations take the
+#'   viridis scale.
+#' @returns A plotly colour scale: the viridis scale, as the u-matrix of
+#'   the flat displays, or from light grey in the valleys to dark grey on
+#'   the ridges (as `vertex_colours()`).
+#' @noRd
+landscape_colours <- function(grey) {
+  if (grey) {
+    list(list(0, "#F2F2F2"), list(1, "#4D4D4D"))
+  } else {
+    colour_scale()
+  }
+}
+
+#' Colour of the contour lines of the landscapes
+#'
+#' @returns A dark grey, as the contour lines of `som_rgl()`.
+#' @noRd
+contour_colour <- function() {
+  "#333333"
 }
 
 #' A plotly figure from its traces and its layout

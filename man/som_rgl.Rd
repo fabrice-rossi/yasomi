@@ -12,6 +12,7 @@ som_rgl(object, ...)
   type = "surface",
   values = NULL,
   observations = TRUE,
+  contours = TRUE,
   relief = 0.3,
   base = 0,
   ...
@@ -30,6 +31,8 @@ observations, one per training observation.}
 
 \item{observations}{whether to draw the observations.}
 
+\item{contours}{whether to draw the contour lines.}
+
 \item{relief}{the height of the relief, as a fraction of the largest
 side of the grid.}
 
@@ -39,9 +42,9 @@ without base.}
 }
 \value{
 Invisibly, a list of the identifiers of the objects of the scene
-(see \code{\link[rgl:ids3d]{rgl::ids3d()}}): \code{surface}, and \code{observations} and \code{legend} when
-they are drawn. \code{rgl::writeSTL(file, ids = ids$surface)} exports the
-surface alone.
+(see \code{\link[rgl:ids3d]{rgl::ids3d()}}): \code{surface}, and \code{contours}, \code{observations} and
+\code{legend} when they are drawn. \code{rgl::writeSTL(file, ids = ids$surface)}
+exports the surface alone.
 }
 \description{
 \code{som_rgl()} draws the 3D displays of a fitted map in an rgl scene, which
@@ -53,22 +56,27 @@ embedded in an HTML page (\code{\link[rgl:rglwidget]{rgl::rglwidget()}}) or expo
 \details{
 The \code{"surface"} display draws the smooth u-matrix of \code{\link[=distance_surface]{distance_surface()}}
 as a landscape, as \code{som_plotly(type = "surface")}: the groups of similar
-units lie in light valleys, and dark ridges separate them, in the spirit
-of the topographic maps of Thrun et al. (2016). The surface lies on the
-grid of the map, whose neighbouring units are at distance 1, and its
-relief rises to \code{relief} times the largest side of the grid. Each
-training observation is a small sphere on the surface, spread with the
-other observations of its unit around the position of the unit, and
-coloured by \code{values} when they are given: one value per training
-observation, numerical or a factor (a character or logical vector is
-turned into a factor), with a legend.
+units lie in valleys, and ridges separate them, in the spirit of the
+topographic maps of Thrun et al. (2016). The surface is coloured by the
+u-matrix on the viridis scale, as the u-matrix of
+\link[=autoplot.som_fit]{autoplot()}, with contour lines at the levels of
+the bands of its smooth form; it is grey, from light valleys to dark
+ridges, when the observations are coloured by numbers, which take the
+viridis scale. The surface lies on the grid of the map, whose
+neighbouring units are at distance 1, and its relief rises to \code{relief}
+times the largest side of the grid. Each training observation is a small
+sphere on the surface, spread with the other observations of its unit
+around the position of the unit, and coloured by \code{values} when they are
+given: one value per training observation, numerical or a factor (a
+character or logical vector is turned into a factor), with a legend.
 
 When \code{base} is positive, the landscape is a solid: walls go down from
 its edges to a flat bottom, \code{base} times the largest side of the grid
 below its lowest valley. Its surface is closed, its faces turned
 outwards: exported by \code{\link[rgl:writeSTL]{rgl::writeSTL()}}, it is ready for 3D printing.
 \code{observations = FALSE} leaves out the spheres of the observations, which
-would print as small bumps.
+would print as small bumps, and \code{contours = FALSE} the contour lines,
+which \code{\link[rgl:writeSTL]{rgl::writeSTL()}} exports as thin cylinders.
 
 The scene is drawn in the current rgl device, cleared first, or in a new
 one. Embedded in a page by \code{\link[rgl:rglwidget]{rgl::rglwidget()}}, it is drawn at one pixel
@@ -78,7 +86,7 @@ pixel of the page), it is less sharp than in a window of R. The
 screen.
 }
 \examples{
-\dontshow{if (requireNamespace("rgl", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\dontshow{if (rlang::is_installed(c("rgl", "viridisLite"))) withAutoprint(\{ # examplesIf}
 \dontshow{
 old <- options(rgl.useNULL = TRUE)
 }
@@ -87,7 +95,7 @@ map <- fit(som_model(som_grid(10, 7, topology = "hexagonal")), X)
 som_rgl(map, values = iris$Species)
 
 # a solid for 3D printing
-som_rgl(map, observations = FALSE, base = 0.05)
+som_rgl(map, observations = FALSE, contours = FALSE, base = 0.05)
 file <- tempfile(fileext = ".stl")
 rgl::writeSTL(file)
 rgl::close3d()

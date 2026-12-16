@@ -154,11 +154,14 @@ som_plotly(clusters, type = "u_matrix", k = 2:8)
 ## The u-matrix as a landscape
 
 The `"surface"` display raises the smooth u-matrix into a landscape: the
-groups of similar units lie in light valleys, and ridges separate them, in
-the spirit of the topographic maps of Thrun et al. (2016). The countries
-are points on the surface, spread around their units, here coloured by
-their region; their tooltips draw the prototypes of their units. The
-landscape turns with the mouse, and the legend hides or shows the regions:
+groups of similar units lie in valleys, and ridges separate them, in the
+spirit of the topographic maps of Thrun et al. (2016). It is coloured as
+the u-matrix of `autoplot()`, with contour lines at the levels of the
+bands of its smooth form (when the countries are coloured by numbers,
+which take the same colours, the landscape is grey). The countries are
+points on the surface, spread around their units, here coloured by their
+region; their tooltips draw the prototypes of their units. The landscape
+turns with the mouse, and the legend hides or shows the regions:
 
 ```{r surface, fig.height = 6}
 som_plotly(map, type = "surface", values = complete$region)
@@ -186,10 +189,11 @@ rgl::rglwidget()
 The landscape can also be printed in three dimensions: `base` raises walls
 from its edges down to a flat bottom, and `rgl::writeSTL()` exports this
 closed solid in the STL format read by the software of 3D printers. The
-countries are left out, as they would print as small bumps:
+countries are left out, as they would print as small bumps, and so are
+the contour lines, which would print as thin ridges:
 
 ```{r solid}
-som_rgl(map, observations = FALSE, base = 0.05)
+som_rgl(map, observations = FALSE, contours = FALSE, base = 0.05)
 rgl::rglwidget()
 file <- tempfile(fileext = ".stl")
 rgl::writeSTL(file)

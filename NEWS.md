@@ -172,8 +172,9 @@ given by `fortify()` methods and by functions returning data frames.
   of the map; the component planes show one variable at a time, chosen in
   a menu, and the training is converted by `plotly::ggplotly()`. The
   `"surface"` display draws the u-matrix as a landscape in three
-  dimensions, the observations lying on it around their units, coloured
-  by `values` (#91).
+  dimensions, coloured as the u-matrix of `autoplot()` and with its
+  contour lines, the observations lying on it around their units,
+  coloured by `values` (#91).
 * `som_plotly()` also draws the descriptions of `describe_units()`, whose
   tooltips draw the test values of all the variables in the unit or the
   super-cluster, or list the largest ones, the graphs projected by
@@ -236,6 +237,7 @@ given by `fortify()` methods and by functions returning data frames.
   clears it (#136).
 * `som_rgl()` draws the landscape of the u-matrix with rgl (suggested), in
   a scene that can be rotated, saved as an image or embedded in a page,
+  coloured with its contour lines as the landscape of `som_plotly()`,
   with the observations on it coloured by `values`. With `base`, the
   landscape is a closed solid, which `rgl::writeSTL()` exports for 3D
   printing (#124).
