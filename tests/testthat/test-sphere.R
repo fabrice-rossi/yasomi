@@ -469,3 +469,47 @@ test_that("the plotly displays of a sphere are built (#93)", {
     class = "yasomi_error_unsupported"
   )
 })
+
+test_that("the rings of the cells do not depend on the rounding (#93)", {
+  grid <- som_sphere(4)
+  centres <- triangle_centres(grid$sphere, grid$triangles)
+  rings <- unit_rings(grid$sphere, grid$triangles, centres)
+  expect_true(all(vapply(rings, function(r) r[1] == min(r), logical(1))))
+  # anticlockwise seen from outside
+  for (u in c(1, 17, grid$size)) {
+    ring <- centres[rings[[u]], ]
+    following <- c(seq_len(nrow(ring))[-1], 1L)
+    turn <- cross_products(ring, ring[following, ]) %*% grid$sphere[u, ]
+    expect_true(all(turn > 0))
+  }
+  # the same rings from slightly different centres
+  noise <- withr::with_seed(3, matrix(rnorm(length(centres)), ncol = 3))
+  expect_identical(
+    unit_rings(grid$sphere, grid$triangles, centres + 1e-12 * noise), rings
+  )
+})
+
+test_that("the polygons of the distances do not depend on the rounding (#93)", {
+  grid <- som_sphere(3)
+  pairs <- neighbour_pairs(grid)
+  relative <- seq(0, 1, length.out = nrow(pairs))
+  polygons <- sphere_distance_polygons(grid, pairs, relative)
+  # each polygon starts at its neighbour of smallest index, half-way to it
+  first <- polygons[!duplicated(polygons$cell), ]
+  neighbours <- split(
+    c(pairs[, 2], pairs[, 1]), factor(c(pairs[, 1], pairs[, 2]))
+  )
+  smallest <- vapply(neighbours, min, numeric(1))
+  step <- grid$pts[smallest, ] + sphere_shifts(grid, first$cell, smallest) -
+    grid$pts[first$cell, ]
+  reach <- cbind(first$x, first$y) - grid$pts[first$cell, ]
+  expect_equal(reach[, 1] * step[, 2] - reach[, 2] * step[, 1], rep(0, 92))
+  # the same polygons from slightly different positions
+  noise <- withr::with_seed(4, matrix(rnorm(2 * grid$size), ncol = 2))
+  moved <- grid
+  moved$pts <- grid$pts + 1e-13 * noise
+  expect_equal(
+    sphere_distance_polygons(moved, pairs, relative), polygons,
+    tolerance = 1e-10
+  )
+})

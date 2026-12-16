@@ -607,7 +607,10 @@ triangle_centres <- function(points, triangles) {
 #' @param centres the centres of the triangles (see `triangle_centres()`).
 #' @returns A list with the indices of the triangles around each point, in
 #'   anticlockwise order seen from outside the sphere: the vertices of its
-#'   Voronoi cell.
+#'   Voronoi cell. Each ring starts at its triangle of smallest index: the
+#'   angles alone would start it at a vertex near the half-line of angle
+#'   \eqn{\pm\pi}, on either side of it depending on the rounding of the
+#'   platform (macOS on ARM differs).
 #' @noRd
 unit_rings <- function(points, triangles, centres) {
   incident <- split(
@@ -622,7 +625,9 @@ unit_rings <- function(points, triangles, centres) {
     e1 <- e1 / sqrt(sum(e1^2))
     e2 <- cross_products(rbind(p), rbind(e1))[1, ]
     v <- centres[ids, , drop = FALSE]
-    ids[order(atan2(v %*% e2, v %*% e1))]
+    ring <- ids[order(atan2(v %*% e2, v %*% e1))]
+    first <- which.min(ring)
+    c(ring[seq(first, length(ring))], ring[seq_len(first - 1L)])
   })
 }
 
@@ -680,6 +685,9 @@ sphere_cells <- function(grid, scale = 1) {
     if (pole == 0) {
       lon <- unit_lon[u] + wrap_angle(lon - unit_lon[u])
     } else {
+      ## a corner on the edge of the map on its right, whatever the
+      ## rounding, as the units (see sphere_lonlat())
+      lon[lon < -pi + 1e-9] <- pi
       sorted <- order(lon)
       lon <- lon[sorted]
       lat <- lat[sorted]
@@ -1110,6 +1118,12 @@ sphere_distance_polygons <- function(grid, pairs, relative) {
   step <- grid$pts[to, , drop = FALSE] + sphere_shifts(grid, from, to) -
     grid$pts[from, , drop = FALSE]
   sorted <- order(from, atan2(step[, 2], step[, 1]))
+  ## each polygon starts at its neighbour of smallest index: a neighbour
+  ## due west has the angle pi or -pi depending on the rounding
+  sorted <- unlist(lapply(split(sorted, from[sorted]), function(rows) {
+    first <- which.min(to[rows])
+    rows[c(seq(first, length(rows)), seq_len(first - 1L))]
+  }), use.names = FALSE)
   reach <- 0.5 * (1 - 0.9 * relative)
   vertices <- grid$pts[from, , drop = FALSE] + reach * step
   data.frame(
