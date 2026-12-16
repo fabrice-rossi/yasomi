@@ -167,8 +167,9 @@
 #'
 #' @section Touch screens:
 #' plotly is designed for a mouse. On a touch screen, a tap shows the
-#' tooltip of the unit (or of the point) under the finger, and a second tap
-#' on it, or a tap out of the figure, hides it. On a linked map, the tap
+#' tooltip of the unit (or of the point) under the finger, and a tap on the
+#' tooltip, a second tap on the unit, or a tap out of the figure, hides it.
+#' On a linked map, the tap
 #' also adds the observations of the unit to the selection, or removes them
 #' when they are all selected, and selects or unselects the unit in the
 #' editor of the groups. On a phone or a tablet (a device whose main pointer
@@ -1434,10 +1435,10 @@ tooltip_script <- function() {
 #' @param figure a plotly figure of `som_plotly()`.
 #' @returns The figure with the stylesheet of the figures of yasomi
 #'   (`inst/css/yasomi-plotly.css`) and the script of `touch_script()`: a
-#'   tap shows the tooltip of the point tapped and, on a linked map,
-#'   selects the observations of its unit; on a device whose main pointer
-#'   is a finger, a swipe scrolls the page and the dropdown menus are select
-#'   elements (see `inst/js/plotly-touch.js`).
+#'   tap shows the tooltip of the point tapped (a tap on the tooltip hides
+#'   it) and, on a linked map, selects the observations of its unit; on a
+#'   device whose main pointer is a finger, a swipe scrolls the page and the
+#'   dropdown menus are select elements (see `inst/js/plotly-touch.js`).
 #' @noRd
 with_touch <- function(figure) {
   style <- htmltools::htmlDependency(

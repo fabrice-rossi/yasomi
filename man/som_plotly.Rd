@@ -229,8 +229,9 @@ of the editor.
 \section{Touch screens}{
 
 plotly is designed for a mouse. On a touch screen, a tap shows the
-tooltip of the unit (or of the point) under the finger, and a second tap
-on it, or a tap out of the figure, hides it. On a linked map, the tap
+tooltip of the unit (or of the point) under the finger, and a tap on the
+tooltip, a second tap on the unit, or a tap out of the figure, hides it.
+On a linked map, the tap
 also adds the observations of the unit to the selection, or removes them
 when they are all selected, and selects or unselects the unit in the
 editor of the groups. On a phone or a tablet (a device whose main pointer

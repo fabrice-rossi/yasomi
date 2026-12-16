@@ -18,8 +18,9 @@ same arguments, as interactive [plotly](https://plotly.com/r/) figures:
 they can be zoomed and panned, and their tooltips describe the units under
 the pointer, with the names of their observations, the values of their
 prototype, their group and the value displayed. On a touch screen, a tap
-shows the tooltip of a unit, and a swipe over a figure scrolls the page
-(see the section "Touch screens" of `?som_plotly`). It also draws the
+shows the tooltip of a unit (a tap on the tooltip hides it), and a swipe
+over a figure scrolls the page (see the section "Touch screens" of
+`?som_plotly`). It also draws the
 u-matrix as a landscape in three dimensions, which `som_rgl()` draws with
 rgl too.
 plotly and rgl are suggested by yasomi, not required. Each page that holds such a figure carries plotly.js, a script of

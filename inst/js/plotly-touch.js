@@ -12,10 +12,12 @@
 // pointerdown event) shows the tooltip of the point tapped, by the hover
 // that plotly.js makes for a mouse at the same place (Plotly.Fx.hover()
 // with the event of the tap), which emits plotly_hover for the tooltips
-// drawn by plotly-tooltips.js; a second tap on the same point, or a tap out
-// of the figure, hides it. On a linked map, the tap also adds the observations of
-// the unit to the selection of crosstalk, or removes them when they are all
-// selected (the trace of the linked observations carries their keys in key
+// drawn by plotly-tooltips.js; a tap on the tooltip, a second tap on the
+// same point, or a tap out of the figure, hides it (the tooltips let the
+// events through, to the point under them: the touchstart of a tap on a
+// tooltip is stopped). On a linked map, the tap also adds the observations
+// of the unit to the selection of crosstalk, or removes them when they are
+// all selected (the trace of the linked observations carries their keys in key
 // and their units in meta.units, the traces of the tooltips the unit of
 // each point in meta.unit_of); the figure emits yasomi_unit_tap, with the
 // unit, for the editor of the groups (plotly-editor.js).
@@ -106,6 +108,42 @@ function(el, x) {
     doubled = true;
     hide();
   });
+  // the tooltips shown: plotly's labels and the boxes of plotly-tooltips.js
+  var tooltips = function() {
+    var shownBoxes = Array.prototype.filter.call(
+      el.querySelectorAll(".yasomi-tooltip"), function(box) {
+        return box.style.display !== "none";
+      });
+    return Array.prototype.slice.call(
+      el.querySelectorAll(".hoverlayer .hovertext")).concat(shownBoxes);
+  };
+  el.addEventListener("touchstart", function(event) {
+    if (event.touches.length !== 1) {
+      return;
+    }
+    var touch = event.touches[0];
+    var boxes = tooltips();
+    var hit = boxes.some(function(box) {
+      var rect = box.getBoundingClientRect();
+      return touch.clientX >= rect.left && touch.clientX <= rect.right &&
+        touch.clientY >= rect.top && touch.clientY <= rect.bottom;
+    });
+    if (!hit) {
+      return;
+    }
+    // neither plotly.js nor the mouse events of the browser see the tap
+    event.stopPropagation();
+    if (event.cancelable) {
+      event.preventDefault();
+    }
+    shown = null;
+    Plotly.Fx.unhover(el, {target: el});
+    boxes.forEach(function(box) {
+      if (box.classList.contains("yasomi-tooltip")) {
+        box.style.display = "none";
+      }
+    });
+  }, {capture: true, passive: false});
 
   // the observations of the units of a linked map
   var linked = null;
