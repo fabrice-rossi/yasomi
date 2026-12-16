@@ -859,6 +859,16 @@ methods and by functions returning data frames.
   its windows of 24 hours illustrate the cylinders in
   [`vignette("structures")`](https://fabrice-rossi.github.io/yasomi/articles/structures.md)
   ([\#97](https://github.com/fabrice-rossi/yasomi/issues/97)).
+- `departements`, a new dataset of the 96 départements of metropolitan
+  France at the presidential election of 2022: the results of its first
+  round and 107 indicators of INSEE in eleven groups (demography,
+  households, activity, occupations, commuting, education, housing,
+  income, economy, facilities, tourism), all at the date of the
+  election. `departements_variables` describes its columns and
+  `departements_adjacency` gives the pairs of neighbouring départements,
+  Corsica being linked to the mainland by its ferry lines. An article of
+  the website studies them with most of the methods of the package
+  ([\#139](https://github.com/fabrice-rossi/yasomi/issues/139)).
 
 ### Bug fixes
 

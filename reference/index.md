@@ -289,6 +289,12 @@ with tidymodels.
   : Development indicators of countries
 - [`adelaide_demand`](https://fabrice-rossi.github.io/yasomi/reference/adelaide_demand.md)
   : Half-hourly electricity demand of Adelaide
+- [`departements`](https://fabrice-rossi.github.io/yasomi/reference/departements.md)
+  : The French départements at the presidential election of 2022
+- [`departements_variables`](https://fabrice-rossi.github.io/yasomi/reference/departements_variables.md)
+  : Description of the columns of the départements
+- [`departements_adjacency`](https://fabrice-rossi.github.io/yasomi/reference/departements_adjacency.md)
+  : Neighbouring French départements
 
 ## Re-exported functions
 
