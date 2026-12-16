@@ -683,7 +683,10 @@ here the one whose prototype has the largest <code>z</code>.</p>
 <p><img src="structures_files/figure-html/directions-centred-1.png" class="r-plt" alt="The map of the sphere centred on the unit whose prototype has the largest z, its cells coloured by z from dark blue (the minimum) to yellow (the maximum). The coordinate is highest in the middle of the map and decreases in rings around it, down to its minimum on the left and right edges, where the darkest cells are, most of them on the right." width="100%"></p>
 <p>The coordinate decreases in rings around the centre of the map, and
 its minimum, at the opposite point of the sphere, is split between the
-left and right edges.</p>
+left and right edges. The 3D displays of
+<code>som_plotly(type = "surface")</code> and <code><a href="../reference/som_rgl.html">som_rgl()</a></code>
+avoid the cut: they draw the u-matrix of a sphere on a globe, which
+turns with the mouse.</p>
 </div>
 <div class="section level2">
 <h2 id="lines">Lines<a class="anchor" aria-label="anchor" href="#lines"></a>

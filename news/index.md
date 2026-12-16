@@ -236,8 +236,10 @@ methods and by functions returning data frames.
   the training is converted by
   [`plotly::ggplotly()`](https://rdrr.io/pkg/plotly/man/ggplotly.html).
   The `"surface"` display draws the u-matrix as a landscape in three
-  dimensions, the observations lying on it around their units, coloured
-  by `values`
+  dimensions, coloured as the u-matrix of
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  and with its contour lines, the observations lying on it around their
+  units, coloured by `values`
   ([\#91](https://github.com/fabrice-rossi/yasomi/issues/91)).
 - [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
   also draws the descriptions of
@@ -326,9 +328,11 @@ methods and by functions returning data frames.
   ([\#136](https://github.com/fabrice-rossi/yasomi/issues/136)).
 - [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
   draws the landscape of the u-matrix with rgl (suggested), in a scene
-  that can be rotated, saved as an image or embedded in a page, with the
-  observations on it coloured by `values`. With `base`, the landscape is
-  a closed solid, which
+  that can be rotated, saved as an image or embedded in a page, coloured
+  with its contour lines as the landscape of
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md),
+  with the observations on it coloured by `values`. With `base`, the
+  landscape is a closed solid, which
   [`rgl::writeSTL()`](https://dmurdoch.github.io/rgl/dev/reference/readSTL.html)
   exports for 3D printing
   ([\#124](https://github.com/fabrice-rossi/yasomi/issues/124)).
@@ -460,16 +464,20 @@ methods and by functions returning data frames.
   ([\#93](https://github.com/fabrice-rossi/yasomi/issues/93)). The
   distances between the units are those of the great circles, scaled so
   that neighbours are at distance 1 on average. All the types of data,
-  algorithms, measures and displays on the grid work on a sphere, except
-  the landscape of the u-matrix (`som_plotly(type = "surface")` and
-  [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md))
-  for now: the PCA initialisation lays it on the ellipsoid of the first
-  three principal axes, and the displays draw it on a map of the world
-  with the Equal Earth projection, which keeps the areas, cut along a
+  algorithms, measures and displays work on a sphere: the PCA
+  initialisation lays it on the ellipsoid of the first three principal
+  axes, and the displays on the grid draw it on a map of the world with
+  the Equal Earth projection, which keeps the areas, cut along a
   meridian.
   [`with_projection()`](https://fabrice-rossi.github.io/yasomi/reference/with_projection.md)
   changes the centre of the map, or its projection, given as a PROJ
-  string computed by the sf package (in Suggests).
+  string computed by the sf package (in Suggests). The landscape of the
+  u-matrix (`som_plotly(type = "surface")`,
+  [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md))
+  is a globe, the u-matrix smoothed over the sphere, without relief
+  unless
+  [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
+  raises it.
 - [`suggest_grid()`](https://fabrice-rossi.github.io/yasomi/reference/suggest_grid.md)
   suggests the dimensions of a grid for data, as the SOM Toolbox for
   Matlab does: by default 5 sqrt(n) units for n observations, with sides

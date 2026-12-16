@@ -826,7 +826,10 @@ right.](structures_files/figure-html/directions-centred-1.png)
 
 The coordinate decreases in rings around the centre of the map, and its
 minimum, at the opposite point of the sphere, is split between the left
-and right edges.
+and right edges. The 3D displays of `som_plotly(type = "surface")` and
+[`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
+avoid the cut: they draw the u-matrix of a sphere on a globe, which
+turns with the mouse.
 
 ## Lines
 

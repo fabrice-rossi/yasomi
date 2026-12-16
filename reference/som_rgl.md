@@ -23,7 +23,8 @@ som_rgl(
   type = "surface",
   values = NULL,
   observations = TRUE,
-  relief = 0.3,
+  contours = TRUE,
+  relief = NULL,
   base = 0,
   ...
 )
@@ -53,31 +54,43 @@ som_rgl(
 
   whether to draw the observations.
 
+- contours:
+
+  whether to draw the contour lines.
+
 - relief:
 
   the height of the relief, as a fraction of the largest side of the
-  grid.
+  grid, or of the radius of the globe of a sphere; `NULL` (default) for
+  0.3 on a flat grid and 0 (no relief) on a sphere.
 
 - base:
 
   the thickness of the base below the lowest valley, as a fraction of
   the largest side of the grid; 0 (default) for a surface without base.
+  Not used on a sphere.
 
 ## Value
 
 Invisibly, a list of the identifiers of the objects of the scene (see
 [`rgl::ids3d()`](https://dmurdoch.github.io/rgl/dev/reference/scene.html)):
-`surface`, and `observations` and `legend` when they are drawn.
-`rgl::writeSTL(file, ids = ids$surface)` exports the surface alone.
+`surface`, and `contours`, `observations` and `legend` when they are
+drawn. `rgl::writeSTL(file, ids = ids$surface)` exports the surface
+alone.
 
 ## Details
 
 The `"surface"` display draws the smooth u-matrix of
 [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)
 as a landscape, as `som_plotly(type = "surface")`: the groups of similar
-units lie in light valleys, and dark ridges separate them, in the spirit
-of the topographic maps of Thrun et al. (2016). The surface lies on the
-grid of the map, whose neighbouring units are at distance 1, and its
+units lie in valleys, and ridges separate them, in the spirit of the
+topographic maps of Thrun et al. (2016). The surface is coloured by the
+u-matrix on the viridis scale, as the u-matrix of
+[autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md),
+with contour lines at the levels of the bands of its smooth form; it is
+grey, from light valleys to dark ridges, when the observations are
+coloured by numbers, which take the viridis scale. The surface lies on
+the grid of the map, whose neighbouring units are at distance 1, and its
 relief rises to `relief` times the largest side of the grid. Each
 training observation is a small sphere on the surface, spread with the
 other observations of its unit around the position of the unit, and
@@ -85,13 +98,29 @@ coloured by `values` when they are given: one value per training
 observation, numerical or a factor (a character or logical vector is
 turned into a factor), with a legend.
 
-When `base` is positive, the landscape is a solid: walls go down from
-its edges to a flat bottom, `base` times the largest side of the grid
-below its lowest valley. Its surface is closed, its faces turned
-outwards: exported by
+On a sphere (see
+[`som_sphere()`](https://fabrice-rossi.github.io/yasomi/reference/som_sphere.md)),
+the surface is a globe, whose centre faces the viewer, its north
+upwards, as on the map of the sphere (see
+[`with_projection()`](https://fabrice-rossi.github.io/yasomi/reference/with_projection.md)).
+The u-matrix of its units is smoothed over the sphere by a Gaussian
+kernel, whose standard deviation is 0.4 times the mean distance between
+neighbouring units. The globe has no relief by default: a positive
+`relief` raises the ridges, the valleys staying on the sphere whose
+neighbouring units are at distance 1, `relief` times its radius above it
+on the highest ridge.
+
+When `base` is positive, the landscape of a flat grid is a solid: walls
+go down from its edges to a flat bottom, `base` times the largest side
+of the grid below its lowest valley. Its surface is closed, its faces
+turned outwards: exported by
 [`rgl::writeSTL()`](https://dmurdoch.github.io/rgl/dev/reference/readSTL.html),
-it is ready for 3D printing. `observations = FALSE` leaves out the
-spheres of the observations, which would print as small bumps.
+it is ready for 3D printing. A globe is a solid without base.
+`observations = FALSE` leaves out the spheres of the observations, which
+would print as small bumps, and `contours = FALSE` the contour lines,
+which
+[`rgl::writeSTL()`](https://dmurdoch.github.io/rgl/dev/reference/readSTL.html)
+exports as thin cylinders.
 
 The scene is drawn in the current rgl device, cleared first, or in a new
 one. Embedded in a page by
@@ -141,8 +170,12 @@ map <- fit(som_model(som_grid(10, 7, topology = "hexagonal")), X)
 som_rgl(map, values = iris$Species)
 
 # a solid for 3D printing
-som_rgl(map, observations = FALSE, base = 0.05)
+som_rgl(map, observations = FALSE, contours = FALSE, base = 0.05)
 file <- tempfile(fileext = ".stl")
 rgl::writeSTL(file)
+
+# a globe
+globe <- fit(som_model(som_sphere(3)), X)
+som_rgl(globe, values = iris$Species)
 rgl::close3d()
 ```
