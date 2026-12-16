@@ -609,7 +609,8 @@ given by `fortify()` methods and by functions returning data frames.
   income, economy, facilities, tourism), all at the date of the election.
   `departements_variables` describes its columns and
   `departements_adjacency` gives the pairs of neighbouring départements,
-  Corsica being linked to the mainland by its ferry lines (#139).
+  Corsica being linked to the mainland by its ferry lines. An article of
+  the website studies them with most of the methods of the package (#139).
 
 ## Bug fixes
 
