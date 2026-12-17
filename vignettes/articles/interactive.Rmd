@@ -23,7 +23,8 @@ a figure scrolls the page and two fingers zoom and move it; on a phone
 held upright, the legends go below the maps, which take the whole width
 (see the section "Touch screens" of `?som_plotly`). It also draws the
 u-matrix as a landscape in three dimensions, which `som_rgl()` draws with
-rgl too.
+rgl too. `som_girafe()` draws the displays of `autoplot()` with ggiraph,
+lighter but simpler (see the last section).
 plotly and rgl are suggested by yasomi, not required. Each page that holds such a figure carries plotly.js, a script of
 several megabytes: the interactive displays are therefore shown in this
 article of the website, and not in the vignettes of the package.
@@ -415,6 +416,62 @@ further:
 ```{r layout}
 som_plotly(map, type = "u_matrix", form = "smooth") |>
   plotly::layout(title = "Smooth u-matrix of the countries")
+```
+
+## Displays with ggiraph
+
+`som_girafe()` draws the displays of `autoplot()` as interactive figures of
+[ggiraph](https://davidgohel.github.io/ggiraph/): the figures of ggplot2
+themselves, as SVG images, whose units have the tooltips of `som_plotly()`
+and are outlined in vermilion when they are hovered or tapped. They keep
+the look of `autoplot()`, are lighter (a page needs a few hundred
+kilobytes of scripts) and work with a finger as with a mouse: a tap shows
+the tooltip of a unit, a swipe scrolls the page. The first magnifier of
+their toolbar turns the zoom on and off: once on, two fingers (or the wheel
+of the mouse) zoom the figure and one finger (or a drag) moves it; the
+second magnifier resets the view. They have no menu,
+slider, linked view or editor of the groups, which remain with
+`som_plotly()`. The super-clusters:
+
+```{r girafe-clusters}
+som_girafe(clusters)
+```
+
+The component planes are drawn side by side, as by `autoplot()`: the
+unit hovered is outlined in every plane, and its tooltip gives the value
+of the indicator of the plane.
+
+```{r girafe-components}
+som_girafe(map,
+  type = "components",
+  variables = c("gdp_per_capita", "life_expectancy", "fertility", "internet")
+)
+```
+
+With `ggplot = TRUE`, `som_girafe()` returns the ggplot object with its
+interactive layer, which ggplot2 changes further and patchwork combines
+with other figures, before `ggiraph::girafe()` draws them. A unit hovered
+on the map is outlined on the projection too, with its countries:
+
+```{r girafe-combined}
+hits <- som_girafe(clusters,
+  tooltip = c("observations", "group"), ggplot = TRUE
+)
+combined <- patchwork::wrap_plots(
+  hits + ggplot2::theme(legend.position = "bottom"),
+  som_girafe(map, type = "projection", ggplot = TRUE)
+)
+ggiraph::girafe(
+  ggobj = combined, options = som_girafe_options(),
+  width_svg = 10, height_svg = 5
+)
+```
+
+The descriptions of the super-clusters have the tooltips of
+`som_plotly()`; the units of the super-cluster hovered are outlined:
+
+```{r girafe-description}
+som_girafe(description, n = 3)
 ```
 
 ## References
