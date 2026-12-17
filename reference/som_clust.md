@@ -161,7 +161,15 @@ of yasomi (displays, quality measures), is given by
 Only vector data are supported, since tidyclust passes the predictors as
 a matrix: the relational and kernel maps are fitted with
 [fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md)
-directly. The case weights of tidymodels are not supported.
+directly. The case weights of tidymodels are not supported. The factors
+of a formula, given to
+[fit()](https://tidyclust.tidymodels.org/reference/fit.html) or to a
+workflow, are coded by the indicators of all their levels (one-hot
+coding): a map has no reference level, and treatment contrasts would
+place the first level apart from the others.
+[fit()](https://tidyclust.tidymodels.org/reference/fit.html) looks the
+one-hot contrasts up on the search path: attach tidyclust
+([`library(tidyclust)`](https://github.com/tidymodels/tidyclust)) first.
 
 ## See also
 
