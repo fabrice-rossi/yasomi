@@ -606,6 +606,11 @@ displays.
   : U-matrix of a self-organising map
 - [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)
   : Smooth surface of the distances between the prototypes of a map
+- [`smoothed_hits()`](https://fabrice-rossi.github.io/yasomi/reference/smoothed_hits.md)
+  : Smoothed data histogram of a self-organising map
+- [`p_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md)
+  [`u_star_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md)
+  : P-matrix and U\*-matrix of a self-organising map
 
 ## Batch k-means
 

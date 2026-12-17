@@ -176,6 +176,34 @@ methods and by functions returning data frames.
   scaling of their distances, with the segments between neighbouring
   units, the points sized by the numbers of observations and filled by
   `fill` ([\#23](https://github.com/fabrice-rossi/yasomi/issues/23)).
+- `order = "correlation"` places the component planes that look alike
+  side by side (Vesanto, 1999), in
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html),
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  and
+  [`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md):
+  the optimal order of the leaves of the average-linkage tree of the
+  distances 1 - r between the planes
+  ([\#23](https://github.com/fabrice-rossi/yasomi/issues/23)).
+- Three displays show the density of the data on the map, for every type
+  of map but those of contingency tables
+  ([\#23](https://github.com/fabrice-rossi/yasomi/issues/23)): the
+  smoothed data histogram of Pampalk et al. (2002),
+  [`smoothed_hits()`](https://fabrice-rossi.github.io/yasomi/reference/smoothed_hits.md)
+  and `type = "smoothed_hits"`, where each observation votes for its
+  `smoothing` closest prototypes; the P-matrix of Ultsch (2003),
+  [`p_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md)
+  and `type = "p_matrix"`, the number of observations within `radius` of
+  each prototype, by default the Pareto radius (the 18th percentile of
+  the distances between observations); and the U\*-matrix,
+  [`u_star_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md)
+  and `type = "u_star_matrix"`, the u-matrix corrected by the density.
+  They are displays of
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html),
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  and
+  [`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md),
+  for fitted maps and super-clusters.
 - [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
   on a prior structure draws its cells, optionally filled by values per
   unit and labelled by the numbers of the units. It replaces

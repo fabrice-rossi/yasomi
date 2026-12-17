@@ -17,15 +17,18 @@ for custom plots.
 autoplot(
   object,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
-    "projection", "mds", "training"),
+    "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix"),
   fill = NULL,
   form = c("mean", "full", "smooth", "polygon"),
   variables = NULL,
   common_scale = FALSE,
+  order = c("data", "correlation"),
   values = NULL,
   glyph = c("lines", "stars", "bars"),
   global_scale = FALSE,
   clock = FALSE,
+  smoothing = 3,
+  radius = NULL,
   borders = NULL,
   ...
 )
@@ -35,15 +38,18 @@ fortify(
   model,
   data,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
-    "projection", "mds", "training"),
+    "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix"),
   fill = NULL,
   form = c("mean", "full", "smooth", "polygon"),
   variables = NULL,
   common_scale = FALSE,
+  order = c("data", "correlation"),
   values = NULL,
   glyph = c("lines", "stars", "bars"),
   global_scale = FALSE,
   clock = FALSE,
+  smoothing = 3,
+  radius = NULL,
   borders = NULL,
   ...
 )
@@ -81,6 +87,12 @@ fortify(
   for `"components"`: whether the values are shown on a common scale
   rather than rescaled variable by variable (default).
 
+- order:
+
+  for `"components"`: the order of the planes, `"data"` (default: the
+  order of the variables, or of `variables`) or `"correlation"` (see
+  Details).
+
 - values:
 
   for `"prototypes"`: `NULL` (default, the prototypes) or a matrix or a
@@ -106,6 +118,18 @@ fortify(
   for `"prototypes"` and `"data"` with the `"stars"` glyph: whether the
   stars start at the top and turn clockwise, as a clock, rather than on
   the right, turning anticlockwise (default).
+
+- smoothing:
+
+  for `"smoothed_hits"`: the number of units each observation votes for
+  (3 by default, see
+  [`smoothed_hits()`](https://fabrice-rossi.github.io/yasomi/reference/smoothed_hits.md)).
+
+- radius:
+
+  for `"p_matrix"` and `"u_star_matrix"`: `NULL` (default, the Pareto
+  radius) or the radius of the spheres around the prototypes (see
+  [`p_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md)).
 
 - borders:
 
@@ -134,6 +158,15 @@ returns a data frame (which does not depend on `borders`):
 
 - `"u_matrix"`: see
   [`fortify.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md);
+
+- `"smoothed_hits"`, `"p_matrix"` and `"u_star_matrix"`: the cells of
+  [`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md),
+  with the value of their unit in a column `hits`, `density` or
+  `distance`, as in
+  [`smoothed_hits()`](https://fabrice-rossi.github.io/yasomi/reference/smoothed_hits.md),
+  [`p_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md)
+  and
+  [`u_star_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md);
 
 - `"components"`: the cells of
   [`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md)
@@ -176,12 +209,39 @@ The display is chosen by `type`:
   [`autoplot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md)).
   Available for every map.
 
+- `"smoothed_hits"`: the smoothed data histogram (see
+  [`smoothed_hits()`](https://fabrice-rossi.github.io/yasomi/reference/smoothed_hits.md)),
+  each cell coloured by the votes of the observations for their
+  `smoothing` closest prototypes: the clusters of the data are islands
+  of high values.
+
+- `"p_matrix"`: the P-matrix (see
+  [`p_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md)),
+  each cell coloured by the density of the data at its prototype, the
+  number of observations at distance at most `radius`.
+
+- `"u_star_matrix"`: the U\*-matrix (see
+  [`u_star_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md)),
+  the u-matrix of the units corrected by the density of the data, which
+  reduces the distances inside the clusters.
+
+  These three displays need the training data, kept in the map
+  (`keep_data = TRUE` in
+  [`fit()`](https://generics.r-lib.org/reference/fit.html)) except for
+  dissimilarities (and for the P- and U\*-matrices of dissimilarities,
+  the radius); the P- and U\*-matrices are not available for contingency
+  tables.
+
 - `"components"`: the component planes, one facet per variable of the
   prototypes (or per variable of `variables`), each cell coloured by the
   value of the variable in its prototype. As the facets share the fill
   scale, the values are rescaled to \[0, 1\] variable by variable,
-  unless `common_scale` is `TRUE` (e.g. for standardised data). Maps
-  fitted to vector data only.
+  unless `common_scale` is `TRUE` (e.g. for standardised data). With
+  `order = "correlation"`, planes that look alike are placed side by
+  side (Vesanto, 1999): the planes follow the optimal order of the
+  leaves (Bar-Joseph et al., 2001) of the average-linkage tree of the
+  distances \\1 - r\\ between them, \\r\\ being the correlation of two
+  variables over the prototypes. Maps fitted to vector data only.
 
 - `"prototypes"`: one glyph per unit, representing its prototype, or the
   row of `values` given for the unit. Maps fitted to vector data, or any
@@ -255,7 +315,8 @@ e.g. different super-clusters (see
 and
 [`autoplot.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_super_cluster.md)),
 over the displays drawn on the grid: `"hits"`, `"u_matrix"`,
-`"components"`, `"prototypes"` and `"data"`.
+`"smoothed_hits"`, `"p_matrix"`, `"u_star_matrix"`, `"components"`,
+`"prototypes"`, `"data"` and `"labels"`.
 
 The maps are drawn with equal scales on both axes and without axes.
 Numerical fills use the viridis scale
@@ -265,6 +326,13 @@ replaces them. An argument that does not apply to `type` is ignored with
 a warning.
 
 ## References
+
+Bar-Joseph, Z., Gifford, D. K. and Jaakkola, T. S. (2001) Fast optimal
+leaf ordering for hierarchical clustering, *Bioinformatics*, 17(suppl.
+1), S22–S29.
+
+Vesanto, J. (1999) SOM-based data visualization methods, *Intelligent
+Data Analysis*, 3(2), 111–126.
 
 Vesanto, J. (2002) *Data Exploration Process Based on the
 Self-Organizing Map*, PhD thesis, Helsinki University of Technology,
@@ -310,7 +378,13 @@ autoplot(map)
 
 autoplot(map, type = "u_matrix")
 
+autoplot(map, type = "smoothed_hits")
+
+autoplot(map, type = "u_star_matrix")
+
 autoplot(map, type = "components")
+
+autoplot(map, type = "components", order = "correlation")
 
 autoplot(map, type = "prototypes", glyph = "stars")
 

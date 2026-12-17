@@ -92,15 +92,18 @@ the magnifier turns it off; the second magnifier resets the view.</p>
 <span><span class="fu">som_girafe</span><span class="op">(</span></span>
 <span>  <span class="va">object</span>,</span>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hits"</span>, <span class="st">"u_matrix"</span>, <span class="st">"components"</span>, <span class="st">"prototypes"</span>, <span class="st">"data"</span>, <span class="st">"labels"</span>,</span>
-<span>    <span class="st">"projection"</span>, <span class="st">"mds"</span>, <span class="st">"training"</span><span class="op">)</span>,</span>
+<span>    <span class="st">"projection"</span>, <span class="st">"mds"</span>, <span class="st">"training"</span>, <span class="st">"smoothed_hits"</span>, <span class="st">"p_matrix"</span>, <span class="st">"u_star_matrix"</span><span class="op">)</span>,</span>
 <span>  fill <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  form <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mean"</span>, <span class="st">"full"</span>, <span class="st">"smooth"</span>, <span class="st">"polygon"</span><span class="op">)</span>,</span>
 <span>  variables <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  common_scale <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  order <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data"</span>, <span class="st">"correlation"</span><span class="op">)</span>,</span>
 <span>  values <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  glyph <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"lines"</span>, <span class="st">"stars"</span>, <span class="st">"bars"</span><span class="op">)</span>,</span>
 <span>  global_scale <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  clock <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  smoothing <span class="op">=</span> <span class="fl">3</span>,</span>
+<span>  radius <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  borders <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  tooltip <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"observations"</span>, <span class="st">"group"</span>, <span class="st">"value"</span>, <span class="st">"glyph"</span><span class="op">)</span>,</span>
 <span>  glyph_size <span class="op">=</span> <span class="fl">120</span>,</span>
@@ -126,15 +129,19 @@ maps.</p></dd>
 <dd><p>the display: one of the displays of <code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>.</p></dd>
 
 
-<dt id="arg-fill-form-variables-common-scale-values-borders">fill, form, variables, common_scale, values, borders<a class="anchor" aria-label="anchor" href="#arg-fill-form-variables-common-scale-values-borders"></a></dt>
-<dd><p>the options of
-the displays (see <code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>).</p></dd>
+<dt id="arg-fill-form-variables-common-scale-order-values-smoothing-radius">fill, form, variables, common_scale, order, values, smoothing, radius<a class="anchor" aria-label="anchor" href="#arg-fill-form-variables-common-scale-order-values-smoothing-radius"></a></dt>
+<dd><p>the options of the displays (see <code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>).</p></dd>
 
 
 <dt id="arg-glyph-global-scale-clock">glyph, global_scale, clock<a class="anchor" aria-label="anchor" href="#arg-glyph-global-scale-clock"></a></dt>
 <dd><p>the glyphs of the displays (see
 <code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>), and of the tooltips, stars by default on the
 displays without glyphs (see <code><a href="som_plotly.html">som_plotly()</a></code>).</p></dd>
+
+
+<dt id="arg-borders">borders<a class="anchor" aria-label="anchor" href="#arg-borders"></a></dt>
+<dd><p>the borders between groups of units (see
+<code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>).</p></dd>
 
 
 <dt id="arg-tooltip">tooltip<a class="anchor" aria-label="anchor" href="#arg-tooltip"></a></dt>

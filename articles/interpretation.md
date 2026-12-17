@@ -308,6 +308,36 @@ labour participation and the health expenditure, at about 0.15; the GDP
 per capita, the agriculture, the internet and the fertility come last,
 at about 0.05.](interpretation_files/figure-html/importance-plot-1.png)
 
+The component planes show these correlations. With
+`order = "correlation"`, the planes that look alike are placed side by
+side (Vesanto, 1999), in the order of the leaves of the average-linkage
+tree of the distances \\1 - r\\ between the planes, \\r\\ being the
+correlation of two variables over the prototypes: planes of opposite
+patterns end up far apart.
+
+``` r
+
+autoplot(clusters, type = "components", order = "correlation") +
+  theme(strip.text = element_text(size = 8))
+```
+
+![Nineteen hexagonal grids in four rows of five, one per indicator, with
+cells coloured from dark purple (minimum) to yellow (maximum) and the
+borders of the four super-clusters. The first five planes, the
+population growth, the fertility, the agriculture, the infant mortality
+and the adolescent fertility, are high on the right of the map. The
+renewable energy, the forest area, the female labour participation and
+the trade come next, with other patterns: the renewable energy and the
+forest area are high at the bottom of the map, the trade at its top
+left. The last ten planes, from the urban population to the health
+expenditure, through the access to the internet, the GDP per capita, the
+life expectancy and the access to electricity and drinking water, are
+high on the left of the
+map.](interpretation_files/figure-html/components-order-1.png)
+
+The indicators of poverty come first, those of development last, and the
+indicators that vary along other directions of the map in the middle.
+
 ## Geometry of the prototypes
 
 The prototypes live in the space of the data, whose geometry the grid
@@ -520,6 +550,8 @@ map.](interpretation_files/figure-html/karate-plot-1.png)
   Algorithm-agnostic feature attributions for clustering, in:
   *Explainable Artificial Intelligence (xAI 2023)*, Communications in
   Computer and Information Science 1901, Springer, pp. 217–240.
+- Vesanto, J. (1999) SOM-based data visualization methods, *Intelligent
+  Data Analysis*, 3(2), 111–126.
 - Zachary, W. W. (1977) An information flow model for conflict and
   fission in small groups, *Journal of Anthropological Research*, 33(4),
   452–473.

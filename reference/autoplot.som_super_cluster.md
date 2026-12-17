@@ -14,7 +14,7 @@ gives the data drawn by
 autoplot(
   object,
   type = c("hits", "dendrogram", "variance", "u_matrix", "components", "prototypes",
-    "data"),
+    "data", "smoothed_hits", "p_matrix", "u_star_matrix"),
   ...
 )
 
@@ -23,7 +23,7 @@ fortify(
   model,
   data,
   type = c("hits", "dendrogram", "variance", "u_matrix", "components", "prototypes",
-    "data"),
+    "data", "smoothed_hits", "p_matrix", "u_star_matrix"),
   ...
 )
 ```

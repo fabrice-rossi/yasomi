@@ -22,15 +22,18 @@ som_girafe(object, ...)
 som_girafe(
   object,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
-    "projection", "mds", "training"),
+    "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix"),
   fill = NULL,
   form = c("mean", "full", "smooth", "polygon"),
   variables = NULL,
   common_scale = FALSE,
+  order = c("data", "correlation"),
   values = NULL,
   glyph = c("lines", "stars", "bars"),
   global_scale = FALSE,
   clock = FALSE,
+  smoothing = 3,
+  radius = NULL,
   borders = NULL,
   tooltip = c("observations", "group", "value", "glyph"),
   glyph_size = 120,
@@ -55,7 +58,7 @@ som_girafe(
   the display: one of the displays of
   [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md).
 
-- fill, form, variables, common_scale, values, borders:
+- fill, form, variables, common_scale, order, values, smoothing, radius:
 
   the options of the displays (see
   [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)).
@@ -67,6 +70,11 @@ som_girafe(
   and of the tooltips, stars by default on the displays without glyphs
   (see
   [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)).
+
+- borders:
+
+  the borders between groups of units (see
+  [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)).
 
 - tooltip:
 

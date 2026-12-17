@@ -15,7 +15,8 @@ gives its super-cluster as its group.
 # S3 method for class 'som_super_cluster'
 som_girafe(
   object,
-  type = c("hits", "u_matrix", "components", "prototypes", "data"),
+  type = c("hits", "u_matrix", "components", "prototypes", "data", "smoothed_hits",
+    "p_matrix", "u_star_matrix"),
   ...,
   ggplot = FALSE
 )
