@@ -17,9 +17,10 @@ for custom plots.
 autoplot(
   object,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
-    "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix"),
+    "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix",
+    "gradient"),
   fill = NULL,
-  form = c("mean", "full", "smooth", "polygon"),
+  form = NULL,
   variables = NULL,
   common_scale = FALSE,
   order = c("data", "correlation"),
@@ -29,6 +30,8 @@ autoplot(
   clock = FALSE,
   smoothing = 3,
   radius = NULL,
+  sigma = NULL,
+  neighbourhood = c("gaussian", "linear", "zero_one"),
   borders = NULL,
   ...
 )
@@ -38,9 +41,10 @@ fortify(
   model,
   data,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
-    "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix"),
+    "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix",
+    "gradient"),
   fill = NULL,
-  form = c("mean", "full", "smooth", "polygon"),
+  form = NULL,
   variables = NULL,
   common_scale = FALSE,
   order = c("data", "correlation"),
@@ -50,6 +54,8 @@ fortify(
   clock = FALSE,
   smoothing = 3,
   radius = NULL,
+  sigma = NULL,
+  neighbourhood = c("gaussian", "linear", "zero_one"),
   borders = NULL,
   ...
 )
@@ -74,13 +80,20 @@ fortify(
 
 - form:
 
-  for `"u_matrix"`: `"mean"`, `"full"`, `"smooth"` or `"polygon"` (see
+  for `"u_matrix"`: `NULL` or `"mean"` (default), `"full"`, `"smooth"`
+  or `"polygon"` (see
   [`autoplot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md)).
+  For `"gradient"`: `NULL` or `"arrows"` (default), `"borderlines"`,
+  `"both"` or `"difference"` (see Details).
 
 - variables:
 
   for `"components"`: `NULL` (default, all the variables) or the names
-  or indices of the variables to display.
+  or indices of the variables to display. For `"gradient"`: `NULL`
+  (default, the distances between the prototypes), the names or indices
+  of the variables of the field, or a list of disjoint groups of them,
+  one field per group (see
+  [`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md)).
 
 - common_scale:
 
@@ -131,6 +144,18 @@ fortify(
   radius) or the radius of the spheres around the prototypes (see
   [`p_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md)).
 
+- sigma:
+
+  for `"gradient"`: `NULL` (default, one sixth of the number of units
+  along the shorter side of the map) or the width of the kernel (see
+  [`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md)).
+
+- neighbourhood:
+
+  for `"gradient"`: the kernel, `"gaussian"` (default), `"linear"` or
+  `"zero_one"` (see
+  [`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md)).
+
 - borders:
 
   for the displays on the grid: `NULL` (default) or a group for each
@@ -167,6 +192,14 @@ returns a data frame (which does not depend on `borders`):
   [`p_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md)
   and
   [`u_star_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md);
+
+- `"gradient"`: the vectors of
+  [`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md),
+  weighted for groups of variables, with a column `length`, their length
+  relative to the longest one; for `form = "difference"`, the cells of
+  [`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md)
+  with the length of the difference of their unit in a column
+  `difference`;
 
 - `"components"`: the cells of
   [`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md)
@@ -231,6 +264,23 @@ The display is chosen by `type`:
   dissimilarities (and for the P- and U\*-matrices of dissimilarities,
   the radius); the P- and U\*-matrices are not available for contingency
   tables.
+
+- `"gradient"`: the gradient field of the map (Pölzlbauer et al., 2006,
+  see
+  [`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md)),
+  whose kernel has the width `sigma`, over the mean u-matrix in shades
+  of grey (light for small distances). With `form = "arrows"` (default),
+  one arrow per unit points towards the centre of its cluster, the
+  longest arrow being 0.8 units long; with `form = "borderlines"`, the
+  arrows turned by a right angle and centred on their units, wider when
+  longer, draw the borders between the clusters; `form = "both"` draws
+  both. With a list of groups of variables in `variables`, the fields of
+  the groups are drawn in different colours, on the same scale;
+  `form = "difference"` then colours each unit by the length of the
+  difference between the vectors of two groups (not weighted by their
+  shares of the variables), small where the groups induce the same
+  structure. Available for every map but those of spherical prior
+  structures; `variables` needs a map fitted to vector data.
 
 - `"components"`: the component planes, one facet per variable of the
   prototypes (or per variable of `variables`), each cell coloured by the
@@ -315,8 +365,8 @@ e.g. different super-clusters (see
 and
 [`autoplot.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_super_cluster.md)),
 over the displays drawn on the grid: `"hits"`, `"u_matrix"`,
-`"smoothed_hits"`, `"p_matrix"`, `"u_star_matrix"`, `"components"`,
-`"prototypes"`, `"data"` and `"labels"`.
+`"smoothed_hits"`, `"p_matrix"`, `"u_star_matrix"`, `"gradient"`,
+`"components"`, `"prototypes"`, `"data"` and `"labels"`.
 
 The maps are drawn with equal scales on both axes and without axes.
 Numerical fills use the viridis scale
@@ -330,6 +380,10 @@ a warning.
 Bar-Joseph, Z., Gifford, D. K. and Jaakkola, T. S. (2001) Fast optimal
 leaf ordering for hierarchical clustering, *Bioinformatics*, 17(suppl.
 1), S22–S29.
+
+Pölzlbauer, G., Dittenbach, M. and Rauber, A. (2006) Advanced
+visualization of self-organizing maps with vector fields, *Neural
+Networks*, 19(6–7), 911–922.
 
 Vesanto, J. (1999) SOM-based data visualization methods, *Intelligent
 Data Analysis*, 3(2), 111–126.
@@ -381,6 +435,10 @@ autoplot(map, type = "u_matrix")
 autoplot(map, type = "smoothed_hits")
 
 autoplot(map, type = "u_star_matrix")
+
+autoplot(map, type = "gradient")
+
+autoplot(map, type = "gradient", form = "borderlines", sigma = 2)
 
 autoplot(map, type = "components")
 

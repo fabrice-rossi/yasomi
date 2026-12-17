@@ -91,6 +91,7 @@ Advances in Geographical Information Systems 2004*, pp. 232–240.
 to display it.
 
 Other plotting data:
+[`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md),
 [`grid_borders()`](https://fabrice-rossi.github.io/yasomi/reference/grid_borders.md),
 [`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md),
 [`grid_edges()`](https://fabrice-rossi.github.io/yasomi/reference/grid_edges.md),

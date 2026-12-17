@@ -72,9 +72,10 @@ data drawn by <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.ht
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span></span>
 <span>  <span class="va">object</span>,</span>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hits"</span>, <span class="st">"u_matrix"</span>, <span class="st">"components"</span>, <span class="st">"prototypes"</span>, <span class="st">"data"</span>, <span class="st">"labels"</span>,</span>
-<span>    <span class="st">"projection"</span>, <span class="st">"mds"</span>, <span class="st">"training"</span>, <span class="st">"smoothed_hits"</span>, <span class="st">"p_matrix"</span>, <span class="st">"u_star_matrix"</span><span class="op">)</span>,</span>
+<span>    <span class="st">"projection"</span>, <span class="st">"mds"</span>, <span class="st">"training"</span>, <span class="st">"smoothed_hits"</span>, <span class="st">"p_matrix"</span>, <span class="st">"u_star_matrix"</span>,</span>
+<span>    <span class="st">"gradient"</span><span class="op">)</span>,</span>
 <span>  fill <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  form <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mean"</span>, <span class="st">"full"</span>, <span class="st">"smooth"</span>, <span class="st">"polygon"</span><span class="op">)</span>,</span>
+<span>  form <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  variables <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  common_scale <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  order <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data"</span>, <span class="st">"correlation"</span><span class="op">)</span>,</span>
@@ -84,6 +85,8 @@ data drawn by <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.ht
 <span>  clock <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  smoothing <span class="op">=</span> <span class="fl">3</span>,</span>
 <span>  radius <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  sigma <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  neighbourhood <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gaussian"</span>, <span class="st">"linear"</span>, <span class="st">"zero_one"</span><span class="op">)</span>,</span>
 <span>  borders <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
@@ -93,9 +96,10 @@ data drawn by <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.ht
 <span>  <span class="va">model</span>,</span>
 <span>  <span class="va">data</span>,</span>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hits"</span>, <span class="st">"u_matrix"</span>, <span class="st">"components"</span>, <span class="st">"prototypes"</span>, <span class="st">"data"</span>, <span class="st">"labels"</span>,</span>
-<span>    <span class="st">"projection"</span>, <span class="st">"mds"</span>, <span class="st">"training"</span>, <span class="st">"smoothed_hits"</span>, <span class="st">"p_matrix"</span>, <span class="st">"u_star_matrix"</span><span class="op">)</span>,</span>
+<span>    <span class="st">"projection"</span>, <span class="st">"mds"</span>, <span class="st">"training"</span>, <span class="st">"smoothed_hits"</span>, <span class="st">"p_matrix"</span>, <span class="st">"u_star_matrix"</span>,</span>
+<span>    <span class="st">"gradient"</span><span class="op">)</span>,</span>
 <span>  fill <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  form <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mean"</span>, <span class="st">"full"</span>, <span class="st">"smooth"</span>, <span class="st">"polygon"</span><span class="op">)</span>,</span>
+<span>  form <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  variables <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  common_scale <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  order <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data"</span>, <span class="st">"correlation"</span><span class="op">)</span>,</span>
@@ -105,6 +109,8 @@ data drawn by <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.ht
 <span>  clock <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  smoothing <span class="op">=</span> <span class="fl">3</span>,</span>
 <span>  radius <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  sigma <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  neighbourhood <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gaussian"</span>, <span class="st">"linear"</span>, <span class="st">"zero_one"</span><span class="op">)</span>,</span>
 <span>  borders <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -131,13 +137,18 @@ factor).</p></dd>
 
 
 <dt id="arg-form">form<a class="anchor" aria-label="anchor" href="#arg-form"></a></dt>
-<dd><p>for <code>"u_matrix"</code>: <code>"mean"</code>, <code>"full"</code>, <code>"smooth"</code> or
-<code>"polygon"</code> (see <code><a href="autoplot.som_prototype_dist.html">autoplot.som_prototype_dist()</a></code>).</p></dd>
+<dd><p>for <code>"u_matrix"</code>: <code>NULL</code> or <code>"mean"</code> (default), <code>"full"</code>,
+<code>"smooth"</code> or <code>"polygon"</code> (see <code><a href="autoplot.som_prototype_dist.html">autoplot.som_prototype_dist()</a></code>). For
+<code>"gradient"</code>: <code>NULL</code> or <code>"arrows"</code> (default), <code>"borderlines"</code>,
+<code>"both"</code> or <code>"difference"</code> (see Details).</p></dd>
 
 
 <dt id="arg-variables">variables<a class="anchor" aria-label="anchor" href="#arg-variables"></a></dt>
 <dd><p>for <code>"components"</code>: <code>NULL</code> (default, all the variables)
-or the names or indices of the variables to display.</p></dd>
+or the names or indices of the variables to display. For
+<code>"gradient"</code>: <code>NULL</code> (default, the distances between the prototypes),
+the names or indices of the variables of the field, or a list of
+disjoint groups of them, one field per group (see <code><a href="gradient_field.html">gradient_field()</a></code>).</p></dd>
 
 
 <dt id="arg-common-scale">common_scale<a class="anchor" aria-label="anchor" href="#arg-common-scale"></a></dt>
@@ -189,6 +200,17 @@ the Pareto radius) or the radius of the spheres around the prototypes
 (see <code><a href="p_matrix.html">p_matrix()</a></code>).</p></dd>
 
 
+<dt id="arg-sigma">sigma<a class="anchor" aria-label="anchor" href="#arg-sigma"></a></dt>
+<dd><p>for <code>"gradient"</code>: <code>NULL</code> (default, one sixth of the number
+of units along the shorter side of the map) or the width of the
+kernel (see <code><a href="gradient_field.html">gradient_field()</a></code>).</p></dd>
+
+
+<dt id="arg-neighbourhood">neighbourhood<a class="anchor" aria-label="anchor" href="#arg-neighbourhood"></a></dt>
+<dd><p>for <code>"gradient"</code>: the kernel, <code>"gaussian"</code>
+(default), <code>"linear"</code> or <code>"zero_one"</code> (see <code><a href="gradient_field.html">gradient_field()</a></code>).</p></dd>
+
+
 <dt id="arg-borders">borders<a class="anchor" aria-label="anchor" href="#arg-borders"></a></dt>
 <dd><p>for the displays on the grid: <code>NULL</code> (default) or a group
 for each unit, a vector with one value per unit (see Details).</p></dd>
@@ -213,6 +235,11 @@ when <code>fill</code> is given;</p></li>
 <code><a href="grid_cells.html">grid_cells()</a></code>, with the value of their unit in a column <code>hits</code>,
 <code>density</code> or <code>distance</code>, as in <code><a href="smoothed_hits.html">smoothed_hits()</a></code>, <code><a href="p_matrix.html">p_matrix()</a></code> and
 <code><a href="p_matrix.html">u_star_matrix()</a></code>;</p></li>
+<li><p><code>"gradient"</code>: the vectors of <code><a href="gradient_field.html">gradient_field()</a></code>, weighted for groups
+of variables, with a column <code>length</code>, their length relative to the
+longest one; for <code>form = "difference"</code>, the cells of <code><a href="grid_cells.html">grid_cells()</a></code>
+with the length of the difference of their unit in a column
+<code>difference</code>;</p></li>
 <li><p><code>"components"</code>: the cells of <code><a href="grid_cells.html">grid_cells()</a></code> for each variable, with
 columns <code>variable</code>, <code>value</code> and <code>relative</code> (the value rescaled to
 [0, 1] for the variable);</p></li>
@@ -255,6 +282,21 @@ reduces the distances inside the clusters.</p>
 (<code>keep_data = TRUE</code> in <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>) except for dissimilarities (and for
 the P- and U*-matrices of dissimilarities, the radius); the P- and
 U*-matrices are not available for contingency tables.</p></li>
+<li><p><code>"gradient"</code>: the gradient field of the map (Pölzlbauer et al., 2006,
+see <code><a href="gradient_field.html">gradient_field()</a></code>), whose kernel has the width <code>sigma</code>, over the
+mean u-matrix in shades of grey (light for small distances). With
+<code>form = "arrows"</code> (default), one arrow per unit points towards the
+centre of its cluster, the longest arrow being 0.8 units long; with
+<code>form = "borderlines"</code>, the arrows turned by a right angle and
+centred on their units, wider when longer, draw the borders between
+the clusters; <code>form = "both"</code> draws both. With a list of groups of
+variables in <code>variables</code>, the fields of the groups are drawn in
+different colours, on the same scale; <code>form = "difference"</code> then
+colours each unit by the length of the difference between the vectors
+of two groups (not weighted by their shares of the variables), small
+where the groups induce the same structure. Available for every map
+but those of spherical prior structures; <code>variables</code> needs a map
+fitted to vector data.</p></li>
 <li><p><code>"components"</code>: the component planes, one facet per variable of the
 prototypes (or per variable of <code>variables</code>), each cell coloured by the
 value of the variable in its prototype. As the facets share the fill
@@ -318,8 +360,8 @@ apart (<code>ggplot2::guides(fill = "legend")</code> restores it).</p>
 different groups (see <code><a href="grid_borders.html">grid_borders()</a></code>), e.g. different super-clusters
 (see <code><a href="super_cluster.html">super_cluster()</a></code> and <code><a href="autoplot.som_super_cluster.html">autoplot.som_super_cluster()</a></code>), over the
 displays drawn on the grid: <code>"hits"</code>, <code>"u_matrix"</code>, <code>"smoothed_hits"</code>,
-<code>"p_matrix"</code>, <code>"u_star_matrix"</code>, <code>"components"</code>, <code>"prototypes"</code>,
-<code>"data"</code> and <code>"labels"</code>.</p>
+<code>"p_matrix"</code>, <code>"u_star_matrix"</code>, <code>"gradient"</code>, <code>"components"</code>,
+<code>"prototypes"</code>, <code>"data"</code> and <code>"labels"</code>.</p>
 <p>The maps are drawn with equal scales on both axes and without axes.
 Numerical fills use the viridis scale (<code><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">ggplot2::scale_fill_viridis_c()</a></code>),
 other values the default scales of ggplot2: adding a scale to the plot
@@ -331,6 +373,9 @@ warning.</p>
     <p>Bar-Joseph, Z., Gifford, D. K. and Jaakkola, T. S. (2001)
 Fast optimal leaf ordering for hierarchical clustering,
 <em>Bioinformatics</em>, 17(suppl. 1), S22–S29.</p>
+<p>Pölzlbauer, G., Dittenbach, M. and Rauber, A. (2006) Advanced
+visualization of self-organizing maps with vector fields, <em>Neural
+Networks</em>, 19(6–7), 911–922.</p>
 <p>Vesanto, J. (1999) SOM-based data visualization methods, <em>Intelligent
 Data Analysis</em>, 3(2), 111–126.</p>
 <p>Vesanto, J. (2002) <em>Data Exploration Process Based on the
@@ -379,39 +424,43 @@ Computing Series No. 115.</p>
 <span class="r-plt img"><img src="autoplot.som_fit-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"u_star_matrix"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="autoplot.som_fit-4.png" alt="" width="700" height="433"></span>
-<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"components"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"gradient"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="autoplot.som_fit-5.png" alt="" width="700" height="433"></span>
-<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"components"</span>, order <span class="op">=</span> <span class="st">"correlation"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"gradient"</span>, form <span class="op">=</span> <span class="st">"borderlines"</span>, sigma <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="autoplot.som_fit-6.png" alt="" width="700" height="433"></span>
-<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"prototypes"</span>, glyph <span class="op">=</span> <span class="st">"stars"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"components"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="autoplot.som_fit-7.png" alt="" width="700" height="433"></span>
-<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"data"</span>, values <span class="op">=</span> <span class="va">iris</span><span class="op">$</span><span class="va">Species</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"components"</span>, order <span class="op">=</span> <span class="st">"correlation"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="autoplot.som_fit-8.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"prototypes"</span>, glyph <span class="op">=</span> <span class="st">"stars"</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="autoplot.som_fit-9.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"data"</span>, values <span class="op">=</span> <span class="va">iris</span><span class="op">$</span><span class="va">Species</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="autoplot.som_fit-10.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># daily curves of electricity demand, drawn as curves and as clocks</span></span></span>
 <span class="r-in"><span><span class="va">days</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="va">adelaide_demand</span><span class="op">$</span><span class="va">demand</span>, ncol <span class="op">=</span> <span class="fl">48</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">daily</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">6</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span>, <span class="va">days</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">daily</span>, type <span class="op">=</span> <span class="st">"prototypes"</span>, global_scale <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="autoplot.som_fit-9.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="autoplot.som_fit-11.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">daily</span>,</span></span>
 <span class="r-in"><span>  type <span class="op">=</span> <span class="st">"prototypes"</span>, glyph <span class="op">=</span> <span class="st">"stars"</span>, global_scale <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
 <span class="r-in"><span>  clock <span class="op">=</span> <span class="cn">TRUE</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="autoplot.som_fit-10.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="autoplot.som_fit-12.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"projection"</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="autoplot.som_fit-11.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="autoplot.som_fit-13.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># the hit map coloured by a clustering of the prototypes</span></span></span>
 <span class="r-in"><span><span class="va">clusters</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/cutree.html" class="external-link">cutree</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">hclust</a></span><span class="op">(</span><span class="fu"><a href="prototype_distances.html">prototype_distances</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"ward.D2"</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, fill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">clusters</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="autoplot.som_fit-12.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="autoplot.som_fit-14.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># a custom display of the u-matrix</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_polygon.html" class="external-link">geom_polygon</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, group <span class="op">=</span> <span class="va">cell</span>, fill <span class="op">=</span> <span class="va">distance</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_fill_distiller</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Greys"</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="autoplot.som_fit-13.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="autoplot.som_fit-15.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

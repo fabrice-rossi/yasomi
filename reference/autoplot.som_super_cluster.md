@@ -14,7 +14,7 @@ gives the data drawn by
 autoplot(
   object,
   type = c("hits", "dendrogram", "variance", "u_matrix", "components", "prototypes",
-    "data", "smoothed_hits", "p_matrix", "u_star_matrix"),
+    "data", "smoothed_hits", "p_matrix", "u_star_matrix", "gradient"),
   ...
 )
 
@@ -23,7 +23,7 @@ fortify(
   model,
   data,
   type = c("hits", "dendrogram", "variance", "u_matrix", "components", "prototypes",
-    "data", "smoothed_hits", "p_matrix", "u_star_matrix"),
+    "data", "smoothed_hits", "p_matrix", "u_star_matrix", "gradient"),
   ...
 )
 ```
@@ -69,7 +69,8 @@ The display is chosen by `type`:
   the cells coloured by super-cluster (unless `fill` is given in `...`),
   with thick borders between the super-clusters;
 
-- `"u_matrix"`, `"components"`, `"prototypes"` and `"data"`: the display
+- `"u_matrix"`, `"smoothed_hits"`, `"p_matrix"`, `"u_star_matrix"`,
+  `"gradient"`, `"components"`, `"prototypes"` and `"data"`: the display
   of the map (see
   [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)),
   with the borders between the super-clusters;

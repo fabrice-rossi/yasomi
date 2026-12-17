@@ -41,6 +41,7 @@ columns `from` and `to` (the indices of the two units, `from < to`),
 
 Other plotting data:
 [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md),
+[`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md),
 [`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md),
 [`grid_edges()`](https://fabrice-rossi.github.io/yasomi/reference/grid_edges.md),
 [`p_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md),

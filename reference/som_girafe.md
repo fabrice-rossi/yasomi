@@ -22,9 +22,10 @@ som_girafe(object, ...)
 som_girafe(
   object,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
-    "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix"),
+    "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix",
+    "gradient"),
   fill = NULL,
-  form = c("mean", "full", "smooth", "polygon"),
+  form = NULL,
   variables = NULL,
   common_scale = FALSE,
   order = c("data", "correlation"),
@@ -34,6 +35,8 @@ som_girafe(
   clock = FALSE,
   smoothing = 3,
   radius = NULL,
+  sigma = NULL,
+  neighbourhood = c("gaussian", "linear", "zero_one"),
   borders = NULL,
   tooltip = c("observations", "group", "value", "glyph"),
   glyph_size = 120,
@@ -70,6 +73,11 @@ som_girafe(
   and of the tooltips, stars by default on the displays without glyphs
   (see
   [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)).
+
+- sigma, neighbourhood:
+
+  the options of the gradient fields (see
+  [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)).
 
 - borders:
 

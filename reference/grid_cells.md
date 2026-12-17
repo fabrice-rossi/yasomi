@@ -46,6 +46,7 @@ large. A scale of `NA` omits the cell.
 
 Other plotting data:
 [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md),
+[`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md),
 [`grid_borders()`](https://fabrice-rossi.github.io/yasomi/reference/grid_borders.md),
 [`grid_edges()`](https://fabrice-rossi.github.io/yasomi/reference/grid_edges.md),
 [`p_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md),

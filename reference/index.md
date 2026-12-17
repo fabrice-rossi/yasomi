@@ -263,6 +263,8 @@ displays.
 - [`p_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md)
   [`u_star_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md)
   : P-matrix and U\*-matrix of a self-organising map
+- [`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md)
+  : Gradient field of a self-organising map
 
 ## Batch k-means
 

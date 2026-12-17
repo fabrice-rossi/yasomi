@@ -251,6 +251,64 @@ quality: the units of the third super-cluster of Ward’s clustering are
 spread between three contiguous super-clusters, which explain 57.9% of
 the variance instead of 58.1%.
 
+### Gradient fields
+
+The gradient field of Pölzlbauer, Dittenbach and Rauber (2006) shows the
+clusters of the map without cutting a tree. Each unit gets an arrow
+pointing towards the units whose prototypes are the closest to its own:
+the distances between its prototype and those of the other units,
+weighted by a Gaussian kernel of width \\\sigma\\ on the grid, are
+compared on either side of the unit, along each axis of the map. The
+arrows point towards the centres of the clusters, and are long where the
+prototypes on one side differ much more than those on the other. They
+are drawn over the u-matrix, in shades of grey, light for small
+distances; the default width, here \\\sigma = 1\\, is one sixth of the
+number of units along the shorter side of the map, as the authors
+recommend.
+
+``` r
+
+autoplot(clusters, type = "gradient")
+```
+
+![The hexagonal grid of 48 units, the cells in shades of grey from light
+(mean distance 1.5) to dark (5), with one black arrow per unit and the
+borders of the four super-clusters. The longest arrows are in the left
+part of the map, in super-cluster 1, and point towards the light cells
+left of the middle; the arrows around the darkest cell, below the
+middle, point away from it. The arrows of the units of the edges lie
+along the edges, and many arrows of the right part of the map are
+short.](clustering_files/figure-html/gradient-1.png)
+
+The arrows of super-cluster 1 converge on the valley of the richer
+countries, left of the middle of the map, and those around the darkest
+cell, the unit of Ukraine, point away from it. A unit of the edge has no
+unit beyond it: the component of its arrow across the edge is 0, and its
+arrow lies along the edge.
+
+Turned by a right angle, the arrows become *borderlines*, which draw the
+borders between the clusters: the longer and wider the line, the sharper
+the border. A larger width smooths the field over more units and keeps
+the main borders.
+
+``` r
+
+autoplot(clusters, type = "gradient", form = "borderlines", sigma = 2)
+```
+
+![The same grid with orange lines instead of the arrows, centred on the
+units and wider when longer, for a kernel of width 2. The longest lines
+run down the middle left of the map, vertical, near the border between
+super-clusters 1 and 2, and obliquely across the left part of
+super-cluster 1; shorter lines run along the border between
+super-clusters 2 and 3 and next to super-cluster 4, in the bottom right
+corner.](clustering_files/figure-html/borderlines-1.png)
+
+With \\\sigma = 2\\, the sharpest border runs down the map near the
+border between super-clusters 1 and 2, and oblique lines inside
+super-cluster 1 border the valley of its richest countries, on its
+right; the other borders of the super-clusters are weaker.
+
 ## Reliability
 
 A map is fitted to a sample of observations: another sample would give
@@ -570,6 +628,33 @@ countries of the left edge have no patch. The lightest walls, yellow,
 are on the bottom edge left of its middle and near the right
 edge.](clustering_files/figure-html/large-lookup-full-1.png)
 
+The gradient field smooths over these walls (Pölzlbauer et al., 2006):
+its kernel, of default width one sixth of the 25 rows, about 4.2 units,
+compares the prototypes of many units on either side of each unit, so
+that its borderlines ignore the walls around single countries and draw
+the borders between groups of countries.
+
+``` r
+
+autoplot(lookup, type = "gradient", form = "borderlines") +
+  geom_point(aes(x, y),
+    data = on_units(lookup), inherit.aes = FALSE, size = 0.6
+  )
+```
+
+![The borderlines of the map with a final radius of 0, orange lines
+centred on the units, over its u-matrix in shades of grey, with a black
+point on the unit of each country. The longest lines draw arcs in the
+upper left part of the map and a line down from the top of its middle;
+long lines also run across its bottom right
+part.](clustering_files/figure-html/large-lookup-borderlines-1.png)
+
+The longest borderlines draw arcs among the high income countries, in
+the upper left part of the map, a line down from the top of its middle,
+and lines across its bottom right part, among the low income countries:
+borders between groups of countries, which the walls around single
+countries hid in the u-matrix.
+
 With a final radius of 3, the empty units interpolate between the
 countries, which are still represented closely (the quantisation error
 is 0.42, against 2.55 for the map of 48 units above), and the u-matrix
@@ -811,6 +896,10 @@ Pampalk, E., Rauber, A. and Merkl, D. (2002) Using smoothed data
 histograms for cluster visualization in self-organizing maps, in:
 *Artificial Neural Networks — ICANN 2002*, Lecture Notes in Computer
 Science 2415, Springer, pp. 871–876.
+
+Pölzlbauer, G., Dittenbach, M. and Rauber, A. (2006) Advanced
+visualization of self-organizing maps with vector fields, *Neural
+Networks*, 19(6–7), 911–922.
 
 Ultsch, A. (2003a) Maps for the visualization of high-dimensional data
 spaces, in: *Proceedings of the Workshop on Self-Organizing Maps (WSOM
