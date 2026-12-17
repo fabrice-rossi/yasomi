@@ -125,8 +125,12 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   prototypes (or per variable of `variables`), each cell coloured by the
 #'   value of the variable in its prototype. As the facets share the fill
 #'   scale, the values are rescaled to \[0, 1\] variable by variable, unless
-#'   `common_scale` is `TRUE` (e.g. for standardised data). Maps fitted to
-#'   vector data only.
+#'   `common_scale` is `TRUE` (e.g. for standardised data). With `order =
+#'   "correlation"`, planes that look alike are placed side by side
+#'   (Vesanto, 1999): the planes follow the optimal order of the leaves
+#'   (Bar-Joseph et al., 2001) of the average-linkage tree of the
+#'   distances \eqn{1 - r} between them, \eqn{r} being the correlation of
+#'   two variables over the prototypes. Maps fitted to vector data only.
 #' - `"prototypes"`: one glyph per unit, representing its prototype, or the
 #'   row of `values` given for the unit. Maps fitted to vector data, or any
 #'   map with `values`.
@@ -205,6 +209,9 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   or the names or indices of the variables to display.
 #' @param common_scale for `"components"`: whether the values are shown on a
 #'   common scale rather than rescaled variable by variable (default).
+#' @param order for `"components"`: the order of the planes, `"data"`
+#'   (default: the order of the variables, or of `variables`) or
+#'   `"correlation"` (see Details).
 #' @param values for `"prototypes"`: `NULL` (default, the prototypes) or a
 #'   matrix or a data frame of numbers with one row per unit. For `"data"`:
 #'   `NULL` (default, the observations kept in the map) or values with one
@@ -247,7 +254,14 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'     coordinates), `size` (its number of observations) and `fill` when
 #'     `fill` is given;
 #'   - `"training"`: see [fortify.som_training()].
-#' @references Vesanto, J. (2002) *Data Exploration Process Based on the
+#' @references Bar-Joseph, Z., Gifford, D. K. and Jaakkola, T. S. (2001)
+#'   Fast optimal leaf ordering for hierarchical clustering,
+#'   *Bioinformatics*, 17(suppl. 1), S22--S29.
+#'
+#'   Vesanto, J. (1999) SOM-based data visualization methods, *Intelligent
+#'   Data Analysis*, 3(2), 111--126.
+#'
+#'   Vesanto, J. (2002) *Data Exploration Process Based on the
 #'   Self-Organizing Map*, PhD thesis, Helsinki University of Technology,
 #'   Espoo (Finland), Acta Polytechnica Scandinavica, Mathematics and
 #'   Computing Series No. 115.
@@ -261,6 +275,7 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' autoplot(map)
 #' autoplot(map, type = "u_matrix")
 #' autoplot(map, type = "components")
+#' autoplot(map, type = "components", order = "correlation")
 #' autoplot(map, type = "prototypes", glyph = "stars")
 #' autoplot(map, type = "data", values = iris$Species)
 #'
@@ -294,6 +309,7 @@ autoplot.som_fit <- function(object,
                              form = c("mean", "full", "smooth", "polygon"),
                              variables = NULL,
                              common_scale = FALSE,
+                             order = c("data", "correlation"),
                              values = NULL,
                              glyph = c("lines", "stars", "bars"),
                              global_scale = FALSE,
@@ -308,8 +324,9 @@ autoplot.som_fit <- function(object,
   given <- given_arguments(display_arguments())
   options <- list(
     fill = fill, form = form, variables = variables,
-    common_scale = common_scale, values = values, glyph = glyph,
-    global_scale = global_scale, clock = clock, borders = borders,
+    common_scale = common_scale, order = order, values = values,
+    glyph = glyph, global_scale = global_scale, clock = clock,
+    borders = borders,
     fill_label = fill_label, values_label = values_label
   )
   som_fit_display(object, type, options, given)$draw()
@@ -327,6 +344,7 @@ fortify.som_fit <- function(model, data,
                             form = c("mean", "full", "smooth", "polygon"),
                             variables = NULL,
                             common_scale = FALSE,
+                            order = c("data", "correlation"),
                             values = NULL,
                             glyph = c("lines", "stars", "bars"),
                             global_scale = FALSE,
@@ -338,8 +356,9 @@ fortify.som_fit <- function(model, data,
   given <- given_arguments(display_arguments())
   options <- list(
     fill = fill, form = form, variables = variables,
-    common_scale = common_scale, values = values, glyph = glyph,
-    global_scale = global_scale, clock = clock, borders = borders,
+    common_scale = common_scale, order = order, values = values,
+    glyph = glyph, global_scale = global_scale, clock = clock,
+    borders = borders,
     fill_label = "fill", values_label = "values"
   )
   som_fit_display(model, type, options, given)$data
@@ -352,7 +371,7 @@ fortify.som_fit <- function(model, data,
 #' @noRd
 display_arguments <- function() {
   c(
-    "fill", "form", "variables", "common_scale", "values", "glyph",
+    "fill", "form", "variables", "common_scale", "order", "values", "glyph",
     "global_scale", "clock", "borders"
   )
 }
@@ -433,7 +452,7 @@ som_fit_display <- function(object, type, options, given,
       match.arg(options$form, c("mean", "full", "smooth", "polygon"))
     ),
     components = components_display(
-      object, options$variables, options$common_scale, call
+      object, options$variables, options$common_scale, options$order, call
     ),
     prototypes = ,
     data = glyph_display(object, type, options, given, call),
@@ -460,7 +479,7 @@ display_used <- function(type) {
   switch(type,
     hits = c("fill", "borders"),
     u_matrix = c("form", "borders"),
-    components = c("variables", "common_scale", "borders"),
+    components = c("variables", "common_scale", "order", "borders"),
     prototypes = ,
     data = c("values", "glyph", "global_scale", "clock", "borders"),
     labels = c("values", "borders"),
@@ -670,17 +689,26 @@ stacked_labels <- function(unit, labels, grid, room = 1) {
 #' @param object a fitted map.
 #' @param variables `NULL` or the names or indices of the variables.
 #' @param common_scale whether the values are on a common scale.
+#' @param order the order of the planes, `"data"` or `"correlation"`.
 #' @param call the environment of the call, for the error messages.
 #' @returns A list with `data` and `draw` (see the top of the file).
 #' @noRd
-components_display <- function(object, variables, common_scale, call) {
+components_display <- function(object, variables, common_scale, order,
+                               call) {
   check_flag(common_scale, call = call)
+  order <- rlang::arg_match(order, c("data", "correlation"),
+    error_call = call
+  )
   if (!inherits(object, "som_numeric")) {
     abort_not_numerical(object, arg = "object", call = call)
   }
   prototypes <- object$prototypes
   names <- prototype_variable_names(prototypes)
   selected <- select_variables(variables, names, call)
+  if (order == "correlation") {
+    planes <- prototypes[, selected, drop = FALSE]
+    selected <- selected[correlation_order(planes)]
+  }
   cells <- grid_cells(object)
   pieces <- lapply(selected, function(j) {
     value <- unname(prototypes[, j])
@@ -712,6 +740,36 @@ components_display <- function(object, variables, common_scale, call) {
       map_layers()
   }
   list(data = data, draw = draw)
+}
+
+#' Order of the component planes by their correlations
+#'
+#' Planes that look alike side by side (Vesanto, 1999): the optimal order
+#' of the leaves of the average-linkage tree of the distances `1 - r`
+#' between the planes, `r` being the correlation of two variables over the
+#' prototypes. A constant plane is uncorrelated with the others. Of an
+#' order and its reverse, the one starting at the end that holds the first
+#' column is chosen.
+#'
+#' @param values the values of the planes, one column per plane.
+#' @returns The indices of the columns, in order.
+#' @noRd
+correlation_order <- function(values) {
+  n <- ncol(values)
+  if (n < 3L) {
+    return(seq_len(n))
+  }
+  ## a constant plane has no correlation (a warning of cor())
+  r <- suppressWarnings(stats::cor(values))
+  r[is.na(r)] <- 0
+  diag(r) <- 1
+  distances <- 1 - r
+  tree <- stats::hclust(stats::as.dist(distances), method = "average")
+  leaves <- leaf_order(tree$merge, distances)
+  if (leaves[1L] > leaves[n]) {
+    leaves <- rev(leaves)
+  }
+  leaves
 }
 
 #' Glyphs of the prototypes or of the data

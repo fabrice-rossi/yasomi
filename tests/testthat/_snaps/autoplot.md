@@ -32,6 +32,14 @@
       ! Objects of class <list> are not supported by autoplot.
       i Have you loaded the required package?
 
+# the component planes can be ordered by their correlations
+
+    Code
+      ggplot2::autoplot(map, type = "components", order = "random")
+    Condition
+      Error in `ggplot2::autoplot()`:
+      ! `order` must be one of "data" or "correlation", not "random".
+
 # the component planes rescale each variable
 
     Code

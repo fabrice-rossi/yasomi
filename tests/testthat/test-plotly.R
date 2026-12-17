@@ -258,6 +258,16 @@ test_that("som_plotly() shows the components one at a time", {
     vapply(menu$buttons, `[[`, "", "label"),
     c("Petal.Width", "Sepal.Length")
   )
+  ## in the order of the planes (#23)
+  ordered <- plotly_built(som_plotly(map,
+    type = "components", order = "correlation"
+  ))
+  expect_identical(
+    vapply(ordered$layout$updatemenus[[1]]$buttons, `[[`, "", "label"),
+    levels(ggplot2::fortify(map,
+      type = "components", order = "correlation"
+    )$variable)
+  )
   ## the first variable is shown
   value <- unname(map$prototypes[, "Petal.Width"])
   expect_identical(

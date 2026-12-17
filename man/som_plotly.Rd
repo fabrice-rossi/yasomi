@@ -15,6 +15,7 @@ som_plotly(object, ...)
   form = c("mean", "full", "smooth", "polygon"),
   variables = NULL,
   common_scale = FALSE,
+  order = c("data", "correlation"),
   values = NULL,
   glyph = c("lines", "stars", "bars"),
   global_scale = FALSE,
@@ -37,9 +38,8 @@ maps.}
 \code{"surface"} (see Details) or \code{"selection"} (see the section
 "Description of the selected observations").}
 
-\item{fill, form, variables, common_scale, glyph, global_scale, clock, borders}{the options of the displays (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}); \code{glyph},
-\code{global_scale} and \code{clock} also apply to the glyphs of the tooltips,
-stars by default on the displays without glyphs (see Details).}
+\item{fill, form, variables, common_scale, order, borders}{the options of
+the displays (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
 
 \item{values}{for \code{"surface"}: \code{NULL} (default) or the values used to
 colour the observations, one per training observation. For
@@ -47,6 +47,10 @@ colour the observations, one per training observation. For
 vector data, in their original units, or the variables described, as
 the \code{data} of \code{\link[=describe_units]{describe_units()}}. For the other displays, see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}.}
+
+\item{glyph, global_scale, clock}{the glyphs of the displays (see
+\code{\link[=autoplot.som_fit]{autoplot.som_fit()}}), and of the tooltips, stars by default on the
+displays without glyphs (see Details).}
 
 \item{link}{\code{NULL} (default) or a \link[crosstalk:SharedData]{crosstalk::SharedData} object, with
 one row per training observation, that links the map with other views

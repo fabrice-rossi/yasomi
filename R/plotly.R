@@ -190,10 +190,11 @@
 #' @param type the display: one of the displays of [autoplot.som_fit()],
 #'   `"surface"` (see Details) or `"selection"` (see the section
 #'   "Description of the selected observations").
-#' @param fill,form,variables,common_scale,glyph,global_scale,clock,borders
-#'   the options of the displays (see [autoplot.som_fit()]); `glyph`,
-#'   `global_scale` and `clock` also apply to the glyphs of the tooltips,
-#'   stars by default on the displays without glyphs (see Details).
+#' @param fill,form,variables,common_scale,order,borders the options of
+#'   the displays (see [autoplot.som_fit()]).
+#' @param glyph,global_scale,clock the glyphs of the displays (see
+#'   [autoplot.som_fit()]), and of the tooltips, stars by default on the
+#'   displays without glyphs (see Details).
 #' @param values for `"surface"`: `NULL` (default) or the values used to
 #'   colour the observations, one per training observation. For
 #'   `"selection"`: `NULL` (default) for the training variables of a map of
@@ -261,6 +262,7 @@ som_plotly.som_fit <- function(object,
                                form = c("mean", "full", "smooth", "polygon"),
                                variables = NULL,
                                common_scale = FALSE,
+                               order = c("data", "correlation"),
                                values = NULL,
                                glyph = c("lines", "stars", "bars"),
                                global_scale = FALSE,
@@ -285,10 +287,10 @@ som_plotly.som_fit <- function(object,
   rlang::check_installed("plotly", reason = "to draw interactive displays.")
   options <- list(
     fill = fill, form = form, variables = variables,
-    common_scale = common_scale, values = values, glyph = glyph,
-    global_scale = global_scale, clock = clock, borders = borders,
-    link = link, edit_groups = edit_groups, tooltip = tooltip,
-    glyph_size = glyph_size,
+    common_scale = common_scale, order = order, values = values,
+    glyph = glyph, global_scale = global_scale, clock = clock,
+    borders = borders, link = link, edit_groups = edit_groups,
+    tooltip = tooltip, glyph_size = glyph_size,
     fill_label = fill_label, values_label = values_label
   )
   with_touch(plotly_display(object, type, options, given))

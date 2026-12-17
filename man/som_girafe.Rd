@@ -15,6 +15,7 @@ som_girafe(object, ...)
   form = c("mean", "full", "smooth", "polygon"),
   variables = NULL,
   common_scale = FALSE,
+  order = c("data", "correlation"),
   values = NULL,
   glyph = c("lines", "stars", "bars"),
   global_scale = FALSE,
@@ -34,8 +35,8 @@ maps.}
 
 \item{type}{the display: one of the displays of \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}.}
 
-\item{fill, form, variables, common_scale, values, borders}{the options of
-the displays (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
+\item{fill, form, variables, common_scale, order, values, borders}{the
+options of the displays (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
 
 \item{glyph, global_scale, clock}{the glyphs of the displays (see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}), and of the tooltips, stars by default on the

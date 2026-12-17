@@ -13,6 +13,7 @@
   form = c("mean", "full", "smooth", "polygon"),
   variables = NULL,
   common_scale = FALSE,
+  order = c("data", "correlation"),
   values = NULL,
   glyph = c("lines", "stars", "bars"),
   global_scale = FALSE,
@@ -30,6 +31,7 @@
   form = c("mean", "full", "smooth", "polygon"),
   variables = NULL,
   common_scale = FALSE,
+  order = c("data", "correlation"),
   values = NULL,
   glyph = c("lines", "stars", "bars"),
   global_scale = FALSE,
@@ -57,6 +59,10 @@ or the names or indices of the variables to display.}
 
 \item{common_scale}{for \code{"components"}: whether the values are shown on a
 common scale rather than rescaled variable by variable (default).}
+
+\item{order}{for \code{"components"}: the order of the planes, \code{"data"}
+(default: the order of the variables, or of \code{variables}) or
+\code{"correlation"} (see Details).}
 
 \item{values}{for \code{"prototypes"}: \code{NULL} (default, the prototypes) or a
 matrix or a data frame of numbers with one row per unit. For \code{"data"}:
@@ -132,8 +138,11 @@ every map.
 prototypes (or per variable of \code{variables}), each cell coloured by the
 value of the variable in its prototype. As the facets share the fill
 scale, the values are rescaled to [0, 1] variable by variable, unless
-\code{common_scale} is \code{TRUE} (e.g. for standardised data). Maps fitted to
-vector data only.
+\code{common_scale} is \code{TRUE} (e.g. for standardised data). With \code{order = "correlation"}, planes that look alike are placed side by side
+(Vesanto, 1999): the planes follow the optimal order of the leaves
+(Bar-Joseph et al., 2001) of the average-linkage tree of the
+distances \eqn{1 - r} between them, \eqn{r} being the correlation of
+two variables over the prototypes. Maps fitted to vector data only.
 \item \code{"prototypes"}: one glyph per unit, representing its prototype, or the
 row of \code{values} given for the unit. Maps fitted to vector data, or any
 map with \code{values}.
@@ -208,6 +217,7 @@ map <- fit(som_model(som_grid(10, 7, topology = "hexagonal")), X)
 autoplot(map)
 autoplot(map, type = "u_matrix")
 autoplot(map, type = "components")
+autoplot(map, type = "components", order = "correlation")
 autoplot(map, type = "prototypes", glyph = "stars")
 autoplot(map, type = "data", values = iris$Species)
 
@@ -233,6 +243,13 @@ ggplot(map, type = "u_matrix") +
 \dontshow{\}) # examplesIf}
 }
 \references{
+Bar-Joseph, Z., Gifford, D. K. and Jaakkola, T. S. (2001)
+Fast optimal leaf ordering for hierarchical clustering,
+\emph{Bioinformatics}, 17(suppl. 1), S22--S29.
+
+Vesanto, J. (1999) SOM-based data visualization methods, \emph{Intelligent
+Data Analysis}, 3(2), 111--126.
+
 Vesanto, J. (2002) \emph{Data Exploration Process Based on the
 Self-Organizing Map}, PhD thesis, Helsinki University of Technology,
 Espoo (Finland), Acta Polytechnica Scandinavica, Mathematics and

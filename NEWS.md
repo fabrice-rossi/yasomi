@@ -131,6 +131,10 @@ given by `fortify()` methods and by functions returning data frames.
   the classical multidimensional scaling of their distances, with the
   segments between neighbouring units, the points sized by the numbers of
   observations and filled by `fill` (#23).
+* `order = "correlation"` places the component planes that look alike side
+  by side (Vesanto, 1999), in `autoplot()`, `som_plotly()` and
+  `som_girafe()`: the optimal order of the leaves of the average-linkage
+  tree of the distances 1 - r between the planes (#23).
 * `autoplot()` on a prior structure draws its cells, optionally filled by
   values per unit and labelled by the numbers of the units. It replaces
   `plot()` and `identify()` on prior structures.

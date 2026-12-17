@@ -85,6 +85,85 @@ test_that("the u-matrix display uses the prototype distances", {
   expect_error(ggplot2::autoplot(pd, colour = "red"), class = "rlib_error_dots")
 })
 
+test_that("the component planes can be ordered by their correlations", {
+  skip_if_not_installed("ggplot2")
+  # two groups of correlated variables, interleaved
+  data <- withr::with_seed(5, {
+    u <- stats::rnorm(200)
+    v <- stats::rnorm(200)
+    X <- cbind(u, v, u, v, u, v) + matrix(stats::rnorm(1200, sd = 0.3), 200)
+    colnames(X) <- c("u1", "v1", "u2", "v2", "u3", "v3")
+    X
+  })
+  map <- fit(som_model(som_grid(6, 5, topology = "hexagonal")), data)
+  expect_equal(
+    levels(ggplot2::fortify(map, type = "components")$variable),
+    colnames(data)
+  )
+  planes <- ggplot2::fortify(map, type = "components", order = "correlation")
+  ordered <- levels(planes$variable)
+  # the planes of each group are side by side
+  groups <- substr(ordered, 1, 1)
+  expect_equal(sum(groups[-1] != groups[-6]), 1)
+  # the best of the orders of the leaves of the tree, by brute force
+  distances <- 1 - stats::cor(map$prototypes)
+  tree <- stats::hclust(stats::as.dist(distances), method = "average")
+  leaf_orders <- function(node) {
+    if (node < 0) {
+      return(list(-node))
+    }
+    left <- leaf_orders(tree$merge[node, 1])
+    right <- leaf_orders(tree$merge[node, 2])
+    orders <- list()
+    for (l in left) {
+      for (r in right) {
+        orders <- c(orders, list(c(l, r), c(r, l)))
+      }
+    }
+    orders
+  }
+  orders <- leaf_orders(nrow(tree$merge))
+  costs <- vapply(orders, function(o) {
+    sum(distances[cbind(o[-6], o[-1])])
+  }, numeric(1))
+  best <- orders[[which.min(costs)]]
+  if (best[1] > best[6]) {
+    best <- rev(best)
+  }
+  expect_equal(ordered, colnames(data)[best])
+  expect_equal(planes$value[planes$variable == "u2"], ggplot2::fortify(
+    map,
+    type = "components", variables = "u2"
+  )$value)
+  # the order of the variables selected
+  selected <- levels(ggplot2::fortify(map,
+    type = "components", variables = c("v1", "u1", "v2"),
+    order = "correlation"
+  )$variable)
+  expect_setequal(selected, c("v1", "u1", "v2"))
+  expect_true(selected[2] != "u1")
+  # two planes keep their order; a constant plane is placed
+  expect_equal(levels(ggplot2::fortify(map,
+    type = "components", variables = c("v1", "u1"), order = "correlation"
+  )$variable), c("v1", "u1"))
+  constant <- fit(
+    som_model(som_grid(6, 5, topology = "hexagonal")),
+    cbind(data, w = 1)
+  )
+  expect_setequal(levels(ggplot2::fortify(constant,
+    type = "components", order = "correlation"
+  )$variable), c(colnames(data), "w"))
+  # the displays of the super-clusters order them too
+  clusters <- super_cluster(map, k = 2)
+  expect_equal(levels(ggplot2::fortify(clusters,
+    type = "components", order = "correlation"
+  )$variable), ordered)
+  expect_snapshot(
+    ggplot2::autoplot(map, type = "components", order = "random"),
+    error = TRUE
+  )
+})
+
 test_that("the component planes rescale each variable", {
   skip_if_not_installed("ggplot2")
   map <- fit_reference_map("numeric")
