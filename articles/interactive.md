@@ -16,10 +16,15 @@ legends go below the maps, which take the whole width (see the section
 [`?som_plotly`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)).
 It also draws the u-matrix as a landscape in three dimensions, which
 [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
-draws with rgl too. plotly and rgl are suggested by yasomi, not
-required. Each page that holds such a figure carries plotly.js, a script
-of several megabytes: the interactive displays are therefore shown in
-this article of the website, and not in the vignettes of the package.
+draws with rgl too.
+[`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md)
+draws the displays of
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+with ggiraph, lighter but simpler (see the last section). plotly and rgl
+are suggested by yasomi, not required. Each page that holds such a
+figure carries plotly.js, a script of several megabytes: the interactive
+displays are therefore shown in this article of the website, and not in
+the vignettes of the package.
 
 ``` r
 
@@ -467,6 +472,78 @@ functions of plotly change further:
 
 som_plotly(map, type = "u_matrix", form = "smooth") |>
   plotly::layout(title = "Smooth u-matrix of the countries")
+```
+
+## Displays with ggiraph
+
+[`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md)
+draws the displays of
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html) as
+interactive figures of [ggiraph](https://davidgohel.github.io/ggiraph/):
+the figures of ggplot2 themselves, as SVG images, whose units have the
+tooltips of
+[`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+and are outlined in vermilion when they are hovered or tapped. They keep
+the look of
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html),
+are lighter (a page needs a few hundred kilobytes of scripts) and work
+with a finger as with a mouse: a tap shows the tooltip of a unit, a
+swipe scrolls the page. The first magnifier of their toolbar turns the
+zoom on and off: once on, two fingers (or the wheel of the mouse) zoom
+the figure and one finger (or a drag) moves it; the second magnifier
+resets the view. They have no menu, slider, linked view or editor of the
+groups, which remain with
+[`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md).
+The super-clusters:
+
+``` r
+
+som_girafe(clusters)
+```
+
+The component planes are drawn side by side, as by
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html):
+the unit hovered is outlined in every plane, and its tooltip gives the
+value of the indicator of the plane.
+
+``` r
+
+som_girafe(map,
+  type = "components",
+  variables = c("gdp_per_capita", "life_expectancy", "fertility", "internet")
+)
+```
+
+With `ggplot = TRUE`,
+[`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md)
+returns the ggplot object with its interactive layer, which ggplot2
+changes further and patchwork combines with other figures, before
+[`ggiraph::girafe()`](https://davidgohel.github.io/ggiraph/reference/girafe.html)
+draws them. A unit hovered on the map is outlined on the projection too,
+with its countries:
+
+``` r
+
+hits <- som_girafe(clusters,
+  tooltip = c("observations", "group"), ggplot = TRUE
+)
+combined <- patchwork::wrap_plots(
+  hits + ggplot2::theme(legend.position = "bottom"),
+  som_girafe(map, type = "projection", ggplot = TRUE)
+)
+ggiraph::girafe(
+  ggobj = combined, options = som_girafe_options(),
+  width_svg = 10, height_svg = 5
+)
+```
+
+The descriptions of the super-clusters have the tooltips of
+[`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md);
+the units of the super-cluster hovered are outlined:
+
+``` r
+
+som_girafe(description, n = 3)
 ```
 
 ## References

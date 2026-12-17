@@ -345,6 +345,27 @@ methods and by functions returning data frames.
   the editor of the groups moves below the map. The buttons of the
   toolbar no longer overlap on pages whose style sheets float their
   icons, such as the site of yasomi.
+- [`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md)
+  draws the displays of
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  as interactive figures of ggiraph (suggested): SVG images, light
+  enough for documents, which work with a finger as with a mouse. Their
+  units have the tooltips of
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md),
+  whose glyphs are written as SVG, and a unit hovered or tapped is
+  outlined in every panel of the figure, such as all the component
+  planes, drawn side by side. With `ggplot = TRUE`, it returns the
+  ggplot object with the interactive layer of ggiraph, to restyle it or
+  to combine it with other figures with patchwork, such as a map and its
+  projection, drawn with the options of
+  [`som_girafe_options()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe_options.md).
+  It also draws the super-clusters of
+  [`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md)
+  and the descriptions of
+  [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md),
+  as
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  ([\#148](https://github.com/fabrice-rossi/yasomi/issues/148)).
 - [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
   draws the landscape of the u-matrix with rgl (suggested), in a scene
   that can be rotated, saved as an image or embedded in a page, coloured
