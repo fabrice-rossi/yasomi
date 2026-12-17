@@ -629,6 +629,10 @@ given by `fortify()` methods and by functions returning data frames.
 
 ## Bug fixes
 
+* `som_clust()` codes the factors of a formula, given to `fit()` or to a
+  workflow, by the indicators of all their levels: tidyclust dropped the
+  first level of each factor, the reference of treatment contrasts, which
+  placed it apart from the other levels (#154).
 * With the single assignment rule, `normalised` no longer changes the
   training, as documented: the adaptive weights of the variables and of
   several dissimilarities were computed with the normalised influences,

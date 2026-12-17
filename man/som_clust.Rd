@@ -114,7 +114,12 @@ computed around them. The fitted map itself, with all the tools of yasomi
 Only vector data are supported, since tidyclust passes the predictors as a
 matrix: the relational and kernel maps are fitted with
 \link[=fit.som_model]{fit()} directly. The case weights of tidymodels are not
-supported.
+supported. The factors of a formula, given to
+\link[tidyclust:fit.cluster_spec]{fit()} or to a workflow, are coded by the
+indicators of all their levels (one-hot coding): a map has no reference
+level, and treatment contrasts would place the first level apart from the
+others. \link[tidyclust:fit.cluster_spec]{fit()} looks the one-hot contrasts
+up on the search path: attach tidyclust (\code{library(tidyclust)}) first.
 }
 
 \examples{

@@ -39,7 +39,12 @@
 #' Only vector data are supported, since tidyclust passes the predictors as a
 #' matrix: the relational and kernel maps are fitted with
 #' [fit()][fit.som_model()] directly. The case weights of tidymodels are not
-#' supported.
+#' supported. The factors of a formula, given to
+#' [fit()][tidyclust::fit.cluster_spec()] or to a workflow, are coded by the
+#' indicators of all their levels (one-hot coding): a map has no reference
+#' level, and treatment contrasts would place the first level apart from the
+#' others. [fit()][tidyclust::fit.cluster_spec()] looks the one-hot contrasts
+#' up on the search path: attach tidyclust (`library(tidyclust)`) first.
 #'
 #' @param mode the mode of the model, `"partition"` (the only one).
 #' @param engine the computational engine, `"yasomi"` (the only one).
@@ -410,7 +415,8 @@ register_som_clust <- function() {
   modelenv::set_encoding(
     model = "som_clust", eng = "yasomi", mode = "partition",
     options = list(
-      predictor_indicators = "traditional",
+      # a map has no reference level: indicators of all the levels (#154)
+      predictor_indicators = "one_hot",
       compute_intercept = TRUE,
       remove_intercept = TRUE,
       allow_sparse_x = FALSE

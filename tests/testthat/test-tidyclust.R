@@ -72,6 +72,46 @@ test_that("the yasomi engine fits the map of som_model()", {
   expect_equal(map$model, direct$model)
 })
 
+test_that("factors are coded by the indicators of all their levels", {
+  # tidyclust looks the one-hot contrasts up on the search path
+  withr::local_package("tidyclust")
+  data <- tidyclust_data()$train
+  data$group <- factor(rep(c("a", "b", "c"), length.out = nrow(data)))
+  spec <- som_clust(xdim = 3, ydim = 2) |>
+    tidyclust::set_engine("yasomi", steps = 5)
+  expected <- c(
+    "I(2 * sepal_length)", "petal_width", "groupa", "groupb", "groupc"
+  )
+  fitted <- generics::fit(spec, ~ I(2 * sepal_length) + petal_width + group,
+    data = data
+  )
+  map <- tidyclust::extract_fit_engine(fitted)
+  expect_equal(colnames(map$prototypes), expected)
+  indicators <- data.frame(
+    2 * data$sepal_length, data$petal_width,
+    stats::model.matrix(~ group + 0, data)
+  )
+  direct <- generics::fit(
+    som_model(som_grid(3, 2), steps = 5), unname(as.matrix(indicators))
+  )
+  expect_equal(unname(map$prototypes), unname(direct$prototypes))
+  # the levels are replayed on new data, whatever their order
+  new_data <- data[c(3, 1, 2), ]
+  new_data$group <- factor(as.character(new_data$group),
+    levels = c("c", "b", "a")
+  )
+  expect_equal(
+    predict(fitted, new_data)$.pred_cluster,
+    predict(fitted, data[c(3, 1, 2), ])$.pred_cluster
+  )
+  skip_if_not_installed("workflows")
+  wflow <- workflows::workflow(
+    ~ I(2 * sepal_length) + petal_width + group, spec
+  )
+  map <- tidyclust::extract_fit_engine(generics::fit(wflow, data))
+  expect_equal(colnames(map$prototypes), expected)
+})
+
 test_that("the yasomi engine fits maps on wrapped grids", {
   data <- tidyclust_data()
   for (wrap in c("horizontal", "vertical", "both")) {
