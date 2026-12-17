@@ -1,6 +1,7 @@
 ## Helpers of the tests of the plotly displays (test-plotly.R,
 ## test-plotly-explain.R, test-plotly-super-cluster.R,
-## test-plotly-editor.R, test-plotly-selection.R and test-girafe.R).
+## test-plotly-editor.R, test-plotly-selection.R, test-girafe.R and
+## test-density.R).
 
 ## a map of iris with named observations, and some empty units
 plotly_map <- function(..., keep_data = TRUE) {
@@ -9,6 +10,12 @@ plotly_map <- function(..., keep_data = TRUE) {
   fit(som_model(som_grid(7, 5, topology = "hexagonal"), ...), X,
     keep_data = keep_data
   )
+}
+
+## the colours of the viridis scale, written from its definition
+viridis_ref <- function(values, limits = range(values)) {
+  palette <- substr(viridisLite::viridis(256), 1, 7)
+  palette[1 + round(255 * (values - limits[1]) / diff(limits))]
 }
 
 ## the built figure, without warning, and without the marks of plotly R

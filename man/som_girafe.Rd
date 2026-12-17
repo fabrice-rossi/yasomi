@@ -10,15 +10,18 @@ som_girafe(object, ...)
 \method{som_girafe}{som_fit}(
   object,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
-    "projection", "mds", "training"),
+    "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix"),
   fill = NULL,
   form = c("mean", "full", "smooth", "polygon"),
   variables = NULL,
   common_scale = FALSE,
+  order = c("data", "correlation"),
   values = NULL,
   glyph = c("lines", "stars", "bars"),
   global_scale = FALSE,
   clock = FALSE,
+  smoothing = 3,
+  radius = NULL,
   borders = NULL,
   tooltip = c("observations", "group", "value", "glyph"),
   glyph_size = 120,
@@ -34,12 +37,14 @@ maps.}
 
 \item{type}{the display: one of the displays of \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}.}
 
-\item{fill, form, variables, common_scale, values, borders}{the options of
-the displays (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
+\item{fill, form, variables, common_scale, order, values, smoothing, radius}{the options of the displays (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
 
 \item{glyph, global_scale, clock}{the glyphs of the displays (see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}), and of the tooltips, stars by default on the
 displays without glyphs (see \code{\link[=som_plotly]{som_plotly()}}).}
+
+\item{borders}{the borders between groups of units (see
+\code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
 
 \item{tooltip}{the parts of the tooltips of the units, among
 \code{"observations"}, \code{"group"}, \code{"value"}, \code{"glyph"} and \code{"prototype"}

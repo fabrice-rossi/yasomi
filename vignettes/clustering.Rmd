@@ -372,7 +372,7 @@ units are a reasonable compromise here, 121 countries.
 ## A very large map
 
 A map with many more units than observations, an *emergent* SOM (Ultsch,
-2003), does not cluster the data into its units: most of its units are
+2003a), does not cluster the data into its units: most of its units are
 empty, and their prototypes interpolate between the observations, so that
 its u-matrix draws the structure of the data as a landscape, with valleys
 of similar observations separated by ridges. We fit two maps of 1000 units,
@@ -501,6 +501,91 @@ autoplot(landscape, type = "u_matrix", form = "smooth") +
   )
 ```
 
+The u-matrix shows the distances between neighbouring prototypes, not
+where the countries are. The smoothed data histogram (Pampalk et al.,
+2002) spreads each country over several units: it votes for its
+`smoothing` closest prototypes, the closest one getting the most votes.
+On a map of 1000 units, a country must vote for many units, here 150, for
+the votes of neighbouring countries to merge into islands, the regions of
+the map where the countries are dense.
+
+```{r large-sdh, fig.height = 4.5}
+#| fig.alt: >
+#|   The smoothed data histogram of the map with a final radius of 3, with
+#|   150 votes per country, coloured from dark purple (0.01) to yellow
+#|   (0.26), with the countries as points coloured by income group. Yellow
+#|   and green islands cover the left part of the map, where the high
+#|   income countries are, the brightest one at the bottom left; two
+#|   smaller green islands stand in the middle, among upper middle income
+#|   countries. Dark holes surround a single country left of the middle
+#|   and a few countries of the right part, which is blue and teal.
+autoplot(landscape, type = "smoothed_hits", smoothing = 150) +
+  geom_point(aes(x, y, colour = income),
+    data = on_units(landscape), inherit.aes = FALSE
+  ) +
+  scale_colour_brewer(palette = "Reds")
+```
+
+The high income countries form the largest island, on the left; two
+smaller islands of upper middle income countries stand in the middle,
+and Ukraine is alone in a hole. The poorer countries, on the right, are
+spread out: their votes do not merge.
+
+The P-matrix (Ultsch, 2003a) measures the density of the data at each
+prototype: the number of countries within a radius of the prototype, by
+default the *Pareto radius* (Ultsch, 2005), the 18th percentile of the
+distances between countries, here 3.5.
+
+```{r large-p, fig.height = 4.5}
+#| fig.alt: >
+#|   The P-matrix of the map with a final radius of 3, coloured from dark
+#|   purple (1 country) to yellow (59), with the countries as points
+#|   coloured by income group. The left half of the map, with the high and
+#|   upper middle income countries, is green and yellow, the brightest
+#|   cells just below the middle of the map; a dark hole surrounds a single
+#|   country left of the middle. The right part, with the lower middle and
+#|   low income countries, is dark blue and purple, darkest along its top
+#|   and bottom edges.
+attr(p_matrix(landscape), "radius")
+autoplot(landscape, type = "p_matrix") +
+  geom_point(aes(x, y, colour = income),
+    data = on_units(landscape), inherit.aes = FALSE
+  ) +
+  scale_colour_brewer(palette = "Reds")
+```
+
+The density is high where the high and upper middle income countries
+are, and low among the poorer countries, as in the smoothed data
+histogram, but more smoothly: each prototype counts all the countries
+around it, not only those for which it is among the closest.
+
+The U*-matrix (Ultsch, 2003b) combines the two: it multiplies the
+u-matrix by a factor that is 1 at the mean density, 0 at the largest one
+and larger than 1 where the density is low, so that the distances inside
+the dense regions shrink and the borders between them stand out.
+
+```{r large-u-star, fig.height = 4.5}
+#| fig.alt: >
+#|   The U*-matrix of the map with a final radius of 3, coloured from dark
+#|   purple (0) to yellow (3), with the countries as points coloured by
+#|   income group. A wide dark valley covers the left half of the map,
+#|   with the high and upper middle income countries; a green ring
+#|   surrounds a single country left of the middle. The right part, with
+#|   the lower middle and low income countries, is blue and teal, with
+#|   yellow cells at the top right corner and on the bottom edge.
+autoplot(landscape, type = "u_star_matrix") +
+  geom_point(aes(x, y, colour = income),
+    data = on_units(landscape), inherit.aes = FALSE
+  ) +
+  scale_colour_brewer(palette = "Reds")
+```
+
+Compared with the u-matrix, the valley of the richer countries is darker
+and wider, and the region of the poorer countries, where the density is
+low, is lighter: the U*-matrix sets the dense group of the richer
+countries apart from the rest of the map, while Ukraine stays in its
+ring.
+
 Many countries are on the border of the grid (47 of the 121): the units of
 the border have fewer neighbours, which pull their prototypes less towards
 the centre of the data, so that they attract the most extreme
@@ -576,9 +661,22 @@ Hennig, C. (2007) Cluster-wise assessment of cluster stability,
 Murtagh, F. (1985) A survey of algorithms for contiguity-constrained
 clustering and related problems, *The Computer Journal*, 28(1), 82–88.
 
-Ultsch, A. (2003) Maps for the visualization of high-dimensional data
+Pampalk, E., Rauber, A. and Merkl, D. (2002) Using smoothed data
+histograms for cluster visualization in self-organizing maps, in:
+*Artificial Neural Networks — ICANN 2002*, Lecture Notes in Computer
+Science 2415, Springer, pp. 871–876.
+
+Ultsch, A. (2003a) Maps for the visualization of high-dimensional data
 spaces, in: *Proceedings of the Workshop on Self-Organizing Maps (WSOM
 2003)*, Kitakyushu, Japan, pp. 225–230.
+
+Ultsch, A. (2003b) U*-matrix: a tool to visualize clusters in high
+dimensional data, Technical Report 36, Department of Mathematics and
+Computer Science, University of Marburg, Germany.
+
+Ultsch, A. (2005) Pareto density estimation: a density estimation for
+knowledge discovery, in: *Innovations in Classification, Data Science, and
+Information Systems*, Springer, pp. 91–100.
 
 Vesanto, J. and Alhoniemi, E. (2000) Clustering of the self-organizing map,
 *IEEE Transactions on Neural Networks*, 11(3), 586–600.

@@ -121,12 +121,31 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   each unit and those of its neighbours (see [u_matrix()]), in the form
 #'   chosen by `form` (see [autoplot.som_prototype_dist()]). Available for
 #'   every map.
+#' - `"smoothed_hits"`: the smoothed data histogram (see
+#'   [smoothed_hits()]), each cell coloured by the votes of the
+#'   observations for their `smoothing` closest prototypes: the clusters of
+#'   the data are islands of high values.
+#' - `"p_matrix"`: the P-matrix (see [p_matrix()]), each cell coloured by
+#'   the density of the data at its prototype, the number of observations
+#'   at distance at most `radius`.
+#' - `"u_star_matrix"`: the U*-matrix (see [u_star_matrix()]), the
+#'   u-matrix of the units corrected by the density of the data, which
+#'   reduces the distances inside the clusters.
+#'
+#'   These three displays need the training data, kept in the map
+#'   (`keep_data = TRUE` in [fit()]) except for dissimilarities (and for
+#'   the P- and U*-matrices of dissimilarities, the radius); the P- and
+#'   U*-matrices are not available for contingency tables.
 #' - `"components"`: the component planes, one facet per variable of the
 #'   prototypes (or per variable of `variables`), each cell coloured by the
 #'   value of the variable in its prototype. As the facets share the fill
 #'   scale, the values are rescaled to \[0, 1\] variable by variable, unless
-#'   `common_scale` is `TRUE` (e.g. for standardised data). Maps fitted to
-#'   vector data only.
+#'   `common_scale` is `TRUE` (e.g. for standardised data). With `order =
+#'   "correlation"`, planes that look alike are placed side by side
+#'   (Vesanto, 1999): the planes follow the optimal order of the leaves
+#'   (Bar-Joseph et al., 2001) of the average-linkage tree of the
+#'   distances \eqn{1 - r} between them, \eqn{r} being the correlation of
+#'   two variables over the prototypes. Maps fitted to vector data only.
 #' - `"prototypes"`: one glyph per unit, representing its prototype, or the
 #'   row of `values` given for the unit. Maps fitted to vector data, or any
 #'   map with `values`.
@@ -182,8 +201,9 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' `borders` draws thick lines between the cells of neighbouring units of
 #' different groups (see [grid_borders()]), e.g. different super-clusters
 #' (see [super_cluster()] and [autoplot.som_super_cluster()]), over the
-#' displays drawn on the grid: `"hits"`, `"u_matrix"`, `"components"`,
-#' `"prototypes"` and `"data"`.
+#' displays drawn on the grid: `"hits"`, `"u_matrix"`, `"smoothed_hits"`,
+#' `"p_matrix"`, `"u_star_matrix"`, `"components"`, `"prototypes"`,
+#' `"data"` and `"labels"`.
 #'
 #' The maps are drawn with equal scales on both axes and without axes.
 #' Numerical fills use the viridis scale ([ggplot2::scale_fill_viridis_c()]),
@@ -205,6 +225,9 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   or the names or indices of the variables to display.
 #' @param common_scale for `"components"`: whether the values are shown on a
 #'   common scale rather than rescaled variable by variable (default).
+#' @param order for `"components"`: the order of the planes, `"data"`
+#'   (default: the order of the variables, or of `variables`) or
+#'   `"correlation"` (see Details).
 #' @param values for `"prototypes"`: `NULL` (default, the prototypes) or a
 #'   matrix or a data frame of numbers with one row per unit. For `"data"`:
 #'   `NULL` (default, the observations kept in the map) or values with one
@@ -220,6 +243,11 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' @param clock for `"prototypes"` and `"data"` with the `"stars"` glyph:
 #'   whether the stars start at the top and turn clockwise, as a clock,
 #'   rather than on the right, turning anticlockwise (default).
+#' @param smoothing for `"smoothed_hits"`: the number of units each
+#'   observation votes for (3 by default, see [smoothed_hits()]).
+#' @param radius for `"p_matrix"` and `"u_star_matrix"`: `NULL` (default,
+#'   the Pareto radius) or the radius of the spheres around the prototypes
+#'   (see [p_matrix()]).
 #' @param borders for the displays on the grid: `NULL` (default) or a group
 #'   for each unit, a vector with one value per unit (see Details).
 #' @param ... not used.
@@ -230,6 +258,10 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'     with a `size` column (the number of observations) and a `fill` column
 #'     when `fill` is given;
 #'   - `"u_matrix"`: see [fortify.som_prototype_dist()];
+#'   - `"smoothed_hits"`, `"p_matrix"` and `"u_star_matrix"`: the cells of
+#'     [grid_cells()], with the value of their unit in a column `hits`,
+#'     `density` or `distance`, as in [smoothed_hits()], [p_matrix()] and
+#'     [u_star_matrix()];
 #'   - `"components"`: the cells of [grid_cells()] for each variable, with
 #'     columns `variable`, `value` and `relative` (the value rescaled to
 #'     \[0, 1\] for the variable);
@@ -247,7 +279,14 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'     coordinates), `size` (its number of observations) and `fill` when
 #'     `fill` is given;
 #'   - `"training"`: see [fortify.som_training()].
-#' @references Vesanto, J. (2002) *Data Exploration Process Based on the
+#' @references Bar-Joseph, Z., Gifford, D. K. and Jaakkola, T. S. (2001)
+#'   Fast optimal leaf ordering for hierarchical clustering,
+#'   *Bioinformatics*, 17(suppl. 1), S22--S29.
+#'
+#'   Vesanto, J. (1999) SOM-based data visualization methods, *Intelligent
+#'   Data Analysis*, 3(2), 111--126.
+#'
+#'   Vesanto, J. (2002) *Data Exploration Process Based on the
 #'   Self-Organizing Map*, PhD thesis, Helsinki University of Technology,
 #'   Espoo (Finland), Acta Polytechnica Scandinavica, Mathematics and
 #'   Computing Series No. 115.
@@ -260,7 +299,10 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'
 #' autoplot(map)
 #' autoplot(map, type = "u_matrix")
+#' autoplot(map, type = "smoothed_hits")
+#' autoplot(map, type = "u_star_matrix")
 #' autoplot(map, type = "components")
+#' autoplot(map, type = "components", order = "correlation")
 #' autoplot(map, type = "prototypes", glyph = "stars")
 #' autoplot(map, type = "data", values = iris$Species)
 #'
@@ -288,16 +330,20 @@ autoplot.som_fit <- function(object,
                              type = c(
                                "hits", "u_matrix", "components",
                                "prototypes", "data", "labels",
-                               "projection", "mds", "training"
+                               "projection", "mds", "training",
+                               "smoothed_hits", "p_matrix", "u_star_matrix"
                              ),
                              fill = NULL,
                              form = c("mean", "full", "smooth", "polygon"),
                              variables = NULL,
                              common_scale = FALSE,
+                             order = c("data", "correlation"),
                              values = NULL,
                              glyph = c("lines", "stars", "bars"),
                              global_scale = FALSE,
                              clock = FALSE,
+                             smoothing = 3,
+                             radius = NULL,
                              borders = NULL,
                              ...) {
   rlang::check_dots_empty()
@@ -308,8 +354,9 @@ autoplot.som_fit <- function(object,
   given <- given_arguments(display_arguments())
   options <- list(
     fill = fill, form = form, variables = variables,
-    common_scale = common_scale, values = values, glyph = glyph,
-    global_scale = global_scale, clock = clock, borders = borders,
+    common_scale = common_scale, order = order, values = values,
+    glyph = glyph, global_scale = global_scale, clock = clock,
+    smoothing = smoothing, radius = radius, borders = borders,
     fill_label = fill_label, values_label = values_label
   )
   som_fit_display(object, type, options, given)$draw()
@@ -321,16 +368,20 @@ fortify.som_fit <- function(model, data,
                             type = c(
                               "hits", "u_matrix", "components",
                               "prototypes", "data", "labels",
-                              "projection", "mds", "training"
+                              "projection", "mds", "training",
+                              "smoothed_hits", "p_matrix", "u_star_matrix"
                             ),
                             fill = NULL,
                             form = c("mean", "full", "smooth", "polygon"),
                             variables = NULL,
                             common_scale = FALSE,
+                            order = c("data", "correlation"),
                             values = NULL,
                             glyph = c("lines", "stars", "bars"),
                             global_scale = FALSE,
                             clock = FALSE,
+                            smoothing = 3,
+                            radius = NULL,
                             borders = NULL,
                             ...) {
   rlang::check_dots_empty()
@@ -338,8 +389,9 @@ fortify.som_fit <- function(model, data,
   given <- given_arguments(display_arguments())
   options <- list(
     fill = fill, form = form, variables = variables,
-    common_scale = common_scale, values = values, glyph = glyph,
-    global_scale = global_scale, clock = clock, borders = borders,
+    common_scale = common_scale, order = order, values = values,
+    glyph = glyph, global_scale = global_scale, clock = clock,
+    smoothing = smoothing, radius = radius, borders = borders,
     fill_label = "fill", values_label = "values"
   )
   som_fit_display(model, type, options, given)$data
@@ -352,8 +404,8 @@ fortify.som_fit <- function(model, data,
 #' @noRd
 display_arguments <- function() {
   c(
-    "fill", "form", "variables", "common_scale", "values", "glyph",
-    "global_scale", "clock", "borders"
+    "fill", "form", "variables", "common_scale", "order", "values", "glyph",
+    "global_scale", "clock", "smoothing", "radius", "borders"
   )
 }
 
@@ -433,14 +485,17 @@ som_fit_display <- function(object, type, options, given,
       match.arg(options$form, c("mean", "full", "smooth", "polygon"))
     ),
     components = components_display(
-      object, options$variables, options$common_scale, call
+      object, options$variables, options$common_scale, options$order, call
     ),
     prototypes = ,
     data = glyph_display(object, type, options, given, call),
     labels = labels_display(object, options$values, call),
     projection = projection_display(object, call),
     mds = mds_display(object, options$fill, options$fill_label, call),
-    training = training_display(training_quality(object))
+    training = training_display(training_quality(object)),
+    smoothed_hits = ,
+    p_matrix = ,
+    u_star_matrix = density_display(object, type, options, call)
   )
   if ("borders" %in% used && !is.null(options$borders)) {
     display <- with_borders(
@@ -460,11 +515,14 @@ display_used <- function(type) {
   switch(type,
     hits = c("fill", "borders"),
     u_matrix = c("form", "borders"),
-    components = c("variables", "common_scale", "borders"),
+    components = c("variables", "common_scale", "order", "borders"),
     prototypes = ,
     data = c("values", "glyph", "global_scale", "clock", "borders"),
     labels = c("values", "borders"),
     mds = "fill",
+    smoothed_hits = c("smoothing", "borders"),
+    p_matrix = ,
+    u_star_matrix = c("radius", "borders"),
     surface = ,
     selection = "values",
     projection = ,
@@ -670,17 +728,26 @@ stacked_labels <- function(unit, labels, grid, room = 1) {
 #' @param object a fitted map.
 #' @param variables `NULL` or the names or indices of the variables.
 #' @param common_scale whether the values are on a common scale.
+#' @param order the order of the planes, `"data"` or `"correlation"`.
 #' @param call the environment of the call, for the error messages.
 #' @returns A list with `data` and `draw` (see the top of the file).
 #' @noRd
-components_display <- function(object, variables, common_scale, call) {
+components_display <- function(object, variables, common_scale, order,
+                               call) {
   check_flag(common_scale, call = call)
+  order <- rlang::arg_match(order, c("data", "correlation"),
+    error_call = call
+  )
   if (!inherits(object, "som_numeric")) {
     abort_not_numerical(object, arg = "object", call = call)
   }
   prototypes <- object$prototypes
   names <- prototype_variable_names(prototypes)
   selected <- select_variables(variables, names, call)
+  if (order == "correlation") {
+    planes <- prototypes[, selected, drop = FALSE]
+    selected <- selected[correlation_order(planes)]
+  }
   cells <- grid_cells(object)
   pieces <- lapply(selected, function(j) {
     value <- unname(prototypes[, j])
@@ -712,6 +779,81 @@ components_display <- function(object, variables, common_scale, call) {
       map_layers()
   }
   list(data = data, draw = draw)
+}
+
+#' Order of the component planes by their correlations
+#'
+#' Planes that look alike side by side (Vesanto, 1999): the optimal order
+#' of the leaves of the average-linkage tree of the distances `1 - r`
+#' between the planes, `r` being the correlation of two variables over the
+#' prototypes. A constant plane is uncorrelated with the others. Of an
+#' order and its reverse, the one starting at the end that holds the first
+#' column is chosen.
+#'
+#' @param values the values of the planes, one column per plane.
+#' @returns The indices of the columns, in order.
+#' @noRd
+correlation_order <- function(values) {
+  n <- ncol(values)
+  if (n < 3L) {
+    return(seq_len(n))
+  }
+  ## a constant plane has no correlation (a warning of cor())
+  r <- suppressWarnings(stats::cor(values))
+  r[is.na(r)] <- 0
+  diag(r) <- 1
+  distances <- 1 - r
+  tree <- stats::hclust(stats::as.dist(distances), method = "average")
+  leaves <- leaf_order(tree$merge, distances)
+  if (leaves[1L] > leaves[n]) {
+    leaves <- rev(leaves)
+  }
+  leaves
+}
+
+#' Display of the density of the data on the map
+#'
+#' The smoothed data histogram, the P-matrix and the U*-matrix: one value
+#' per unit, coloured on the cells of the units.
+#'
+#' @param object a fitted map.
+#' @param type `"smoothed_hits"`, `"p_matrix"` or `"u_star_matrix"`.
+#' @param options the options of the display (`smoothing` or `radius`).
+#' @param call the environment of the call, for the error messages.
+#' @returns A list with `data` and `draw` (see the top of the file), plus
+#'   `values`, the value of each unit, and `label`, the title of their
+#'   scale.
+#' @noRd
+density_display <- function(object, type, options, call) {
+  what <- paste0("The {.val ", type, "} display")
+  if (type == "smoothed_hits") {
+    values <- smoothed_hit_values(object, options$smoothing, what, call)
+    name <- "hits"
+    label <- "smoothed hits"
+  } else {
+    density <- data_density(object, options$radius, what, "object", call)
+    if (type == "p_matrix") {
+      values <- density$values
+      name <- "density"
+      label <- "density"
+    } else {
+      values <- u_star_values(object, density$values)
+      name <- "distance"
+      label <- "U* distance"
+    }
+  }
+  cells <- grid_cells(object$model$grid)
+  cells[[name]] <- values[cells$unit]
+  draw <- function() {
+    ggplot2::ggplot(cells, ggplot2::aes(.data$x, .data$y,
+      group = .data$unit, fill = .data[[name]]
+    )) +
+      ggplot2::geom_polygon() +
+      ggplot2::scale_fill_viridis_c() +
+      ggplot2::labs(fill = label) +
+      map_layers()
+  }
+  list(data = cells, draw = draw, values = values, label = label)
 }
 
 #' Glyphs of the prototypes or of the data

@@ -190,10 +190,11 @@
 #' @param type the display: one of the displays of [autoplot.som_fit()],
 #'   `"surface"` (see Details) or `"selection"` (see the section
 #'   "Description of the selected observations").
-#' @param fill,form,variables,common_scale,glyph,global_scale,clock,borders
-#'   the options of the displays (see [autoplot.som_fit()]); `glyph`,
-#'   `global_scale` and `clock` also apply to the glyphs of the tooltips,
-#'   stars by default on the displays without glyphs (see Details).
+#' @param fill,form,variables,common_scale,order,smoothing,radius,borders
+#'   the options of the displays (see [autoplot.som_fit()]).
+#' @param glyph,global_scale,clock the glyphs of the displays (see
+#'   [autoplot.som_fit()]), and of the tooltips, stars by default on the
+#'   displays without glyphs (see Details).
 #' @param values for `"surface"`: `NULL` (default) or the values used to
 #'   colour the observations, one per training observation. For
 #'   `"selection"`: `NULL` (default) for the training variables of a map of
@@ -254,17 +255,21 @@ som_plotly.som_fit <- function(object,
                                type = c(
                                  "hits", "u_matrix", "components",
                                  "prototypes", "data", "labels",
-                                 "projection", "mds", "training", "surface",
-                                 "selection"
+                                 "projection", "mds", "training",
+                                 "smoothed_hits", "p_matrix",
+                                 "u_star_matrix", "surface", "selection"
                                ),
                                fill = NULL,
                                form = c("mean", "full", "smooth", "polygon"),
                                variables = NULL,
                                common_scale = FALSE,
+                               order = c("data", "correlation"),
                                values = NULL,
                                glyph = c("lines", "stars", "bars"),
                                global_scale = FALSE,
                                clock = FALSE,
+                               smoothing = 3,
+                               radius = NULL,
                                borders = NULL,
                                link = NULL,
                                edit_groups = FALSE,
@@ -285,10 +290,10 @@ som_plotly.som_fit <- function(object,
   rlang::check_installed("plotly", reason = "to draw interactive displays.")
   options <- list(
     fill = fill, form = form, variables = variables,
-    common_scale = common_scale, values = values, glyph = glyph,
-    global_scale = global_scale, clock = clock, borders = borders,
-    link = link, edit_groups = edit_groups, tooltip = tooltip,
-    glyph_size = glyph_size,
+    common_scale = common_scale, order = order, values = values,
+    glyph = glyph, global_scale = global_scale, clock = clock,
+    smoothing = smoothing, radius = radius, borders = borders, link = link,
+    edit_groups = edit_groups, tooltip = tooltip, glyph_size = glyph_size,
     fill_label = fill_label, values_label = values_label
   )
   with_touch(plotly_display(object, type, options, given))
@@ -378,6 +383,9 @@ plotly_display <- function(object, type, options, given,
       if (!edit) partitions
     ),
     u_matrix = u_matrix_plotly(object, display, form, tips),
+    smoothed_hits = ,
+    p_matrix = ,
+    u_star_matrix = density_plotly(object, display, tips),
     components = components_plotly(
       object, display$data, options$common_scale, tips
     ),
@@ -557,6 +565,38 @@ u_matrix_plotly <- function(object, display, form, tips) {
     hover_trace(cbind(um$x, um$y), hover, scale)
   ))
   plotly_figure(traces, map_layout(shapes))
+}
+
+#' Interactive display of the density of the data on the map
+#'
+#' The smoothed data histogram, the P-matrix and the U*-matrix: the cells
+#' of the units, coloured by their values, are layout shapes, under a trace
+#' of invisible points at the units, which carries the tooltips and the
+#' colour bar.
+#'
+#' @param object a fitted map.
+#' @param display the display (see `density_display()`).
+#' @param tips the tooltips of the units (see `unit_tips()`).
+#' @returns A plotly figure.
+#' @noRd
+density_plotly <- function(object, display, tips) {
+  grid <- object$model$grid
+  units <- seq_len(grid$size)
+  values <- display$values
+  cells <- display$data
+  first <- !duplicated(cells$unit)
+  limits <- scale_limits(values)
+  shapes <- polygon_shapes(
+    cells, cells$unit, scale_colours(values[cells$unit[first]], limits)
+  )
+  hover <- tip_attributes(
+    tips, units,
+    tip_text(tips, units, fill_value(values, display$label))
+  )
+  scale <- list(values = values, limits = limits, label = display$label)
+  plotly_figure(
+    list(hover_trace(grid$pts, hover, scale)), map_layout(shapes)
+  )
 }
 
 #' White mask around the map of a sphere

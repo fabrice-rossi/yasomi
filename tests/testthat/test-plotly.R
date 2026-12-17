@@ -40,12 +40,6 @@ glyph_ref <- function(map, global_scale = FALSE) {
   round(1000 * unname(scaled))
 }
 
-## the colours of the viridis scale, written from its definition
-viridis_ref <- function(values, limits = range(values)) {
-  palette <- substr(viridisLite::viridis(256), 1, 7)
-  palette[1 + round(255 * (values - limits[1]) / diff(limits))]
-}
-
 test_that("som_plotly() draws the hit map with the tooltips of the units", {
   skip_if_not_installed("plotly")
   map <- plotly_map()
@@ -257,6 +251,16 @@ test_that("som_plotly() shows the components one at a time", {
   expect_identical(
     vapply(menu$buttons, `[[`, "", "label"),
     c("Petal.Width", "Sepal.Length")
+  )
+  ## in the order of the planes (#23)
+  ordered <- plotly_built(som_plotly(map,
+    type = "components", order = "correlation"
+  ))
+  expect_identical(
+    vapply(ordered$layout$updatemenus[[1]]$buttons, `[[`, "", "label"),
+    levels(ggplot2::fortify(map,
+      type = "components", order = "correlation"
+    )$variable)
   )
   ## the first variable is shown
   value <- unname(map$prototypes[, "Petal.Width"])

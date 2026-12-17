@@ -75,7 +75,9 @@
 som_plotly.som_super_cluster <- function(object,
                                          type = c(
                                            "hits", "u_matrix", "components",
-                                           "prototypes", "data"
+                                           "prototypes", "data",
+                                           "smoothed_hits", "p_matrix",
+                                           "u_star_matrix"
                                          ),
                                          k = NULL,
                                          ...) {
@@ -93,8 +95,9 @@ som_plotly.som_super_cluster <- function(object,
   partitions <- super_cluster_partitions(object, k, call)
   defaults <- list(
     fill = NULL, form = "mean", variables = NULL, common_scale = FALSE,
-    values = NULL, glyph = "lines", global_scale = FALSE, clock = FALSE,
-    link = NULL, edit_groups = FALSE,
+    order = "data", values = NULL, glyph = "lines", global_scale = FALSE,
+    clock = FALSE, smoothing = 3, radius = NULL, link = NULL,
+    edit_groups = FALSE,
     tooltip = c("observations", "group", "value", "glyph"), glyph_size = 120
   )
   options <- utils::modifyList(defaults, dots, keep.null = TRUE)

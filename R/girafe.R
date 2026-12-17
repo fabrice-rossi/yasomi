@@ -42,8 +42,10 @@
 #'
 #' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
 #' @param type the display: one of the displays of [autoplot.som_fit()].
-#' @param fill,form,variables,common_scale,values,borders the options of
-#'   the displays (see [autoplot.som_fit()]).
+#' @param fill,form,variables,common_scale,order,values,smoothing,radius
+#'   the options of the displays (see [autoplot.som_fit()]).
+#' @param borders the borders between groups of units (see
+#'   [autoplot.som_fit()]).
 #' @param glyph,global_scale,clock the glyphs of the displays (see
 #'   [autoplot.som_fit()]), and of the tooltips, stars by default on the
 #'   displays without glyphs (see [som_plotly()]).
@@ -91,16 +93,21 @@ som_girafe.som_fit <- function(object,
                                type = c(
                                  "hits", "u_matrix", "components",
                                  "prototypes", "data", "labels",
-                                 "projection", "mds", "training"
+                                 "projection", "mds", "training",
+                                 "smoothed_hits", "p_matrix",
+                                 "u_star_matrix"
                                ),
                                fill = NULL,
                                form = c("mean", "full", "smooth", "polygon"),
                                variables = NULL,
                                common_scale = FALSE,
+                               order = c("data", "correlation"),
                                values = NULL,
                                glyph = c("lines", "stars", "bars"),
                                global_scale = FALSE,
                                clock = FALSE,
+                               smoothing = 3,
+                               radius = NULL,
                                borders = NULL,
                                tooltip = c(
                                  "observations", "group", "value", "glyph"
@@ -125,8 +132,9 @@ som_girafe.som_fit <- function(object,
   )
   options <- list(
     fill = fill, form = form, variables = variables,
-    common_scale = common_scale, values = values, glyph = glyph,
-    global_scale = global_scale, clock = clock, borders = borders,
+    common_scale = common_scale, order = order, values = values,
+    glyph = glyph, global_scale = global_scale, clock = clock,
+    smoothing = smoothing, radius = radius, borders = borders,
     tooltip = tooltip, glyph_size = glyph_size,
     fill_label = fill_label, values_label = values_label
   )
@@ -168,7 +176,9 @@ som_girafe.som_fit <- function(object,
 som_girafe.som_super_cluster <- function(object,
                                          type = c(
                                            "hits", "u_matrix", "components",
-                                           "prototypes", "data"
+                                           "prototypes", "data",
+                                           "smoothed_hits", "p_matrix",
+                                           "u_star_matrix"
                                          ),
                                          ...,
                                          ggplot = FALSE) {
@@ -188,7 +198,8 @@ som_girafe.som_super_cluster <- function(object,
   )
   defaults <- list(
     fill = NULL, form = "mean", variables = NULL, common_scale = FALSE,
-    values = NULL, glyph = "lines", global_scale = FALSE, clock = FALSE,
+    order = "data", values = NULL, glyph = "lines", global_scale = FALSE,
+    clock = FALSE, smoothing = 3, radius = NULL,
     tooltip = c("observations", "group", "value", "glyph"), glyph_size = 120
   )
   options <- utils::modifyList(defaults, dots, keep.null = TRUE)
@@ -421,6 +432,13 @@ girafe_display <- function(object, type, options, given,
       object, display,
       match.arg(options$form, c("mean", "full", "smooth", "polygon")), tips
     ),
+    smoothed_hits = ,
+    p_matrix = ,
+    u_star_matrix = unit_hover(grid, girafe_tooltips(
+      tips, units, tip_text(tips, units, fill_value(
+        display$values, display$label
+      ))
+    )),
     components = components_hover(object, display$data, tips),
     prototypes = ,
     data = unit_hover(grid, girafe_tooltips(
