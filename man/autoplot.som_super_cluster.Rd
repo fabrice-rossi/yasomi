@@ -8,7 +8,7 @@
 \method{autoplot}{som_super_cluster}(
   object,
   type = c("hits", "dendrogram", "variance", "u_matrix", "components", "prototypes",
-    "data", "smoothed_hits", "p_matrix", "u_star_matrix"),
+    "data", "smoothed_hits", "p_matrix", "u_star_matrix", "gradient"),
   ...
 )
 
@@ -16,7 +16,7 @@
   model,
   data,
   type = c("hits", "dendrogram", "variance", "u_matrix", "components", "prototypes",
-    "data", "smoothed_hits", "p_matrix", "u_star_matrix"),
+    "data", "smoothed_hits", "p_matrix", "u_star_matrix", "gradient"),
   ...
 )
 }
@@ -49,7 +49,8 @@ The display is chosen by \code{type}:
 \item \code{"hits"} (default): the hit map (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}), the cells
 coloured by super-cluster (unless \code{fill} is given in \code{...}), with
 thick borders between the super-clusters;
-\item \code{"u_matrix"}, \code{"components"}, \code{"prototypes"} and \code{"data"}: the display
+\item \code{"u_matrix"}, \code{"smoothed_hits"}, \code{"p_matrix"}, \code{"u_star_matrix"},
+\code{"gradient"}, \code{"components"}, \code{"prototypes"} and \code{"data"}: the display
 of the map (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}), with the borders between the
 super-clusters;
 \item \code{"dendrogram"}: the tree of the hierarchical clustering of the

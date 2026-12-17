@@ -10,9 +10,10 @@ som_girafe(object, ...)
 \method{som_girafe}{som_fit}(
   object,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
-    "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix"),
+    "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix",
+    "gradient"),
   fill = NULL,
-  form = c("mean", "full", "smooth", "polygon"),
+  form = NULL,
   variables = NULL,
   common_scale = FALSE,
   order = c("data", "correlation"),
@@ -22,6 +23,8 @@ som_girafe(object, ...)
   clock = FALSE,
   smoothing = 3,
   radius = NULL,
+  sigma = NULL,
+  neighbourhood = c("gaussian", "linear", "zero_one"),
   borders = NULL,
   tooltip = c("observations", "group", "value", "glyph"),
   glyph_size = 120,
@@ -42,6 +45,9 @@ maps.}
 \item{glyph, global_scale, clock}{the glyphs of the displays (see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}), and of the tooltips, stars by default on the
 displays without glyphs (see \code{\link[=som_plotly]{som_plotly()}}).}
+
+\item{sigma, neighbourhood}{the options of the gradient fields (see
+\code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
 
 \item{borders}{the borders between groups of units (see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}

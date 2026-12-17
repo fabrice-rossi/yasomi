@@ -136,6 +136,21 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   (`keep_data = TRUE` in [fit()]) except for dissimilarities (and for
 #'   the P- and U*-matrices of dissimilarities, the radius); the P- and
 #'   U*-matrices are not available for contingency tables.
+#' - `"gradient"`: the gradient field of the map (Pölzlbauer et al., 2006,
+#'   see [gradient_field()]), whose kernel has the width `sigma`, over the
+#'   mean u-matrix in shades of grey (light for small distances). With
+#'   `form = "arrows"` (default), one arrow per unit points towards the
+#'   centre of its cluster, the longest arrow being 0.8 units long; with
+#'   `form = "borderlines"`, the arrows turned by a right angle and
+#'   centred on their units, wider when longer, draw the borders between
+#'   the clusters; `form = "both"` draws both. With a list of groups of
+#'   variables in `variables`, the fields of the groups are drawn in
+#'   different colours, on the same scale; `form = "difference"` then
+#'   colours each unit by the length of the difference between the vectors
+#'   of two groups (not weighted by their shares of the variables), small
+#'   where the groups induce the same structure. Available for every map
+#'   but those of spherical prior structures; `variables` needs a map
+#'   fitted to vector data.
 #' - `"components"`: the component planes, one facet per variable of the
 #'   prototypes (or per variable of `variables`), each cell coloured by the
 #'   value of the variable in its prototype. As the facets share the fill
@@ -202,8 +217,8 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' different groups (see [grid_borders()]), e.g. different super-clusters
 #' (see [super_cluster()] and [autoplot.som_super_cluster()]), over the
 #' displays drawn on the grid: `"hits"`, `"u_matrix"`, `"smoothed_hits"`,
-#' `"p_matrix"`, `"u_star_matrix"`, `"components"`, `"prototypes"`,
-#' `"data"` and `"labels"`.
+#' `"p_matrix"`, `"u_star_matrix"`, `"gradient"`, `"components"`,
+#' `"prototypes"`, `"data"` and `"labels"`.
 #'
 #' The maps are drawn with equal scales on both axes and without axes.
 #' Numerical fills use the viridis scale ([ggplot2::scale_fill_viridis_c()]),
@@ -219,10 +234,15 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   used to colour the cells or the points, one per unit (a numerical
 #'   vector, a factor, or a character or logical vector turned into a
 #'   factor).
-#' @param form for `"u_matrix"`: `"mean"`, `"full"`, `"smooth"` or
-#'   `"polygon"` (see [autoplot.som_prototype_dist()]).
+#' @param form for `"u_matrix"`: `NULL` or `"mean"` (default), `"full"`,
+#'   `"smooth"` or `"polygon"` (see [autoplot.som_prototype_dist()]). For
+#'   `"gradient"`: `NULL` or `"arrows"` (default), `"borderlines"`,
+#'   `"both"` or `"difference"` (see Details).
 #' @param variables for `"components"`: `NULL` (default, all the variables)
-#'   or the names or indices of the variables to display.
+#'   or the names or indices of the variables to display. For
+#'   `"gradient"`: `NULL` (default, the distances between the prototypes),
+#'   the names or indices of the variables of the field, or a list of
+#'   disjoint groups of them, one field per group (see [gradient_field()]).
 #' @param common_scale for `"components"`: whether the values are shown on a
 #'   common scale rather than rescaled variable by variable (default).
 #' @param order for `"components"`: the order of the planes, `"data"`
@@ -248,6 +268,11 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' @param radius for `"p_matrix"` and `"u_star_matrix"`: `NULL` (default,
 #'   the Pareto radius) or the radius of the spheres around the prototypes
 #'   (see [p_matrix()]).
+#' @param sigma for `"gradient"`: `NULL` (default, one sixth of the number
+#'   of units along the shorter side of the map) or the width of the
+#'   kernel (see [gradient_field()]).
+#' @param neighbourhood for `"gradient"`: the kernel, `"gaussian"`
+#'   (default), `"linear"` or `"zero_one"` (see [gradient_field()]).
 #' @param borders for the displays on the grid: `NULL` (default) or a group
 #'   for each unit, a vector with one value per unit (see Details).
 #' @param ... not used.
@@ -262,6 +287,11 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'     [grid_cells()], with the value of their unit in a column `hits`,
 #'     `density` or `distance`, as in [smoothed_hits()], [p_matrix()] and
 #'     [u_star_matrix()];
+#'   - `"gradient"`: the vectors of [gradient_field()], weighted for groups
+#'     of variables, with a column `length`, their length relative to the
+#'     longest one; for `form = "difference"`, the cells of [grid_cells()]
+#'     with the length of the difference of their unit in a column
+#'     `difference`;
 #'   - `"components"`: the cells of [grid_cells()] for each variable, with
 #'     columns `variable`, `value` and `relative` (the value rescaled to
 #'     \[0, 1\] for the variable);
@@ -283,6 +313,10 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   Fast optimal leaf ordering for hierarchical clustering,
 #'   *Bioinformatics*, 17(suppl. 1), S22--S29.
 #'
+#'   Pölzlbauer, G., Dittenbach, M. and Rauber, A. (2006) Advanced
+#'   visualization of self-organizing maps with vector fields, *Neural
+#'   Networks*, 19(6--7), 911--922.
+#'
 #'   Vesanto, J. (1999) SOM-based data visualization methods, *Intelligent
 #'   Data Analysis*, 3(2), 111--126.
 #'
@@ -301,6 +335,8 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' autoplot(map, type = "u_matrix")
 #' autoplot(map, type = "smoothed_hits")
 #' autoplot(map, type = "u_star_matrix")
+#' autoplot(map, type = "gradient")
+#' autoplot(map, type = "gradient", form = "borderlines", sigma = 2)
 #' autoplot(map, type = "components")
 #' autoplot(map, type = "components", order = "correlation")
 #' autoplot(map, type = "prototypes", glyph = "stars")
@@ -331,10 +367,11 @@ autoplot.som_fit <- function(object,
                                "hits", "u_matrix", "components",
                                "prototypes", "data", "labels",
                                "projection", "mds", "training",
-                               "smoothed_hits", "p_matrix", "u_star_matrix"
+                               "smoothed_hits", "p_matrix", "u_star_matrix",
+                               "gradient"
                              ),
                              fill = NULL,
-                             form = c("mean", "full", "smooth", "polygon"),
+                             form = NULL,
                              variables = NULL,
                              common_scale = FALSE,
                              order = c("data", "correlation"),
@@ -344,6 +381,10 @@ autoplot.som_fit <- function(object,
                              clock = FALSE,
                              smoothing = 3,
                              radius = NULL,
+                             sigma = NULL,
+                             neighbourhood = c(
+                               "gaussian", "linear", "zero_one"
+                             ),
                              borders = NULL,
                              ...) {
   rlang::check_dots_empty()
@@ -356,7 +397,8 @@ autoplot.som_fit <- function(object,
     fill = fill, form = form, variables = variables,
     common_scale = common_scale, order = order, values = values,
     glyph = glyph, global_scale = global_scale, clock = clock,
-    smoothing = smoothing, radius = radius, borders = borders,
+    smoothing = smoothing, radius = radius, sigma = sigma,
+    neighbourhood = neighbourhood, borders = borders,
     fill_label = fill_label, values_label = values_label
   )
   som_fit_display(object, type, options, given)$draw()
@@ -369,10 +411,11 @@ fortify.som_fit <- function(model, data,
                               "hits", "u_matrix", "components",
                               "prototypes", "data", "labels",
                               "projection", "mds", "training",
-                              "smoothed_hits", "p_matrix", "u_star_matrix"
+                              "smoothed_hits", "p_matrix", "u_star_matrix",
+                              "gradient"
                             ),
                             fill = NULL,
-                            form = c("mean", "full", "smooth", "polygon"),
+                            form = NULL,
                             variables = NULL,
                             common_scale = FALSE,
                             order = c("data", "correlation"),
@@ -382,6 +425,10 @@ fortify.som_fit <- function(model, data,
                             clock = FALSE,
                             smoothing = 3,
                             radius = NULL,
+                            sigma = NULL,
+                            neighbourhood = c(
+                              "gaussian", "linear", "zero_one"
+                            ),
                             borders = NULL,
                             ...) {
   rlang::check_dots_empty()
@@ -391,7 +438,8 @@ fortify.som_fit <- function(model, data,
     fill = fill, form = form, variables = variables,
     common_scale = common_scale, order = order, values = values,
     glyph = glyph, global_scale = global_scale, clock = clock,
-    smoothing = smoothing, radius = radius, borders = borders,
+    smoothing = smoothing, radius = radius, sigma = sigma,
+    neighbourhood = neighbourhood, borders = borders,
     fill_label = "fill", values_label = "values"
   )
   som_fit_display(model, type, options, given)$data
@@ -405,7 +453,8 @@ fortify.som_fit <- function(model, data,
 display_arguments <- function() {
   c(
     "fill", "form", "variables", "common_scale", "order", "values", "glyph",
-    "global_scale", "clock", "smoothing", "radius", "borders"
+    "global_scale", "clock", "smoothing", "radius", "sigma",
+    "neighbourhood", "borders"
   )
 }
 
@@ -495,7 +544,8 @@ som_fit_display <- function(object, type, options, given,
     training = training_display(training_quality(object)),
     smoothed_hits = ,
     p_matrix = ,
-    u_star_matrix = density_display(object, type, options, call)
+    u_star_matrix = density_display(object, type, options, call),
+    gradient = gradient_display(object, options, call)
   )
   if ("borders" %in% used && !is.null(options$borders)) {
     display <- with_borders(
@@ -523,6 +573,7 @@ display_used <- function(type) {
     smoothed_hits = c("smoothing", "borders"),
     p_matrix = ,
     u_star_matrix = c("radius", "borders"),
+    gradient = c("form", "variables", "sigma", "neighbourhood", "borders"),
     surface = ,
     selection = "values",
     projection = ,
@@ -854,6 +905,269 @@ density_display <- function(object, type, options, call) {
       map_layers()
   }
   list(data = cells, draw = draw, values = values, label = label)
+}
+
+#' Display of the gradient fields of a map
+#'
+#' The vectors of the fields (see `gradient_field()`) drawn as arrows or
+#' borderlines over the mean u-matrix in shades of grey, or the map of the
+#' differences between the fields of two groups of variables.
+#'
+#' @param object a fitted map.
+#' @param options the options of the display (`form`, `sigma`,
+#'   `neighbourhood` and `variables`).
+#' @param call the environment of the call, for the error messages.
+#' @returns A list with `data` and `draw` (see the top of the file), plus
+#'   `form`, `field` (see `field_values()`) and, for the differences,
+#'   `values` and `label`, as the displays of the density, or the mean
+#'   u-matrix of the units, `distance`, for the arrows and borderlines.
+#' @noRd
+gradient_display <- function(object, options, call) {
+  form <- match.arg(
+    options$form, c("arrows", "borderlines", "both", "difference")
+  )
+  neighbourhood <- options$neighbourhood
+  neighbourhood <- rlang::arg_match(neighbourhood,
+    c("gaussian", "linear", "zero_one"),
+    error_call = call
+  )
+  field <- field_values(object, options$sigma, neighbourhood,
+    options$variables,
+    arg = "object", call = call
+  )
+  grid <- object$model$grid
+  cells <- grid_cells(grid)
+  if (form == "difference") {
+    values <- field_difference(field, call)
+    cells$difference <- values[cells$unit]
+    draw <- function() {
+      ggplot2::ggplot(cells, ggplot2::aes(.data$x, .data$y,
+        group = .data$unit, fill = .data$difference
+      )) +
+        ggplot2::geom_polygon() +
+        ggplot2::scale_fill_viridis_c() +
+        map_layers()
+    }
+    return(list(
+      data = cells, draw = draw, form = form, field = field,
+      values = values, label = "difference"
+    ))
+  }
+  data <- field_frame(grid, field)
+  lengths <- sqrt(data$dx^2 + data$dy^2)
+  longest <- max(lengths)
+  data$length <- if (longest > 0) lengths / longest else lengths
+  distance <- u_matrix(object)$distance
+  cells$distance <- distance[cells$unit]
+  draw <- function() {
+    plot <- ggplot2::ggplot(cells, ggplot2::aes(.data$x, .data$y,
+      group = .data$unit
+    )) +
+      ggplot2::geom_polygon(ggplot2::aes(fill = .data$distance)) +
+      ggplot2::scale_fill_gradient(
+        low = field_greys()[1], high = field_greys()[2]
+      )
+    if (form != "arrows") {
+      plot <- plot + borderline_layers(data, longest, grid)
+    }
+    if (form != "borderlines") {
+      plot <- plot + arrow_layers(data, longest, grid)
+    }
+    if (!is.null(field$groups)) {
+      ## the legends in a fixed order: ggplot2 orders them differently
+      ## between sessions otherwise
+      plot <- plot + ggplot2::scale_colour_manual(
+        values = group_colours(length(field$groups)), name = NULL
+      ) + ggplot2::guides(
+        colour = ggplot2::guide_legend(order = 1),
+        fill = ggplot2::guide_colourbar(order = 2)
+      )
+    }
+    plot + map_layers()
+  }
+  list(
+    data = data, draw = draw, form = form, field = field, distance = distance
+  )
+}
+
+#' Lengths of the differences between two gradient fields
+#'
+#' @param field the gradient fields (see `field_values()`).
+#' @param call the environment of the call, for the error messages.
+#' @returns The length of the difference between the vectors of the two
+#'   fields at each unit, not weighted.
+#' @noRd
+field_difference <- function(field, call) {
+  n <- length(field$vectors)
+  if (n != 2L || is.null(field$groups)) {
+    cli::cli_abort(
+      c("The {.val difference} form needs two groups of variables",
+        "x" = if (is.null(field$groups)) {
+          "{.arg variables} gives a single field."
+        } else {
+          "{.arg variables} gives {n} groups."
+        },
+        "i" = "Give {.arg variables} as a list of two groups."
+      ),
+      call = call
+    )
+  }
+  sqrt(rowSums((field$vectors[[1]] - field$vectors[[2]])^2))
+}
+
+#' Shades of grey of the u-matrix under the gradient fields
+#'
+#' @returns The colours of the smallest and of the largest distances.
+#' @noRd
+field_greys <- function() {
+  c("#F2F2F2", "#8C8C8C")
+}
+
+#' Colours of the groups of variables of the gradient fields
+#'
+#' @param n the number of groups.
+#' @returns `n` colours: the palette of Okabe and Ito, without its black,
+#'   blue and vermilion first, then the hues of ggplot2 beyond seven groups.
+#' @noRd
+group_colours <- function(n) {
+  palette <- c(
+    "#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9",
+    "#F0E442"
+  )
+  if (n > length(palette)) hue_colours(n) else palette[seq_len(n)]
+}
+
+#' Width of the lines of the gradient fields
+#'
+#' @param grid the prior structure of the map.
+#' @returns The width of the arrows (in millimetres, as `linewidth` in
+#'   ggplot2), smaller on larger maps.
+#' @noRd
+field_width <- function(grid) {
+  span <- max(diff(range(grid$pts[, 1])), diff(range(grid$pts[, 2])), 1) + 1
+  min(0.5, 12 / span)
+}
+
+#' Shapes of arrows
+#'
+#' @param x,y the starts of the arrows.
+#' @param dx,dy the arrows.
+#' @returns A list with `shafts`, a data frame with one row per arrow and
+#'   columns `x`, `y`, `xend` and `yend`, the shaft ending at the base of
+#'   the head, and `heads`, a data frame of the vertices of the triangles of
+#'   the heads, with columns `arrow` (the index of the arrow), `x` and `y`,
+#'   for the arrows of positive length. A head is at most 0.18 units long
+#'   and 45% of its arrow, and 0.8 times as wide as long.
+#' @noRd
+arrow_shapes <- function(x, y, dx, dy) {
+  lengths <- sqrt(dx^2 + dy^2)
+  head <- pmin(0.18, 0.45 * lengths)
+  ## the unit vector of each arrow, 0 for an arrow of length 0
+  ux <- ifelse(lengths > 0, dx / lengths, 0)
+  uy <- ifelse(lengths > 0, dy / lengths, 0)
+  base_x <- x + dx - head * ux
+  base_y <- y + dy - head * uy
+  half <- 0.4 * head
+  drawn <- which(lengths > 0)
+  heads <- data.frame(
+    arrow = rep(drawn, each = 3L),
+    x = as.vector(rbind(
+      x + dx, base_x - half * uy, base_x + half * uy
+    )[, drawn]),
+    y = as.vector(rbind(
+      y + dy, base_y + half * ux, base_y - half * ux
+    )[, drawn])
+  )
+  list(
+    shafts = data.frame(x = x, y = y, xend = base_x, yend = base_y),
+    heads = heads
+  )
+}
+
+#' Layers of the arrows of the gradient fields
+#'
+#' @param data the vectors of the fields, with their `length` relative to
+#'   the longest one.
+#' @param longest the length of the longest vector.
+#' @param grid the prior structure of the map.
+#' @returns The layers of the arrows, the longest 0.8 units long, coloured
+#'   by group, if any, black otherwise: the shafts, then the heads, one
+#'   layer per colour, as the fill scale is that of the u-matrix.
+#' @noRd
+arrow_layers <- function(data, longest, grid) {
+  scale <- if (longest > 0) 0.8 / longest else 0
+  shapes <- arrow_shapes(data$x, data$y, scale * data$dx, scale * data$dy)
+  shafts <- shapes$shafts
+  heads <- shapes$heads
+  width <- field_width(grid)
+  if (is.null(data$group)) {
+    return(list(
+      ggplot2::geom_segment(
+        ggplot2::aes(.data$x, .data$y, xend = .data$xend, yend = .data$yend),
+        data = shafts, inherit.aes = FALSE, linewidth = width,
+        colour = "black"
+      ),
+      ggplot2::geom_polygon(
+        ggplot2::aes(.data$x, .data$y, group = .data$arrow),
+        data = heads, inherit.aes = FALSE, fill = "black"
+      )
+    ))
+  }
+  shafts$group <- data$group
+  heads$group <- data$group[heads$arrow]
+  colours <- group_colours(nlevels(data$group))
+  head_layers <- lapply(seq_along(colours), function(k) {
+    ggplot2::geom_polygon(
+      ggplot2::aes(.data$x, .data$y, group = .data$arrow),
+      data = heads[as.integer(heads$group) == k, , drop = FALSE],
+      inherit.aes = FALSE, fill = colours[k]
+    )
+  })
+  c(list(ggplot2::geom_segment(
+    ggplot2::aes(.data$x, .data$y,
+      xend = .data$xend, yend = .data$yend, colour = .data$group
+    ),
+    data = shafts, inherit.aes = FALSE, linewidth = width
+  )), head_layers)
+}
+
+#' Layers of the borderlines of the gradient fields
+#'
+#' @param data the vectors of the fields, with their `length` relative to
+#'   the longest one.
+#' @param longest the length of the longest vector.
+#' @param grid the prior structure of the map.
+#' @returns The layers of the borderlines, the vectors turned by a right
+#'   angle and centred on their units, the longest 1.2 units long, wider
+#'   when longer; coloured by group, if any, in vermilion otherwise.
+#' @noRd
+borderline_layers <- function(data, longest, grid) {
+  scale <- if (longest > 0) 0.6 / longest else 0
+  data$x_start <- data$x + scale * data$dy
+  data$y_start <- data$y - scale * data$dx
+  data$x_end <- data$x - scale * data$dy
+  data$y_end <- data$y + scale * data$dx
+  grouped <- !is.null(data$group)
+  aesthetics <- if (grouped) {
+    ggplot2::aes(.data$x_start, .data$y_start,
+      xend = .data$x_end, yend = .data$y_end, linewidth = .data$length,
+      colour = .data$group
+    )
+  } else {
+    ggplot2::aes(.data$x_start, .data$y_start,
+      xend = .data$x_end, yend = .data$y_end, linewidth = .data$length
+    )
+  }
+  width <- field_width(grid)
+  list(
+    do.call(ggplot2::geom_segment, c(list(
+      aesthetics,
+      data = data, inherit.aes = FALSE, lineend = "round"
+    ), compact_list(list(colour = if (!grouped) "#D55E00")))),
+    ggplot2::scale_linewidth(
+      range = c(0.4, 3.2) * width, limits = c(0, 1), guide = "none"
+    )
+  )
 }
 
 #' Glyphs of the prototypes or of the data

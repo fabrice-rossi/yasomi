@@ -662,7 +662,8 @@ explained_variance <- function(object, max_k, call) {
 #' - `"hits"` (default): the hit map (see [autoplot.som_fit()]), the cells
 #'   coloured by super-cluster (unless `fill` is given in `...`), with
 #'   thick borders between the super-clusters;
-#' - `"u_matrix"`, `"components"`, `"prototypes"` and `"data"`: the display
+#' - `"u_matrix"`, `"smoothed_hits"`, `"p_matrix"`, `"u_star_matrix"`,
+#'   `"gradient"`, `"components"`, `"prototypes"` and `"data"`: the display
 #'   of the map (see [autoplot.som_fit()]), with the borders between the
 #'   super-clusters;
 #' - `"dendrogram"`: the tree of the hierarchical clustering of the
@@ -709,7 +710,7 @@ autoplot.som_super_cluster <- function(object,
                                          "u_matrix", "components",
                                          "prototypes", "data",
                                          "smoothed_hits", "p_matrix",
-                                         "u_star_matrix"
+                                         "u_star_matrix", "gradient"
                                        ),
                                        ...) {
   type <- match.arg(type)
@@ -725,7 +726,7 @@ fortify.som_super_cluster <- function(model, data,
                                         "u_matrix", "components",
                                         "prototypes", "data",
                                         "smoothed_hits", "p_matrix",
-                                        "u_star_matrix"
+                                        "u_star_matrix", "gradient"
                                       ),
                                       ...) {
   type <- match.arg(type)
@@ -773,9 +774,10 @@ super_cluster_display <- function(object, type, dots, labels,
     given, setdiff(display_arguments(), "borders"), "autoplot.som_fit", call
   )
   defaults <- list(
-    fill = NULL, form = "mean", variables = NULL, common_scale = FALSE,
+    fill = NULL, form = NULL, variables = NULL, common_scale = FALSE,
     order = "data", values = NULL, glyph = "lines", global_scale = FALSE,
-    clock = FALSE, smoothing = 3, radius = NULL
+    clock = FALSE, smoothing = 3, radius = NULL, sigma = NULL,
+    neighbourhood = "gaussian"
   )
   options <- utils::modifyList(defaults, dots, keep.null = TRUE)
   options$borders <- object$cluster

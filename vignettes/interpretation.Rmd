@@ -298,6 +298,57 @@ autoplot(clusters, type = "components", order = "correlation") +
 The indicators of poverty come first, those of development last, and the
 indicators that vary along other directions of the map in the middle.
 
+The gradient fields of groups of variables (Pölzlbauer, Dittenbach and
+Rauber, 2006) compare the structures that groups of variables give the
+map. The gradient field of a map (see `vignette("clustering", package =
+"yasomi")`) has an arrow per unit, pointing towards the units whose
+prototypes are the closest to its own. With a list of disjoint groups of
+variables in `variables`, the field of each group is computed on the
+variables of the group only, and its arrows are multiplied by its share of
+the variables. We compare the first five planes, the indicators of
+poverty, with the next four, which vary along other directions.
+
+```{r gradient-groups}
+#| fig.alt: >
+#|   The hexagonal grid of 48 units over its u-matrix in shades of grey,
+#|   with the borders of the four super-clusters and two arrows per unit,
+#|   blue for the five indicators of poverty and orange for the renewable
+#|   energy, the forest area, the female labour participation and the
+#|   trade. The blue arrows are mostly longer; in many units, the two
+#|   arrows point in different directions.
+groups <- list(
+  poverty = c(
+    "population_growth", "fertility", "agriculture", "infant_mortality",
+    "adolescent_fertility"
+  ),
+  other = c("renewable_energy", "forest", "female_labour", "trade")
+)
+autoplot(clusters, type = "gradient", variables = groups)
+```
+
+Parallel arrows show groups that structure the map in the same way;
+arrows in different directions, groups that explain different parts of
+the structure. The `"difference"` form colours each unit by the length of
+the difference between the vectors of the two groups (not weighted by
+their shares of the variables).
+
+```{r gradient-difference}
+#| fig.alt: >
+#|   The hexagonal grid of 48 units coloured from dark purple (difference
+#|   0) to yellow (1.06), with the borders of the four super-clusters. The
+#|   lightest cells are on the right of the map, near the border between
+#|   super-clusters 3 and 4, at the top of the border between
+#|   super-clusters 2 and 3, and left of the middle; the four corners are
+#|   dark purple, and many cells of the edges are dark.
+autoplot(clusters, type = "gradient", form = "difference", variables = groups)
+```
+
+The two groups differ most near the border between super-clusters 3 and
+4, at the top of the border between super-clusters 2 and 3, and left of
+the middle of the map. The corners are dark by construction: their two
+vectors are 0, as the component of a vector across an edge of the map,
+which also makes the differences smaller along the edges.
+
 ## Geometry of the prototypes
 
 The prototypes live in the space of the data, whose geometry the grid
@@ -481,6 +532,9 @@ autoplot(project_graph(karate_map, karate))
 - Olteanu, M. and Villa-Vialaneix, N. (2015) Using SOMbrero for clustering
   and visualizing graphs, *Journal de la Société Française de
   Statistique*, 156(3), 95–119.
+- Pölzlbauer, G., Dittenbach, M. and Rauber, A. (2006) Advanced
+  visualization of self-organizing maps with vector fields, *Neural
+  Networks*, 19(6–7), 911–922.
 - Rauber, A. and Merkl, D. (1999) Automatic labeling of self-organizing
   maps: making a treasure-map reveal its secrets, in: *Methodologies for
   Knowledge Discovery and Data Mining (PAKDD 1999)*, Lecture Notes in

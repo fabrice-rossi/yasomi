@@ -8,9 +8,10 @@
 \method{autoplot}{som_fit}(
   object,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
-    "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix"),
+    "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix",
+    "gradient"),
   fill = NULL,
-  form = c("mean", "full", "smooth", "polygon"),
+  form = NULL,
   variables = NULL,
   common_scale = FALSE,
   order = c("data", "correlation"),
@@ -20,6 +21,8 @@
   clock = FALSE,
   smoothing = 3,
   radius = NULL,
+  sigma = NULL,
+  neighbourhood = c("gaussian", "linear", "zero_one"),
   borders = NULL,
   ...
 )
@@ -28,9 +31,10 @@
   model,
   data,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
-    "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix"),
+    "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix",
+    "gradient"),
   fill = NULL,
-  form = c("mean", "full", "smooth", "polygon"),
+  form = NULL,
   variables = NULL,
   common_scale = FALSE,
   order = c("data", "correlation"),
@@ -40,6 +44,8 @@
   clock = FALSE,
   smoothing = 3,
   radius = NULL,
+  sigma = NULL,
+  neighbourhood = c("gaussian", "linear", "zero_one"),
   borders = NULL,
   ...
 )
@@ -55,11 +61,16 @@ used to colour the cells or the points, one per unit (a numerical
 vector, a factor, or a character or logical vector turned into a
 factor).}
 
-\item{form}{for \code{"u_matrix"}: \code{"mean"}, \code{"full"}, \code{"smooth"} or
-\code{"polygon"} (see \code{\link[=autoplot.som_prototype_dist]{autoplot.som_prototype_dist()}}).}
+\item{form}{for \code{"u_matrix"}: \code{NULL} or \code{"mean"} (default), \code{"full"},
+\code{"smooth"} or \code{"polygon"} (see \code{\link[=autoplot.som_prototype_dist]{autoplot.som_prototype_dist()}}). For
+\code{"gradient"}: \code{NULL} or \code{"arrows"} (default), \code{"borderlines"},
+\code{"both"} or \code{"difference"} (see Details).}
 
 \item{variables}{for \code{"components"}: \code{NULL} (default, all the variables)
-or the names or indices of the variables to display.}
+or the names or indices of the variables to display. For
+\code{"gradient"}: \code{NULL} (default, the distances between the prototypes),
+the names or indices of the variables of the field, or a list of
+disjoint groups of them, one field per group (see \code{\link[=gradient_field]{gradient_field()}}).}
 
 \item{common_scale}{for \code{"components"}: whether the values are shown on a
 common scale rather than rescaled variable by variable (default).}
@@ -94,6 +105,13 @@ observation votes for (3 by default, see \code{\link[=smoothed_hits]{smoothed_hi
 the Pareto radius) or the radius of the spheres around the prototypes
 (see \code{\link[=p_matrix]{p_matrix()}}).}
 
+\item{sigma}{for \code{"gradient"}: \code{NULL} (default, one sixth of the number
+of units along the shorter side of the map) or the width of the
+kernel (see \code{\link[=gradient_field]{gradient_field()}}).}
+
+\item{neighbourhood}{for \code{"gradient"}: the kernel, \code{"gaussian"}
+(default), \code{"linear"} or \code{"zero_one"} (see \code{\link[=gradient_field]{gradient_field()}}).}
+
 \item{borders}{for the displays on the grid: \code{NULL} (default) or a group
 for each unit, a vector with one value per unit (see Details).}
 
@@ -113,6 +131,11 @@ when \code{fill} is given;
 \code{\link[=grid_cells]{grid_cells()}}, with the value of their unit in a column \code{hits},
 \code{density} or \code{distance}, as in \code{\link[=smoothed_hits]{smoothed_hits()}}, \code{\link[=p_matrix]{p_matrix()}} and
 \code{\link[=u_star_matrix]{u_star_matrix()}};
+\item \code{"gradient"}: the vectors of \code{\link[=gradient_field]{gradient_field()}}, weighted for groups
+of variables, with a column \code{length}, their length relative to the
+longest one; for \code{form = "difference"}, the cells of \code{\link[=grid_cells]{grid_cells()}}
+with the length of the difference of their unit in a column
+\code{difference};
 \item \code{"components"}: the cells of \code{\link[=grid_cells]{grid_cells()}} for each variable, with
 columns \code{variable}, \code{value} and \code{relative} (the value rescaled to
 [0, 1] for the variable);
@@ -164,6 +187,21 @@ These three displays need the training data, kept in the map
 (\code{keep_data = TRUE} in \code{\link[=fit]{fit()}}) except for dissimilarities (and for
 the P- and U*-matrices of dissimilarities, the radius); the P- and
 U*-matrices are not available for contingency tables.
+\item \code{"gradient"}: the gradient field of the map (Pölzlbauer et al., 2006,
+see \code{\link[=gradient_field]{gradient_field()}}), whose kernel has the width \code{sigma}, over the
+mean u-matrix in shades of grey (light for small distances). With
+\code{form = "arrows"} (default), one arrow per unit points towards the
+centre of its cluster, the longest arrow being 0.8 units long; with
+\code{form = "borderlines"}, the arrows turned by a right angle and
+centred on their units, wider when longer, draw the borders between
+the clusters; \code{form = "both"} draws both. With a list of groups of
+variables in \code{variables}, the fields of the groups are drawn in
+different colours, on the same scale; \code{form = "difference"} then
+colours each unit by the length of the difference between the vectors
+of two groups (not weighted by their shares of the variables), small
+where the groups induce the same structure. Available for every map
+but those of spherical prior structures; \code{variables} needs a map
+fitted to vector data.
 \item \code{"components"}: the component planes, one facet per variable of the
 prototypes (or per variable of \code{variables}), each cell coloured by the
 value of the variable in its prototype. As the facets share the fill
@@ -230,8 +268,8 @@ apart (\code{ggplot2::guides(fill = "legend")} restores it).
 different groups (see \code{\link[=grid_borders]{grid_borders()}}), e.g. different super-clusters
 (see \code{\link[=super_cluster]{super_cluster()}} and \code{\link[=autoplot.som_super_cluster]{autoplot.som_super_cluster()}}), over the
 displays drawn on the grid: \code{"hits"}, \code{"u_matrix"}, \code{"smoothed_hits"},
-\code{"p_matrix"}, \code{"u_star_matrix"}, \code{"components"}, \code{"prototypes"},
-\code{"data"} and \code{"labels"}.
+\code{"p_matrix"}, \code{"u_star_matrix"}, \code{"gradient"}, \code{"components"},
+\code{"prototypes"}, \code{"data"} and \code{"labels"}.
 
 The maps are drawn with equal scales on both axes and without axes.
 Numerical fills use the viridis scale (\code{\link[ggplot2:scale_fill_viridis_c]{ggplot2::scale_fill_viridis_c()}}),
@@ -249,6 +287,8 @@ autoplot(map)
 autoplot(map, type = "u_matrix")
 autoplot(map, type = "smoothed_hits")
 autoplot(map, type = "u_star_matrix")
+autoplot(map, type = "gradient")
+autoplot(map, type = "gradient", form = "borderlines", sigma = 2)
 autoplot(map, type = "components")
 autoplot(map, type = "components", order = "correlation")
 autoplot(map, type = "prototypes", glyph = "stars")
@@ -279,6 +319,10 @@ ggplot(map, type = "u_matrix") +
 Bar-Joseph, Z., Gifford, D. K. and Jaakkola, T. S. (2001)
 Fast optimal leaf ordering for hierarchical clustering,
 \emph{Bioinformatics}, 17(suppl. 1), S22--S29.
+
+Pölzlbauer, G., Dittenbach, M. and Rauber, A. (2006) Advanced
+visualization of self-organizing maps with vector fields, \emph{Neural
+Networks}, 19(6--7), 911--922.
 
 Vesanto, J. (1999) SOM-based data visualization methods, \emph{Intelligent
 Data Analysis}, 3(2), 111--126.
