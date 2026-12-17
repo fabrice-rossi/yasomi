@@ -125,6 +125,8 @@ reference:
   - grid_borders
   - u_matrix
   - distance_surface
+  - smoothed_hits
+  - p_matrix
 - title: "Batch k-means"
   desc: "Functions for the batch k-means and the kernel k-means."
   contents:

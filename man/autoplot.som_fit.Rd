@@ -8,7 +8,7 @@
 \method{autoplot}{som_fit}(
   object,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
-    "projection", "mds", "training"),
+    "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix"),
   fill = NULL,
   form = c("mean", "full", "smooth", "polygon"),
   variables = NULL,
@@ -18,6 +18,8 @@
   glyph = c("lines", "stars", "bars"),
   global_scale = FALSE,
   clock = FALSE,
+  smoothing = 3,
+  radius = NULL,
   borders = NULL,
   ...
 )
@@ -26,7 +28,7 @@
   model,
   data,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
-    "projection", "mds", "training"),
+    "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix"),
   fill = NULL,
   form = c("mean", "full", "smooth", "polygon"),
   variables = NULL,
@@ -36,6 +38,8 @@
   glyph = c("lines", "stars", "bars"),
   global_scale = FALSE,
   clock = FALSE,
+  smoothing = 3,
+  radius = NULL,
   borders = NULL,
   ...
 )
@@ -83,6 +87,13 @@ factor).}
 whether the stars start at the top and turn clockwise, as a clock,
 rather than on the right, turning anticlockwise (default).}
 
+\item{smoothing}{for \code{"smoothed_hits"}: the number of units each
+observation votes for (3 by default, see \code{\link[=smoothed_hits]{smoothed_hits()}}).}
+
+\item{radius}{for \code{"p_matrix"} and \code{"u_star_matrix"}: \code{NULL} (default,
+the Pareto radius) or the radius of the spheres around the prototypes
+(see \code{\link[=p_matrix]{p_matrix()}}).}
+
 \item{borders}{for the displays on the grid: \code{NULL} (default) or a group
 for each unit, a vector with one value per unit (see Details).}
 
@@ -98,6 +109,10 @@ frame (which does not depend on \code{borders}):
 with a \code{size} column (the number of observations) and a \code{fill} column
 when \code{fill} is given;
 \item \code{"u_matrix"}: see \code{\link[=fortify.som_prototype_dist]{fortify.som_prototype_dist()}};
+\item \code{"smoothed_hits"}, \code{"p_matrix"} and \code{"u_star_matrix"}: the cells of
+\code{\link[=grid_cells]{grid_cells()}}, with the value of their unit in a column \code{hits},
+\code{density} or \code{distance}, as in \code{\link[=smoothed_hits]{smoothed_hits()}}, \code{\link[=p_matrix]{p_matrix()}} and
+\code{\link[=u_star_matrix]{u_star_matrix()}};
 \item \code{"components"}: the cells of \code{\link[=grid_cells]{grid_cells()}} for each variable, with
 columns \code{variable}, \code{value} and \code{relative} (the value rescaled to
 [0, 1] for the variable);
@@ -134,6 +149,21 @@ clustering of the prototypes. Available for every map.
 each unit and those of its neighbours (see \code{\link[=u_matrix]{u_matrix()}}), in the form
 chosen by \code{form} (see \code{\link[=autoplot.som_prototype_dist]{autoplot.som_prototype_dist()}}). Available for
 every map.
+\item \code{"smoothed_hits"}: the smoothed data histogram (see
+\code{\link[=smoothed_hits]{smoothed_hits()}}), each cell coloured by the votes of the
+observations for their \code{smoothing} closest prototypes: the clusters of
+the data are islands of high values.
+\item \code{"p_matrix"}: the P-matrix (see \code{\link[=p_matrix]{p_matrix()}}), each cell coloured by
+the density of the data at its prototype, the number of observations
+at distance at most \code{radius}.
+\item \code{"u_star_matrix"}: the U*-matrix (see \code{\link[=u_star_matrix]{u_star_matrix()}}), the
+u-matrix of the units corrected by the density of the data, which
+reduces the distances inside the clusters.
+
+These three displays need the training data, kept in the map
+(\code{keep_data = TRUE} in \code{\link[=fit]{fit()}}) except for dissimilarities (and for
+the P- and U*-matrices of dissimilarities, the radius); the P- and
+U*-matrices are not available for contingency tables.
 \item \code{"components"}: the component planes, one facet per variable of the
 prototypes (or per variable of \code{variables}), each cell coloured by the
 value of the variable in its prototype. As the facets share the fill
@@ -199,8 +229,9 @@ apart (\code{ggplot2::guides(fill = "legend")} restores it).
 \code{borders} draws thick lines between the cells of neighbouring units of
 different groups (see \code{\link[=grid_borders]{grid_borders()}}), e.g. different super-clusters
 (see \code{\link[=super_cluster]{super_cluster()}} and \code{\link[=autoplot.som_super_cluster]{autoplot.som_super_cluster()}}), over the
-displays drawn on the grid: \code{"hits"}, \code{"u_matrix"}, \code{"components"},
-\code{"prototypes"} and \code{"data"}.
+displays drawn on the grid: \code{"hits"}, \code{"u_matrix"}, \code{"smoothed_hits"},
+\code{"p_matrix"}, \code{"u_star_matrix"}, \code{"components"}, \code{"prototypes"},
+\code{"data"} and \code{"labels"}.
 
 The maps are drawn with equal scales on both axes and without axes.
 Numerical fills use the viridis scale (\code{\link[ggplot2:scale_fill_viridis_c]{ggplot2::scale_fill_viridis_c()}}),
@@ -216,6 +247,8 @@ map <- fit(som_model(som_grid(10, 7, topology = "hexagonal")), X)
 
 autoplot(map)
 autoplot(map, type = "u_matrix")
+autoplot(map, type = "smoothed_hits")
+autoplot(map, type = "u_star_matrix")
 autoplot(map, type = "components")
 autoplot(map, type = "components", order = "correlation")
 autoplot(map, type = "prototypes", glyph = "stars")

@@ -42,6 +42,8 @@ Other plotting data:
 \code{\link[=grid_borders]{grid_borders()}},
 \code{\link[=grid_cells]{grid_cells()}},
 \code{\link[=grid_edges]{grid_edges()}},
+\code{\link[=p_matrix]{p_matrix()}},
+\code{\link[=smoothed_hits]{smoothed_hits()}},
 \code{\link[=u_matrix]{u_matrix()}}
 }
 \concept{plotting data}

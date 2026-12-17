@@ -52,6 +52,8 @@ Other plotting data:
 \code{\link[=distance_surface]{distance_surface()}},
 \code{\link[=grid_borders]{grid_borders()}},
 \code{\link[=grid_edges]{grid_edges()}},
+\code{\link[=p_matrix]{p_matrix()}},
+\code{\link[=smoothed_hits]{smoothed_hits()}},
 \code{\link[=u_matrix]{u_matrix()}},
 \code{\link[=with_projection]{with_projection()}}
 }

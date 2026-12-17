@@ -121,6 +121,21 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   each unit and those of its neighbours (see [u_matrix()]), in the form
 #'   chosen by `form` (see [autoplot.som_prototype_dist()]). Available for
 #'   every map.
+#' - `"smoothed_hits"`: the smoothed data histogram (see
+#'   [smoothed_hits()]), each cell coloured by the votes of the
+#'   observations for their `smoothing` closest prototypes: the clusters of
+#'   the data are islands of high values.
+#' - `"p_matrix"`: the P-matrix (see [p_matrix()]), each cell coloured by
+#'   the density of the data at its prototype, the number of observations
+#'   at distance at most `radius`.
+#' - `"u_star_matrix"`: the U*-matrix (see [u_star_matrix()]), the
+#'   u-matrix of the units corrected by the density of the data, which
+#'   reduces the distances inside the clusters.
+#'
+#'   These three displays need the training data, kept in the map
+#'   (`keep_data = TRUE` in [fit()]) except for dissimilarities (and for
+#'   the P- and U*-matrices of dissimilarities, the radius); the P- and
+#'   U*-matrices are not available for contingency tables.
 #' - `"components"`: the component planes, one facet per variable of the
 #'   prototypes (or per variable of `variables`), each cell coloured by the
 #'   value of the variable in its prototype. As the facets share the fill
@@ -186,8 +201,9 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' `borders` draws thick lines between the cells of neighbouring units of
 #' different groups (see [grid_borders()]), e.g. different super-clusters
 #' (see [super_cluster()] and [autoplot.som_super_cluster()]), over the
-#' displays drawn on the grid: `"hits"`, `"u_matrix"`, `"components"`,
-#' `"prototypes"` and `"data"`.
+#' displays drawn on the grid: `"hits"`, `"u_matrix"`, `"smoothed_hits"`,
+#' `"p_matrix"`, `"u_star_matrix"`, `"components"`, `"prototypes"`,
+#' `"data"` and `"labels"`.
 #'
 #' The maps are drawn with equal scales on both axes and without axes.
 #' Numerical fills use the viridis scale ([ggplot2::scale_fill_viridis_c()]),
@@ -227,6 +243,11 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' @param clock for `"prototypes"` and `"data"` with the `"stars"` glyph:
 #'   whether the stars start at the top and turn clockwise, as a clock,
 #'   rather than on the right, turning anticlockwise (default).
+#' @param smoothing for `"smoothed_hits"`: the number of units each
+#'   observation votes for (3 by default, see [smoothed_hits()]).
+#' @param radius for `"p_matrix"` and `"u_star_matrix"`: `NULL` (default,
+#'   the Pareto radius) or the radius of the spheres around the prototypes
+#'   (see [p_matrix()]).
 #' @param borders for the displays on the grid: `NULL` (default) or a group
 #'   for each unit, a vector with one value per unit (see Details).
 #' @param ... not used.
@@ -237,6 +258,10 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'     with a `size` column (the number of observations) and a `fill` column
 #'     when `fill` is given;
 #'   - `"u_matrix"`: see [fortify.som_prototype_dist()];
+#'   - `"smoothed_hits"`, `"p_matrix"` and `"u_star_matrix"`: the cells of
+#'     [grid_cells()], with the value of their unit in a column `hits`,
+#'     `density` or `distance`, as in [smoothed_hits()], [p_matrix()] and
+#'     [u_star_matrix()];
 #'   - `"components"`: the cells of [grid_cells()] for each variable, with
 #'     columns `variable`, `value` and `relative` (the value rescaled to
 #'     \[0, 1\] for the variable);
@@ -274,6 +299,8 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'
 #' autoplot(map)
 #' autoplot(map, type = "u_matrix")
+#' autoplot(map, type = "smoothed_hits")
+#' autoplot(map, type = "u_star_matrix")
 #' autoplot(map, type = "components")
 #' autoplot(map, type = "components", order = "correlation")
 #' autoplot(map, type = "prototypes", glyph = "stars")
@@ -303,7 +330,8 @@ autoplot.som_fit <- function(object,
                              type = c(
                                "hits", "u_matrix", "components",
                                "prototypes", "data", "labels",
-                               "projection", "mds", "training"
+                               "projection", "mds", "training",
+                               "smoothed_hits", "p_matrix", "u_star_matrix"
                              ),
                              fill = NULL,
                              form = c("mean", "full", "smooth", "polygon"),
@@ -314,6 +342,8 @@ autoplot.som_fit <- function(object,
                              glyph = c("lines", "stars", "bars"),
                              global_scale = FALSE,
                              clock = FALSE,
+                             smoothing = 3,
+                             radius = NULL,
                              borders = NULL,
                              ...) {
   rlang::check_dots_empty()
@@ -326,7 +356,7 @@ autoplot.som_fit <- function(object,
     fill = fill, form = form, variables = variables,
     common_scale = common_scale, order = order, values = values,
     glyph = glyph, global_scale = global_scale, clock = clock,
-    borders = borders,
+    smoothing = smoothing, radius = radius, borders = borders,
     fill_label = fill_label, values_label = values_label
   )
   som_fit_display(object, type, options, given)$draw()
@@ -338,7 +368,8 @@ fortify.som_fit <- function(model, data,
                             type = c(
                               "hits", "u_matrix", "components",
                               "prototypes", "data", "labels",
-                              "projection", "mds", "training"
+                              "projection", "mds", "training",
+                              "smoothed_hits", "p_matrix", "u_star_matrix"
                             ),
                             fill = NULL,
                             form = c("mean", "full", "smooth", "polygon"),
@@ -349,6 +380,8 @@ fortify.som_fit <- function(model, data,
                             glyph = c("lines", "stars", "bars"),
                             global_scale = FALSE,
                             clock = FALSE,
+                            smoothing = 3,
+                            radius = NULL,
                             borders = NULL,
                             ...) {
   rlang::check_dots_empty()
@@ -358,7 +391,7 @@ fortify.som_fit <- function(model, data,
     fill = fill, form = form, variables = variables,
     common_scale = common_scale, order = order, values = values,
     glyph = glyph, global_scale = global_scale, clock = clock,
-    borders = borders,
+    smoothing = smoothing, radius = radius, borders = borders,
     fill_label = "fill", values_label = "values"
   )
   som_fit_display(model, type, options, given)$data
@@ -372,7 +405,7 @@ fortify.som_fit <- function(model, data,
 display_arguments <- function() {
   c(
     "fill", "form", "variables", "common_scale", "order", "values", "glyph",
-    "global_scale", "clock", "borders"
+    "global_scale", "clock", "smoothing", "radius", "borders"
   )
 }
 
@@ -459,7 +492,10 @@ som_fit_display <- function(object, type, options, given,
     labels = labels_display(object, options$values, call),
     projection = projection_display(object, call),
     mds = mds_display(object, options$fill, options$fill_label, call),
-    training = training_display(training_quality(object))
+    training = training_display(training_quality(object)),
+    smoothed_hits = ,
+    p_matrix = ,
+    u_star_matrix = density_display(object, type, options, call)
   )
   if ("borders" %in% used && !is.null(options$borders)) {
     display <- with_borders(
@@ -484,6 +520,9 @@ display_used <- function(type) {
     data = c("values", "glyph", "global_scale", "clock", "borders"),
     labels = c("values", "borders"),
     mds = "fill",
+    smoothed_hits = c("smoothing", "borders"),
+    p_matrix = ,
+    u_star_matrix = c("radius", "borders"),
     surface = ,
     selection = "values",
     projection = ,
@@ -770,6 +809,51 @@ correlation_order <- function(values) {
     leaves <- rev(leaves)
   }
   leaves
+}
+
+#' Display of the density of the data on the map
+#'
+#' The smoothed data histogram, the P-matrix and the U*-matrix: one value
+#' per unit, coloured on the cells of the units.
+#'
+#' @param object a fitted map.
+#' @param type `"smoothed_hits"`, `"p_matrix"` or `"u_star_matrix"`.
+#' @param options the options of the display (`smoothing` or `radius`).
+#' @param call the environment of the call, for the error messages.
+#' @returns A list with `data` and `draw` (see the top of the file), plus
+#'   `values`, the value of each unit, and `label`, the title of their
+#'   scale.
+#' @noRd
+density_display <- function(object, type, options, call) {
+  what <- paste0("The {.val ", type, "} display")
+  if (type == "smoothed_hits") {
+    values <- smoothed_hit_values(object, options$smoothing, what, call)
+    name <- "hits"
+    label <- "smoothed hits"
+  } else {
+    density <- data_density(object, options$radius, what, "object", call)
+    if (type == "p_matrix") {
+      values <- density$values
+      name <- "density"
+      label <- "density"
+    } else {
+      values <- u_star_values(object, density$values)
+      name <- "distance"
+      label <- "U* distance"
+    }
+  }
+  cells <- grid_cells(object$model$grid)
+  cells[[name]] <- values[cells$unit]
+  draw <- function() {
+    ggplot2::ggplot(cells, ggplot2::aes(.data$x, .data$y,
+      group = .data$unit, fill = .data[[name]]
+    )) +
+      ggplot2::geom_polygon() +
+      ggplot2::scale_fill_viridis_c() +
+      ggplot2::labs(fill = label) +
+      map_layers()
+  }
+  list(data = cells, draw = draw, values = values, label = label)
 }
 
 #' Glyphs of the prototypes or of the data

@@ -10,7 +10,8 @@ som_plotly(object, ...)
 \method{som_plotly}{som_fit}(
   object,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
-    "projection", "mds", "training", "surface", "selection"),
+    "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix",
+    "surface", "selection"),
   fill = NULL,
   form = c("mean", "full", "smooth", "polygon"),
   variables = NULL,
@@ -20,6 +21,8 @@ som_plotly(object, ...)
   glyph = c("lines", "stars", "bars"),
   global_scale = FALSE,
   clock = FALSE,
+  smoothing = 3,
+  radius = NULL,
   borders = NULL,
   link = NULL,
   edit_groups = FALSE,
@@ -38,8 +41,7 @@ maps.}
 \code{"surface"} (see Details) or \code{"selection"} (see the section
 "Description of the selected observations").}
 
-\item{fill, form, variables, common_scale, order, borders}{the options of
-the displays (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
+\item{fill, form, variables, common_scale, order, smoothing, radius, borders}{the options of the displays (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
 
 \item{values}{for \code{"surface"}: \code{NULL} (default) or the values used to
 colour the observations, one per training observation. For

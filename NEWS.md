@@ -135,6 +135,17 @@ given by `fortify()` methods and by functions returning data frames.
   by side (Vesanto, 1999), in `autoplot()`, `som_plotly()` and
   `som_girafe()`: the optimal order of the leaves of the average-linkage
   tree of the distances 1 - r between the planes (#23).
+* Three displays show the density of the data on the map, for every type
+  of map but those of contingency tables (#23): the smoothed data
+  histogram of Pampalk et al. (2002), `smoothed_hits()` and `type =
+  "smoothed_hits"`, where each observation votes for its `smoothing`
+  closest prototypes; the P-matrix of Ultsch (2003), `p_matrix()` and
+  `type = "p_matrix"`, the number of observations within `radius` of each
+  prototype, by default the Pareto radius (the 18th percentile of the
+  distances between observations); and the U*-matrix, `u_star_matrix()`
+  and `type = "u_star_matrix"`, the u-matrix corrected by the density. They
+  are displays of `autoplot()`, `som_plotly()` and `som_girafe()`, for
+  fitted maps and super-clusters.
 * `autoplot()` on a prior structure draws its cells, optionally filled by
   values per unit and labelled by the numbers of the units. It replaces
   `plot()` and `identify()` on prior structures.

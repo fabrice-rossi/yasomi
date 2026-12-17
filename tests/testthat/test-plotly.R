@@ -40,12 +40,6 @@ glyph_ref <- function(map, global_scale = FALSE) {
   round(1000 * unname(scaled))
 }
 
-## the colours of the viridis scale, written from its definition
-viridis_ref <- function(values, limits = range(values)) {
-  palette <- substr(viridisLite::viridis(256), 1, 7)
-  palette[1 + round(255 * (values - limits[1]) / diff(limits))]
-}
-
 test_that("som_plotly() draws the hit map with the tooltips of the units", {
   skip_if_not_installed("plotly")
   map <- plotly_map()

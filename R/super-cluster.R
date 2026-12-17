@@ -707,7 +707,9 @@ autoplot.som_super_cluster <- function(object,
                                        type = c(
                                          "hits", "dendrogram", "variance",
                                          "u_matrix", "components",
-                                         "prototypes", "data"
+                                         "prototypes", "data",
+                                         "smoothed_hits", "p_matrix",
+                                         "u_star_matrix"
                                        ),
                                        ...) {
   type <- match.arg(type)
@@ -721,7 +723,9 @@ fortify.som_super_cluster <- function(model, data,
                                       type = c(
                                         "hits", "dendrogram", "variance",
                                         "u_matrix", "components",
-                                        "prototypes", "data"
+                                        "prototypes", "data",
+                                        "smoothed_hits", "p_matrix",
+                                        "u_star_matrix"
                                       ),
                                       ...) {
   type <- match.arg(type)
@@ -771,7 +775,7 @@ super_cluster_display <- function(object, type, dots, labels,
   defaults <- list(
     fill = NULL, form = "mean", variables = NULL, common_scale = FALSE,
     order = "data", values = NULL, glyph = "lines", global_scale = FALSE,
-    clock = FALSE
+    clock = FALSE, smoothing = 3, radius = NULL
   )
   options <- utils::modifyList(defaults, dots, keep.null = TRUE)
   options$borders <- object$cluster

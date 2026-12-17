@@ -8,7 +8,7 @@
 \method{autoplot}{som_super_cluster}(
   object,
   type = c("hits", "dendrogram", "variance", "u_matrix", "components", "prototypes",
-    "data"),
+    "data", "smoothed_hits", "p_matrix", "u_star_matrix"),
   ...
 )
 
@@ -16,7 +16,7 @@
   model,
   data,
   type = c("hits", "dendrogram", "variance", "u_matrix", "components", "prototypes",
-    "data"),
+    "data", "smoothed_hits", "p_matrix", "u_star_matrix"),
   ...
 )
 }
