@@ -81,6 +81,19 @@
     },
     {
       "@type": "SoftwareApplication",
+      "identifier": "ggiraph",
+      "name": "ggiraph",
+      "version": ">= 0.9.5",
+      "provider": {
+        "@id": "https://cran.r-project.org",
+        "@type": "Organization",
+        "name": "Comprehensive R Archive Network (CRAN)",
+        "url": "https://cran.r-project.org"
+      },
+      "sameAs": "https://CRAN.R-project.org/package=ggiraph"
+    },
+    {
+      "@type": "SoftwareApplication",
       "identifier": "ggplot2",
       "name": "ggplot2",
       "version": ">= 3.5.0",
@@ -187,6 +200,18 @@
         "url": "https://cran.r-project.org"
       },
       "sameAs": "https://CRAN.R-project.org/package=parsnip"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "identifier": "patchwork",
+      "name": "patchwork",
+      "provider": {
+        "@id": "https://cran.r-project.org",
+        "@type": "Organization",
+        "name": "Comprehensive R Archive Network (CRAN)",
+        "url": "https://cran.r-project.org"
+      },
+      "sameAs": "https://CRAN.R-project.org/package=patchwork"
     },
     {
       "@type": "SoftwareApplication",
@@ -420,7 +445,7 @@
     },
     "SystemRequirements": null
   },
-  "fileSize": "4159.082KB",
+  "fileSize": "4388.8KB",
   "citation": [
     {
       "@type": "SoftwareSourceCode",

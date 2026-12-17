@@ -1,6 +1,6 @@
 ## Helpers of the tests of the plotly displays (test-plotly.R,
 ## test-plotly-explain.R, test-plotly-super-cluster.R,
-## test-plotly-editor.R and test-plotly-selection.R).
+## test-plotly-editor.R, test-plotly-selection.R and test-girafe.R).
 
 ## a map of iris with named observations, and some empty units
 plotly_map <- function(..., keep_data = TRUE) {
@@ -90,4 +90,13 @@ tooltip_groups <- function(trace) {
   vapply(group, function(match) {
     if (length(match) == 2L) match[2] else NA_character_
   }, "")
+}
+
+## the options of the tooltips of som_plotly()
+tip_options <- function(tooltip = c("observations", "group", "value", "glyph"),
+                        global_scale = FALSE, clock = FALSE) {
+  list(
+    tooltip = tooltip, glyph = "stars", glyph_size = 120,
+    global_scale = global_scale, clock = clock
+  )
 }

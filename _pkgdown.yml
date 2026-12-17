@@ -72,6 +72,7 @@ reference:
   - predict.som_super_cluster
   - autoplot.som_super_cluster
   - som_plotly.som_super_cluster
+  - som_girafe.som_super_cluster
 - title: "Interpreting a map"
   desc: >
     Describe the units and the super-clusters by the variables, measure the
@@ -102,14 +103,17 @@ reference:
     Methods of the `autoplot()` generic of ggplot2 that display a fitted map
     (hit map, u-matrix, component planes, glyphs, projection), its prior
     structure and the distances between its prototypes, their interactive
-    versions with plotly, with the u-matrix as a landscape, and colour coding
-    of the data with a map.
+    versions with plotly and ggiraph, with the u-matrix as a landscape, and
+    colour coding of the data with a map.
   contents:
   - autoplot.som_fit
   - autoplot.som_grid
   - autoplot.som_prototype_dist
   - som_plotly
   - som_plotly.som_description
+  - som_girafe
+  - som_girafe.som_description
+  - som_girafe_options
   - som_rgl
   - colour_code
 - title: "Data of the displays"

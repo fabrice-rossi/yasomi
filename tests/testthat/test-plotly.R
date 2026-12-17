@@ -40,15 +40,6 @@ glyph_ref <- function(map, global_scale = FALSE) {
   round(1000 * unname(scaled))
 }
 
-## the options of the tooltips of som_plotly()
-tip_options <- function(tooltip = c("observations", "group", "value", "glyph"),
-                        global_scale = FALSE, clock = FALSE) {
-  list(
-    tooltip = tooltip, glyph = "stars", glyph_size = 120,
-    global_scale = global_scale, clock = clock
-  )
-}
-
 ## the colours of the viridis scale, written from its definition
 viridis_ref <- function(values, limits = range(values)) {
   palette <- substr(viridisLite::viridis(256), 1, 7)
