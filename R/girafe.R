@@ -137,6 +137,178 @@ som_girafe.som_fit <- function(object,
   ggiraph::girafe(ggobj = plot, options = som_girafe_options())
 }
 
+#' Interactive displays of super-clusters with ggiraph
+#'
+#' This method of [som_girafe()] draws the displays of the map of
+#' [autoplot.som_super_cluster()] as interactive figures of ggiraph: the
+#' borders of the super-clusters are drawn on the map, the cells of the
+#' `"hits"` display are filled by super-cluster (unless `fill` is given), and
+#' the tooltip of each unit gives its super-cluster as its group.
+#'
+#' @param object super-clusters, an object of class `"som_super_cluster"`
+#'   (see [super_cluster()]), whose tree is cut.
+#' @param type the display of the map (see [autoplot.som_super_cluster()]).
+#' @param ... the options of the display, named arguments of
+#'   [som_girafe()][som_girafe.som_fit()] except `borders`: those of the
+#'   displays, `tooltip` and `glyph_size`.
+#' @param ggplot whether to return the ggplot object, with the interactive
+#'   layer, rather than the figure of ggiraph.
+#' @returns A figure of ggiraph (an htmlwidget, see [ggiraph::girafe()]), or
+#'   with `ggplot = TRUE` a ggplot object.
+#' @seealso [som_plotly()][som_plotly.som_super_cluster()], whose slider
+#'   switches between several numbers of super-clusters.
+#' @family graphical tools
+#' @examplesIf rlang::is_installed(c("ggplot2", "ggiraph"))
+#' X <- scale(iris[1:4])
+#' map <- fit(som_model(som_grid(10, 7, topology = "hexagonal")), X)
+#' clusters <- super_cluster(map, k = 3)
+#' som_girafe(clusters)
+#' som_girafe(clusters, type = "u_matrix", form = "full")
+#' @export
+som_girafe.som_super_cluster <- function(object,
+                                         type = c(
+                                           "hits", "u_matrix", "components",
+                                           "prototypes", "data"
+                                         ),
+                                         ...,
+                                         ggplot = FALSE) {
+  call <- rlang::current_env()
+  type <- match.arg(type)
+  labels <- vapply(rlang::enquos(...), argument_label, character(1))
+  dots <- list(...)
+  given <- rlang::names2(dots)
+  check_display_dots(
+    given, c(setdiff(display_arguments(), "borders"), "tooltip", "glyph_size"),
+    "som_girafe.som_fit", call
+  )
+  check_flag(ggplot)
+  check_cut(object, call = call)
+  rlang::check_installed(c("ggplot2", "ggiraph"),
+    reason = "to draw interactive displays."
+  )
+  defaults <- list(
+    fill = NULL, form = "mean", variables = NULL, common_scale = FALSE,
+    values = NULL, glyph = "lines", global_scale = FALSE, clock = FALSE,
+    tooltip = c("observations", "group", "value", "glyph"), glyph_size = 120
+  )
+  options <- utils::modifyList(defaults, dots, keep.null = TRUE)
+  options$tooltip <- tooltip_parts(
+    options$tooltip,
+    choices = girafe_tooltip_parts(), call = call
+  )
+  if (type == "components" && !("tooltip" %in% given)) {
+    options$tooltip <- setdiff(options$tooltip, "glyph")
+  }
+  options$borders <- object$cluster
+  options$fill_label <- if ("fill" %in% given) labels[["fill"]] else ""
+  options$values_label <- if ("values" %in% given) {
+    labels[["values"]]
+  } else {
+    "values"
+  }
+  if (type == "hits" && !("fill" %in% given)) {
+    options$fill <- factor(object$cluster)
+    options$fill_label <- "super-cluster"
+  }
+  plot <- girafe_display(object$map, type, options, c(given, "borders"), call)
+  if (ggplot) {
+    return(plot)
+  }
+  ggiraph::girafe(ggobj = plot, options = som_girafe_options())
+}
+
+#' Interactive displays of the descriptions with ggiraph
+#'
+#' This method of [som_girafe()] draws the displays of the descriptions of
+#' the units or of the super-clusters given by [describe_units()] (see
+#' [autoplot.som_description()]) as interactive figures of ggiraph, with
+#' the tooltips of [som_plotly()][som_plotly.som_description()].
+#'
+#' The tooltip of a unit of the `"labels"` display gives its group (when
+#' the description is of super-clusters), the number of observations of
+#' the group, and the parts chosen by `tooltip`: `"glyph"`, the test values
+#' of all the variables and levels in the group as horizontal bars, and
+#' `"values"`, the test values larger than `threshold` in absolute value;
+#' the units of the group hovered are outlined. The tooltip of each tile of
+#' the `"heatmap"` display gives the mean of the variable (or the
+#' proportion of the level) in the group and over all the observations, the
+#' test value and its p-value.
+#'
+#' @param object a description of the units or of the super-clusters of a
+#'   map, an object of class `"som_description"` (see [describe_units()]).
+#' @param type,n,threshold the display and its options (see
+#'   [autoplot.som_description()]).
+#' @param tooltip for the `"labels"` display, the parts of the tooltips,
+#'   among `"glyph"` and `"values"`; `NULL` or `character()` for the group
+#'   and its number of observations only.
+#' @param glyph_size for the `"labels"` display, the width of the bars of
+#'   the tooltips, in pixels, 120 by default.
+#' @param ggplot whether to return the ggplot object, with the interactive
+#'   layer, rather than the figure of ggiraph.
+#' @param ... not used.
+#' @returns A figure of ggiraph (an htmlwidget, see [ggiraph::girafe()]), or
+#'   with `ggplot = TRUE` a ggplot object.
+#' @seealso [som_plotly()][som_plotly.som_description()]
+#' @family graphical tools
+#' @examplesIf rlang::is_installed(c("ggplot2", "ggiraph"))
+#' X <- scale(iris[1:4])
+#' map <- fit(som_model(som_grid(6, 5, topology = "hexagonal")), X)
+#' description <- describe_units(map, clusters = super_cluster(map, k = 3))
+#' som_girafe(description)
+#' som_girafe(description, type = "heatmap")
+#' @export
+som_girafe.som_description <- function(object,
+                                       type = c("labels", "heatmap"),
+                                       n = 2, threshold = 2,
+                                       tooltip = "glyph",
+                                       glyph_size = 120,
+                                       ggplot = FALSE,
+                                       ...) {
+  rlang::check_dots_empty()
+  type <- match.arg(type)
+  call <- rlang::current_env()
+  tooltip <- tooltip_parts(tooltip, c("glyph", "values"), call = call)
+  check_flag(ggplot)
+  rlang::check_installed(c("ggplot2", "ggiraph"),
+    reason = "to draw interactive displays."
+  )
+  display <- description_display(object, type, n, threshold, call = call)
+  plot <- display$draw()
+  if (type == "heatmap") {
+    tiles <- display$data
+    tiles$.tooltip <- heatmap_tips(tiles)
+    tiles$.data_id <- paste("tile", seq_len(nrow(tiles)))
+    hover <- ggiraph::geom_tile_interactive(
+      ggplot2::aes(.data$group, .data$label,
+        tooltip = .data$.tooltip, data_id = .data$.data_id
+      ),
+      data = tiles, inherit.aes = FALSE, fill = "#FFFFFF", alpha = 0,
+      colour = NA
+    )
+  } else {
+    if ("glyph" %in% tooltip) {
+      check_number(glyph_size, positive = TRUE, arg = "glyph_size", call = call)
+    }
+    tips <- description_tips(object, tooltip, threshold, glyph_size)
+    grid <- attr(object, "grid")
+    units <- seq_len(grid$size)
+    cells <- grid_cells(grid)
+    ## the units of a super-cluster are outlined together
+    groups <- if (tips$clustered) {
+      paste("group", as.vector(attr(object, "unit_groups"))[cells$unit])
+    } else {
+      cells$unit
+    }
+    tooltips <- girafe_tooltips(tips, units, tips$text)
+    hover <- hover_polygons(cells, cells$unit, tooltips[cells$unit], groups)
+  }
+  plot <- plot + hover
+  if (ggplot) {
+    return(plot)
+  }
+  ggiraph::girafe(ggobj = plot, options = som_girafe_options())
+}
+
 #' Settings of the figures of ggiraph of yasomi
 #'
 #' `som_girafe_options()` gives the options of the figures of [som_girafe()]:

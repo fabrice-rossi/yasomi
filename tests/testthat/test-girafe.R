@@ -301,3 +301,127 @@ test_that("glyph_svg() draws profiles and bars", {
   expect_match(grey$svg, sprintf("fill=\"%s\"", highlight_colour()), fixed = TRUE)
   expect_identical(svg_number(c(0.04, -0.04, 1.25, 3)), c("0", "0", "1.2", "3"))
 })
+
+test_that("som_girafe() draws the super-clusters on the map", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("ggiraph")
+  map <- plotly_map()
+  size <- map$model$grid$size
+  clusters <- super_cluster(map, k = 3)
+  plot <- som_girafe(clusters, ggplot = TRUE)
+  ## the hits filled by super-cluster, the super-cluster as group, no value
+  static <- ggplot2::autoplot(clusters)
+  expect_length(plot$layers, length(static$layers) + 1L)
+  tooltips <- unit_tooltips(hover_data(plot), size)
+  tips <- unit_tips(map, tip_options(), "tooltip", clusters$cluster)
+  expect_identical(
+    sub("<svg.*", "", tooltips[4]),
+    sub("<svg.*", "", girafe_tooltips(tips, 4L, tip_text(tips, 4L)))
+  )
+  expect_match(tooltips[4], paste0(", group ", clusters$cluster[4], "<"),
+    fixed = TRUE
+  )
+  expect_false(grepl("super-cluster:", tooltips[4], fixed = TRUE))
+  ## a fill given has its value in the tooltips
+  plot <- som_girafe(clusters,
+    fill = seq_len(size), tooltip = "value", ggplot = TRUE
+  )
+  tooltips <- unit_tooltips(hover_data(plot), size)
+  expect_match(tooltips[4], "seq_len(size): 4", fixed = TRUE)
+  ## the components without glyphs unless asked
+  plot <- som_girafe(clusters, type = "components", ggplot = TRUE)
+  expect_false(any(grepl("<svg", hover_data(plot)$tooltip)))
+  plot <- som_girafe(clusters,
+    type = "components", tooltip = "glyph", ggplot = TRUE
+  )
+  expect_true(all(grepl("<svg", hover_data(plot)$tooltip)))
+  expect_s3_class(som_girafe(clusters, type = "u_matrix"), "girafe")
+  ## the observations of the units given as values
+  plot <- som_girafe(clusters,
+    type = "data", values = iris$Species, ggplot = TRUE
+  )
+  expect_identical(plot$labels$fill, "Species")
+  ## the borders are those of the super-clusters
+  expect_error(
+    som_girafe(clusters, borders = clusters$cluster),
+    "borders are those of the super-clusters"
+  )
+  expect_error(som_girafe(super_cluster(map)), "is not cut")
+  expect_error(som_girafe(clusters, tooltip = "data"), "should be one of")
+})
+
+test_that("som_girafe() draws the descriptions of the units", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("ggiraph")
+  map <- plotly_map()
+  size <- map$model$grid$size
+  clusters <- super_cluster(map, k = 3)
+  description <- describe_units(map, clusters = clusters)
+  plot <- som_girafe(description,
+    tooltip = c("values", "glyph"), ggplot = TRUE
+  )
+  static <- ggplot2::autoplot(description)
+  expect_length(plot$layers, length(static$layers) + 1L)
+  data <- hover_data(plot)
+  ## the units of a super-cluster are outlined together
+  expect_setequal(unique(data$data_id), paste("group", 1:3))
+  cells <- grid_cells(map$model$grid)
+  expect_identical(
+    data$data_id, paste("group", clusters$cluster[cells$unit])
+  )
+  tips <- description_tips(description, c("values", "glyph"), 2, 120)
+  first <- match(1L, cells$unit)
+  expect_identical(
+    data$tooltip[first], girafe_tooltips(tips, 1L, tips$text[1])
+  )
+  expect_match(data$tooltip[first], "<b>Group ", fixed = TRUE)
+  expect_match(data$tooltip[first], "<rect", fixed = TRUE)
+  ## the descriptions of the units: the units are outlined alone
+  plot <- som_girafe(describe_units(map), tooltip = NULL, ggplot = TRUE)
+  data <- hover_data(plot)
+  expect_identical(as.integer(data$data_id), cells$unit)
+  expect_false(any(grepl("<svg", data$tooltip, fixed = TRUE)))
+  ## the heat map, whose tiles have their tooltips
+  plot <- som_girafe(description, type = "heatmap", ggplot = TRUE)
+  data <- hover_data(plot)
+  tiles <- ggplot2::fortify(description, type = "heatmap")
+  expect_identical(data$tooltip, heatmap_tips(tiles))
+  expect_identical(anyDuplicated(data$data_id), 0L)
+  expect_s3_class(som_girafe(description), "girafe")
+  expect_error(
+    som_girafe(description, glyph_size = -1),
+    class = "rlang_error"
+  )
+  expect_error(som_girafe(description, tooltip = "glyhp"), "should be one of")
+})
+
+test_that("glyph_svg() draws the test values of a description", {
+  meta <- list(
+    glyph = "tests", size = 100, threshold = 0.25,
+    variables = c("a", "b", "c")
+  )
+  svg <- glyph_svg(list(c(1000, -100, -500)), meta)
+  ## a bar per value from the centre, pale within the threshold
+  expect_match(svg$svg,
+    "<rect x=\"50\" y=\"2\" width=\"50\" height=\"9\" fill=\"#B2182B\"/>",
+    fixed = TRUE
+  )
+  expect_match(svg$svg,
+    paste0(
+      "<rect x=\"45\" y=\"15\" width=\"5\" height=\"9\" fill=\"#2166AC\"",
+      " fill-opacity=\"0.35\"/>"
+    ),
+    fixed = TRUE
+  )
+  ## the names of the strong values in bold black, the threshold dashed
+  expect_match(svg$svg,
+    "fill=\"#000000\" font-weight=\"bold\" text-anchor=\"end\"",
+    fixed = TRUE
+  )
+  expect_length(gregexpr("font-weight", svg$svg)[[1]], 2L)
+  expect_match(svg$svg, "<path d=\"M37.5 0V39M62.5 0V39\"", fixed = TRUE)
+  ## no threshold, no names
+  plain <- glyph_svg(list(c(1000, -100)), list(glyph = "tests"))
+  expect_false(grepl("<text|dasharray", plain$svg))
+  expect_identical(plain$width, 124)
+})

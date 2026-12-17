@@ -72,6 +72,7 @@ reference:
   - predict.som_super_cluster
   - autoplot.som_super_cluster
   - som_plotly.som_super_cluster
+  - som_girafe.som_super_cluster
 - title: "Interpreting a map"
   desc: >
     Describe the units and the super-clusters by the variables, measure the
@@ -111,6 +112,7 @@ reference:
   - som_plotly
   - som_plotly.som_description
   - som_girafe
+  - som_girafe.som_description
   - som_girafe_options
   - som_rgl
   - colour_code

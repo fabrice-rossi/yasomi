@@ -258,7 +258,9 @@ given by `fortify()` methods and by functions returning data frames.
   component planes, drawn side by side. With `ggplot = TRUE`, it returns
   the ggplot object with the interactive layer of ggiraph, to restyle it
   or to combine it with other figures with patchwork, such as a map and
-  its projection, drawn with the options of `som_girafe_options()` (#148).
+  its projection, drawn with the options of `som_girafe_options()`. It
+  also draws the super-clusters of `super_cluster()` and the descriptions
+  of `describe_units()`, as `som_plotly()` (#148).
 * `som_rgl()` draws the landscape of the u-matrix with rgl (suggested), in
   a scene that can be rotated, saved as an image or embedded in a page,
   coloured with its contour lines as the landscape of `som_plotly()`,

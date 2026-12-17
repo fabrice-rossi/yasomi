@@ -27,6 +27,7 @@ glyph_svg <- function(series, meta) {
   drawn <- switch(meta$glyph,
     lines = svg_lines(series, setting),
     bars = svg_bars(series, setting, meta$colours),
+    tests = svg_tests(setting, meta$threshold),
     svg_stars(series, setting, isTRUE(meta$clock))
   )
   frame <- drawn$frame
@@ -284,6 +285,60 @@ svg_slots <- function(setting, height) {
   list(
     slot = slot, x = x, elements = elements,
     frame = svg_union(frame, NULL, margin = 2)
+  )
+}
+
+#' Test values of a tooltip
+#'
+#' The test values of the description of a group (see `description_tips()`),
+#' one horizontal bar per variable or level from the zero line, red above
+#' the mean and blue below, pale within the threshold (the dashed lines),
+#' the names of the strong values in bold black.
+#'
+#' @param setting the setting of the glyph (see `glyph_setting()`): its
+#'   single series are the test values, divided by the largest one.
+#' @param threshold `NULL` or the threshold of the labels, divided by the
+#'   largest test value.
+#' @returns A list: `elements`, the SVG elements, and `frame`, the box
+#'   `c(x0, y0, x1, y1)` that holds them.
+#' @noRd
+svg_tests <- function(setting, threshold) {
+  values <- setting$values[[1]]
+  n <- setting$n
+  row <- 13
+  height <- n * row
+  centre <- setting$size / 2
+  threshold <- threshold %||% 0
+  strong <- abs(values) >= threshold
+  length <- abs(values) * centre
+  bars <- sprintf(
+    "<rect x=\"%s\" y=\"%s\" width=\"%s\" height=\"%s\" fill=\"%s\"%s/>",
+    svg_number(ifelse(values > 0, centre, centre - length)),
+    svg_number((seq_len(n) - 1) * row + 2), svg_number(length), row - 4,
+    ifelse(values > 0, "#B2182B", "#2166AC"),
+    ifelse(strong, "", " fill-opacity=\"0.35\"")
+  )
+  names <- if (!is.null(setting$names)) {
+    svg_names(setting$names, -4, (seq_len(n) - 0.5) * row, "end", "middle",
+      chosen = strong & values != 0, longest = 24L, accent = "#000000"
+    )
+  }
+  elements <- c(
+    bars, names$elements,
+    svg_path(sprintf("M%s 0V%s", svg_number(centre), height),
+      stroke = "#595959"
+    ),
+    if (threshold > 0 && threshold <= 1) {
+      x <- svg_number(centre + c(-1, 1) * threshold * centre)
+      sprintf(
+        "<path d=\"%s\" stroke=\"%s\" stroke-dasharray=\"3,2\"/>",
+        paste0("M", x, " 0V", height, collapse = ""), glyph_colours()$mean
+      )
+    }
+  )
+  list(
+    elements = elements,
+    frame = svg_union(c(0, 0, setting$size, height), names$frame, margin = 2)
   )
 }
 
