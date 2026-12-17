@@ -127,6 +127,7 @@ reference:
   - distance_surface
   - smoothed_hits
   - p_matrix
+  - gradient_field
 - title: "Batch k-means"
   desc: "Functions for the batch k-means and the kernel k-means."
   contents:

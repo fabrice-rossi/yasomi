@@ -82,6 +82,7 @@ and Information Systems}, Springer, pp. 91--100.
 
 Other plotting data:
 \code{\link[=distance_surface]{distance_surface()}},
+\code{\link[=gradient_field]{gradient_field()}},
 \code{\link[=grid_borders]{grid_borders()}},
 \code{\link[=grid_cells]{grid_cells()}},
 \code{\link[=grid_edges]{grid_edges()}},

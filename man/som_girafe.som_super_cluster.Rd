@@ -7,7 +7,7 @@
 \method{som_girafe}{som_super_cluster}(
   object,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "smoothed_hits",
-    "p_matrix", "u_star_matrix"),
+    "p_matrix", "u_star_matrix", "gradient"),
   ...,
   ggplot = FALSE
 )

@@ -46,6 +46,7 @@ ggplot(grid_cells(grid), aes(x, y)) +
 \seealso{
 Other plotting data:
 \code{\link[=distance_surface]{distance_surface()}},
+\code{\link[=gradient_field]{gradient_field()}},
 \code{\link[=grid_cells]{grid_cells()}},
 \code{\link[=grid_edges]{grid_edges()}},
 \code{\link[=p_matrix]{p_matrix()}},

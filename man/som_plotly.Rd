@@ -11,9 +11,9 @@ som_plotly(object, ...)
   object,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
     "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix",
-    "surface", "selection"),
+    "gradient", "surface", "selection"),
   fill = NULL,
-  form = c("mean", "full", "smooth", "polygon"),
+  form = NULL,
   variables = NULL,
   common_scale = FALSE,
   order = c("data", "correlation"),
@@ -23,6 +23,8 @@ som_plotly(object, ...)
   clock = FALSE,
   smoothing = 3,
   radius = NULL,
+  sigma = NULL,
+  neighbourhood = c("gaussian", "linear", "zero_one"),
   borders = NULL,
   link = NULL,
   edit_groups = FALSE,
@@ -53,6 +55,9 @@ the \code{data} of \code{\link[=describe_units]{describe_units()}}. For the othe
 \item{glyph, global_scale, clock}{the glyphs of the displays (see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}), and of the tooltips, stars by default on the
 displays without glyphs (see Details).}
+
+\item{sigma, neighbourhood}{the options of the gradient fields (see
+\code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
 
 \item{link}{\code{NULL} (default) or a \link[crosstalk:SharedData]{crosstalk::SharedData} object, with
 one row per training observation, that links the map with other views

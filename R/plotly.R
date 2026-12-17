@@ -192,6 +192,8 @@
 #'   "Description of the selected observations").
 #' @param fill,form,variables,common_scale,order,smoothing,radius,borders
 #'   the options of the displays (see [autoplot.som_fit()]).
+#' @param sigma,neighbourhood the options of the gradient fields (see
+#'   [autoplot.som_fit()]).
 #' @param glyph,global_scale,clock the glyphs of the displays (see
 #'   [autoplot.som_fit()]), and of the tooltips, stars by default on the
 #'   displays without glyphs (see Details).
@@ -257,10 +259,11 @@ som_plotly.som_fit <- function(object,
                                  "prototypes", "data", "labels",
                                  "projection", "mds", "training",
                                  "smoothed_hits", "p_matrix",
-                                 "u_star_matrix", "surface", "selection"
+                                 "u_star_matrix", "gradient", "surface",
+                                 "selection"
                                ),
                                fill = NULL,
-                               form = c("mean", "full", "smooth", "polygon"),
+                               form = NULL,
                                variables = NULL,
                                common_scale = FALSE,
                                order = c("data", "correlation"),
@@ -270,6 +273,10 @@ som_plotly.som_fit <- function(object,
                                clock = FALSE,
                                smoothing = 3,
                                radius = NULL,
+                               sigma = NULL,
+                               neighbourhood = c(
+                                 "gaussian", "linear", "zero_one"
+                               ),
                                borders = NULL,
                                link = NULL,
                                edit_groups = FALSE,
@@ -292,7 +299,8 @@ som_plotly.som_fit <- function(object,
     fill = fill, form = form, variables = variables,
     common_scale = common_scale, order = order, values = values,
     glyph = glyph, global_scale = global_scale, clock = clock,
-    smoothing = smoothing, radius = radius, borders = borders, link = link,
+    smoothing = smoothing, radius = radius, sigma = sigma,
+    neighbourhood = neighbourhood, borders = borders, link = link,
     edit_groups = edit_groups, tooltip = tooltip, glyph_size = glyph_size,
     fill_label = fill_label, values_label = values_label
   )
@@ -374,7 +382,10 @@ plotly_display <- function(object, type, options, given,
   ## the tooltips of the displays of glyphs draw the glyphs of the units
   drawn <- if (type %in% c("prototypes", "data")) display
   tips <- unit_tips(object, options, given, groups, call, drawn = drawn)
-  form <- match.arg(options$form, c("mean", "full", "smooth", "polygon"))
+  ## the form of the u-matrix (the gradient fields have their own)
+  form <- if (type == "u_matrix") {
+    match.arg(options$form, c("mean", "full", "smooth", "polygon"))
+  }
   partitions <- options$partitions
   figure <- switch(type,
     ## the editor colours the groups itself
@@ -386,6 +397,7 @@ plotly_display <- function(object, type, options, given,
     smoothed_hits = ,
     p_matrix = ,
     u_star_matrix = density_plotly(object, display, tips),
+    gradient = gradient_plotly(object, display, tips),
     components = components_plotly(
       object, display$data, options$common_scale, tips
     ),
@@ -417,7 +429,7 @@ plotly_display <- function(object, type, options, given,
   menu <- FALSE
   if (!is.null(link) && type != "projection") {
     ## the cells of the units are smaller on the full u-matrix
-    radius <- if (type == "u_matrix" && form == "full") 0.2 else 0.35
+    radius <- if (identical(form, "full")) 0.2 else 0.35
     positions <- spread_positions(unname(object$unit), grid$pts, radius)
     linked <- link_trace(positions, link)
     ## the units of the observations: a tap on a unit selects them (see
@@ -1399,6 +1411,33 @@ fill_value <- function(fill, fill_label) {
   }
 }
 
+#' Values of the gradient fields in the tooltips of the units
+#'
+#' @param display the display of the gradient fields (see
+#'   `gradient_display()`).
+#' @returns The HTML text of the value of each unit, for `tip_text()`: the
+#'   length of the difference between the fields of two groups, or the mean
+#'   distance to the neighbours (the u-matrix drawn) and the length of the
+#'   vector of each field, as drawn (weighted for groups of variables).
+#' @noRd
+gradient_value <- function(display) {
+  if (display$form == "difference") {
+    return(fill_value(display$values, display$label))
+  }
+  data <- display$data
+  lengths <- format_values(sqrt(data$dx^2 + data$dy^2))
+  names <- if (is.null(data$group)) {
+    "gradient"
+  } else {
+    paste("gradient of", html_escape(as.character(data$group)))
+  }
+  lines <- matrix(paste0(names, ": ", lengths), nrow = length(display$distance))
+  paste0(
+    "mean distance to the neighbours: ", format_values(display$distance),
+    "<br>", apply(lines, 1L, paste, collapse = "<br>")
+  )
+}
+
 #' Counts of the levels of a factor in the tooltips of the units
 #'
 #' @param display the display of the glyphs (see `glyph_display()`).
@@ -1838,7 +1877,7 @@ hover_trace <- function(positions, tooltips, scale = NULL) {
   marker <- list(opacity = 0, size = 10)
   if (!is.null(scale)) {
     marker <- c(marker, list(
-      color = scale$values, colorscale = colour_scale(),
+      color = scale$values, colorscale = scale$colours %||% colour_scale(),
       cmin = scale$limits[1], cmax = scale$limits[2], showscale = TRUE,
       colorbar = list(title = list(text = scale$label))
     ))
