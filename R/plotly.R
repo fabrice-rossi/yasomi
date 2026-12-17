@@ -477,7 +477,7 @@ hits_plotly <- function(object, cells, fill, fill_label, tips,
   } else if (is.null(fill)) {
     traces <- c(traces, list(filled_trace(cells, "#333333")))
   } else {
-    value <- paste0(html_escape(fill_label), ": ", format_values(fill))
+    value <- fill_value(fill, fill_label)
     if (is.numeric(fill)) {
       ## the scale of the cells drawn, as in ggplot2
       limits <- scale_limits(cells$fill)
@@ -512,13 +512,7 @@ hits_plotly <- function(object, cells, fill, fill_label, tips,
 u_matrix_plotly <- function(object, display, form, tips) {
   data <- display$data
   um <- u_matrix(object, form = if (form == "full") "full" else "mean")
-  distance <- format_values(um$distance)
-  ## the cells between the units have no tooltip of a unit
-  mean_distance <- paste0("mean distance to the neighbours: ", distance)
-  text <- ifelse(is.na(um$unit),
-    paste0("distance between neighbours: ", distance),
-    tip_text(tips, um$unit, mean_distance)
-  )
+  text <- u_matrix_text(um, tips)
   if (form == "smooth") {
     shapes <- NULL
     contours <- list(coloring = "fill", showlines = FALSE)
@@ -704,19 +698,7 @@ glyphs_plotly <- function(object, display, tips) {
       meta = list(highlight_role = "glyphs", colours = colours)
     ))
   }
-  value <- NULL
-  if (!is.null(display$counts)) {
-    ## the counts of the levels present in each unit
-    counts <- display$counts
-    value <- rep("", grid$size)
-    ## one level per line: their names may hold commas
-    value[display$units] <- apply(counts, 1, function(n) {
-      present <- n > 0
-      paste0(html_escape(colnames(counts)[present]), ": ", n[present],
-        collapse = "<br>"
-      )
-    })
-  }
+  value <- counts_value(display, grid$size)
   hover <- tip_attributes(tips, units, tip_text(tips, units, value))
   ## the tooltips, which give the value of the variable highlighted
   hover$meta$highlight_role <- "tips"
@@ -828,10 +810,7 @@ projection_plotly <- function(object, display, tips, link = NULL) {
 #' @noRd
 mds_plotly <- function(object, display, fill, fill_label, tips) {
   data <- display$data
-  value <- if (!is.null(fill)) {
-    paste0(html_escape(fill_label), ": ", format_values(fill))
-  }
-  text <- tip_text(tips, seq_len(nrow(data)), value)
+  text <- tip_text(tips, seq_len(nrow(data)), fill_value(fill, fill_label))
   empty <- which(data$size == 0)
   hit <- which(data$size > 0)
   ## areas proportional to the numbers of observations, at most 24 pixels
@@ -1365,6 +1344,62 @@ tip_text <- function(tips, units, value = NULL) {
     text[shown] <- paste0(text[shown], "<br>", value[shown])
   }
   paste0(text, tips$prototype[units])
+}
+
+#' Values of the units in their tooltips
+#'
+#' @param fill `NULL` or the values of the units.
+#' @param fill_label the title of their scale.
+#' @returns `NULL`, or the HTML text of the value of each unit, for
+#'   `tip_text()`.
+#' @noRd
+fill_value <- function(fill, fill_label) {
+  if (!is.null(fill)) {
+    paste0(html_escape(fill_label), ": ", format_values(fill))
+  }
+}
+
+#' Counts of the levels of a factor in the tooltips of the units
+#'
+#' @param display the display of the glyphs (see `glyph_display()`).
+#' @param size the number of units.
+#' @returns `NULL` when the glyphs are not the counts of the levels of a
+#'   factor, or the HTML text of the counts of the levels present in each
+#'   unit, one per line, for `tip_text()`.
+#' @noRd
+counts_value <- function(display, size) {
+  counts <- display$counts
+  if (is.null(counts)) {
+    return(NULL)
+  }
+  value <- rep("", size)
+  ## one level per line: their names may hold commas
+  value[display$units] <- apply(counts, 1, function(n) {
+    present <- n > 0
+    paste0(html_escape(colnames(counts)[present]), ": ", n[present],
+      collapse = "<br>"
+    )
+  })
+  value
+}
+
+#' Tooltips of the cells of a u-matrix
+#'
+#' @param um the u-matrix (see `u_matrix()`), with a row per unit, and a
+#'   row per cell between two units for the full form.
+#' @param tips the tooltips of the units (see `unit_tips()`).
+#' @returns The HTML text of the tooltip of each row of `um`: the tooltip
+#'   of its unit with its mean distance to the neighbours, or the distance
+#'   between the two neighbours of a cell between units.
+#' @noRd
+u_matrix_text <- function(um, tips) {
+  distance <- format_values(um$distance)
+  ## the cells between the units have no tooltip of a unit
+  mean_distance <- paste0("mean distance to the neighbours: ", distance)
+  ifelse(is.na(um$unit),
+    paste0("distance between neighbours: ", distance),
+    tip_text(tips, um$unit, mean_distance)
+  )
 }
 
 #' Attributes of a trace that carries tooltips
