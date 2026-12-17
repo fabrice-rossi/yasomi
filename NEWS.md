@@ -250,6 +250,15 @@ given by `fortify()` methods and by functions returning data frames.
   map takes the whole width, and the editor of the groups moves below the
   map. The buttons of the toolbar no longer overlap on pages whose style
   sheets float their icons, such as the site of yasomi.
+* `som_girafe()` draws the displays of `autoplot()` as interactive figures
+  of ggiraph (suggested): SVG images, light enough for documents, which
+  work with a finger as with a mouse. Their units have the tooltips of
+  `som_plotly()`, whose glyphs are written as SVG, and a unit hovered or
+  tapped is outlined in every panel of the figure, such as all the
+  component planes, drawn side by side. With `ggplot = TRUE`, it returns
+  the ggplot object with the interactive layer of ggiraph, to restyle it
+  or to combine it with other figures with patchwork, such as a map and
+  its projection, drawn with the options of `som_girafe_options()` (#148).
 * `som_rgl()` draws the landscape of the u-matrix with rgl (suggested), in
   a scene that can be rotated, saved as an image or embedded in a page,
   coloured with its contour lines as the landscape of `som_plotly()`,
