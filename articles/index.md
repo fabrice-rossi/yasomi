@@ -12,6 +12,8 @@
   map](https://fabrice-rossi.github.io/yasomi/articles/quality.md):
 - [Clustering with a map, and its
   reliability](https://fabrice-rossi.github.io/yasomi/articles/clustering.md):
+- [Large
+  maps](https://fabrice-rossi.github.io/yasomi/articles/large-maps.md):
 - [Interpreting a
   map](https://fabrice-rossi.github.io/yasomi/articles/interpretation.md):
 - [Incomplete data, outliers and the weights of the

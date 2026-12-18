@@ -622,6 +622,11 @@ present:
   reliability](https://fabrice-rossi.github.io/yasomi/articles/clustering.md)
   (`"clustering"`): the super-clusters of the units of a map, and the
   reliability of a map and of its super-clusters by bootstrap;
+- [Large
+  maps](https://fabrice-rossi.github.io/yasomi/articles/large-maps.md)
+  (`"large-maps"`): maps of as many units as observations or more, whose
+  valleys show clusters of any shape, how to choose their structure and
+  their final radius, and how to read them;
 - [Interpreting a
   map](https://fabrice-rossi.github.io/yasomi/articles/interpretation.md)
   (`"interpretation"`): the descriptions of the units and of the

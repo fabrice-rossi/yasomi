@@ -251,6 +251,8 @@ rbind(
   ([`vignette("quality", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/quality.md)),
   cluster the data with a map and assess its reliability
   ([`vignette("clustering", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/clustering.md)),
+  fit large maps whose valleys show clusters of any shape
+  ([`vignette("large-maps", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/large-maps.md)),
   interpret a map
   ([`vignette("interpretation", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/interpretation.md)),
   and present the maps of vector data with missing values or outliers

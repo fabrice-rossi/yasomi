@@ -693,7 +693,10 @@ methods and by functions returning data frames.
   unit as soon as it exceeds the best one (partial distance search), on
   copies of the data and the prototypes stored by rows: on 10000
   observations of 50 variables, the same torus is fitted in 97 s instead
-  of 199 s, 29 s on four threads.
+  of 199 s, 29 s on four threads. The contiguous super-clusters
+  (`super_cluster(contiguous = TRUE)`) keep the closest neighbour of
+  each group instead of scanning all the pairs of groups at each merge:
+  0.24 s instead of 9 s on 1040 units, 1.5 s on 4000 units.
 
 ### Super-clusters
 
@@ -1322,6 +1325,14 @@ methods and by functions returning data frames.
     new, groups the units of maps into super-clusters, assesses the
     reliability of maps by bootstrap, and shows the u-matrix of a map of
     1000 units, whose empty units interpolate between the observations;
+  - [`vignette("large-maps")`](https://fabrice-rossi.github.io/yasomi/articles/large-maps.md),
+    new, fits maps of about 1000 units to shapes in the style of the
+    fundamental clustering problems suite (interlocked rings, a ball in
+    a sphere, a disc in a ring), on which k-means and small maps fail:
+    when such maps are worth it, sheets or tori, the final radius, the
+    displays and measures that scale with them, super-clusters along
+    their valleys and their computing time
+    ([\#162](https://github.com/fabrice-rossi/yasomi/issues/162));
   - [`vignette("interpretation")`](https://fabrice-rossi.github.io/yasomi/articles/interpretation.md),
     new, describes the units and the super-clusters of maps by the
     variables, measures the importance of the variables, shows the
