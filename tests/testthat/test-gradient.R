@@ -63,6 +63,67 @@ field_matrix <- function(field) {
   unname(as.matrix(field[c("dx", "dy")]))
 }
 
+## the tangent vectors of a field on a sphere
+tangent_matrix <- function(field) {
+  unname(as.matrix(field[c("tx", "ty", "tz")]))
+}
+
+## the field of a sphere, a pair of units at a time: the tangent direction
+## of unit j at unit i, in the frame of tangent_basis(), none towards the
+## antipode; the components along six axes spread over half a turn,
+## averaged into a tangent vector
+naive_sphere_field <- function(grid, delta, sigma,
+                               neighbourhood = "gaussian") {
+  p <- grid$sphere
+  basis <- tangent_basis(p)
+  n <- grid$size
+  field <- matrix(0, n, 3)
+  for (i in seq_len(n)) {
+    e1 <- basis$e1[i, ]
+    e2 <- basis$e2[i, ]
+    for (theta in (0:5) * pi / 6) {
+      rho <- c(plus = 0, minus = 0)
+      omega <- rho
+      for (j in seq_len(n)[-i]) {
+        tangent <- p[j, ] - sum(p[i, ] * p[j, ]) * p[i, ]
+        if (sqrt(sum(tangent^2)) < 1e-9) next
+        alpha <- atan2(sum(tangent * e2), sum(tangent * e1))
+        w <- naive_kernel(grid$dist[i, j], sigma, neighbourhood) *
+          cos(alpha - theta)
+        side <- if (w > 0) "plus" else "minus"
+        omega[[side]] <- omega[[side]] + abs(w)
+        rho[[side]] <- rho[[side]] + abs(w) * delta[i, j]
+      }
+      total <- sum(rho)
+      a <- if (total == 0) {
+        0
+      } else {
+        (rho[["minus"]] * omega[["plus"]] - rho[["plus"]] * omega[["minus"]]) /
+          total
+      }
+      field[i, ] <- field[i, ] + a * (cos(theta) * e1 + sin(theta) * e2) / 3
+    }
+  }
+  field
+}
+
+## the direction on the map of the chord of each tangent vector: towards
+## the image of the point half an edge away along its great circle
+naive_chords <- function(grid, vectors) {
+  t(vapply(seq_len(grid$size), function(i) {
+    p <- grid$sphere[i, ]
+    length <- sqrt(sum(vectors[i, ]^2))
+    if (length == 0) {
+      return(c(0, 0))
+    }
+    step <- 0.5 * pi / grid$diam
+    point <- p * cos(step) + vectors[i, ] / length * sin(step)
+    lon <- sphere_lonlat(grid, rbind(p))$lon
+    offset <- drop(sphere_map(grid, rbind(point), around = lon)) - grid$pts[i, ]
+    unname(offset / sqrt(sum(offset^2)) * length)
+  }, numeric(2)))
+}
+
 test_that("gradient_field() follows the equations of the paper", {
   X <- gradient_data()
   for (topology in c("rectangular", "hexagonal")) {
@@ -157,6 +218,104 @@ test_that("the grids that wrap have no edge", {
   )
 })
 
+test_that("gradient_field() computes the fields of spheres with six axes", {
+  X <- gradient_data()
+  map <- gradient_map(som_sphere(2), X)
+  grid <- map$model$grid
+  delta <- as.matrix(dist(map$prototypes))
+  field <- gradient_field(map)
+  expect_identical(
+    names(field), c("unit", "x", "y", "dx", "dy", "tx", "ty", "tz")
+  )
+  expect_equal(cbind(field$x, field$y), grid$pts, ignore_attr = TRUE)
+  ## one sixth of the diameter, half a great circle
+  expect_equal(attr(field, "sigma"), grid$diam / 6)
+  vectors <- tangent_matrix(field)
+  expect_equal(vectors, naive_sphere_field(grid, delta, grid$diam / 6))
+  ## tangent to the sphere
+  expect_equal(rowSums(vectors * grid$sphere), rep(0, grid$size))
+  for (neighbourhood in c("linear", "zero_one")) {
+    expect_equal(
+      tangent_matrix(gradient_field(map,
+        sigma = 1.3, neighbourhood = neighbourhood
+      )),
+      naive_sphere_field(grid, delta, 1.3, neighbourhood)
+    )
+  }
+  ## drawn by their chords, none at the units of the bands of the poles
+  chords <- naive_chords(grid, vectors)
+  poles <- pole_units(grid)
+  chords[poles, ] <- 0
+  expect_equal(field_matrix(field), chords)
+  expect_true(all(sqrt(rowSums(vectors[poles, ]^2)) > 0))
+  ## another projection draws the same vectors otherwise
+  moved <- gradient_field(with_projection(map, centre = c(40, 30)))
+  expect_equal(tangent_matrix(moved), vectors)
+  expect_false(isTRUE(all.equal(field_matrix(moved), field_matrix(field))))
+  ## the groups of variables
+  groups <- list(sepal = 1:2, petal = 3:4)
+  field <- gradient_field(map, variables = groups)
+  expect_identical(levels(field$group), c("sepal", "petal"))
+  expect_equal(
+    tangent_matrix(field)[1:42, ],
+    naive_sphere_field(
+      grid, as.matrix(dist(map$prototypes[, 1:2])),
+      grid$diam / 6
+    ) / 2
+  )
+})
+
+test_that("the fields of a sphere turn with it", {
+  X <- gradient_data()
+  map <- gradient_map(som_sphere(3), X)
+  grid <- map$model$grid
+  p <- grid$sphere
+  ## the turn of 72 degrees about the axis of the poles of the icosahedron
+  ## permutes the units
+  turn <- matrix(
+    c(cospi(0.4), sinpi(0.4), 0, -sinpi(0.4), cospi(0.4), 0, 0, 0, 1), 3
+  )
+  turned <- p %*% t(turn)
+  image <- max.col(turned %*% t(p))
+  expect_equal(p[image, ], turned)
+  expect_setequal(image, seq_len(grid$size))
+  rotated <- map
+  rotated$prototypes[image, ] <- map$prototypes
+  vectors <- tangent_matrix(gradient_field(map))
+  expected <- vectors %*% t(turn)
+  result <- tangent_matrix(gradient_field(rotated))[image, ]
+  ## exactly away from the poles, where the frames turn with the sphere;
+  ## near the poles, the frames do not turn, and six axes depend little
+  ## on the frame
+  polar <- abs(p[, 3]) >= 0.9
+  expect_equal(result[!polar, ], expected[!polar, ])
+  longest <- max(sqrt(rowSums(vectors^2)))
+  expect_lt(max(sqrt(rowSums((result - expected)[polar, ]^2))), 0.02 * longest)
+})
+
+test_that("the vectors of a sphere point away from the dissimilar side", {
+  map <- gradient_map(som_sphere(4))
+  grid <- map$model$grid
+  p <- grid$sphere
+  ## two hemispheres of equal prototypes
+  map$prototypes <- cbind(as.numeric(p[, 3] > 0), 0, 0, 0)
+  vectors <- tangent_matrix(gradient_field(map))
+  ## the component of each vector along the meridian, towards the north
+  north <- matrix(c(0, 0, 1), grid$size, 3, byrow = TRUE) - p[, 3] * p
+  north <- north / sqrt(rowSums(north^2))
+  towards <- rowSums(vectors * north)
+  between <- abs(p[, 3]) > 0.05 & abs(p[, 3]) < 0.8
+  expect_equal(sign(towards[between]), sign(p[between, 3]))
+  ## no vector at the poles, around which the other hemisphere is
+  ## symmetric; the other units see it on one side only, and the field
+  ## shows contrasts, not the size of the gaps: they all have about the
+  ## same length
+  lengths <- sqrt(rowSums(vectors^2))
+  poles <- c(which.max(p[, 3]), which.min(p[, 3]))
+  expect_lt(max(lengths[poles]), 1e-6 * max(lengths))
+  expect_gt(min(lengths[-poles]), 0.7 * max(lengths))
+})
+
 test_that("the fields are those of every type of map", {
   X <- gradient_data()
   map <- gradient_map(data = X)
@@ -224,7 +383,6 @@ test_that("gradient_field() checks its arguments", {
   X <- gradient_data()
   map <- gradient_map(data = X)
   relational <- gradient_map(data = dist(X))
-  sphere <- fit(som_model(som_sphere(1)), X)
   expect_snapshot(
     {
       gradient_field(X)
@@ -236,7 +394,6 @@ test_that("gradient_field() checks its arguments", {
       gradient_field(map, variables = list(1:2, 2:3))
       gradient_field(map, variables = list(a = 1, a = 2))
       gradient_field(relational, variables = 1:2)
-      gradient_field(sphere)
     },
     error = TRUE
   )
@@ -351,6 +508,13 @@ test_that("the gradient fields are drawn", {
       type = "gradient", form = "difference", variables = groups
     )
   )
+  sphere <- gradient_map(som_sphere(3))
+  vdiffr::expect_doppelganger(
+    "gradient sphere both",
+    ggplot2::autoplot(super_cluster(sphere, k = 3),
+      type = "gradient", form = "both"
+    )
+  )
 })
 
 test_that("som_plotly() and som_girafe() display the gradient fields", {
@@ -453,6 +617,86 @@ test_that("som_plotly() and som_girafe() display the gradient fields", {
       "mean distance to the neighbours: ", signif(distance, 3),
       "<br>gradient: ", signif(lengths, 3)
     ))
+  )
+})
+
+test_that("the displays draw the fields of spheres", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("plotly")
+  skip_if_not_installed("ggiraph")
+  map <- gradient_map(som_sphere(3))
+  grid <- map$model$grid
+  poles <- pole_units(grid)
+  field <- gradient_field(map)
+  vectors <- tangent_matrix(field)
+  lengths <- sqrt(rowSums(vectors^2))
+  data <- ggplot2::fortify(map, type = "gradient", form = "both")
+  expect_identical(names(data), c(names(field), "length"))
+  expect_equal(data[names(field)], field, ignore_attr = TRUE)
+  ## the lengths of the tangent vectors, also at the units of the bands,
+  ## drawn without arrow
+  expect_equal(data$length, lengths / max(lengths))
+  ## the borderlines: the vectors turned on the sphere, drawn by their
+  ## chords, none at the units of the bands, clipped to the outline
+  scale <- 0.6 / max(lengths)
+  turned <- naive_chords(grid, cross_products(grid$sphere, vectors))
+  whole <- data.frame(
+    x = field$x - scale * turned[, 1], y = field$y - scale * turned[, 2],
+    xend = field$x + scale * turned[, 1], yend = field$y + scale * turned[, 2],
+    length = data$length
+  )[-poles, ]
+  outline <- sphere_outline(grid)
+  inside <- inside_polygon(as.matrix(whole[c("x", "y")]), outline) &
+    inside_polygon(as.matrix(whole[c("xend", "yend")]), outline)
+  expect_false(all(inside))
+  expect_equal(
+    borderline_segments(data, max(lengths), grid),
+    clip_segments(whole, outline)
+  )
+  ## the differences of two groups, between their tangent vectors
+  groups <- list(sepal = 1:2, petal = 3:4)
+  difference <- ggplot2::fortify(map,
+    type = "gradient", form = "difference", variables = groups
+  )
+  unweighted <- 2 * tangent_matrix(gradient_field(map, variables = groups))
+  units <- seq_len(grid$size)
+  expected <- sqrt(rowSums(
+    (unweighted[units, ] - unweighted[grid$size + units, ])^2
+  ))
+  expect_equal(difference$difference, expected[difference$unit])
+  ## a dot at the units of the bands, with the arrows only
+  geoms <- function(plot) {
+    vapply(plot$layers, function(layer) class(layer$geom)[1], "")
+  }
+  plot <- ggplot2::autoplot(map, type = "gradient")
+  dots <- ggplot2::layer_data(plot, which(geoms(plot) == "GeomPoint"))
+  expect_equal(cbind(dots$x, dots$y), grid$pts[poles, ], ignore_attr = TRUE)
+  plot <- ggplot2::autoplot(map, type = "gradient", form = "borderlines")
+  expect_false("GeomPoint" %in% geoms(plot))
+  ## the same with plotly, and their meridians in the tooltips
+  figure <- plotly_built(som_plotly(map, type = "gradient", tooltip = "value"))
+  traces <- figure$data
+  markers <- traces[[length(traces) - 1L]]
+  expect_identical(markers$mode, "markers")
+  expect_equal(unlist(markers$x), unname(grid$pts[poles, 1]))
+  turned <- vectors %*% t(grid$projection$rotation)
+  longitudes <- round(atan2(turned[, 2], turned[, 1]) * 180 / pi)
+  tips <- unlist(traces[[length(traces)]]$hovertext)
+  expect_match(tips[poles[1]], paste0(
+    "<br>gradient: ", signif(lengths[poles[1]], 3), " \\(towards longitude ",
+    longitudes[poles[1]], "\u00b0\\)$"
+  ))
+  expect_match(tips[2], paste0("<br>gradient: ", signif(lengths[2], 3), "$"))
+  figure <- plotly_built(som_plotly(map, type = "gradient", form = "borderlines"))
+  expect_false(any(vapply(figure$data, function(trace) {
+    identical(trace$mode, "markers") && is.null(trace$hovertext)
+  }, TRUE)))
+  ## and with ggiraph
+  plot <- som_girafe(map, type = "gradient", tooltip = "value", ggplot = TRUE)
+  layer <- ggplot2::layer_data(plot, length(plot$layers))
+  expect_match(
+    layer$tooltip[match(as.character(poles[2]), layer$data_id)],
+    paste0("towards longitude ", longitudes[poles[2]], "\u00b0")
   )
 })
 

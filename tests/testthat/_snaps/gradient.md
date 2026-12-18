@@ -55,12 +55,6 @@
       Error in `gradient_field()`:
       ! `variables` needs a map fitted to vector data
       x `x` is a map of class <som_relational>, whose prototypes are not vectors.
-    Code
-      gradient_field(sphere)
-    Condition
-      Error in `gradient_field()`:
-      ! `x` must not be a map on a sphere
-      x The gradient fields are not defined on spherical prior structures.
 
 # autoplot() displays the gradient fields
 
