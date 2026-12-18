@@ -68,7 +68,7 @@
       Error in `som_model()`:
       ! `init` must be an initialisation of the prototypes
       x `init` is a string.
-      i Use `som_init_pca()`, `som_init_random()` or `som_init_given()`, or give a matrix of prototypes.
+      i Use `som_init_pca()`, `som_init_random()`, `som_init_layout()` or `som_init_given()`, or give a matrix of prototypes.
     Code
       som_model(grid, init = matrix(0, 5, 4))
     Condition
@@ -270,7 +270,7 @@
       Error in `kmeans_model()`:
       ! `init` must be an initialisation of the prototypes
       x `init` is a string.
-      i Use `som_init_pca()`, `som_init_random()` or `som_init_given()`, or give a matrix of prototypes.
+      i Use `som_init_pca()`, `som_init_random()`, `som_init_layout()` or `som_init_given()`, or give a matrix of prototypes.
     Code
       fit(kmeans_model(3, init = data$train[1:3, 1:2]), data$train)
     Condition

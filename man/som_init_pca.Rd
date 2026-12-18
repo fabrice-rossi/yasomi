@@ -4,6 +4,7 @@
 \alias{som_init_pca}
 \alias{som_init_random}
 \alias{som_init_given}
+\alias{som_init_layout}
 \alias{initial_prototypes}
 \title{Initialisations of the prototypes of a self-organising map}
 \usage{
@@ -12,6 +13,8 @@ som_init_pca()
 som_init_random(method = c("observations", "partition", "uniform"))
 
 som_init_given(prototypes)
+
+som_init_layout(layout, neighbours = 10)
 
 initial_prototypes(init, data, grid, weights = NULL)
 }
@@ -22,8 +25,15 @@ initial_prototypes(init, data, grid, weights = NULL)
 \item{prototypes}{a matrix of prototypes, one per row, or a fitted map,
 whose prototypes are used.}
 
+\item{layout}{the coordinates of the observations in the plane, a
+numeric matrix or data frame with two columns and one row per
+observation, without missing values.}
+
+\item{neighbours}{the number of observations whose mean starts each unit
+(10 by default).}
+
 \item{init}{an initialisation, given by \code{som_init_pca()},
-\code{som_init_random()} or \code{som_init_given()}.}
+\code{som_init_random()}, \code{som_init_given()} or \code{som_init_layout()}.}
 
 \item{data}{the data: a numeric matrix or data frame, a \code{"dist"} object or
 a kernel matrix (see \code{\link[=fit]{fit()}}).}
@@ -33,8 +43,9 @@ a kernel matrix (see \code{\link[=fit]{fit()}}).}
 \item{weights}{optional weights of the observations.}
 }
 \value{
-\code{som_init_pca()}, \code{som_init_random()} and \code{som_init_given()}
-return an initialisation, an object of class \code{"som_init"}.
+\code{som_init_pca()}, \code{som_init_random()}, \code{som_init_given()} and
+\code{som_init_layout()} return an initialisation, an object of class
+\code{"som_init"}.
 
 \code{initial_prototypes()} returns the initial prototypes, a matrix
 with one row per unit of \code{grid}: vectors for vector data, coefficients
@@ -114,6 +125,29 @@ resume a training). For vector data, the prototypes are vectors with one
 value per variable; for dissimilarities and kernels, they are given by
 their coefficients over the observations, one column per observation
 (see \code{\link[=fit]{fit()}}).
+
+\code{som_init_layout()} starts the map from a layout of the observations in
+the plane computed beforehand, by UMAP, t-SNE, multidimensional scaling
+or the positions of the observations on another map: a layout already
+organised at the large scale, which the training then refines.
+The layout is turned onto its principal axes (weighted by the weights of
+the observations, and oriented as those of \code{som_init_pca()}), the first
+one along the longest side of the grid, and each axis is stretched
+linearly onto the extent of the grid, which changes the aspect ratio of
+the layout. Each unit then starts from the weighted mean of the
+\code{neighbours} observations closest to it in that plane, among those of
+positive weight (ties broken by the order of the observations): a vector
+for vector data, a convex combination of the observations for
+dissimilarities and kernels. The units in the empty regions of the
+layout, between its groups, get the means of the observations at their
+edges, and form the ridges of the u-matrix. The layout has one row per
+observation of the data given to \code{\link[=fit]{fit()}}, in the same order; for a
+contingency table (see \code{\link[=fit]{fit()}}), one row per row of the table, then one
+per column. A planar layout suits a sheet: on a cylinder or a torus, it
+is laid on the rectangle of the grid, whose edges are glued, and a
+sphere is not supported. The map starts organised: train it from a
+smaller radius than the default, for instance a tenth of the diameter of
+the grid, with fewer steps (\code{max_radius} and \code{steps} of \code{\link[=som_model]{som_model()}}).
 }
 \examples{
 X <- cbind(rnorm(500), rnorm(500))
@@ -130,6 +164,17 @@ proto <- initial_prototypes(som_init_random("partition"), X, grid)
 
 # a model initialised randomly
 model <- som_model(grid, init = som_init_random())
+
+# a map of the countries started from a layout of them in the plane,
+# here by multidimensional scaling of their Manhattan distances, and
+# trained from a smaller radius
+X <- scale(na.omit(countries[, 8:26]))
+layout <- cmdscale(dist(X, method = "manhattan"))
+large <- som_grid(20, 12, topology = "hexagonal")
+started <- som_model(large,
+  init = som_init_layout(layout), max_radius = 3, min_radius = 1
+)
+fit(started, X)
 }
 \seealso{
 Other SOM fitting:

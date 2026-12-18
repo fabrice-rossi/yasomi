@@ -165,7 +165,8 @@
 #' @param algorithm the training algorithm, as given by [som_batch()]
 #'   (default), [som_online()] or, for dissimilarities, [som_median()].
 #' @param init the initialisation of the prototypes, as given by
-#'   [som_init_pca()] (default), [som_init_random()] or [som_init_given()];
+#'   [som_init_pca()] (default), [som_init_random()], [som_init_layout()]
+#'   or [som_init_given()];
 #'   a matrix of prototypes or a fitted map are also accepted, as
 #'   with [som_init_given()].
 #' @param scaling the scaling of vector data before the training (see the

@@ -415,6 +415,13 @@ given by `fortify()` methods and by functions returning data frames.
   the training, with weighted means and standard deviations; the fitted
   map keeps them in its `scaling` component, and `predict()` and the
   measures computed on new data scale the new data in the same way (#19).
+* `som_init_layout()` starts a map from a layout of the observations in
+  the plane computed beforehand (UMAP, t-SNE, multidimensional scaling,
+  another map): the layout is turned onto its principal axes and stretched
+  onto the grid, and each unit starts from the weighted mean of its
+  nearest observations there, for the three types of data and contingency
+  tables. The map starts organised, and a short training from a small
+  radius refines it (#170).
 
 ## Missing values
 

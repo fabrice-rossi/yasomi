@@ -82,3 +82,63 @@
       Error:
       ! `init` must be an initialisation of the prototypes
 
+# som_init_layout() starts the units from their nearest observations (#170)
+
+    Code
+      print(init)
+    Output
+      Initialisation of the prototypes: layout of the observations in the plane (5
+      neighbours).
+
+# som_init_layout() checks its arguments (#170)
+
+    Code
+      som_init_layout("layout")
+    Condition
+      Error in `som_init_layout()`:
+      ! `layout` must be a numeric matrix or data frame
+      x `layout` is a string.
+    Code
+      som_init_layout(layout[, 1, drop = FALSE])
+    Condition
+      Error in `som_init_layout()`:
+      ! `layout` must have two columns, the coordinates in the plane
+      x `layout` has 1 column, expected 2.
+    Code
+      som_init_layout(missing)
+    Condition
+      Error in `som_init_layout()`:
+      ! `layout` must contain finite coordinates
+      x `layout` contains 1 missing or infinite value.
+    Code
+      som_init_layout(layout, neighbours = 0)
+    Condition
+      Error in `som_init_layout()`:
+      ! `neighbours` must be a positive integer
+      x `neighbours` is 0.
+    Code
+      initial_prototypes(som_init_layout(layout[-1, ]), X, som_grid(3, 2))
+    Condition
+      Error in `initial_prototypes()`:
+      ! `layout` must have one row per observation of `data`
+      x `layout` has 49 rows, expected 50.
+    Code
+      initial_prototypes(som_init_layout(layout, 20), X, som_grid(3, 2), weights = c(
+        rep(1, 10), rep(0, nrow(X) - 10)))
+    Condition
+      Error in `initial_prototypes()`:
+      ! `neighbours` must be at most the number of observations of positive weight
+      x `neighbours` is 20, but `data` has 10 observations of positive weight.
+    Code
+      fit(som_model(som_sphere(1), init = som_init_layout(layout)), X)
+    Condition
+      Error in `fit()`:
+      ! A layout in the plane cannot start a map on a sphere
+      i Use `som_init_pca()`, or give the initial prototypes.
+    Code
+      kmeans_model(3, init = som_init_layout(layout))
+    Condition
+      Error in `kmeans_model()`:
+      ! The k-means cannot use the layout initialisation
+      i It needs a prior structure: use `som_init_random()` or give the initial prototypes.
+
