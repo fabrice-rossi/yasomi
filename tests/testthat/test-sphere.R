@@ -303,6 +303,18 @@ test_that("the u-matrix of a sphere uses the neighbours of its units (#93)", {
   expect_equal(range(surface$x), range(outline[, 1]))
   full_surface <- distance_surface(map, form = "full")
   expect_true(any(!is.na(full_surface$distance)))
+  # on finer spheres, the corners of the rectangle around the outline
+  # hold boxes of the interpolation without points (#162)
+  for (f in c(4, 8)) {
+    finer <- fit(som_model(som_sphere(f)), sphere_data())
+    for (form in c("mean", "full")) {
+      surface <- distance_surface(finer, form = form)
+      inside <- inside_polygon(
+        cbind(surface$x, surface$y), sphere_outline(finer$model$grid)
+      )
+      expect_identical(is.na(surface$distance), !inside)
+    }
+  }
   sides <- apply(outline, 2, function(x) diff(range(x)))
   expect_identical(surface_nodes(grid, 2), 2 * ceiling(sides) + 1)
   # the cells of the values

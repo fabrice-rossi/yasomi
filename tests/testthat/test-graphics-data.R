@@ -303,6 +303,31 @@ test_that("the boxes of the interpolation hold the points within their bounds", 
   expect_gt(sum(vapply(members, function(m) 301L %in% m, logical(1))), 1)
 })
 
+test_that("the boxes of the interpolation with no point or one point extrapolate (#162)", {
+  # points along the diagonal: the boxes of the other corners hold none,
+  # and one box holds a single point
+  pts <- cbind(c(0, 1, 2, 3, 3.9, 10), c(0, 1, 2, 3, 3.9, 10))
+  z <- c(1, 2, 3, 4, 5, 9)
+  model <- terrain_interp(pts, z, depth = 1, delta = 0.5)
+  members <- box_members(model$boxes, pts)
+  expect_identical(lengths(members), c(5L, 0L, 0L, 1L))
+  # an empty box interpolates the closest points to its centre: here all
+  for (i in 2:3) {
+    expect_equal(model$models[[i]]$points, pts[order(
+      rowSums((pts - rep(colMeans(matrix(model$boxes[i, ], 2, byrow = TRUE)),
+        each = nrow(pts)
+      ))^2)
+    ), ])
+  }
+  expect_equal(predict(model, pts), z)
+  # the boxes of the other corners hold a single new point each
+  expect_true(all(is.finite(predict(model, cbind(c(0, 10), c(10, 0))))))
+  # at most `nearest` of them
+  single <- terrain_interp(pts, z, depth = 1, delta = 0.5, nearest = 2)
+  expect_identical(nrow(single$models[[2]]$points), 2L)
+  expect_identical(nrow(single$models[[4]]$points), 1L)
+})
+
 test_that("the interpolation reports a singular system", {
   # two equal points: the system of the radial basis functions is singular
   pts <- rbind(c(0, 0), c(0, 0), c(1, 1))

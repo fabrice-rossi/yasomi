@@ -143,13 +143,17 @@ predict.gaussian_rbf_interp <- function(object, newdata, ...) {
 #' points are split into overlapping boxes (see `boxes()`), with a Gaussian
 #' radial basis function interpolant (`gaussian_rbf_interp()`) in each box,
 #' blended by `predict.terrain_interp()`. Used by `distance_surface()`.
+#' A box that holds no point, such as a corner of the rectangle around the
+#' outline of a sphere (see `sphere_surface()`), interpolates the `nearest`
+#' points closest to its centre, which it extrapolates (#162).
 #'
 #' @inheritParams gaussian_rbf_interp
 #' @inheritParams boxes
+#' @param nearest the number of points of the interpolant of an empty box.
 #' @returns An object of class `"terrain_interp"`, a list with the interpolant
 #'   of each box (`models`) and the boxes (`boxes`).
 #' @noRd
-terrain_interp <- function(pts, z, depth, delta, sigma = 0.5) {
+terrain_interp <- function(pts, z, depth, delta, sigma = 0.5, nearest = 10) {
   z <- as.vector(z)
   nb_boxes <- (2^depth)^2
   ## build boxes
@@ -159,8 +163,14 @@ terrain_interp <- function(pts, z, depth, delta, sigma = 0.5) {
   ## compute a rbf model for each box
   models <- vector("list", nb_boxes)
   for (i in 1:nb_boxes) {
-    models[[i]] <- gaussian_rbf_interp(pts[membership[[i]], ],
-      z[membership[[i]]],
+    members <- membership[[i]]
+    if (length(members) == 0L) {
+      centre <- (myboxes[i, 1:2] + myboxes[i, 3:4]) / 2
+      squared <- (pts[, 1] - centre[1])^2 + (pts[, 2] - centre[2])^2
+      members <- order(squared)[seq_len(min(nearest, nrow(pts)))]
+    }
+    models[[i]] <- gaussian_rbf_interp(pts[members, , drop = FALSE],
+      z[members],
       sigma = sigma
     )
   }
@@ -187,9 +197,10 @@ predict.terrain_interp <- function(object, newdata, ...) {
     ## get points falling in this box
     members <- membership[[i]]
     ## predictions for those points
-    predicted <- predict(object$models[[i]], newdata[members, ])
+    points <- newdata[members, , drop = FALSE]
+    predicted <- predict(object$models[[i]], points)
     ## weights
-    delta <- v_two(dbox(object$boxes[i, ], newdata[members, ]))
+    delta <- v_two(dbox(object$boxes[i, ], points))
     result[members] <- result[members] + delta * predicted
     weights[members] <- weights[members] + delta
   }
