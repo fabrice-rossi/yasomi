@@ -64,15 +64,28 @@ and the sums \eqn{\omega^+_i} and \eqn{\omega^-_i} of the weights
   \rho^-_i},}{a_i = (rho-_i omega+_i - rho+_i omega-_i) / (rho+_i +
   rho-_i),}
 negative when the prototypes on the positive side differ more (0 when
-the prototypes of the neighbourhood are all equal). The weights of each
-side compensate for the missing units beyond the edges of a sheet: there
-the component across the edge is 0, and the vectors of the units of the
-edge lie along it. The paper prints the Gaussian kernel without its
-minus sign and the numerator of \eqn{a_i} with a plus sign: both are
-corrected here, as in the SOMToolbox of TU Wien. The vectors do not
-change when all the distances between prototypes are multiplied by the
-same number: they show the contrast between the two sides of a unit, the
-u-matrix (\code{\link[=u_matrix]{u_matrix()}}) the size of the gaps.
+the prototypes of the neighbourhood are all equal). When both sides
+hold units, \eqn{a_i = \omega^+_i \omega^-_i (\rho^-_i / \omega^-_i -
+\rho^+_i / \omega^+_i) / (\rho^+_i + \rho^-_i)}{a_i = omega+_i omega-_i
+(rho-_i / omega-_i - rho+_i / omega+_i) / (rho+_i + rho-_i)}: the
+component compares the weighted mean distances between the prototype of
+the unit and those of the units on either side, \eqn{\rho^+_i /
+\omega^+_i}{rho+_i / omega+_i} and \eqn{\rho^-_i / \omega^-_i}{rho-_i /
+omega-_i}. Inside a sheet, both sides weigh the same, \eqn{\omega^+_i =
+\omega^-_i = \omega_i}{omega+_i = omega-_i = omega_i}, and the component
+is the relative contrast between the two sides, \eqn{(\rho^-_i -
+\rho^+_i) / (\rho^+_i + \rho^-_i)}{(rho-_i - rho+_i) / (rho+_i +
+rho-_i)}, between -1 and 1, times their weight \eqn{\omega_i}{omega_i}.
+Near the edges of a sheet, the side beyond the edge weighs less, as it
+holds fewer units: the means keep the vectors from pointing out of the
+map, as sums would. On the edge, the component across it is 0, and the
+vectors of the units of the edge lie along it. The paper prints the
+Gaussian kernel without its minus sign and the numerator of \eqn{a_i}
+with a plus sign: both are corrected here, as in the SOMToolbox of TU
+Wien. The vectors do not change when all the distances between
+prototypes are multiplied by the same number: they show the contrast
+between the two sides of a unit, the u-matrix (\code{\link[=u_matrix]{u_matrix()}}) the size of
+the gaps.
 
 The kernels are those of \code{\link[=som_model]{som_model()}} (see its section "Neighbourhood
 kernels"), on the distances of the prior structure, at the radius
