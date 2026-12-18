@@ -173,6 +173,53 @@ test_that("the neighbours of a torus wrap around (#85)", {
   )
 })
 
+test_that("the neighbours are those at distance 1 of the copies (#162)", {
+  # all the pairs of units at distance 1 (or sqrt(2)) of the copies of the
+  # other unit, from dense matrices (the former neighbour_pairs())
+  dense_pairs <- function(grid, diagonals) {
+    shifts <- grid_shifts(grid)
+    lengths <- 1
+    if (diagonals && grid$topology == "rectangular") {
+      lengths <- c(1, sqrt(2))
+    }
+    found <- lapply(seq_len(nrow(shifts)), function(k) {
+      dx <- outer(grid$pts[, 1], grid$pts[, 1] + shifts[k, 1], "-")
+      dy <- outer(grid$pts[, 2], grid$pts[, 2] + shifts[k, 2], "-")
+      distances <- sqrt(dx^2 + dy^2)
+      near <- Reduce(`|`, lapply(lengths, function(l) {
+        abs(distances - l) < 1e-8
+      }))
+      pairs <- which(near & upper.tri(distances), arr.ind = TRUE)
+      cbind(pairs, shifts[rep(k, nrow(pairs)), , drop = FALSE])
+    })
+    found <- do.call(rbind, found)
+    found <- found[order(found[, 1], found[, 2]), , drop = FALSE]
+    pairs <- matrix(as.integer(found[, 1:2]), ncol = 2)
+    attr(pairs, "shift") <- unname(found[, 3:4, drop = FALSE])
+    pairs
+  }
+  dims <- list(
+    c(1, 1), c(1, 5), c(5, 1), c(2, 2), c(3, 2), c(2, 4), c(3, 4), c(6, 4),
+    c(7, 6)
+  )
+  for (topology in c("rectangular", "hexagonal")) {
+    for (wrap in c("none", "horizontal", "vertical", "both")) {
+      for (d in dims) {
+        grid <- tryCatch(
+          som_grid(d[1], d[2], topology = topology, wrap = wrap),
+          yasomi_error_unsupported = function(e) NULL
+        )
+        if (is.null(grid)) next
+        for (diagonals in c(FALSE, TRUE)) {
+          expect_identical(
+            neighbour_pairs(grid, diagonals), dense_pairs(grid, diagonals)
+          )
+        }
+      }
+    }
+  }
+})
+
 test_that("the shortest paths between prototypes wrap around (#85)", {
   X <- torus_data()
   for (topology in c("rectangular", "hexagonal")) {
