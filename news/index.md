@@ -211,7 +211,7 @@ methods and by functions returning data frames.
   [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
   and
   [`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md),
-  show the clusters of any map but those of spherical prior structures
+  show the clusters of any map
   ([\#23](https://github.com/fabrice-rossi/yasomi/issues/23)): one arrow
   per unit points towards the units whose prototypes are the closest, at
   the scale set by the width `sigma` of the kernel (one sixth of the
@@ -222,9 +222,12 @@ methods and by functions returning data frames.
   both. With a list of groups of variables in `variables`, the fields of
   the groups are drawn in different colours, and `form = "difference"`
   maps the differences between the fields of two groups. Cylinders and
-  tori have no edge effect. The `form` argument of these functions is
-  now `NULL` by default, each display choosing its own (`"mean"` for the
-  u-matrix, as before).
+  tori have no edge effect. On a sphere, the vectors are tangent to the
+  sphere, averaged over six axes so that they do not depend on a frame,
+  which a sphere lacks, and drawn by their chords on the map (`sigma` is
+  one sixth of the diameter of the sphere by default). The `form`
+  argument of these functions is now `NULL` by default, each display
+  choosing its own (`"mean"` for the u-matrix, as before).
 - [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
   on a prior structure draws its cells, optionally filled by values per
   unit and labelled by the numbers of the units. It replaces

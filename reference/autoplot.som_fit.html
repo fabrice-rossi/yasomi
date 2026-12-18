@@ -202,8 +202,8 @@ the Pareto radius) or the radius of the spheres around the prototypes
 
 <dt id="arg-sigma">sigma<a class="anchor" aria-label="anchor" href="#arg-sigma"></a></dt>
 <dd><p>for <code>"gradient"</code>: <code>NULL</code> (default, one sixth of the number
-of units along the shorter side of the map) or the width of the
-kernel (see <code><a href="gradient_field.html">gradient_field()</a></code>).</p></dd>
+of units along the shorter side of the map, or of the diameter of a
+sphere) or the width of the kernel (see <code><a href="gradient_field.html">gradient_field()</a></code>).</p></dd>
 
 
 <dt id="arg-neighbourhood">neighbourhood<a class="anchor" aria-label="anchor" href="#arg-neighbourhood"></a></dt>
@@ -294,9 +294,12 @@ variables in <code>variables</code>, the fields of the groups are drawn in
 different colours, on the same scale; <code>form = "difference"</code> then
 colours each unit by the length of the difference between the vectors
 of two groups (not weighted by their shares of the variables), small
-where the groups induce the same structure. Available for every map
-but those of spherical prior structures; <code>variables</code> needs a map
-fitted to vector data.</p></li>
+where the groups induce the same structure. On a sphere, the vectors
+are drawn by their chords on the map (see <code><a href="gradient_field.html">gradient_field()</a></code>), the
+borderlines clipped to the outline of the map, and the units whose
+cells are the bands of the poles have a white dot instead of an arrow
+(their vectors leave the poles along meridians, which the bands
+stretch into lines). <code>variables</code> needs a map fitted to vector data.</p></li>
 <li><p><code>"components"</code>: the component planes, one facet per variable of the
 prototypes (or per variable of <code>variables</code>), each cell coloured by the
 value of the variable in its prototype. As the facets share the fill

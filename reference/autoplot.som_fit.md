@@ -147,7 +147,8 @@ fortify(
 - sigma:
 
   for `"gradient"`: `NULL` (default, one sixth of the number of units
-  along the shorter side of the map) or the width of the kernel (see
+  along the shorter side of the map, or of the diameter of a sphere) or
+  the width of the kernel (see
   [`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md)).
 
 - neighbourhood:
@@ -279,8 +280,13 @@ The display is chosen by `type`:
   `form = "difference"` then colours each unit by the length of the
   difference between the vectors of two groups (not weighted by their
   shares of the variables), small where the groups induce the same
-  structure. Available for every map but those of spherical prior
-  structures; `variables` needs a map fitted to vector data.
+  structure. On a sphere, the vectors are drawn by their chords on the
+  map (see
+  [`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md)),
+  the borderlines clipped to the outline of the map, and the units whose
+  cells are the bands of the poles have a white dot instead of an arrow
+  (their vectors leave the poles along meridians, which the bands
+  stretch into lines). `variables` needs a map fitted to vector data.
 
 - `"components"`: the component planes, one facet per variable of the
   prototypes (or per variable of `variables`), each cell coloured by the

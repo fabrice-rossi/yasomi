@@ -688,6 +688,29 @@ left and right edges. The 3D displays of
 <code>som_plotly(type = "surface")</code> and <code><a href="../reference/som_rgl.html">som_rgl()</a></code>
 avoid the cut: they draw the u-matrix of a sphere on a globe, which
 turns with the mouse.</p>
+<p>The directions above are spread uniformly, without clusters. On
+directions grouped around the four vertices of a regular tetrahedron,
+the gradient field of the map (see
+<code><a href="../articles/clustering.html">vignette("clustering", package = "yasomi")</a></code>) points towards
+the centres of the clusters.</p>
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">5</span><span class="op">)</span></span>
+<span><span class="va">vertices</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">/</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
+<span><span class="va">points</span> <span class="op">&lt;-</span> <span class="va">vertices</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, each <span class="op">=</span> <span class="fl">250</span><span class="op">)</span>, <span class="op">]</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">3000</span>, sd <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="va">clustered</span> <span class="op">&lt;-</span> <span class="va">points</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">points</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">clustered</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x"</span>, <span class="st">"y"</span>, <span class="st">"z"</span><span class="op">)</span></span>
+<span><span class="va">on_clusters</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_sphere.html">som_sphere</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span><span class="op">)</span>, <span class="va">clustered</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/super_cluster.html">super_cluster</a></span><span class="op">(</span><span class="va">on_clusters</span>, k <span class="op">=</span> <span class="fl">4</span><span class="op">)</span>, type <span class="op">=</span> <span class="st">"gradient"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="structures_files/figure-html/directions-gradient-1.png" class="r-plt" alt="The gradient field of a sphere of 92 units fitted to directions grouped around the four vertices of a tetrahedron, drawn with the Equal Earth projection: one black arrow per unit over the mean u-matrix in shades of grey, and the borders of four super-clusters in black. The arrows converge on four light regions: one at the top of the map, around the unit of the north pole, drawn as a white dot, two side by side in the middle, and one split between the left and right edges. The borders run along the darker walls between them." width="100%"></p>
+<p>The vectors are tangent to the sphere. A sphere has no east and no
+north defined everywhere, and the field of a unit averages the contrasts
+in six directions rather than along two axes, so that it does not depend
+on a frame (see <code><a href="../reference/gradient_field.html">?gradient_field</a></code>). The units of the two
+poles of the map have a white dot instead of an arrow: every direction
+leaves a pole along a meridian, which the band of the pole stretches
+into a line.</p>
 </div>
 <div class="section level2">
 <h2 id="lines">Lines<a class="anchor" aria-label="anchor" href="#lines"></a>
@@ -696,7 +719,7 @@ turns with the mouse.</p>
 row). A map on a line orders the observations along a curve through the
 data: it is a <em>seriation</em> of the observations. On a line of 20
 units, the countries go from the richest to the poorest.</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">line</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="va">by_unit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="va">complete</span><span class="op">$</span><span class="va">country</span>, <span class="va">line</span><span class="op">$</span><span class="va">unit</span><span class="op">)</span></span>
 <span><span class="va">by_unit</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">10</span>, <span class="fl">20</span><span class="op">)</span><span class="op">]</span></span>
@@ -715,14 +738,14 @@ units, the countries go from the richest to the poorest.</p>
 <p>The order of the units follows the first principal axis of the
 countries, as the rank correlation of the units of the countries with
 their principal scores shows.</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">line</span><span class="op">$</span><span class="va">unit</span>, <span class="fu"><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">prcomp</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">$</span><span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, method <span class="op">=</span> <span class="st">"spearman"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] -0.9361841</span></span>
 <span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">line</span><span class="op">)</span><span class="op">[</span><span class="va">errors</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   quantisation_error topographic_error kaski_lagus_error</span></span>
 <span><span class="co">#&gt; 1           3.999765         0.2892562          6.584711</span></span></code></pre></div>
 <p>The prototypes of a line are profiles along it.</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">along</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gdp_per_capita"</span>, <span class="st">"fertility"</span>, <span class="st">"internet"</span>, <span class="st">"forest"</span><span class="op">)</span></span>
 <span><span class="va">profiles</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">line</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span></span>
@@ -756,7 +779,7 @@ data.</p>
 points spread around a circle, a line must break the circle somewhere:
 its two ends are close in the data, but far apart on the line. A ring
 closes the circle.</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
 <span><span class="va">angle</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">500</span>, <span class="fl">0</span>, <span class="fl">2</span> <span class="op">*</span> <span class="va">pi</span><span class="op">)</span></span>
 <span><span class="va">circle</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">cos</a></span><span class="op">(</span><span class="va">angle</span><span class="op">)</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">angle</span><span class="op">)</span><span class="op">)</span> <span class="op">*</span> <span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">500</span>, sd <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span><span class="op">)</span></span>
@@ -766,7 +789,7 @@ closes the circle.</p>
 <span><span class="co">#&gt;      quantisation_error topographic_error kaski_lagus_error</span></span>
 <span><span class="co">#&gt; line        0.009642597             0.028         0.5425773</span></span>
 <span><span class="co">#&gt; ring        0.009453913             0.000         0.3949087</span></span></code></pre></div>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">show_maps</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>line <span class="op">=</span> <span class="va">open</span>, ring <span class="op">=</span> <span class="va">closed</span><span class="op">)</span>, <span class="va">circle</span><span class="op">)</span></span></code></pre></div>
 <p><img src="structures_files/figure-html/circle-maps-1.png" class="r-plt" alt="Two panels of 500 grey points spread around a circle of radius 1, with the prototypes of a map of 20 units joined by segments between neighbouring units. On the left, the line follows the circle but leaves a gap on its left, between its two ends. On the right, the ring follows the whole circle and closes it." width="100%"></p>
 <p>The observations of the gap left by the line are close to both of its
