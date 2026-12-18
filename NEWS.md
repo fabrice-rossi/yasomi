@@ -467,6 +467,23 @@ given by `fortify()` methods and by functions returning data frames.
   the option `yasomi.threads` (1 by default); the results do not depend on
   it (#67).
 * The compiled loops index large matrices with 64-bit integers (#67).
+* Large maps are much faster, with the same results (#162). On a torus of
+  4000 units: `som_grid()` takes 0.7 s instead of 5 s; the batch training
+  computes the neighbourhood kernel once for each distinct distance between
+  units and updates the prototypes from the occupied units only, in
+  parallel with the same option `yasomi.threads` (4.7 s instead of 38 s on
+  1000 observations, 2.6 s on four threads); the neighbouring units are
+  found in linear time, and the shortest paths along the grid by Dijkstra's
+  algorithm instead of Floyd and Warshall's: `connectivity()` takes 1.8 s
+  instead of 4 minutes, `kaski_lagus_error()`, which needs only the paths
+  from the best matching units, 0.7 s instead of several minutes, the
+  u-matrix 0.4 s instead of 7 s and the smooth u-matrix 1.9 s instead of
+  8 s. The search of the best matching units of vector data starts from
+  the previous winner of each observation and abandons the distance of a
+  unit as soon as it exceeds the best one (partial distance search), on
+  copies of the data and the prototypes stored by rows: on 10000
+  observations of 50 variables, the same torus is fitted in 97 s instead
+  of 199 s, 29 s on four threads.
 
 ## Super-clusters
 
