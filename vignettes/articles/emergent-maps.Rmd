@@ -412,6 +412,109 @@ draw_images(clothes$map, clothes_images, 28, 28,
 )
 ```
 
+### Gradient fields and densities
+
+The gradient field of Pölzlbauer, Dittenbach and Rauber (2006) gives
+each unit a vector that points towards the units whose prototypes are the
+closest to its own, in a Gaussian neighbourhood whose standard deviation
+is by default one sixth of the shorter side of the map, about 8 units
+here. Turned by a right angle, the vectors draw borderlines, longest where
+the prototypes change fastest (see `vignette("large-maps", package =
+"yasomi")`): averaged over many units, they show the map at a coarser
+scale than the u-matrix. On the digits, they line up along the ridges,
+and draw arcs around the middle of the regions, most clearly those of the
+0s and the 6s.
+
+```{r digits-gradient, fig.height = 4.6}
+#| fig.alt: >
+#|   The borderlines of the gradient field of the map fitted on the
+#|   digits: orange segments on the cells of the units, over the u-matrix
+#|   in light grey levels. Along the ridges, long segments line up with
+#|   them; inside the regions, the segments draw arcs around their middle,
+#|   most clearly in the region of the 0s at the top left, continued on
+#|   the right edge, and in that of the 6s at the bottom left.
+autoplot(digits$map, type = "gradient", form = "borderlines")
+```
+
+On the clothes, the longest borderlines lie along the few ridges: between
+the shoes and the trousers, below the trousers, and between the bags and
+the sandals. On the right, where the u-matrix is almost flat, they draw
+arcs around the coats and the pullovers, mixed with shirts: the gradient
+field shows as one region a part of the map that the u-matrix leaves
+flat.
+
+```{r clothes-gradient, fig.height = 4.6}
+#| fig.alt: >
+#|   The borderlines of the gradient field of the map fitted on the
+#|   clothes, over its u-matrix in light grey levels. Long orange segments
+#|   run along a diagonal ridge in the middle of the map, from its top
+#|   edge down to the middle, along a horizontal line below it, and along
+#|   a diagonal at the bottom left; on the right half, the segments draw
+#|   large arcs around a point in the middle of the right half.
+autoplot(clothes$map, type = "gradient", form = "borderlines")
+```
+
+The density of the data, which Ultsch's displays combine with the
+distances, does not help on the digits. The P-matrix of Ultsch (2003)
+(`type = "p_matrix"`) counts the observations within the Pareto radius of
+each prototype, the 18th percentile of the distances between observations.
+In 64 dimensions, these distances concentrate: the radius is larger than
+the mean distance of the digits to the centre of the data, and a sphere
+holds about a quarter of the digits. The P-matrix then measures how close
+a prototype is to the centre of the data, rather than the density of its
+group: it is highest on the 8s and the 3s, the digits closest to the
+centre, lowest on the 4s and the 7s, the farthest, and higher on the empty
+units of the ridges, between two groups, than on the others.
+
+```{r digits-density, fig.height = 4.6}
+#| fig.alt: >
+#|   The P-matrix of the map fitted on the digits, coloured from dark
+#|   purple (about 250 digits within the radius) to yellow (about 3750).
+#|   The density is highest where the 8s and the 3s lie, in the middle of
+#|   the map and below it, and on a few ridges, such as the one between the
+#|   5s and the 2s at the top right and one on the left edge, between the
+#|   0s and the 6s; it is lowest in the regions of the 4s, of the 7s and of
+#|   the 2s.
+density <- p_matrix(digits$map)
+centre <- colMeans(optdigits$pixels)
+## the Pareto radius, the mean distance of the digits to their centre, the
+## mean share of the digits within the radius of a prototype
+c(
+  radius = attr(density, "radius"),
+  distance = mean(sqrt(rowSums(sweep(optdigits$pixels, 2, centre)^2))),
+  share = mean(density$density) / nrow(optdigits$pixels)
+)
+## the mean density at the units of the digits, and their mean distance to
+## the centre, by digit
+round(rbind(
+  density = tapply(density$density[digits$map$unit], optdigits$digit, mean),
+  distance = tapply(
+    sqrt(rowSums(sweep(optdigits$pixels, 2, centre)^2)), optdigits$digit,
+    mean
+  )
+), 1)
+## the correlation of the density with the distance of the prototype to the
+## centre, and the mean density of the empty and occupied units
+cor(
+  density$density, sqrt(rowSums(sweep(digits$map$prototypes, 2, centre)^2))
+)
+hits <- tabulate(digits$map$unit, nrow(digits$map$prototypes))
+tapply(density$density, ifelse(hits == 0, "empty", "occupied"), mean)
+cells <- grid_cells(digits$map$model$grid)
+cells$density <- density$density[cells$unit]
+ggplot(cells, aes(.data$x, .data$y)) +
+  geom_polygon(aes(group = .data$unit, fill = .data$density)) +
+  scale_fill_viridis_c("density") +
+  coord_equal() +
+  theme_void()
+```
+
+The U*-matrix (`type = "u_star_matrix"`), which scales the distances of
+the u-matrix down where the P-matrix is high, inherits this bias. With
+their default smoothing, the smoothed data histograms (`type =
+"smoothed_hits"`) mostly show the empty units of the ridges, as on the
+large maps of `vignette("large-maps", package = "yasomi")`.
+
 ## Preserving the neighbourhoods
 
 The co-ranking matrix of Lee and Verleysen (2009) compares, for each pair
@@ -688,7 +791,9 @@ computed again.
   as trustworthy as t-SNE, but less continuous, and slower.
 - Its u-matrix shows the groups as valleys without their labels, and its
   prototypes show the data themselves: the shapes of each group, and the
-  passages between groups.
+  passages between groups. Its gradient field shows the regions at a
+  coarser scale, but the density of the data, in 64 dimensions, mostly
+  measures how central a prototype is.
 - Its super-clusters find the classes almost as well as a clustering of
   the data themselves; its valleys match the digits once their ridges are
   set aside, but a clustering by density of the coordinates of UMAP
@@ -716,6 +821,14 @@ dimensionality reduction, *Pattern Recognition Letters*, 31, 2248–2257.
 
 McInnes, L., Healy, J. and Melville, J. (2018) UMAP: uniform manifold
 approximation and projection for dimension reduction, arXiv:1802.03426.
+
+Pölzlbauer, G., Dittenbach, M. and Rauber, A. (2006) Advanced
+visualization of self-organizing maps with vector fields, *Neural
+Networks*, 19(6–7), 911–922.
+
+Ultsch, A. (2003) Maps for the visualization of high-dimensional data
+spaces, in: *Proceedings of the Workshop on Self-Organizing Maps (WSOM
+2003)*, Kitakyushu, Japan, pp. 225–230.
 
 Ultsch, A. and Mörchen, F. (2005) ESOM-Maps: tools for clustering,
 visualization, and classification with Emergent SOM, Technical Report 46,
