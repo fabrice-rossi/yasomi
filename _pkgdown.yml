@@ -121,6 +121,7 @@ reference:
   contents:
   - grid_cells
   - with_projection
+  - with_shift
   - grid_edges
   - grid_borders
   - u_matrix

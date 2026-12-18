@@ -623,8 +623,29 @@ grid_description <- function(somgrid) {
   )
   paste0(
     somgrid$topology, " grid of ", somgrid$xdim, " x ", somgrid$ydim,
-    " units", distance, wrap, ", diameter ", format(somgrid$diam, digits = 4)
+    " units", distance, wrap, shift_description(somgrid$shift),
+    ", diameter ", format(somgrid$diam, digits = 4)
   )
+}
+
+#' Describe the shift of a prior structure
+#'
+#' @param shift the component `shift` of a prior structure (see
+#'   [with_shift()]).
+#' @returns `""` without shift, otherwise a string such as `", shifted by 2
+#'   columns and 1 row"`.
+#' @noRd
+shift_description <- function(shift) {
+  if (is.null(shift)) {
+    return("")
+  }
+  parts <- c(
+    if (shift[1] != 0) {
+      paste(shift[1], if (shift[1] == 1) "column" else "columns")
+    },
+    if (shift[2] != 0) paste(shift[2], if (shift[2] == 1) "row" else "rows")
+  )
+  paste0(", shifted by ", paste(parts, collapse = " and "))
 }
 
 #' Shape of a prior structure
