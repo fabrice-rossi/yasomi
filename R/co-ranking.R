@@ -270,8 +270,9 @@ map_ties <- function(output) {
 bin_sums <- function(index, weights, size) {
   sums <- double(size)
   if (length(index) > 0) {
-    totals <- rowsum(weights, index)
-    sums[as.integer(rownames(totals))] <- totals
+    ## rowsum() orders its groups as sort(unique(index)): reading them back
+    ## from its row names was the slowest part of co_ranking() (#167)
+    sums[sort(unique(index))] <- rowsum(weights, index, reorder = TRUE)
   }
   sums
 }
