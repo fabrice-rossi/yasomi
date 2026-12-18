@@ -958,8 +958,12 @@ given by `fortify()` methods and by functions returning data frames.
   - `vignette("online")`, new, presents the online algorithm, on larger
     data, and compares Letrémy's online algorithm with the default one,
     which organises the maps less well but quantises the data better.
-* The website has two articles, on a map of two-dimensional data (the former
-  demo `som-two-dim`) and on the use of yasomi with tidyclust (#9).
+* The website has articles on a map of two-dimensional data (the former
+  demo `som-two-dim`), on the use of yasomi with tidyclust (#9), and on
+  emergent maps of 4000 units compared with UMAP, t-SNE and PCA, on images
+  of handwritten digits and of clothes: their displays, the prototypes
+  drawn as images, the preservation of the neighbourhoods and the
+  computing times (#162).
 * The demos are removed: their content is in the vignettes and the
   articles (#9).
 * `citation("yasomi")` gives a complete citation of the package (its year

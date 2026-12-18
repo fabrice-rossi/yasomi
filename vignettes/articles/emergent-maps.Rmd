@@ -1,0 +1,582 @@
+---
+title: "Emergent maps, UMAP, t-SNE and PCA"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 5,
+  out.width = "100%"
+)
+```
+
+An emergent self-organising map has about as many units as observations,
+or more (see `vignette("large-maps", package = "yasomi")`): most of its
+units hold one observation or none, and the map becomes a projection of
+the data onto its grid, as those of t-SNE (van der Maaten and Hinton,
+2008) and UMAP (McInnes, Healy and Melville, 2018), two of the most used
+nonlinear projections. Its u-matrix draws the groups of the data as
+valleys, separated by ridges of empty units.
+
+This article compares a torus of 4000 units with UMAP, t-SNE and the
+principal component analysis (PCA), on two data sets of about 5000 images:
+what their displays show, how well they preserve the neighbourhoods of the
+observations, and how long they take. UMAP and t-SNE are computed by the
+uwot and Rtsne packages.
+
+```{r setup}
+library(yasomi)
+library(ggplot2)
+```
+
+## The data
+
+### Handwritten digits
+
+The data on the optical recognition of handwritten digits (Alpaydin and
+Kaynak, 1998) hold 5620 digits written by 43 people, scanned as bitmaps of
+32 by 32 pixels, then reduced to 8 by 8 counts of the black pixels of
+blocks of 4 by 4 pixels, from 0 to 16. Their 1797 test digits, distributed
+by scikit-learn, are a common benchmark of projections, used for instance
+by McInnes, Healy and Melville (2018). They come from the UCI machine
+learning repository (licence CC BY 4.0): the chunk below reads them from a
+copy saved beside this article, and downloads them when there is none.
+
+```{r optdigits}
+optdigits_file <- "optdigits.rds"
+if (!file.exists(optdigits_file)) {
+  uci <- "https://archive.ics.uci.edu/ml/machine-learning-databases/optdigits/"
+  parts <- lapply(paste0(uci, c("optdigits.tra", "optdigits.tes")),
+    utils::read.csv,
+    header = FALSE
+  )
+  digits <- do.call(rbind, parts)
+  pixels <- as.matrix(digits[, 1:64])
+  colnames(pixels) <- paste0("r", rep(1:8, each = 8), "c", rep(1:8, 8))
+  saveRDS(
+    list(pixels = pixels, digit = factor(digits[[65]], levels = 0:9)),
+    optdigits_file,
+    compress = "xz"
+  )
+}
+optdigits <- readRDS(optdigits_file)
+dim(optdigits$pixels)
+table(optdigits$digit)
+```
+
+### Clothes
+
+Fashion-MNIST (Xiao, Rasul and Vollgraf, 2017) replaces the handwritten
+digits of MNIST by pictures of the articles of Zalando: 70000 images of 28
+by 28 pixels in grey levels, of ten kinds of clothes, shoes and bags. We
+keep the first 5000 of its 10000 test images (licence MIT), about 500 of
+each kind, saved beside this article in the same way.
+
+```{r fashion}
+fashion_file <- "fashion-mnist.rds"
+if (!file.exists(fashion_file)) {
+  github <- paste0(
+    "https://github.com/zalandoresearch/fashion-mnist/",
+    "raw/master/data/fashion/"
+  )
+  ## the values of a file of the IDX format, after its dimensions
+  read_idx <- function(file, dimensions) {
+    path <- tempfile(fileext = ".gz")
+    utils::download.file(paste0(github, file), path, mode = "wb", quiet = TRUE)
+    connection <- gzfile(path, "rb")
+    on.exit(close(connection))
+    header <- readBin(connection, "integer",
+      n = dimensions + 1, size = 4, endian = "big"
+    )
+    readBin(connection, "integer",
+      n = prod(header[-1]), size = 1, signed = FALSE
+    )
+  }
+  n <- 5000
+  images <- read_idx("t10k-images-idx3-ubyte.gz", 3)
+  labels <- read_idx("t10k-labels-idx1-ubyte.gz", 1)
+  kinds <- c(
+    "T-shirt/top", "Trouser", "Pullover", "Dress", "Coat", "Sandal",
+    "Shirt", "Sneaker", "Bag", "Ankle boot"
+  )
+  saveRDS(
+    list(
+      pixels = matrix(images, ncol = 28 * 28, byrow = TRUE)[seq_len(n), ],
+      kind = factor(kinds[labels[seq_len(n)] + 1], levels = kinds)
+    ),
+    fashion_file,
+    compress = "xz"
+  )
+}
+fashion <- readRDS(fashion_file)
+dim(fashion$pixels)
+table(fashion$kind)
+```
+
+As is usual before t-SNE, we reduce the 784 pixels, scaled to \([0, 1]\),
+to their first 50 principal components; all the methods work on them, and
+the rotation of the PCA turns the prototypes of the map back into images.
+
+```{r fashion-pca}
+fashion_pca <- prcomp(fashion$pixels / 255, rank. = 50)
+## the share of the variance kept
+summary(fashion_pca)$importance[3, 50]
+```
+
+## Four projections
+
+The map is a hexagonal torus of 80 by 50 units, as the emergent maps of
+Ultsch and Mörchen (2005), with a final radius of 1, the choice of
+`vignette("large-maps", package = "yasomi")`, and its displays are shifted
+along its highest ridges by `with_shift()`. UMAP and t-SNE keep the
+defaults of uwot and Rtsne (15 neighbours for UMAP, a perplexity of 30 for
+t-SNE), except the reduction of Rtsne to 50 principal components, so that
+all the methods see the same data. The map, UMAP and t-SNE run on four
+threads; PCA keeps the first two principal components.
+
+```{r methods}
+options(yasomi.threads = 4)
+torus <- som_grid(80, 50, topology = "hexagonal", wrap = "both")
+## the map and the three projections of x, with their computing times in
+## seconds
+project <- function(x) {
+  set.seed(1)
+  times <- c(
+    SOM = system.time(
+      map <- fit(som_model(torus, min_radius = 1), x)
+    )[["elapsed"]],
+    UMAP = system.time(
+      umap <- uwot::umap(x, n_threads = 4)
+    )[["elapsed"]],
+    `t-SNE` = system.time(
+      tsne <- Rtsne::Rtsne(x, pca = FALSE, num_threads = 4)$Y
+    )[["elapsed"]],
+    PCA = system.time(
+      pca <- stats::prcomp(x, rank. = 2)$x
+    )[["elapsed"]]
+  )
+  list(
+    map = with_shift(map),
+    coordinates = list(UMAP = umap, `t-SNE` = tsne, PCA = pca),
+    times = times
+  )
+}
+digits <- project(optdigits$pixels)
+clothes <- project(fashion_pca$x)
+```
+
+Three functions draw the results: the three projections side by side, the
+u-matrix of the map in grey levels, from white (the closest neighbouring
+prototypes) to black (the most distant), with the observations spread
+over their units, and the prototypes of the map as images, at the
+positions of their units.
+
+```{r display-functions}
+draw_projections <- function(coordinates, label) {
+  points <- do.call(rbind, lapply(names(coordinates), function(method) {
+    data.frame(
+      method = method, x = coordinates[[method]][, 1],
+      y = coordinates[[method]][, 2], label = label
+    )
+  }))
+  points$method <- factor(points$method, names(coordinates))
+  ggplot(points, aes(.data$x, .data$y, colour = .data$label)) +
+    geom_point(size = 0.3) +
+    facet_wrap(vars(.data$method), nrow = 1, scales = "free") +
+    guides(colour = guide_legend(NULL, override.aes = list(size = 2))) +
+    theme_void() +
+    theme(
+      aspect.ratio = 1, legend.position = "bottom",
+      strip.text = element_text(margin = margin(4, 4, 4, 4))
+    )
+}
+draw_map <- function(map, label) {
+  cells <- fortify(map, type = "u_matrix")
+  grid <- map$model$grid
+  positions <- grid$pts[map$unit, ] + runif(2 * length(label), -0.3, 0.3)
+  points <- data.frame(
+    x = positions[, 1], y = positions[, 2], label = label
+  )
+  ggplot(cells, aes(.data$x, .data$y)) +
+    geom_polygon(aes(group = .data$cell, fill = .data$distance)) +
+    geom_point(aes(colour = .data$label), data = points, size = 0.3) +
+    scale_fill_gradient("distance", low = "white", high = "black") +
+    guides(colour = guide_legend(NULL, override.aes = list(size = 2))) +
+    coord_equal() +
+    theme_void()
+}
+## images: one row per unit, the pixels of an image of width x height row
+## by row, from 0 (background) to 1 (ink); rows and columns: the units of a
+## window of the hexagonal grid, counted from its top left corner
+draw_images <- function(map, images, width, height, rows = NULL,
+                        columns = NULL) {
+  pts <- map$model$grid$pts
+  levels <- sort(unique(round(pts[, 2], 6)), decreasing = TRUE)
+  row <- match(round(pts[, 2], 6), levels) - 1
+  half_column <- round(2 * (pts[, 1] - min(pts[, 1])))
+  mosaic <- matrix(
+    0, length(levels) * height, (max(half_column) + 2) * width / 2
+  )
+  for (unit in seq_len(nrow(images))) {
+    top <- row[unit] * height
+    left <- half_column[unit] * width / 2
+    mosaic[top + seq_len(height), left + seq_len(width)] <-
+      matrix(images[unit, ], height, width, byrow = TRUE)
+  }
+  if (!is.null(rows)) {
+    mosaic <- mosaic[seq((min(rows) - 1) * height + 1, max(rows) * height), ]
+  }
+  if (!is.null(columns)) {
+    first <- (min(columns) - 1) * width + 1
+    mosaic <- mosaic[, seq(first, max(columns) * width + width / 2)]
+  }
+  mosaic <- pmin(pmax(mosaic, 0), 1)
+  ggplot() +
+    annotation_raster(
+      grDevices::as.raster(1 - mosaic),
+      xmin = 0, xmax = ncol(mosaic), ymin = 0, ymax = nrow(mosaic),
+      interpolate = TRUE
+    ) +
+    coord_fixed(
+      xlim = c(0, ncol(mosaic)), ylim = c(0, nrow(mosaic)), expand = FALSE
+    ) +
+    theme_void()
+}
+```
+
+## What the displays show
+
+### Digits
+
+UMAP gathers each digit into a tight group, the groups far apart from
+each other; t-SNE separates the digits too, into wider groups closer to
+each other, with a few small groups of a single digit apart. In both, the
+distances between the groups mean little. PCA, a linear projection,
+separates the 0s, 4s and 6s from the others, which overlap.
+
+```{r digits-projections, fig.height = 3.2}
+#| fig.alt: >
+#|   Three scatter plots of the 5620 digits, coloured by digit. UMAP: ten
+#|   small, dense groups, one per digit, far apart, some with a tail or a
+#|   small satellite group. t-SNE: ten larger groups of points, closer to
+#|   each other and filling the plot, with a few small groups apart. PCA:
+#|   a single round cloud in which the 6s, the 0s and the 4s occupy three
+#|   sides, while the other digits overlap in the middle.
+draw_projections(digits$coordinates, optdigits$digit)
+```
+
+The map lays each digit in a region of its own, a light valley of close
+prototypes, and dark ridges of distant prototypes separate most of the
+regions: the u-matrix shows the groups without their labels. As the map is
+a torus, a region cut by an edge of the display continues on the opposite
+edge, such as the 0s on the left and right edges or the 7s on the top and
+bottom ones. A few digits have a second, small region, such as the 9s
+between the 7s, the 1s and the 8s.
+
+```{r digits-map, fig.height = 4.6}
+#| fig.alt: >
+#|   The u-matrix of the torus of 80 by 50 units fitted on the digits, in
+#|   grey levels from white to black, with the digits as coloured points
+#|   spread over their units. The map is divided into about ten light
+#|   regions of points of a single colour, separated by dark grey to black
+#|   lines: the 0s at the top left, continued on the right edge, the 4s
+#|   next to them, the 7s at the top, continued at the bottom, the 5s and
+#|   the 2s at the top right, the 9s and the 3s on the right, the 6s at the
+#|   bottom left, the 1s and the 8s at the bottom in the middle, and the 2s
+#|   again at the bottom right.
+draw_map(digits$map, optdigits$digit)
+```
+
+UMAP and t-SNE place the observations; the map also has prototypes, which
+here are images. Drawn at their units, they show what the map has learnt:
+the shapes of each digit, and the passages from one to another. The 1s,
+for instance, go from thick and upright in the middle of the bottom half
+to thin and slanted on its right edge, next to the 2s.
+
+```{r digits-images, fig.height = 4.4, dpi = 150, fig.retina = 1}
+#| fig.alt: >
+#|   The 4000 prototypes of the map, drawn as small images of digits at
+#|   the positions of their units. Large areas of the same digit,
+#|   corresponding to the regions of the u-matrix, follow each other: 0,
+#|   6, 4, 7, 5, 2 along the top, 9 and 3 on the right, 6, 1, 8, 3 and 2
+#|   at the bottom, the digits changing gradually from one area to the
+#|   next.
+draw_images(digits$map, digits$map$prototypes / 16, 8, 8)
+```
+
+The top left quarter of the map shows how the digits change: the 0s,
+round or narrow; the 6s, whose loop shrinks at the top of the map, where
+they turn into 1s; the 4s, which close their top and become 9s, then 9s
+whose loop opens into 7s.
+
+```{r digits-window, fig.height = 4.4, dpi = 150, fig.retina = 1}
+#| fig.alt: >
+#|   The prototypes of the units of the top left quarter of the map, 40 by
+#|   25 units, as images of digits. On the left, columns of 0s; at the top,
+#|   6s followed by thick vertical strokes and 7s; in the middle, 4s,
+#|   whose top closes progressively into 9s towards the right, then 9s
+#|   turning into 7s at the right edge; at the bottom right, 1s.
+draw_images(digits$map, digits$map$prototypes / 16, 8, 8,
+  rows = 1:25, columns = 1:40
+)
+```
+
+### Clothes
+
+UMAP separates the trousers and the bags, and groups the shoes, the
+sneakers and sandals next to the ankle boots; the five kinds of tops,
+T-shirts, pullovers, coats, shirts and dresses, form one large group, in
+which only the dresses and the T-shirts gather into parts of their own.
+t-SNE draws the same structure, its large group of tops mixing the
+pullovers, the coats and the shirts. PCA separates the shoes from the
+clothes, and the trousers at the bottom.
+
+```{r clothes-projections, fig.height = 3.2}
+#| fig.alt: >
+#|   Three scatter plots of the 5000 images, coloured by kind. UMAP: a
+#|   compact group of trousers apart, an elongated group of bags, a group
+#|   of shoes mixing sandals, sneakers and ankle boots, and a large group
+#|   of tops in which T-shirts, pullovers, coats, shirts and dresses mix,
+#|   the dresses and T-shirts forming parts of it. t-SNE: the trousers and
+#|   the bags apart, the shoes in groups at the bottom right, and a large
+#|   mixed group of tops at the top. PCA: a round cloud, the sneakers and
+#|   sandals along its left edge, the ankle boots and bags at the top, the
+#|   trousers at the bottom, and the tops mixed on the right.
+draw_projections(clothes$coordinates, fashion$kind)
+```
+
+On the map, dark ridges enclose the trousers and separate the shoes from
+the clothes; the ankle boots, the sneakers, the sandals and the bags take
+light regions on the left of the map, the trousers and the dresses the
+middle. On the right, the tops take a large region whose ridges are faint:
+the T-shirts have regions of their own, at the top and the bottom, but the
+pullovers, the coats and the shirts mix, as in UMAP and t-SNE.
+
+```{r clothes-map, fig.height = 4.6}
+#| fig.alt: >
+#|   The u-matrix of the torus of 80 by 50 units fitted on the clothes, in
+#|   grey levels from white to black, with the images as coloured points
+#|   spread over their units. On the left, the ankle boots at the top, the
+#|   sneakers in a very light region in the middle, the sandals around
+#|   them and the bags at the bottom; a dark ridge runs from top to bottom
+#|   between them and the middle of the map, where the trousers lie in a
+#|   light region enclosed by dark lines, and the dresses above them. The
+#|   right half is light grey with faint ridges: T-shirts at the top right
+#|   and at the bottom, pullovers, coats and shirts mixed in between.
+draw_map(clothes$map, fashion$kind)
+```
+
+The prototypes, turned back into images by the rotation of the PCA, draw a
+catalogue of the clothes: the shoes, the bags, with handles or without,
+the trousers, the dresses, the short-sleeved and long-sleeved tops, each
+kind changing gradually.
+
+```{r clothes-images, fig.height = 4.4, dpi = 150, fig.retina = 1}
+#| fig.alt: >
+#|   The 4000 prototypes of the map fitted on the clothes, drawn as small
+#|   grey images at the positions of their units: ankle boots, bags and
+#|   sandals at the top left, sneakers below them, bags at the bottom
+#|   left, trousers and dresses in the middle, T-shirts at the top right,
+#|   long-sleeved tops on the right and at the bottom right.
+clothes_images <- sweep(
+  clothes$map$prototypes %*% t(fashion_pca$rotation), 2, fashion_pca$center,
+  "+"
+)
+draw_images(clothes$map, clothes_images, 28, 28)
+```
+
+In the top left quarter, the ankle boots lose their shafts and turn into
+sneakers, and the shoes open into sandals.
+
+```{r clothes-window, fig.height = 4.4, dpi = 150, fig.retina = 1}
+#| fig.alt: >
+#|   The prototypes of the units of the top left quarter of the map fitted
+#|   on the clothes, 40 by 25 units: ankle boots at the top left, a few
+#|   bags at the top, sandals at the top right, sneakers filling the lower
+#|   part, dresses and trousers on the right edge and pullovers on the
+#|   lower left edge. From left to right, the ankle boots become lower and
+#|   turn into sneakers, and the sneakers into sandals, the open shapes of
+#|   the sandals appearing gradually.
+draw_images(clothes$map, clothes_images, 28, 28,
+  rows = 1:25, columns = 1:40
+)
+```
+
+## Preserving the neighbourhoods
+
+The co-ranking matrix of Lee and Verleysen (2009) compares, for each pair
+of observations, the rank of the second among the neighbours of the first
+in the data and in the projection. \(Q_{NX}(K)\) is the mean share of the
+\(K\) nearest neighbours of an observation in the data that are also among
+its \(K\) nearest in the projection; \(R_{NX}(K)\) rescales it so that a
+random projection gets 0 and a perfect one 1, and the area under
+\(R_{NX}\) against \(\log K\) (Lee and Verleysen, 2010) summarises it,
+weighting the small neighbourhoods more. The trustworthiness and the
+continuity of Venna and Kaski (2001), for the \(K = 10\) nearest
+neighbours, penalise the observations that the projection brings among the
+neighbours of an observation although they are far from it in the data,
+and those it moves away although they are close.
+
+`co_ranking()` and `trustworthiness()` compute them for a map, each
+observation being placed at its unit: the observations of a unit are at
+the same distance from each other, their ties are broken at random and the
+measures are their expected values (see `vignette("quality", package =
+"yasomi")`). For the other projections, which have no ties, a few lines
+compute the same quantities from the distances.
+
+```{r measures-functions}
+projection_quality <- function(distances, coordinates, k = 10) {
+  projected <- as.matrix(stats::dist(coordinates))
+  n <- nrow(distances)
+  inside <- double(n - 1)
+  penalties <- c(0, 0)
+  for (i in seq_len(n)) {
+    data_rank <- rank(distances[i, -i], ties.method = "first")
+    projected_rank <- rank(projected[i, -i], ties.method = "first")
+    ## the pairs inside the K x K corner of the co-ranking matrix
+    inside <- inside + tabulate(pmax(data_rank, projected_rank), n - 1)
+    penalties <- penalties + c(
+      sum(data_rank[projected_rank <= k & data_rank > k] - k),
+      sum(projected_rank[data_rank <= k & projected_rank > k] - k)
+    )
+  }
+  size <- seq_len(n - 1)
+  q_nx <- cumsum(inside) / (size * n)
+  r_nx <- ((n - 1) * q_nx - size) / (n - 1 - size)
+  scale <- 2 / (n * k * (2 * n - 3 * k - 1))
+  list(
+    curves = data.frame(k = size, r_nx = r_nx),
+    trustworthiness = 1 - scale * penalties[1],
+    continuity = 1 - scale * penalties[2]
+  )
+}
+map_quality <- function(map, k = 10) {
+  measures <- trustworthiness(map, k = k)
+  list(
+    curves = tidy(co_ranking(map))[c("k", "r_nx")],
+    trustworthiness = measures$trustworthiness,
+    continuity = measures$continuity
+  )
+}
+compare <- function(projections, x) {
+  distances <- as.matrix(stats::dist(x))
+  c(
+    list(SOM = map_quality(projections$map)),
+    lapply(projections$coordinates, projection_quality, distances = distances)
+  )
+}
+summarise_quality <- function(quality) {
+  t(sapply(quality, function(q) {
+    k <- seq_len(nrow(q$curves) - 1)
+    c(
+      area = sum(q$curves$r_nx[k] / k) / sum(1 / k),
+      trustworthiness = q$trustworthiness, continuity = q$continuity
+    )
+  }))
+}
+```
+
+```{r measures}
+quality <- list(
+  digits = compare(digits, optdigits$pixels),
+  clothes = compare(clothes, fashion_pca$x)
+)
+lapply(quality, function(q) round(summarise_quality(q), 3))
+```
+
+```{r measures-plot, fig.height = 3.5}
+#| fig.alt: >
+#|   R_NX against K on a logarithmic scale, from 1 to about 5000, for the
+#|   four methods, in two panels, digits and clothes. In both, t-SNE is the
+#|   highest for K up to about 50, starting at about 0.4; the map comes
+#|   next, above UMAP, both starting below 0.2. UMAP and t-SNE peak at
+#|   about 0.6 for a few hundred neighbours, above the map, at about 0.55.
+#|   Beyond about 1000 neighbours, the map is above UMAP and t-SNE on the
+#|   digits. PCA starts near 0 and rises with K, until it is the highest
+#|   for the largest neighbourhoods, at about 0.8 on the clothes and 0.5
+#|   on the digits. All the curves fall to 0 at the largest K.
+curves <- do.call(rbind, lapply(names(quality), function(data) {
+  do.call(rbind, lapply(names(quality[[data]]), function(method) {
+    data.frame(data = data, method = method, quality[[data]][[method]]$curves)
+  }))
+}))
+curves$data <- factor(curves$data, names(quality))
+curves$method <- factor(curves$method, names(quality$digits))
+ggplot(curves, aes(.data$k, .data$r_nx, colour = .data$method)) +
+  geom_line(na.rm = TRUE) +
+  facet_wrap(vars(.data$data)) +
+  scale_x_log10() +
+  labs(x = "K", y = expression(R[NX](K)), colour = NULL)
+```
+
+On both data sets, t-SNE preserves the small neighbourhoods best, and has
+the largest area. The map comes second for neighbourhoods of up to about
+50 observations, before UMAP, and is as trustworthy as t-SNE: the
+observations it places close together are close in the data. But it is
+less continuous than UMAP and t-SNE: it separates more of the
+observations that are close in the data, which a grid folded into the data
+cannot avoid. UMAP and t-SNE preserve better the neighbourhoods of a few
+hundred observations, the size of a group; the map preserves better the
+largest neighbourhoods of the digits, those of several groups, as its
+regions are laid next to each other on the grid. PCA preserves only the
+largest neighbourhoods, the global shape of the data.
+
+## Computing times
+
+```{r times}
+rbind(digits = digits$times, clothes = clothes$times)
+```
+
+On four threads, the map takes `r round(digits$times[["SOM"]])` seconds on
+the digits and `r round(clothes$times[["SOM"]])` on the clothes, against
+a few seconds for UMAP and t-SNE, and a fraction of a second for PCA. The
+cost of an epoch of the map grows with the product of the numbers of
+observations, of units and of variables, while UMAP and t-SNE grow almost
+linearly with the number of observations: the gap widens on larger data.
+The map is deterministic, being initialised by PCA, and it is a model:
+`predict()` places new observations on it, as `uwot::umap_transform()`
+does for UMAP (fitted with `ret_model = TRUE`), whereas t-SNE has to be
+computed again.
+
+## In short
+
+- UMAP draws well separated groups, without what lies between them; t-SNE
+  preserves the small neighbourhoods best.
+- The emergent map preserves the small neighbourhoods better than UMAP, is
+  as trustworthy as t-SNE, but less continuous, and slower.
+- Its u-matrix shows the groups as valleys without their labels, and its
+  prototypes show the data themselves: the shapes of each group, and the
+  passages between groups.
+
+## References
+
+Alpaydin, E. and Kaynak, C. (1998) Optical recognition of handwritten
+digits [data set], UCI Machine Learning Repository,
+<https://doi.org/10.24432/C50P49>.
+
+Lee, J. A. and Verleysen, M. (2009) Quality assessment of dimensionality
+reduction: rank-based criteria, *Neurocomputing*, 72(7–9), 1431–1443.
+
+Lee, J. A. and Verleysen, M. (2010) Scale-independent quality criteria for
+dimensionality reduction, *Pattern Recognition Letters*, 31, 2248–2257.
+
+McInnes, L., Healy, J. and Melville, J. (2018) UMAP: uniform manifold
+approximation and projection for dimension reduction, arXiv:1802.03426.
+
+Ultsch, A. and Mörchen, F. (2005) ESOM-Maps: tools for clustering,
+visualization, and classification with Emergent SOM, Technical Report 46,
+Department of Mathematics and Computer Science, University of Marburg,
+Germany.
+
+van der Maaten, L. and Hinton, G. (2008) Visualizing data using t-SNE,
+*Journal of Machine Learning Research*, 9, 2579–2605.
+
+Venna, J. and Kaski, S. (2001) Neighborhood preservation in nonlinear
+projection methods: an experimental study, in: *Artificial Neural Networks
+— ICANN 2001*, vol. 2130 of Lecture Notes in Computer Science, Springer,
+pp. 485–491.
+
+Xiao, H., Rasul, K. and Vollgraf, R. (2017) Fashion-MNIST: a novel image
+dataset for benchmarking machine learning algorithms, arXiv:1708.07747.
