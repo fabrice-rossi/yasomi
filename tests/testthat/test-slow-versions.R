@@ -10,6 +10,37 @@ test_that("bmu_r() matches the compiled bmu()", {
   expect_equal(bmu_r(prototypes, X, weights), bmu(prototypes, X, weights))
 })
 
+test_that("the compiled search gives the first of the closest units (#162)", {
+  # integer values: the squared distances are exact, and so are their ties
+  withr::local_seed(32)
+  X <- matrix(sample(0:3, 400, replace = TRUE), ncol = 4)
+  prototypes <- matrix(sample(0:3, 80, replace = TRUE), ncol = 4)
+  prototypes[7, ] <- prototypes[2, ]
+  prototypes[15, ] <- prototypes[11, ]
+  squared <- sapply(seq_len(nrow(prototypes)), function(j) {
+    colSums((t(X) - prototypes[j, ])^2)
+  })
+  winners <- bmu(prototypes, X)
+  expect_identical(winners$clusters, as.numeric(max.col(-squared, "first")))
+  expect_equal(winners$error, mean(apply(squared, 1, min)))
+  # a prototype of missing values is never the closest
+  prototypes[1, ] <- NA
+  expect_identical(
+    bmu(prototypes, X)$clusters,
+    as.numeric(max.col(-squared[, -1], "first") + 1)
+  )
+  # the training starts each search from the previous winner: on a map
+  # whose collapsed units tie exactly, it still gives the first unit
+  data <- reference_data()$train
+  map <- fit_reference_map("numeric", kernel = "zeroone", grid = "rect")
+  distances <- sapply(seq_len(nrow(map$prototypes)), function(j) {
+    colSums((t(data) - map$prototypes[j, ])^2)
+  })
+  closest <- apply(distances, 1, min)
+  expect_gt(sum(rowSums(distances == closest) > 1), 0)
+  expect_identical(map$unit, predict(map, data)$.unit)
+})
+
 test_that("bmu_heskes_r() matches the compiled bmu_heskes()", {
   withr::local_seed(31)
   X <- matrix(stats::runif(200), ncol = 4)
