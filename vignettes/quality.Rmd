@@ -426,6 +426,35 @@ ggplot(cells, aes(map_rank, data_rank, fill = pairs)) +
   labs(x = "rank on the map", y = "rank in the data space")
 ```
 
+Any other projection of the countries is measured the same way, from
+its coordinates and the data: `co_ranking()` and `trustworthiness()`
+take a matrix of coordinates, one row per observation, and the data
+(`co_ranking(coordinates, X)`). The first two principal components of
+the indicators carry 68% of their variance; we compare them with the
+map with a final radius of 1.
+
+```{r co-ranking-pca}
+components <- prcomp(X)$x[, 1:2]
+rbind(
+  map = glance(co_ranking(smooth)),
+  pca = glance(co_ranking(components, X))
+)
+rbind(
+  map = trustworthiness(smooth, k = c(5, 10, 20)),
+  pca = trustworthiness(components, X, k = c(5, 10, 20))
+)
+```
+
+On these data, dominated by their first principal component, the plane
+of the first two preserves the neighbourhoods better than the map, by
+the area under $R_{NX}(K)$ (0.47 against 0.42) and by the continuity at
+all sizes. The map is a little more trustworthy for the smaller
+neighbourhoods (0.917 against 0.909 for 5 neighbours): the plane crushes
+the other components, and brings together countries far apart along
+them, as its mean $B_{NX}(K)$ of 0.14 shows, an intrusive projection.
+The map is a projection on a grid of 48 units, about 2.5 countries per
+unit, which also summarises the countries by its prototypes.
+
 The co-ranking and the trustworthiness apply to new data too: with
 `new_data`, each new observation, placed at its best matching unit, ranks
 the training observations in the data space and on the map. We fit the

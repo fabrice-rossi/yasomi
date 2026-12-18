@@ -34,9 +34,11 @@ their baselines (0 for a random projection, and for a projection with as
 many intrusions as extrusions); with \code{type = "matrix"}, the expected
 co-ranking matrix, kept by \code{co_ranking(keep_matrix = TRUE)}, as a heat
 map of the numbers of pairs on a logarithmic scale, the ranks in the
-data space downwards and the ranks on the map rightwards: the intrusions
-are below the diagonal, the extrusions above it. \code{fortify()} gives the
-data drawn by \code{autoplot()}.
+data space downwards and the ranks on the map (or in the projection)
+rightwards: the intrusions are below the diagonal, the extrusions above
+it. \code{fortify()} gives the data drawn by \code{autoplot()}. To draw the curves
+of several maps or projections together, bind their \code{\link[=tidy]{tidy()}} outputs
+(see the examples of \code{\link[=co_ranking]{co_ranking()}}).
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}

@@ -630,6 +630,12 @@ given by `fortify()` methods and by functions returning data frames.
   observations, which measures how well the map places data it was not
   fitted to (#120).
 
+* `co_ranking()` and `trustworthiness()` are generics, which also measure
+  any projection of the observations (a principal component analysis,
+  multidimensional scaling, t-SNE, UMAP...), from their coordinates or
+  their distances in the projection and the data, as a map: a map and the
+  projections it is compared with get the same measures (#167).
+
 * The quality measures take `weights`: weights of the observations of
   `new_data` (#13) or, without new data, weights of the training
   observations that replace those used to fit the map, so that they can be

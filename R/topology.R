@@ -347,12 +347,13 @@ topographic_function.som_fit <- function(object, new_data = NULL,
   result
 }
 
-#' Trustworthiness and continuity of a self-organising map
+#' Trustworthiness and continuity of a self-organising map or a projection
 #'
 #' `trustworthiness()` measures how a fitted self-organising map preserves
 #' the neighbourhoods of the observations, seen as a projection of the
 #' data onto the prior structure (Venna and Kaski, 2001): each observation
-#' is placed at its unit.
+#' is placed at its unit. It measures any other projection of the
+#' observations the same way, from their coordinates.
 #'
 #' - The trustworthiness of the map, for neighbourhoods of `k`
 #'   observations, is high when the observations close to an observation on
@@ -399,24 +400,26 @@ topographic_function.som_fit <- function(object, new_data = NULL,
 #' penalties are normalised by their largest values with \eqn{N}{N}
 #' candidate neighbours instead of \eqn{N - 1}{N - 1}.
 #'
-#' @param object a fitted map, an object of class `"som_fit"` (see [fit()]),
-#'   which must have kept its training data (`keep_data = TRUE`, the
-#'   default) with `level = "observations"`.
+#' Any projection of the observations (a principal component analysis,
+#' t-SNE, UMAP, another map...) is measured as a map, from the coordinates
+#' of the observations or their distances in the projection, against the
+#' observations of `data`, as for [co_ranking()]: the ties of the
+#' distances in the projection, rare, are handled as those of a map, and a
+#' projection has no level and no new data.
+#'
+#' @inheritParams co_ranking
 #' @param k the sizes of the neighbourhoods, whole numbers between 1 and
 #'   half the number of candidate neighbours of a point (by default, the
 #'   sizes up to 20 or the largest possible size).
-#' @param level the points whose neighbourhoods are compared,
-#'   `"observations"` (default), the training observations placed at their
-#'   units, or `"prototypes"`, the prototypes placed at their units.
-#' @param new_data optional new observations, represented as for
-#'   [predict()][predict.som_numeric()], whose neighbourhoods among the
-#'   training observations are compared, with `level = "observations"`.
-#' @param ... `new_data_norms` for a kernel map with `new_data` (see
-#'   [predict()][predict.som_numeric()]), nothing otherwise.
+#' @param new_data for a fitted map, optional new observations,
+#'   represented as for [predict()][predict.som_numeric()], whose
+#'   neighbourhoods among the training observations are compared, with
+#'   `level = "observations"`.
 #' @returns A data frame of class `c("som_trustworthiness", "data.frame")`,
 #'   with columns `k`, `trustworthiness` and `continuity`. `autoplot()`
 #'   ([autoplot.som_trustworthiness()]) displays them. Its attribute
-#'   `level` is the level, `"new observations"` with `new_data`.
+#'   `level` is the level, `"new observations"` with `new_data`,
+#'   `"observations"` for a projection.
 #' @references Venna, J. and Kaski, S. (2001) Neighborhood preservation in
 #'   nonlinear projection methods: an experimental study, in: G. Dorffner,
 #'   H. Bischof and K. Hornik (eds.), *Artificial Neural Networks — ICANN
@@ -434,11 +437,19 @@ topographic_function.som_fit <- function(object, new_data = NULL,
 #'
 #' # the organisation of the prototypes alone
 #' trustworthiness(map, k = c(1, 5, 10, 20), level = "prototypes")
+#'
+#' # the first two principal components
+#' trustworthiness(prcomp(X)$x[, 1:2], X, k = c(1, 5, 10, 20))
 #' @export
-trustworthiness <- function(object, k = NULL,
-                            level = c("observations", "prototypes"),
-                            new_data = NULL, ...) {
-  check_som_fit(object)
+trustworthiness <- function(object, ...) {
+  UseMethod("trustworthiness")
+}
+
+#' @rdname trustworthiness
+#' @export
+trustworthiness.som_fit <- function(object, k = NULL,
+                                    level = c("observations", "prototypes"),
+                                    new_data = NULL, ...) {
   level <- match.arg(level)
   distances <- topology_distances(object, level, "trustworthiness", 3,
     new_data = new_data, ...
@@ -446,6 +457,32 @@ trustworthiness <- function(object, k = NULL,
   if (!is.null(new_data)) {
     level <- "new observations"
   }
+  neighbourhood_preservation(distances, k, level)
+}
+
+#' @rdname trustworthiness
+#' @export
+trustworthiness.default <- function(object, data, k = NULL, ...) {
+  check_projected(object)
+  rlang::check_required(data)
+  rlang::check_dots_empty()
+  distances <- projection_distances(object, data, "trustworthiness", 3)
+  neighbourhood_preservation(distances, k, "observations")
+}
+
+#' Trustworthiness and continuity of the points of a topology measure
+#'
+#' @param distances the list returned by `topology_distances()` or
+#'   `projection_distances()`.
+#' @param k the sizes of the neighbourhoods, or `NULL` for the default.
+#' @param level the points, `"observations"`, `"prototypes"` or `"new
+#'   observations"`.
+#' @param call the environment of the call, for the error messages.
+#' @returns The data frame of class `"som_trustworthiness"` of
+#'   `trustworthiness()`.
+#' @noRd
+neighbourhood_preservation <- function(distances, k, level,
+                                       call = rlang::caller_env()) {
   input <- distances$input
   output <- distances$output
   n <- nrow(input)
@@ -468,7 +505,8 @@ trustworthiness <- function(object, k = NULL,
         c("{.arg k} must contain whole numbers between 1 and {largest}",
           "i" = "The sizes of the neighbourhoods must be at most half the
             number of {reference} ({candidates})."
-        )
+        ),
+        call = call
       )
     }
   }
@@ -561,6 +599,110 @@ topology_distances <- function(object, level, what, fewest, new_data = NULL,
     )
   }
   list(input = unname(input), output = unname(output), self = TRUE)
+}
+
+#' Distances between the observations in the data space and in a projection
+#'
+#' @param projection the coordinates of the observations in the projection
+#'   (a numeric matrix, data frame or vector) or their distances there (a
+#'   `"dist"` object).
+#' @param data the observations: a numeric matrix or data frame, a `"dist"`
+#'   object or a kernel matrix.
+#' @inheritParams topology_distances
+#' @returns The list of `topology_distances()`, with `self = TRUE`.
+#' @noRd
+projection_distances <- function(projection, data, what, fewest,
+                                 call = rlang::caller_env()) {
+  output <- point_distances(
+    prepare_data(projection, arg = "object", call = call)
+  )
+  input <- point_distances(prepare_data(data, call = call))
+  if (nrow(output) != nrow(input)) {
+    # nolint start: object_usage_linter. Used in a cli message.
+    placed <- level_points("observations", nrow(output))
+    given <- level_points("observations", nrow(input))
+    # nolint end
+    cli::cli_abort(
+      c("{.arg object} must place the observations of {.arg data}",
+        "x" = "{.arg object} places {placed}, {.arg data} has {given}."
+      ),
+      class = "yasomi_error_dimension", call = call
+    )
+  }
+  n <- nrow(input)
+  if (n < fewest) {
+    # nolint start: object_usage_linter. Used in a cli message.
+    needed <- level_points("observations", fewest)
+    points <- level_points("observations", n)
+    # nolint end
+    cli::cli_abort(
+      c("{.fn {what}} needs at least {needed}",
+        "x" = "{.arg data} has {points}."
+      ),
+      class = "yasomi_error_dimension", call = call
+    )
+  }
+  list(input = unname(input), output = unname(output), self = TRUE)
+}
+
+#' Check the projection of a topology measure
+#'
+#' The other checks of the coordinates (numeric columns, no missing
+#' values) are those of `prepare_data()`.
+#'
+#' @param projection the `object` of the measure, which is not a fitted
+#'   map.
+#' @param call the environment of the call, for the error message.
+#' @returns `NULL`, invisibly; called for its side effect (an error when
+#'   `projection` is neither a matrix, a data frame, a vector nor a `"dist"`
+#'   object).
+#' @noRd
+check_projected <- function(projection, call = rlang::caller_env()) {
+  accepted <- inherits(projection, c("dist", "kernel_matrix")) ||
+    is.data.frame(projection) || is.numeric(projection)
+  if (!accepted) {
+    cli::cli_abort(
+      c("{.arg object} must be a fitted map or a projection of the
+        observations",
+        "x" = "{.arg object} is {.obj_type_friendly {projection}}.",
+        "i" = "Fit a map with {.fn fit}, or give the coordinates of the
+          observations in the projection (a numeric matrix or data frame)
+          or a {.cls dist} object of their distances."
+      ),
+      call = call
+    )
+  }
+  invisible(NULL)
+}
+
+#' Distances between points
+#'
+#' @param x a numeric matrix of points, a `"dist"` object or a kernel
+#'   matrix.
+#' @returns The square matrix of the Euclidean distances between the rows
+#'   of a matrix, of the dissimilarities of a `"dist"` object, or of the
+#'   squared distances in the feature space of a kernel, which have the
+#'   same order.
+#' @noRd
+point_distances <- function(x) {
+  if (inherits(x, "dist")) {
+    as.matrix(x)
+  } else if (inherits(x, "kernel_matrix")) {
+    feature_distances(unclass(x))
+  } else {
+    as.matrix(stats::dist(x))
+  }
+}
+
+#' Squared distances in the feature space of a kernel
+#'
+#' @param gram a Gram matrix.
+#' @returns The square matrix of the squared distances between the points
+#'   in the feature space.
+#' @noRd
+feature_distances <- function(gram) {
+  norms <- diag(gram)
+  outer(norms, norms, "+") - 2 * gram
 }
 
 #' Distances between new and training observations
@@ -695,9 +837,7 @@ data_space_distances <- function(object) {
   if (inherits(object, "som_relational")) {
     as.matrix(object$data)
   } else if (inherits(object, "som_kernel")) {
-    gram <- unclass(object$data)
-    norms <- diag(gram)
-    outer(norms, norms, "+") - 2 * gram
+    feature_distances(unclass(object$data))
   } else {
     as.matrix(stats::dist(completed_data(object)))
   }

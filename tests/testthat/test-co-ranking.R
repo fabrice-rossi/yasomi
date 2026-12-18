@@ -178,6 +178,117 @@ test_that("the co-ranking agrees on the three types of data", {
   }
 })
 
+test_that("a map measured as a projection gets the measures of the map (#167)", {
+  data <- reference_data()
+  map <- fit(som_model(reference_grids()$hex), data$train)
+  # the observations at their units, at the distances of the grid
+  on_grid <- stats::as.dist(round(map$model$grid$dist, 8)[map$unit, map$unit])
+  ranks <- co_ranking(on_grid, data$train, keep_matrix = TRUE)
+  map_ranks <- co_ranking(map, keep_matrix = TRUE)
+  expect_identical(ranks$curves, map_ranks$curves)
+  expect_identical(ranks$matrix, map_ranks$matrix)
+  expect_identical(ranks$level, "observations")
+  expect_identical(ranks$size, map_ranks$size)
+  expect_true(ranks$projection)
+  expect_false(map_ranks$projection)
+  expect_identical(glance(ranks), glance(map_ranks))
+  expect_identical(
+    trustworthiness(on_grid, data$train), trustworthiness(map)
+  )
+  expect_identical(
+    trustworthiness(on_grid, data$train, k = c(2, 7)),
+    trustworthiness(map, k = c(2, 7))
+  )
+})
+
+test_that("co_ranking() and trustworthiness() follow their definitions on a projection (#167)", {
+  withr::local_seed(167)
+  X <- matrix(rnorm(120), 40)
+  # whole coordinates: many exact ties of the distances, and two
+  # observations at the same place
+  coordinates <- matrix(sample(0:4, 80, replace = TRUE), 40)
+  coordinates[12, ] <- coordinates[3, ]
+  q <- co_ranking_matrix_ref(as.matrix(dist(X)), as.matrix(dist(coordinates)))
+  ranks <- co_ranking(coordinates, X, keep_matrix = TRUE)
+  expect_equal(ranks$matrix, q)
+  expect_equal(ranks$curves, co_ranking_curves_ref(q))
+  k <- c(1, 5, 19)
+  tc <- trustworthiness(coordinates, X, k = k)
+  expect_identical(attr(tc, "level"), "observations")
+  expected <- trustworthiness_from_matrix(q, k)
+  expect_equal(tc$trustworthiness, expected[, "trustworthiness"])
+  expect_equal(tc$continuity, expected[, "continuity"])
+  expect_identical(trustworthiness(coordinates, X)$k, 1:19)
+  # a continuous projection, without ties
+  components <- prcomp(X)$x[, 1:2]
+  q <- co_ranking_plain_ref(as.matrix(dist(X)), as.matrix(dist(components)))
+  plain <- co_ranking(components, X, keep_matrix = TRUE)
+  expect_equal(plain$matrix, q)
+  expect_equal(plain$curves, co_ranking_curves_ref(q))
+  tc <- trustworthiness(components, X, k = k)
+  expected <- trustworthiness_from_matrix(q, k)
+  expect_equal(tc$trustworthiness, expected[, "trustworthiness"])
+  expect_equal(tc$continuity, expected[, "continuity"])
+  # some points without ties (30), others with
+  partly <- rbind(components[1:30, ], round(components[31:40, ]))
+  q <- co_ranking_matrix_ref(as.matrix(dist(X)), as.matrix(dist(partly)))
+  mixed <- co_ranking(partly, X, keep_matrix = TRUE)
+  expect_equal(mixed$matrix, q)
+  expect_equal(mixed$curves, co_ranking_curves_ref(q))
+  tc <- trustworthiness(partly, X, k = k)
+  expected <- trustworthiness_from_matrix(q, k)
+  expect_equal(tc$trustworthiness, expected[, "trustworthiness"])
+  expect_equal(tc$continuity, expected[, "continuity"])
+  # the other forms of the projection and of the data
+  expect_identical(
+    co_ranking(as.data.frame(coordinates), as.data.frame(X)),
+    co_ranking(coordinates, X)
+  )
+  expect_identical(co_ranking(dist(coordinates), X), co_ranking(coordinates, X))
+  expect_identical(
+    co_ranking(coordinates[, 1], X),
+    co_ranking(coordinates[, 1, drop = FALSE], X)
+  )
+  # a perfect projection
+  perfect <- co_ranking(X, X)
+  expect_equal(perfect$curves$q_nx, rep(1, 39))
+  expect_equal(glance(perfect)$auc, 1)
+  expect_equal(trustworthiness(X, X)$trustworthiness, rep(1, 19))
+  expect_snapshot(print(ranks))
+})
+
+test_that("the co-ranking of a projection agrees on the three types of data (#167)", {
+  withr::local_seed(167)
+  d <- equivalence_data()
+  coordinates <- prcomp(d$X)$x[, 1:2]
+  vectors <- co_ranking(coordinates, d$X)
+  expect_equal(co_ranking(coordinates, d$D), vectors)
+  expect_equal(co_ranking(coordinates, d$K), vectors)
+  expect_equal(
+    trustworthiness(coordinates, d$K), trustworthiness(coordinates, d$X)
+  )
+})
+
+test_that("the measures of a projection check their arguments (#167)", {
+  X <- reference_data()$train
+  coordinates <- prcomp(X)$x[, 1:2]
+  expect_snapshot(co_ranking(coordinates), error = TRUE)
+  expect_snapshot(co_ranking(coordinates[-1, ], X), error = TRUE)
+  expect_snapshot(trustworthiness(coordinates, X[-1, ]), error = TRUE)
+  expect_snapshot(co_ranking(coordinates[1:2, ], X[1:2, ]), error = TRUE)
+  expect_snapshot(
+    co_ranking(coordinates, X, level = "prototypes"),
+    error = TRUE
+  )
+  expect_snapshot(trustworthiness(coordinates, X, k = 100), error = TRUE)
+  expect_snapshot(co_ranking(coordinates, X, keep_matrix = NA), error = TRUE)
+  missing <- coordinates
+  missing[2, 1] <- NA
+  expect_snapshot(co_ranking(missing, X), error = TRUE)
+  expect_snapshot(co_ranking(coordinates, letters), error = TRUE)
+  expect_snapshot(co_ranking("coordinates", X), error = TRUE)
+})
+
 test_that("co_ranking() ranks new observations among the training ones", {
   data <- reference_data()
   map <- fit(som_model(reference_grids()$hex, min_radius = 1), data$train)
@@ -351,6 +462,17 @@ test_that("fortify() gives the data of the co-ranking displays", {
   expect_snapshot(
     ggplot2::autoplot(co_ranking(map), type = "matrix"),
     error = TRUE
+  )
+  # the axis of the ranks of a projection (#167)
+  expect_identical(
+    ggplot2::autoplot(ranks, type = "matrix")$labels$x, "rank on the map"
+  )
+  projected <- co_ranking(prcomp(data$train)$x[, 1:2], data$train,
+    keep_matrix = TRUE
+  )
+  expect_identical(
+    ggplot2::autoplot(projected, type = "matrix")$labels$x,
+    "rank in the projection"
   )
 })
 
