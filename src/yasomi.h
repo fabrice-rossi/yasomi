@@ -3,6 +3,7 @@
 
 #include <Rcpp.h>
 #include <cmath>
+#include <vector>
 
 // Shared declarations of the compiled code of yasomi. Matrices are stored
 // in column major order, as in R.
@@ -25,6 +26,25 @@ const double GAUSSIAN_COEFF = -4.605170185988090914009;
 // consecutive values (a column) is divided by its sum.
 void neighborhood(const double *distances, double *nv, int nb_unit,
                   double radius, int kernel, bool normalised);
+
+// The same influences, for the radii of a training: the kernel is computed
+// once for each distinct distance between the units (a lattice has few of
+// them: 1105 among the 16 million pairs of units of a hexagonal torus of
+// 80 x 50 units), and the influences are looked up from them. The same
+// expression on the same distance, the influences are those of
+// neighborhood(). Without few distinct distances, it calls neighborhood().
+class Neighbourhood {
+public:
+  Neighbourhood(const double *distances, int nb_unit);
+  void compute(double *nv, double radius, int kernel, bool normalised);
+
+private:
+  const double *distances;
+  int nb_unit;
+  std::vector<int> index;     // of the distinct distance of each pair
+  std::vector<double> values; // the distinct distances
+  std::vector<double> table;  // their influences
+};
 
 // Squared distance between the observation i (a row of data, which has
 // ndata rows) and the prototype j (a row of proto, which has nproto rows),

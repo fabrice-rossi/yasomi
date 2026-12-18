@@ -55,9 +55,10 @@ struct BatchSom {
   double tuning;                       // tuning constant of the weights
   std::vector<int> classif;            // best matching units, from 0
   std::vector<double> nv;              // neighbourhood influences
+  Neighbourhood neighbourhood;         // their distinct values
   std::vector<double> pre_proto;       // class sums, row major
   std::vector<double> cluster_weight;  // class weights
-  std::vector<double> tmp_proto;
+  std::vector<int> occupied;           // units of positive class weights
   // with missing values, class weights of the observed values of each
   // variable, row major
   std::vector<double> observed_weight;
@@ -85,8 +86,9 @@ struct BatchSom {
         tuning(tuning_),
         // as in the original .C() interface, every observation starts
         // assigned to the first unit
-        classif(ndata, 0), nv(nproto * nproto),
-        pre_proto(nproto * dim), cluster_weight(nproto), tmp_proto(dim),
+        classif(ndata, 0), nv(static_cast<size_t>(nproto) * nproto),
+        neighbourhood(grid, nproto), pre_proto(nproto * dim),
+        cluster_weight(nproto),
         keep_history(keep_history_) {
     if (missing) {
       observed_weight.resize(nproto * dim);
@@ -101,7 +103,7 @@ struct BatchSom {
   }
 
   void set_radius(double r) {
-    neighborhood(grid, nv.data(), nproto, r, kernel, normalised);
+    neighbourhood.compute(nv.data(), r, kernel, normalised);
   }
 
   // assigns the observations with the current rule and records the error
@@ -201,28 +203,46 @@ struct BatchSom {
             indiv_weight * data[indiv + static_cast<R_xlen_t>(k) * ndata];
       }
     }
-    for (int j = 0; j < nproto; j++) {
-      const int base = j * nproto;
-      double norm = 0;
-      for (int l = 0; l < nproto; l++) {
-        if (cluster_weight[l] > 0) {
+    // the sums run over the units of positive class weights only, in
+    // their order: a large map has many empty units
+    occupied.clear();
+    for (int l = 0; l < nproto; l++) {
+      if (cluster_weight[l] > 0) {
+        occupied.push_back(l);
+      }
+    }
+    const int noccupied = static_cast<int>(occupied.size());
+    // each prototype is computed independently of the others, so that the
+    // results do not depend on the number of threads
+#ifdef _OPENMP
+#pragma omp parallel num_threads(threads)
+#endif
+    {
+      std::vector<double> tmp_proto(dim);
+#ifdef _OPENMP
+#pragma omp for schedule(static)
+#endif
+      for (int j = 0; j < nproto; j++) {
+        const R_xlen_t base = static_cast<R_xlen_t>(j) * nproto;
+        double norm = 0;
+        for (int o = 0; o < noccupied; o++) {
+          const int l = occupied[o];
           norm += nv[base + l] * cluster_weight[l];
         }
-      }
-      // update only if it is meaningful to do so
-      if (norm > cut) {
-        std::fill(tmp_proto.begin(), tmp_proto.end(), 0.0);
-        for (int l = 0; l < nproto; l++) {
-          if (cluster_weight[l] > 0) {
+        // update only if it is meaningful to do so
+        if (norm > cut) {
+          std::fill(tmp_proto.begin(), tmp_proto.end(), 0.0);
+          for (int o = 0; o < noccupied; o++) {
+            const int l = occupied[o];
             const double neigh = nv[base + l];
             const int proto_base = l * dim;
             for (int k = 0; k < dim; k++) {
               tmp_proto[k] += neigh * pre_proto[proto_base + k];
             }
           }
-        }
-        for (int k = 0; k < dim; k++) {
-          proto[j + k * nproto] = tmp_proto[k] / norm;
+          for (int k = 0; k < dim; k++) {
+            proto[j + k * nproto] = tmp_proto[k] / norm;
+          }
         }
       }
     }
@@ -246,7 +266,7 @@ struct BatchSom {
       }
     }
     for (int j = 0; j < nproto; j++) {
-      const int base = j * nproto;
+      const R_xlen_t base = static_cast<R_xlen_t>(j) * nproto;
       for (int k = 0; k < dim; k++) {
         double norm = 0, sum = 0;
         for (int l = 0; l < nproto; l++) {
