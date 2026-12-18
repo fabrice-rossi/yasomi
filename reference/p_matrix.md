@@ -93,7 +93,8 @@ Other plotting data:
 [`grid_edges()`](https://fabrice-rossi.github.io/yasomi/reference/grid_edges.md),
 [`smoothed_hits()`](https://fabrice-rossi.github.io/yasomi/reference/smoothed_hits.md),
 [`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md),
-[`with_projection()`](https://fabrice-rossi.github.io/yasomi/reference/with_projection.md)
+[`with_projection()`](https://fabrice-rossi.github.io/yasomi/reference/with_projection.md),
+[`with_shift()`](https://fabrice-rossi.github.io/yasomi/reference/with_shift.md)
 
 ## Examples
 

@@ -549,6 +549,15 @@ methods and by functions returning data frames.
   in the space of the first three.
   [`grid_edges()`](https://fabrice-rossi.github.io/yasomi/reference/grid_edges.md)
   gains a `wrap` column.
+- [`with_shift()`](https://fabrice-rossi.github.io/yasomi/reference/with_shift.md)
+  moves the units of a ring, a cylinder or a torus around the directions
+  in which it wraps, so that its displays cut it elsewhere
+  ([\#162](https://github.com/fabrice-rossi/yasomi/issues/162)). By
+  default, the edges of the drawing of a fitted map go along the highest
+  ridges of its u-matrix, the cuts between two columns and between two
+  rows whose neighbouring prototypes are the most distant on average, so
+  that the clusters are not split between the edges. The map itself is
+  unchanged.
 - [`som_sphere()`](https://fabrice-rossi.github.io/yasomi/reference/som_sphere.md)
   creates a spherical prior structure, a geodesic grid: the faces of an
   icosahedron divided into triangles, projected onto a sphere, whose (10

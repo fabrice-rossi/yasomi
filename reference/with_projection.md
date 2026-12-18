@@ -46,7 +46,8 @@ Other plotting data:
 [`grid_edges()`](https://fabrice-rossi.github.io/yasomi/reference/grid_edges.md),
 [`p_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md),
 [`smoothed_hits()`](https://fabrice-rossi.github.io/yasomi/reference/smoothed_hits.md),
-[`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)
+[`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md),
+[`with_shift()`](https://fabrice-rossi.github.io/yasomi/reference/with_shift.md)
 
 ## Examples
 

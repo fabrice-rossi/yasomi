@@ -697,6 +697,32 @@ the right, and near Afghanistan and Tajikistan, on the left.</p>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_colour_brewer</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Reds"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="clustering_files/figure-html/torus-landscape-1.png" class="r-plt" alt="The u-matrix of the hexagonal torus of 40 by 24 units, coloured from dark purple (0.3) to yellow (2.2), with the countries as points coloured by income group. A dark valley with the high income countries runs down the middle of the display; the lower middle and low income countries are near its left and right edges. Light green and yellow cells form a ridge in the upper left part and two peaks in the right part of the display." width="100%"></p>
+<p>The edges of this display are those of the layout of
+<code><a href="../reference/som_grid.html">som_grid()</a></code>, and they cut the region of the poorer countries
+in two. <code><a href="../reference/with_shift.html">with_shift()</a></code> moves the units around the torus, so
+that its display is cut along the highest ridges of the u-matrix: the
+cut between two columns, and the cut between two rows, whose
+neighbouring prototypes are the most distant on average. The map itself
+is unchanged, only its drawing moves; the positions of the units are
+those of the shifted grid.</p>
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">shifted</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/with_shift.html">with_shift</a></span><span class="op">(</span><span class="va">round_map</span><span class="op">)</span></span>
+<span><span class="va">shifted</span><span class="op">$</span><span class="va">model</span><span class="op">$</span><span class="va">grid</span><span class="op">$</span><span class="va">shift</span></span>
+<span><span class="co">#&gt; [1] 7 8</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">shifted</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, colour <span class="op">=</span> <span class="va">income</span><span class="op">)</span>,</span>
+<span>    data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>      <span class="va">shifted</span><span class="op">$</span><span class="va">model</span><span class="op">$</span><span class="va">grid</span><span class="op">$</span><span class="va">pts</span><span class="op">[</span><span class="va">shifted</span><span class="op">$</span><span class="va">unit</span>, <span class="op">]</span>,</span>
+<span>      income <span class="op">=</span> <span class="va">income</span></span>
+<span>    <span class="op">)</span>,</span>
+<span>    inherit.aes <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_colour_brewer</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Reds"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="clustering_files/figure-html/torus-shifted-1.png" class="r-plt" alt="The same u-matrix, its units moved by 7 columns to the right and 8 rows up. The low income countries are all in the left third of the display, the high income countries mostly in a dark valley in its right third, the middle income countries in between. The highest ridge, in yellow, is in the upper left part, near the Democratic Republic of the Congo; lighter ridges follow the left and right edges and cross the lower left part." width="100%"></p>
+<p>The display now reads from left to right, from the low income
+countries to the high income ones. Across its left and right edges,
+which are glued, the poorest countries meet the richest ones, beyond the
+ridges that follow these edges.</p>
 <p>A torus suits such a large map, with many more units than countries.
 On a small map, it folds the countries, which have no periodic
 structure: <code><a href="../articles/structures.html">vignette("structures", package = "yasomi")</a></code>

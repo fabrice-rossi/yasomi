@@ -250,6 +250,8 @@ displays.
   : Cells of the prior structure of a self-organising map
 - [`with_projection()`](https://fabrice-rossi.github.io/yasomi/reference/with_projection.md)
   : Change the projection of a spherical map
+- [`with_shift()`](https://fabrice-rossi.github.io/yasomi/reference/with_shift.md)
+  : Shift a ring, a cylinder or a torus on its displays
 - [`grid_edges()`](https://fabrice-rossi.github.io/yasomi/reference/grid_edges.md)
   : Edges between neighbouring units of a self-organising map
 - [`grid_borders()`](https://fabrice-rossi.github.io/yasomi/reference/grid_borders.md)
