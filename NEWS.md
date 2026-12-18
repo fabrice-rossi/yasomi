@@ -477,8 +477,9 @@ given by `fortify()` methods and by functions returning data frames.
   algorithm instead of Floyd and Warshall's: `connectivity()` takes 1.8 s
   instead of 4 minutes, `kaski_lagus_error()`, which needs only the paths
   from the best matching units, 0.7 s instead of several minutes, the
-  u-matrix 0.4 s instead of 7 s and the smooth u-matrix 1.9 s instead of
-  8 s. The search of the best matching units of vector data starts from
+  u-matrix 0.4 s instead of 7 s, the smooth u-matrix 1.9 s instead of
+  8 s, and `gradient_field()`, computed by blocks of units, 4.9 s and
+  0.7 GB instead of 13 s and 6.8 GB. The search of the best matching units of vector data starts from
   the previous winner of each observation and abandons the distance of a
   unit as soon as it exceeds the best one (partial distance search), on
   copies of the data and the prototypes stored by rows: on 10000
