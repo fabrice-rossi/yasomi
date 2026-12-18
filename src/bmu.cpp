@@ -14,11 +14,6 @@ bool has_missing(const double *x, R_xlen_t n) {
   return false;
 }
 
-namespace {
-
-// The rows of a matrix stored in column major order (nrow rows, ncol
-// columns), copied in row major order: the distances read each observation
-// and each prototype contiguously.
 std::vector<double> row_major(const double *x, int nrow, int ncol) {
   std::vector<double> rows(static_cast<size_t>(nrow) * ncol);
   for (int k = 0; k < ncol; k++) {
@@ -29,6 +24,8 @@ std::vector<double> row_major(const double *x, int nrow, int ncol) {
   }
   return rows;
 }
+
+namespace {
 
 // The squared distance between two rows of dim values, summed in the order
 // of the variables as squared_distance(), or a partial sum as soon as it

@@ -495,6 +495,12 @@ given by `fortify()` methods and by functions returning data frames.
   (`super_cluster(contiguous = TRUE)`) keep the closest neighbour of each
   group instead of scanning all the pairs of groups at each merge: 0.24 s
   instead of 9 s on 1040 units, 1.5 s on 4000 units.
+* The distances between the observations and the prototypes of vector data
+  are computed in compiled code, in parallel with the option
+  `yasomi.threads`, with the same values (#169). They serve `predict()`,
+  the quality, topology and density measures, and the displays built on
+  them: on 5620 observations of 64 variables and a map of 4000 units,
+  `p_matrix()` and `smoothed_hits()` take about 1 s instead of 18 s.
 
 ## Super-clusters
 

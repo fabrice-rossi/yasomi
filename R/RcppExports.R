@@ -32,6 +32,24 @@ cpp_second_bmu <- function(prototypes, data, threads = 1L) {
     .Call(`_yasomi_cpp_second_bmu`, prototypes, data, threads)
 }
 
+#' Euclidean distances between two sets of points (compiled version)
+#'
+#' The squared differences of each pair of rows are summed in the order of
+#' the columns, a missing difference (NA or NaN) counting as 0, then the
+#' square root is taken: the same operations in the same order as the R
+#' loop of `cross_distances_r()`, which gives the same values. The pairs
+#' are computed in parallel over the rows of `y`, each pair independently,
+#' so that the result does not depend on the number of threads.
+#'
+#' @param x,y numeric matrices with the same number of columns.
+#' @param threads the number of threads.
+#' @returns A matrix with one row per row of `x` and one column per row of
+#'   `y`.
+#' @noRd
+cpp_cross_distances <- function(x, y, threads = 1L) {
+    .Call(`_yasomi_cpp_cross_distances`, x, y, threads)
+}
+
 #' Online SOM training with a single radius (compiled version)
 #'
 #' Presents the observations `observations` (indices starting at 0) one

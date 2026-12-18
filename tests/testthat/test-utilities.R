@@ -94,6 +94,44 @@ test_that("cross_distances() computes the distances between two sets", {
   )
 })
 
+test_that("cross_distances() gives the values and the names of the R loop (#169)", {
+  withr::local_seed(34)
+  x <- matrix(stats::rnorm(300), 60)
+  y <- matrix(stats::rnorm(200), 40)
+  expect_identical(cross_distances(x, y), cross_distances_r(x, y))
+  rownames(x) <- paste0("a", 1:60)
+  expect_identical(cross_distances(x, y), cross_distances_r(x, y))
+  rownames(y) <- paste0("b", 1:40)
+  x[sample(length(x), 30)] <- NA
+  y[sample(length(y), 10)] <- NaN
+  x[2, 3] <- Inf
+  y[5, 3] <- Inf
+  expect_identical(cross_distances(x, y), cross_distances_r(x, y))
+  expect_identical(
+    cross_distances(x[1, , drop = FALSE], y),
+    cross_distances_r(x[1, , drop = FALSE], y)
+  )
+  expect_identical(cross_distances(x[0, ], y), cross_distances_r(x[0, ], y))
+  expect_identical(
+    cross_distances(x[, 0], y[, 0]), cross_distances_r(x[, 0], y[, 0])
+  )
+  integers <- matrix(sample(0:16, 640, replace = TRUE), 10)
+  expect_identical(
+    cross_distances(integers, integers[1:4, ]),
+    cross_distances_r(integers, integers[1:4, ])
+  )
+  expect_identical(
+    cross_distances(iris[1:20, 1:4], iris[30:50, 1:4]),
+    cross_distances_r(iris[1:20, 1:4], iris[30:50, 1:4])
+  )
+  withr::local_options(yasomi.threads = 3)
+  expect_identical(cross_distances(x, y), cross_distances_r(x, y))
+  expect_error(
+    cpp_cross_distances(x, y[, 1:2]),
+    "different numbers of columns"
+  )
+})
+
 test_that("as_kernel_matrix() corrects the spectrum of indefinite kernels (#65)", {
   raw <- as_kernel_matrix(eurodist)
   decomposition <- eigen(raw, symmetric = TRUE)
