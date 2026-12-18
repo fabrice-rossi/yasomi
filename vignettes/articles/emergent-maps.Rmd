@@ -24,7 +24,8 @@ This article compares a torus of 4000 units with UMAP, t-SNE and the
 principal component analysis (PCA), on two data sets of about 5000 images:
 what their displays show, how well they preserve the neighbourhoods of the
 observations, how well their groups match the classes of the data, and how
-long they take. UMAP and t-SNE are computed by the uwot and Rtsne packages.
+long they take; a last section starts the map from the layout of UMAP.
+UMAP and t-SNE are computed by the uwot and Rtsne packages.
 
 ```{r setup}
 library(yasomi)
@@ -783,6 +784,120 @@ The map is deterministic, being initialised by PCA, and it is a model:
 does for UMAP (fitted with `ret_model = TRUE`), whereas t-SNE has to be
 computed again.
 
+## UMAP as the initialisation
+
+Most of the training of the map organises it at the large scale: its
+radius decreases from 30 to 1 in 157 steps. A map can instead start from
+a layout of the observations that is already organised, such as that of
+UMAP. The function below turns the coordinates of UMAP onto their
+principal axes, stretches them onto the grid, and starts each unit from
+the mean of the ten observations nearest to it in that plane, found by the
+dbscan package. A sheet of 80 by 50 units suits such a layout better than
+a torus, whose opposite edges are glued. The training then starts from a
+radius of 10, in 20 steps; the same short training from the initialisation
+by PCA, on the torus, separates the effect of the initialisation from that
+of the shorter training.
+
+```{r layout-functions}
+## the initial prototypes of the units of grid, from a layout of the
+## observations of x in the plane
+layout_prototypes <- function(x, layout, grid, k = 10) {
+  plane <- prcomp(layout)$x
+  for (j in 1:2) {
+    plane[, j] <- min(grid$pts[, j]) + diff(range(grid$pts[, j])) *
+      (plane[, j] - min(plane[, j])) / diff(range(plane[, j]))
+  }
+  nearest <- dbscan::kNN(plane, k = k, query = grid$pts)$id
+  prototypes <- t(apply(nearest, 1, function(i) {
+    colMeans(x[i, , drop = FALSE])
+  }))
+  colnames(prototypes) <- colnames(x)
+  prototypes
+}
+## the map of the article, and two maps trained from a radius of 10 in 20
+## steps, from PCA on the torus and from UMAP on a sheet, with their
+## computing times in seconds, UMAP included
+short_trainings <- function(projections, x) {
+  sheet <- som_grid(80, 50, topology = "hexagonal")
+  train <- function(grid, init) {
+    model <- som_model(grid,
+      min_radius = 1, max_radius = 10, steps = 20,
+      init = som_init_given(init)
+    )
+    fit(model, x)
+  }
+  times <- c(
+    `PCA, 157 steps` = projections$times[["SOM"]],
+    `PCA, 20 steps` = system.time(
+      pca <- train(torus, initial_prototypes(som_init_pca(), x, torus))
+    )[["elapsed"]],
+    `UMAP, 20 steps` = system.time(
+      umap <- train(
+        sheet, layout_prototypes(x, projections$coordinates$UMAP, sheet)
+      )
+    )[["elapsed"]] + projections$times[["UMAP"]]
+  )
+  list(
+    maps = list(
+      `PCA, 157 steps` = projections$map, `PCA, 20 steps` = with_shift(pca),
+      `UMAP, 20 steps` = umap
+    ),
+    times = times
+  )
+}
+summarise_trainings <- function(trainings, label) {
+  valley_match <- t(sapply(trainings$maps, function(map) {
+    group <- valleys(map)[map$unit]
+    kept <- group != 0
+    c(ridges = mean(!kept), valleys = adjusted_rand(group[kept], label[kept]))
+  }))
+  cbind(
+    time = trainings$times,
+    summarise_quality(lapply(trainings$maps, map_quality)), valley_match
+  )
+}
+```
+
+The table gives the computing times, the measures of the neighbourhoods,
+the share of the observations on the ridges and the adjusted Rand index of
+the valleys with the classes, the ridges left out.
+
+```{r layout-measures}
+starts <- list(
+  digits = short_trainings(digits, optdigits$pixels),
+  clothes = short_trainings(clothes, fashion_pca$x)
+)
+list(
+  digits = round(summarise_trainings(starts$digits, optdigits$digit), 3),
+  clothes = round(summarise_trainings(starts$clothes, fashion$kind), 3)
+)
+```
+
+Started from UMAP, the map takes
+`r round(starts$digits$times[["UMAP, 20 steps"]])` seconds on the digits,
+UMAP included, instead of `r round(digits$times[["SOM"]])`, and it is
+organised as well as the map of the article: as continuous, with valleys
+that match the digits as well. But it keeps the arrangement of UMAP at the
+small scale: its area under \(R_{NX}\) falls to about that of UMAP. The
+short training from PCA keeps the small neighbourhoods, but not the
+large-scale organisation: its continuity falls, and its valleys cut the
+digits. On the clothes, the map started from UMAP is as continuous as the
+map of the article, and its valleys match the kinds a little better, its
+area again close to that of UMAP. On the digits, each digit takes a single
+region of the sheet, but for a few 8s, and the ridges lie where UMAP
+leaves empty space between its groups.
+
+```{r digits-umap-start, fig.height = 4.6}
+#| fig.alt: >
+#|   The u-matrix of the sheet of 80 by 50 units started from the layout of
+#|   UMAP and fitted on the digits, in grey levels, with the digits as
+#|   coloured points spread over their units. Each digit occupies one
+#|   light region, apart from small groups of 8s next to the 0s and the
+#|   4s; dark grey ridges separate the regions, and a short ridge crosses
+#|   the region of the 1s.
+draw_map(starts$digits$maps$`UMAP, 20 steps`, optdigits$digit)
+```
+
 ## In short
 
 - UMAP draws well separated groups, without what lies between them; t-SNE
@@ -798,6 +913,8 @@ computed again.
   the data themselves; its valleys match the digits once their ridges are
   set aside, but a clustering by density of the coordinates of UMAP
   matches them better.
+- Started from the layout of UMAP, the map is organised in a few seconds,
+  but preserves the small neighbourhoods only as well as UMAP.
 
 ## References
 

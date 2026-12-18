@@ -964,7 +964,8 @@ given by `fortify()` methods and by functions returning data frames.
   of handwritten digits and of clothes: their displays (the u-matrix, the
   gradient fields, the P-matrix), the prototypes drawn as images, the
   preservation of the neighbourhoods, the super-clusters against HDBSCAN
-  on UMAP, and the computing times (#162).
+  on UMAP, the computing times, and a map initialised by the layout of
+  UMAP (#162).
 * The demos are removed: their content is in the vignettes and the
   articles (#9).
 * `citation("yasomi")` gives a complete citation of the package (its year
