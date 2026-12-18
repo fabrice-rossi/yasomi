@@ -327,15 +327,18 @@ topographic_function.som_fit <- function(object, new_data = NULL,
     grid$size
   )
   hops[is.na(hops)] <- Inf
-  adjacent <- hops == 1
   positive <- seq_len(max(1, steps))
   negative <- seq_len(max(c(1, hops[is.finite(hops)])))
-  phi_pos <- vapply(positive, function(k) {
-    sum(adjacent & steps > k) / grid$size
-  }, double(1))
-  phi_neg <- vapply(negative, function(k) {
-    sum(steps == 1 & hops > k) / grid$size
-  }, double(1))
+  ## the ordered pairs of units adjacent in the data more than k steps
+  ## apart on the grid, and of neighbouring units more than k hops apart in
+  ## the data, for every k at once: those at most k apart are counted by
+  ## the cumulative sums of their numbers
+  far <- steps[hops == 1]
+  phi_pos <- (length(far) - cumsum(tabulate(far, max(positive)))) /
+    grid$size
+  apart <- hops[steps == 1]
+  near <- cumsum(tabulate(apart[is.finite(apart)], max(negative)))
+  phi_neg <- (length(apart) - near) / grid$size
   result <- data.frame(
     k = c(-rev(negative), 0L, positive),
     value = c(rev(phi_neg), phi_pos[1] + phi_neg[1], phi_pos)
