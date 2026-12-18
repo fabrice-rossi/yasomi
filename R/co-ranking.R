@@ -288,6 +288,22 @@ co_ranking_sums <- function(distances, keep_matrix = FALSE) {
   for (i in seq_len(n)) {
     others <- topology_candidates(distances, i)
     rho <- rank(input[i, others], ties.method = "first")
+    r <- plain_ranks(output[i, others])
+    if (!is.null(r)) {
+      ## no ties on the map, as in most projections: each pair adds 0 or 1
+      ## to the same sums as below, without the expectations over the ties
+      jumps <- jumps + tabulate(rho[rho >= r], m)
+      rising <- rho < r
+      slopes <- slopes + tabulate(r[rising], m + 1L) -
+        tabulate(r[rising] + 1L, m + 1L)
+      diagonal <- diagonal + tabulate(rho[rho == r], m)
+      intrusions <- intrusions + tabulate(rho[rho > r], m)
+      if (keep_matrix) {
+        expected[cbind(rho, r)] <- expected[cbind(rho, r)] + 1
+        expected[cbind(rho, r + 1L)] <- expected[cbind(rho, r + 1L)] - 1
+      }
+      next
+    }
     ties <- map_ties(output[i, others])
     before <- ties$closer
     tied <- ties$tied
@@ -317,6 +333,24 @@ co_ranking_sums <- function(distances, keep_matrix = FALSE) {
     inside = inside, intrusions = intrusions,
     extrusions = inside - cumsum(diagonal) - intrusions, matrix = expected
   )
+}
+
+#' Ranks of the distances on the map, when they have no ties
+#'
+#' @param output the distances of the other points to a point on the map.
+#' @returns The ranks of the distances, or `NULL` when two of them tie (or
+#'   one is not a number).
+#' @noRd
+plain_ranks <- function(output) {
+  o <- order(output)
+  n <- length(output)
+  sorted <- output[o]
+  if (!isTRUE(all(sorted[-1L] > sorted[-n]))) {
+    return(NULL)
+  }
+  ranks <- integer(n)
+  ranks[o] <- seq_len(n)
+  ranks
 }
 
 #' Ties of the distances on the map

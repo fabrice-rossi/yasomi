@@ -634,7 +634,10 @@ given by `fortify()` methods and by functions returning data frames.
   any projection of the observations (a principal component analysis,
   multidimensional scaling, t-SNE, UMAP...), from their coordinates or
   their distances in the projection and the data, as a map: a map and the
-  projections it is compared with get the same measures (#167).
+  projections it is compared with get the same measures (#167). The
+  neighbourhoods without ties in the projection are counted without the
+  expectations over the ties: on 5620 observations, the co-ranking of a
+  projection takes 5 s.
 
 * The quality measures take `weights`: weights of the observations of
   `new_data` (#13) or, without new data, weights of the training

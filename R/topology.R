@@ -802,6 +802,16 @@ level_noun <- function(level, n) {
 #'   the trustworthiness and of the continuity.
 #' @noRd
 neighbourhood_penalties <- function(rank_input, output, k) {
+  r <- plain_ranks(output)
+  if (!is.null(r)) {
+    ## no ties on the map, as in most projections: the same whole penalties
+    return(t(vapply(k, function(size) {
+      c(
+        sum(pmax(rank_input[r <= size] - size, 0)),
+        sum(pmax(r[rank_input <= size] - size, 0))
+      )
+    }, double(2))))
+  }
   ## the numbers of observations strictly closer and tied on the map
   closer <- rank(output, ties.method = "min") - 1
   values <- unique(output)
