@@ -23,8 +23,8 @@ valleys, separated by ridges of empty units.
 This article compares a torus of 4000 units with UMAP, t-SNE and the
 principal component analysis (PCA), on two data sets of about 5000 images:
 what their displays show, how well they preserve the neighbourhoods of the
-observations, and how long they take. UMAP and t-SNE are computed by the
-uwot and Rtsne packages.
+observations, how well their groups match the classes of the data, and how
+long they take. UMAP and t-SNE are computed by the uwot and Rtsne packages.
 
 ```{r setup}
 library(yasomi)
@@ -170,8 +170,8 @@ clothes <- project(fashion_pca$x)
 Three functions draw the results: the three projections side by side, the
 u-matrix of the map in grey levels, from white (the closest neighbouring
 prototypes) to black (the most distant), with the observations spread
-over their units, and the prototypes of the map as images, at the
-positions of their units.
+over their units and, optionally, the borders of groups of units, and the
+prototypes of the map as images, at the positions of their units.
 
 ```{r display-functions}
 draw_projections <- function(coordinates, label) {
@@ -192,16 +192,24 @@ draw_projections <- function(coordinates, label) {
       strip.text = element_text(margin = margin(4, 4, 4, 4))
     )
 }
-draw_map <- function(map, label) {
+## groups: the group of each unit, whose borders are drawn
+draw_map <- function(map, label, groups = NULL) {
   cells <- fortify(map, type = "u_matrix")
   grid <- map$model$grid
   positions <- grid$pts[map$unit, ] + runif(2 * length(label), -0.3, 0.3)
   points <- data.frame(
     x = positions[, 1], y = positions[, 2], label = label
   )
+  borders <- if (!is.null(groups)) {
+    geom_segment(
+      aes(xend = .data$xend, yend = .data$yend),
+      data = grid_borders(grid, groups), linewidth = 0.4
+    )
+  }
   ggplot(cells, aes(.data$x, .data$y)) +
     geom_polygon(aes(group = .data$cell, fill = .data$distance)) +
     geom_point(aes(colour = .data$label), data = points, size = 0.3) +
+    borders +
     scale_fill_gradient("distance", low = "white", high = "black") +
     guides(colour = guide_legend(NULL, override.aes = list(size = 2))) +
     coord_equal() +
@@ -523,6 +531,138 @@ largest neighbourhoods of the digits, those of several groups, as its
 regions are laid next to each other on the grid. PCA preserves only the
 largest neighbourhoods, the global shape of the data.
 
+## Super-clusters
+
+The u-matrix shows the groups to the eye; `super_cluster()` turns them into
+groups of units, by a hierarchical clustering of the prototypes. Its
+default, Ward's criterion, groups the prototypes as k-means groups
+observations, into compact groups. Single linkage restricted to
+neighbouring units (`contiguous = TRUE`) grows its groups along the
+valleys, and merges last the empty units of the ridges, whose prototypes
+are far from all the others: as in `vignette("large-maps", package =
+"yasomi")`, its tree must be cut into many groups before the valleys
+separate. We keep as valleys the groups that hold at least 1% of the
+observations, gather the other units as the ridges, and cut the tree into
+the smallest number of groups that gives ten valleys, or the most valleys.
+
+```{r valleys}
+## the valley of each unit, 0 for the ridges
+valleys <- function(map, k = 10, cuts = 2:1500) {
+  tree <- super_cluster(map, method = "single", contiguous = TRUE)$tree
+  groups <- cutree(tree, cuts)
+  large <- function(group) {
+    tabulate(group[map$unit], max(group)) >= 0.01 * length(map$unit)
+  }
+  counts <- apply(groups, 2, function(group) sum(large(group)))
+  group <- groups[, which(counts >= min(k, max(counts)))[1]]
+  match(group, which(large(group)), nomatch = 0)
+}
+```
+
+With UMAP, the groups are commonly found by HDBSCAN (Campello, Moulavi and
+Sander, 2013) on its coordinates, here with the dbscan package: a
+clustering by density, which chooses the number of groups (of at least 25
+observations here) and leaves the isolated observations aside as noise.
+k-means and Ward's hierarchical clustering of the data themselves, into
+ten groups, complete the comparison. The adjusted Rand index (Hubert and
+Arabie, 1985) compares each partition with the classes, the digits or the
+kinds of clothes: it is 1 when they are the same, and 0 on average for
+random groups. The observations of the ridges and the noise count as one
+more group (`rand`), and are also left out (`rand_kept`).
+
+```{r groups}
+## the adjusted Rand index of two partitions
+adjusted_rand <- function(a, b) {
+  pairs <- function(counts) sum(choose(counts, 2))
+  counts <- table(a, b)
+  rows <- pairs(rowSums(counts))
+  columns <- pairs(colSums(counts))
+  expected <- rows * columns / choose(sum(counts), 2)
+  (pairs(counts) - expected) / ((rows + columns) / 2 - expected)
+}
+## the groups of the observations of x found by each method, 0 for those
+## left apart
+find_groups <- function(projections, x, k = 10) {
+  map <- projections$map
+  set.seed(1)
+  list(
+    `map, Ward` = super_cluster(map, k = k)$cluster[map$unit],
+    `map, valleys` = valleys(map, k)[map$unit],
+    `UMAP, HDBSCAN` = dbscan::hdbscan(
+      projections$coordinates$UMAP,
+      minPts = 25
+    )$cluster,
+    `data, k-means` = kmeans(x, k, nstart = 10, iter.max = 100)$cluster,
+    `data, Ward` = cutree(hclust(dist(x), method = "ward.D2"), k)
+  )
+}
+compare_groups <- function(groups, label) {
+  t(sapply(groups, function(group) {
+    kept <- group != 0
+    c(
+      groups = sum(unique(group) != 0), apart = mean(!kept),
+      rand = adjusted_rand(group, label),
+      rand_kept = adjusted_rand(group[kept], label[kept])
+    )
+  }))
+}
+groups <- list(
+  digits = find_groups(digits, optdigits$pixels),
+  clothes = find_groups(clothes, fashion_pca$x)
+)
+list(
+  digits = round(compare_groups(groups$digits, optdigits$digit), 2),
+  clothes = round(compare_groups(groups$clothes, fashion$kind), 2)
+)
+```
+
+On the digits, Ward's super-clusters of the map agree with the classes
+almost as well as Ward's clustering of the data themselves, and better
+than k-means: the map keeps the groups of the data. As those clusterings,
+they cut the data into compact groups, and split the 1s into several
+super-clusters while merging the 3s and the 9s.
+
+```{r digits-ward}
+table(
+  super_cluster = groups$digits$`map, Ward`, digit = optdigits$digit
+)
+```
+
+The valleys leave 12% of the digits on the ridges, mostly 8s, 9s, 7s, 3s
+and 1s, and the others agree with the digits best of all the partitions of
+the map: eight valleys hold a single digit each, one holds the 1s and the
+8s, which meet in the middle of the map, and a small valley, between the
+7s, the 1s and the 8s, holds 9s and 7s.
+
+```{r digits-valleys, fig.height = 4.6}
+#| fig.alt: >
+#|   The u-matrix of the torus fitted on the digits, in grey levels, with
+#|   the digits as coloured points spread over their units and black lines
+#|   around the ten valleys: the lines follow the dark ridges, each ridge
+#|   lying between two lines. Eight valleys hold the points of a single
+#|   digit; one, in the middle of the bottom half, holds the 1s and the 8s,
+#|   with no line between them; a small valley in the middle of the map,
+#|   between the 7s, the 1s and the 8s, holds 9s and 7s.
+digit_valleys <- valleys(digits$map)
+draw_map(digits$map, optdigits$digit, digit_valleys)
+table(valley = digit_valleys[digits$map$unit], digit = optdigits$digit)
+```
+
+HDBSCAN on the coordinates of UMAP does better still: its groups are
+smaller, the 1s falling into five of them and the 9s into three, but
+almost every one holds a single digit, and it leaves only 2% of the digits
+aside. UMAP gathers each digit into a dense group, far from the others,
+which suits a clustering by density; the map lays the digits next to each
+other, with passages between them, such as the 1s and the 8s.
+
+On the clothes, no method recovers the ten kinds, which overlap. Ward's
+super-clusters of the map are again close to Ward's clustering of the
+data, and better than HDBSCAN on UMAP, which finds six groups: the
+trousers, the bags, the tops with the dresses, and three groups of shoes.
+The ridges of the map are too faint for its valleys: there are at most
+seven of them, more than a third of the images lie on the ridges, and the
+largest valley mixes the tops with the trousers and the dresses.
+
 ## Computing times
 
 ```{r times}
@@ -549,12 +689,24 @@ computed again.
 - Its u-matrix shows the groups as valleys without their labels, and its
   prototypes show the data themselves: the shapes of each group, and the
   passages between groups.
+- Its super-clusters find the classes almost as well as a clustering of
+  the data themselves; its valleys match the digits once their ridges are
+  set aside, but a clustering by density of the coordinates of UMAP
+  matches them better.
 
 ## References
 
 Alpaydin, E. and Kaynak, C. (1998) Optical recognition of handwritten
 digits [data set], UCI Machine Learning Repository,
 <https://doi.org/10.24432/C50P49>.
+
+Campello, R. J. G. B., Moulavi, D. and Sander, J. (2013) Density-based
+clustering based on hierarchical density estimates, in: *Advances in
+Knowledge Discovery and Data Mining — PAKDD 2013*, vol. 7819 of Lecture
+Notes in Computer Science, Springer, pp. 160–172.
+
+Hubert, L. and Arabie, P. (1985) Comparing partitions, *Journal of
+Classification*, 2(1), 193–218.
 
 Lee, J. A. and Verleysen, M. (2009) Quality assessment of dimensionality
 reduction: rank-based criteria, *Neurocomputing*, 72(7–9), 1431–1443.

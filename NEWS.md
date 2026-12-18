@@ -962,8 +962,8 @@ given by `fortify()` methods and by functions returning data frames.
   demo `som-two-dim`), on the use of yasomi with tidyclust (#9), and on
   emergent maps of 4000 units compared with UMAP, t-SNE and PCA, on images
   of handwritten digits and of clothes: their displays, the prototypes
-  drawn as images, the preservation of the neighbourhoods and the
-  computing times (#162).
+  drawn as images, the preservation of the neighbourhoods, the
+  super-clusters against HDBSCAN on UMAP, and the computing times (#162).
 * The demos are removed: their content is in the vignettes and the
   articles (#9).
 * `citation("yasomi")` gives a complete citation of the package (its year

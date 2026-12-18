@@ -58,7 +58,7 @@ Suggests:
 LinkingTo:
     Rcpp
 VignetteBuilder: knitr
-Config/Needs/website: recipes, Rtsne, uwot
+Config/Needs/website: dbscan, recipes, Rtsne, uwot
 Config/testthat/edition: 3
 URL: https://fabrice-rossi.github.io/yasomi/,
     https://github.com/fabrice-rossi/yasomi
