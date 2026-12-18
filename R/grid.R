@@ -508,18 +508,29 @@ grid_shifts <- function(grid) {
 #' @noRd
 wrapped_distances <- function(grid) {
   shifts <- grid_shifts(grid)
-  wrapped <- function(method) {
-    distances <- NULL
-    for (k in seq_len(nrow(shifts))) {
-      dx <- abs(outer(grid$pts[, 1], grid$pts[, 1] + shifts[k, 1], "-"))
-      dy <- abs(outer(grid$pts[, 2], grid$pts[, 2] + shifts[k, 2], "-"))
-      d <- switch(method,
-        euclidean = sqrt(dx^2 + dy^2),
-        manhattan = dx + dy,
-        maximum = pmax(dx, dy)
-      )
-      distances <- if (is.null(distances)) d else pmin(distances, d)
+  ## the translations combine those of each coordinate, and the distances
+  ## increase with the difference of each coordinate (so do their values in
+  ## floating point, whose operations are monotone): the smallest distance
+  ## over the copies is that of the smallest differences, found among the
+  ## distinct coordinates
+  nearest <- function(coordinate, shift) {
+    values <- unique(coordinate)
+    differences <- NULL
+    for (s in unique(shift)) {
+      d <- abs(outer(values, values + s, "-"))
+      differences <- if (is.null(differences)) d else pmin(differences, d)
     }
+    index <- match(coordinate, values)
+    differences[index, index]
+  }
+  dx <- nearest(grid$pts[, 1], shifts[, 1])
+  dy <- nearest(grid$pts[, 2], shifts[, 2])
+  wrapped <- function(method) {
+    distances <- switch(method,
+      euclidean = sqrt(dx^2 + dy^2),
+      manhattan = dx + dy,
+      maximum = pmax(dx, dy)
+    )
     unname(pmin(distances, t(distances)))
   }
   if (grid$distance == "letremy") {
