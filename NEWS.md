@@ -501,6 +501,13 @@ given by `fortify()` methods and by functions returning data frames.
   the quality, topology and density measures, and the displays built on
   them: on 5620 observations of 64 variables and a map of 4000 units,
   `p_matrix()` and `smoothed_hits()` take about 1 s instead of 18 s.
+* The search of the best matching units of vector data abandons a unit on
+  its partial sums over the variables in decreasing order of variance,
+  which grow fastest, and still computes the distances that decide in the
+  order of the variables, so that the results do not change (#169). The
+  training is faster when the first variables vary least, as the blank
+  border pixels of images: 25 s instead of 35 s on the 5620 digits of
+  optdigits (64 pixels), on a torus of 4000 units and four threads.
 
 ## Super-clusters
 
