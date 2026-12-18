@@ -941,7 +941,8 @@ given by `fortify()` methods and by functions returning data frames.
   - `vignette("structures")`, new, compares sheets, cylinders, tori,
     lines and rings, and shows which data each of them suits, among which
     the electricity demand of Adelaide, whose prototypes it draws as
-    curves and clocks;
+    curves and clocks, and a sphere and a torus of about 1000 units,
+    whose valleys hold the clusters (#162);
   - `vignette("quality")`, new, measures the quality and the topology
     preservation of maps, and follows their training;
   - `vignette("clustering")`, new, groups the units of maps into
