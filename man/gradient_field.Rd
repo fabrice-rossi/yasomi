@@ -15,8 +15,9 @@ gradient_field(
 \item{x}{a fitted map, an object of class \code{"som_fit"} (see \code{\link[=fit]{fit()}}).}
 
 \item{sigma}{\code{NULL} (default: one sixth of the number of units along the
-shorter side of the map) or the width of the kernel, a positive number
-in units of the prior structure (see Details).}
+shorter side of the map, or of the diameter of a sphere) or the width
+of the kernel, a positive number in units of the prior structure (see
+Details).}
 
 \item{neighbourhood}{the kernel, \code{"gaussian"} (default), \code{"linear"} or
 \code{"zero_one"} (see Details).}
@@ -30,9 +31,12 @@ list of disjoint groups of such names or indices, one field per group
 A data frame with one row per unit (and per group of
 variables) and columns \code{unit}, \code{x} and \code{y} (the position of the unit
 in the coordinates of the prior structure), \code{dx} and \code{dy} (the
-components of its vector) and, for a list of groups, \code{group} (a
-factor, named after the names of the list, \code{"group 1"}, \code{"group 2"},
-... by default), with the width of the kernel as attribute \code{sigma}.
+components of its vector; on a sphere, the vector drawn on the map, 0
+at the units of the bands of the poles), on a sphere \code{tx}, \code{ty} and
+\code{tz} (the tangent vector, in the coordinates of the \code{sphere} component
+of the grid) and, for a list of groups, \code{group} (a factor, named after
+the names of the list, \code{"group 1"}, \code{"group 2"}, ... by default), with
+the width of the kernel as attribute \code{sigma}.
 }
 \description{
 \code{gradient_field()} computes the gradient field of a fitted
@@ -64,15 +68,28 @@ and the sums \eqn{\omega^+_i} and \eqn{\omega^-_i} of the weights
   \rho^-_i},}{a_i = (rho-_i omega+_i - rho+_i omega-_i) / (rho+_i +
   rho-_i),}
 negative when the prototypes on the positive side differ more (0 when
-the prototypes of the neighbourhood are all equal). The weights of each
-side compensate for the missing units beyond the edges of a sheet: there
-the component across the edge is 0, and the vectors of the units of the
-edge lie along it. The paper prints the Gaussian kernel without its
-minus sign and the numerator of \eqn{a_i} with a plus sign: both are
-corrected here, as in the SOMToolbox of TU Wien. The vectors do not
-change when all the distances between prototypes are multiplied by the
-same number: they show the contrast between the two sides of a unit, the
-u-matrix (\code{\link[=u_matrix]{u_matrix()}}) the size of the gaps.
+the prototypes of the neighbourhood are all equal). When both sides
+hold units, \eqn{a_i = \omega^+_i \omega^-_i (\rho^-_i / \omega^-_i -
+\rho^+_i / \omega^+_i) / (\rho^+_i + \rho^-_i)}{a_i = omega+_i omega-_i
+(rho-_i / omega-_i - rho+_i / omega+_i) / (rho+_i + rho-_i)}: the
+component compares the weighted mean distances between the prototype of
+the unit and those of the units on either side, \eqn{\rho^+_i /
+\omega^+_i}{rho+_i / omega+_i} and \eqn{\rho^-_i / \omega^-_i}{rho-_i /
+omega-_i}. Inside a sheet, both sides weigh the same, \eqn{\omega^+_i =
+\omega^-_i = \omega_i}{omega+_i = omega-_i = omega_i}, and the component
+is the relative contrast between the two sides, \eqn{(\rho^-_i -
+\rho^+_i) / (\rho^+_i + \rho^-_i)}{(rho-_i - rho+_i) / (rho+_i +
+rho-_i)}, between -1 and 1, times their weight \eqn{\omega_i}{omega_i}.
+Near the edges of a sheet, the side beyond the edge weighs less, as it
+holds fewer units: the means keep the vectors from pointing out of the
+map, as sums would. On the edge, the component across it is 0, and the
+vectors of the units of the edge lie along it. The paper prints the
+Gaussian kernel without its minus sign and the numerator of \eqn{a_i}
+with a plus sign: both are corrected here, as in the SOMToolbox of TU
+Wien. The vectors do not change when all the distances between
+prototypes are multiplied by the same number: they show the contrast
+between the two sides of a unit, the u-matrix (\code{\link[=u_matrix]{u_matrix()}}) the size of
+the gaps.
 
 The kernels are those of \code{\link[=som_model]{som_model()}} (see its section "Neighbourhood
 kernels"), on the distances of the prior structure, at the radius
@@ -86,7 +103,32 @@ here (one sixth of the number of units of a line or a ring). On a
 cylinder or a torus, the direction from a unit to another is that of the
 nearest copy of the other unit, through the edges that wrap (shared
 equally between copies at the same distance), and the map has no edge
-there. Spherical prior structures (\code{\link[=som_sphere]{som_sphere()}}) are not supported.
+there.
+
+On a sphere (\code{\link[=som_sphere]{som_sphere()}}), the direction from a unit to another is
+the initial direction of the shortest great-circle arc between them, in
+the plane tangent to the sphere at the unit (none towards its
+antipode), and the default \code{sigma} is one sixth of the diameter of the
+sphere, half a great circle, about that of a sheet of as many units in
+the ratio 3 : 2. A sphere has no frame defined everywhere: east and
+north are not defined at the poles, and depend on the centre of the map
+(see \code{\link[=with_projection]{with_projection()}}). As the vector of the paper depends on the
+orientation of its two axes (turned, they split the units into other
+halves), by up to a fifth of the longest vector, the vector of a unit
+of a sphere averages the components along six axes spread over half a
+turn, \eqn{(1/3) \sum_{k=0}^{5} a_i(\theta_k) u(\theta_k)}{(1/3)
+sum_k a_i(theta_k) u(theta_k)}, where \eqn{a_i(\theta)}{a_i(theta)} is
+the component along the axis of angle \eqn{\theta_k = k \pi / 6}{theta_k
+= k pi / 6}, computed as above, and \eqn{u(\theta)}{u(theta)} the unit
+vector of the axis (with two axes, the formula gives the vector of the
+paper). It depends on the frame by less than 1\% of the longest vector.
+The vectors are tangent to the sphere, given in the coordinates of the
+\code{sphere} component of the grid, and drawn on the map by their chords:
+towards the image of the point half the mean edge away along their
+great circle, with their length. The two units whose cells are the
+bands of the poles of the map have no direction on the map: every
+direction leaves a pole along a meridian, which the band stretches into
+a line.
 
 The distances between prototypes are those of the training (see
 \code{\link[=prototype_distances]{prototype_distances()}}), so that the field is defined for every type
@@ -114,6 +156,9 @@ groups <- list(
   petal = c("Petal.Length", "Petal.Width")
 )
 head(gradient_field(map, variables = groups))
+# on a sphere, the tangent vectors too
+sphere <- fit(som_model(som_sphere(3)), X)
+head(gradient_field(sphere))
 }
 \references{
 Pölzlbauer, G., Dittenbach, M. and Rauber, A. (2006)

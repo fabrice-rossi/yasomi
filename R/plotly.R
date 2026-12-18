@@ -1418,20 +1418,24 @@ fill_value <- function(fill, fill_label) {
 #' @returns The HTML text of the value of each unit, for `tip_text()`: the
 #'   length of the difference between the fields of two groups, or the mean
 #'   distance to the neighbours (the u-matrix drawn) and the length of the
-#'   vector of each field, as drawn (weighted for groups of variables).
+#'   vector of each field, as drawn (weighted for groups of variables),
+#'   with the meridian of the vectors of the units drawn without arrow on a
+#'   sphere (see `field_meridians()`).
 #' @noRd
 gradient_value <- function(display) {
   if (display$form == "difference") {
     return(fill_value(display$values, display$label))
   }
   data <- display$data
-  lengths <- format_values(sqrt(data$dx^2 + data$dy^2))
+  lengths <- format_values(field_lengths(data))
   names <- if (is.null(data$group)) {
     "gradient"
   } else {
     paste("gradient of", html_escape(as.character(data$group)))
   }
-  lines <- matrix(paste0(names, ": ", lengths), nrow = length(display$distance))
+  lines <- matrix(paste0(names, ": ", lengths, display$meridians),
+    nrow = length(display$distance)
+  )
   paste0(
     "mean distance to the neighbours: ", format_values(display$distance),
     "<br>", apply(lines, 1L, paste, collapse = "<br>")

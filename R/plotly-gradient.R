@@ -29,8 +29,7 @@ gradient_plotly <- function(object, display, tips) {
     grey_colours(distance[cells$unit[!duplicated(cells$unit)]], limits)
   )
   data <- display$data
-  lengths <- sqrt(data$dx^2 + data$dy^2)
-  longest <- max(lengths)
+  longest <- max(field_lengths(data))
   groups <- if (is.null(data$group)) {
     list(list(rows = seq_len(nrow(data)), name = NULL))
   } else {
@@ -53,7 +52,9 @@ gradient_plotly <- function(object, display, tips) {
     )
     group_traces <- c(
       if (display$form != "arrows") {
-        borderline_traces(data[rows, ], longest, colour$borderlines, width)
+        borderline_traces(
+          data[rows, ], longest, colour$borderlines, width, grid
+        )
       },
       if (display$form != "borderlines") {
         arrow_traces(data[rows, ], longest, colour$arrows, width)
@@ -61,6 +62,9 @@ gradient_plotly <- function(object, display, tips) {
     )
     legend_group(group_traces, groups[[k]]$name)
   }), recursive = FALSE)
+  if (display$form != "borderlines") {
+    traces <- c(traces, dot_traces(grid, width))
+  }
   hover <- tip_attributes(
     tips, units, tip_text(tips, units, gradient_value(display))
   )
@@ -127,26 +131,46 @@ arrow_traces <- function(data, longest, colour, width) {
 #' @param colour the colour of the borderlines.
 #' @param width the width of the lines, in millimetres (see
 #'   `field_width()`).
+#' @param grid the prior structure of the map.
 #' @returns A list of traces of segments, one per class of width: the
-#'   vectors turned by a right angle and centred on their units, the
-#'   longest 1.2 units long, and wider when longer: five classes of the
-#'   lengths relative to the longest vector, each as wide as the middle of
-#'   its class in `autoplot()` (from 0.4 to 3.2 times `width`).
+#'   borderlines of `borderline_segments()`, wider when longer: five
+#'   classes of the lengths relative to the longest vector, each as wide as
+#'   the middle of its class in `autoplot()` (from 0.4 to 3.2 times
+#'   `width`).
 #' @noRd
-borderline_traces <- function(data, longest, colour, width) {
-  scale <- if (longest > 0) 0.6 / longest else 0
-  relative <- if (longest > 0) sqrt(data$dx^2 + data$dy^2) / longest else 0
-  segments <- data.frame(
-    x = data$x + scale * data$dy, y = data$y - scale * data$dx,
-    xend = data$x - scale * data$dy, yend = data$y + scale * data$dx
-  )
-  classes <- pmin(floor(5 * relative), 4L)
+borderline_traces <- function(data, longest, colour, width, grid) {
+  segments <- borderline_segments(data, longest, grid)
+  classes <- pmin(floor(5 * segments$length), 4L)
   lapply(sort(unique(classes)), function(k) {
     segments_trace(
       segments[classes == k, , drop = FALSE], colour,
       millimetres_pixels((0.4 + 2.8 * (k + 0.5) / 5) * width)
     )
   })
+}
+
+#' Trace of the dots of a gradient field
+#'
+#' @param grid the prior structure of the map.
+#' @param width the width of the lines, in millimetres (see
+#'   `field_width()`).
+#' @returns `NULL` on a flat grid; on a sphere, a list of a trace of the
+#'   white dots of the units of the bands, drawn without arrow (see
+#'   `field_dots()`), as in `autoplot()`.
+#' @noRd
+dot_traces <- function(grid, width) {
+  dots <- field_dots(grid)
+  if (is.null(dots)) {
+    return(NULL)
+  }
+  list(list(
+    type = "scatter", mode = "markers", x = dots$x, y = dots$y,
+    marker = list(
+      color = "#FFFFFF", size = millimetres_pixels(4 * width),
+      line = list(color = "#000000", width = millimetres_pixels(width))
+    ),
+    hoverinfo = "skip", showlegend = FALSE
+  ))
 }
 
 #' Width in pixels of a width of ggplot2

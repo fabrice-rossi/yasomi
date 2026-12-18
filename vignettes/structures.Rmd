@@ -764,6 +764,39 @@ and right edges. The 3D displays of `som_plotly(type = "surface")` and
 `som_rgl()` avoid the cut: they draw the u-matrix of a sphere on a globe,
 which turns with the mouse.
 
+The directions above are spread uniformly, without clusters. On
+directions grouped around the four vertices of a regular tetrahedron,
+the gradient field of the map (see `vignette("clustering", package =
+"yasomi")`) points towards the centres of the clusters.
+
+```{r directions-gradient, fig.height = 4}
+#| fig.alt: >
+#|   The gradient field of a sphere of 92 units fitted to directions
+#|   grouped around the four vertices of a tetrahedron, drawn with the
+#|   Equal Earth projection: one black arrow per unit over the mean
+#|   u-matrix in shades of grey, and the borders of four super-clusters in
+#|   black. The arrows converge on four light regions: one at the top of
+#|   the map, around the unit of the north pole, drawn as a white dot, two
+#|   side by side in the middle, and one split between the left and right
+#|   edges. The borders run along the darker walls between them.
+set.seed(5)
+vertices <- rbind(c(1, 1, 1), c(1, -1, -1), c(-1, 1, -1), c(-1, -1, 1)) /
+  sqrt(3)
+points <- vertices[rep(1:4, each = 250), ] +
+  matrix(rnorm(3000, sd = 0.3), ncol = 3)
+clustered <- points / sqrt(rowSums(points^2))
+colnames(clustered) <- c("x", "y", "z")
+on_clusters <- fit(som_model(som_sphere(3)), clustered)
+autoplot(super_cluster(on_clusters, k = 4), type = "gradient")
+```
+
+The vectors are tangent to the sphere. A sphere has no east and no north
+defined everywhere, and the field of a unit averages the contrasts in six
+directions rather than along two axes, so that it does not depend on a
+frame (see `?gradient_field`). The units of the two poles of the map have
+a white dot instead of an arrow: every direction leaves a pole along a
+meridian, which the band of the pole stretches into a line.
+
 ## Lines
 
 A grid of a single row or column is a line (a column is laid out as a

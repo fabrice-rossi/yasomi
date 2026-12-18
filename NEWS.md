@@ -148,17 +148,19 @@ given by `fortify()` methods and by functions returning data frames.
   fitted maps and super-clusters.
 * The gradient fields of Pölzlbauer, Dittenbach and Rauber (2006),
   `gradient_field()` and `type = "gradient"` in `autoplot()`,
-  `som_plotly()` and `som_girafe()`, show the clusters of any map but
-  those of spherical prior structures (#23): one arrow per unit points
-  towards the units whose prototypes are the closest, at the scale set by
-  the width `sigma` of the kernel (one sixth of the shorter side of the map
-  by default, with the kernels of `som_model()`), over the u-matrix in
-  shades of grey. `form = "borderlines"` turns the arrows into the borders
+  `som_plotly()` and `som_girafe()`, show the clusters of any map (#23):
+  one arrow per unit points towards the units whose prototypes are the
+  closest, at the scale set by the width `sigma` of the kernel (one sixth
+  of the shorter side of the map by default, with the kernels of
+  `som_model()`), over the u-matrix in shades of grey. `form = "borderlines"` turns the arrows into the borders
   between the clusters, `form = "both"` draws both. With a list of groups
   of variables in `variables`, the fields of the groups are drawn in
   different colours, and `form = "difference"` maps the differences
   between the fields of two groups. Cylinders and tori have no edge
-  effect. The `form` argument of these functions is now `NULL` by default,
+  effect. On a sphere, the vectors are tangent to the sphere, averaged
+  over six axes so that they do not depend on a frame, which a sphere
+  lacks, and drawn by their chords on the map (`sigma` is one sixth of the
+  diameter of the sphere by default). The `form` argument of these functions is now `NULL` by default,
   each display choosing its own (`"mean"` for the u-matrix, as before).
 * `autoplot()` on a prior structure draws its cells, optionally filled by
   values per unit and labelled by the numbers of the units. It replaces

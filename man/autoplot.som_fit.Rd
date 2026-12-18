@@ -106,8 +106,8 @@ the Pareto radius) or the radius of the spheres around the prototypes
 (see \code{\link[=p_matrix]{p_matrix()}}).}
 
 \item{sigma}{for \code{"gradient"}: \code{NULL} (default, one sixth of the number
-of units along the shorter side of the map) or the width of the
-kernel (see \code{\link[=gradient_field]{gradient_field()}}).}
+of units along the shorter side of the map, or of the diameter of a
+sphere) or the width of the kernel (see \code{\link[=gradient_field]{gradient_field()}}).}
 
 \item{neighbourhood}{for \code{"gradient"}: the kernel, \code{"gaussian"}
 (default), \code{"linear"} or \code{"zero_one"} (see \code{\link[=gradient_field]{gradient_field()}}).}
@@ -199,9 +199,12 @@ variables in \code{variables}, the fields of the groups are drawn in
 different colours, on the same scale; \code{form = "difference"} then
 colours each unit by the length of the difference between the vectors
 of two groups (not weighted by their shares of the variables), small
-where the groups induce the same structure. Available for every map
-but those of spherical prior structures; \code{variables} needs a map
-fitted to vector data.
+where the groups induce the same structure. On a sphere, the vectors
+are drawn by their chords on the map (see \code{\link[=gradient_field]{gradient_field()}}), the
+borderlines clipped to the outline of the map, and the units whose
+cells are the bands of the poles have a white dot instead of an arrow
+(their vectors leave the poles along meridians, which the bands
+stretch into lines). \code{variables} needs a map fitted to vector data.
 \item \code{"components"}: the component planes, one facet per variable of the
 prototypes (or per variable of \code{variables}), each cell coloured by the
 value of the variable in its prototype. As the facets share the fill

@@ -148,9 +148,12 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   different colours, on the same scale; `form = "difference"` then
 #'   colours each unit by the length of the difference between the vectors
 #'   of two groups (not weighted by their shares of the variables), small
-#'   where the groups induce the same structure. Available for every map
-#'   but those of spherical prior structures; `variables` needs a map
-#'   fitted to vector data.
+#'   where the groups induce the same structure. On a sphere, the vectors
+#'   are drawn by their chords on the map (see [gradient_field()]), the
+#'   borderlines clipped to the outline of the map, and the units whose
+#'   cells are the bands of the poles have a white dot instead of an arrow
+#'   (their vectors leave the poles along meridians, which the bands
+#'   stretch into lines). `variables` needs a map fitted to vector data.
 #' - `"components"`: the component planes, one facet per variable of the
 #'   prototypes (or per variable of `variables`), each cell coloured by the
 #'   value of the variable in its prototype. As the facets share the fill
@@ -269,8 +272,8 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   the Pareto radius) or the radius of the spheres around the prototypes
 #'   (see [p_matrix()]).
 #' @param sigma for `"gradient"`: `NULL` (default, one sixth of the number
-#'   of units along the shorter side of the map) or the width of the
-#'   kernel (see [gradient_field()]).
+#'   of units along the shorter side of the map, or of the diameter of a
+#'   sphere) or the width of the kernel (see [gradient_field()]).
 #' @param neighbourhood for `"gradient"`: the kernel, `"gaussian"`
 #'   (default), `"linear"` or `"zero_one"` (see [gradient_field()]).
 #' @param borders for the displays on the grid: `NULL` (default) or a group
@@ -920,7 +923,8 @@ density_display <- function(object, type, options, call) {
 #' @returns A list with `data` and `draw` (see the top of the file), plus
 #'   `form`, `field` (see `field_values()`) and, for the differences,
 #'   `values` and `label`, as the displays of the density, or the mean
-#'   u-matrix of the units, `distance`, for the arrows and borderlines.
+#'   u-matrix of the units, `distance`, and the texts of `field_meridians()`,
+#'   `meridians`, for the arrows and borderlines.
 #' @noRd
 gradient_display <- function(object, options, call) {
   form <- match.arg(
@@ -954,7 +958,7 @@ gradient_display <- function(object, options, call) {
     ))
   }
   data <- field_frame(grid, field)
-  lengths <- sqrt(data$dx^2 + data$dy^2)
+  lengths <- field_lengths(data)
   longest <- max(lengths)
   data$length <- if (longest > 0) lengths / longest else lengths
   distance <- u_matrix(object)$distance
@@ -986,8 +990,45 @@ gradient_display <- function(object, options, call) {
     plot + map_layers()
   }
   list(
-    data = data, draw = draw, form = form, field = field, distance = distance
+    data = data, draw = draw, form = form, field = field, distance = distance,
+    meridians = field_meridians(grid, data)
   )
+}
+
+#' Lengths of the vectors of gradient fields
+#'
+#' @param data the vectors of the fields (see `gradient_field()`).
+#' @returns The length of each vector: that of the tangent vector on a
+#'   sphere, which its chord on the map keeps, except at the units of the
+#'   bands, which have none.
+#' @noRd
+field_lengths <- function(data) {
+  if (is.null(data$tz)) {
+    return(sqrt(data$dx^2 + data$dy^2))
+  }
+  sqrt(data$tx^2 + data$ty^2 + data$tz^2)
+}
+
+#' Meridians of the vectors of the units of the bands of a sphere
+#'
+#' @param grid the prior structure of the map.
+#' @param data the vectors of the fields (see `gradient_field()`).
+#' @returns For each row of `data`, `""` or, at the units whose cells are
+#'   the bands of the poles of the map of a sphere, drawn without arrow,
+#'   the longitude on the map of the meridian along which their vector
+#'   leaves the pole, a text for the tooltips.
+#' @noRd
+field_meridians <- function(grid, data) {
+  text <- character(nrow(data))
+  if (!is_sphere(grid)) {
+    return(text)
+  }
+  banded <- data$unit %in% pole_units(grid) & field_lengths(data) > 0
+  vectors <- as.matrix(data[banded, c("tx", "ty", "tz")]) %*%
+    t(grid$projection$rotation)
+  longitudes <- round(atan2(vectors[, 2], vectors[, 1]) * 180 / pi)
+  text[banded] <- paste0(" (towards longitude ", longitudes, "\u00b0)")
+  text
 }
 
 #' Lengths of the differences between two gradient fields
@@ -1092,9 +1133,48 @@ arrow_shapes <- function(x, y, dx, dy) {
 #' @param grid the prior structure of the map.
 #' @returns The layers of the arrows, the longest 0.8 units long, coloured
 #'   by group, if any, black otherwise: the shafts, then the heads, one
-#'   layer per colour, as the fill scale is that of the u-matrix.
+#'   layer per colour, as the fill scale is that of the u-matrix, and on a
+#'   sphere the dots of the units of the bands (see `field_dots()`).
 #' @noRd
 arrow_layers <- function(data, longest, grid) {
+  layers <- arrow_shape_layers(data, longest, grid)
+  dots <- field_dots(grid)
+  if (is.null(dots)) {
+    return(layers)
+  }
+  width <- field_width(grid)
+  c(layers, list(ggplot2::geom_point(
+    ggplot2::aes(.data$x, .data$y),
+    data = dots, inherit.aes = FALSE, shape = 21, fill = "white",
+    colour = "black", size = 4 * width, stroke = width
+  )))
+}
+
+#' Units of a gradient field drawn without arrow
+#'
+#' @param grid the prior structure of the map.
+#' @returns `NULL` on a flat grid; on a sphere, a data frame with columns
+#'   `unit`, `x` and `y`: the two units whose cells are the bands of the
+#'   poles of the map (see `pole_units()`), whose vectors are drawn as
+#'   dots.
+#' @noRd
+field_dots <- function(grid) {
+  if (!is_sphere(grid)) {
+    return(NULL)
+  }
+  units <- pole_units(grid)
+  data.frame(
+    unit = units, x = unname(grid$pts[units, 1]),
+    y = unname(grid$pts[units, 2])
+  )
+}
+
+#' Layers of the shafts and heads of the arrows of the gradient fields
+#'
+#' @inheritParams arrow_layers
+#' @returns The layers of the arrows, without the dots of `arrow_layers()`.
+#' @noRd
+arrow_shape_layers <- function(data, longest, grid) {
   scale <- if (longest > 0) 0.8 / longest else 0
   shapes <- arrow_shapes(data$x, data$y, scale * data$dx, scale * data$dy)
   shafts <- shapes$shafts
@@ -1137,37 +1217,69 @@ arrow_layers <- function(data, longest, grid) {
 #'   the longest one.
 #' @param longest the length of the longest vector.
 #' @param grid the prior structure of the map.
-#' @returns The layers of the borderlines, the vectors turned by a right
-#'   angle and centred on their units, the longest 1.2 units long, wider
-#'   when longer; coloured by group, if any, in vermilion otherwise.
+#' @returns The layers of the borderlines (see `borderline_segments()`),
+#'   wider when longer, coloured by group, if any, in vermilion otherwise.
 #' @noRd
 borderline_layers <- function(data, longest, grid) {
-  scale <- if (longest > 0) 0.6 / longest else 0
-  data$x_start <- data$x + scale * data$dy
-  data$y_start <- data$y - scale * data$dx
-  data$x_end <- data$x - scale * data$dy
-  data$y_end <- data$y + scale * data$dx
+  segments <- borderline_segments(data, longest, grid)
   grouped <- !is.null(data$group)
   aesthetics <- if (grouped) {
-    ggplot2::aes(.data$x_start, .data$y_start,
-      xend = .data$x_end, yend = .data$y_end, linewidth = .data$length,
+    ggplot2::aes(.data$x, .data$y,
+      xend = .data$xend, yend = .data$yend, linewidth = .data$length,
       colour = .data$group
     )
   } else {
-    ggplot2::aes(.data$x_start, .data$y_start,
-      xend = .data$x_end, yend = .data$y_end, linewidth = .data$length
+    ggplot2::aes(.data$x, .data$y,
+      xend = .data$xend, yend = .data$yend, linewidth = .data$length
     )
   }
   width <- field_width(grid)
   list(
     do.call(ggplot2::geom_segment, c(list(
       aesthetics,
-      data = data, inherit.aes = FALSE, lineend = "round"
+      data = segments, inherit.aes = FALSE, lineend = "round"
     ), compact_list(list(colour = if (!grouped) "#D55E00")))),
     ggplot2::scale_linewidth(
       range = c(0.4, 3.2) * width, limits = c(0, 1), guide = "none"
     )
   )
+}
+
+#' Segments of the borderlines of the gradient fields
+#'
+#' @param data the vectors of the fields (see `gradient_field()`), with
+#'   their `length` relative to the longest one.
+#' @param longest the length of the longest vector.
+#' @param grid the prior structure of the map.
+#' @returns A data frame with one row per borderline and columns `x`, `y`,
+#'   `xend`, `yend`, `length` and, for groups of variables, `group`: the
+#'   vectors turned by a right angle and centred on their units, the
+#'   longest 1.2 units long. On a sphere, the vectors are turned on the
+#'   sphere and drawn by their chords (see `sphere_offsets()`), the
+#'   borderlines clipped to the outline of the map, none at the units of
+#'   the bands.
+#' @noRd
+borderline_segments <- function(data, longest, grid) {
+  scale <- if (longest > 0) 0.6 / longest else 0
+  sphere <- is_sphere(grid)
+  turned <- if (sphere) {
+    points <- grid$sphere[data$unit, , drop = FALSE]
+    vectors <- as.matrix(data[c("tx", "ty", "tz")])
+    sphere_offsets(grid, cross_products(points, vectors), data$unit)
+  } else {
+    cbind(-data$dy, data$dx)
+  }
+  segments <- data.frame(
+    x = data$x - scale * turned[, 1], y = data$y - scale * turned[, 2],
+    xend = data$x + scale * turned[, 1], yend = data$y + scale * turned[, 2],
+    length = data$length
+  )
+  segments$group <- data$group
+  if (sphere) {
+    segments <- segments[!data$unit %in% pole_units(grid), , drop = FALSE]
+    segments <- clip_segments(segments, sphere_outline(grid))
+  }
+  segments
 }
 
 #' Glyphs of the prototypes or of the data
