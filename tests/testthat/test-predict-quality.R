@@ -177,15 +177,49 @@ test_that("prototype distances agree between the variants", {
 test_that("the prototype distances along the grid are shortest path lengths", {
   # a path 1 - 2 - 3 with a shortcut 1 - 3 longer than the path, and an
   # isolated node 4
-  edges <- matrix(NA_real_, 4, 4)
-  diag(edges) <- 0
-  edges[1, 2] <- edges[2, 1] <- 1
-  edges[2, 3] <- edges[3, 2] <- 2
-  edges[1, 3] <- edges[3, 1] <- 5
-  paths <- cpp_shortest_paths(edges)
+  paths <- cpp_graph_paths(c(1L, 2L, 1L), c(2L, 3L, 3L), c(1, 2, 5), 4L, 1:4)
   expected <- matrix(c(0, 1, 3, NA, 1, 0, 2, NA, 3, 2, 0, NA, NA, NA, NA, 0), 4)
   expect_identical(paths, expected)
-  expect_error(cpp_shortest_paths(matrix(0, 2, 3)), "not a square matrix")
+  # from some sources only, an edge of length NaN left out
+  expect_identical(
+    cpp_graph_paths(c(1L, 2L, 1L), c(2L, 3L, 3L), c(1, 2, NaN), 4L, c(3L, 1L)),
+    expected[c(3, 1), ]
+  )
+  expect_error(
+    cpp_graph_paths(1L, 2:3, 1, 3L, 1L), "must have the same length"
+  )
+  expect_error(cpp_graph_paths(1L, 4L, 1, 3L, 1L), "must be nodes")
+  expect_error(cpp_graph_paths(1L, 2L, -1, 3L, 1L), "non-negative")
+  expect_error(cpp_graph_paths(1L, 2L, 1, 3L, 0L), "sources must be nodes")
+  expect_error(cpp_graph_paths(integer(), integer(), double(), -1L, integer()))
+  # Floyd and Warshall's algorithm, naively, on random graphs with edges of
+  # length 0, repeated edges and several components
+  naive_paths <- function(from, to, lengths, n) {
+    d <- matrix(Inf, n, n)
+    diag(d) <- 0
+    for (e in seq_along(from)) {
+      a <- from[e]
+      b <- to[e]
+      d[a, b] <- d[b, a] <- min(d[a, b], lengths[e])
+    }
+    for (k in seq_len(n)) {
+      d <- pmin(d, outer(d[, k], d[k, ], "+"))
+    }
+    d[is.infinite(d)] <- NA
+    d
+  }
+  withr::with_seed(3, {
+    for (n in c(1, 5, 30)) {
+      m <- 2 * n
+      from <- sample.int(n, m, replace = TRUE)
+      to <- sample.int(n, m, replace = TRUE)
+      lengths <- sample(c(0, runif(m - 1)))
+      expect_equal(
+        cpp_graph_paths(from, to, lengths, as.integer(n), seq_len(n)),
+        naive_paths(from, to, lengths, n)
+      )
+    }
+  })
 
   for (grid in reference_grids()) {
     fit <- fit(som_model(grid), reference_data()$train)

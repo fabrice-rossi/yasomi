@@ -109,14 +109,18 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// cpp_shortest_paths
-NumericMatrix cpp_shortest_paths(NumericMatrix x);
-RcppExport SEXP _yasomi_cpp_shortest_paths(SEXP xSEXP) {
+// cpp_graph_paths
+NumericMatrix cpp_graph_paths(IntegerVector from, IntegerVector to, NumericVector lengths, int n, IntegerVector sources);
+RcppExport SEXP _yasomi_cpp_graph_paths(SEXP fromSEXP, SEXP toSEXP, SEXP lengthsSEXP, SEXP nSEXP, SEXP sourcesSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< NumericMatrix >::type x(xSEXP);
-    rcpp_result_gen = Rcpp::wrap(cpp_shortest_paths(x));
+    Rcpp::traits::input_parameter< IntegerVector >::type from(fromSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type to(toSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type lengths(lengthsSEXP);
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type sources(sourcesSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_graph_paths(from, to, lengths, n, sources));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -153,7 +157,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_yasomi_cpp_online_som", (DL_FUNC) &_yasomi_cpp_online_som, 10},
     {"_yasomi_cpp_online_relational", (DL_FUNC) &_yasomi_cpp_online_relational, 13},
     {"_yasomi_cpp_partial_sums", (DL_FUNC) &_yasomi_cpp_partial_sums, 4},
-    {"_yasomi_cpp_shortest_paths", (DL_FUNC) &_yasomi_cpp_shortest_paths, 1},
+    {"_yasomi_cpp_graph_paths", (DL_FUNC) &_yasomi_cpp_graph_paths, 5},
     {"_yasomi_cpp_batch_som", (DL_FUNC) &_yasomi_cpp_batch_som, 15},
     {NULL, NULL, 0}
 };

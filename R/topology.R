@@ -223,12 +223,30 @@ print.som_connectivity <- function(x, ...) {
 #' @returns The square matrix of the numbers of steps between the units.
 #' @noRd
 lattice_steps <- function(grid, diagonals = FALSE) {
-  pairs <- neighbour_pairs(grid, diagonals)
-  edges <- matrix(NA_real_, grid$size, grid$size)
-  diag(edges) <- 0
-  edges[pairs] <- 1
-  edges[pairs[, 2:1, drop = FALSE]] <- 1
-  cpp_shortest_paths(edges)
+  graph_paths(neighbour_pairs(grid, diagonals), grid$size)
+}
+
+#' Lengths of the shortest paths in a graph
+#'
+#' Dijkstra's algorithm from each source (see `cpp_graph_paths()`), fast on
+#' the sparse graphs of the prior structures: a few seconds for all the
+#' pairs of 4000 units.
+#'
+#' @param pairs a two-column matrix of the nodes joined by the edges, which
+#'   join them both ways.
+#' @param n the number of nodes.
+#' @param lengths the lengths of the edges, non-negative (1 by default: the
+#'   paths count the steps).
+#' @param sources the nodes from which the paths start, all by default.
+#' @returns The matrix of the lengths of the shortest paths, one row per
+#'   source and one column per node, `NA` when there is no path.
+#' @noRd
+graph_paths <- function(pairs, n, lengths = rep(1, nrow(pairs)),
+                        sources = seq_len(n)) {
+  cpp_graph_paths(
+    as.integer(pairs[, 1]), as.integer(pairs[, 2]), as.double(lengths),
+    as.integer(n), as.integer(sources)
+  )
 }
 
 #' Topographic function of a self-organising map
@@ -301,10 +319,13 @@ topographic_function.som_fit <- function(object, new_data = NULL,
   )
   grid <- object$model$grid
   steps <- round(lattice_steps(grid, diagonals))
-  connected <- matrix(NA_real_, grid$size, grid$size)
-  connected[cadj + t(cadj) > 0] <- 1
-  diag(connected) <- 0
-  hops <- cpp_shortest_paths(connected)
+  ## the hops along the graph of the pairs of best and second best
+  ## matching units
+  conn <- cadj + t(cadj)
+  hops <- graph_paths(
+    which(conn > 0 & upper.tri(conn), arr.ind = TRUE),
+    grid$size
+  )
   hops[is.na(hops)] <- Inf
   adjacent <- hops == 1
   positive <- seq_len(max(1, steps))
