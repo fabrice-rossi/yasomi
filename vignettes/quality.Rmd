@@ -746,6 +746,56 @@ the quantisation error a little and raises the topographic error, without
 improving the map consistently; after a random initialisation, it leaves
 the map poorly organised.
 
+## The size of the map
+
+The quantisation error decreases with the number of units, down to zero
+when every observation has a unit of its own: it cannot choose the size
+of a map. We fit hexagonal maps of 12 to 1200 units, about ten units per
+country for the largest one, with a final radius of 1 as the second map
+above, and measure them; the quantisation error of new data is that of
+the 40 countries left out of the maps fitted to the 81 others, as in the
+section on the co-ranking.
+
+```{r sizes}
+sizes <- list(c(4, 3), c(8, 6), c(12, 9), c(20, 15), c(40, 30))
+by_size <- do.call(rbind, lapply(sizes, function(dims) {
+  grid <- som_grid(dims[1], dims[2], topology = "hexagonal")
+  map <- fit(som_model(grid, min_radius = 1), X)
+  held <- fit(som_model(grid, min_radius = 1), X[train, ])
+  projection <- trustworthiness(map, k = 10)
+  data.frame(
+    units = grid$size,
+    empty = glance(map)$empty_units / grid$size,
+    quantisation = quantisation_error(map),
+    new_data = quantisation_error(held, new_data = X[-train, ]),
+    topographic = topographic_error(map),
+    kaski_lagus = kaski_lagus_error(map),
+    trustworthiness = projection$trustworthiness,
+    continuity = projection$continuity,
+    area = glance(co_ranking(map))$auc
+  )
+}))
+round(by_size, 3)
+```
+
+The quantisation error falls from 6.1 with 12 units to almost 0 with
+1200, nine units in ten being empty, and Kaski and Lagus' error with it.
+On new countries, the quantisation error decreases much more slowly,
+from 4.8 with 108 units to 4.3 with 1200: the prototypes fit the
+training countries more and more closely, not the new ones. The measures
+of the projection have a maximum: the trustworthiness grows up to 108
+units, then stays close to 0.935; the
+continuity is the highest with 108 units and decreases on the larger
+maps, which spread neighbouring countries apart, across empty units; the
+area under \(R_{NX}(K)\) is the largest with 300 units. The topographic
+error is zero with 108 and 300 units. Here, maps of one to three units
+per country give the best projections; `suggest_grid()` proposes 55
+units, two countries per unit, a map that also summarises the countries
+by its units. Larger maps, emergent maps, are read through their u-matrix (see
+`vignette("large-maps", package = "yasomi")`), and the reliability of
+the maps of several sizes (see `vignette("clustering", package =
+"yasomi")`) measures how reproducible their organisation is.
+
 ## The initialisation
 
 The batch algorithm is deterministic: a map depends only on its

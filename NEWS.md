@@ -944,7 +944,9 @@ given by `fortify()` methods and by functions returning data frames.
     curves and clocks, and a sphere and a torus of about 1000 units,
     whose valleys hold the clusters (#162);
   - `vignette("quality")`, new, measures the quality and the topology
-    preservation of maps, and follows their training;
+    preservation of maps, follows their training, and compares maps of
+    12 to 1200 units, whose projection is the best with one to three
+    units per observation (#162);
   - `vignette("clustering")`, new, groups the units of maps into
     super-clusters, assesses the reliability of maps by bootstrap, and
     shows the u-matrix of a map of 1000 units, whose empty units
