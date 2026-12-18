@@ -186,7 +186,21 @@ contiguous_hclust <- function(distances, grid, method,
   if (method == "ward.D2") {
     d <- d^2
   }
-  diag(d) <- Inf
+  ## the clusters that can be merged with each cluster, in increasing order
+  neighbours <- lapply(seq_len(n), function(i) which(adjacency[, i]))
+  ## the closest of them, the first in case of ties
+  nearest <- function(i) {
+    candidates <- neighbours[[i]]
+    if (length(candidates) == 0L) {
+      return(list(distance = Inf, cluster = NA_integer_))
+    }
+    values <- d[candidates, i]
+    best <- which.min(values)
+    list(distance = values[best], cluster = candidates[best])
+  }
+  closest <- lapply(seq_len(n), nearest)
+  closest_distance <- vapply(closest, `[[`, double(1), "distance")
+  closest_cluster <- vapply(closest, `[[`, integer(1), "cluster")
   size <- rep(1, n)
   ## the identifier of each cluster in the merge matrix of hclust: -i for
   ## the singleton i, the step of its creation for a merged cluster
@@ -195,16 +209,11 @@ contiguous_hclust <- function(distances, grid, method,
   merge <- matrix(0L, n - 1L, 2L)
   height <- double(n - 1L)
   for (step in seq_len(n - 1L)) {
-    candidates <- d
-    candidates[!adjacency] <- Inf
-    best <- which.min(candidates)
-    i <- (best - 1L) %% n + 1L
-    j <- (best - 1L) %/% n + 1L
-    if (i > j) {
-      tmp <- i
-      i <- j
-      j <- tmp
-    }
+    ## the closest pair, the first one in the order of the units in case
+    ## of ties: the first cluster closest to another, with the first of
+    ## the clusters closest to it, which comes after it
+    i <- which.min(closest_distance)
+    j <- closest_cluster[i]
     pair <- id[c(i, j)]
     ## the convention of hclust: singletons first, then by identifier
     merge[step, ] <- pair[order(pair > 0, abs(pair))]
@@ -216,16 +225,36 @@ contiguous_hclust <- function(distances, grid, method,
       size[i], size[j], size[others], method
     )
     d[others, i] <- d[i, others]
-    d[j, ] <- Inf
-    d[, j] <- Inf
-    adjacency[i, ] <- adjacency[i, ] | adjacency[j, ]
-    adjacency[, i] <- adjacency[i, ]
-    adjacency[i, i] <- FALSE
-    adjacency[j, ] <- FALSE
-    adjacency[, j] <- FALSE
+    for (k in neighbours[[j]]) {
+      if (k != i) {
+        neighbours[[k]] <- sort(union(neighbours[[k]][neighbours[[k]] != j], i))
+      }
+    }
+    merged <- union(neighbours[[i]], neighbours[[j]])
+    neighbours[[i]] <- sort(merged[merged != i & merged != j])
+    neighbours[[j]] <- integer()
     size[i] <- size[i] + size[j]
     active[j] <- FALSE
     id[i] <- step
+    closest_distance[j] <- Inf
+    closest <- nearest(i)
+    closest_distance[i] <- closest$distance
+    closest_cluster[i] <- closest$cluster
+    ## the clusters next to the merged one: those that were closest to i or
+    ## j look again, the others compare their new distance to i
+    around <- neighbours[[i]]
+    lost <- closest_cluster[around] %in% c(i, j)
+    for (k in around[lost]) {
+      closest <- nearest(k)
+      closest_distance[k] <- closest$distance
+      closest_cluster[k] <- closest$cluster
+    }
+    around <- around[!lost]
+    value <- d[around, i]
+    better <- value < closest_distance[around] |
+      (value == closest_distance[around] & i < closest_cluster[around])
+    closest_distance[around[better]] <- value[better]
+    closest_cluster[around[better]] <- i
   }
   if (method == "ward.D2") {
     height <- sqrt(height)

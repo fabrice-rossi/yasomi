@@ -518,6 +518,9 @@ The other vignettes of yasomi, also opened from R with `vignette()` (e.g.
 - [Clustering with a map, and its reliability](clustering.html)
   (`"clustering"`): the super-clusters of the units of a map, and the
   reliability of a map and of its super-clusters by bootstrap;
+- [Large maps](large-maps.html) (`"large-maps"`): maps of as many units as
+  observations or more, whose valleys show clusters of any shape, how to
+  choose their structure and their final radius, and how to read them;
 - [Interpreting a map](interpretation.html) (`"interpretation"`): the
   descriptions of the units and of the super-clusters by the variables, the
   importance of the variables and the projection of graphs onto a map;

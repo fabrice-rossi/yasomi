@@ -54,6 +54,58 @@ naive_contiguous <- function(prototypes, adjacency, method) {
   list(merges = merges, heights = heights)
 }
 
+#' Agglomerative clustering under a contiguity constraint, scanning all the
+#' pairs of clusters at each step
+#'
+#' The former version of `contiguous_hclust()`: the closest pair of
+#' neighbouring clusters is the first one found by `which.min()` in the
+#' matrix of their distances.
+#' @noRd
+scanned_contiguous <- function(distances, adjacency, method) {
+  n <- attr(distances, "Size")
+  d <- as.matrix(distances)
+  if (method == "ward.D2") {
+    d <- d^2
+  }
+  diag(d) <- Inf
+  size <- rep(1, n)
+  id <- -seq_len(n)
+  active <- rep(TRUE, n)
+  merge <- matrix(0L, n - 1L, 2L)
+  height <- double(n - 1L)
+  for (step in seq_len(n - 1L)) {
+    candidates <- d
+    candidates[!adjacency] <- Inf
+    best <- which.min(candidates)
+    pair <- sort(c((best - 1L) %% n + 1L, (best - 1L) %/% n + 1L))
+    i <- pair[1]
+    j <- pair[2]
+    nodes <- id[c(i, j)]
+    merge[step, ] <- nodes[order(nodes > 0, abs(nodes))]
+    height[step] <- d[i, j]
+    others <- setdiff(which(active), c(i, j))
+    d[i, others] <- lance_williams(
+      d[i, others], d[j, others], d[i, j],
+      size[i], size[j], size[others], method
+    )
+    d[others, i] <- d[i, others]
+    d[j, ] <- Inf
+    d[, j] <- Inf
+    adjacency[i, ] <- adjacency[i, ] | adjacency[j, ]
+    adjacency[, i] <- adjacency[i, ]
+    adjacency[i, i] <- FALSE
+    adjacency[j, ] <- FALSE
+    adjacency[, j] <- FALSE
+    size[i] <- size[i] + size[j]
+    active[j] <- FALSE
+    id[i] <- step
+  }
+  if (method == "ward.D2") {
+    height <- sqrt(height)
+  }
+  list(merge = merge, height = height)
+}
+
 #' Members of the clusters created by the merges of an hclust tree
 #' @noRd
 merge_members <- function(tree) {
@@ -119,6 +171,37 @@ test_that("the constrained clustering matches a naive implementation", {
       expect_equal(tree$height, naive$heights)
     }
   }
+})
+
+test_that("the closest clusters are found as by a scan of all the pairs (#162)", {
+  ## rounded prototypes, with many ties, on sheets, cylinders and tori
+  withr::local_seed(4)
+  X <- matrix(rnorm(200 * 3), 200)
+  for (topology in c("rectangular", "hexagonal")) {
+    for (wrap in c("none", "horizontal", "both")) {
+      map <- fit(som_model(som_grid(9, 6, topology, wrap = wrap)), X)
+      for (digits in c(1, 8)) {
+        map$prototypes <- round(map$prototypes, digits)
+        distances <- prototype_distances(map)
+        adjacency <- neighbour_matrix(map$model$grid)
+        for (method in c("ward.D2", "complete", "average", "single")) {
+          tree <- contiguous_hclust(distances, map$model$grid, method)
+          scanned <- scanned_contiguous(distances, adjacency, method)
+          expect_identical(tree$merge, scanned$merge)
+          expect_identical(tree$height, scanned$height)
+        }
+      }
+    }
+  }
+  ## equal prototypes: the first unit merges with its first neighbour, then
+  ## the cluster with the next units in turn
+  map <- fit(som_model(som_grid(3, 2)), matrix(0, 4, 2))
+  tree <- super_cluster(map, method = "single", contiguous = TRUE)$tree
+  expect_identical(
+    tree$merge,
+    rbind(c(-1L, -2L), c(-3L, 1L), c(-4L, 2L), c(-5L, 3L), c(-6L, 4L))
+  )
+  expect_identical(tree$height, double(5))
 })
 
 test_that("contiguous super-clusters are connected regions of the grid", {
