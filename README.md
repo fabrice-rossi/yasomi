@@ -228,7 +228,9 @@ rbind(
   (`vignette("grids", package = "yasomi")`), measure the quality of a
   map (`vignette("quality", package = "yasomi")`), cluster the data with
   a map and assess its reliability
-  (`vignette("clustering", package = "yasomi")`), interpret a map
+  (`vignette("clustering", package = "yasomi")`), fit large maps whose
+  valleys show clusters of any shape
+  (`vignette("large-maps", package = "yasomi")`), interpret a map
   (`vignette("interpretation", package = "yasomi")`), and present the
   maps of vector data with missing values or outliers
   (`vignette("vectors", package = "yasomi")`), of dissimilarity and
