@@ -55,6 +55,66 @@
       Prior structure for a self-organising map: hexagonal grid of 6 x 4 units
       (Manhattan distance), wrapped into a torus, diameter 4.
 
+# with_shift() checks its arguments (#162)
+
+    Code
+      with_shift(som_grid(6, 4), c(1, 0))
+    Condition
+      Error in `with_shift()`:
+      ! Only rings, cylinders and tori can be shifted.
+      x `x` is laid out on a sheet.
+      i Create a grid that wraps with the argument `wrap` of `som_grid()`.
+    Code
+      with_shift(som_sphere(2), c(1, 0))
+    Condition
+      Error in `with_shift()`:
+      ! Only rings, cylinders and tori can be shifted.
+      x `x` is laid out on a sphere.
+      i Turn a sphere with `with_projection()`.
+    Code
+      with_shift(torus)
+    Condition
+      Error in `with_shift()`:
+      ! The shift of a prior structure must be given.
+      i `with_shift()` chooses the shift of a fitted map from its prototypes.
+    Code
+      with_shift(torus, 1)
+    Condition
+      Error in `with_shift()`:
+      ! `by` must be two whole numbers, of columns and rows.
+      x `by` is a number.
+    Code
+      with_shift(torus, c(1.5, 0))
+    Condition
+      Error in `with_shift()`:
+      ! `by` must be two whole numbers, of columns and rows.
+      x `by` is a double vector.
+    Code
+      with_shift(torus, c(NA, 0))
+    Condition
+      Error in `with_shift()`:
+      ! `by` must be two whole numbers, of columns and rows.
+      x `by` is a double vector.
+    Code
+      with_shift(som_grid(6, 4, wrap = "horizontal"), c(1, 1))
+    Condition
+      Error in `with_shift()`:
+      ! The units can only be shifted along the directions in which the grid wraps.
+      x `by` shifts the rows, along which the grid does not wrap.
+    Code
+      with_shift(som_grid(6, 4, wrap = "vertical"), c(1, 0))
+    Condition
+      Error in `with_shift()`:
+      ! The units can only be shifted along the directions in which the grid wraps.
+      x `by` shifts the columns, along which the grid does not wrap.
+    Code
+      with_shift(iris)
+    Condition
+      Error in `with_shift()`:
+      ! `x` must be a prior structure or a fitted map
+      x `x` is a data frame.
+      i Create a prior structure with `som_grid()` or fit a map with `fit()`.
+
 # som_grid() checks the dimensions of a cylinder
 
     Code

@@ -446,6 +446,141 @@ test_that("the displays of a torus are stable (#85)", {
     "torus-u-matrix-polygon",
     ggplot2::autoplot(map, type = "u_matrix", form = "polygon")
   )
+  vdiffr::expect_doppelganger(
+    "torus-shifted-super-clusters",
+    ggplot2::autoplot(super_cluster(with_shift(map, c(2, 1)), k = 3))
+  )
+})
+
+test_that("with_shift() moves the units around a torus (#162)", {
+  rect <- som_grid(6, 4, wrap = "both")
+  shifted <- with_shift(rect, c(2, 1))
+  # unit k is in column (k - 1) %% 6 and row (k - 1) %/% 6 from the top
+  column <- (0:23) %% 6
+  row <- (0:23) %/% 6
+  expect_equal(
+    unname(shifted$pts),
+    cbind((column + 2) %% 6 + 1, 4 - (row - 1) %% 4)
+  )
+  expect_identical(shifted$shift, c(2, 1))
+  # the map is unchanged: the distances, the neighbours
+  expect_identical(shifted$dist, rect$dist)
+  expect_identical(
+    unclass(neighbour_pairs(shifted))[, 1:2],
+    unclass(neighbour_pairs(rect))[, 1:2]
+  )
+  # the shift is given from the layout of som_grid(), around the grid
+  expect_identical(with_shift(rect, c(0, 0)), rect)
+  expect_identical(with_shift(shifted, c(0, 0)), rect)
+  expect_identical(with_shift(shifted, c(-4, 5)), shifted)
+  expect_identical(with_shift(with_shift(rect, c(1, 3)), c(2, 1)), shifted)
+  # a hexagonal grid: a translation of the torus, half a column further to
+  # the right for an odd number of rows
+  hex <- som_grid(6, 4, topology = "hexagonal", wrap = "both")
+  periods <- c(6, 4 * sqrt(3) / 2)
+  for (by in list(c(1, 0), c(0, 1), c(5, 3), c(2, 2))) {
+    moved <- with_shift(hex, by)$pts - hex$pts
+    expected <- c(by[1] + (by[2] %% 2) / 2, by[2] * sqrt(3) / 2)
+    gap <- sweep(moved, 2, expected)
+    gap <- gap - sweep(round(sweep(gap, 2, periods, "/")), 2, periods, "*")
+    expect_lt(max(abs(gap)), 1e-12)
+  }
+  # a fitted map: only the positions of its units change
+  map <- fit(som_model(hex), torus_data())
+  moved <- with_shift(map, c(3, 1))
+  expect_identical(moved$model$grid, with_shift(hex, c(3, 1)))
+  moved$model$grid <- hex
+  expect_identical(moved, map)
+  # the u-matrix of each unit is the same
+  um <- u_matrix(map)
+  shifted_um <- u_matrix(with_shift(map, c(3, 1)))
+  expect_equal(
+    shifted_um$distance[order(shifted_um$unit)], um$distance[order(um$unit)]
+  )
+  # cylinders and rings along the direction in which they wrap
+  ring <- with_shift(som_grid(5, 1, wrap = "horizontal"), c(2, 0))
+  expect_equal(unname(ring$pts[, 1]), c(3, 4, 5, 1, 2))
+  down <- with_shift(som_grid(3, 5, wrap = "vertical"), c(0, 2))
+  expect_equal(unname(down$pts[1, ]), c(1, 2))
+  expect_match(format(shifted), "shifted by 2 columns and 1 row", all = FALSE)
+  expect_match(format(ring), "shifted by 2 columns,", all = FALSE)
+  expect_match(
+    format(with_shift(rect, c(1, 3))), "shifted by 1 column and 3 rows",
+    all = FALSE
+  )
+  expect_match(format(down), "shifted by 2 rows", all = FALSE)
+})
+
+test_that("with_shift() cuts the drawing along the ridges (#162)", {
+  map <- fit(som_model(som_grid(8, 6, wrap = "both")), torus_data())
+  # prototypes whose first coordinate follows the columns, the second one
+  # the rows: the largest steps between columns 3 and 4, rows 2 and 3
+  column <- (0:47) %% 8
+  row <- (0:47) %/% 8
+  map$prototypes <- cbind(
+    c(0, 0, 0, 1, 1, 1, 1, 0.5)[column + 1],
+    c(0, 0, 3, 3, 3, 1)[row + 1]
+  )
+  shifted <- with_shift(map)
+  expect_identical(shifted$model$grid$shift, c(5, 2))
+  # the column right of the ridge at the left edge, the row below the ridge
+  # at the top
+  expect_equal(unname(shifted$model$grid$pts[20, ]), c(1, 6))
+  # the mean distances between the neighbouring units across the edges of
+  # the drawing, for every shift: the rows of the largest mean, then the
+  # columns of the largest mean with these rows
+  check_ridges <- function(map) {
+    grid <- map$model$grid
+    pd <- as.matrix(prototype_distances(map))
+    scores <- expand.grid(columns = seq_len(grid$xdim) - 1, rows = 0)
+    if (wrap_directions(grid)[["vertical"]]) {
+      scores <- expand.grid(
+        columns = seq_len(grid$xdim) - 1, rows = seq_len(grid$ydim) - 1
+      )
+    }
+    edges <- t(apply(scores, 1, function(by) {
+      pairs <- neighbour_pairs(with_shift(grid, by))
+      shift <- attr(pairs, "shift")
+      distances <- pd[unclass(pairs)[, 1:2]]
+      c(mean(distances[shift[, 1] != 0]), mean(distances[shift[, 2] != 0]))
+    }))
+    chosen <- with_shift(map)$model$grid$shift %||% c(0, 0)
+    if (wrap_directions(grid)[["vertical"]]) {
+      expect_equal(
+        edges[scores$rows == chosen[2], 2][1], max(edges[, 2], na.rm = TRUE)
+      )
+    }
+    with_rows <- scores$rows == chosen[2]
+    expect_equal(
+      edges[with_rows & scores$columns == chosen[1], 1],
+      max(edges[with_rows, 1])
+    )
+  }
+  check_ridges(map)
+  X <- torus_data()
+  check_ridges(fit(som_model(som_grid(8, 6, "hexagonal", wrap = "both")), X))
+  check_ridges(
+    fit(som_model(som_grid(7, 4, "hexagonal", wrap = "horizontal")), X)
+  )
+  check_ridges(fit(som_model(som_grid(6, 1, wrap = "horizontal")), X))
+  # any type of map
+  relational <- fit(som_model(som_grid(8, 6, wrap = "both")), dist(X))
+  expect_length(with_shift(relational)$model$grid$shift, 2)
+})
+
+test_that("with_shift() checks its arguments (#162)", {
+  torus <- som_grid(6, 4, wrap = "both")
+  expect_snapshot(error = TRUE, {
+    with_shift(som_grid(6, 4), c(1, 0))
+    with_shift(som_sphere(2), c(1, 0))
+    with_shift(torus)
+    with_shift(torus, 1)
+    with_shift(torus, c(1.5, 0))
+    with_shift(torus, c(NA, 0))
+    with_shift(som_grid(6, 4, wrap = "horizontal"), c(1, 1))
+    with_shift(som_grid(6, 4, wrap = "vertical"), c(1, 0))
+    with_shift(iris)
+  })
 })
 
 test_that("the graphs projected on a torus cross its edges (#85)", {

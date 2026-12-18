@@ -56,6 +56,7 @@ Other plotting data:
 \code{\link[=p_matrix]{p_matrix()}},
 \code{\link[=smoothed_hits]{smoothed_hits()}},
 \code{\link[=u_matrix]{u_matrix()}},
-\code{\link[=with_projection]{with_projection()}}
+\code{\link[=with_projection]{with_projection()}},
+\code{\link[=with_shift]{with_shift()}}
 }
 \concept{plotting data}

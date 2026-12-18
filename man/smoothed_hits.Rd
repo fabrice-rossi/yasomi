@@ -63,6 +63,7 @@ Other plotting data:
 \code{\link[=grid_edges]{grid_edges()}},
 \code{\link[=p_matrix]{p_matrix()}},
 \code{\link[=u_matrix]{u_matrix()}},
-\code{\link[=with_projection]{with_projection()}}
+\code{\link[=with_projection]{with_projection()}},
+\code{\link[=with_shift]{with_shift()}}
 }
 \concept{plotting data}

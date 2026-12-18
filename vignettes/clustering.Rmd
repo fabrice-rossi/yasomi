@@ -717,6 +717,41 @@ autoplot(round_map, type = "u_matrix") +
   scale_colour_brewer(palette = "Reds")
 ```
 
+The edges of this display are those of the layout of `som_grid()`, and
+they cut the region of the poorer countries in two. `with_shift()` moves
+the units around the torus, so that its display is cut along the highest
+ridges of the u-matrix: the cut between two columns, and the cut between
+two rows, whose neighbouring prototypes are the most distant on average.
+The map itself is unchanged, only its drawing moves; the positions of the
+units are those of the shifted grid.
+
+```{r torus-shifted, fig.height = 4.5}
+#| fig.alt: >
+#|   The same u-matrix, its units moved by 7 columns to the right and 8
+#|   rows up. The low income countries are all in the left third of the
+#|   display, the high income countries mostly in a dark valley in its
+#|   right third, the middle income countries in between. The highest
+#|   ridge, in yellow, is in the upper left part, near the Democratic
+#|   Republic of the Congo; lighter ridges follow the left and right edges
+#|   and cross the lower left part.
+shifted <- with_shift(round_map)
+shifted$model$grid$shift
+autoplot(shifted, type = "u_matrix") +
+  geom_point(aes(x, y, colour = income),
+    data = data.frame(
+      shifted$model$grid$pts[shifted$unit, ],
+      income = income
+    ),
+    inherit.aes = FALSE
+  ) +
+  scale_colour_brewer(palette = "Reds")
+```
+
+The display now reads from left to right, from the low income countries
+to the high income ones. Across its left and right edges, which are
+glued, the poorest countries meet the richest ones, beyond the ridges
+that follow these edges.
+
 A torus suits such a large map, with many more units than countries. On
 a small map, it folds the countries, which have no periodic structure:
 `vignette("structures", package = "yasomi")` compares sheets, cylinders

@@ -373,16 +373,7 @@ grid_layout <- function(xdim, ydim, topology, distance = "euclidean",
   shape <- grid_shape(xdim, ydim, wrap)
   xdim <- shape$xdim
   ydim <- shape$ydim
-  x <- seq(from = 1, by = 1, length.out = xdim)
-  if (topology == "hexagonal" && ydim > 1) {
-    y <- rev(seq(from = 1, by = sqrt(3) / 2, length.out = ydim))
-  } else {
-    y <- rev(seq(from = 1, by = 1, length.out = ydim))
-  }
-  pts <- as.matrix(expand.grid(x = x, y = y))
-  if (topology == "hexagonal" && ydim > 1) {
-    pts[, 1] <- pts[, 1] + rep(c(0, 0.5), each = xdim, length.out = nrow(pts))
-  }
+  pts <- lattice_positions(xdim, ydim, topology)
   grid <- new_som_grid(pts, xdim, ydim, topology, 0, distance, shape$wrap)
   if (topology == "rectangular") {
     ## the sides are halved in the directions in which the grid wraps
@@ -399,6 +390,29 @@ grid_layout <- function(xdim, ydim, topology, distance = "euclidean",
     grid$diam <- grid$dist[1, grid$size]
   }
   grid
+}
+
+#' Positions of the units of a grid
+#'
+#' @param xdim,ydim the dimensions of the grid, after `grid_shape()`.
+#' @param topology `"rectangular"` or `"hexagonal"` (in full).
+#' @returns A two-column matrix (`x`, `y`) of the positions of the units,
+#'   row by row from the top left corner: the rows of a hexagonal grid are
+#'   \eqn{\sqrt{3}/2}{sqrt(3)/2} apart, every second one shifted by half a
+#'   unit to the right.
+#' @noRd
+lattice_positions <- function(xdim, ydim, topology) {
+  x <- seq(from = 1, by = 1, length.out = xdim)
+  if (topology == "hexagonal" && ydim > 1) {
+    y <- rev(seq(from = 1, by = sqrt(3) / 2, length.out = ydim))
+  } else {
+    y <- rev(seq(from = 1, by = 1, length.out = ydim))
+  }
+  pts <- as.matrix(expand.grid(x = x, y = y))
+  if (topology == "hexagonal" && ydim > 1) {
+    pts[, 1] <- pts[, 1] + rep(c(0, 0.5), each = xdim, length.out = nrow(pts))
+  }
+  pts
 }
 
 #' Create a prior structure from its components
@@ -609,8 +623,29 @@ grid_description <- function(somgrid) {
   )
   paste0(
     somgrid$topology, " grid of ", somgrid$xdim, " x ", somgrid$ydim,
-    " units", distance, wrap, ", diameter ", format(somgrid$diam, digits = 4)
+    " units", distance, wrap, shift_description(somgrid$shift),
+    ", diameter ", format(somgrid$diam, digits = 4)
   )
+}
+
+#' Describe the shift of a prior structure
+#'
+#' @param shift the component `shift` of a prior structure (see
+#'   [with_shift()]).
+#' @returns `""` without shift, otherwise a string such as `", shifted by 2
+#'   columns and 1 row"`.
+#' @noRd
+shift_description <- function(shift) {
+  if (is.null(shift)) {
+    return("")
+  }
+  parts <- c(
+    if (shift[1] != 0) {
+      paste(shift[1], if (shift[1] == 1) "column" else "columns")
+    },
+    if (shift[2] != 0) paste(shift[2], if (shift[2] == 1) "row" else "rows")
+  )
+  paste0(", shifted by ", paste(parts, collapse = " and "))
 }
 
 #' Shape of a prior structure
