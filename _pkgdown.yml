@@ -109,6 +109,7 @@ reference:
   - autoplot.som_fit
   - autoplot.som_grid
   - autoplot.som_prototype_dist
+  - autoplot.som_prototype_images
   - som_plotly
   - som_plotly.som_description
   - som_girafe
@@ -129,6 +130,7 @@ reference:
   - smoothed_hits
   - p_matrix
   - gradient_field
+  - prototype_images
 - title: "Batch k-means"
   desc: "Functions for the batch k-means and the kernel k-means."
   contents:

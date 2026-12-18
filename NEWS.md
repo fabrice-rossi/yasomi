@@ -298,6 +298,12 @@ given by `fortify()` methods and by functions returning data frames.
   with the observations on it coloured by `values`. With `base`, the
   landscape is a closed solid, which `rgl::writeSTL()` exports for 3D
   printing (#124).
+* `prototype_images()` gives the prototypes of a map of images as images
+  (their pixels row by row or column by column, or rebuilt from principal
+  components or from the observations of a relational map by `rebuild`),
+  which `autoplot()` draws as a mosaic laid out as the units, in the
+  coordinates of the displays of the map, a window of a large map on
+  request (#168).
 
 ## Clustering with tidyclust
 
