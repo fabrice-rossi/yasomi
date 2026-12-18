@@ -284,6 +284,25 @@ test_that("u_matrix() and distance_surface() handle small grids", {
   )
 })
 
+test_that("the boxes of the interpolation hold the points within their bounds", {
+  withr::with_seed(2, {
+    pts <- cbind(round(runif(300, 0, 10), 1), round(runif(300, 0, 6), 1))
+  })
+  # a point on the bounds of several boxes, and a box without points
+  pts <- rbind(pts, c(5, 3))
+  all_boxes <- rbind(boxes(pts, 2, 0.6), c(20, 20, 21, 21))
+  inside <- function(box) {
+    which(pts[, 1] >= box[1] & pts[, 2] >= box[2] &
+      pts[, 1] <= box[3] & pts[, 2] <= box[4])
+  }
+  members <- box_members(all_boxes, pts)
+  expect_identical(members, lapply(seq_len(nrow(all_boxes)), function(i) {
+    inside(all_boxes[i, ])
+  }))
+  expect_identical(members[[nrow(all_boxes)]], integer())
+  expect_gt(sum(vapply(members, function(m) 301L %in% m, logical(1))), 1)
+})
+
 test_that("the interpolation reports a singular system", {
   # two equal points: the system of the radial basis functions is singular
   pts <- rbind(c(0, 0), c(0, 0), c(1, 1))

@@ -20,20 +20,39 @@ v_two <- function(d) {
   1 + d^3 * (-10 + d * (15 - 6 * d))
 }
 
-#' Points inside a box
+#' Points inside each box
 #'
-#' @param box a box, given by its bounds `c(xmin, ymin, xmax, ymax)`.
+#' The points of each box, bounds included, found without testing every
+#' point against every box: the points are sorted along the first axis, and
+#' the candidates of a box are found by binary search on its bounds.
+#'
+#' @param boxes a four-column matrix of boxes, one per row, given by their
+#'   bounds `c(xmin, ymin, xmax, ymax)`.
 #' @param pts a two-column matrix of points.
-#' @returns A logical vector telling which points are in the box.
+#' @returns A list with, for each box, the increasing indices of the points
+#'   in it.
 #' @noRd
-inbox <- function(box, pts) {
-  (pts[, 1] >= box[1]) & (pts[, 2] >= box[2]) &
-    (pts[, 1] <= box[3]) & (pts[, 2] <= box[4])
+box_members <- function(boxes, pts) {
+  order_x <- order(pts[, 1])
+  sorted_x <- pts[order_x, 1]
+  ## the first point not below the lower bound, and the last point not above
+  ## the upper bound
+  first <- findInterval(boxes[, 1], sorted_x, left.open = TRUE) + 1L
+  last <- findInterval(boxes[, 3], sorted_x)
+  lapply(seq_len(nrow(boxes)), function(i) {
+    if (first[i] > last[i]) {
+      return(integer())
+    }
+    candidates <- order_x[first[i]:last[i]]
+    y <- pts[candidates, 2]
+    sort(candidates[y >= boxes[i, 2] & y <= boxes[i, 4]])
+  })
 }
 
 #' Normalised position of points in a box
 #'
-#' @inheritParams inbox
+#' @param box a box, given by its bounds `c(xmin, ymin, xmax, ymax)`.
+#' @param pts a two-column matrix of points.
 #' @returns For each point, 0 at the centre of the box and 1 on its border,
 #'   the argument of the blending function (see `v_two()`).
 #' @noRd
@@ -53,8 +72,8 @@ dbox <- function(box, pts) {
 #'   split into `2^depth` by `2^depth` boxes.
 #' @param delta the extension of each box on every side, which makes
 #'   neighbouring boxes overlap.
-#' @returns A four-column matrix of boxes, one per row, in the format of
-#'   `inbox()`.
+#' @returns A four-column matrix of boxes, one per row, given by their
+#'   bounds `c(xmin, ymin, xmax, ymax)`.
 #' @noRd
 boxes <- function(pts, depth, delta) {
   lims <- apply(pts, 2, range)
@@ -136,15 +155,12 @@ terrain_interp <- function(pts, z, depth, delta, sigma = 0.5) {
   ## build boxes
   myboxes <- boxes(pts, depth, delta)
   ## assign points to boxes
-  membership <- matrix(NA, ncol = nb_boxes, nrow = nrow(pts))
-  for (i in 1:nb_boxes) {
-    membership[, i] <- inbox(myboxes[i, ], pts)
-  }
+  membership <- box_members(myboxes, pts)
   ## compute a rbf model for each box
   models <- vector("list", nb_boxes)
   for (i in 1:nb_boxes) {
-    models[[i]] <- gaussian_rbf_interp(pts[membership[, i], ],
-      z[membership[, i]],
+    models[[i]] <- gaussian_rbf_interp(pts[membership[[i]], ],
+      z[membership[[i]]],
       sigma = sigma
     )
   }
@@ -166,9 +182,10 @@ predict.terrain_interp <- function(object, newdata, ...) {
   result <- rep(0, nrow(newdata))
   weights <- rep(0, nrow(newdata))
   nb_boxes <- nrow(object$boxes)
+  membership <- box_members(object$boxes, newdata)
   for (i in 1:nb_boxes) {
     ## get points falling in this box
-    members <- inbox(object$boxes[i, ], newdata)
+    members <- membership[[i]]
     ## predictions for those points
     predicted <- predict(object$models[[i]], newdata[members, ])
     ## weights
