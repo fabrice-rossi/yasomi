@@ -211,7 +211,6 @@ field_values <- function(object, sigma, neighbourhood, variables,
   } else {
     check_number(sigma, positive = TRUE, call = call)
   }
-  weights <- field_weights(grid, sigma, neighbourhood)
   if (is.null(variables)) {
     distances <- list(unname(as.matrix(prototype_distances(object))))
     shares <- 1
@@ -226,10 +225,22 @@ field_values <- function(object, sigma, neighbourhood, variables,
     shares <- if (is.list(variables)) sizes / sum(sizes) else 1
     groups <- if (is.list(variables)) names(selected)
   }
-  list(
-    vectors = lapply(distances, field_vectors, weights = weights),
-    weights = shares, groups = groups, sigma = sigma
-  )
+  ## by blocks of units: the vector of a unit depends on its row of the
+  ## weights and of the distances only, and the matrices of all the pairs
+  ## of units are large on a large map
+  size <- grid$size
+  block <- max(1L, 2^20 %/% size)
+  parts <- lapply(seq(1L, size, by = block), function(start) {
+    rows <- seq(start, min(size, start + block - 1L))
+    weights <- field_weights(grid, sigma, neighbourhood, rows)
+    lapply(distances, function(d) {
+      field_vectors(d[rows, , drop = FALSE], weights)
+    })
+  })
+  vectors <- lapply(seq_along(distances), function(g) {
+    do.call(rbind, lapply(parts, `[[`, g))
+  })
+  list(vectors = vectors, weights = shares, groups = groups, sigma = sigma)
 }
 
 #' Variables of gradient fields
@@ -312,15 +323,18 @@ default_sigma <- function(grid) {
 #' @param grid a prior structure.
 #' @param sigma the width of the kernel.
 #' @param neighbourhood the name of the kernel.
-#' @returns A list with two square matrices `u` and `v`: the kernel of the
-#'   distance between units `i` and `j` on the grid times the cosine (`u`)
-#'   or the sine (`v`) of the direction from `i` to `j`, 0 on the diagonal;
-#'   `axes`, the number of axes of the field (2, those of the paper, on a
-#'   flat grid; 6 on a sphere, see `field_vectors()`); `basis`, `NULL` on a
-#'   flat grid, the tangent frames of the units of a sphere, in which the
+#' @param rows the units whose fields are computed, all by default.
+#' @returns A list with two matrices `u` and `v`, one row per unit of
+#'   `rows` and one column per unit: the kernel of the distance between
+#'   units `i` and `j` on the grid times the cosine (`u`) or the sine (`v`)
+#'   of the direction from `i` to `j`, 0 for `i = j`; `axes`, the number of
+#'   axes of the field (2, those of the paper, on a flat grid; 6 on a
+#'   sphere, see `field_vectors()`); `basis`, `NULL` on a flat grid, the
+#'   tangent frames of the units of `rows` on a sphere, in which the
 #'   directions are given (see `tangent_basis()`).
 #' @noRd
-field_weights <- function(grid, sigma, neighbourhood) {
+field_weights <- function(grid, sigma, neighbourhood,
+                          rows = seq_len(grid$size)) {
   ## the radius of the kernels of som_model() at which the Gaussian kernel
   ## is exp(-d^2 / (2 sigma^2))
   radius <- sigma * sqrt(2 * log(100)) - 1
@@ -329,15 +343,17 @@ field_weights <- function(grid, sigma, neighbourhood) {
     linear = kernel_linear,
     zero_one = kernel_zero_one
   )
-  influences <- kernel(radius, unname(grid$dist))
-  diag(influences) <- 0
+  influences <- kernel(radius, unname(grid$dist[rows, , drop = FALSE]))
+  influences[cbind(seq_along(rows), rows)] <- 0
   if (is_sphere(grid)) {
-    basis <- tangent_basis(grid$sphere)
+    basis <- lapply(tangent_basis(grid$sphere), function(e) {
+      e[rows, , drop = FALSE]
+    })
     directions <- sphere_directions(grid$sphere, basis)
     axes <- 6L
   } else {
     basis <- NULL
-    directions <- grid_directions(grid)
+    directions <- grid_directions(grid, rows)
     axes <- 2L
   }
   list(
@@ -356,10 +372,12 @@ field_weights <- function(grid, sigma, neighbourhood) {
 #'
 #' @param points a three-column matrix of the points of the units, on the
 #'   unit sphere.
-#' @param basis the tangent frames of the points (see `tangent_basis()`).
-#' @returns A list of two square matrices `u` and `v`, the components of
-#'   the direction from unit `i` to unit `j` on the two vectors of the frame
-#'   of `i`, 0 on the diagonal and for the antipodes.
+#' @param basis the tangent frames of some of the points, those of the
+#'   units `i` (see `tangent_basis()`).
+#' @returns A list of two matrices `u` and `v`, one row per frame and one
+#'   column per point: the components of the direction from unit `i` to
+#'   unit `j` on the two vectors of the frame of `i`, 0 for `i = j` and for
+#'   the antipodes.
 #' @noRd
 sphere_directions <- function(points, basis) {
   ## p_j is p_i times a number plus its tangent part, whose components
@@ -376,30 +394,32 @@ sphere_directions <- function(points, basis) {
 #' Directions between the units of a flat grid
 #'
 #' @param grid a flat prior structure.
-#' @returns A list of two square matrices `u` and `v`, the cosine and the
-#'   sine of the direction from unit `i` to unit `j`, towards the nearest
-#'   copy of `j` on a grid that wraps (the mean of the directions to the
-#'   copies at the same smallest distance), 0 on the diagonal.
+#' @param rows the units `i` whose directions are computed, all by default.
+#' @returns A list of two matrices `u` and `v`, one row per unit of `rows`
+#'   and one column per unit: the cosine and the sine of the direction from
+#'   unit `i` to unit `j`, towards the nearest copy of `j` on a grid that
+#'   wraps (the mean of the directions to the copies at the same smallest
+#'   distance), 0 for `i = j`.
 #' @noRd
-grid_directions <- function(grid) {
+grid_directions <- function(grid, rows = seq_len(grid$size)) {
   shifts <- grid_shifts(grid)
-  pts <- grid$pts
+  pts <- unname(grid$pts)
   offsets <- lapply(seq_len(nrow(shifts)), function(k) {
-    dx <- outer(pts[, 1], pts[, 1] + shifts[k, 1], function(a, b) b - a)
-    dy <- outer(pts[, 2], pts[, 2] + shifts[k, 2], function(a, b) b - a)
+    dx <- outer(pts[rows, 1], pts[, 1] + shifts[k, 1], function(a, b) b - a)
+    dy <- outer(pts[rows, 2], pts[, 2] + shifts[k, 2], function(a, b) b - a)
     list(dx = dx, dy = dy, length = sqrt(dx^2 + dy^2))
   })
   nearest <- Reduce(pmin, lapply(offsets, `[[`, "length"))
-  u <- v <- count <- 0
+  u <- v <- count <- array(0, dim(nearest))
   for (offset in offsets) {
     ## the copies at the smallest distance, up to the rounding errors
-    tied <- abs(offset$length - nearest) < 1e-8 & nearest > 0
-    count <- count + tied
-    u <- u + ifelse(tied, offset$dx / offset$length, 0)
-    v <- v + ifelse(tied, offset$dy / offset$length, 0)
+    tied <- which(abs(offset$length - nearest) < 1e-8 & nearest > 0)
+    count[tied] <- count[tied] + 1
+    u[tied] <- u[tied] + offset$dx[tied] / offset$length[tied]
+    v[tied] <- v[tied] + offset$dy[tied] / offset$length[tied]
   }
   count[count == 0] <- 1
-  list(u = unname(u / count), v = unname(v / count))
+  list(u = u / count, v = v / count)
 }
 
 #' Vectors of a gradient field

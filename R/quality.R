@@ -172,17 +172,12 @@ kaski_lagus_error.som_fit <- function(object, new_data = NULL,
   if (inherits(object, "som_korresp")) {
     ## the rows (columns) and their units are compared on the part of the
     ## row (column) profiles: so are the paths between the units
-    paths <- korresp_path_distances(object, diagonals)
-    rows <- seq_len(object$korresp$rows)
-    lengths <- c(
-      paths$rows[terms$winners[rows, , drop = FALSE]],
-      paths$columns[terms$winners[-rows, , drop = FALSE]]
-    )
+    lengths <- korresp_path_lengths(object, terms$winners, diagonals)
   } else {
-    pdist <- as.matrix(prototype_distances(object),
-      path = TRUE, diagonals = diagonals
+    lengths <- prototype_path_lengths(
+      prototype_distances(object),
+      terms$winners, diagonals
     )
-    lengths <- pdist[terms$winners]
   }
   ## a single unit has no second best matching unit, hence no path
   if (object$model$grid$size == 1L) {

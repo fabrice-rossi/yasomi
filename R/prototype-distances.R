@@ -140,14 +140,59 @@ as.matrix.som_prototype_dist <- function(x, ..., path = FALSE,
   if (!path) {
     return(NextMethod())
   }
-  sg <- attr(x, "grid")
-  ## the edges join the neighbouring units, across the edges of a cylinder
-  ## or a torus too
-  pairs <- neighbour_pairs(sg, diagonals)
-  distances <- as.matrix(x)[pairs]
-  edges <- matrix(NA_real_, sg$size, sg$size)
-  diag(edges) <- 0
-  edges[pairs] <- distances
-  edges[pairs[, 2:1, drop = FALSE]] <- distances
-  cpp_shortest_paths(edges)
+  prototype_paths(x, diagonals)
+}
+
+#' Lengths of the paths along the prior structure between prototypes
+#'
+#' @param x an object of class `"som_prototype_dist"`.
+#' @param diagonals whether the diagonal units of a rectangular grid are
+#'   neighbours.
+#' @param sources `NULL` (all the units) or the units from which the paths
+#'   start.
+#' @returns The matrix of the lengths of the shortest paths between the
+#'   units in the graph of the neighbouring units (across the edges of a
+#'   cylinder or a torus too), each edge as long as the distance between
+#'   the prototypes of its units: one row per source and one column per
+#'   unit.
+#' @noRd
+prototype_paths <- function(x, diagonals = FALSE, sources = NULL) {
+  grid <- attr(x, "grid")
+  pairs <- neighbour_pairs(grid, diagonals)
+  graph_paths(
+    pairs, grid$size, dist_entries(x, pairs),
+    sources %||% seq_len(grid$size)
+  )
+}
+
+#' Lengths of the paths along the prior structure between pairs of units
+#'
+#' @param x an object of class `"som_prototype_dist"`.
+#' @param units a two-column matrix of units, whose second column may hold
+#'   `NA`.
+#' @param diagonals whether the diagonal units of a rectangular grid are
+#'   neighbours.
+#' @returns The length of the shortest path (see `prototype_paths()`) from
+#'   the first unit of each row of `units` to its second unit, from the
+#'   paths of the distinct first units only (the best matching units, for
+#'   Kaski and Lagus' error).
+#' @noRd
+prototype_path_lengths <- function(x, units, diagonals = FALSE) {
+  sources <- unique(units[, 1])
+  paths <- prototype_paths(x, diagonals, sources)
+  paths[cbind(match(units[, 1], sources), units[, 2])]
+}
+
+#' Entries of a distance object
+#'
+#' @param x an object of class `"dist"`.
+#' @param pairs a two-column matrix of distinct points.
+#' @returns The distance between the points of each row of `pairs`, read in
+#'   the lower triangle stored by `x`, without building the full matrix.
+#' @noRd
+dist_entries <- function(x, pairs) {
+  n <- attr(x, "Size")
+  i <- pmin(pairs[, 1], pairs[, 2])
+  j <- pmax(pairs[, 1], pairs[, 2])
+  unclass(x)[n * (i - 1) - i * (i - 1) / 2 + j - i]
 }

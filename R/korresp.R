@@ -225,27 +225,33 @@ korresp_distances <- function(object) {
   )
 }
 
-#' Distances along the grid between the prototypes of a map of a
-#' contingency table, on each part
+#' Distances along the grid between the units of the rows and the columns
+#' of a contingency table
 #'
 #' @param object a map fitted to a contingency table.
+#' @param winners the two-column matrix of the best and second best
+#'   matching units of the rows, then of the columns, of the table.
 #' @param diagonals whether the diagonal units of a rectangular grid are
 #'   neighbours.
-#' @returns A list with components `rows` and `columns`: the matrices of the
-#'   lengths of the shortest paths between the units along the prior
-#'   structure (as `as.matrix(<som_prototype_dist>, path = TRUE)`), the
-#'   distances between neighbouring prototypes being computed on the part of
-#'   the row profiles and on the part of the column profiles.
+#' @returns The length of the shortest path along the prior structure
+#'   between the two units of each row of `winners` (see
+#'   `prototype_path_lengths()`), the distances between neighbouring
+#'   prototypes being computed on the part of the row profiles for the rows
+#'   of the table, and on the part of the column profiles for its columns.
 #' @noRd
-korresp_path_distances <- function(object, diagonals = FALSE) {
+korresp_path_lengths <- function(object, winners, diagonals = FALSE) {
   parts <- korresp_parts(object$korresp$rows, object$korresp$columns)
-  paths <- function(part) {
+  lengths <- function(part, units) {
     distances <- c(stats::dist(object$prototypes[, part, drop = FALSE]))
-    as.matrix(new_som_prototype_dist(distances, object$model$grid),
-      path = TRUE, diagonals = diagonals
+    prototype_path_lengths(
+      new_som_prototype_dist(distances, object$model$grid), units, diagonals
     )
   }
-  list(rows = paths(parts$row_part), columns = paths(parts$column_part))
+  rows <- seq_len(object$korresp$rows)
+  c(
+    lengths(parts$row_part, winners[rows, , drop = FALSE]),
+    lengths(parts$column_part, winners[-rows, , drop = FALSE])
+  )
 }
 
 #' Abort on new data for a map of a contingency table

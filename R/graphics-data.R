@@ -221,41 +221,61 @@ grid_borders <- function(x, groups) {
 #'
 #' The neighbours of a unit are the units at distance 1 of its position, or
 #' of the position of one of its copies for a cylinder or a torus (see
-#' `grid_shifts()`): the neighbours across the edges that are glued.
+#' `grid_shifts()`): the neighbours across the edges that are glued. They
+#' are found in linear time: the positions of the units and of their
+#' copies are keyed by their coordinates on the lattice, and each unit
+#' looks up the positions one step away from its own (six directions on a
+#' hexagonal grid, four on a rectangular one, eight with the diagonals).
 #'
 #' @param grid a prior structure.
 #' @param diagonals whether the diagonal neighbours of a rectangular grid (at
 #'   distance \eqn{\sqrt{2}}{sqrt(2)}) are included, as in the u-matrix.
 #' @returns A two-column integer matrix with one row per pair of
-#'   neighbouring units `i < j`, sorted by `i` then `j`, with an attribute
-#'   `shift`: a two-column matrix whose rows give the translation of the
-#'   copy of `j` next to `i` (zero, except across the edges of a cylinder
-#'   or a torus).
+#'   neighbouring units `i < j`, sorted by `i` then `j` (then by copy, when
+#'   `j` is next to `i` through several copies, on a small cylinder or
+#'   torus), with an attribute `shift`: a two-column matrix whose rows give
+#'   the translation of the copy of `j` next to `i` (zero, except across the
+#'   edges of a cylinder or a torus).
 #' @noRd
 neighbour_pairs <- function(grid, diagonals = FALSE) {
   if (is_sphere(grid)) {
     return(sphere_pairs(grid))
   }
   shifts <- grid_shifts(grid)
-  lengths <- 1
-  if (diagonals && grid$topology == "rectangular") {
-    lengths <- c(1, sqrt(2))
+  hexagonal <- grid$topology == "hexagonal"
+  ## the rows are sqrt(3) / 2 apart on a hexagonal grid, and its positions
+  ## are on a lattice of half units across
+  height <- if (hexagonal) sqrt(3) / 2 else 1
+  steps <- if (hexagonal) {
+    rbind(
+      c(1, 0), c(-1, 0), c(0.5, height), c(-0.5, height),
+      c(0.5, -height), c(-0.5, -height)
+    )
+  } else {
+    rbind(c(1, 0), c(-1, 0), c(0, 1), c(0, -1))
   }
-  found <- lapply(seq_len(nrow(shifts)), function(k) {
-    dx <- outer(grid$pts[, 1], grid$pts[, 1] + shifts[k, 1], "-")
-    dy <- outer(grid$pts[, 2], grid$pts[, 2] + shifts[k, 2], "-")
-    distances <- sqrt(dx^2 + dy^2)
-    near <- abs(distances - lengths[1]) < 1e-8
-    if (length(lengths) > 1L) {
-      near <- near | abs(distances - lengths[2]) < 1e-8
-    }
-    pairs <- which(near & upper.tri(distances), arr.ind = TRUE)
-    cbind(pairs, shifts[rep(k, nrow(pairs)), , drop = FALSE])
-  })
-  found <- do.call(rbind, found)
-  found <- found[order(found[, 1], found[, 2]), , drop = FALSE]
+  if (diagonals && !hexagonal) {
+    steps <- rbind(steps, c(1, 1), c(-1, 1), c(1, -1), c(-1, -1))
+  }
+  key <- function(points) {
+    paste(round(2 * points[, 1]), round(points[, 2] / height))
+  }
+  size <- grid$size
+  pts <- unname(grid$pts)
+  ## the copy k of unit j at row (k - 1) * size + j
+  copies <- key(do.call(rbind, lapply(seq_len(nrow(shifts)), function(k) {
+    pts + rep(shifts[k, ], each = size)
+  })))
+  found <- do.call(rbind, lapply(seq_len(nrow(steps)), function(k) {
+    row <- match(key(pts + rep(steps[k, ], each = size)), copies)
+    i <- which(!is.na(row))
+    row <- row[i] - 1L
+    cbind(i, row %% size + 1L, row %/% size + 1L)
+  }))
+  found <- found[found[, 1] < found[, 2], , drop = FALSE]
+  found <- found[order(found[, 1], found[, 2], found[, 3]), , drop = FALSE]
   pairs <- matrix(as.integer(found[, 1:2]), ncol = 2)
-  attr(pairs, "shift") <- unname(found[, 3:4, drop = FALSE])
+  attr(pairs, "shift") <- shifts[found[, 3], , drop = FALSE]
   pairs
 }
 

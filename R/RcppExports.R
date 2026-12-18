@@ -105,17 +105,27 @@ cpp_partial_sums <- function(cluster, nclust, diss, weights) {
     .Call(`_yasomi_cpp_partial_sums`, cluster, nclust, diss, weights)
 }
 
-#' Lengths of the shortest paths in a weighted graph
+#' Lengths of the shortest paths from some nodes of a graph
 #'
-#' Floyd-Warshall algorithm.
+#' Dijkstra's algorithm from each source, with a binary heap, on the
+#' adjacency lists of the graph: \eqn{O(S E \log V)}{O(S E log V)} for
+#' \eqn{S} sources, \eqn{E} edges and \eqn{V} nodes, against
+#' \eqn{O(V^3)}{O(V^3)} for all the pairs by Floyd and Warshall's
+#' algorithm. The graphs of the prior structures are sparse (\eqn{E}
+#' about \eqn{3V}).
 #'
-#' @param x the square matrix of the lengths of the edges of the graph, `NA`
-#'   when there is no edge between two nodes.
-#' @returns The square matrix of the lengths of the shortest paths between
-#'   the nodes, `NA` when there is no path between two nodes.
+#' @param from,to the nodes at the ends of the edges, numbered from 1; an
+#'   edge joins its ends both ways, and two nodes may be joined by several
+#'   edges.
+#' @param lengths the lengths of the edges, non-negative; an edge of length
+#'   `NaN` (or `NA`) is left out.
+#' @param n the number of nodes.
+#' @param sources the nodes from which the paths start, numbered from 1.
+#' @returns The matrix of the lengths of the shortest paths, one row per
+#'   source and one column per node, `NA` when there is no path.
 #' @noRd
-cpp_shortest_paths <- function(x) {
-    .Call(`_yasomi_cpp_shortest_paths`, x)
+cpp_graph_paths <- function(from, to, lengths, n, sources) {
+    .Call(`_yasomi_cpp_graph_paths`, from, to, lengths, n, sources)
 }
 
 #' Batch SOM training loops for vector data (compiled version)

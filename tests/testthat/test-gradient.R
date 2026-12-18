@@ -218,6 +218,25 @@ test_that("the grids that wrap have no edge", {
   )
 })
 
+test_that("the fields of a large map are computed by blocks of units (#162)", {
+  # more than 1024 units: two blocks of rows
+  map <- gradient_map(som_grid(40, 30, wrap = "both"), max_radius = 3)
+  grid <- map$model$grid
+  sigma <- default_sigma(grid)
+  full <- field_vectors(
+    unname(as.matrix(prototype_distances(map))),
+    field_weights(grid, sigma, "gaussian")
+  )
+  blocks <- field_values(map, sigma, "gaussian", NULL)$vectors[[1]]
+  expect_identical(blocks, full)
+  # the rows of the weights are those of the whole matrices
+  rows <- c(5, 900, 1100)
+  some <- field_weights(grid, sigma, "linear", rows)
+  all <- field_weights(grid, sigma, "linear")
+  expect_identical(some$u, all$u[rows, ])
+  expect_identical(some$v, all$v[rows, ])
+})
+
 test_that("gradient_field() computes the fields of spheres with six axes", {
   X <- gradient_data()
   map <- gradient_map(som_sphere(2), X)

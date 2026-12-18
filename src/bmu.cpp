@@ -16,27 +16,91 @@ bool has_missing(const double *x, R_xlen_t n) {
 
 namespace {
 
+// The rows of a matrix stored in column major order (nrow rows, ncol
+// columns), copied in row major order: the distances read each observation
+// and each prototype contiguously.
+std::vector<double> row_major(const double *x, int nrow, int ncol) {
+  std::vector<double> rows(static_cast<size_t>(nrow) * ncol);
+  for (int k = 0; k < ncol; k++) {
+    const double *column = x + static_cast<R_xlen_t>(k) * nrow;
+    for (int i = 0; i < nrow; i++) {
+      rows[static_cast<size_t>(i) * ncol + k] = column[i];
+    }
+  }
+  return rows;
+}
+
+// The squared distance between two rows of dim values, summed in the order
+// of the variables as squared_distance(), or a partial sum as soon as it
+// shows that the distance does not beat the candidate: a value above best,
+// or equal to best when the unit comes after the candidate (the first unit
+// wins the ties). The terms are non-negative and the rounding of a sum is
+// monotone, so that the partial sums never decrease.
+template <bool missing>
+inline double bounded_distance(const double *x, const double *m, int dim,
+                               double best, bool after) {
+  double dist = 0;
+  for (int k = 0; k < dim; k++) {
+    const double value = x[k];
+    if (missing && std::isnan(value)) {
+      continue;
+    }
+    const double tmp = value - m[k];
+    dist += tmp * tmp;
+    if (dist > best || (after && dist == best)) {
+      return dist;
+    }
+  }
+  return dist;
+}
+
 // The loops over the observations run in parallel with OpenMP: each
 // observation is handled independently, and the error is summed afterwards
 // in the order of the observations, so that the results do not depend on
 // the number of threads.
+//
+// The winner of an observation is the first unit of smallest distance
+// (none when no distance is finite and below infinity), as when the units
+// are scanned in order. The search starts from its previous winner, which
+// is often still the winner during the training, so that the distances of
+// most other units are abandoned after a few variables (partial distance
+// search); the winners and their distances are exactly those of the full
+// scan.
 template <bool missing>
 bool bmu_assign_impl(const double *proto, int nproto, const double *data,
                      int ndata, int dim, const double *weights, int *winner,
                      double *error, int threads, double *squared) {
   std::vector<double> best(ndata);
+  const std::vector<double> rows = row_major(data, ndata, dim);
+  const std::vector<double> units = row_major(proto, nproto, dim);
   int changed = 0;
 #ifdef _OPENMP
 #pragma omp parallel for num_threads(threads) schedule(static) \
     reduction(| : changed)
 #endif
   for (int i = 0; i < ndata; i++) {
+    const double *x = rows.data() + static_cast<size_t>(i) * dim;
     double best_dist = R_PosInf;
     int best_so_far = -1;
-    for (int j = 0; j < nproto; j++) {
-      const double dist =
-          squared_distance<missing>(data, i, ndata, proto, j, nproto, dim);
+    const int previous = winner[i];
+    if (previous >= 0 && previous < nproto) {
+      const double dist = bounded_distance<missing>(
+          x, units.data() + static_cast<size_t>(previous) * dim, dim,
+          R_PosInf, true);
       if (dist < best_dist) {
+        best_dist = dist;
+        best_so_far = previous;
+      }
+    }
+    for (int j = 0; j < nproto; j++) {
+      if (j == best_so_far) {
+        continue;
+      }
+      const bool after = j > best_so_far;
+      const double dist = bounded_distance<missing>(
+          x, units.data() + static_cast<size_t>(j) * dim, dim, best_dist,
+          after);
+      if (dist < best_dist || (!after && dist == best_dist)) {
         best_dist = dist;
         best_so_far = j;
       }
