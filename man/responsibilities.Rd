@@ -45,7 +45,7 @@ these units.
 }
 \examples{
 X <- scale(iris[1:4])
-gtm <- fit(gtm_model(som_grid(10, 10, topology = "hexagonal")), X)
+gtm <- fit(gtm_model(som_grid(20, 20, topology = "hexagonal")), X)
 r <- responsibilities(gtm)
 # the responsibilities of the units for the first observation
 round(sort(r[1, ], decreasing = TRUE)[1:5], 3)

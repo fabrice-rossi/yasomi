@@ -355,7 +355,9 @@ test_that("the posterior means are displayed (#157)", {
     ggplot2::fortify(unnamed, labels = TRUE),
     class = "yasomi_error_missing_data"
   )
-  dataless <- fit(gtm_model(som_grid(6, 5)), gtm_data(), keep_data = FALSE)
+  dataless <- without_coarse_warning(
+    fit(gtm_model(som_grid(6, 5)), gtm_data(), keep_data = FALSE)
+  )
   expect_error(ggplot2::fortify(dataless), class = "yasomi_error_missing_data")
 })
 
@@ -505,7 +507,9 @@ test_that("the component planes show the mapping and its fit (#157)", {
     ]
   )
   # without the data, neither R squared nor fade
-  dataless <- fit(gtm_model(som_grid(6, 5)), gtm_data(), keep_data = FALSE)
+  dataless <- without_coarse_warning(
+    fit(gtm_model(som_grid(6, 5)), gtm_data(), keep_data = FALSE)
+  )
   planes <- ggplot2::fortify(dataless, type = "components")
   expect_false(any(c("r_squared", "density") %in% names(planes)))
   expect_s3_class(

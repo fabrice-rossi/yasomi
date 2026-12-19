@@ -370,7 +370,9 @@ given by `fortify()` methods and by functions returning data frames.
   which `fit()` fits to vector data by the EM algorithm: a mixture of
   Gaussians centred on the images of the units of the grid by a smooth
   mapping, made of Gaussian basis functions centred on a coarser grid
-  (`basis`, `width`) and regularised (`regularisation`). The
+  (`basis`, by default eight times coarser along each side, `width`) and
+  regularised (`regularisation`). The grid only samples the latent space,
+  and should be finer than that of a SOM of the same data. The
   responsibilities are computed by blocks of observations, with weights
   and missing values (integrated out by the EM algorithm); every prior
   structure serves, cylinders, tori and rings with periodic basis
@@ -387,7 +389,10 @@ given by `fortify()` methods and by functions returning data frames.
   `BIC()`), and `magnification()` the magnification factors of the
   mapping; `augment()` adds the posterior means and the log-likelihood of
   each observation, `glance()` the log-likelihood, the information
-  criteria and the variance, and `training_quality()` follows the EM
+  criteria, the variance and the distance between the prototypes of
+  neighbouring units in standard deviations of the noise
+  (`prototype_step`), above three of which `fit()` warns that the grid is
+  too coarse for the mapping, and `training_quality()` follows the EM
   algorithm. `vignette("gtm")` compares the GTM with the SOM on the
   countries (#157).
 * `autoplot()` and `fortify()` draw the displays of a GTM, its own rather

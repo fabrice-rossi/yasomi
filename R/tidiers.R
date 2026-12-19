@@ -65,8 +65,11 @@ generics::glance
 #'     observations needed to compute them were not kept); for a GTM,
 #'     `log_likelihood`, `aic` and `bic` (see [logLik()][logLik.gtm_fit()])
 #'     instead of `energy`, then `beta` (the inverse of the variance of the
-#'     Gaussians), `iterations` and `converged` (whether the EM algorithm
-#'     converged).
+#'     Gaussians), `prototype_step` (the median distance between the
+#'     prototypes of neighbouring units, in standard deviations of the
+#'     noise: the grid samples the latent space well enough when it is
+#'     about two or less, see [gtm_model()]), `iterations` and `converged`
+#'     (whether the EM algorithm converged).
 #' @family fitted map tools
 #' @examples
 #' map <- fit(som_model(som_grid(5, 5, topology = "hexagonal")), iris[1:4])
@@ -211,6 +214,7 @@ glance.gtm_fit <- function(x, ...) {
     aic = stats::AIC(likelihood),
     bic = stats::BIC(likelihood),
     beta = x$beta,
+    prototype_step = prototype_step(x),
     iterations = x$trace$iteration[nrow(x$trace)],
     converged = x$converged
   )

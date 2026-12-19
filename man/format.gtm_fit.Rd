@@ -42,7 +42,7 @@ empty units.
 }
 \examples{
 X <- scale(iris[1:4])
-gtm <- fit(gtm_model(som_grid(8, 8)), X)
+gtm <- fit(gtm_model(som_grid(20, 20)), X)
 gtm
 summary(gtm)
 }

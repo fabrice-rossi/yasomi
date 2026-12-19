@@ -1,3 +1,13 @@
+# the step of the prototypes measures the latent sampling (#157)
+
+    Code
+      coarse <- fit(gtm_model(som_grid(5, 4)), data)
+    Condition
+      Warning:
+      The latent grid is too coarse for the fitted mapping
+      x The prototypes of neighbouring units are 4.67 standard deviations of the noise apart (median).
+      i Use a `grid` with more units, or fewer basis functions, in `gtm_model()`.
+
 # fit() fits a GTM on every prior structure (#157)
 
     Code
@@ -29,7 +39,7 @@
       * Basis: 4 Gaussian functions and a constant, on a hexagonal grid of 2 x 2
       units, diameter 1.732, standard deviation 3 (width 1).
       * Regularisation: 0.001.
-      * Training: EM algorithm, at most 100 iterations, tolerance 1e-04.
+      * Training: EM algorithm, at most 500 iterations, tolerance 1e-04.
       * Initialisation: principal component analysis.
     Code
       update(model, basis = som_grid(3, 3), width = 2, scaling = "centre")
@@ -42,7 +52,7 @@
       units, diameter 4.243, standard deviation 3.549 (width 2).
       * Regularisation: 0.001.
       * Scaling: centred variables.
-      * Training: EM algorithm, at most 100 iterations, tolerance 1e-04.
+      * Training: EM algorithm, at most 500 iterations, tolerance 1e-04.
       * Initialisation: principal component analysis.
     Code
       map
@@ -138,6 +148,12 @@
       Error in `gtm_model()`:
       ! `grid` must be a prior structure created by `som_grid()`
       x `grid` is a string.
+    Code
+      gtm_model(som_grid(1, 1))
+    Condition
+      Error in `gtm_model()`:
+      ! `grid` must have at least two units
+      i Its units are the latent points of the GTM.
     Code
       gtm_model(grid, basis = som_sphere(1))
     Condition
@@ -236,7 +252,7 @@
       x `object` is a <som_numeric> object.
       i Fit a GTM with `fit(gtm_model(...), data)`.
     Code
-      logLik(fit(model, data), new_data = data[, 1:2])
+      logLik(map, new_data = data[, 1:2])
     Condition
       Error in `logLik()`:
       ! `new_data` must have one column per variable of the map

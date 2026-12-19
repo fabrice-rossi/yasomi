@@ -69,10 +69,23 @@
 #' which only applies to the measures and the displays. The standard
 #' deviation \eqn{\sigma}{sigma} of the basis functions is `width` times
 #' the mean distance between neighbouring centres, in the units of the
-#' distances between the units of `grid`. By
-#' default, `basis` has about four times fewer units than `grid` along
-#' each side (at least two, three along a side that wraps), and on a sphere
-#' four times fewer subdivisions (at least one).
+#' distances between the units of `grid`.
+#'
+#' The latent points sample the latent space: the mixture of the Gaussians
+#' centred on their images approximates the density of the GTM, an
+#' integral over its uniform latent space. A grid too coarse for the
+#' mapping leaves gaps between these Gaussians: the responsibilities
+#' concentrate on single units and the variance is overestimated. The
+#' prototypes of neighbouring units should be at most about two standard
+#' deviations of the noise apart (`prototype_step` in
+#' [glance()][glance.gtm_fit()]; [fit.gtm_model()] warns above three),
+#' which needs a grid finer than that of a self-organising map of the same
+#' data, the more so as the data lie close to the fitted surface. The basis
+#' functions, not the size of the grid, set the flexibility of the
+#' mapping: by default, `basis` has eight times fewer units than `grid`
+#' along each side, rounded up (at least two, three along a side that
+#' wraps), and on a sphere eight times fewer subdivisions (at least one),
+#' about eight latent points or more per spacing between the centres.
 #'
 #' @section Initialisation:
 #' The initialisations of the self-organising map give the initial
@@ -85,7 +98,7 @@
 #' Williams (1998).
 #'
 #' @param grid the prior structure, the latent points: an object created by
-#'   [som_grid()] or [som_sphere()].
+#'   [som_grid()] or [som_sphere()], of two units at least.
 #' @param basis the prior structure of the centres of the basis functions,
 #'   of the same kind as `grid` (see the section "Prior structures"), or
 #'   `NULL` for the default.
@@ -121,7 +134,7 @@
 #'   self-organising map.
 #' @family GTM
 #' @examples
-#' model <- gtm_model(som_grid(10, 10), scaling = "unit_variance")
+#' model <- gtm_model(som_grid(20, 20), scaling = "unit_variance")
 #' model
 #' # a coarser and wider basis gives a smoother mapping
 #' update(model, basis = som_grid(3, 3), width = 2)
@@ -129,9 +142,16 @@
 #' gtm_model(som_grid(12, 8, topology = "hexagonal", wrap = "both"))
 #' @export
 gtm_model <- function(grid, basis = NULL, width = 1, regularisation = 0.001,
-                      max_iter = 100, tol = 1e-4, init = som_init_pca(),
+                      max_iter = 500, tol = 1e-4, init = som_init_pca(),
                       scaling = c("none", "centre", "unit_variance")) {
   check_som_grid(grid)
+  if (grid$size < 2L) {
+    cli::cli_abort(
+      c("{.arg grid} must have at least two units",
+        "i" = "Its units are the latent points of the GTM."
+      )
+    )
+  }
   scaling <- rlang::arg_match(scaling)
   args <- list(
     basis = basis, width = width, regularisation = regularisation,
@@ -248,20 +268,21 @@ gtm_cli_items <- function(model) {
 #' Default basis of a GTM
 #'
 #' @param grid a prior structure.
-#' @returns A prior structure of the same kind, with about four times fewer
-#'   units along each side (at least two, three along a side that wraps),
-#'   or a sphere of four times fewer subdivisions.
+#' @returns A prior structure of the same kind, with eight times fewer
+#'   units along each side, rounded up (at least two, three along a side
+#'   that wraps), or a sphere of eight times fewer subdivisions (at least
+#'   one): about eight latent points or more per spacing between its units.
 #' @noRd
 default_basis <- function(grid) {
   if (is_sphere(grid)) {
-    return(som_sphere(max(1L, grid$subdivisions %/% 4L)))
+    return(som_sphere(max(1L, grid$subdivisions %/% 8L)))
   }
   wrap <- wrap_directions(grid)
   side <- function(units, wraps) {
     if (units == 1) {
       return(1)
     }
-    max(if (wraps) 3 else 2, ceiling(units / 4))
+    max(if (wraps) 3 else 2, ceiling(units / 8))
   }
   xdim <- side(grid$xdim, wrap[1])
   ydim <- side(grid$ydim, wrap[2])
@@ -478,6 +499,13 @@ basis_positions <- function(grid, basis) {
 #' penalised log-likelihood at each iteration, and may stop in a local
 #' maximum.
 #'
+#' The latent points sample the latent space (see the section "Prior
+#' structures" of [gtm_model()]): when the prototypes of neighbouring units
+#' are more than three standard deviations of the noise apart (the median
+#' over the pairs of neighbours, `prototype_step` in
+#' [glance()][glance.gtm_fit()]), the fit warns that the grid is too coarse
+#' for the mapping, with a warning of class `"yasomi_warning_coarse_grid"`.
+#'
 #' The optional `weights` of the observations act as replication counts, as
 #' for the self-organising map. Missing values (`NA`) are integrated out by
 #' the EM algorithm (Bishop, Svensén and Williams, 1998b): the
@@ -524,7 +552,7 @@ basis_positions <- function(grid, basis) {
 #' @family GTM
 #' @examples
 #' X <- scale(iris[1:4])
-#' gtm <- fit(gtm_model(som_grid(10, 10, topology = "hexagonal")), X)
+#' gtm <- fit(gtm_model(som_grid(20, 20, topology = "hexagonal")), X)
 #' gtm
 #' summary(gtm)
 #' logLik(gtm)
@@ -586,7 +614,38 @@ fit.gtm_model <- function(object, data, ..., weights = NULL,
   map$mapping <- result$mapping
   map$beta <- result$beta
   map$converged <- result$converged
+  step <- prototype_step(map)
+  if (step > 3) {
+    # nolint next: object_usage_linter. Used in a cli message.
+    distance <- sprintf("%.2f", step)
+    cli::cli_warn(
+      c("The latent grid is too coarse for the fitted mapping",
+        "x" = "The prototypes of neighbouring units are {distance} standard
+          deviations of the noise apart (median).",
+        "i" = "Use a {.arg grid} with more units, or fewer basis functions,
+          in {.fn gtm_model}."
+      ),
+      class = "yasomi_warning_coarse_grid"
+    )
+  }
   map
+}
+
+#' Distance between the prototypes of neighbouring units of a GTM
+#'
+#' The latent points sample the latent space finely enough when the
+#' prototypes of neighbouring units are at most about two standard
+#' deviations of the noise apart.
+#'
+#' @param map a fitted GTM.
+#' @returns The median distance between the prototypes of the pairs of
+#'   neighbouring units of its grid, in standard deviations of the noise.
+#' @noRd
+prototype_step <- function(map) {
+  pairs <- neighbour_pairs(map$model$grid)
+  differences <- map$prototypes[pairs[, 1], , drop = FALSE] -
+    map$prototypes[pairs[, 2], , drop = FALSE]
+  stats::median(sqrt(rowSums(differences^2))) * sqrt(map$beta)
 }
 
 #' Initial mapping of a GTM

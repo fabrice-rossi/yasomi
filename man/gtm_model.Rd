@@ -10,7 +10,7 @@ gtm_model(
   basis = NULL,
   width = 1,
   regularisation = 0.001,
-  max_iter = 100,
+  max_iter = 500,
   tol = 1e-04,
   init = som_init_pca(),
   scaling = c("none", "centre", "unit_variance")
@@ -20,7 +20,7 @@ gtm_model(
 }
 \arguments{
 \item{grid}{the prior structure, the latent points: an object created by
-\code{\link[=som_grid]{som_grid()}} or \code{\link[=som_sphere]{som_sphere()}}.}
+\code{\link[=som_grid]{som_grid()}} or \code{\link[=som_sphere]{som_sphere()}}, of two units at least.}
 
 \item{basis}{the prior structure of the centres of the basis functions,
 of the same kind as \code{grid} (see the section "Prior structures"), or
@@ -130,10 +130,23 @@ points. The distances do not depend on the \code{distance} of the grids,
 which only applies to the measures and the displays. The standard
 deviation \eqn{\sigma}{sigma} of the basis functions is \code{width} times
 the mean distance between neighbouring centres, in the units of the
-distances between the units of \code{grid}. By
-default, \code{basis} has about four times fewer units than \code{grid} along
-each side (at least two, three along a side that wraps), and on a sphere
-four times fewer subdivisions (at least one).
+distances between the units of \code{grid}.
+
+The latent points sample the latent space: the mixture of the Gaussians
+centred on their images approximates the density of the GTM, an
+integral over its uniform latent space. A grid too coarse for the
+mapping leaves gaps between these Gaussians: the responsibilities
+concentrate on single units and the variance is overestimated. The
+prototypes of neighbouring units should be at most about two standard
+deviations of the noise apart (\code{prototype_step} in
+\link[=glance.gtm_fit]{glance()}; \code{\link[=fit.gtm_model]{fit.gtm_model()}} warns above three),
+which needs a grid finer than that of a self-organising map of the same
+data, the more so as the data lie close to the fitted surface. The basis
+functions, not the size of the grid, set the flexibility of the
+mapping: by default, \code{basis} has eight times fewer units than \code{grid}
+along each side, rounded up (at least two, three along a side that
+wraps), and on a sphere eight times fewer subdivisions (at least one),
+about eight latent points or more per spacing between the centres.
 }
 
 \section{Initialisation}{
@@ -149,7 +162,7 @@ Williams (1998).
 }
 
 \examples{
-model <- gtm_model(som_grid(10, 10), scaling = "unit_variance")
+model <- gtm_model(som_grid(20, 20), scaling = "unit_variance")
 model
 # a coarser and wider basis gives a smoother mapping
 update(model, basis = som_grid(3, 3), width = 2)

@@ -1,9 +1,23 @@
 # Helpers of the tests of the generative topographic mapping (#157).
 
+#' Evaluate an expression without the warnings of coarse latent grids
+#'
+#' The tests fit GTMs on small grids, for speed: their latent points sample
+#' the latent space coarsely, which `fit()` reports by a warning of class
+#' `"yasomi_warning_coarse_grid"` (tested on its own).
+#' @param expr an expression.
+#' @returns The value of `expr`.
+#' @noRd
+without_coarse_warning <- function(expr) {
+  withCallingHandlers(expr,
+    yasomi_warning_coarse_grid = function(w) invokeRestart("muffleWarning")
+  )
+}
+
 #' A GTM fitted on small data
 #' @noRd
 small_gtm <- function(grid, data, ..., weights = NULL) {
-  fit(gtm_model(grid, ...), data, weights = weights)
+  without_coarse_warning(fit(gtm_model(grid, ...), data, weights = weights))
 }
 
 #' Standardised data of 50 iris flowers, without names

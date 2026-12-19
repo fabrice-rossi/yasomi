@@ -293,14 +293,20 @@ steps <- function(map) sqrt(rowSums(diff(map$prototypes)^2))
 sapply(list(fine = fine, coarse = coarse, gtm = gtm), function(map) {
   c(mean = mean(steps(map)), max = max(steps(map)))
 })
+# the median step, in standard deviations of the noise
+sapply(list(fine = fine, coarse = coarse, gtm = gtm), function(map) {
+  glance(map)$prototype_step
+})
 ```
 
 The latent points are enough when the prototypes of neighbouring units
-are closer than the standard deviation of the noise: along a line of
-Gaussians, a step of twice the standard deviation leaves ripples of about
-3% in the density along the curve, a step of three times about 45%. The
-GTM of 40 units above is coarser than that: on the slopes, where the
-mapping stretches most, its steps reach
+are at most about two standard deviations of the noise apart: along a
+line of Gaussians, a step of twice the standard deviation leaves ripples
+of about 3% in the density along the curve, a step of three times about
+45%. `glance()` gives the median step, in standard deviations of the
+noise (`prototype_step`), and `fit()` warns when it is above three, as
+for the GTM of 10 latent points. The GTM of 40 units above is at the
+limit: on the slopes, where the mapping stretches most, its steps reach
 `r round(max(steps(gtm)), 2)`, more than twice the
 noise, and its density ripples by about 7% there.
 
@@ -362,13 +368,13 @@ ggplot(as.data.frame(X), aes(x, y)) +
 
 From 40 latent points on, more latent points give the same curve,
 sampled more finely; with 10, the fit makes up for the coarse sample by
-a wider noise. More latent points also take more computing time, in
-proportion. More basis functions give a more flexible curve: too few
-cannot follow the data, too many follow their noise, whose estimated
-standard deviation drops below that of the data, 0.25. With as many
-basis functions as units, each prototype would be almost free, as in a
-SOM without neighbourhood. `vignette("gtm")` chooses the basis by the
-likelihood of observations left out of the fit.
+a wider noise, and warns that its grid is too coarse. More latent points
+also take more computing time, in proportion. More basis functions give
+a more flexible curve: too few cannot follow the data, too many follow
+their noise, whose estimated standard deviation drops below that of the
+data, 0.25. With as many basis functions as units, each prototype would
+be almost free, as in a SOM without neighbourhood. `vignette("gtm")`
+chooses the basis by the likelihood of observations left out of the fit.
 
 ## Responsibilities and positions on the map
 
@@ -445,20 +451,22 @@ the units only sample the latent space: their cells mean nothing.
 ## On a map in two dimensions
 
 On a map in two dimensions, both grids lie in the latent rectangle. The
-default basis of `gtm_model()` is a grid four times coarser along each
-side; its Gaussians are as wide as the distance between their centres.
+default basis of `gtm_model()` is a grid eight times coarser along each
+side (rounded up), so that there are about eight latent points or more
+per spacing between the centres; its Gaussians are as wide as the
+distance between their centres.
 
 ```{r two-grids}
 #| fig.height: 4.5
 #| fig.alt: >
-#|   The latent rectangle of a map of 12 x 9 hexagonal units, from 1 to
-#|   12.5 horizontally and from 1 to about 7.9 vertically: the units as
+#|   The latent rectangle of a map of 24 x 18 hexagonal units, from 1 to
+#|   24.5 horizontally and from 1 to about 15.7 vertically: the units as
 #|   small orange dots, every other row shifted by half a unit; the nine
 #|   centres of the basis functions as blue crosses, three in each of the
 #|   bottom, middle and top rows, the bottom and top ones from the left
 #|   edge to four fifths of the width, the middle ones shifted to end at
 #|   the right edge.
-model <- gtm_model(som_grid(12, 9, topology = "hexagonal"))
+model <- gtm_model(som_grid(24, 18, topology = "hexagonal"))
 model
 units <- as.data.frame(model$grid$pts)
 centres <- as.data.frame(model$basis$pts)
@@ -470,7 +478,7 @@ for (axis in c("x", "y")) {
     (centres[[axis]] - own[1]) * diff(span) / diff(own)
 }
 ggplot(units, aes(x, y)) +
-  geom_point(colour = "#D55E00", size = 1) +
+  geom_point(colour = "#D55E00", size = 0.6) +
   geom_point(
     data = centres, colour = "#0072B2", shape = 3, size = 4,
     stroke = 1.5
