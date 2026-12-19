@@ -10,7 +10,7 @@ gtm_model(
   basis = NULL,
   width = 1,
   regularisation = 0.001,
-  max_iter = 100,
+  max_iter = 500,
   tol = 1e-04,
   init = som_init_pca(),
   scaling = c("none", "centre", "unit_variance")

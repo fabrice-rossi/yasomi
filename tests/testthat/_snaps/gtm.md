@@ -29,7 +29,7 @@
       * Basis: 4 Gaussian functions and a constant, on a hexagonal grid of 2 x 2
       units, diameter 1.732, standard deviation 3 (width 1).
       * Regularisation: 0.001.
-      * Training: EM algorithm, at most 100 iterations, tolerance 1e-04.
+      * Training: EM algorithm, at most 500 iterations, tolerance 1e-04.
       * Initialisation: principal component analysis.
     Code
       update(model, basis = som_grid(3, 3), width = 2, scaling = "centre")
@@ -42,7 +42,7 @@
       units, diameter 4.243, standard deviation 3.549 (width 2).
       * Regularisation: 0.001.
       * Scaling: centred variables.
-      * Training: EM algorithm, at most 100 iterations, tolerance 1e-04.
+      * Training: EM algorithm, at most 500 iterations, tolerance 1e-04.
       * Initialisation: principal component analysis.
     Code
       map

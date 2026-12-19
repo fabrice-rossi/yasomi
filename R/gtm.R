@@ -129,7 +129,7 @@
 #' gtm_model(som_grid(12, 8, topology = "hexagonal", wrap = "both"))
 #' @export
 gtm_model <- function(grid, basis = NULL, width = 1, regularisation = 0.001,
-                      max_iter = 100, tol = 1e-4, init = som_init_pca(),
+                      max_iter = 500, tol = 1e-4, init = som_init_pca(),
                       scaling = c("none", "centre", "unit_variance")) {
   check_som_grid(grid)
   if (grid$size < 2L) {
