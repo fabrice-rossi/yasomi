@@ -192,6 +192,17 @@
 #' u-matrix, interpolated between the units of the figure, does not
 #' rotate.
 #'
+#' @section Animation of the training:
+#' With `animate = TRUE`, the `"projection"` display replays the training
+#' of a map fitted with `keep_history = TRUE` (see [fit()]): the prototypes
+#' of each assignment and the edges between neighbouring units, projected
+#' onto the same plane as the map fitted, the observations staying in
+#' place. A slider below the plot chooses the assignment, whose radius it
+#' writes, and two buttons play the training from its start and pause it.
+#' The figure opens on the map fitted. A large initial radius shows the
+#' map contracting towards the centre of the data, then unfolding as the
+#' radius decreases (see the measure `"spread"` of [training_quality()]).
+#'
 #' @section Touch screens:
 #' plotly is designed for a mouse. On a touch screen, a tap shows the
 #' tooltip of the unit (or of the point) under the finger, and a tap on the
@@ -237,6 +248,9 @@
 #'   of the observations (see the section "Linked views").
 #' @param edit_groups whether to add an editor of groups of units to the
 #'   displays on the grid (see the section "Groups defined by hand").
+#' @param animate whether the `"projection"` display replays the training
+#'   of a map fitted with `keep_history = TRUE` (see the section "Animation
+#'   of the training"); `FALSE` by default.
 #' @param tooltip the parts of the tooltips of the units, among
 #'   `"observations"`, `"group"`, `"value"`, `"glyph"`, `"data"` and
 #'   `"prototype"` (see Details); `NULL` or `character()` for the index and
@@ -265,6 +279,12 @@
 #' som_plotly(map, tooltip = c("observations", "prototype"))
 #' som_plotly(map, type = "u_matrix", glyph = "bars", glyph_size = 200)
 #' som_plotly(map, type = "surface", values = iris$Species)
+#'
+#' # the training replayed
+#' trained <- fit(som_model(som_grid(10, 7, topology = "hexagonal")), X,
+#'   keep_history = TRUE
+#' )
+#' som_plotly(trained, type = "projection", animate = TRUE)
 #' @examplesIf rlang::is_installed(c("plotly", "crosstalk"))
 #'
 #' # the map linked with a scatter plot of the flowers
@@ -309,6 +329,7 @@ som_plotly.som_fit <- function(object,
                                borders = NULL,
                                link = NULL,
                                edit_groups = FALSE,
+                               animate = FALSE,
                                tooltip = c(
                                  "observations", "group", "value", "glyph"
                                ),
@@ -319,9 +340,10 @@ som_plotly.som_fit <- function(object,
   fill_label <- argument_label(rlang::enquo(fill))
   values_label <- argument_label(rlang::enquo(values))
   type <- match.arg(type)
-  given <- given_arguments(
-    c(display_arguments(), "link", "edit_groups", "tooltip", "glyph_size")
-  )
+  given <- given_arguments(c(
+    display_arguments(), "link", "edit_groups", "animate", "tooltip",
+    "glyph_size"
+  ))
   tooltip <- tooltip_parts(tooltip)
   rlang::check_installed("plotly", reason = "to draw interactive displays.")
   options <- list(
@@ -330,8 +352,9 @@ som_plotly.som_fit <- function(object,
     glyph = glyph, global_scale = global_scale, clock = clock,
     smoothing = smoothing, radius = radius, sigma = sigma,
     neighbourhood = neighbourhood, borders = borders, link = link,
-    edit_groups = edit_groups, tooltip = tooltip, glyph_size = glyph_size,
-    fill_label = fill_label, values_label = values_label
+    edit_groups = edit_groups, animate = animate, tooltip = tooltip,
+    glyph_size = glyph_size, fill_label = fill_label,
+    values_label = values_label
   )
   with_touch(plotly_display(object, type, options, given))
 }
@@ -369,6 +392,10 @@ plotly_display <- function(object, type, options, given,
   editable <- "borders" %in% display_used(type)
   if (editable) {
     extra <- c(extra, "edit_groups")
+  }
+  ## the projection, which animates the training
+  if (type == "projection") {
+    extra <- c(extra, "animate")
   }
   if (type == "selection") {
     check_som_fit(object, arg = "object", call = call)
@@ -446,7 +473,9 @@ plotly_display <- function(object, type, options, given,
     prototypes = ,
     data = glyphs_plotly(object, displays, tips),
     labels = labels_plotly(object, display, tips),
-    projection = projection_plotly(object, display, tips, link),
+    projection = projection_plotly(object, display, tips, link,
+      animate = check_animation(object, options$animate %||% FALSE, call)
+    ),
     mds = mds_plotly(object, display, fill, options$fill_label, tips)
   )
   if (edit) {
@@ -1007,9 +1036,13 @@ labels_plotly <- function(object, display, tips) {
 #' @param object a fitted map.
 #' @param display the projection (see `projection_display()`).
 #' @param tips the tooltips of the units (see `unit_tips()`).
+#' @param link `NULL` or the keys and the group of the observations (see
+#'   `linked_observations()`).
+#' @param animate whether to animate the training (see `with_animation()`).
 #' @returns A plotly figure.
 #' @noRd
-projection_plotly <- function(object, display, tips, link = NULL) {
+projection_plotly <- function(object, display, tips, link = NULL,
+                              animate = FALSE) {
   data <- display$data
   observations <- data[data$kind == "observation", ]
   prototypes <- data[data$kind == "prototype", ]
@@ -1048,7 +1081,18 @@ projection_plotly <- function(object, display, tips, link = NULL) {
     ),
     at_prototypes
   )
-  plotly_figure(traces, scatter_layout(display$axes))
+  figure <- plotly_figure(traces, scatter_layout(display$axes))
+  if (!animate) {
+    return(figure)
+  }
+  ## the indices of the traces of the edges and of the prototypes, after
+  ## the observations
+  first <- if (nrow(observations) > 0L) 2L else 1L
+  edges <- if (nrow(display$edges) > 0L) first else NA
+  with_animation(
+    figure, object, display, edges,
+    if (is.na(edges)) first else first + 1L
+  )
 }
 
 #' Interactive multidimensional scaling of the prototypes

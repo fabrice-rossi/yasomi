@@ -294,6 +294,21 @@ som_plotly(map, type = "mds", fill = factor(super))
 The training of the map (`type = "training"`) is converted from its
 ggplot2 version by `plotly::ggplotly()`.
 
+## The training replayed
+
+A map fitted with `keep_history = TRUE` keeps the prototypes of each
+assignment, which `animate = TRUE` replays on its projection. The
+training is deterministic: the map is the same as above. The slider below
+the plot chooses the assignment and writes its radius; "Play" replays the
+training from its start. The map starts from the principal plane of the
+data, contracts towards their centre under the large initial radius, then
+unfolds as the radius decreases (see `vignette("quality")`).
+
+```{r animation}
+trained <- fit(som_model(grid, min_radius = 1), X, keep_history = TRUE)
+som_plotly(trained, type = "projection", animate = TRUE)
+```
+
 ## Interpreting the map
 
 `som_plotly()` also draws the displays of the tools of

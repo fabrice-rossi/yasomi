@@ -28,6 +28,7 @@ som_plotly(object, ...)
   borders = NULL,
   link = NULL,
   edit_groups = FALSE,
+  animate = FALSE,
   tooltip = c("observations", "group", "value", "glyph"),
   glyph_size = 120,
   ...
@@ -67,6 +68,10 @@ of the observations (see the section "Linked views").}
 
 \item{edit_groups}{whether to add an editor of groups of units to the
 displays on the grid (see the section "Groups defined by hand").}
+
+\item{animate}{whether the \code{"projection"} display replays the training
+of a map fitted with \code{keep_history = TRUE} (see the section "Animation
+of the training"); \code{FALSE} by default.}
 
 \item{tooltip}{the parts of the tooltips of the units, among
 \code{"observations"}, \code{"group"}, \code{"value"}, \code{"glyph"}, \code{"data"} and
@@ -268,6 +273,19 @@ u-matrix, interpolated between the units of the figure, does not
 rotate.
 }
 
+\section{Animation of the training}{
+
+With \code{animate = TRUE}, the \code{"projection"} display replays the training
+of a map fitted with \code{keep_history = TRUE} (see \code{\link[=fit]{fit()}}): the prototypes
+of each assignment and the edges between neighbouring units, projected
+onto the same plane as the map fitted, the observations staying in
+place. A slider below the plot chooses the assignment, whose radius it
+writes, and two buttons play the training from its start and pause it.
+The figure opens on the map fitted. A large initial radius shows the
+map contracting towards the centre of the data, then unfolding as the
+radius decreases (see the measure \code{"spread"} of \code{\link[=training_quality]{training_quality()}}).
+}
+
 \section{Touch screens}{
 
 plotly is designed for a mouse. On a touch screen, a tap shows the
@@ -303,6 +321,12 @@ som_plotly(map, type = "components")
 som_plotly(map, tooltip = c("observations", "prototype"))
 som_plotly(map, type = "u_matrix", glyph = "bars", glyph_size = 200)
 som_plotly(map, type = "surface", values = iris$Species)
+
+# the training replayed
+trained <- fit(som_model(som_grid(10, 7, topology = "hexagonal")), X,
+  keep_history = TRUE
+)
+som_plotly(trained, type = "projection", animate = TRUE)
 \dontshow{\}) # examplesIf}
 \dontshow{if (rlang::is_installed(c("plotly", "crosstalk"))) withAutoprint(\{ # examplesIf}
 

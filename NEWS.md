@@ -333,6 +333,11 @@ given by `fortify()` methods and by functions returning data frames.
   cylinder or a torus are rolled into a tube or a ring torus, coloured by
   the smooth u-matrix continued across the edges of the flat displays,
   without relief by default, as the globe of a sphere (#92).
+* `som_plotly(type = "projection", animate = TRUE)` replays the training
+  of a map fitted with `keep_history = TRUE`: the prototypes of each
+  assignment and the edges between neighbouring units on the plane of the
+  projection, chosen by a slider that writes the radius, with buttons to
+  play and pause (#92).
 * `prototype_images()` gives the prototypes of a map of images as images
   (their pixels row by row or column by column, or rebuilt from principal
   components or from the observations of a relational map by `rebuild`),
