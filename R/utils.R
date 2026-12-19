@@ -192,3 +192,21 @@ map_observation_names <- function(object) {
   }
   names
 }
+
+#' Script of the pages of the package
+#'
+#' @param name the name of a file of `inst/js`, a JavaScript function
+#'   attached to a figure by [htmlwidgets::onRender()].
+#' @returns Its text, each line `// @include <file>` replaced by the text
+#'   of that file of `inst/js` (a fragment shared by several scripts, such
+#'   as `editor-core.js`), itself read by `read_script()`.
+#' @noRd
+read_script <- function(name) {
+  file <- system.file("js", name, package = "yasomi")
+  lines <- readLines(file, encoding = "UTF-8")
+  pieces <- as.list(lines)
+  pattern <- "^ *// @include "
+  included <- grep(pattern, lines)
+  pieces[included] <- lapply(sub(pattern, "", lines[included]), read_script)
+  paste(unlist(pieces), collapse = "\n")
+}

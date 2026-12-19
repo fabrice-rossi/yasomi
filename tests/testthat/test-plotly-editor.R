@@ -127,6 +127,9 @@ test_that("som_plotly() adds the editor of the groups", {
   })
   expect_snapshot(som_plotly(map, edit_groups = NA), error = TRUE)
   expect_match(editor_script(), "el.yasomiEditor = editor", fixed = TRUE)
+  ## the core of the editor, shared with som_girafe(), is inlined
+  expect_no_match(editor_script(), "(^|\n) *// @include ")
+  expect_match(editor_script(), "var copyState", fixed = TRUE)
 })
 
 test_that("the editor of the groups follows the slider of super-clusters", {

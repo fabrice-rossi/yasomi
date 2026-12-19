@@ -117,6 +117,5 @@ with_group_editor <- function(figure) {
 #'   changes to the figure.
 #' @noRd
 editor_script <- function() {
-  file <- system.file("js", "plotly-editor.js", package = "yasomi")
-  paste(readLines(file, encoding = "UTF-8"), collapse = "\n")
+  read_script("plotly-editor.js")
 }
