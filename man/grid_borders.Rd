@@ -11,7 +11,9 @@ grid_borders(x, groups)
 \code{\link[=som_grid]{som_grid()}}), or a fitted map, an object of class \code{"som_fit"} (see
 \code{\link[=fit]{fit()}}).}
 
-\item{groups}{the group of each unit, a vector with one value per unit.}
+\item{groups}{the group of each unit, a vector with one value per unit,
+\code{NA} for a unit of no group: the sides between a group and a unit of
+no group are borders, not those between two units of no group.}
 }
 \value{
 A data frame with one row per side between cells of different

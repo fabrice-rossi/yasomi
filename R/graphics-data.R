@@ -153,7 +153,9 @@ grid_edges <- function(x, positions = NULL) {
 #' the map next to each of the two cells.
 #'
 #' @inheritParams grid_cells
-#' @param groups the group of each unit, a vector with one value per unit.
+#' @param groups the group of each unit, a vector with one value per unit,
+#'   `NA` for a unit of no group: the sides between a group and a unit of
+#'   no group are borders, not those between two units of no group.
 #' @returns A data frame with one row per side between cells of different
 #'   groups (two for the neighbours across the edges of a cylinder or a
 #'   torus) and columns
@@ -178,7 +180,12 @@ grid_borders <- function(x, groups) {
   grid <- data_layer_grid(x)
   groups <- check_unit_values(groups, grid$size)
   pairs <- neighbour_pairs(grid)
-  different <- groups[pairs[, 1]] != groups[pairs[, 2]]
+  first <- groups[pairs[, 1]]
+  second <- groups[pairs[, 2]]
+  ## a unit of no group (NA) is in a group of its own
+  different <- ifelse(is.na(first) | is.na(second),
+    is.na(first) != is.na(second), first != second
+  )
   if (is_sphere(grid)) {
     pairs <- pairs[different, , drop = FALSE]
     sides <- sphere_sides(grid, pairs)

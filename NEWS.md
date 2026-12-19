@@ -232,6 +232,10 @@ given by `fortify()` methods and by functions returning data frames.
   so that it keeps its colour until it is split (#128).
 * The tooltips of `som_plotly()` no longer give a group to the units of
   no group (`NA` in `borders`) (#129).
+* `grid_borders()`, and the `borders` of the displays, separate the units
+  of no group (`NA`) from the groups, as the editor of `som_plotly()`
+  does: they drew no border there, and ggplot2 warned about missing
+  values (#129).
 * `som_plotly(edit_groups = TRUE)` adds to the displays on the grid an
   editor of groups of units, which runs in the page: units selected with
   the box or the lasso make new groups or join or leave groups, groups are
