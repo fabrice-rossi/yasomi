@@ -90,6 +90,16 @@ per observation, or after `max_iter` iterations, with a warning of class
 penalised log-likelihood at each iteration, and may stop in a local
 maximum.
 
+The latent points sample the latent space (see the section "Prior
+structures" of
+[`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)):
+when the prototypes of neighbouring units are more than three standard
+deviations of the noise apart (the median over the pairs of neighbours,
+`prototype_step` in
+[glance()](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)),
+the fit warns that the grid is too coarse for the mapping, with a
+warning of class `"yasomi_warning_coarse_grid"`.
+
 The optional `weights` of the observations act as replication counts, as
 for the self-organising map. Missing values (`NA`) are integrated out by
 the EM algorithm (Bishop, Svensén and Williams, 1998b): the
@@ -125,32 +135,32 @@ Other GTM:
 
 ``` r
 X <- scale(iris[1:4])
-gtm <- fit(gtm_model(som_grid(10, 10, topology = "hexagonal")), X)
+gtm <- fit(gtm_model(som_grid(20, 20, topology = "hexagonal")), X)
 gtm
 #> 
 #> ── Generative topographic mapping ──
 #> 
-#> • Grid: hexagonal grid of 10 x 10 units, diameter 12.29.
+#> • Grid: hexagonal grid of 20 x 20 units, diameter 25.51.
 #> • Basis: 9 Gaussian functions and a constant, on a hexagonal grid of 3 x 3
-#> units, diameter 2.646, standard deviation 4.135 (width 1).
+#> units, diameter 2.646, standard deviation 8.616 (width 1).
 #> • Regularisation: 0.001.
-#> • Training: EM algorithm, 40 iterations, converged.
-#> • Variance of the Gaussians: 0.03699.
+#> • Training: EM algorithm, 118 iterations, converged.
+#> • Variance of the Gaussians: 0.03602.
 summary(gtm)
 #> 
 #> ── Generative topographic mapping ──
 #> 
-#> • Log-likelihood: -397.578, AIC 877.157, BIC 1000.59.
-#> • Quantisation error: 0.113311.
-#> • 150 observations, 38 empty units.
-#> • Grid: hexagonal grid of 10 x 10 units, diameter 12.29.
+#> • Log-likelihood: -399.148, AIC 880.296, BIC 1003.73.
+#> • Quantisation error: 0.0835596.
+#> • 150 observations, 291 empty units.
+#> • Grid: hexagonal grid of 20 x 20 units, diameter 25.51.
 #> • Basis: 9 Gaussian functions and a constant, on a hexagonal grid of 3 x 3
-#> units, diameter 2.646, standard deviation 4.135 (width 1).
+#> units, diameter 2.646, standard deviation 8.616 (width 1).
 #> • Regularisation: 0.001.
-#> • Training: EM algorithm, 40 iterations, converged.
-#> • Variance of the Gaussians: 0.03699.
+#> • Training: EM algorithm, 118 iterations, converged.
+#> • Variance of the Gaussians: 0.03602.
 logLik(gtm)
-#> 'log Lik.' -397.5784 (df=41)
+#> 'log Lik.' -399.148 (df=41)
 table(predict(gtm, X)$.unit == gtm$unit)
 #> 
 #> TRUE 

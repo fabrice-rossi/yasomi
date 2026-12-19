@@ -56,10 +56,10 @@ Other GTM:
 
 ``` r
 X <- scale(iris[1:4])
-gtm <- fit(gtm_model(som_grid(10, 10, topology = "hexagonal")), X)
+gtm <- fit(gtm_model(som_grid(20, 20, topology = "hexagonal")), X)
 summary(magnification(gtm))
-#>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-#> 0.02803 0.17146 0.23744 0.24464 0.32676 0.52432 
+#>     Min.  1st Qu.   Median     Mean  3rd Qu.     Max. 
+#> 0.007148 0.035729 0.060967 0.065794 0.093433 0.198673 
 # over the whole map, on a logarithmic scale
 ggplot2::autoplot(gtm, type = "magnification")
 ```

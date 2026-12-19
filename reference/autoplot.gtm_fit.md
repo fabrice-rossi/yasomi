@@ -319,7 +319,7 @@ Other graphical tools:
 ``` r
 library(ggplot2)
 X <- scale(iris[1:4])
-gtm <- fit(gtm_model(som_grid(10, 8, topology = "hexagonal")), X)
+gtm <- fit(gtm_model(som_grid(20, 16, topology = "hexagonal")), X)
 
 autoplot(gtm, colour = iris$Species)
 

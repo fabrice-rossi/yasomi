@@ -85,7 +85,7 @@ the data, displayed and measured as a self-organising map.</p>
 <span>  basis <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  width <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  regularisation <span class="op">=</span> <span class="fl">0.001</span>,</span>
-<span>  max_iter <span class="op">=</span> <span class="fl">100</span>,</span>
+<span>  max_iter <span class="op">=</span> <span class="fl">500</span>,</span>
 <span>  tol <span class="op">=</span> <span class="fl">1e-04</span>,</span>
 <span>  init <span class="op">=</span> <span class="fu"><a href="som_init_pca.html">som_init_pca</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"centre"</span>, <span class="st">"unit_variance"</span><span class="op">)</span></span>
@@ -101,7 +101,7 @@ the data, displayed and measured as a self-organising map.</p>
 
 <dl><dt id="arg-grid">grid<a class="anchor" aria-label="anchor" href="#arg-grid"></a></dt>
 <dd><p>the prior structure, the latent points: an object created by
-<code><a href="som_grid.html">som_grid()</a></code> or <code><a href="som_sphere.html">som_sphere()</a></code>.</p></dd>
+<code><a href="som_grid.html">som_grid()</a></code> or <code><a href="som_sphere.html">som_sphere()</a></code>, of two units at least.</p></dd>
 
 
 <dt id="arg-basis">basis<a class="anchor" aria-label="anchor" href="#arg-basis"></a></dt>
@@ -218,10 +218,22 @@ points. The distances do not depend on the <code>distance</code> of the grids,
 which only applies to the measures and the displays. The standard
 deviation \(\sigma\) of the basis functions is <code>width</code> times
 the mean distance between neighbouring centres, in the units of the
-distances between the units of <code>grid</code>. By
-default, <code>basis</code> has about four times fewer units than <code>grid</code> along
-each side (at least two, three along a side that wraps), and on a sphere
-four times fewer subdivisions (at least one).</p>
+distances between the units of <code>grid</code>.</p>
+<p>The latent points sample the latent space: the mixture of the Gaussians
+centred on their images approximates the density of the GTM, an
+integral over its uniform latent space. A grid too coarse for the
+mapping leaves gaps between these Gaussians: the responsibilities
+concentrate on single units and the variance is overestimated. The
+prototypes of neighbouring units should be at most about two standard
+deviations of the noise apart (<code>prototype_step</code> in
+<a href="tidiers.html">glance()</a>; <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code> warns above three),
+which needs a grid finer than that of a self-organising map of the same
+data, the more so as the data lie close to the fitted surface. The basis
+functions, not the size of the grid, set the flexibility of the
+mapping: by default, <code>basis</code> has eight times fewer units than <code>grid</code>
+along each side, rounded up (at least two, three along a side that
+wraps), and on a sphere eight times fewer subdivisions (at least one),
+about eight latent points or more per spacing between the centres.</p>
     </div>
     <div class="section level2">
     <h2 id="initialisation">Initialisation<a class="anchor" aria-label="anchor" href="#initialisation"></a></h2>
@@ -263,29 +275,29 @@ self-organising map.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu">gtm_model</span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">10</span><span class="op">)</span>, scaling <span class="op">=</span> <span class="st">"unit_variance"</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu">gtm_model</span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">20</span><span class="op">)</span>, scaling <span class="op">=</span> <span class="st">"unit_variance"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">model</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Generative topographic mapping specification</span> ──</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Grid: rectangular grid of 10 x 10 units, diameter 14.14.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Grid: rectangular grid of 20 x 20 units, diameter 28.28.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Basis: 9 Gaussian functions and a constant, on a rectangular grid of 3 x 3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> units, diameter 4.243, standard deviation <span style="color: #0000BB;">4.5</span> (width <span style="color: #0000BB;">1</span>).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> units, diameter 4.243, standard deviation <span style="color: #0000BB;">9.5</span> (width <span style="color: #0000BB;">1</span>).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Regularisation: <span style="color: #0000BB;">0.001</span>.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Scaling: centred variables of unit variance.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Training: EM algorithm, at most 100 iterations, tolerance <span style="color: #0000BB;">1e-04</span>.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Training: EM algorithm, at most 500 iterations, tolerance <span style="color: #0000BB;">1e-04</span>.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Initialisation: principal component analysis.</span>
 <span class="r-in"><span><span class="co"># a coarser and wider basis gives a smoother mapping</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, basis <span class="op">=</span> <span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">3</span><span class="op">)</span>, width <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Generative topographic mapping specification</span> ──</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Grid: rectangular grid of 10 x 10 units, diameter 14.14.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Grid: rectangular grid of 20 x 20 units, diameter 28.28.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Basis: 9 Gaussian functions and a constant, on a rectangular grid of 3 x 3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> units, diameter 4.243, standard deviation <span style="color: #0000BB;">9</span> (width <span style="color: #0000BB;">2</span>).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> units, diameter 4.243, standard deviation <span style="color: #0000BB;">19</span> (width <span style="color: #0000BB;">2</span>).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Regularisation: <span style="color: #0000BB;">0.001</span>.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Scaling: centred variables of unit variance.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Training: EM algorithm, at most 100 iterations, tolerance <span style="color: #0000BB;">1e-04</span>.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Training: EM algorithm, at most 500 iterations, tolerance <span style="color: #0000BB;">1e-04</span>.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Initialisation: principal component analysis.</span>
 <span class="r-in"><span><span class="co"># on a torus, a basis that wraps in both directions</span></span></span>
 <span class="r-in"><span><span class="fu">gtm_model</span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">12</span>, <span class="fl">8</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span>, wrap <span class="op">=</span> <span class="st">"both"</span><span class="op">)</span><span class="op">)</span></span></span>
@@ -296,7 +308,7 @@ self-organising map.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Basis: 12 Gaussian functions and a constant, on a hexagonal grid of 3 x 4</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> units, wrapped into a torus, diameter 2, standard deviation <span style="color: #0000BB;">3.097</span> (width <span style="color: #0000BB;">1</span>).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Regularisation: <span style="color: #0000BB;">0.001</span>.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Training: EM algorithm, at most 100 iterations, tolerance <span style="color: #0000BB;">1e-04</span>.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Training: EM algorithm, at most 500 iterations, tolerance <span style="color: #0000BB;">1e-04</span>.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Initialisation: principal component analysis.</span>
 </code></pre></div>
     </div>

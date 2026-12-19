@@ -136,21 +136,21 @@ GTM: the generative topographic mapping, <em>Neural Computation</em>, 10(1),
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">gtm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">10</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">gtm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">20</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">r</span> <span class="op">&lt;-</span> <span class="fu">responsibilities</span><span class="op">(</span><span class="va">gtm</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># the responsibilities of the units for the first observation</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="va">r</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span>, decreasing <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    51    61    42    22    12 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.348 0.261 0.128 0.128 0.066 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    63   103   163   182   123 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.097 0.096 0.088 0.073 0.072 </span>
 <span class="r-in"><span><span class="va">means</span> <span class="op">&lt;-</span> <span class="fu">posterior_means</span><span class="op">(</span><span class="va">gtm</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">means</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          x        y</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 1.544760 4.795315</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 2.324441 4.027275</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 1.629138 2.347468</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 1.812048 2.608443</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 1.295186 4.473575</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 1.555910 7.453183</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          x         y</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 2.735263 10.392544</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 4.760320 10.502254</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 2.961049  5.793161</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 3.280786  5.211837</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 2.162958  9.047944</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 1.780305 12.720333</span>
 <span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># the posterior means, over the magnification factors</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>, colour <span class="op">=</span> <span class="va">iris</span><span class="op">$</span><span class="va">Species</span><span class="op">)</span></span></span>

@@ -64,13 +64,14 @@ Other GTM:
 ``` r
 X <- scale(iris[1:4])
 train <- seq(1, 150, by = 2)
-small <- fit(gtm_model(som_grid(5, 5)), X[train, ])
-large <- fit(gtm_model(som_grid(10, 10), basis = som_grid(5, 5)), X[train, ])
-BIC(small, large)
-#>        df      BIC
-#> small  21 605.4648
-#> large 105 666.8293
+model <- gtm_model(som_grid(20, 20))
+smooth <- fit(update(model, basis = som_grid(2, 2)), X[train, ])
+flexible <- fit(update(model, basis = som_grid(3, 3)), X[train, ])
+BIC(smooth, flexible)
+#>          df      BIC
+#> smooth   21 614.6315
+#> flexible 41 566.5313
 # on the other observations
-c(logLik(small, X[-train, ]), logLik(large, X[-train, ]))
-#> [1] -284.5738 -712.0648
+c(logLik(smooth, X[-train, ]), logLik(flexible, X[-train, ]))
+#> [1] -294.1684 -398.3547
 ```

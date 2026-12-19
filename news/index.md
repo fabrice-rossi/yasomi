@@ -532,13 +532,15 @@ methods and by functions returning data frames.
   [`fit()`](https://generics.r-lib.org/reference/fit.html) fits to
   vector data by the EM algorithm: a mixture of Gaussians centred on the
   images of the units of the grid by a smooth mapping, made of Gaussian
-  basis functions centred on a coarser grid (`basis`, `width`) and
-  regularised (`regularisation`). The responsibilities are computed by
-  blocks of observations, with weights and missing values (integrated
-  out by the EM algorithm); every prior structure serves, cylinders,
-  tori and rings with periodic basis functions and spheres with basis
-  functions on a coarser sphere. The initialisations of the SOM start
-  it. The fit reproduces ugtm, an independent implementation
+  basis functions centred on a coarser grid (`basis`, by default eight
+  times coarser along each side, `width`) and regularised
+  (`regularisation`). The grid only samples the latent space, and should
+  be finer than that of a SOM of the same data. The responsibilities are
+  computed by blocks of observations, with weights and missing values
+  (integrated out by the EM algorithm); every prior structure serves,
+  cylinders, tori and rings with periodic basis functions and spheres
+  with basis functions on a coarser sphere. The initialisations of the
+  SOM start it. The fit reproduces ugtm, an independent implementation
   ([\#157](https://github.com/fabrice-rossi/yasomi/issues/157)).
 - A fitted GTM is a map of vector data: its best matching units are the
   modes of its responsibilities, so that
@@ -557,7 +559,11 @@ methods and by functions returning data frames.
   [`augment()`](https://generics.r-lib.org/reference/augment.html) adds
   the posterior means and the log-likelihood of each observation,
   [`glance()`](https://generics.r-lib.org/reference/glance.html) the
-  log-likelihood, the information criteria and the variance, and
+  log-likelihood, the information criteria, the variance and the
+  distance between the prototypes of neighbouring units in standard
+  deviations of the noise (`prototype_step`), above three of which
+  [`fit()`](https://generics.r-lib.org/reference/fit.html) warns that
+  the grid is too coarse for the mapping, and
   [`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md)
   follows the EM algorithm.
   [`vignette("gtm")`](https://fabrice-rossi.github.io/yasomi/articles/gtm.md)

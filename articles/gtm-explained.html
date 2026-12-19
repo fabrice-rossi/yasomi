@@ -261,6 +261,10 @@ fitted with only 10 latent points.</p>
 <code class="sourceCode R"><span><span class="va">basis</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">fine</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">1</span><span class="op">)</span>, basis <span class="op">=</span> <span class="va">basis</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="va">coarse</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">1</span><span class="op">)</span>, basis <span class="op">=</span> <span class="va">basis</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: The latent grid is too coarse for the fitted mapping</span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> The prototypes of neighbouring units are 3.02 standard deviations of the</span></span>
+<span><span class="co">#&gt;   noise apart (median).</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Use a `grid` with more units, or fewer basis functions, in `gtm_model()`.</span></span>
 <span><span class="va">nodes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.5</span>, <span class="fl">6.8</span>, length.out <span class="op">=</span> <span class="fl">220</span><span class="op">)</span>,</span>
 <span>  y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="fl">2.3</span>, <span class="fl">2.3</span>, length.out <span class="op">=</span> <span class="fl">140</span><span class="op">)</span></span>
@@ -319,12 +323,21 @@ is larger than that of the data, 0.25.</p>
 <span><span class="op">}</span><span class="op">)</span></span>
 <span><span class="co">#&gt;            fine   coarse       gtm</span></span>
 <span><span class="co">#&gt; mean 0.06878141 1.156929 0.3428941</span></span>
-<span><span class="co">#&gt; max  0.10825113 1.914343 0.5457432</span></span></code></pre></div>
+<span><span class="co">#&gt; max  0.10825113 1.914343 0.5457432</span></span>
+<span><span class="co"># the median step, in standard deviations of the noise</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>fine <span class="op">=</span> <span class="va">fine</span>, coarse <span class="op">=</span> <span class="va">coarse</span>, gtm <span class="op">=</span> <span class="va">gtm</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">map</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span><span class="op">$</span><span class="va">prototype_step</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      fine    coarse       gtm </span></span>
+<span><span class="co">#&gt; 0.2811303 3.0172522 1.3687265</span></span></code></pre></div>
 <p>The latent points are enough when the prototypes of neighbouring
-units are closer than the standard deviation of the noise: along a line
-of Gaussians, a step of twice the standard deviation leaves ripples of
-about 3% in the density along the curve, a step of three times about
-45%. The GTM of 40 units above is coarser than that: on the slopes,
+units are at most about two standard deviations of the noise apart:
+along a line of Gaussians, a step of twice the standard deviation leaves
+ripples of about 3% in the density along the curve, a step of three
+times about 45%. <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> gives the median step, in
+standard deviations of the noise (<code>prototype_step</code>), and
+<code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> warns when it is above three, as for the GTM of 10
+latent points. The GTM of 40 units above is at the limit: on the slopes,
 where the mapping stretches most, its steps reach 0.55, more than twice
 the noise, and its density ripples by about 7% there.</p>
 </div>
@@ -359,6 +372,10 @@ standard deviation of their noise.</p>
 <span>    prototypes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">map</span><span class="op">$</span><span class="va">prototypes</span>, panel <span class="op">=</span> <span class="va">label</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: The latent grid is too coarse for the fitted mapping</span></span>
+<span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> The prototypes of neighbouring units are 3.02 standard deviations of the</span></span>
+<span><span class="co">#&gt;   noise apart (median).</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Use a `grid` with more units, or fewer basis functions, in `gtm_model()`.</span></span>
 <span><span class="va">curves</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">fits</span>, <span class="va">`[[`</span>, <span class="st">"curve"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">prototypes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">fits</span>, <span class="va">`[[`</span>, <span class="st">"prototypes"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">labels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">curves</span><span class="op">$</span><span class="va">panel</span><span class="op">)</span></span>
@@ -374,13 +391,14 @@ standard deviation of their noise.</p>
 <p><img src="gtm-explained_files/figure-html/grid-and-basis-1.png" class="r-plt" alt="Six panels of the observations in grey with the curve of a GTM in blue through its prototypes in orange. Top, 6 basis functions: with 10 latent points, ten prototypes on a smooth curve through the data, noise 0.36; with 40 and 200 latent points, the same curve, with more prototypes, noise 0.25. Bottom, 40 latent points: 3 basis functions give a gentle arc from the left, at mid-height, down to the bottom right, which cuts across the sine curve, noise 0.98; 12 follow the sine curve, noise 0.25; 30 give a wiggly curve with loops, which bends towards small groups of observations, noise 0.19." width="100%"></p>
 <p>From 40 latent points on, more latent points give the same curve,
 sampled more finely; with 10, the fit makes up for the coarse sample by
-a wider noise. More latent points also take more computing time, in
-proportion. More basis functions give a more flexible curve: too few
-cannot follow the data, too many follow their noise, whose estimated
-standard deviation drops below that of the data, 0.25. With as many
-basis functions as units, each prototype would be almost free, as in a
-SOM without neighbourhood. <code><a href="../articles/gtm.html">vignette("gtm")</a></code> chooses the
-basis by the likelihood of observations left out of the fit.</p>
+a wider noise, and warns that its grid is too coarse. More latent points
+also take more computing time, in proportion. More basis functions give
+a more flexible curve: too few cannot follow the data, too many follow
+their noise, whose estimated standard deviation drops below that of the
+data, 0.25. With as many basis functions as units, each prototype would
+be almost free, as in a SOM without neighbourhood.
+<code><a href="../articles/gtm.html">vignette("gtm")</a></code> chooses the basis by the likelihood of
+observations left out of the fit.</p>
 </div>
 <div class="section level2">
 <h2 id="responsibilities-and-positions-on-the-map">Responsibilities and positions on the map<a class="anchor" aria-label="anchor" href="#responsibilities-and-positions-on-the-map"></a>
@@ -446,20 +464,21 @@ their cells mean nothing.</p>
 <h2 id="on-a-map-in-two-dimensions">On a map in two dimensions<a class="anchor" aria-label="anchor" href="#on-a-map-in-two-dimensions"></a>
 </h2>
 <p>On a map in two dimensions, both grids lie in the latent rectangle.
-The default basis of <code><a href="../reference/gtm_model.html">gtm_model()</a></code> is a grid four times
-coarser along each side; its Gaussians are as wide as the distance
-between their centres.</p>
+The default basis of <code><a href="../reference/gtm_model.html">gtm_model()</a></code> is a grid eight times
+coarser along each side (rounded up), so that there are about eight
+latent points or more per spacing between the centres; its Gaussians are
+as wide as the distance between their centres.</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">12</span>, <span class="fl">9</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">24</span>, <span class="fl">18</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">model</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Generative topographic mapping specification</span> ──</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; • Grid: hexagonal grid of 12 x 9 units, diameter 13.</span></span>
+<span><span class="co">#&gt; • Grid: hexagonal grid of 24 x 18 units, diameter 27.73.</span></span>
 <span><span class="co">#&gt; • Basis: 9 Gaussian functions and a constant, on a hexagonal grid of 3 x 3</span></span>
-<span><span class="co">#&gt; units, diameter 2.646, standard deviation <span style="color: #0000BB;">4.324</span> (width <span style="color: #0000BB;">1</span>).</span></span>
+<span><span class="co">#&gt; units, diameter 2.646, standard deviation <span style="color: #0000BB;">8.984</span> (width <span style="color: #0000BB;">1</span>).</span></span>
 <span><span class="co">#&gt; • Regularisation: <span style="color: #0000BB;">0.001</span>.</span></span>
-<span><span class="co">#&gt; • Training: EM algorithm, at most 100 iterations, tolerance <span style="color: #0000BB;">1e-04</span>.</span></span>
+<span><span class="co">#&gt; • Training: EM algorithm, at most 500 iterations, tolerance <span style="color: #0000BB;">1e-04</span>.</span></span>
 <span><span class="co">#&gt; • Initialisation: principal component analysis.</span></span>
 <span><span class="va">units</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">model</span><span class="op">$</span><span class="va">grid</span><span class="op">$</span><span class="va">pts</span><span class="op">)</span></span>
 <span><span class="va">centres</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">model</span><span class="op">$</span><span class="va">basis</span><span class="op">$</span><span class="va">pts</span><span class="op">)</span></span>
@@ -471,14 +490,14 @@ between their centres.</p>
 <span>    <span class="op">(</span><span class="va">centres</span><span class="op">[[</span><span class="va">axis</span><span class="op">]</span><span class="op">]</span> <span class="op">-</span> <span class="va">own</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="va">span</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="va">own</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">units</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"#D55E00"</span>, size <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"#D55E00"</span>, size <span class="op">=</span> <span class="fl">0.6</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">centres</span>, colour <span class="op">=</span> <span class="st">"#0072B2"</span>, shape <span class="op">=</span> <span class="fl">3</span>, size <span class="op">=</span> <span class="fl">4</span>,</span>
 <span>    stroke <span class="op">=</span> <span class="fl">1.5</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"latent coordinate 1"</span>, y <span class="op">=</span> <span class="st">"latent coordinate 2"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="gtm-explained_files/figure-html/two-grids-1.png" class="r-plt" alt="The latent rectangle of a map of 12 x 9 hexagonal units, from 1 to 12.5 horizontally and from 1 to about 7.9 vertically: the units as small orange dots, every other row shifted by half a unit; the nine centres of the basis functions as blue crosses, three in each of the bottom, middle and top rows, the bottom and top ones from the left edge to four fifths of the width, the middle ones shifted to end at the right edge." width="100%"></p>
+<p><img src="gtm-explained_files/figure-html/two-grids-1.png" class="r-plt" alt="The latent rectangle of a map of 24 x 18 hexagonal units, from 1 to 24.5 horizontally and from 1 to about 15.7 vertically: the units as small orange dots, every other row shifted by half a unit; the nine centres of the basis functions as blue crosses, three in each of the bottom, middle and top rows, the bottom and top ones from the left edge to four fifths of the width, the middle ones shifted to end at the right edge." width="100%"></p>
 <p>The mapping is defined over the whole rectangle, between the units
 too: the displays of a GTM draw its magnification factors and its
 component planes at the nodes of a fine grid, not in the cells of the

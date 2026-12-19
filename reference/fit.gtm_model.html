@@ -143,6 +143,12 @@ per observation, or after <code>max_iter</code> iterations, with a warning of cl
 <code>"yasomi_warning_not_converged"</code>. The EM algorithm increases the
 penalised log-likelihood at each iteration, and may stop in a local
 maximum.</p>
+<p>The latent points sample the latent space (see the section "Prior
+structures" of <code><a href="gtm_model.html">gtm_model()</a></code>): when the prototypes of neighbouring units
+are more than three standard deviations of the noise apart (the median
+over the pairs of neighbours, <code>prototype_step</code> in
+<a href="tidiers.html">glance()</a>), the fit warns that the grid is too coarse
+for the mapping, with a warning of class <code>"yasomi_warning_coarse_grid"</code>.</p>
 <p>The optional <code>weights</code> of the observations act as replication counts, as
 for the self-organising map. Missing values (<code>NA</code>) are integrated out by
 the EM algorithm (Bishop, Svensén and Williams, 1998b): the
@@ -176,32 +182,32 @@ Developments of the generative topographic mapping, <em>Neurocomputing</em>,
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">gtm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">10</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">gtm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">20</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">gtm</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Generative topographic mapping</span> ──</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Grid: hexagonal grid of 10 x 10 units, diameter 12.29.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Grid: hexagonal grid of 20 x 20 units, diameter 25.51.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Basis: 9 Gaussian functions and a constant, on a hexagonal grid of 3 x 3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> units, diameter 2.646, standard deviation <span style="color: #0000BB;">4.135</span> (width <span style="color: #0000BB;">1</span>).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> units, diameter 2.646, standard deviation <span style="color: #0000BB;">8.616</span> (width <span style="color: #0000BB;">1</span>).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Regularisation: <span style="color: #0000BB;">0.001</span>.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Training: EM algorithm, 40 iterations, converged.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Variance of the Gaussians: <span style="color: #0000BB;">0.03699</span>.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Training: EM algorithm, 118 iterations, converged.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Variance of the Gaussians: <span style="color: #0000BB;">0.03602</span>.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">gtm</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Generative topographic mapping</span> ──</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Log-likelihood: <span style="color: #0000BB;">-397.578</span>, AIC <span style="color: #0000BB;">877.157</span>, BIC <span style="color: #0000BB;">1000.59</span>.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Quantisation error: <span style="color: #0000BB;">0.113311</span>.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">150</span> observations, <span style="color: #0000BB;">38</span> empty units.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Grid: hexagonal grid of 10 x 10 units, diameter 12.29.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Log-likelihood: <span style="color: #0000BB;">-399.148</span>, AIC <span style="color: #0000BB;">880.296</span>, BIC <span style="color: #0000BB;">1003.73</span>.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Quantisation error: <span style="color: #0000BB;">0.0835596</span>.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">150</span> observations, <span style="color: #0000BB;">291</span> empty units.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Grid: hexagonal grid of 20 x 20 units, diameter 25.51.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Basis: 9 Gaussian functions and a constant, on a hexagonal grid of 3 x 3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> units, diameter 2.646, standard deviation <span style="color: #0000BB;">4.135</span> (width <span style="color: #0000BB;">1</span>).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> units, diameter 2.646, standard deviation <span style="color: #0000BB;">8.616</span> (width <span style="color: #0000BB;">1</span>).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Regularisation: <span style="color: #0000BB;">0.001</span>.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Training: EM algorithm, 40 iterations, converged.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Variance of the Gaussians: <span style="color: #0000BB;">0.03699</span>.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Training: EM algorithm, 118 iterations, converged.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Variance of the Gaussians: <span style="color: #0000BB;">0.03602</span>.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">gtm</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 'log Lik.' -397.5784 (df=41)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 'log Lik.' -399.148 (df=41)</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">gtm</span>, <span class="va">X</span><span class="op">)</span><span class="op">$</span><span class="va">.unit</span> <span class="op">==</span> <span class="va">gtm</span><span class="op">$</span><span class="va">unit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> TRUE </span>

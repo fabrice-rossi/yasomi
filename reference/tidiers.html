@@ -121,8 +121,11 @@ and <code><a href="som_energy.html">som_energy()</a></code>; the last three are 
 observations needed to compute them were not kept); for a GTM,
 <code>log_likelihood</code>, <code>aic</code> and <code>bic</code> (see <a href="logLik.gtm_fit.html">logLik()</a>)
 instead of <code>energy</code>, then <code>beta</code> (the inverse of the variance of the
-Gaussians), <code>iterations</code> and <code>converged</code> (whether the EM algorithm
-converged).</p></li>
+Gaussians), <code>prototype_step</code> (the median distance between the
+prototypes of neighbouring units, in standard deviations of the
+noise: the grid samples the latent space well enough when it is
+about two or less, see <code><a href="gtm_model.html">gtm_model()</a></code>), <code>iterations</code> and <code>converged</code>
+(whether the EM algorithm converged).</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

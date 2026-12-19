@@ -19,7 +19,7 @@ gtm_model(
   basis = NULL,
   width = 1,
   regularisation = 0.001,
-  max_iter = 100,
+  max_iter = 500,
   tol = 1e-04,
   init = som_init_pca(),
   scaling = c("none", "centre", "unit_variance")
@@ -36,7 +36,8 @@ update(object, ...)
   the prior structure, the latent points: an object created by
   [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)
   or
-  [`som_sphere()`](https://fabrice-rossi.github.io/yasomi/reference/som_sphere.md).
+  [`som_sphere()`](https://fabrice-rossi.github.io/yasomi/reference/som_sphere.md),
+  of two units at least.
 
 - basis:
 
@@ -166,10 +167,25 @@ points. The distances do not depend on the `distance` of the grids,
 which only applies to the measures and the displays. The standard
 deviation \\\sigma\\ of the basis functions is `width` times the mean
 distance between neighbouring centres, in the units of the distances
-between the units of `grid`. By default, `basis` has about four times
-fewer units than `grid` along each side (at least two, three along a
-side that wraps), and on a sphere four times fewer subdivisions (at
-least one).
+between the units of `grid`.
+
+The latent points sample the latent space: the mixture of the Gaussians
+centred on their images approximates the density of the GTM, an integral
+over its uniform latent space. A grid too coarse for the mapping leaves
+gaps between these Gaussians: the responsibilities concentrate on single
+units and the variance is overestimated. The prototypes of neighbouring
+units should be at most about two standard deviations of the noise apart
+(`prototype_step` in
+[glance()](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md);
+[`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)
+warns above three), which needs a grid finer than that of a
+self-organising map of the same data, the more so as the data lie close
+to the fitted surface. The basis functions, not the size of the grid,
+set the flexibility of the mapping: by default, `basis` has eight times
+fewer units than `grid` along each side, rounded up (at least two, three
+along a side that wraps), and on a sphere eight times fewer subdivisions
+(at least one), about eight latent points or more per spacing between
+the centres.
 
 ## Initialisation
 
@@ -213,29 +229,29 @@ Other GTM:
 ## Examples
 
 ``` r
-model <- gtm_model(som_grid(10, 10), scaling = "unit_variance")
+model <- gtm_model(som_grid(20, 20), scaling = "unit_variance")
 model
 #> 
 #> ── Generative topographic mapping specification ──
 #> 
-#> • Grid: rectangular grid of 10 x 10 units, diameter 14.14.
+#> • Grid: rectangular grid of 20 x 20 units, diameter 28.28.
 #> • Basis: 9 Gaussian functions and a constant, on a rectangular grid of 3 x 3
-#> units, diameter 4.243, standard deviation 4.5 (width 1).
+#> units, diameter 4.243, standard deviation 9.5 (width 1).
 #> • Regularisation: 0.001.
 #> • Scaling: centred variables of unit variance.
-#> • Training: EM algorithm, at most 100 iterations, tolerance 1e-04.
+#> • Training: EM algorithm, at most 500 iterations, tolerance 1e-04.
 #> • Initialisation: principal component analysis.
 # a coarser and wider basis gives a smoother mapping
 update(model, basis = som_grid(3, 3), width = 2)
 #> 
 #> ── Generative topographic mapping specification ──
 #> 
-#> • Grid: rectangular grid of 10 x 10 units, diameter 14.14.
+#> • Grid: rectangular grid of 20 x 20 units, diameter 28.28.
 #> • Basis: 9 Gaussian functions and a constant, on a rectangular grid of 3 x 3
-#> units, diameter 4.243, standard deviation 9 (width 2).
+#> units, diameter 4.243, standard deviation 19 (width 2).
 #> • Regularisation: 0.001.
 #> • Scaling: centred variables of unit variance.
-#> • Training: EM algorithm, at most 100 iterations, tolerance 1e-04.
+#> • Training: EM algorithm, at most 500 iterations, tolerance 1e-04.
 #> • Initialisation: principal component analysis.
 # on a torus, a basis that wraps in both directions
 gtm_model(som_grid(12, 8, topology = "hexagonal", wrap = "both"))
@@ -246,6 +262,6 @@ gtm_model(som_grid(12, 8, topology = "hexagonal", wrap = "both"))
 #> • Basis: 12 Gaussian functions and a constant, on a hexagonal grid of 3 x 4
 #> units, wrapped into a torus, diameter 2, standard deviation 3.097 (width 1).
 #> • Regularisation: 0.001.
-#> • Training: EM algorithm, at most 100 iterations, tolerance 1e-04.
+#> • Training: EM algorithm, at most 500 iterations, tolerance 1e-04.
 #> • Initialisation: principal component analysis.
 ```

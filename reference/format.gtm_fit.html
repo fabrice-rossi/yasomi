@@ -126,32 +126,30 @@ observation).</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">gtm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">8</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>The EM algorithm did not converge in 100 iterations</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Increase `max_iter` or `tol` in `gtm_model()`.</span>
+<span class="r-in"><span><span class="va">gtm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">20</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">gtm</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Generative topographic mapping</span> ──</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Grid: rectangular grid of 8 x 8 units, diameter 11.31.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Basis: 4 Gaussian functions and a constant, on a rectangular grid of 2 x 2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> units, diameter 2.828, standard deviation <span style="color: #0000BB;">7</span> (width <span style="color: #0000BB;">1</span>).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Grid: rectangular grid of 20 x 20 units, diameter 28.28.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Basis: 9 Gaussian functions and a constant, on a rectangular grid of 3 x 3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> units, diameter 4.243, standard deviation <span style="color: #0000BB;">9.5</span> (width <span style="color: #0000BB;">1</span>).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Regularisation: <span style="color: #0000BB;">0.001</span>.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Training: EM algorithm, 100 iterations, did not converge.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Variance of the Gaussians: <span style="color: #0000BB;">0.05987</span>.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Training: EM algorithm, 119 iterations, converged.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Variance of the Gaussians: <span style="color: #0000BB;">0.03181</span>.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">gtm</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Generative topographic mapping</span> ──</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Log-likelihood: <span style="color: #0000BB;">-480.228</span>, AIC <span style="color: #0000BB;">1002.46</span>, BIC <span style="color: #0000BB;">1065.68</span>.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Quantisation error: <span style="color: #0000BB;">0.186701</span>.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">150</span> observations, <span style="color: #0000BB;">19</span> empty units.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Grid: rectangular grid of 8 x 8 units, diameter 11.31.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Basis: 4 Gaussian functions and a constant, on a rectangular grid of 2 x 2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> units, diameter 2.828, standard deviation <span style="color: #0000BB;">7</span> (width <span style="color: #0000BB;">1</span>).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Log-likelihood: <span style="color: #0000BB;">-404.036</span>, AIC <span style="color: #0000BB;">890.072</span>, BIC <span style="color: #0000BB;">1013.51</span>.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Quantisation error: <span style="color: #0000BB;">0.0762474</span>.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">150</span> observations, <span style="color: #0000BB;">294</span> empty units.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Grid: rectangular grid of 20 x 20 units, diameter 28.28.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Basis: 9 Gaussian functions and a constant, on a rectangular grid of 3 x 3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> units, diameter 4.243, standard deviation <span style="color: #0000BB;">9.5</span> (width <span style="color: #0000BB;">1</span>).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Regularisation: <span style="color: #0000BB;">0.001</span>.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Training: EM algorithm, 100 iterations, did not converge.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Variance of the Gaussians: <span style="color: #0000BB;">0.05987</span>.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Training: EM algorithm, 119 iterations, converged.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Variance of the Gaussians: <span style="color: #0000BB;">0.03181</span>.</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

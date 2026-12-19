@@ -68,21 +68,21 @@ Other GTM:
 
 ``` r
 X <- scale(iris[1:4])
-gtm <- fit(gtm_model(som_grid(10, 10, topology = "hexagonal")), X)
+gtm <- fit(gtm_model(som_grid(20, 20, topology = "hexagonal")), X)
 r <- responsibilities(gtm)
 # the responsibilities of the units for the first observation
 round(sort(r[1, ], decreasing = TRUE)[1:5], 3)
-#>    51    61    42    22    12 
-#> 0.348 0.261 0.128 0.128 0.066 
+#>    63   103   163   182   123 
+#> 0.097 0.096 0.088 0.073 0.072 
 means <- posterior_means(gtm)
 head(means)
-#>          x        y
-#> 1 1.544760 4.795315
-#> 2 2.324441 4.027275
-#> 3 1.629138 2.347468
-#> 4 1.812048 2.608443
-#> 5 1.295186 4.473575
-#> 6 1.555910 7.453183
+#>          x         y
+#> 1 2.735263 10.392544
+#> 2 4.760320 10.502254
+#> 3 2.961049  5.793161
+#> 4 3.280786  5.211837
+#> 5 2.162958  9.047944
+#> 6 1.780305 12.720333
 library(ggplot2)
 # the posterior means, over the magnification factors
 autoplot(gtm, colour = iris$Species)

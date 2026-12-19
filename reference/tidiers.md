@@ -74,8 +74,12 @@ A data frame:
   `bic` (see
   [logLik()](https://fabrice-rossi.github.io/yasomi/reference/logLik.gtm_fit.md))
   instead of `energy`, then `beta` (the inverse of the variance of the
-  Gaussians), `iterations` and `converged` (whether the EM algorithm
-  converged).
+  Gaussians), `prototype_step` (the median distance between the
+  prototypes of neighbouring units, in standard deviations of the noise:
+  the grid samples the latent space well enough when it is about two or
+  less, see
+  [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)),
+  `iterations` and `converged` (whether the EM algorithm converged).
 
 ## Details
 

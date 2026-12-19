@@ -61,30 +61,28 @@ Other GTM:
 
 ``` r
 X <- scale(iris[1:4])
-gtm <- fit(gtm_model(som_grid(8, 8)), X)
-#> Warning: The EM algorithm did not converge in 100 iterations
-#> ℹ Increase `max_iter` or `tol` in `gtm_model()`.
+gtm <- fit(gtm_model(som_grid(20, 20)), X)
 gtm
 #> 
 #> ── Generative topographic mapping ──
 #> 
-#> • Grid: rectangular grid of 8 x 8 units, diameter 11.31.
-#> • Basis: 4 Gaussian functions and a constant, on a rectangular grid of 2 x 2
-#> units, diameter 2.828, standard deviation 7 (width 1).
+#> • Grid: rectangular grid of 20 x 20 units, diameter 28.28.
+#> • Basis: 9 Gaussian functions and a constant, on a rectangular grid of 3 x 3
+#> units, diameter 4.243, standard deviation 9.5 (width 1).
 #> • Regularisation: 0.001.
-#> • Training: EM algorithm, 100 iterations, did not converge.
-#> • Variance of the Gaussians: 0.05987.
+#> • Training: EM algorithm, 119 iterations, converged.
+#> • Variance of the Gaussians: 0.03181.
 summary(gtm)
 #> 
 #> ── Generative topographic mapping ──
 #> 
-#> • Log-likelihood: -480.228, AIC 1002.46, BIC 1065.68.
-#> • Quantisation error: 0.186701.
-#> • 150 observations, 19 empty units.
-#> • Grid: rectangular grid of 8 x 8 units, diameter 11.31.
-#> • Basis: 4 Gaussian functions and a constant, on a rectangular grid of 2 x 2
-#> units, diameter 2.828, standard deviation 7 (width 1).
+#> • Log-likelihood: -404.036, AIC 890.072, BIC 1013.51.
+#> • Quantisation error: 0.0762474.
+#> • 150 observations, 294 empty units.
+#> • Grid: rectangular grid of 20 x 20 units, diameter 28.28.
+#> • Basis: 9 Gaussian functions and a constant, on a rectangular grid of 3 x 3
+#> units, diameter 4.243, standard deviation 9.5 (width 1).
 #> • Regularisation: 0.001.
-#> • Training: EM algorithm, 100 iterations, did not converge.
-#> • Variance of the Gaussians: 0.05987.
+#> • Training: EM algorithm, 119 iterations, converged.
+#> • Variance of the Gaussians: 0.03181.
 ```

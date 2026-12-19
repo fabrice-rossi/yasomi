@@ -47,36 +47,38 @@ income <- complete$income
 [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)
 specifies a GTM, as
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
-specifies a SOM, from its grid of latent points. The grid of the GTM is
-finer than that of a SOM of the same data: it only samples the latent
-space, whose smoothness comes from the basis functions, by default on a
-grid four times coarser along each side.
+specifies a SOM, from its grid of latent points. The grid of a GTM only
+samples its latent space, whose smoothness comes from the basis
+functions, by default on a grid eight times coarser along each side: it
+is finer than that of a SOM of the same data (see
+[`vignette("gtm-explained")`](https://fabrice-rossi.github.io/yasomi/articles/gtm-explained.md)).
 [`fit()`](https://generics.r-lib.org/reference/fit.html) fits it.
 
 ``` r
 
-model <- gtm_model(som_grid(12, 9, topology = "hexagonal"))
+grid <- som_grid(24, 18, topology = "hexagonal")
+model <- gtm_model(grid)
 model
 #> 
 #> ── Generative topographic mapping specification ──
 #> 
-#> • Grid: hexagonal grid of 12 x 9 units, diameter 13.
+#> • Grid: hexagonal grid of 24 x 18 units, diameter 27.73.
 #> • Basis: 9 Gaussian functions and a constant, on a hexagonal grid of 3 x 3
-#> units, diameter 2.646, standard deviation 4.324 (width 1).
+#> units, diameter 2.646, standard deviation 8.984 (width 1).
 #> • Regularisation: 0.001.
-#> • Training: EM algorithm, at most 100 iterations, tolerance 1e-04.
+#> • Training: EM algorithm, at most 500 iterations, tolerance 1e-04.
 #> • Initialisation: principal component analysis.
 gtm <- fit(model, X)
 gtm
 #> 
 #> ── Generative topographic mapping ──
 #> 
-#> • Grid: hexagonal grid of 12 x 9 units, diameter 13.
+#> • Grid: hexagonal grid of 24 x 18 units, diameter 27.73.
 #> • Basis: 9 Gaussian functions and a constant, on a hexagonal grid of 3 x 3
-#> units, diameter 2.646, standard deviation 4.324 (width 1).
+#> units, diameter 2.646, standard deviation 8.984 (width 1).
 #> • Regularisation: 0.001.
-#> • Training: EM algorithm, 94 iterations, converged.
-#> • Variance of the Gaussians: 0.2076.
+#> • Training: EM algorithm, 60 iterations, converged.
+#> • Variance of the Gaussians: 0.2065.
 ```
 
 The fitted GTM is a map of vector data: the best matching unit of an
@@ -86,14 +88,24 @@ SOM apply.
 
 ``` r
 
-glance(gtm)[c("empty_units", "quantisation_error", "topographic_error")]
-#>   empty_units quantisation_error topographic_error
-#> 1          43           3.741034        0.05785124
+glance(gtm)[c(
+  "empty_units", "quantisation_error", "topographic_error",
+  "prototype_step"
+)]
+#>   empty_units quantisation_error topographic_error prototype_step
+#> 1         331           3.576097       0.008264463          1.393
 ```
 
 The prototypes lie on a smooth surface, the centres of Gaussians of the
-same variance, and 43 of the 108 units are the best matching unit of no
-country. The GTM has displays of its own (see
+same variance, and 331 of the 432 units are the best matching unit of no
+country: the grid samples the latent space more finely than the
+countries do. `prototype_step` checks that it samples it finely enough:
+the prototypes of neighbouring units are 1.4 standard deviations of the
+noise apart (the median over the pairs of neighbours), so that their
+Gaussians overlap and the mixture is smooth.
+[`fit()`](https://generics.r-lib.org/reference/fit.html) warns above
+three, when the grid is too coarse for the mapping. The GTM has displays
+of its own (see
 [`autoplot.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md)),
 which replace the u-matrix and the hit map of the SOM. Its hit map
 shares each observation among the units by their posterior
@@ -108,10 +120,11 @@ by a Gaussian of a standard deviation of half a unit spacing
 autoplot(gtm, type = "mass")
 ```
 
-![The posterior mass smoothed over the map, from almost 0 to about 3.6
-countries: three peaks of about 3.5, on the left edge high up, near the
-right edge at mid-height and on the bottom edge right of the middle;
-little mass in the top right corner and in the centre of the
+![The posterior mass smoothed over the map, from almost 0 to about 1.2
+countries: its largest peak towards the right edge at mid-height,
+smaller patches of about 0.6 along the left edge, in the bottom left
+corner and below the centre, and little mass in the centre, in the top
+right corner and in the lower right part of the
 map.](gtm_files/figure-html/mass-1.png)
 
 ## Posterior means
@@ -135,11 +148,12 @@ autoplot(gtm, colour = income)
 
 ![A point for each country at its posterior mean, coloured by its income
 group, over the magnification factors of the map in grey bands: the high
-income countries on the left, the upper middle income ones in the
-middle, the lower middle income ones right of the middle and the low
-income ones along the right edge. The magnification, lightest (0.2 to
-0.5) left of the centre, grows towards the right, up to 5 to 10 in the
-empty top right corner.](gtm_files/figure-html/posterior-means-1.png)
+income countries on the left, many along the left edge, the upper middle
+income ones in the middle, the lower middle income ones right of the
+middle and the low income ones on the right, at mid-height. The
+magnification, lightest (0.1 to 0.15) left of the centre, grows towards
+the right, up to about 1.5 in the top right
+corner.](gtm_files/figure-html/posterior-means-1.png)
 
 The countries spread along the map by income. The responsibilities of
 the units for a country show how sure its position is: those for France,
@@ -152,28 +166,28 @@ autoplot(gtm, type = "responsibilities", observation = "France")
 ```
 
 ![The responsibilities of the units for France smoothed over the map: a
-single bump near the bottom left corner, reaching about 0.3 around the
+single bump near the bottom left corner, reaching about 0.12 around the
 white dot of the posterior mean of France, and almost zero
 elsewhere.](gtm_files/figure-html/responsibilities-1.png)
 
-A posterior distribution may have several modes. That of Georgia has one
-among upper middle income countries such as Costa Rica, Mexico and Peru,
-and one among countries of eastern Europe such as Romania, Bulgaria and
-North Macedonia. Its posterior mean falls between them, where the
-responsibilities for Georgia are small: the mean summarises the position
-of a country, which the responsibilities show.
+A posterior distribution may be spread over the map. That of Georgia has
+a mode among countries such as Romania, North Macedonia, Ukraine and
+Armenia, and stretches towards countries such as Mexico, Ecuador and El
+Salvador, where the responsibilities of the units, before smoothing,
+have a second and smaller mode. Its posterior mean falls between them,
+away from the mode: the mean summarises the position of a country, which
+the responsibilities show.
 
 ``` r
 
 autoplot(gtm, type = "responsibilities", observation = "Georgia")
 ```
 
-![The responsibilities of the units for Georgia smoothed over the map:
-two bumps, one right of the centre in the lower third of the map,
-reaching about 0.13, and one left of the centre at mid-height, reaching
-about 0.1; the white dot of the posterior mean of Georgia lies between
-them, where the responsibilities are about
-0.02.](gtm_files/figure-html/responsibilities-two-modes-1.png)
+![The responsibilities of the units for Georgia smoothed over the map: a
+bump left of the centre, slightly above mid-height, reaching about 0.04,
+and a ridge of about 0.027 stretching from it towards the bottom right,
+to below the centre; the white dot of the posterior mean of Georgia lies
+on this ridge.](gtm_files/figure-html/responsibilities-two-modes-1.png)
 
 ## Magnification factors
 
@@ -194,11 +208,12 @@ regular grid and draws them in bands of a geometric scale
 autoplot(gtm, type = "magnification")
 ```
 
-![The magnification factors of the GTM in filled bands: from 0.2 to 0.5
-in a patch left of the centre of the map, 0.5 to 1 around it over most
-of the left half, 1 to 2 across the top and the middle, 2 to 5 over the
-right third and 5 to 10 in the top right
-corner.](gtm_files/figure-html/magnification-1.png)
+![The magnification factors of the GTM in filled bands: from 0.1 to 0.15
+in a patch left of the centre of the map, 0.15 to 0.3 around it over
+most of the left half, 0.3 to 0.5 across the top and the middle, 0.5 to
+1 in the top left corner and over the right third, 1 to 1.5 in the top
+right corner and up to 1.5 on the right
+edge.](gtm_files/figure-html/magnification-1.png)
 
 The map stretches most on the right, among the low income countries,
 which differ more from each other than the high income ones.
@@ -232,22 +247,22 @@ autoplot(gtm,
 
 ![Six smooth component planes, each from its minimum in dark blue to its
 maximum in yellow, with the share of variance explained in their titles.
-GDP per capita (0.92) decreases from the left to the right of the map,
-infant mortality (0.92) increases. Trade (0.65) is highest in the top
-left corner and lowest in the top right one and along the bottom; forest
-(0.66) is highest in the bottom corners; the participation of women in
-the labour force (0.73) is high over most of the map, highest in the
-bottom right corner and lowest at the top right; urban population (0.75)
-is highest in the top left corner and lowest on the right. The planes
-are faded in the empty top right
-corner.](gtm_files/figure-html/components-1.png)
+GDP per capita (0.94) decreases from the left to the right of the map,
+infant mortality (0.92) increases. Trade (0.69) is highest in the top
+left corner and lowest on the right; forest (0.66) is highest in the
+bottom right corner and lowest at the top; the participation of women in
+the labour force (0.77) is high over most of the map, highest in the
+bottom right corner and lowest at the top, right of the middle; urban
+population (0.74) is highest in the top left corner and lowest on the
+right. The planes are faded in patches on the right of the map and below
+the centre.](gtm_files/figure-html/components-1.png)
 
 Income orders the map: GDP per capita and infant mortality, whose planes
 vary from left to right, are the best explained variables. Trade,
 forest, the participation of women in the labour force and the urban
-population vary across the map, and are less well explained. The top
-right corner, where the map stretches most, holds no country: the planes
-are faded there.
+population vary across the map, and are less well explained. The planes
+are faded where few countries lie, in patches on the right of the map,
+where it stretches most, and below the centre.
 
 ## Choosing the basis functions
 
@@ -261,12 +276,15 @@ criterion, which penalises the number of weights of the mapping; the
 log-likelihood of data left out of the fit measures the generalisation
 directly.
 
+The grid must sample the latent space finely enough for each candidate:
+on the grid of the GTM, the bases of up to 4 x 4 functions have about
+six latent points or more per spacing between their centres.
+
 ``` r
 
 set.seed(1)
 train <- sample(nrow(X), 81)
-grid <- som_grid(12, 9, topology = "hexagonal")
-candidates <- expand.grid(side = 2:5, width = c(1, 2))
+candidates <- expand.grid(side = 2:4, width = c(1, 2))
 scores <- t(apply(candidates, 1, function(candidate) {
   model <- gtm_model(grid,
     basis = som_grid(candidate["side"], candidate["side"],
@@ -283,19 +301,17 @@ scores <- t(apply(candidates, 1, function(candidate) {
 }))
 cbind(candidates, round(scores, 1))
 #>   side width    BIC   train   test
-#> 1    2     1 4710.1 -1386.6 -764.0
-#> 2    3     1 4723.8 -1221.6 -753.7
-#> 3    4     1 4895.4 -1054.6 -820.2
-#> 4    5     1 5363.6  -836.5 -928.6
-#> 5    2     2 4737.6 -1401.7 -764.0
-#> 6    3     2 4928.1 -1313.0 -753.7
-#> 7    4     2 5329.4 -1205.5 -757.6
-#> 8    5     2 5940.4 -1120.4 -796.3
+#> 1    2     1 4707.8 -1385.4 -763.5
+#> 2    3     1 4712.9 -1224.6 -743.2
+#> 3    4     1 4789.8 -1007.5 -857.4
+#> 4    2     2 4738.5 -1402.2 -764.0
+#> 5    3     2 4936.4 -1315.3 -747.7
+#> 6    4     2 5308.9 -1196.7 -771.4
 ```
 
 The log-likelihood of the training data increases with the number of
 basis functions, while that of the other countries is largest with 3 x 3
-basis functions of width 2, and decreases beyond: the larger bases
+basis functions of width 1, and decreases beyond: the larger bases
 overfit the 81 countries of the fit. The BIC of the fits to all the
 countries, smallest with 2 x 2 basis functions of width 1, also favours
 the small bases.
@@ -304,11 +320,13 @@ the small bases.
 
 The measures of the quality of a map (see
 [`vignette("quality")`](https://fabrice-rossi.github.io/yasomi/articles/quality.md))
-compare the GTM with a SOM of the same grid.
+compare the GTM with a SOM of 12 x 9 units, a usual size for 121
+countries: on the grid of the GTM, the SOM would leave most units empty
+and almost interpolate the countries.
 
 ``` r
 
-som <- fit(som_model(grid), X)
+som <- fit(som_model(som_grid(12, 9, topology = "hexagonal")), X)
 measures <- function(map) {
   neighbours <- trustworthiness(map, k = 5)
   c(
@@ -322,17 +340,15 @@ comparison <- rbind(SOM = measures(som), GTM = measures(gtm))
 round(comparison, 3)
 #>     quantisation_error topographic_error trustworthiness continuity
 #> SOM              1.157             0.116           0.940      0.936
-#> GTM              3.741             0.058           0.939      0.910
+#> GTM              3.576             0.008           0.948      0.935
 ```
 
-The SOM quantises the data much more finely: its quantisation error is
-3.2 times smaller, as its prototypes are not tied to a smooth surface,
-and it leaves fewer units empty. The GTM has a smaller topographic
+The SOM quantises the data much more finely, with four times fewer
+units: its quantisation error is 3.1 times smaller, as its prototypes
+are not tied to a smooth surface. The GTM has a much smaller topographic
 error, its neighbouring units having close prototypes, and the
-trustworthiness of both maps is the same, while the continuity of the
-GTM is lower: the smooth surface keeps together the countries that are
-close on the map, but separates more of those that are close in the
-data.
+trustworthiness and the continuity of both maps are close: they preserve
+the neighbourhoods of the countries equally well.
 
 ## Missing values
 
@@ -362,7 +378,7 @@ autoplot(full, colour = all_countries$income) +
 of all of them, coloured by its income group, over its magnification
 factors in grey bands: from the high income countries on the left to the
 low income ones on the right, the magnification lightest left of the
-centre and darkest along the right edge. The countries with missing
+centre and darkest in the right corners. The countries with missing
 values, circled, are spread among the
 others.](gtm_files/figure-html/missing-1.png)
 
@@ -373,22 +389,21 @@ The countries with missing values are circled.
 Every prior structure of yasomi serves: along a direction that wraps (a
 cylinder, a torus, a ring), the basis functions are periodic, and on a
 sphere they are centred on a coarser sphere. The posterior means are
-then circular means, or means on the sphere. The spherical GTM of the
-countries needs more iterations than the default.
+then circular means, or means on the sphere.
 
 ``` r
 
-sphere <- fit(gtm_model(som_sphere(5), max_iter = 200), X)
+sphere <- fit(gtm_model(som_sphere(8)), X)
 sphere
 #> 
 #> ── Generative topographic mapping ──
 #> 
-#> • Grid: geodesic sphere of 252 units (5 subdivisions), diameter 13.09.
+#> • Grid: geodesic sphere of 642 units (8 subdivisions), diameter 20.91.
 #> • Basis: 12 Gaussian functions and a constant, on a geodesic sphere of 12 units
-#> (1 subdivision), diameter 2.838, standard deviation 4.614 (width 1).
+#> (1 subdivision), diameter 2.838, standard deviation 7.37 (width 1).
 #> • Regularisation: 0.001.
-#> • Training: EM algorithm, 104 iterations, converged.
-#> • Variance of the Gaussians: 0.1755.
+#> • Training: EM algorithm, 156 iterations, converged.
+#> • Variance of the Gaussians: 0.173.
 ```
 
 The projection of the sphere cuts it along a meridian, here across the
@@ -403,11 +418,12 @@ autoplot(with_projection(sphere, centre = c(180, 0)), colour = income)
 
 ![The posterior means of the countries on a spherical GTM, drawn with
 the Equal Earth projection, coloured by their income group, over its
-magnification factors in grey bands: the high income countries in a
-light region, of small magnification, in the middle of the map,
-surrounded by the upper middle income ones, the lower middle and low
-income ones towards the left and right edges, which meet on the sphere,
-in darker regions.](gtm_files/figure-html/sphere-means-1.png)
+magnification factors in grey bands: the high income countries in light
+regions, of small magnification, in the middle of the map, surrounded by
+the upper middle income ones, which also line the top and bottom edges,
+the lower middle and low income ones towards the left and right edges,
+which meet on the sphere, in darker
+regions.](gtm_files/figure-html/sphere-means-1.png)
 
 ## References
 

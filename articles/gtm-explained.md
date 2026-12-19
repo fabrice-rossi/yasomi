@@ -218,6 +218,10 @@ fitted with only 10 latent points.
 basis <- som_grid(6, 1)
 fine <- fit(gtm_model(som_grid(200, 1), basis = basis), X)
 coarse <- fit(gtm_model(som_grid(10, 1), basis = basis), X)
+#> Warning: The latent grid is too coarse for the fitted mapping
+#> ✖ The prototypes of neighbouring units are 3.02 standard deviations of the
+#>   noise apart (median).
+#> ℹ Use a `grid` with more units, or fewer basis functions, in `gtm_model()`.
 nodes <- expand.grid(
   x = seq(-0.5, 6.8, length.out = 220),
   y = seq(-2.3, 2.3, length.out = 140)
@@ -289,15 +293,26 @@ sapply(list(fine = fine, coarse = coarse, gtm = gtm), function(map) {
 #>            fine   coarse       gtm
 #> mean 0.06878141 1.156929 0.3428941
 #> max  0.10825113 1.914343 0.5457432
+# the median step, in standard deviations of the noise
+sapply(list(fine = fine, coarse = coarse, gtm = gtm), function(map) {
+  glance(map)$prototype_step
+})
+#>      fine    coarse       gtm 
+#> 0.2811303 3.0172522 1.3687265
 ```
 
 The latent points are enough when the prototypes of neighbouring units
-are closer than the standard deviation of the noise: along a line of
-Gaussians, a step of twice the standard deviation leaves ripples of
-about 3% in the density along the curve, a step of three times about
-45%. The GTM of 40 units above is coarser than that: on the slopes,
-where the mapping stretches most, its steps reach 0.55, more than twice
-the noise, and its density ripples by about 7% there.
+are at most about two standard deviations of the noise apart: along a
+line of Gaussians, a step of twice the standard deviation leaves ripples
+of about 3% in the density along the curve, a step of three times about
+45%. [`glance()`](https://generics.r-lib.org/reference/glance.html)
+gives the median step, in standard deviations of the noise
+(`prototype_step`), and
+[`fit()`](https://generics.r-lib.org/reference/fit.html) warns when it
+is above three, as for the GTM of 10 latent points. The GTM of 40 units
+above is at the limit: on the slopes, where the mapping stretches most,
+its steps reach 0.55, more than twice the noise, and its density ripples
+by about 7% there.
 
 ## The grid and the basis are independent
 
@@ -331,6 +346,10 @@ fits <- lapply(seq_len(nrow(configurations)), function(i) {
     prototypes = data.frame(map$prototypes, panel = label)
   )
 })
+#> Warning: The latent grid is too coarse for the fitted mapping
+#> ✖ The prototypes of neighbouring units are 3.02 standard deviations of the
+#>   noise apart (median).
+#> ℹ Use a `grid` with more units, or fewer basis functions, in `gtm_model()`.
 curves <- do.call(rbind, lapply(fits, `[[`, "curve"))
 prototypes <- do.call(rbind, lapply(fits, `[[`, "prototypes"))
 labels <- unique(curves$panel)
@@ -358,12 +377,12 @@ observations, noise
 
 From 40 latent points on, more latent points give the same curve,
 sampled more finely; with 10, the fit makes up for the coarse sample by
-a wider noise. More latent points also take more computing time, in
-proportion. More basis functions give a more flexible curve: too few
-cannot follow the data, too many follow their noise, whose estimated
-standard deviation drops below that of the data, 0.25. With as many
-basis functions as units, each prototype would be almost free, as in a
-SOM without neighbourhood.
+a wider noise, and warns that its grid is too coarse. More latent points
+also take more computing time, in proportion. More basis functions give
+a more flexible curve: too few cannot follow the data, too many follow
+their noise, whose estimated standard deviation drops below that of the
+data, 0.25. With as many basis functions as units, each prototype would
+be almost free, as in a SOM without neighbourhood.
 [`vignette("gtm")`](https://fabrice-rossi.github.io/yasomi/articles/gtm.md)
 chooses the basis by the likelihood of observations left out of the fit.
 
@@ -442,21 +461,23 @@ the units only sample the latent space: their cells mean nothing.
 On a map in two dimensions, both grids lie in the latent rectangle. The
 default basis of
 [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)
-is a grid four times coarser along each side; its Gaussians are as wide
-as the distance between their centres.
+is a grid eight times coarser along each side (rounded up), so that
+there are about eight latent points or more per spacing between the
+centres; its Gaussians are as wide as the distance between their
+centres.
 
 ``` r
 
-model <- gtm_model(som_grid(12, 9, topology = "hexagonal"))
+model <- gtm_model(som_grid(24, 18, topology = "hexagonal"))
 model
 #> 
 #> ── Generative topographic mapping specification ──
 #> 
-#> • Grid: hexagonal grid of 12 x 9 units, diameter 13.
+#> • Grid: hexagonal grid of 24 x 18 units, diameter 27.73.
 #> • Basis: 9 Gaussian functions and a constant, on a hexagonal grid of 3 x 3
-#> units, diameter 2.646, standard deviation 4.324 (width 1).
+#> units, diameter 2.646, standard deviation 8.984 (width 1).
 #> • Regularisation: 0.001.
-#> • Training: EM algorithm, at most 100 iterations, tolerance 1e-04.
+#> • Training: EM algorithm, at most 500 iterations, tolerance 1e-04.
 #> • Initialisation: principal component analysis.
 units <- as.data.frame(model$grid$pts)
 centres <- as.data.frame(model$basis$pts)
@@ -468,7 +489,7 @@ for (axis in c("x", "y")) {
     (centres[[axis]] - own[1]) * diff(span) / diff(own)
 }
 ggplot(units, aes(x, y)) +
-  geom_point(colour = "#D55E00", size = 1) +
+  geom_point(colour = "#D55E00", size = 0.6) +
   geom_point(
     data = centres, colour = "#0072B2", shape = 3, size = 4,
     stroke = 1.5
@@ -477,12 +498,12 @@ ggplot(units, aes(x, y)) +
   labs(x = "latent coordinate 1", y = "latent coordinate 2")
 ```
 
-![The latent rectangle of a map of 12 x 9 hexagonal units, from 1 to
-12.5 horizontally and from 1 to about 7.9 vertically: the units as small
-orange dots, every other row shifted by half a unit; the nine centres of
-the basis functions as blue crosses, three in each of the bottom, middle
-and top rows, the bottom and top ones from the left edge to four fifths
-of the width, the middle ones shifted to end at the right
+![The latent rectangle of a map of 24 x 18 hexagonal units, from 1 to
+24.5 horizontally and from 1 to about 15.7 vertically: the units as
+small orange dots, every other row shifted by half a unit; the nine
+centres of the basis functions as blue crosses, three in each of the
+bottom, middle and top rows, the bottom and top ones from the left edge
+to four fifths of the width, the middle ones shifted to end at the right
 edge.](gtm-explained_files/figure-html/two-grids-1.png)
 
 The mapping is defined over the whole rectangle, between the units too:
