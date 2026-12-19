@@ -14,7 +14,9 @@
 #' prototypes on average (the units on either side of a cut being direct
 #' neighbours, as in [topographic_error()]). The clusters of units are thus
 #' drawn whole, where a map laid out from the cut of [som_grid()] may split
-#' a cluster between its edges.
+#' a cluster between its edges. A hexagonal cylinder that wraps vertically
+#' is cut between two rows among those that shift it by an even number of
+#' rows (see `by`).
 #'
 #' @param x a prior structure that wraps, or a map fitted on one (see
 #'   [fit()]).
@@ -24,7 +26,9 @@
 #'   [som_grid()]: two whole numbers, the second one 0 for a grid that does
 #'   not wrap vertically, the first one 0 for a grid that does not wrap
 #'   horizontally. On a hexagonal grid, whose rows alternate, an odd number
-#'   of rows moves the units half a column further to the right.
+#'   of rows moves the units half a column further to the right: a
+#'   hexagonal cylinder that wraps vertically, but not horizontally, moves
+#'   by an even number of rows.
 #' @returns `x`, drawn with its units shifted; the component `shift` of the
 #'   prior structure gives the numbers of columns and rows, from 0 to the
 #'   number of columns or rows minus 1 (`NULL` when the units are not
@@ -74,7 +78,7 @@ with_shift <- function(x, by = NULL) {
     }
     by <- ridge_shift(x)
   } else {
-    check_shift(by, directions)
+    check_shift(by, grid)
   }
   grid <- shift_grid(grid, by)
   if (inherits(x, "som_fit")) {
@@ -87,13 +91,15 @@ with_shift <- function(x, by = NULL) {
 #' Check the shift of a grid
 #'
 #' @param by the shift, see [with_shift()].
-#' @param directions the directions in which the grid wraps (see
-#'   `wrap_directions()`).
+#' @param grid the prior structure, which wraps.
 #' @param call the environment of the call, for the error messages.
-#' @returns `NULL`, invisibly: stops when `by` is not two whole numbers, or
-#'   shifts the units along a direction in which the grid does not wrap.
+#' @returns `NULL`, invisibly: stops when `by` is not two whole numbers,
+#'   shifts the units along a direction in which the grid does not wrap, or
+#'   shifts a hexagonal cylinder that wraps vertically by an odd number of
+#'   rows (see `even_row_shifts()`).
 #' @noRd
-check_shift <- function(by, directions, call = rlang::caller_env()) {
+check_shift <- function(by, grid, call = rlang::caller_env()) {
+  directions <- wrap_directions(grid)
   valid <- is.numeric(by) && length(by) == 2L && all(is.finite(by)) &&
     all(by == round(by))
   if (!valid) {
@@ -117,7 +123,34 @@ check_shift <- function(by, directions, call = rlang::caller_env()) {
       call = call
     )
   }
+  if (even_row_shifts(grid) && by[2] %% 2 != 0) {
+    # nolint next: object_usage_linter. Used in a cli message.
+    rows <- by[2]
+    cli::cli_abort(
+      c("A hexagonal cylinder that wraps vertically is shifted by an even
+         number of rows.",
+        "x" = "{.arg by} shifts it by {rows} row{?s}.",
+        "i" = "Its rows alternate: an odd number of rows would move the
+               units by half a column, along which it does not wrap."
+      ),
+      call = call
+    )
+  }
   invisible(NULL)
+}
+
+#' Whether a grid only shifts by an even number of rows
+#'
+#' @param grid a prior structure that wraps.
+#' @returns `TRUE` for a hexagonal grid that wraps vertically but not
+#'   horizontally: its rows alternate, and a shift by an odd number of rows
+#'   would move the units by half a column, along a direction in which it
+#'   does not wrap (see `shift_grid()`).
+#' @noRd
+even_row_shifts <- function(grid) {
+  directions <- wrap_directions(grid)
+  grid$topology == "hexagonal" && grid$ydim > 1 &&
+    directions[["vertical"]] && !directions[["horizontal"]]
 }
 
 #' Shift the units of a grid
@@ -203,22 +236,27 @@ ridge_shift <- function(map) {
       ifelse((first - second) %% period == 1, second, NA)
     )
   }
-  best_cut <- function(cut, period) {
-    means <- vapply(seq_len(period) - 1L, function(k) {
+  best_cut <- function(cut, candidates) {
+    means <- vapply(candidates, function(k) {
       mean(lengths[which(cut == k)])
     }, double(1))
-    which.max(means) - 1L
+    candidates[which.max(means)]
   }
   rows <- 0
   if (directions[["vertical"]]) {
-    ## the row below the cut moves to the top
-    rows <- (best_cut(crossed(row, grid$ydim), grid$ydim) + 1L) %% grid$ydim
+    ## the row below the cut moves to the top; the cuts after an odd row
+    ## (from 0) only when the shift must be an even number of rows
+    candidates <- seq_len(grid$ydim) - 1L
+    if (even_row_shifts(grid)) {
+      candidates <- candidates[candidates %% 2L == 1L]
+    }
+    rows <- (best_cut(crossed(row, grid$ydim), candidates) + 1L) %% grid$ydim
   }
   columns <- 0
   if (directions[["horizontal"]]) {
     moved <- shifted_columns(grid, column, row, rows)$column
     ## the column right of the cut moves to the left edge
-    cut <- best_cut(crossed(moved, grid$xdim), grid$xdim)
+    cut <- best_cut(crossed(moved, grid$xdim), seq_len(grid$xdim) - 1L)
     columns <- -(cut + 1L) %% grid$xdim
   }
   c(columns, rows)

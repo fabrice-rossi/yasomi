@@ -458,7 +458,8 @@ given by `fortify()` methods and by functions returning data frames.
   the highest ridges of its u-matrix, the cuts between two columns and
   between two rows whose neighbouring prototypes are the most distant on
   average, so that the clusters are not split between the edges. The map
-  itself is unchanged.
+  itself is unchanged. A hexagonal cylinder that wraps vertically moves by
+  an even number of rows: its rows alternate.
 * `som_sphere()` creates a spherical prior structure, a geodesic grid: the
   faces of an icosahedron divided into triangles, projected onto a sphere,
   whose \(10 f^2 + 2\) units have six neighbours each, except twelve with

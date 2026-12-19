@@ -108,6 +108,13 @@
       ! The units can only be shifted along the directions in which the grid wraps.
       x `by` shifts the columns, along which the grid does not wrap.
     Code
+      with_shift(som_grid(6, 4, "hexagonal", wrap = "vertical"), c(0, 3))
+    Condition
+      Error in `with_shift()`:
+      ! A hexagonal cylinder that wraps vertically is shifted by an even number of rows.
+      x `by` shifts it by 3 rows.
+      i Its rows alternate: an odd number of rows would move the units by half a column, along which it does not wrap.
+    Code
       with_shift(iris)
     Condition
       Error in `with_shift()`:
