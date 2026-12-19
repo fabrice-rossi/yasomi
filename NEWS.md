@@ -317,6 +317,12 @@ given by `fortify()` methods and by functions returning data frames.
   selected in any view are marked, a button clears the selection and,
   with `borders` or super-clusters, a menu selects the observations of a
   group (#148).
+* `som_girafe(edit_groups = TRUE)` adds to the displays on the grid the
+  editor of the groups of `som_plotly()`, beside the figure or below it on
+  a narrow screen: a click or a tap selects a unit, a drag in the mode of
+  the button "Rectangle" selects the units of a rectangle, and the
+  borders, the markers of the groups, the tooltips and the menu of the
+  linked views follow the changes (#148).
 * `som_rgl()` draws the landscape of the u-matrix with rgl (suggested), in
   a scene that can be rotated, saved as an image or embedded in a page,
   coloured with its contour lines as the landscape of `som_plotly()`,

@@ -467,12 +467,17 @@ adds its countries to the selection, or removes them; the units of the
 countries selected in any view, such as the world map above, are veiled
 and outlined (with a dashed line when only some of their countries are
 selected); the button above the figure clears the selection, and the menu
-beside it selects the countries of a super-cluster. They have no slider,
-highlight of the variables or editor of the groups, which remain with
-`som_plotly()`. The super-clusters, linked with the other views:
+beside it selects the countries of a super-cluster. With `edit_groups =
+TRUE`, they have the editor of the groups of `som_plotly()` (see the
+section "Groups defined by hand"), on the left of the figure or below it
+on a phone: a click or a tap on a unit selects it for the editor, or
+unselects it, and, after the button "Rectangle", a drag adds the units of
+a rectangle to the selection. They have no slider or highlight of the
+variables, which remain with `som_plotly()`. The super-clusters, linked
+with the other views, with the editor:
 
 ```{r girafe-clusters}
-som_girafe(clusters, link = shared)
+som_girafe(clusters, link = shared, edit_groups = TRUE)
 ```
 
 The component planes are drawn side by side, as by `autoplot()`: the

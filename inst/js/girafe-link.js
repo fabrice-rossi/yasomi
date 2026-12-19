@@ -12,7 +12,8 @@
 // (class "yasomi-partial"), in every panel. A button clears the selection;
 // with groups, a menu selects the observations of a group, and shows the
 // group whose observations are selected. Both go on the line of the toolbar
-// of ggiraph, on its left.
+// of ggiraph, on its left. The editor of the groups (girafe-editor.js)
+// changes the groups of the menu by el.yasomiLink.setGroups().
 //
 // `data` (from htmlwidgets::onRender()): `group`, the name of the group of
 // crosstalk; `keys`, the keys of the observations of each unit (from 1);
@@ -94,11 +95,14 @@ function(el, x, data) {
     handle.set(null);
   });
   controls.appendChild(clear);
-  var menu = null;
-  if (labels.length > 0) {
-    menu = document.createElement("select");
-    menu.className = "yasomi-girafe-groups";
-    menu.setAttribute("aria-label", "Select the observations of a group");
+  // the menu of the groups, hidden without groups
+  var menu = document.createElement("select");
+  menu.className = "yasomi-girafe-groups";
+  menu.setAttribute("aria-label", "Select the observations of a group");
+  var fillMenu = function() {
+    while (menu.firstChild) {
+      menu.removeChild(menu.firstChild);
+    }
     var none = document.createElement("option");
     none.value = "";
     none.textContent = "no group";
@@ -109,12 +113,14 @@ function(el, x, data) {
       option.textContent = "group " + label;
       menu.appendChild(option);
     });
-    menu.addEventListener("change", function() {
-      var chosen = groupKeys(menu.value);
-      handle.set(menu.value === "" || chosen.length === 0 ? null : chosen);
-    });
-    controls.appendChild(menu);
-  }
+    menu.style.display = labels.length > 0 ? "" : "none";
+  };
+  fillMenu();
+  menu.addEventListener("change", function() {
+    var chosen = groupKeys(menu.value);
+    handle.set(menu.value === "" || chosen.length === 0 ? null : chosen);
+  });
+  controls.appendChild(menu);
   var toolbar = el.querySelector(".ggiraph-toolbar");
   if (toolbar && toolbar.parentNode) {
     toolbar.parentNode.insertBefore(controls, toolbar);
@@ -139,21 +145,19 @@ function(el, x, data) {
     });
     var any = Object.keys(selected).length > 0;
     clear.disabled = !any;
-    if (menu) {
-      // the group whose observations are exactly those selected
-      var value = "";
-      labels.forEach(function(label) {
-        var chosen = groupKeys(String(label));
-        var same = any && chosen.length === Object.keys(selected).length &&
-          chosen.every(function(key) {
-            return selected[key];
-          });
-        if (same) {
-          value = String(label);
-        }
-      });
-      menu.value = value;
-    }
+    // the group whose observations are exactly those selected
+    var value = "";
+    labels.forEach(function(label) {
+      var chosen = groupKeys(String(label));
+      var same = any && chosen.length === Object.keys(selected).length &&
+        chosen.every(function(key) {
+          return selected[key];
+        });
+      if (same) {
+        value = String(label);
+      }
+    });
+    menu.value = value;
   }
   function receive(value) {
     selected = {};
@@ -192,6 +196,14 @@ function(el, x, data) {
   el.yasomiLink = {
     selected: function() {
       return Object.keys(selected);
+    },
+    // the group of each unit (null for none) and the names of the groups,
+    // in the order of the menu
+    setGroups: function(groupOf, names) {
+      unitGroups = asArray(groupOf).slice();
+      labels = asArray(names).slice();
+      fillMenu();
+      show();
     },
     handle: handle
   };

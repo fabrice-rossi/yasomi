@@ -55,6 +55,21 @@
 #' selection is not available with `ggplot = TRUE`: it is a script of the
 #' figure.
 #'
+#' @section Groups defined by hand:
+#' `edit_groups = TRUE` adds to the displays on the grid the editor of
+#' groups of units of [som_plotly()] (see its section "Groups defined by
+#' hand"), on the left of the figure, or below it when the figure is
+#' narrow, which runs in the page: it starts from the groups of `borders`,
+#' or from none, and its groups are copied as R code or downloaded as a
+#' CSV file. A click or a tap on a unit selects it, or unselects it; after
+#' the button "Rectangle", a drag on the map adds the units of a rectangle
+#' to the selection (and neither moves the zoomed map nor scrolls the
+#' page), until the button is pressed again. The borders, the markers of
+#' the colours of the groups at the units, the tooltips and, with `link`,
+#' the menu of the groups follow the changes. The hits are then not filled
+#' by super-cluster, and the borders are those of the editor. The editor
+#' is not available with `ggplot = TRUE`.
+#'
 #' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
 #' @param type the display: one of the displays of [autoplot.som_fit()].
 #' @param fill,form,variables,common_scale,order,values,smoothing,radius
@@ -66,6 +81,8 @@
 #' @param link `NULL` (default) or a [crosstalk::SharedData] object, with
 #'   one row per training observation, that links the figure with other
 #'   views of the observations (see the section "Linked views").
+#' @param edit_groups whether to add an editor of groups of units to the
+#'   displays on the grid (see the section "Groups defined by hand").
 #' @param glyph,global_scale,clock the glyphs of the displays (see
 #'   [autoplot.som_fit()]), and of the tooltips, stars by default on the
 #'   displays without glyphs (see [som_plotly()]).
@@ -82,8 +99,8 @@
 #' @returns A figure of ggiraph (an htmlwidget, see [ggiraph::girafe()]), or
 #'   with `ggplot = TRUE` a ggplot object.
 #' @seealso [autoplot.som_fit()] for the static displays, [som_plotly()] for
-#'   the interactive displays of plotly, with linked views, menus and an
-#'   editor of the groups.
+#'   the interactive displays of plotly, with menus, sliders and the
+#'   rotation of the maps that wrap.
 #' @family graphical tools
 #' @examplesIf rlang::is_installed(c("ggplot2", "ggiraph"))
 #' X <- scale(iris[1:4])
@@ -134,6 +151,7 @@ som_girafe.som_fit <- function(object,
                                ),
                                borders = NULL,
                                link = NULL,
+                               edit_groups = FALSE,
                                tooltip = c(
                                  "observations", "group", "value", "glyph"
                                ),
@@ -147,7 +165,7 @@ som_girafe.som_fit <- function(object,
   values_label <- argument_label(rlang::enquo(values))
   type <- match.arg(type)
   given <- given_arguments(
-    c(display_arguments(), "link", "tooltip", "glyph_size")
+    c(display_arguments(), "link", "edit_groups", "tooltip", "glyph_size")
   )
   tooltip <- tooltip_parts(tooltip, choices = girafe_tooltip_parts())
   if (type == "components" && !("tooltip" %in% given)) {
@@ -159,22 +177,26 @@ som_girafe.som_fit <- function(object,
     reason = "to draw interactive displays."
   )
   link <- girafe_link(object, link, ggplot, call)
+  check_girafe_editor(edit_groups, ggplot, call)
   options <- list(
     fill = fill, form = form, variables = variables,
     common_scale = common_scale, order = order, values = values,
     glyph = glyph, global_scale = global_scale, clock = clock,
     smoothing = smoothing, radius = radius, sigma = sigma,
     neighbourhood = neighbourhood, borders = borders,
-    tooltip = tooltip, glyph_size = glyph_size,
+    edit_groups = edit_groups, tooltip = tooltip, glyph_size = glyph_size,
     fill_label = fill_label, values_label = values_label
   )
-  plot <- girafe_display(object, type, options, given, call)
+  display <- girafe_display(object, type, options, given, call)
   if (ggplot) {
-    return(plot)
+    return(display$plot)
   }
-  figure <- ggiraph::girafe(ggobj = plot, options = som_girafe_options())
+  figure <- ggiraph::girafe(
+    ggobj = display$plot, options = som_girafe_options()
+  )
   groups <- if ("borders" %in% display_used(type)) borders
-  with_girafe_link(figure, object, link, groups)
+  figure <- with_girafe_link(figure, object, link, groups)
+  with_girafe_editor(figure, display$editor)
 }
 
 #' Interactive displays of super-clusters with ggiraph
@@ -191,7 +213,8 @@ som_girafe.som_fit <- function(object,
 #' @param ... the options of the display, named arguments of
 #'   [som_girafe()][som_girafe.som_fit()] except `borders`: those of the
 #'   displays, `link` (whose menu of the groups selects the observations of
-#'   the super-clusters), `tooltip` and `glyph_size`.
+#'   the super-clusters), `edit_groups` (whose editor starts from the
+#'   super-clusters), `tooltip` and `glyph_size`.
 #' @param ggplot whether to return the ggplot object, with the interactive
 #'   layer, rather than the figure of ggiraph.
 #' @returns A figure of ggiraph (an htmlwidget, see [ggiraph::girafe()]), or
@@ -222,7 +245,8 @@ som_girafe.som_super_cluster <- function(object,
   given <- rlang::names2(dots)
   check_display_dots(
     given, c(
-      setdiff(display_arguments(), "borders"), "link", "tooltip", "glyph_size"
+      setdiff(display_arguments(), "borders"), "link", "edit_groups",
+      "tooltip", "glyph_size"
     ),
     "som_girafe.som_fit", call
   )
@@ -232,11 +256,12 @@ som_girafe.som_super_cluster <- function(object,
     reason = "to draw interactive displays."
   )
   link <- girafe_link(object$map, dots$link, ggplot, call)
+  check_girafe_editor(dots$edit_groups %||% FALSE, ggplot, call)
   defaults <- list(
     fill = NULL, form = NULL, variables = NULL, common_scale = FALSE,
     order = "data", values = NULL, glyph = "lines", global_scale = FALSE,
     clock = FALSE, smoothing = 3, radius = NULL, sigma = NULL,
-    neighbourhood = "gaussian",
+    neighbourhood = "gaussian", edit_groups = FALSE,
     tooltip = c("observations", "group", "value", "glyph"), glyph_size = 120
   )
   options <- utils::modifyList(defaults, dots, keep.null = TRUE)
@@ -254,17 +279,23 @@ som_girafe.som_super_cluster <- function(object,
   } else {
     "values"
   }
-  if (type == "hits" && !("fill" %in% given)) {
+  ## the editor colours the groups itself
+  if (type == "hits" && !("fill" %in% given) && !isTRUE(options$edit_groups)) {
     options$fill <- factor(object$cluster)
     options$fill_label <- "super-cluster"
   }
-  plot <- girafe_display(object$map, type, options, c(given, "borders"), call)
+  display <- girafe_display(
+    object$map, type, options, c(given, "borders"), call
+  )
   if (ggplot) {
-    return(plot)
+    return(display$plot)
   }
-  figure <- ggiraph::girafe(ggobj = plot, options = som_girafe_options())
+  figure <- ggiraph::girafe(
+    ggobj = display$plot, options = som_girafe_options()
+  )
   groups <- if ("borders" %in% display_used(type)) object$cluster
-  with_girafe_link(figure, object$map, link, groups)
+  figure <- with_girafe_link(figure, object$map, link, groups)
+  with_girafe_editor(figure, display$editor)
 }
 
 #' Interactive displays of the descriptions with ggiraph
@@ -431,8 +462,11 @@ girafe_tooltip_parts <- function() {
 #'   the labels of the `fill` and `values` arguments.
 #' @param given the names of the arguments that were given.
 #' @param call the environment of the call, for the error messages.
-#' @returns The ggplot object of the display, with the interactive layer of
-#'   ggiraph.
+#' @returns A list with `plot`, the ggplot object of the display with the
+#'   interactive layer of ggiraph, and `editor`, with `edit_groups = TRUE`
+#'   on a display on the grid, the data of the script of the editor of the
+#'   groups (see `girafe_editor()`), whose layers are under the
+#'   interactive layer.
 #' @noRd
 girafe_display <- function(object, type, options, given,
                            call = rlang::caller_env()) {
@@ -443,10 +477,23 @@ girafe_display <- function(object, type, options, given,
   } else if (type != "training") {
     c("link", "tooltip", "glyph", "glyph_size", "global_scale", "clock")
   }
-  display <- som_fit_display(object, type, options, given, call, extra)
+  ## the displays on the grid, whose groups can be edited
+  editable <- "borders" %in% display_used(type)
+  edit <- FALSE
+  if (editable) {
+    extra <- c(extra, "edit_groups")
+    check_flag(options$edit_groups, arg = "edit_groups", call = call)
+    edit <- options$edit_groups
+  }
+  ## the editor draws the borders itself
+  shown <- options
+  if (edit) {
+    shown$borders <- NULL
+  }
+  display <- som_fit_display(object, type, shown, given, call, extra)
   plot <- display$draw()
   if (type == "training") {
-    return(plot)
+    return(list(plot = plot))
   }
   grid <- object$model$grid
   size <- grid$size
@@ -463,7 +510,7 @@ girafe_display <- function(object, type, options, given,
   drawn <- if (type %in% c("prototypes", "data")) display
   tips <- unit_tips(object, options, given, groups, call, drawn = drawn)
   units <- seq_len(size)
-  plot + switch(type,
+  hover <- switch(type,
     hits = unit_hover(grid, girafe_tooltips(
       tips, units, tip_text(tips, units, fill_value(fill, options$fill_label))
     )),
@@ -494,6 +541,11 @@ girafe_display <- function(object, type, options, given,
       tips, units, tip_text(tips, units, fill_value(fill, options$fill_label))
     ))
   )
+  ## the layers of the editor go under the units, which are clicked
+  editor <- if (edit) {
+    girafe_editor(grid, groups, display$outline, "group" %in% tips$parts)
+  }
+  list(plot = plot + editor$layers + hover, editor = editor$data)
 }
 
 #' Tooltips of the figures of ggiraph
