@@ -709,6 +709,7 @@ test_that("the glyphs of the tooltips draw the observations of the units", {
 })
 
 test_that("the scales of the colours handle missing and equal values", {
+  skip_if_not_installed("viridisLite")
   expect_identical(scale_limits(c(NA, NA)), c(0, 1))
   expect_identical(scale_limits(c(2, NA, 2)), c(1.5, 2.5))
   expect_identical(scale_limits(c(3, 1, NA)), c(1, 3))
