@@ -138,14 +138,15 @@ integral over its uniform latent space. A grid too coarse for the
 mapping leaves gaps between these Gaussians: the responsibilities
 concentrate on single units and the variance is overestimated. The
 prototypes of neighbouring units should be at most about two standard
-deviations of the noise apart, which needs a grid finer than that of a
-self-organising map of the same data, the more so as the data lie close
-to the fitted surface. The basis functions, not the size of the grid,
-set the flexibility of the mapping: by default, \code{basis} has eight times
-fewer units than \code{grid} along each side, rounded up (at least two, three
-along a side that wraps), and on a sphere eight times fewer subdivisions
-(at least one), about eight latent points or more per spacing between
-the centres.
+deviations of the noise apart (\code{prototype_step} in
+\link[=glance.gtm_fit]{glance()}; \code{\link[=fit.gtm_model]{fit.gtm_model()}} warns above three),
+which needs a grid finer than that of a self-organising map of the same
+data, the more so as the data lie close to the fitted surface. The basis
+functions, not the size of the grid, set the flexibility of the
+mapping: by default, \code{basis} has eight times fewer units than \code{grid}
+along each side, rounded up (at least two, three along a side that
+wraps), and on a sphere eight times fewer subdivisions (at least one),
+about eight latent points or more per spacing between the centres.
 }
 
 \section{Initialisation}{

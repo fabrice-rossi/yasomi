@@ -1,3 +1,13 @@
+# the step of the prototypes measures the latent sampling (#157)
+
+    Code
+      coarse <- fit(gtm_model(som_grid(5, 4)), data)
+    Condition
+      Warning:
+      The latent grid is too coarse for the fitted mapping
+      x The prototypes of neighbouring units are 4.67 standard deviations of the noise apart (median).
+      i Use a `grid` with more units, or fewer basis functions, in `gtm_model()`.
+
 # fit() fits a GTM on every prior structure (#157)
 
     Code
@@ -242,7 +252,7 @@
       x `object` is a <som_numeric> object.
       i Fit a GTM with `fit(gtm_model(...), data)`.
     Code
-      logLik(fit(model, data), new_data = data[, 1:2])
+      logLik(map, new_data = data[, 1:2])
     Condition
       Error in `logLik()`:
       ! `new_data` must have one column per variable of the map

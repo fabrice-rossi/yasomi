@@ -264,6 +264,44 @@ test_that("the default basis is eight times coarser (#157)", {
   expect_identical(default_basis(som_sphere(2))$size, 12L)
 })
 
+test_that("the step of the prototypes measures the latent sampling (#157)", {
+  data <- gtm_data()
+  grids <- gtm_grids()
+  for (name in setdiff(names(grids), "sphere")) {
+    map <- small_gtm(grids[[name]], data)
+    # the pairs of units at distance 1 on the grid, wrapped or not
+    near <- abs(map$model$grid$dist - 1) < 1e-8 & upper.tri(map$model$grid$dist)
+    steps <- as.matrix(dist(map$prototypes))[near]
+    expect_equal(prototype_step(map), median(steps) * sqrt(map$beta),
+      label = name
+    )
+  }
+  # on a sphere, the pairs of the triangles of the geodesic grid
+  map <- small_gtm(grids$sphere, data)
+  edges <- unique(t(apply(
+    rbind(
+      map$model$grid$triangles[, 1:2], map$model$grid$triangles[, 2:3],
+      map$model$grid$triangles[, c(1, 3)]
+    ), 1, sort
+  )))
+  steps <- sqrt(rowSums(
+    (map$prototypes[edges[, 1], ] - map$prototypes[edges[, 2], ])^2
+  ))
+  expect_equal(prototype_step(map), median(steps) * sqrt(map$beta))
+  expect_identical(glance(map)$prototype_step, prototype_step(map))
+  # a grid too coarse for the data warns, a finer one does not
+  expect_snapshot(coarse <- fit(gtm_model(som_grid(5, 4)), data))
+  expect_gt(prototype_step(coarse), 3)
+  expect_warning(fit(gtm_model(som_grid(5, 4)), data),
+    class = "yasomi_warning_coarse_grid"
+  )
+  expect_no_warning(
+    fine <- fit(gtm_model(som_grid(16, 12)), data),
+    class = "yasomi_warning_coarse_grid"
+  )
+  expect_lte(prototype_step(fine), 3)
+})
+
 test_that("the magnification factors are those of the mapping (#157)", {
   data <- gtm_data()
   step <- 1e-5
@@ -406,11 +444,11 @@ test_that("fit() fits a GTM on every prior structure (#157)", {
   expect_s3_class(random, "gtm_fit")
   # without regularisation, the weights fitted to given prototypes of the
   # mapping give them back
-  given <- fit(
+  given <- without_coarse_warning(fit(
     gtm_model(som_grid(5, 4), init = random$prototypes, regularisation = 0),
     data,
     keep_history = TRUE
-  )
+  ))
   expect_equal(given$history[, , 1], random$prototypes, tolerance = 1e-8)
   # more basis functions than units: a singular system, solved by the
   # pseudo-inverse
@@ -453,7 +491,7 @@ test_that("a fitted GTM is described, measured and tidied (#157)", {
   expect_equal(augmented$.log_likelihood, posterior$log_likelihood)
   expect_identical(tidy(map)$size, tabulate(map$unit, 20))
   # without the data
-  bare <- fit(model, data, keep_data = FALSE)
+  bare <- without_coarse_warning(fit(model, data, keep_data = FALSE))
   expect_identical(glance(bare)$topographic_error, NA_real_)
   expect_snapshot(error = TRUE, {
     responsibilities(bare)
@@ -532,7 +570,9 @@ test_that("the GTM handles the scalings and the grids made before wrap (#157)", 
     c(horizontal = FALSE, vertical = FALSE)
   )
   expect_message(
-    fit(gtm_model(som_grid(5, 4)), gtm_data(), verbose = TRUE),
+    without_coarse_warning(
+      fit(gtm_model(som_grid(5, 4)), gtm_data(), verbose = TRUE)
+    ),
     "converged",
     class = "yasomi_message_training"
   )
@@ -585,6 +625,7 @@ test_that("gtm_model() and fit() check their arguments (#157)", {
   data <- gtm_data()
   grid <- som_grid(5, 4)
   model <- gtm_model(grid)
+  map <- small_gtm(grid, data)
   expect_snapshot(error = TRUE, {
     gtm_model("grid")
     gtm_model(som_grid(1, 1))
@@ -604,7 +645,7 @@ test_that("gtm_model() and fit() check their arguments (#157)", {
     fit(model, dist(data))
     fit(model, data, weights = -1)
     responsibilities(fit(som_model(grid), data))
-    logLik(fit(model, data), new_data = data[, 1:2])
+    logLik(map, new_data = data[, 1:2])
   })
   expect_identical(update(model), model)
 })

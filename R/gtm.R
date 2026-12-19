@@ -77,14 +77,15 @@
 #' mapping leaves gaps between these Gaussians: the responsibilities
 #' concentrate on single units and the variance is overestimated. The
 #' prototypes of neighbouring units should be at most about two standard
-#' deviations of the noise apart, which needs a grid finer than that of a
-#' self-organising map of the same data, the more so as the data lie close
-#' to the fitted surface. The basis functions, not the size of the grid,
-#' set the flexibility of the mapping: by default, `basis` has eight times
-#' fewer units than `grid` along each side, rounded up (at least two, three
-#' along a side that wraps), and on a sphere eight times fewer subdivisions
-#' (at least one), about eight latent points or more per spacing between
-#' the centres.
+#' deviations of the noise apart (`prototype_step` in
+#' [glance()][glance.gtm_fit()]; [fit.gtm_model()] warns above three),
+#' which needs a grid finer than that of a self-organising map of the same
+#' data, the more so as the data lie close to the fitted surface. The basis
+#' functions, not the size of the grid, set the flexibility of the
+#' mapping: by default, `basis` has eight times fewer units than `grid`
+#' along each side, rounded up (at least two, three along a side that
+#' wraps), and on a sphere eight times fewer subdivisions (at least one),
+#' about eight latent points or more per spacing between the centres.
 #'
 #' @section Initialisation:
 #' The initialisations of the self-organising map give the initial
@@ -498,6 +499,13 @@ basis_positions <- function(grid, basis) {
 #' penalised log-likelihood at each iteration, and may stop in a local
 #' maximum.
 #'
+#' The latent points sample the latent space (see the section "Prior
+#' structures" of [gtm_model()]): when the prototypes of neighbouring units
+#' are more than three standard deviations of the noise apart (the median
+#' over the pairs of neighbours, `prototype_step` in
+#' [glance()][glance.gtm_fit()]), the fit warns that the grid is too coarse
+#' for the mapping, with a warning of class `"yasomi_warning_coarse_grid"`.
+#'
 #' The optional `weights` of the observations act as replication counts, as
 #' for the self-organising map. Missing values (`NA`) are integrated out by
 #' the EM algorithm (Bishop, Svensén and Williams, 1998b): the
@@ -606,7 +614,38 @@ fit.gtm_model <- function(object, data, ..., weights = NULL,
   map$mapping <- result$mapping
   map$beta <- result$beta
   map$converged <- result$converged
+  step <- prototype_step(map)
+  if (step > 3) {
+    # nolint next: object_usage_linter. Used in a cli message.
+    distance <- sprintf("%.2f", step)
+    cli::cli_warn(
+      c("The latent grid is too coarse for the fitted mapping",
+        "x" = "The prototypes of neighbouring units are {distance} standard
+          deviations of the noise apart (median).",
+        "i" = "Use a {.arg grid} with more units, or fewer basis functions,
+          in {.fn gtm_model}."
+      ),
+      class = "yasomi_warning_coarse_grid"
+    )
+  }
   map
+}
+
+#' Distance between the prototypes of neighbouring units of a GTM
+#'
+#' The latent points sample the latent space finely enough when the
+#' prototypes of neighbouring units are at most about two standard
+#' deviations of the noise apart.
+#'
+#' @param map a fitted GTM.
+#' @returns The median distance between the prototypes of the pairs of
+#'   neighbouring units of its grid, in standard deviations of the noise.
+#' @noRd
+prototype_step <- function(map) {
+  pairs <- neighbour_pairs(map$model$grid)
+  differences <- map$prototypes[pairs[, 1], , drop = FALSE] -
+    map$prototypes[pairs[, 2], , drop = FALSE]
+  stats::median(sqrt(rowSums(differences^2))) * sqrt(map$beta)
 }
 
 #' Initial mapping of a GTM

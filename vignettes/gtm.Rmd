@@ -77,13 +77,22 @@ largest posterior probability given the observation. The measures of the
 SOM apply.
 
 ```{r empty}
-glance(gtm)[c("empty_units", "quantisation_error", "topographic_error")]
+glance(gtm)[c(
+  "empty_units", "quantisation_error", "topographic_error",
+  "prototype_step"
+)]
 ```
 
 The prototypes lie on a smooth surface, the centres of Gaussians of the
 same variance, and `r glance(gtm)$empty_units` of the
 `r gtm$model$grid$size` units are the best matching unit of no country:
 the grid samples the latent space more finely than the countries do.
+`prototype_step` checks that it samples it finely enough: the prototypes
+of neighbouring units are
+`r format(glance(gtm)$prototype_step, digits = 2)` standard deviations of
+the noise apart (the median over the pairs of neighbours), so that their
+Gaussians overlap and the mixture is smooth. `fit()` warns above three,
+when the grid is too coarse for the mapping.
 The GTM has displays of its own (see `autoplot.gtm_fit()`), which replace
 the u-matrix and the hit map of the SOM. Its hit map shares each
 observation among the units by their posterior probabilities: the

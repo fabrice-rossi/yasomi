@@ -67,6 +67,13 @@ per observation, or after \code{max_iter} iterations, with a warning of class
 penalised log-likelihood at each iteration, and may stop in a local
 maximum.
 
+The latent points sample the latent space (see the section "Prior
+structures" of \code{\link[=gtm_model]{gtm_model()}}): when the prototypes of neighbouring units
+are more than three standard deviations of the noise apart (the median
+over the pairs of neighbours, \code{prototype_step} in
+\link[=glance.gtm_fit]{glance()}), the fit warns that the grid is too coarse
+for the mapping, with a warning of class \code{"yasomi_warning_coarse_grid"}.
+
 The optional \code{weights} of the observations act as replication counts, as
 for the self-organising map. Missing values (\code{NA}) are integrated out by
 the EM algorithm (Bishop, Svensén and Williams, 1998b): the

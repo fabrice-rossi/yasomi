@@ -389,7 +389,10 @@ given by `fortify()` methods and by functions returning data frames.
   `BIC()`), and `magnification()` the magnification factors of the
   mapping; `augment()` adds the posterior means and the log-likelihood of
   each observation, `glance()` the log-likelihood, the information
-  criteria and the variance, and `training_quality()` follows the EM
+  criteria, the variance and the distance between the prototypes of
+  neighbouring units in standard deviations of the noise
+  (`prototype_step`), above three of which `fit()` warns that the grid is
+  too coarse for the mapping, and `training_quality()` follows the EM
   algorithm. `vignette("gtm")` compares the GTM with the SOM on the
   countries (#157).
 * `autoplot()` and `fortify()` draw the displays of a GTM, its own rather

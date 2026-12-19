@@ -293,14 +293,20 @@ steps <- function(map) sqrt(rowSums(diff(map$prototypes)^2))
 sapply(list(fine = fine, coarse = coarse, gtm = gtm), function(map) {
   c(mean = mean(steps(map)), max = max(steps(map)))
 })
+# the median step, in standard deviations of the noise
+sapply(list(fine = fine, coarse = coarse, gtm = gtm), function(map) {
+  glance(map)$prototype_step
+})
 ```
 
 The latent points are enough when the prototypes of neighbouring units
-are closer than the standard deviation of the noise: along a line of
-Gaussians, a step of twice the standard deviation leaves ripples of about
-3% in the density along the curve, a step of three times about 45%. The
-GTM of 40 units above is coarser than that: on the slopes, where the
-mapping stretches most, its steps reach
+are at most about two standard deviations of the noise apart: along a
+line of Gaussians, a step of twice the standard deviation leaves ripples
+of about 3% in the density along the curve, a step of three times about
+45%. `glance()` gives the median step, in standard deviations of the
+noise (`prototype_step`), and `fit()` warns when it is above three, as
+for the GTM of 10 latent points. The GTM of 40 units above is at the
+limit: on the slopes, where the mapping stretches most, its steps reach
 `r round(max(steps(gtm)), 2)`, more than twice the
 noise, and its density ripples by about 7% there.
 
@@ -362,13 +368,13 @@ ggplot(as.data.frame(X), aes(x, y)) +
 
 From 40 latent points on, more latent points give the same curve,
 sampled more finely; with 10, the fit makes up for the coarse sample by
-a wider noise. More latent points also take more computing time, in
-proportion. More basis functions give a more flexible curve: too few
-cannot follow the data, too many follow their noise, whose estimated
-standard deviation drops below that of the data, 0.25. With as many
-basis functions as units, each prototype would be almost free, as in a
-SOM without neighbourhood. `vignette("gtm")` chooses the basis by the
-likelihood of observations left out of the fit.
+a wider noise, and warns that its grid is too coarse. More latent points
+also take more computing time, in proportion. More basis functions give
+a more flexible curve: too few cannot follow the data, too many follow
+their noise, whose estimated standard deviation drops below that of the
+data, 0.25. With as many basis functions as units, each prototype would
+be almost free, as in a SOM without neighbourhood. `vignette("gtm")`
+chooses the basis by the likelihood of observations left out of the fit.
 
 ## Responsibilities and positions on the map
 
