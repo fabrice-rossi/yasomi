@@ -300,12 +300,14 @@ gtm_display_used <- function(type) {
 #'   labels of the `colour` and `values` arguments.
 #' @param given the names of the arguments that were given.
 #' @param call the environment of the call, for the error messages.
+#' @param extra the names of other arguments that the display uses (those
+#'   of the tooltips of the interactive displays).
 #' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`).
 #' @noRd
 gtm_display <- function(object, type, options, given,
-                        call = rlang::caller_env()) {
+                        call = rlang::caller_env(), extra = character()) {
   check_gtm_fit(object, arg = "object", call = call)
-  used <- warn_unused_arguments(type, given, call,
+  used <- warn_unused_arguments(type, given, call, extra,
     used = gtm_display_used(type)
   )
   grid <- object$model$grid

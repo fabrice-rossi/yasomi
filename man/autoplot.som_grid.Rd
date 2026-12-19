@@ -74,6 +74,7 @@ Other graphical tools:
 \code{\link[=colour_code]{colour_code()}},
 \code{\link[=prototype_images]{prototype_images()}},
 \code{\link[=som_girafe]{som_girafe()}},
+\code{\link[=som_girafe.gtm_fit]{som_girafe.gtm_fit()}},
 \code{\link[=som_girafe.som_description]{som_girafe.som_description()}},
 \code{\link[=som_girafe.som_super_cluster]{som_girafe.som_super_cluster()}},
 \code{\link[=som_girafe_options]{som_girafe_options()}},
