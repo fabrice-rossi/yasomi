@@ -188,21 +188,23 @@ autoplot(clusters)
 table(super_cluster = clusters$cluster[som$unit], income = complete$income)
 ```
 
-A GTM is specified and fitted in the same way. Its default display places
-each country at its posterior mean on the map, over the magnification
-factors of its mapping: light where the mapping compresses the latent
-space, dark where it stretches it.
+A GTM is specified and fitted in the same way, on a finer grid, which
+only samples its latent space. Its default display places each country
+at its posterior mean on the map, over the magnification factors of its
+mapping: light where the mapping compresses the latent space, dark where
+it stretches it.
 
 ```{r gtm}
 #| fig.alt: >
 #|   Grey filled contours of the magnification factors over the latent
-#|   rectangle, from light (0.2 to 0.5) to dark grey (5 to 10), with the
-#|   121 countries as points coloured by income group. The lightest region
-#|   lies left of the middle, the darkest one in the top right corner. The
-#|   high income countries are on the left, the upper middle income ones
-#|   in the middle, the lower middle income ones further right and the low
-#|   income ones along the right edge, in darker grey.
-gtm <- fit(gtm_model(som_grid(12, 9, topology = "hexagonal")), X)
+#|   rectangle, from light (0.1 to 0.15) to dark grey (1.5 to 2), with
+#|   the 121 countries as points coloured by income group. The lightest
+#|   region lies left of the middle, the darkest one in the top right
+#|   corner. The high income countries are on the left, many along the
+#|   left edge, the upper middle income ones in the middle, the lower
+#|   middle income ones further right and the low income ones on the
+#|   right, in darker grey.
+gtm <- fit(gtm_model(som_grid(24, 18, topology = "hexagonal")), X)
 autoplot(gtm, colour = complete$income)
 ```
 

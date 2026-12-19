@@ -238,17 +238,29 @@ test_that("the basis functions of the GTM follow the prior structure (#157)", {
   expect_equal(max(abs(normal)), 0, tolerance = 1e-12)
 })
 
-test_that("the default basis of the GTM is coarser (#157)", {
+test_that("the default basis is eight times coarser (#157)", {
   expect_identical(
-    default_basis(som_grid(20, 9))[c("xdim", "ydim", "topology")],
-    list(xdim = 5, ydim = 3, topology = "rectangular")
+    default_basis(som_grid(33, 16))[c("xdim", "ydim", "topology")],
+    list(xdim = 5, ydim = 2, topology = "rectangular")
   )
-  torus <- default_basis(som_grid(8, 6, topology = "hexagonal", wrap = "both"))
-  expect_identical(c(torus$xdim, torus$ydim), c(3, 4))
+  # rounded up, two units at least
+  sheet <- default_basis(som_grid(17, 9, topology = "hexagonal"))
+  expect_identical(c(sheet$xdim, sheet$ydim), c(3, 2))
+  expect_identical(sheet$topology, "hexagonal")
+  expect_identical(c(default_basis(som_grid(5, 4))$xdim), 2)
+  # three units at least along a side that wraps, and an even number of
+  # rows on a hexagonal vertical wrap
+  torus <- default_basis(
+    som_grid(32, 24, topology = "hexagonal", wrap = "both")
+  )
+  expect_identical(c(torus$xdim, torus$ydim), c(4, 4))
   expect_identical(wrap_directions(torus), c(horizontal = TRUE, vertical = TRUE))
-  line <- default_basis(som_grid(10, 1))
-  expect_identical(c(line$xdim, line$ydim), c(3, 1))
-  expect_identical(default_basis(som_sphere(9))$size, som_sphere(2)$size)
+  small <- default_basis(som_grid(8, 6, topology = "hexagonal", wrap = "both"))
+  expect_identical(c(small$xdim, small$ydim), c(3, 4))
+  line <- default_basis(som_grid(41, 1))
+  expect_identical(c(line$xdim, line$ydim), c(6, 1))
+  expect_identical(default_basis(som_sphere(16))$size, som_sphere(2)$size)
+  expect_identical(default_basis(som_sphere(9))$size, 12L)
   expect_identical(default_basis(som_sphere(2))$size, 12L)
 })
 

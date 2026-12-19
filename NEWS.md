@@ -370,7 +370,9 @@ given by `fortify()` methods and by functions returning data frames.
   which `fit()` fits to vector data by the EM algorithm: a mixture of
   Gaussians centred on the images of the units of the grid by a smooth
   mapping, made of Gaussian basis functions centred on a coarser grid
-  (`basis`, `width`) and regularised (`regularisation`). The
+  (`basis`, by default eight times coarser along each side, `width`) and
+  regularised (`regularisation`). The grid only samples the latent space,
+  and should be finer than that of a SOM of the same data. The
   responsibilities are computed by blocks of observations, with weights
   and missing values (integrated out by the EM algorithm); every prior
   structure serves, cylinders, tori and rings with periodic basis

@@ -69,10 +69,22 @@
 #' which only applies to the measures and the displays. The standard
 #' deviation \eqn{\sigma}{sigma} of the basis functions is `width` times
 #' the mean distance between neighbouring centres, in the units of the
-#' distances between the units of `grid`. By
-#' default, `basis` has about four times fewer units than `grid` along
-#' each side (at least two, three along a side that wraps), and on a sphere
-#' four times fewer subdivisions (at least one).
+#' distances between the units of `grid`.
+#'
+#' The latent points sample the latent space: the mixture of the Gaussians
+#' centred on their images approximates the density of the GTM, an
+#' integral over its uniform latent space. A grid too coarse for the
+#' mapping leaves gaps between these Gaussians: the responsibilities
+#' concentrate on single units and the variance is overestimated. The
+#' prototypes of neighbouring units should be at most about two standard
+#' deviations of the noise apart, which needs a grid finer than that of a
+#' self-organising map of the same data, the more so as the data lie close
+#' to the fitted surface. The basis functions, not the size of the grid,
+#' set the flexibility of the mapping: by default, `basis` has eight times
+#' fewer units than `grid` along each side, rounded up (at least two, three
+#' along a side that wraps), and on a sphere eight times fewer subdivisions
+#' (at least one), about eight latent points or more per spacing between
+#' the centres.
 #'
 #' @section Initialisation:
 #' The initialisations of the self-organising map give the initial
@@ -121,7 +133,7 @@
 #'   self-organising map.
 #' @family GTM
 #' @examples
-#' model <- gtm_model(som_grid(10, 10), scaling = "unit_variance")
+#' model <- gtm_model(som_grid(20, 20), scaling = "unit_variance")
 #' model
 #' # a coarser and wider basis gives a smoother mapping
 #' update(model, basis = som_grid(3, 3), width = 2)
@@ -255,20 +267,21 @@ gtm_cli_items <- function(model) {
 #' Default basis of a GTM
 #'
 #' @param grid a prior structure.
-#' @returns A prior structure of the same kind, with about four times fewer
-#'   units along each side (at least two, three along a side that wraps),
-#'   or a sphere of four times fewer subdivisions.
+#' @returns A prior structure of the same kind, with eight times fewer
+#'   units along each side, rounded up (at least two, three along a side
+#'   that wraps), or a sphere of eight times fewer subdivisions (at least
+#'   one): about eight latent points or more per spacing between its units.
 #' @noRd
 default_basis <- function(grid) {
   if (is_sphere(grid)) {
-    return(som_sphere(max(1L, grid$subdivisions %/% 4L)))
+    return(som_sphere(max(1L, grid$subdivisions %/% 8L)))
   }
   wrap <- wrap_directions(grid)
   side <- function(units, wraps) {
     if (units == 1) {
       return(1)
     }
-    max(if (wraps) 3 else 2, ceiling(units / 4))
+    max(if (wraps) 3 else 2, ceiling(units / 8))
   }
   xdim <- side(grid$xdim, wrap[1])
   ydim <- side(grid$ydim, wrap[2])
@@ -531,7 +544,7 @@ basis_positions <- function(grid, basis) {
 #' @family GTM
 #' @examples
 #' X <- scale(iris[1:4])
-#' gtm <- fit(gtm_model(som_grid(10, 10, topology = "hexagonal")), X)
+#' gtm <- fit(gtm_model(som_grid(20, 20, topology = "hexagonal")), X)
 #' gtm
 #' summary(gtm)
 #' logLik(gtm)

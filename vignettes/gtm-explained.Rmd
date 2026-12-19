@@ -445,20 +445,22 @@ the units only sample the latent space: their cells mean nothing.
 ## On a map in two dimensions
 
 On a map in two dimensions, both grids lie in the latent rectangle. The
-default basis of `gtm_model()` is a grid four times coarser along each
-side; its Gaussians are as wide as the distance between their centres.
+default basis of `gtm_model()` is a grid eight times coarser along each
+side (rounded up), so that there are about eight latent points or more
+per spacing between the centres; its Gaussians are as wide as the
+distance between their centres.
 
 ```{r two-grids}
 #| fig.height: 4.5
 #| fig.alt: >
-#|   The latent rectangle of a map of 12 x 9 hexagonal units, from 1 to
-#|   12.5 horizontally and from 1 to about 7.9 vertically: the units as
+#|   The latent rectangle of a map of 24 x 18 hexagonal units, from 1 to
+#|   24.5 horizontally and from 1 to about 15.7 vertically: the units as
 #|   small orange dots, every other row shifted by half a unit; the nine
 #|   centres of the basis functions as blue crosses, three in each of the
 #|   bottom, middle and top rows, the bottom and top ones from the left
 #|   edge to four fifths of the width, the middle ones shifted to end at
 #|   the right edge.
-model <- gtm_model(som_grid(12, 9, topology = "hexagonal"))
+model <- gtm_model(som_grid(24, 18, topology = "hexagonal"))
 model
 units <- as.data.frame(model$grid$pts)
 centres <- as.data.frame(model$basis$pts)
@@ -470,7 +472,7 @@ for (axis in c("x", "y")) {
     (centres[[axis]] - own[1]) * diff(span) / diff(own)
 }
 ggplot(units, aes(x, y)) +
-  geom_point(colour = "#D55E00", size = 1) +
+  geom_point(colour = "#D55E00", size = 0.6) +
   geom_point(
     data = centres, colour = "#0072B2", shape = 3, size = 4,
     stroke = 1.5

@@ -33,7 +33,7 @@
 #' @family GTM
 #' @examples
 #' X <- scale(iris[1:4])
-#' gtm <- fit(gtm_model(som_grid(10, 10, topology = "hexagonal")), X)
+#' gtm <- fit(gtm_model(som_grid(20, 20, topology = "hexagonal")), X)
 #' r <- responsibilities(gtm)
 #' # the responsibilities of the units for the first observation
 #' round(sort(r[1, ], decreasing = TRUE)[1:5], 3)
@@ -207,11 +207,12 @@ latent_means <- function(grid, responsibilities) {
 #' @examples
 #' X <- scale(iris[1:4])
 #' train <- seq(1, 150, by = 2)
-#' small <- fit(gtm_model(som_grid(5, 5)), X[train, ])
-#' large <- fit(gtm_model(som_grid(10, 10), basis = som_grid(5, 5)), X[train, ])
-#' BIC(small, large)
+#' model <- gtm_model(som_grid(20, 20))
+#' smooth <- fit(update(model, basis = som_grid(2, 2)), X[train, ])
+#' flexible <- fit(update(model, basis = som_grid(3, 3)), X[train, ])
+#' BIC(smooth, flexible)
 #' # on the other observations
-#' c(logLik(small, X[-train, ]), logLik(large, X[-train, ]))
+#' c(logLik(smooth, X[-train, ]), logLik(flexible, X[-train, ]))
 #' @export
 logLik.gtm_fit <- function(object, new_data = NULL, ...) {
   rlang::check_dots_empty()
@@ -264,7 +265,7 @@ logLik.gtm_fit <- function(object, new_data = NULL, ...) {
 #' @family GTM
 #' @examples
 #' X <- scale(iris[1:4])
-#' gtm <- fit(gtm_model(som_grid(10, 10, topology = "hexagonal")), X)
+#' gtm <- fit(gtm_model(som_grid(20, 20, topology = "hexagonal")), X)
 #' summary(magnification(gtm))
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' # over the whole map, on a logarithmic scale
@@ -372,7 +373,7 @@ latent_jacobian <- function(object, points = NULL) {
 #' @family GTM
 #' @examples
 #' X <- scale(iris[1:4])
-#' gtm <- fit(gtm_model(som_grid(8, 8)), X)
+#' gtm <- fit(gtm_model(som_grid(20, 20)), X)
 #' gtm
 #' summary(gtm)
 #' @export

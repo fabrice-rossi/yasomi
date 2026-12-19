@@ -81,7 +81,7 @@ displays of a self-organising map apply.
 }
 \examples{
 X <- scale(iris[1:4])
-gtm <- fit(gtm_model(som_grid(10, 10, topology = "hexagonal")), X)
+gtm <- fit(gtm_model(som_grid(20, 20, topology = "hexagonal")), X)
 gtm
 summary(gtm)
 logLik(gtm)

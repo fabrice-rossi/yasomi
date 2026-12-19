@@ -41,11 +41,12 @@ to compare maps of different sizes or basis functions.
 \examples{
 X <- scale(iris[1:4])
 train <- seq(1, 150, by = 2)
-small <- fit(gtm_model(som_grid(5, 5)), X[train, ])
-large <- fit(gtm_model(som_grid(10, 10), basis = som_grid(5, 5)), X[train, ])
-BIC(small, large)
+model <- gtm_model(som_grid(20, 20))
+smooth <- fit(update(model, basis = som_grid(2, 2)), X[train, ])
+flexible <- fit(update(model, basis = som_grid(3, 3)), X[train, ])
+BIC(smooth, flexible)
 # on the other observations
-c(logLik(small, X[-train, ]), logLik(large, X[-train, ]))
+c(logLik(smooth, X[-train, ]), logLik(flexible, X[-train, ]))
 }
 \seealso{
 Other GTM:
