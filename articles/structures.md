@@ -869,6 +869,130 @@ The units of the two poles of the map have a white dot instead of an
 arrow: every direction leaves a pole along a meridian, which the band of
 the pole stretches into a line.
 
+## Large spheres and tori
+
+The maps above have fewer units than observations: each unit stands for
+a group of observations. *Emergent* maps (see
+[`vignette("large-maps", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/large-maps.md))
+have as many units as observations or more: the empty units interpolate
+between their neighbours, and the u-matrix becomes a landscape whose
+valleys are the clusters and whose ridges, of empty units, separate
+them. Such maps are usually closed, a torus or a sphere: the units of
+the border of a sheet have fewer neighbours, which pull their prototypes
+less towards the centre of the data.
+
+On the directions grouped around the vertices of a tetrahedron, a sphere
+of 1002 units (10 subdivisions) and a torus of 40 by 26 units are
+trained down to a final radius of 1, which smooths their prototypes (see
+the section “The final radius” of the large maps vignette).
+[`with_shift()`](https://fabrice-rossi.github.io/yasomi/reference/with_shift.md)
+moves the units of the torus so that its edges follow ridges of its
+u-matrix.
+
+``` r
+
+large_sphere <- fit(som_model(som_sphere(10), min_radius = 1), clustered)
+large_torus <- with_shift(fit(
+  som_model(
+    som_grid(40, 26, topology = "hexagonal", wrap = "both"),
+    min_radius = 1
+  ),
+  clustered
+))
+columns <- c("units", "empty_units", errors)
+rbind(
+  small_sphere = glance(on_clusters)[columns],
+  large_sphere = glance(large_sphere)[columns],
+  large_torus = glance(large_torus)[columns]
+)
+#>              units empty_units quantisation_error topographic_error
+#> small_sphere    92           2       0.0104069237             0.011
+#> large_sphere  1002         355       0.0007670021             0.018
+#> large_torus   1040         376       0.0010114920             0.021
+#>              kaski_lagus_error
+#> small_sphere        0.34708026
+#> large_sphere        0.09275743
+#> large_torus         0.09486878
+```
+
+More than a third of the units of the large maps are empty. Their
+quantisation errors are more than ten times smaller than that of the
+sphere of 92 units, and their errors of Kaski and Lagus more than three
+times; their topographic errors are a little higher, about 2% instead of
+1%. The smooth u-matrix shows the landscape, with the borders of four
+super-clusters of Ward’s criterion (see
+[`vignette("clustering", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/clustering.md)).
+
+``` r
+
+large_clusters <- rep(1:4, each = 250)
+sphere_groups <- super_cluster(large_sphere, k = 4)
+autoplot(sphere_groups, type = "u_matrix", form = "smooth")
+```
+
+![The smooth u-matrix of a sphere of 1002 units fitted to directions
+grouped around the four vertices of a tetrahedron, drawn with the Equal
+Earth projection and coloured from dark purple (low distances) to yellow
+(high distances), with the borders of four super-clusters in black. Four
+dark valleys are separated by green and yellow ridges, along which the
+borders run: an arc across the top of the map, from the left edge to the
+right edge, closes the valley of the north; a ridge goes down from the
+middle of the arc to the bottom, between two valleys, and two others go
+down from the arc near the left and right edges, the fourth valley lying
+between them and the edges, split by the cut of the
+map.](structures_files/figure-html/large-sphere-1.png)
+
+``` r
+
+table(
+  super_cluster = sphere_groups$cluster[large_sphere$unit],
+  vertex = large_clusters
+)
+#>              vertex
+#> super_cluster   1   2   3   4
+#>             1   2   3 249   0
+#>             2   0   6   0 250
+#>             3   3 241   1   0
+#>             4 245   0   0   0
+```
+
+``` r
+
+torus_groups <- super_cluster(large_torus, k = 4)
+autoplot(torus_groups, type = "u_matrix", form = "smooth")
+```
+
+![The smooth u-matrix of a torus of 40 by 26 units fitted to the same
+directions, coloured from dark purple to yellow, with the borders of
+four super-clusters in black. Four dark valleys of different shapes are
+separated by ridges, along which the borders run; the highest ridge, in
+yellow, runs across the middle of the map from the centre left up to the
+right, and the valleys continue across the edges of the
+map.](structures_files/figure-html/large-torus-1.png)
+
+``` r
+
+table(
+  super_cluster = torus_groups$cluster[large_torus$unit],
+  vertex = large_clusters
+)
+#>              vertex
+#> super_cluster   1   2   3   4
+#>             1 247   0   0   1
+#>             2   2 246   1   0
+#>             3   0   1   0 249
+#>             4   1   3 249   0
+```
+
+On both maps, each valley holds the directions of one vertex, and the
+borders of the super-clusters run along the ridges: each super-cluster
+gathers the directions of one vertex, but for a few of them. The errors
+of the sphere are a little lower than those of the torus. The displays
+cut a torus along two lines, and a sphere along a single meridian; the
+3D displays of a sphere, `som_plotly(type = "surface")` and
+[`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md),
+show it whole, on a globe.
+
 ## Lines
 
 A grid of a single row or column is a line (a column is laid out as a

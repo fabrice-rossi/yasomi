@@ -1,15 +1,19 @@
-# Co-ranking of the data and of a self-organising map
+# Co-ranking of the data and of a self-organising map or a projection
 
 `co_ranking()` compares the neighbourhoods of the points in the data
 space and on a fitted self-organising map, seen as a projection of the
 data onto the prior structure, by the co-ranking matrix of Lee and
 Verleysen (2009, 2010): the points are the observations placed at their
 units, or the prototypes. Its curves measure how well the map preserves
-the neighbourhoods of `K` points, for all `K`.
+the neighbourhoods of `K` points, for all `K`. It measures any other
+projection of the observations the same way, from their coordinates.
 
 ## Usage
 
 ``` r
+co_ranking(object, ...)
+
+# S3 method for class 'som_fit'
 co_ranking(
   object,
   level = c("observations", "prototypes"),
@@ -17,6 +21,9 @@ co_ranking(
   new_data = NULL,
   ...
 )
+
+# Default S3 method
+co_ranking(object, data, keep_matrix = FALSE, ...)
 ```
 
 ## Arguments
@@ -26,13 +33,23 @@ co_ranking(
   a fitted map, an object of class `"som_fit"` (see
   [`fit()`](https://generics.r-lib.org/reference/fit.html)), which must
   have kept its training data (`keep_data = TRUE`, the default) with
-  `level = "observations"`.
+  `level = "observations"`; or a projection of the observations of
+  `data`, in the same order: their coordinates, a numeric matrix or data
+  frame with one row per observation (or a numeric vector), or a
+  `"dist"` object of their distances in the projection.
+
+- ...:
+
+  for a fitted map, `new_data_norms` for a kernel map with `new_data`
+  (see
+  [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)),
+  nothing otherwise; nothing for a projection.
 
 - level:
 
-  the points whose neighbourhoods are compared, `"observations"`
-  (default), the training observations placed at their units, or
-  `"prototypes"`, the prototypes placed at their units.
+  for a fitted map, the points whose neighbourhoods are compared,
+  `"observations"` (default), the training observations placed at their
+  units, or `"prototypes"`, the prototypes placed at their units.
 
 - keep_matrix:
 
@@ -42,16 +59,17 @@ co_ranking(
 
 - new_data:
 
-  optional new observations, represented as for
+  for a fitted map, optional new observations, represented as for
   [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md),
   whose neighbourhoods among the training observations are compared (see
   Details), with `level = "observations"`.
 
-- ...:
+- data:
 
-  `new_data_norms` for a kernel map with `new_data` (see
-  [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)),
-  nothing otherwise.
+  for a projection, the observations: a numeric matrix or data frame, a
+  `"dist"` object of their dissimilarities or a kernel matrix (see
+  [`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md)),
+  without missing values.
 
 ## Value
 
@@ -61,8 +79,12 @@ An object of class `"som_co_ranking"`, a list with components:
   candidate neighbours (\\N - 1\\, or \\N\\ with `new_data`), `q_nx`,
   `lcmc`, `b_nx` and `r_nx` (`NA` for the largest `k`);
 
-- `level` (`"new observations"` with `new_data`) and `size`, the number
-  of points (of new observations with `new_data`);
+- `level` (`"new observations"` with `new_data`, `"observations"` for a
+  projection) and `size`, the number of points (of new observations with
+  `new_data`);
+
+- `projection`: whether the points were placed by a projection rather
+  than by a map;
 
 - `matrix`: the expected co-ranking matrix, its rows indexed by the
   ranks in the data space and its columns by the ranks on the map, or
@@ -148,6 +170,22 @@ of \\N - 1\\, and the number of new observations instead of \\N\\ in
 completed by the prototypes of their units, as those of the training
 observations.
 
+Any projection of the observations, by a principal component analysis,
+multidimensional scaling, t-SNE, UMAP or another map, is measured the
+same way, so that a map and the projections it is compared with get the
+same measures: `object` gives the coordinates of the observations in the
+projection, or their distances there, and `data` the observations. The
+ranks in the data space come from the distances between the observations
+of `data` (Euclidean distances, dissimilarities or distances in the
+feature space of a kernel), with their ties broken by the order of the
+observations, and the ranks in the projection from the Euclidean
+distances between their coordinates, with their ties, rare in a
+continuous projection, handled as those of a map. To compare a
+projection with a map, give the data the map was fitted to, as the map
+sees them (scaled, with `som_model(scaling = )`). A projection has no
+level, and no new data: most projections have no model that places new
+points.
+
 The curves are summarised (see
 [`glance.som_co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/tidy.som_co_ranking.md))
 by the area under \\R\_{NX}(K)\\ against \\\log K\\, the mean of
@@ -156,7 +194,8 @@ neighbourhoods (Lee, Peluffo-Ordóñez and Verleysen, 2015), by
 \\K\_{max}\\, the size of the neighbourhoods where the \\LCMC\\ is the
 largest, where the map does best compared with a random projection (Lee
 and Verleysen, 2010), and by the mean of \\B\_{NX}(K)\\. The weights of
-the observations are not used.
+the observations are not used. The distances between all the pairs of
+points are computed: their matrices take \\8 N^2\\ bytes each.
 
 ## References
 
@@ -225,5 +264,22 @@ glance(co_ranking(half, new_data = X[-train, ]))
 glance(co_ranking(fit(som_model(grid), X), level = "prototypes"))
 #>        level size       auc k_max  mean_b_nx
 #> 1 prototypes   48 0.4434215     6 0.01753798
+
+# the map against the first two principal components
+components <- prcomp(X)$x[, 1:2]
+rbind(map = glance(ranks), pca = glance(co_ranking(components, X)))
+#>            level size       auc k_max  mean_b_nx
+#> map observations  121 0.4009950    20 0.03930521
+#> pca observations  121 0.4702946    30 0.14000002
 ggplot2::autoplot(ranks)
+
+
+# the curves of both
+curves <- rbind(
+  cbind(tidy(ranks), projection = "map"),
+  cbind(tidy(co_ranking(components, X)), projection = "PCA")
+)
+ggplot2::ggplot(curves, ggplot2::aes(k, r_nx, colour = projection)) +
+  ggplot2::geom_line(na.rm = TRUE) +
+  ggplot2::scale_x_log10()
 ```

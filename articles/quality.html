@@ -453,13 +453,49 @@ mix.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"rank on the map"</span>, y <span class="op">=</span> <span class="st">"rank in the data space"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="quality_files/figure-html/co-ranking-matrix-1.png" class="r-plt" alt="The expected co-ranking matrices of the prototypes of the two maps, side by side, as heat maps of the numbers of pairs of prototypes, from dark purple (none) to yellow (15), with the rank on the map from left to right and the rank in the data space downwards, from 1 to 47. The pairs of the map with a final radius of 1 gather in a band along the diagonal; those of the map with a final radius of 0 spread more widely, many of them far below the diagonal on the left: prototypes ranked beyond 20 in the data space but among the 10 nearest on the map." width="100%"></p>
+<p>Any other projection of the countries is measured the same way, from
+its coordinates and the data: <code><a href="../reference/co_ranking.html">co_ranking()</a></code> and
+<code><a href="../reference/trustworthiness.html">trustworthiness()</a></code> take a matrix of coordinates, one row per
+observation, and the data (<code>co_ranking(coordinates, X)</code>). The
+first two principal components of the indicators carry 68% of their
+variance; we compare them with the map with a final radius of 1.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">components</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">prcomp</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">$</span><span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
+<span>  map <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="fu"><a href="../reference/co_ranking.html">co_ranking</a></span><span class="op">(</span><span class="va">smooth</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  pca <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="fu"><a href="../reference/co_ranking.html">co_ranking</a></span><span class="op">(</span><span class="va">components</span>, <span class="va">X</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt;            level size       auc k_max  mean_b_nx</span></span>
+<span><span class="co">#&gt; map observations  121 0.4191598    16 0.02569275</span></span>
+<span><span class="co">#&gt; pca observations  121 0.4715936    23 0.14350414</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
+<span>  map <span class="op">=</span> <span class="fu"><a href="../reference/trustworthiness.html">trustworthiness</a></span><span class="op">(</span><span class="va">smooth</span>, k <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">20</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  pca <span class="op">=</span> <span class="fu"><a href="../reference/trustworthiness.html">trustworthiness</a></span><span class="op">(</span><span class="va">components</span>, <span class="va">X</span>, k <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">20</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt;        k trustworthiness continuity</span></span>
+<span><span class="co">#&gt; map.1  5       0.9171298  0.9296775</span></span>
+<span><span class="co">#&gt; map.2 10       0.9257054  0.9306919</span></span>
+<span><span class="co">#&gt; map.3 20       0.9240081  0.9298100</span></span>
+<span><span class="co">#&gt; pca.1  5       0.9087691  0.9502962</span></span>
+<span><span class="co">#&gt; pca.2 10       0.9217265  0.9571580</span></span>
+<span><span class="co">#&gt; pca.3 20       0.9370942  0.9626273</span></span></code></pre></div>
+<p>On these data, dominated by their first principal component, the
+plane of the first two preserves the neighbourhoods better than the map,
+by the area under <span class="math inline">\(R_{NX}(K)\)</span> (0.47
+against 0.42) and by the continuity at all sizes. The map is a little
+more trustworthy for the smaller neighbourhoods (0.917 against 0.909 for
+5 neighbours): the plane crushes the other components, and brings
+together countries far apart along them, as its mean <span class="math inline">\(B_{NX}(K)\)</span> of 0.14 shows, an intrusive
+projection. The map is a projection on a grid of 48 units, about 2.5
+countries per unit, which also summarises the countries by its
+prototypes.</p>
 <p>The co-ranking and the trustworthiness apply to new data too: with
 <code>new_data</code>, each new observation, placed at its best matching
 unit, ranks the training observations in the data space and on the map.
 We fit the map with a final radius of 1 to two thirds of the countries,
 and compare the co-ranking of its training countries with that of the
 other ones, and their quantisation errors:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">train</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span>, <span class="fl">81</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">held</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span>, min_radius <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, <span class="va">X</span><span class="op">[</span><span class="va">train</span>, <span class="op">]</span><span class="op">)</span></span>
@@ -496,7 +532,7 @@ we compare grids of 48 units, and the grid of about 48 units that
 (Vesanto et al., 2000), it gives the grid the proportions of the data,
 the ratio of their standard deviations along their first two principal
 axes, here 2.5: 10 x 5 hexagonal units.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">shapes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  <span class="st">"chain of 48"</span> <span class="op">=</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">48</span>, <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  <span class="st">"16 x 3"</span> <span class="op">=</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">16</span>, <span class="fl">3</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span>,</span>
@@ -519,7 +555,7 @@ differences between them are small. The indicators are strongly
 correlated: their first two principal components explain about two
 thirds of their variance, which a two-dimensional grid can
 represent.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">prcomp</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">importance</span><span class="op">[</span><span class="st">"Cumulative Proportion"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span></span>
 <span><span class="co">#&gt;     PC1     PC2     PC3     PC4 </span></span>
 <span><span class="co">#&gt; 0.58761 0.68122 0.75238 0.80090</span></span></code></pre></div>
@@ -536,7 +572,7 @@ prototypes of each assignment as well, and
 training. We train the second map with the stepwise annealing, which
 repeats the epochs with the same radius until the assignment is
 stable.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">stepwise</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span>, min_radius <span class="op">=</span> <span class="fl">1</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span><span class="st">"stepwise"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">history</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">stepwise</span>, <span class="va">X</span>, keep_history <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/training_quality.html">training_quality</a></span><span class="op">(</span><span class="va">history</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
@@ -554,7 +590,7 @@ points mark the assignments that did not change the partition of the
 observations, after which the annealing moves to the next radius.</p>
 <p>On request, <code><a href="../reference/training_quality.html">training_quality()</a></code> follows the distortion
 and its three terms too:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/training_quality.html">training_quality</a></span><span class="op">(</span><span class="va">history</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"distortion"</span>, <span class="st">"local_variance"</span>, <span class="st">"neighbourhood_variance"</span>,</span>
 <span>  <span class="st">"neighbourhood_bias"</span></span>
@@ -582,7 +618,7 @@ and, besides its criterion (the quantisation error by default), records
 the measures given in <code>measures</code>: here the organisation of
 the prototypes, the area under the <span class="math inline">\(R_{NX}(K)\)</span> curve of their co-ranking (see
 above), and the topographic error.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">final</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_tune.html">som_tune</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="va">X</span>,</span>
 <span>  min_radius <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">3</span>, by <span class="op">=</span> <span class="fl">0.25</span><span class="op">)</span>,</span>
 <span>  measures <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"organisation"</span>, <span class="st">"topographic_error"</span><span class="op">)</span></span>
@@ -598,10 +634,10 @@ of each map (removing the first front, the maps that no other map
 dominates form the second one, and so on), and <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>
 draws the front in the plane of two measures, by default the criterion
 and the first measure:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">final</span>, type <span class="op">=</span> <span class="st">"pareto"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="quality_files/figure-html/pareto-1.png" class="r-plt" alt="The organisation of the prototypes against the quantisation error, one point per final radius, coloured from dark purple (0) to yellow (3). A staircase joins the maps with a final radius of 0, 0.25, 0.5, 0.75, 1 and 1.5, rising steeply from a quantisation error of 2.5 to 3.3 (organisation from 0.47 to 0.55), then almost flat up to 4.3 (0.563). The maps of the front are circled: those of the staircase and those with a final radius of 1.75 and 2, to the right of the staircase and slightly below it. The maps with a radius of 1.25 and from 2.25 to 3 are not circled, the last ones down to the right." width="100%"></p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span></span>
 <span>  <span class="va">final</span><span class="op">$</span><span class="va">results</span>, <span class="va">pareto</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">min_radius</span>, <span class="va">quantisation_error</span>, <span class="va">organisation</span>, <span class="va">topographic_error</span><span class="op">)</span></span>
@@ -647,7 +683,7 @@ it on request, for a map fitted with <code>keep_history = TRUE</code>.
 We compare maps with a final radius of 1 and three values of
 <code>max_radius</code> (with <code>max_radius = 2</code>, the radius
 stays at 1).</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">initial</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"2"</span> <span class="op">=</span> <span class="fl">2</span>, <span class="st">"4"</span> <span class="op">=</span> <span class="fl">4</span>, <span class="st">"6.8 (default)"</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span><span class="va">spreads</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">initial</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">radius</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span>, min_radius <span class="op">=</span> <span class="fl">1</span>, max_radius <span class="op">=</span> <span class="va">initial</span><span class="op">[[</span><span class="va">radius</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
@@ -661,7 +697,7 @@ stays at 1).</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span></span></code></pre></div>
 <p><img src="quality_files/figure-html/spread-1.png" class="r-plt" alt="The spread of the prototypes against the index of the assignment, for three values of max_radius. All the maps start from a spread of 4.5, that of the PCA initialisation. With max_radius = 2, the spread falls to 3.7 within four assignments and stays there; with 4, it falls to 2.9, then rises to 3.4; with the default, 6.8, it falls to 1.8, then rises slowly to 3.3 over 35 assignments." width="100%"></p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the smallest spread, relative to the initial one</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">spreads</span><span class="op">$</span><span class="va">spread</span>, <span class="va">spreads</span><span class="op">$</span><span class="va">max_radius</span>, <span class="kw">function</span><span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="op">/</span> <span class="va">s</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
@@ -674,7 +710,7 @@ the spread of its initialisation before it unfolds; with
 compares the values of <code>max_radius</code> and
 <code>min_radius</code> together, here with Kaski and Lagus’ error, its
 results giving the quantisation error of each map too.</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">radii</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_tune.html">som_tune</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="va">X</span>,</span>
 <span>  max_radius <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">8</span>, min_radius <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.5</span>, <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  criterion <span class="op">=</span> <span class="va">kaski_lagus_error</span></span>
@@ -723,7 +759,7 @@ the median of Kaski and Lagus’ error grows from 3.03 with the default to
 3.28 with <code>max_radius = 4</code> and 3.95 with
 <code>max_radius = 2</code>, whereas the maps initialised by the PCA
 above changed little.</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
 <span><span class="va">random_radii</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_tune.html">som_tune</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span>, init <span class="op">=</span> <span class="fu"><a href="../reference/som_init_pca.html">som_init_random</a></span><span class="op">(</span><span class="op">)</span>, min_radius <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, <span class="va">X</span>,</span>
@@ -745,6 +781,67 @@ random initialisation, it leaves the map poorly organised.</p>
 </div>
 </div>
 <div class="section level2">
+<h2 id="the-size-of-the-map">The size of the map<a class="anchor" aria-label="anchor" href="#the-size-of-the-map"></a>
+</h2>
+<p>The quantisation error decreases with the number of units, down to
+zero when every observation has a unit of its own: it cannot choose the
+size of a map. We fit hexagonal maps of 12 to 1200 units, about ten
+units per country for the largest one, with a final radius of 1 as the
+second map above, and measure them; the quantisation error of new data
+is that of the 40 countries left out of the maps fitted to the 81
+others, as in the section on the co-ranking.</p>
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">sizes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">3</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">6</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">12</span>, <span class="fl">9</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">15</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">40</span>, <span class="fl">30</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">by_size</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">sizes</span>, <span class="kw">function</span><span class="op">(</span><span class="va">dims</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="va">dims</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="va">dims</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span></span>
+<span>  <span class="va">map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span>, min_radius <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
+<span>  <span class="va">held</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span>, min_radius <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, <span class="va">X</span><span class="op">[</span><span class="va">train</span>, <span class="op">]</span><span class="op">)</span></span>
+<span>  <span class="va">projection</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trustworthiness.html">trustworthiness</a></span><span class="op">(</span><span class="va">map</span>, k <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>    units <span class="op">=</span> <span class="va">grid</span><span class="op">$</span><span class="va">size</span>,</span>
+<span>    empty <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span><span class="op">$</span><span class="va">empty_units</span> <span class="op">/</span> <span class="va">grid</span><span class="op">$</span><span class="va">size</span>,</span>
+<span>    quantisation <span class="op">=</span> <span class="fu"><a href="../reference/quantisation_error.html">quantisation_error</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span>,</span>
+<span>    new_data <span class="op">=</span> <span class="fu"><a href="../reference/quantisation_error.html">quantisation_error</a></span><span class="op">(</span><span class="va">held</span>, new_data <span class="op">=</span> <span class="va">X</span><span class="op">[</span><span class="op">-</span><span class="va">train</span>, <span class="op">]</span><span class="op">)</span>,</span>
+<span>    topographic <span class="op">=</span> <span class="fu"><a href="../reference/topographic_error.html">topographic_error</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span>,</span>
+<span>    kaski_lagus <span class="op">=</span> <span class="fu"><a href="../reference/kaski_lagus_error.html">kaski_lagus_error</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span>,</span>
+<span>    trustworthiness <span class="op">=</span> <span class="va">projection</span><span class="op">$</span><span class="va">trustworthiness</span>,</span>
+<span>    continuity <span class="op">=</span> <span class="va">projection</span><span class="op">$</span><span class="va">continuity</span>,</span>
+<span>    area <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="fu"><a href="../reference/co_ranking.html">co_ranking</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">auc</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">by_size</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   units empty quantisation new_data topographic kaski_lagus trustworthiness</span></span>
+<span><span class="co">#&gt; 1    12 0.000        6.097    6.591       0.008       3.917           0.891</span></span>
+<span><span class="co">#&gt; 2    48 0.062        3.746    5.208       0.008       3.006           0.926</span></span>
+<span><span class="co">#&gt; 3   108 0.287        2.322    4.757       0.000       2.489           0.938</span></span>
+<span><span class="co">#&gt; 4   300 0.640        0.615    4.384       0.000       1.566           0.936</span></span>
+<span><span class="co">#&gt; 5  1200 0.899        0.000    4.290       0.017       0.046           0.934</span></span>
+<span><span class="co">#&gt;   continuity  area</span></span>
+<span><span class="co">#&gt; 1      0.892 0.318</span></span>
+<span><span class="co">#&gt; 2      0.931 0.419</span></span>
+<span><span class="co">#&gt; 3      0.937 0.464</span></span>
+<span><span class="co">#&gt; 4      0.921 0.485</span></span>
+<span><span class="co">#&gt; 5      0.911 0.460</span></span></code></pre></div>
+<p>The quantisation error falls from 6.1 with 12 units to almost 0 with
+1200, nine units in ten being empty, and Kaski and Lagus’ error with it.
+On new countries, the quantisation error decreases much more slowly,
+from 4.8 with 108 units to 4.3 with 1200: the prototypes fit the
+training countries more and more closely, not the new ones. The measures
+of the projection have a maximum: the trustworthiness grows up to 108
+units, then stays close to 0.935; the continuity is the highest with 108
+units and decreases on the larger maps, which spread neighbouring
+countries apart, across empty units; the area under <span class="math inline">\(R_{NX}(K)\)</span> is the largest with 300 units.
+The topographic error is zero with 108 and 300 units. Here, maps of one
+to three units per country give the best projections;
+<code><a href="../reference/suggest_grid.html">suggest_grid()</a></code> proposes 55 units, two countries per unit, a
+map that also summarises the countries by its units. Larger maps,
+emergent maps, are read through their u-matrix (see
+<code><a href="../articles/large-maps.html">vignette("large-maps", package = "yasomi")</a></code>), and the
+reliability of the maps of several sizes (see
+<code><a href="../articles/clustering.html">vignette("clustering", package = "yasomi")</a></code>) measures how
+reproducible their organisation is.</p>
+</div>
+<div class="section level2">
 <h2 id="the-initialisation">The initialisation<a class="anchor" aria-label="anchor" href="#the-initialisation"></a>
 </h2>
 <p>The batch algorithm is deterministic: a map depends only on its
@@ -764,7 +861,7 @@ initialisation. With the topographic error as its criterion, its results
 give both errors of each map. We compare the medians of the errors of
 the batch maps and of 20 maps trained by the online algorithm from the
 PCA initialisation.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">starts</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_tune.html">som_tune</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="va">X</span>,</span>
 <span>  min_radius <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>,</span>
@@ -798,7 +895,7 @@ PCA initialisation.</p>
 <span><span class="co">#&gt; 4    batch, PCA          1           3.746213       0.008264463</span></span>
 <span><span class="co">#&gt; 5 batch, random          1           3.733356       0.033057851</span></span>
 <span><span class="co">#&gt; 6   online, PCA          1           3.607407       0.024793388</span></span></code></pre></div>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">maps</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">quantisation_error</span>, <span class="va">topographic_error</span>, colour <span class="op">=</span> <span class="va">training</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">maps</span><span class="op">[</span><span class="va">maps</span><span class="op">$</span><span class="va">training</span> <span class="op">==</span> <span class="st">"batch, PCA"</span>, <span class="op">]</span>, size <span class="op">=</span> <span class="fl">4</span><span class="op">)</span> <span class="op">+</span></span>

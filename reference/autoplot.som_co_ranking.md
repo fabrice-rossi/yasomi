@@ -10,11 +10,15 @@ with their baselines (0 for a random projection, and for a projection
 with as many intrusions as extrusions); with `type = "matrix"`, the
 expected co-ranking matrix, kept by `co_ranking(keep_matrix = TRUE)`, as
 a heat map of the numbers of pairs on a logarithmic scale, the ranks in
-the data space downwards and the ranks on the map rightwards: the
-intrusions are below the diagonal, the extrusions above it.
-[`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
+the data space downwards and the ranks on the map (or in the projection)
+rightwards: the intrusions are below the diagonal, the extrusions above
+it. [`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
 gives the data drawn by
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).
+To draw the curves of several maps or projections together, bind their
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html) outputs (see
+the examples of
+[`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md)).
 
 ## Usage
 
@@ -64,12 +68,14 @@ Other graphical tools:
 [`autoplot.som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_grid.md),
 [`autoplot.som_importance()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_importance.md),
 [`autoplot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md),
+[`autoplot.som_prototype_images()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_images.md),
 [`autoplot.som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_reliability.md),
 [`autoplot.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_super_cluster.md),
 [`autoplot.som_training()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_training.md),
 [`autoplot.som_trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_trustworthiness.md),
 [`autoplot.som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_tune.md),
 [`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md),
+[`prototype_images()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_images.md),
 [`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md),
 [`som_girafe.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.som_description.md),
 [`som_girafe.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.som_super_cluster.md),

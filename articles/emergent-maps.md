@@ -178,12 +178,11 @@ digits <- project(optdigits$pixels)
 clothes <- project(fashion_pca$x)
 ```
 
-Three functions draw the results: the three projections side by side,
+Two functions draw the results: the three projections side by side, and
 the u-matrix of the map in grey levels, from white (the closest
 neighbouring prototypes) to black (the most distant), with the
 observations spread over their units and, optionally, the borders of
-groups of units, and the prototypes of the map as images, at the
-positions of their units.
+groups of units.
 
 ``` r
 
@@ -226,43 +225,6 @@ draw_map <- function(map, label, groups = NULL) {
     scale_fill_gradient("distance", low = "white", high = "black") +
     guides(colour = guide_legend(NULL, override.aes = list(size = 2))) +
     coord_equal() +
-    theme_void()
-}
-## images: one row per unit, the pixels of an image of width x height row
-## by row, from 0 (background) to 1 (ink); rows and columns: the units of a
-## window of the hexagonal grid, counted from its top left corner
-draw_images <- function(map, images, width, height, rows = NULL,
-                        columns = NULL) {
-  pts <- map$model$grid$pts
-  levels <- sort(unique(round(pts[, 2], 6)), decreasing = TRUE)
-  row <- match(round(pts[, 2], 6), levels) - 1
-  half_column <- round(2 * (pts[, 1] - min(pts[, 1])))
-  mosaic <- matrix(
-    0, length(levels) * height, (max(half_column) + 2) * width / 2
-  )
-  for (unit in seq_len(nrow(images))) {
-    top <- row[unit] * height
-    left <- half_column[unit] * width / 2
-    mosaic[top + seq_len(height), left + seq_len(width)] <-
-      matrix(images[unit, ], height, width, byrow = TRUE)
-  }
-  if (!is.null(rows)) {
-    mosaic <- mosaic[seq((min(rows) - 1) * height + 1, max(rows) * height), ]
-  }
-  if (!is.null(columns)) {
-    first <- (min(columns) - 1) * width + 1
-    mosaic <- mosaic[, seq(first, max(columns) * width + width / 2)]
-  }
-  mosaic <- pmin(pmax(mosaic, 0), 1)
-  ggplot() +
-    annotation_raster(
-      grDevices::as.raster(1 - mosaic),
-      xmin = 0, xmax = ncol(mosaic), ymin = 0, ymax = nrow(mosaic),
-      interpolate = TRUE
-    ) +
-    coord_fixed(
-      xlim = c(0, ncol(mosaic)), ylim = c(0, nrow(mosaic)), expand = FALSE
-    ) +
     theme_void()
 }
 ```
@@ -314,14 +276,19 @@ and the 8s at the bottom in the middle, and the 2s again at the bottom
 right.](emergent-maps_files/figure-html/digits-map-1.png)
 
 UMAP and t-SNE place the observations; the map also has prototypes,
-which here are images. Drawn at their units, they show what the map has
-learnt: the shapes of each digit, and the passages from one to another.
-The 1s, for instance, go from thick and upright in the middle of the
-bottom half to thin and slanted on its right edge, next to the 2s.
+which here are images.
+[`prototype_images()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_images.md)
+gives them, and
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+draws them at their units: they show what the map has learnt: the shapes
+of each digit, and the passages from one to another. The 1s, for
+instance, go from thick and upright in the middle of the bottom half to
+thin and slanted on its right edge, next to the 2s.
 
 ``` r
 
-draw_images(digits$map, digits$map$prototypes / 16, 8, 8)
+digit_images <- prototype_images(digits$map, 8)
+autoplot(digit_images, range = c(0, 16))
 ```
 
 ![The 4000 prototypes of the map, drawn as small images of digits at the
@@ -338,9 +305,7 @@ whose loop opens into 7s.
 
 ``` r
 
-draw_images(digits$map, digits$map$prototypes / 16, 8, 8,
-  rows = 1:25, columns = 1:40
-)
+autoplot(digit_images, columns = 1:40, rows = 1:25, range = c(0, 16))
 ```
 
 ![The prototypes of the units of the top left quarter of the map, 40 by
@@ -407,11 +372,10 @@ tops, each kind changing gradually.
 
 ``` r
 
-clothes_images <- sweep(
-  clothes$map$prototypes %*% t(fashion_pca$rotation), 2, fashion_pca$center,
-  "+"
-)
-draw_images(clothes$map, clothes_images, 28, 28)
+clothes_images <- prototype_images(clothes$map, 28, rebuild = function(p) {
+  sweep(p %*% t(fashion_pca$rotation), 2, fashion_pca$center, "+")
+})
+autoplot(clothes_images, range = c(0, 1))
 ```
 
 ![The 4000 prototypes of the map fitted on the clothes, drawn as small
@@ -426,9 +390,7 @@ sneakers, and the shoes open into sandals.
 
 ``` r
 
-draw_images(clothes$map, clothes_images, 28, 28,
-  rows = 1:25, columns = 1:40
-)
+autoplot(clothes_images, columns = 1:40, rows = 1:25, range = c(0, 1))
 ```
 
 ![The prototypes of the units of the top left quarter of the map fitted
@@ -583,57 +545,34 @@ observations of a unit are at the same distance from each other, their
 ties are broken at random and the measures are their expected values
 (see
 [`vignette("quality", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/quality.md)).
-For the other projections, which have no ties, a few lines compute the
-same quantities from the distances.
+They measure any other projection in the same way, from the coordinates
+of the observations and the data.
 
 ``` r
 
-projection_quality <- function(distances, coordinates, k = 10) {
-  projected <- as.matrix(stats::dist(coordinates))
-  n <- nrow(distances)
-  inside <- double(n - 1)
-  penalties <- c(0, 0)
-  for (i in seq_len(n)) {
-    data_rank <- rank(distances[i, -i], ties.method = "first")
-    projected_rank <- rank(projected[i, -i], ties.method = "first")
-    ## the pairs inside the K x K corner of the co-ranking matrix
-    inside <- inside + tabulate(pmax(data_rank, projected_rank), n - 1)
-    penalties <- penalties + c(
-      sum(data_rank[projected_rank <= k & data_rank > k] - k),
-      sum(projected_rank[data_rank <= k & projected_rank > k] - k)
-    )
-  }
-  size <- seq_len(n - 1)
-  q_nx <- cumsum(inside) / (size * n)
-  r_nx <- ((n - 1) * q_nx - size) / (n - 1 - size)
-  scale <- 2 / (n * k * (2 * n - 3 * k - 1))
+## the curve R_NX(K), its area and the trustworthiness and continuity for
+## K = 10 of a map, measure_quality(map), or of the coordinates of a
+## projection of the data x, measure_quality(coordinates, x)
+measure_quality <- function(..., k = 10) {
+  ranks <- co_ranking(...)
+  neighbours <- trustworthiness(..., k = k)
   list(
-    curves = data.frame(k = size, r_nx = r_nx),
-    trustworthiness = 1 - scale * penalties[1],
-    continuity = 1 - scale * penalties[2]
-  )
-}
-map_quality <- function(map, k = 10) {
-  measures <- trustworthiness(map, k = k)
-  list(
-    curves = tidy(co_ranking(map))[c("k", "r_nx")],
-    trustworthiness = measures$trustworthiness,
-    continuity = measures$continuity
+    curves = tidy(ranks)[c("k", "r_nx")], area = glance(ranks)$auc,
+    trustworthiness = neighbours$trustworthiness,
+    continuity = neighbours$continuity
   )
 }
 compare <- function(projections, x) {
-  distances <- as.matrix(stats::dist(x))
   c(
-    list(SOM = map_quality(projections$map)),
-    lapply(projections$coordinates, projection_quality, distances = distances)
+    list(SOM = measure_quality(projections$map)),
+    lapply(projections$coordinates, measure_quality, x)
   )
 }
 summarise_quality <- function(quality) {
   t(sapply(quality, function(q) {
-    k <- seq_len(nrow(q$curves) - 1)
     c(
-      area = sum(q$curves$r_nx[k] / k) / sum(1 / k),
-      trustworthiness = q$trustworthiness, continuity = q$continuity
+      area = q$area, trustworthiness = q$trustworthiness,
+      continuity = q$continuity
     )
   }))
 }
@@ -891,11 +830,11 @@ and the largest valley mixes the tops with the trousers and the dresses.
 
 rbind(digits = digits$times, clothes = clothes$times)
 #>            SOM  UMAP t-SNE   PCA
-#> digits  50.889 5.205 6.448 0.021
-#> clothes 17.251 4.090 5.515 0.012
+#> digits  24.370 6.016 7.412 0.017
+#> clothes 17.741 4.450 6.317 0.010
 ```
 
-On four threads, the map takes 51 seconds on the digits and 17 on the
+On four threads, the map takes 24 seconds on the digits and 18 on the
 clothes, against a few seconds for UMAP and t-SNE, and a fraction of a
 second for PCA. The cost of an epoch of the map grows with the product
 of the numbers of observations, of units and of variables, while UMAP
@@ -913,32 +852,18 @@ computed again.
 Most of the training of the map organises it at the large scale: its
 radius decreases from 30 to 1 in 157 steps. A map can instead start from
 a layout of the observations that is already organised, such as that of
-UMAP. The function below turns the coordinates of UMAP onto their
-principal axes, stretches them onto the grid, and starts each unit from
-the mean of the ten observations nearest to it in that plane, found by
-the dbscan package. A sheet of 80 by 50 units suits such a layout better
-than a torus, whose opposite edges are glued. The training then starts
-from a radius of 10, in 20 steps; the same short training from the
-initialisation by PCA, on the torus, separates the effect of the
-initialisation from that of the shorter training.
+UMAP.
+[`som_init_layout()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
+turns the coordinates of UMAP onto their principal axes, stretches them
+onto the grid, and starts each unit from the mean of the ten
+observations nearest to it in that plane. A sheet of 80 by 50 units
+suits such a layout better than a torus, whose opposite edges are glued.
+The training then starts from a radius of 10, in 20 steps; the same
+short training from the initialisation by PCA, on the torus, separates
+the effect of the initialisation from that of the shorter training.
 
 ``` r
 
-## the initial prototypes of the units of grid, from a layout of the
-## observations of x in the plane
-layout_prototypes <- function(x, layout, grid, k = 10) {
-  plane <- prcomp(layout)$x
-  for (j in 1:2) {
-    plane[, j] <- min(grid$pts[, j]) + diff(range(grid$pts[, j])) *
-      (plane[, j] - min(plane[, j])) / diff(range(plane[, j]))
-  }
-  nearest <- dbscan::kNN(plane, k = k, query = grid$pts)$id
-  prototypes <- t(apply(nearest, 1, function(i) {
-    colMeans(x[i, , drop = FALSE])
-  }))
-  colnames(prototypes) <- colnames(x)
-  prototypes
-}
 ## the map of the article, and two maps trained from a radius of 10 in 20
 ## steps, from PCA on the torus and from UMAP on a sheet, with their
 ## computing times in seconds, UMAP included
@@ -946,20 +871,17 @@ short_trainings <- function(projections, x) {
   sheet <- som_grid(80, 50, topology = "hexagonal")
   train <- function(grid, init) {
     model <- som_model(grid,
-      min_radius = 1, max_radius = 10, steps = 20,
-      init = som_init_given(init)
+      min_radius = 1, max_radius = 10, steps = 20, init = init
     )
     fit(model, x)
   }
   times <- c(
     `PCA, 157 steps` = projections$times[["SOM"]],
     `PCA, 20 steps` = system.time(
-      pca <- train(torus, initial_prototypes(som_init_pca(), x, torus))
+      pca <- train(torus, som_init_pca())
     )[["elapsed"]],
     `UMAP, 20 steps` = system.time(
-      umap <- train(
-        sheet, layout_prototypes(x, projections$coordinates$UMAP, sheet)
-      )
+      umap <- train(sheet, som_init_layout(projections$coordinates$UMAP))
     )[["elapsed"]] + projections$times[["UMAP"]]
   )
   list(
@@ -978,7 +900,7 @@ summarise_trainings <- function(trainings, label) {
   }))
   cbind(
     time = trainings$times,
-    summarise_quality(lapply(trainings$maps, map_quality)), valley_match
+    summarise_quality(lapply(trainings$maps, measure_quality)), valley_match
   )
 }
 ```
@@ -993,35 +915,37 @@ starts <- list(
   digits = short_trainings(digits, optdigits$pixels),
   clothes = short_trainings(clothes, fashion_pca$x)
 )
-list(
+start_quality <- list(
   digits = round(summarise_trainings(starts$digits, optdigits$digit), 3),
   clothes = round(summarise_trainings(starts$clothes, fashion$kind), 3)
 )
+start_quality
 #> $digits
 #>                  time  area trustworthiness continuity ridges valleys
-#> PCA, 157 steps 50.889 0.390           0.994      0.973  0.122   0.877
-#> PCA, 20 steps   6.267 0.391           0.994      0.966  0.097   0.535
-#> UMAP, 20 steps 11.494 0.368           0.993      0.972  0.090   0.866
+#> PCA, 157 steps 24.370 0.390           0.994      0.973  0.122   0.877
+#> PCA, 20 steps   3.249 0.391           0.994      0.966  0.097   0.535
+#> UMAP, 20 steps 10.382 0.368           0.993      0.972  0.090   0.866
 #> 
 #> $clothes
 #>                  time  area trustworthiness continuity ridges valleys
-#> PCA, 157 steps 17.251 0.435           0.993      0.975  0.363   0.273
-#> PCA, 20 steps   2.518 0.430           0.993      0.966  0.486   0.299
-#> UMAP, 20 steps  6.546 0.421           0.992      0.976  0.326   0.340
+#> PCA, 157 steps 17.741 0.435           0.993      0.975  0.363   0.273
+#> PCA, 20 steps   2.423 0.430           0.993      0.966  0.486   0.299
+#> UMAP, 20 steps  7.742 0.421           0.992      0.976  0.532   0.447
 ```
 
-Started from UMAP, the map takes 11 seconds on the digits, UMAP
-included, instead of 51, and it is organised as well as the map of the
+Started from UMAP, the map takes 10 seconds on the digits, UMAP
+included, instead of 24, and it is organised as well as the map of the
 article: as continuous, with valleys that match the digits as well. But
 it keeps the arrangement of UMAP at the small scale: its area under
 \\R\_{NX}\\ falls to about that of UMAP. The short training from PCA
 keeps the small neighbourhoods, but not the large-scale organisation:
 its continuity falls, and its valleys cut the digits. On the clothes,
 the map started from UMAP is as continuous as the map of the article,
-and its valleys match the kinds a little better, its area again close to
-that of UMAP. On the digits, each digit takes a single region of the
-sheet, but for a few 8s, and the ridges lie where UMAP leaves empty
-space between its groups.
+its area again close to that of UMAP; its valleys match the kinds better
+(an adjusted Rand index of 0.45 against 0.27), but they leave more of
+the images on the ridges (53% against 36%). On the digits, each digit
+takes a single region of the sheet, but for a few 8s, and the ridges lie
+where UMAP leaves empty space between its groups.
 
 ``` r
 

@@ -1,13 +1,17 @@
-# Trustworthiness and continuity of a self-organising map
+# Trustworthiness and continuity of a self-organising map or a projection
 
 `trustworthiness()` measures how a fitted self-organising map preserves
 the neighbourhoods of the observations, seen as a projection of the data
 onto the prior structure (Venna and Kaski, 2001): each observation is
-placed at its unit.
+placed at its unit. It measures any other projection of the observations
+the same way, from their coordinates.
 
 ## Usage
 
 ``` r
+trustworthiness(object, ...)
+
+# S3 method for class 'som_fit'
 trustworthiness(
   object,
   k = NULL,
@@ -15,6 +19,9 @@ trustworthiness(
   new_data = NULL,
   ...
 )
+
+# Default S3 method
+trustworthiness(object, data, k = NULL, ...)
 ```
 
 ## Arguments
@@ -24,7 +31,17 @@ trustworthiness(
   a fitted map, an object of class `"som_fit"` (see
   [`fit()`](https://generics.r-lib.org/reference/fit.html)), which must
   have kept its training data (`keep_data = TRUE`, the default) with
-  `level = "observations"`.
+  `level = "observations"`; or a projection of the observations of
+  `data`, in the same order: their coordinates, a numeric matrix or data
+  frame with one row per observation (or a numeric vector), or a
+  `"dist"` object of their distances in the projection.
+
+- ...:
+
+  for a fitted map, `new_data_norms` for a kernel map with `new_data`
+  (see
+  [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)),
+  nothing otherwise; nothing for a projection.
 
 - k:
 
@@ -34,22 +51,23 @@ trustworthiness(
 
 - level:
 
-  the points whose neighbourhoods are compared, `"observations"`
-  (default), the training observations placed at their units, or
-  `"prototypes"`, the prototypes placed at their units.
+  for a fitted map, the points whose neighbourhoods are compared,
+  `"observations"` (default), the training observations placed at their
+  units, or `"prototypes"`, the prototypes placed at their units.
 
 - new_data:
 
-  optional new observations, represented as for
+  for a fitted map, optional new observations, represented as for
   [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md),
   whose neighbourhoods among the training observations are compared,
   with `level = "observations"`.
 
-- ...:
+- data:
 
-  `new_data_norms` for a kernel map with `new_data` (see
-  [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)),
-  nothing otherwise.
+  for a projection, the observations: a numeric matrix or data frame, a
+  `"dist"` object of their dissimilarities or a kernel matrix (see
+  [`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md)),
+  without missing values.
 
 ## Value
 
@@ -58,7 +76,7 @@ columns `k`, `trustworthiness` and `continuity`.
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 ([`autoplot.som_trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_trustworthiness.md))
 displays them. Its attribute `level` is the level, `"new observations"`
-with `new_data`.
+with `new_data`, `"observations"` for a projection.
 
 ## Details
 
@@ -111,6 +129,14 @@ the measures assess the placement of new data among the training data.
 The penalties are normalised by their largest values with \\N\\
 candidate neighbours instead of \\N - 1\\.
 
+Any projection of the observations (a principal component analysis,
+t-SNE, UMAP, another map...) is measured as a map, from the coordinates
+of the observations or their distances in the projection, against the
+observations of `data`, as for
+[`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md):
+the ties of the distances in the projection, rare, are handled as those
+of a map, and a projection has no level and no new data.
+
 ## References
 
 Venna, J. and Kaski, S. (2001) Neighborhood preservation in nonlinear
@@ -154,4 +180,12 @@ trustworthiness(map, k = c(1, 5, 10, 20), level = "prototypes")
 #> 2  5       0.9791146  0.9823524
 #> 3 10       0.9556934  0.9607179
 #> 4 20       0.9173413  0.9304921
+
+# the first two principal components
+trustworthiness(prcomp(X)$x[, 1:2], X, k = c(1, 5, 10, 20))
+#>    k trustworthiness continuity
+#> 1  1       0.8934648  0.9479130
+#> 2  5       0.9086960  0.9508667
+#> 3 10       0.9204810  0.9570875
+#> 4 20       0.9424182  0.9652619
 ```

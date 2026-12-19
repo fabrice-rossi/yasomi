@@ -24,6 +24,7 @@ hit maps, colour coding of the prior structure).
   and the initialisation of its prototypes
   ([`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
   [`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
+  [`som_init_layout()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
   [`som_init_given()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md));
   its documentation describes the annealing schedule, the neighbourhood
   kernels and the assignment rules.

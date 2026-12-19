@@ -87,7 +87,8 @@ som_model(
   the initialisation of the prototypes, as given by
   [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
   (default),
-  [`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
+  [`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
+  [`som_init_layout()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
   or
   [`som_init_given()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md);
   a matrix of prototypes or a fitted map are also accepted, as with

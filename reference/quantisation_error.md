@@ -91,9 +91,9 @@ train <- sample(nrow(X), 100)
 model <- som_model(som_grid(6, 6, topology = "hexagonal"))
 map <- fit(model, X[train, ])
 quantisation_error(map)
-#> [1] 0.09118126
+#> [1] 0.1113094
 quantisation_error(map, X[-train, ])
-#> [1] 0.2379677
+#> [1] 0.1714743
 
 # a larger grid gives in general a lower quantisation error
 map <- fit(update(model, grid = som_grid(12, 12, topology = "hexagonal")), X)
@@ -103,5 +103,5 @@ quantisation_error(map)
 # the relational SOM, on new data
 rmap <- fit(model, dist(X[train, ]))
 quantisation_error(rmap, as.matrix(dist(X))[train, -train])
-#> [1] 0.2379677
+#> [1] 0.1714743
 ```

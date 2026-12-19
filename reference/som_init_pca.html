@@ -75,6 +75,8 @@ a fit.</p>
 <span></span>
 <span><span class="fu">som_init_given</span><span class="op">(</span><span class="va">prototypes</span><span class="op">)</span></span>
 <span></span>
+<span><span class="fu">som_init_layout</span><span class="op">(</span><span class="va">layout</span>, neighbours <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<span></span>
 <span><span class="fu">initial_prototypes</span><span class="op">(</span><span class="va">init</span>, <span class="va">data</span>, <span class="va">grid</span>, weights <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -92,9 +94,20 @@ a fit.</p>
 whose prototypes are used.</p></dd>
 
 
+<dt id="arg-layout">layout<a class="anchor" aria-label="anchor" href="#arg-layout"></a></dt>
+<dd><p>the coordinates of the observations in the plane, a
+numeric matrix or data frame with two columns and one row per
+observation, without missing values.</p></dd>
+
+
+<dt id="arg-neighbours">neighbours<a class="anchor" aria-label="anchor" href="#arg-neighbours"></a></dt>
+<dd><p>the number of observations whose mean starts each unit
+(10 by default).</p></dd>
+
+
 <dt id="arg-init">init<a class="anchor" aria-label="anchor" href="#arg-init"></a></dt>
 <dd><p>an initialisation, given by <code>som_init_pca()</code>,
-<code>som_init_random()</code> or <code>som_init_given()</code>.</p></dd>
+<code>som_init_random()</code>, <code>som_init_given()</code> or <code>som_init_layout()</code>.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -112,8 +125,9 @@ a kernel matrix (see <code><a href="https://generics.r-lib.org/reference/fit.htm
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>som_init_pca()</code>, <code>som_init_random()</code> and <code>som_init_given()</code>
-return an initialisation, an object of class <code>"som_init"</code>.</p>
+    <p><code>som_init_pca()</code>, <code>som_init_random()</code>, <code>som_init_given()</code> and
+<code>som_init_layout()</code> return an initialisation, an object of class
+<code>"som_init"</code>.</p>
 <p><code>initial_prototypes()</code> returns the initial prototypes, a matrix
 with one row per unit of <code>grid</code>: vectors for vector data, coefficients
 over the observations for dissimilarities and kernels.</p>
@@ -181,6 +195,28 @@ resume a training). For vector data, the prototypes are vectors with one
 value per variable; for dissimilarities and kernels, they are given by
 their coefficients over the observations, one column per observation
 (see <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>).</p>
+<p><code>som_init_layout()</code> starts the map from a layout of the observations in
+the plane computed beforehand, by UMAP, t-SNE, multidimensional scaling
+or the positions of the observations on another map: a layout already
+organised at the large scale, which the training then refines.
+The layout is turned onto its principal axes (weighted by the weights of
+the observations, and oriented as those of <code>som_init_pca()</code>), the first
+one along the longest side of the grid, and each axis is stretched
+linearly onto the extent of the grid, which changes the aspect ratio of
+the layout. Each unit then starts from the weighted mean of the
+<code>neighbours</code> observations closest to it in that plane, among those of
+positive weight (ties broken by the order of the observations): a vector
+for vector data, a convex combination of the observations for
+dissimilarities and kernels. The units in the empty regions of the
+layout, between its groups, get the means of the observations at their
+edges, and form the ridges of the u-matrix. The layout has one row per
+observation of the data given to <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>, in the same order; for a
+contingency table (see <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>), one row per row of the table, then one
+per column. A planar layout suits a sheet: on a cylinder or a torus, it
+is laid on the rectangle of the grid, whose edges are glued, and a
+sphere is not supported. The map starts organised: train it from a
+smaller radius than the default, for instance a tenth of the diameter of
+the grid, with fewer steps (<code>max_radius</code> and <code>steps</code> of <code><a href="som_model.html">som_model()</a></code>).</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -215,6 +251,24 @@ their coefficients over the observations, one column per observation
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># a model initialised randomly</span></span></span>
 <span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span>, init <span class="op">=</span> <span class="fu">som_init_random</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># a map of the countries started from a layout of them in the plane,</span></span></span>
+<span class="r-in"><span><span class="co"># here by multidimensional scaling of their Manhattan distances, and</span></span></span>
+<span class="r-in"><span><span class="co"># trained from a smaller radius</span></span></span>
+<span class="r-in"><span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">na.omit</a></span><span class="op">(</span><span class="va">countries</span><span class="op">[</span>, <span class="fl">8</span><span class="op">:</span><span class="fl">26</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">layout</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/cmdscale.html" class="external-link">cmdscale</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">X</span>, method <span class="op">=</span> <span class="st">"manhattan"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">large</span> <span class="op">&lt;-</span> <span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">12</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">started</span> <span class="op">&lt;-</span> <span class="fu"><a href="som_model.html">som_model</a></span><span class="op">(</span><span class="va">large</span>,</span></span>
+<span class="r-in"><span>  init <span class="op">=</span> <span class="fu">som_init_layout</span><span class="op">(</span><span class="va">layout</span><span class="op">)</span>, max_radius <span class="op">=</span> <span class="fl">3</span>, min_radius <span class="op">=</span> <span class="fl">1</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">started</span>, <span class="va">X</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Self-organising map</span> ──</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Grid: hexagonal grid of 20 x 12 units, diameter 21.7.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Training: batch algorithm, continuous annealing with 20 radii from <span style="color: #0000BB;">2</span> down to</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">1</span>.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Neighbourhood: gaussian kernel, normalised, single assignment rule.</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

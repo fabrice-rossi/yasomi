@@ -16,6 +16,8 @@ som_init_random(method = c("observations", "partition", "uniform"))
 
 som_init_given(prototypes)
 
+som_init_layout(layout, neighbours = 10)
+
 initial_prototypes(init, data, grid, weights = NULL)
 ```
 
@@ -31,10 +33,21 @@ initial_prototypes(init, data, grid, weights = NULL)
   a matrix of prototypes, one per row, or a fitted map, whose prototypes
   are used.
 
+- layout:
+
+  the coordinates of the observations in the plane, a numeric matrix or
+  data frame with two columns and one row per observation, without
+  missing values.
+
+- neighbours:
+
+  the number of observations whose mean starts each unit (10 by
+  default).
+
 - init:
 
-  an initialisation, given by `som_init_pca()`, `som_init_random()` or
-  `som_init_given()`.
+  an initialisation, given by `som_init_pca()`, `som_init_random()`,
+  `som_init_given()` or `som_init_layout()`.
 
 - data:
 
@@ -53,8 +66,9 @@ initial_prototypes(init, data, grid, weights = NULL)
 
 ## Value
 
-`som_init_pca()`, `som_init_random()` and `som_init_given()` return an
-initialisation, an object of class `"som_init"`.
+`som_init_pca()`, `som_init_random()`, `som_init_given()` and
+`som_init_layout()` return an initialisation, an object of class
+`"som_init"`.
 
 `initial_prototypes()` returns the initial prototypes, a matrix with one
 row per unit of `grid`: vectors for vector data, coefficients over the
@@ -134,6 +148,32 @@ one value per variable; for dissimilarities and kernels, they are given
 by their coefficients over the observations, one column per observation
 (see [`fit()`](https://generics.r-lib.org/reference/fit.html)).
 
+`som_init_layout()` starts the map from a layout of the observations in
+the plane computed beforehand, by UMAP, t-SNE, multidimensional scaling
+or the positions of the observations on another map: a layout already
+organised at the large scale, which the training then refines. The
+layout is turned onto its principal axes (weighted by the weights of the
+observations, and oriented as those of `som_init_pca()`), the first one
+along the longest side of the grid, and each axis is stretched linearly
+onto the extent of the grid, which changes the aspect ratio of the
+layout. Each unit then starts from the weighted mean of the `neighbours`
+observations closest to it in that plane, among those of positive weight
+(ties broken by the order of the observations): a vector for vector
+data, a convex combination of the observations for dissimilarities and
+kernels. The units in the empty regions of the layout, between its
+groups, get the means of the observations at their edges, and form the
+ridges of the u-matrix. The layout has one row per observation of the
+data given to [`fit()`](https://generics.r-lib.org/reference/fit.html),
+in the same order; for a contingency table (see
+[`fit()`](https://generics.r-lib.org/reference/fit.html)), one row per
+row of the table, then one per column. A planar layout suits a sheet: on
+a cylinder or a torus, it is laid on the rectangle of the grid, whose
+edges are glued, and a sphere is not supported. The map starts
+organised: train it from a smaller radius than the default, for instance
+a tenth of the diameter of the grid, with fewer steps (`max_radius` and
+`steps` of
+[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)).
+
 ## See also
 
 Other SOM fitting:
@@ -167,4 +207,22 @@ proto <- initial_prototypes(som_init_random("partition"), X, grid)
 
 # a model initialised randomly
 model <- som_model(grid, init = som_init_random())
+
+# a map of the countries started from a layout of them in the plane,
+# here by multidimensional scaling of their Manhattan distances, and
+# trained from a smaller radius
+X <- scale(na.omit(countries[, 8:26]))
+layout <- cmdscale(dist(X, method = "manhattan"))
+large <- som_grid(20, 12, topology = "hexagonal")
+started <- som_model(large,
+  init = som_init_layout(layout), max_radius = 3, min_radius = 1
+)
+fit(started, X)
+#> 
+#> ── Self-organising map ──
+#> 
+#> • Grid: hexagonal grid of 20 x 12 units, diameter 21.7.
+#> • Training: batch algorithm, continuous annealing with 20 radii from 2 down to
+#> 1.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
 ```

@@ -36,6 +36,7 @@ initialisation of its prototypes.
 - [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
   [`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
   [`som_init_given()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
+  [`som_init_layout()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
   [`initial_prototypes()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
   : Initialisations of the prototypes of a self-organising map
 
@@ -117,12 +118,13 @@ neighbourhoods of all sizes, the topographic product.
   [`fortify(`*`<som_topographic_function>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/topographic_function.md)
   : Topographic function of a self-organising map
 - [`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md)
-  : Trustworthiness and continuity of a self-organising map
+  : Trustworthiness and continuity of a self-organising map or a
+  projection
 - [`autoplot(`*`<som_trustworthiness>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_trustworthiness.md)
   [`fortify(`*`<som_trustworthiness>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_trustworthiness.md)
   : Plot the trustworthiness and the continuity of a map
 - [`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md)
-  : Co-ranking of the data and of a self-organising map
+  : Co-ranking of the data and of a self-organising map or a projection
 - [`tidy(`*`<som_co_ranking>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/tidy.som_co_ranking.md)
   [`glance(`*`<som_co_ranking>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/tidy.som_co_ranking.md)
   : Tidy and glance at the co-ranking of a self-organising map
@@ -224,6 +226,9 @@ data with a map.
 - [`autoplot(`*`<som_prototype_dist>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md)
   [`fortify(`*`<som_prototype_dist>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md)
   : Plot the distances between the prototypes of a self-organising map
+- [`autoplot(`*`<som_prototype_images>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_images.md)
+  [`fortify(`*`<som_prototype_images>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_images.md)
+  : Display the prototypes of a map of images
 - [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
   : Interactive displays of a self-organising map
 - [`som_plotly(`*`<som_description>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.som_description.md)
@@ -267,6 +272,8 @@ displays.
   : P-matrix and U\*-matrix of a self-organising map
 - [`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md)
   : Gradient field of a self-organising map
+- [`prototype_images()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_images.md)
+  : Prototypes of a map of images, as images
 
 ## Batch k-means
 

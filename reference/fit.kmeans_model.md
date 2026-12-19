@@ -89,11 +89,11 @@ km
 #> ── Batch k-means clustering ──
 #> 
 #> • 3 clusters of 150 observations.
-#> • Quantisation error: 0.933081, after 7 iterations.
+#> • Quantisation error: 0.927328, after 8 iterations.
 table(km$cluster, iris$Species)
 #>    
 #>     setosa versicolor virginica
-#>   1      0         13        42
-#>   2     49          0         0
-#>   3      1         37         8
+#>   1      0         39        17
+#>   2      0         11        33
+#>   3     50          0         0
 ```

@@ -13,9 +13,11 @@ their baselines (0 for a random projection, and for a projection with as
 many intrusions as extrusions); with type = &quot;matrix&quot;, the expected
 co-ranking matrix, kept by co_ranking(keep_matrix = TRUE), as a heat
 map of the numbers of pairs on a logarithmic scale, the ranks in the
-data space downwards and the ranks on the map rightwards: the intrusions
-are below the diagonal, the extrusions above it. fortify() gives the
-data drawn by autoplot()."><meta property="og:description" content="autoplot() displays the co-ranking of the data and of a
+data space downwards and the ranks on the map (or in the projection)
+rightwards: the intrusions are below the diagonal, the extrusions above
+it. fortify() gives the data drawn by autoplot(). To draw the curves
+of several maps or projections together, bind their tidy() outputs
+(see the examples of co_ranking())."><meta property="og:description" content="autoplot() displays the co-ranking of the data and of a
 self-organising map computed by co_ranking(): with type = &quot;curves&quot;
 (default), \(R_{NX}(K)\) and \(B_{NX}(K)\) against
 the size \(K\) of the neighbourhoods, on a logarithmic scale, with
@@ -23,9 +25,11 @@ their baselines (0 for a random projection, and for a projection with as
 many intrusions as extrusions); with type = &quot;matrix&quot;, the expected
 co-ranking matrix, kept by co_ranking(keep_matrix = TRUE), as a heat
 map of the numbers of pairs on a logarithmic scale, the ranks in the
-data space downwards and the ranks on the map rightwards: the intrusions
-are below the diagonal, the extrusions above it. fortify() gives the
-data drawn by autoplot()."><meta property="og:image" content="https://fabrice-rossi.github.io/yasomi/logo.svg"></head><body>
+data space downwards and the ranks on the map (or in the projection)
+rightwards: the intrusions are below the diagonal, the extrusions above
+it. fortify() gives the data drawn by autoplot(). To draw the curves
+of several maps or projections together, bind their tidy() outputs
+(see the examples of co_ranking())."><meta property="og:image" content="https://fabrice-rossi.github.io/yasomi/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -83,9 +87,11 @@ their baselines (0 for a random projection, and for a projection with as
 many intrusions as extrusions); with <code>type = "matrix"</code>, the expected
 co-ranking matrix, kept by <code>co_ranking(keep_matrix = TRUE)</code>, as a heat
 map of the numbers of pairs on a logarithmic scale, the ranks in the
-data space downwards and the ranks on the map rightwards: the intrusions
-are below the diagonal, the extrusions above it. <code><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify()</a></code> gives the
-data drawn by <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>.</p>
+data space downwards and the ranks on the map (or in the projection)
+rightwards: the intrusions are below the diagonal, the extrusions above
+it. <code><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify()</a></code> gives the data drawn by <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>. To draw the curves
+of several maps or projections together, bind their <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> outputs
+(see the examples of <code><a href="co_ranking.html">co_ranking()</a></code>).</p>
     </div>
 
     <div class="section level2">
@@ -135,12 +141,14 @@ frame: with <code>type = "curves"</code>, columns <code>k</code>, <code>measure<
 <code><a href="autoplot.som_grid.html">autoplot.som_grid()</a></code>,
 <code><a href="autoplot.som_importance.html">autoplot.som_importance()</a></code>,
 <code><a href="autoplot.som_prototype_dist.html">autoplot.som_prototype_dist()</a></code>,
+<code><a href="autoplot.som_prototype_images.html">autoplot.som_prototype_images()</a></code>,
 <code><a href="autoplot.som_reliability.html">autoplot.som_reliability()</a></code>,
 <code><a href="autoplot.som_super_cluster.html">autoplot.som_super_cluster()</a></code>,
 <code><a href="autoplot.som_training.html">autoplot.som_training()</a></code>,
 <code><a href="autoplot.som_trustworthiness.html">autoplot.som_trustworthiness()</a></code>,
 <code><a href="autoplot.som_tune.html">autoplot.som_tune()</a></code>,
 <code><a href="colour_code.html">colour_code()</a></code>,
+<code><a href="prototype_images.html">prototype_images()</a></code>,
 <code><a href="som_girafe.html">som_girafe()</a></code>,
 <code><a href="som_girafe.som_description.html">som_girafe.som_description()</a></code>,
 <code><a href="som_girafe.som_super_cluster.html">som_girafe.som_super_cluster()</a></code>,

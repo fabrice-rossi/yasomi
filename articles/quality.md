@@ -480,6 +480,49 @@ them far below the diagonal on the left: prototypes ranked beyond 20 in
 the data space but among the 10 nearest on the
 map.](quality_files/figure-html/co-ranking-matrix-1.png)
 
+Any other projection of the countries is measured the same way, from its
+coordinates and the data:
+[`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md)
+and
+[`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md)
+take a matrix of coordinates, one row per observation, and the data
+(`co_ranking(coordinates, X)`). The first two principal components of
+the indicators carry 68% of their variance; we compare them with the map
+with a final radius of 1.
+
+``` r
+
+components <- prcomp(X)$x[, 1:2]
+rbind(
+  map = glance(co_ranking(smooth)),
+  pca = glance(co_ranking(components, X))
+)
+#>            level size       auc k_max  mean_b_nx
+#> map observations  121 0.4191598    16 0.02569275
+#> pca observations  121 0.4715936    23 0.14350414
+rbind(
+  map = trustworthiness(smooth, k = c(5, 10, 20)),
+  pca = trustworthiness(components, X, k = c(5, 10, 20))
+)
+#>        k trustworthiness continuity
+#> map.1  5       0.9171298  0.9296775
+#> map.2 10       0.9257054  0.9306919
+#> map.3 20       0.9240081  0.9298100
+#> pca.1  5       0.9087691  0.9502962
+#> pca.2 10       0.9217265  0.9571580
+#> pca.3 20       0.9370942  0.9626273
+```
+
+On these data, dominated by their first principal component, the plane
+of the first two preserves the neighbourhoods better than the map, by
+the area under \\R\_{NX}(K)\\ (0.47 against 0.42) and by the continuity
+at all sizes. The map is a little more trustworthy for the smaller
+neighbourhoods (0.917 against 0.909 for 5 neighbours): the plane crushes
+the other components, and brings together countries far apart along
+them, as its mean \\B\_{NX}(K)\\ of 0.14 shows, an intrusive projection.
+The map is a projection on a grid of 48 units, about 2.5 countries per
+unit, which also summarises the countries by its prototypes.
+
 The co-ranking and the trustworthiness apply to new data too: with
 `new_data`, each new observation, placed at its best matching unit,
 ranks the training observations in the data space and on the map. We fit
@@ -863,6 +906,72 @@ initialisation, a smaller initial radius shortens the training, lowers
 the quantisation error a little and raises the topographic error,
 without improving the map consistently; after a random initialisation,
 it leaves the map poorly organised.
+
+## The size of the map
+
+The quantisation error decreases with the number of units, down to zero
+when every observation has a unit of its own: it cannot choose the size
+of a map. We fit hexagonal maps of 12 to 1200 units, about ten units per
+country for the largest one, with a final radius of 1 as the second map
+above, and measure them; the quantisation error of new data is that of
+the 40 countries left out of the maps fitted to the 81 others, as in the
+section on the co-ranking.
+
+``` r
+
+sizes <- list(c(4, 3), c(8, 6), c(12, 9), c(20, 15), c(40, 30))
+by_size <- do.call(rbind, lapply(sizes, function(dims) {
+  grid <- som_grid(dims[1], dims[2], topology = "hexagonal")
+  map <- fit(som_model(grid, min_radius = 1), X)
+  held <- fit(som_model(grid, min_radius = 1), X[train, ])
+  projection <- trustworthiness(map, k = 10)
+  data.frame(
+    units = grid$size,
+    empty = glance(map)$empty_units / grid$size,
+    quantisation = quantisation_error(map),
+    new_data = quantisation_error(held, new_data = X[-train, ]),
+    topographic = topographic_error(map),
+    kaski_lagus = kaski_lagus_error(map),
+    trustworthiness = projection$trustworthiness,
+    continuity = projection$continuity,
+    area = glance(co_ranking(map))$auc
+  )
+}))
+round(by_size, 3)
+#>   units empty quantisation new_data topographic kaski_lagus trustworthiness
+#> 1    12 0.000        6.097    6.591       0.008       3.917           0.891
+#> 2    48 0.062        3.746    5.208       0.008       3.006           0.926
+#> 3   108 0.287        2.322    4.757       0.000       2.489           0.938
+#> 4   300 0.640        0.615    4.384       0.000       1.566           0.936
+#> 5  1200 0.899        0.000    4.290       0.017       0.046           0.934
+#>   continuity  area
+#> 1      0.892 0.318
+#> 2      0.931 0.419
+#> 3      0.937 0.464
+#> 4      0.921 0.485
+#> 5      0.911 0.460
+```
+
+The quantisation error falls from 6.1 with 12 units to almost 0 with
+1200, nine units in ten being empty, and Kaski and Lagus’ error with it.
+On new countries, the quantisation error decreases much more slowly,
+from 4.8 with 108 units to 4.3 with 1200: the prototypes fit the
+training countries more and more closely, not the new ones. The measures
+of the projection have a maximum: the trustworthiness grows up to 108
+units, then stays close to 0.935; the continuity is the highest with 108
+units and decreases on the larger maps, which spread neighbouring
+countries apart, across empty units; the area under \\R\_{NX}(K)\\ is
+the largest with 300 units. The topographic error is zero with 108 and
+300 units. Here, maps of one to three units per country give the best
+projections;
+[`suggest_grid()`](https://fabrice-rossi.github.io/yasomi/reference/suggest_grid.md)
+proposes 55 units, two countries per unit, a map that also summarises
+the countries by its units. Larger maps, emergent maps, are read through
+their u-matrix (see
+[`vignette("large-maps", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/large-maps.md)),
+and the reliability of the maps of several sizes (see
+[`vignette("clustering", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/clustering.md))
+measures how reproducible their organisation is.
 
 ## The initialisation
 
