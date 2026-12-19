@@ -14,6 +14,12 @@ tidy(x, ...)
 
 # S3 method for class 'som_fit'
 glance(x, ...)
+
+# S3 method for class 'gtm_fit'
+augment(x, data = NULL, ...)
+
+# S3 method for class 'gtm_fit'
+glance(x, ...)
 ```
 
 ## Arguments
@@ -41,7 +47,10 @@ A data frame:
   `.distance`, the distance between the observation and the prototype of
   its unit; for a map of a contingency table without `data`, one row per
   row and per column of the table, with columns `.label`, `.type`
-  (`"row"` or `"column"`), `.unit` and `.distance`;
+  (`"row"` or `"column"`), `.unit` and `.distance`; for a GTM, also `.x`
+  and `.y`, the posterior mean of the observation (see
+  [`posterior_means()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)),
+  and `.log_likelihood`, its log-likelihood;
 
 - [`tidy()`](https://generics.r-lib.org/reference/tidy.html): one row
   per unit, with columns `unit` (its index), `grid_x` and `grid_y` (its
@@ -61,7 +70,12 @@ A data frame:
   and
   [`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md);
   the last three are `NA` when the training observations needed to
-  compute them were not kept).
+  compute them were not kept); for a GTM, `log_likelihood`, `aic` and
+  `bic` (see
+  [logLik()](https://fabrice-rossi.github.io/yasomi/reference/logLik.gtm_fit.md))
+  instead of `energy`, then `beta` (the inverse of the variance of the
+  Gaussians), `iterations` and `converged` (whether the EM algorithm
+  converged).
 
 ## Details
 
@@ -88,6 +102,15 @@ The distances are computed as in
 [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md):
 for relational and kernel maps, negative squared distances are replaced
 by zero, with a warning.
+
+For a generative topographic mapping (see
+[`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)),
+[`augment()`](https://generics.r-lib.org/reference/augment.html) also
+gives the position of each observation on the map and its
+log-likelihood, and
+[`glance()`](https://generics.r-lib.org/reference/glance.html) the
+log-likelihood of the map and its information criteria instead of the
+energy, which needs a neighbourhood.
 
 ## See also
 

@@ -35,6 +35,7 @@
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
     <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
     <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
+    <li><a class="dropdown-item" href="../articles/gtm.html">The generative topographic mapping</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul></li>
@@ -173,7 +174,7 @@
 
         <dt>
 
-          <code><a href="tidiers.html">augment(<i>&lt;som_fit&gt;</i>)</a></code> <code><a href="tidiers.html">tidy(<i>&lt;som_fit&gt;</i>)</a></code> <code><a href="tidiers.html">glance(<i>&lt;som_fit&gt;</i>)</a></code>
+          <code><a href="tidiers.html">augment(<i>&lt;som_fit&gt;</i>)</a></code> <code><a href="tidiers.html">tidy(<i>&lt;som_fit&gt;</i>)</a></code> <code><a href="tidiers.html">glance(<i>&lt;som_fit&gt;</i>)</a></code> <code><a href="tidiers.html">augment(<i>&lt;gtm_fit&gt;</i>)</a></code> <code><a href="tidiers.html">glance(<i>&lt;gtm_fit&gt;</i>)</a></code>
 
         </dt>
         <dd>Tidy summaries of a fitted self-organising map</dd>
@@ -662,6 +663,57 @@
 
         </dt>
         <dd>Prototypes of a map of images, as images</dd>
+      </dl></div><div class="section level2">
+      <h2 id="generative-topographic-mapping">Generative topographic mapping<a class="anchor" aria-label="anchor" href="#generative-topographic-mapping"></a></h2>
+
+      <div class="section-desc"><p>The probabilistic counterpart of the self-organising map: its specification, its fit by the EM algorithm and its own outputs. The measures and the displays of the maps apply to it.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="gtm_model.html">gtm_model()</a></code> <code><a href="gtm_model.html">update(<i>&lt;gtm_model&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Specify a generative topographic mapping</dd>
+
+        <dt>
+
+          <code><a href="fit.gtm_model.html">fit(<i>&lt;gtm_model&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Fit a generative topographic mapping to data</dd>
+
+        <dt>
+
+          <code><a href="format.gtm_fit.html">format(<i>&lt;gtm_fit&gt;</i>)</a></code> <code><a href="format.gtm_fit.html">print(<i>&lt;gtm_fit&gt;</i>)</a></code> <code><a href="format.gtm_fit.html">summary(<i>&lt;gtm_fit&gt;</i>)</a></code> <code><a href="format.gtm_fit.html">format(<i>&lt;summary_gtm_fit&gt;</i>)</a></code> <code><a href="format.gtm_fit.html">print(<i>&lt;summary_gtm_fit&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Describe a fitted GTM</dd>
+
+        <dt>
+
+          <code><a href="responsibilities.html">responsibilities()</a></code> <code><a href="responsibilities.html">posterior_means()</a></code>
+
+        </dt>
+        <dd>Responsibilities and posterior means of a GTM</dd>
+
+        <dt>
+
+          <code><a href="logLik.gtm_fit.html">logLik(<i>&lt;gtm_fit&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Log-likelihood of a GTM</dd>
+
+        <dt>
+
+          <code><a href="magnification.html">magnification()</a></code>
+
+        </dt>
+        <dd>Magnification factors of a GTM</dd>
       </dl></div><div class="section level2">
       <h2 id="batch-k-means">Batch k-means<a class="anchor" aria-label="anchor" href="#batch-k-means"></a></h2>
 

@@ -57,6 +57,8 @@ matrix, assigning new data to its units and describing it.
 - [`augment(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
   [`tidy(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
   [`glance(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
+  [`augment(`*`<gtm_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
+  [`glance(`*`<gtm_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
   : Tidy summaries of a fitted self-organising map
 - [`format(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.som_fit.md)
   [`print(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.som_fit.md)
@@ -274,6 +276,31 @@ displays.
   : Gradient field of a self-organising map
 - [`prototype_images()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_images.md)
   : Prototypes of a map of images, as images
+
+## Generative topographic mapping
+
+The probabilistic counterpart of the self-organising map: its
+specification, its fit by the EM algorithm and its own outputs. The
+measures and the displays of the maps apply to it.
+
+- [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)
+  [`update(`*`<gtm_model>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)
+  : Specify a generative topographic mapping
+- [`fit(`*`<gtm_model>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)
+  : Fit a generative topographic mapping to data
+- [`format(`*`<gtm_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.gtm_fit.md)
+  [`print(`*`<gtm_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.gtm_fit.md)
+  [`summary(`*`<gtm_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.gtm_fit.md)
+  [`format(`*`<summary_gtm_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.gtm_fit.md)
+  [`print(`*`<summary_gtm_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.gtm_fit.md)
+  : Describe a fitted GTM
+- [`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)
+  [`posterior_means()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)
+  : Responsibilities and posterior means of a GTM
+- [`logLik(`*`<gtm_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/logLik.gtm_fit.md)
+  : Log-likelihood of a GTM
+- [`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md)
+  : Magnification factors of a GTM
 
 ## Batch k-means
 

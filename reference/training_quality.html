@@ -43,6 +43,7 @@ autoplot() displays them."><meta property="og:image" content="https://fabrice-ro
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
     <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
     <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
+    <li><a class="dropdown-item" href="../articles/gtm.html">The generative topographic mapping</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul></li>
@@ -104,7 +105,8 @@ neighbours, for the topographic error and the error of Kaski and Lagus
     <p>An object of class <code>c("som_training", "data.frame")</code>, with one
 row per assignment and columns <code>assignment</code> (its index), <code>step</code>,
 <code>radius</code>, <code>iteration</code> and <code>stable</code> (from the trace of the map, see
-<code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>), then one column per measure.</p>
+<code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>; for a GTM, <code>iteration</code>, <code>log_likelihood</code> and <code>stable</code>), then
+one column per measure.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -131,6 +133,11 @@ default initial radius (see the section "Annealing and radii" of
 <code><a href="som_model.html">som_model()</a></code>), the first update draws the prototypes towards the centre
 of the data, to less than half of the spread of a PCA initialisation,
 then the map unfolds as the radius decreases.</p>
+<p>For a generative topographic mapping (see <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>), each row
+is an E step of its EM algorithm, which assigns the observations to
+their best matching units, the modes of their responsibilities: the
+log-likelihood replaces the radius, and the energy and the distortion,
+which need a neighbourhood, are not available.</p>
 <p>The measures show how the map unfolds: the topographic error is high in
 the first assignments, when the prototypes are still close to their
 initial values, and decreases while the map organises; in the last

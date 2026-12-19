@@ -3,10 +3,10 @@
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 displays the result of
 [`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md):
-one panel for the radius of the neighbourhood and one per quality
-measure, against the index of the assignment of the observations to the
-units. The assignments that left the partition of the observations
-unchanged are drawn as open points.
+one panel for the radius of the neighbourhood (the log-likelihood for a
+GTM) and one per quality measure, against the index of the assignment of
+the observations to the units. The assignments that left the partition
+of the observations unchanged are drawn as open points.
 [`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
 gives the data drawn by
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).
@@ -42,8 +42,9 @@ fortify(model, data, ...)
 returns a ggplot object.
 [`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
 returns a data frame with one row per assignment and per panel, and
-columns `assignment`, `step`, `iteration`, `stable`, `measure` (the
-radius or the measure, a factor) and `value`.
+columns `assignment`, `step` (`NA` for a GTM), `iteration`, `stable`,
+`measure` (the radius, the log-likelihood or the measure, a factor) and
+`value`.
 
 ## See also
 

@@ -8,6 +8,7 @@ articles:
   dissimilarities: dissimilarities.html
   articles/emergent-maps: emergent-maps.html
   grids: grids.html
+  gtm: gtm.html
   articles/interactive: interactive.html
   interpretation: interpretation.html
   large-maps: large-maps.html
@@ -18,7 +19,7 @@ articles:
   articles/two-dimensions: two-dimensions.html
   vectors: vectors.html
   yasomi: yasomi.html
-last_built: 2026-12-19T09:03Z
+last_built: 2026-12-19T09:18Z
 urls:
   reference: https://fabrice-rossi.github.io/yasomi/reference
   article: https://fabrice-rossi.github.io/yasomi/articles

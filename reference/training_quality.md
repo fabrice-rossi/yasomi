@@ -42,8 +42,9 @@ training_quality(object, measures = NULL, diagonals = FALSE)
 An object of class `c("som_training", "data.frame")`, with one row per
 assignment and columns `assignment` (its index), `step`, `radius`,
 `iteration` and `stable` (from the trace of the map, see
-[`fit()`](https://generics.r-lib.org/reference/fit.html)), then one
-column per measure.
+[`fit()`](https://generics.r-lib.org/reference/fit.html); for a GTM,
+`iteration`, `log_likelihood` and `stable`), then one column per
+measure.
 
 ## Details
 
@@ -79,6 +80,13 @@ steps of its training: with the default initial radius (see the section
 the first update draws the prototypes towards the centre of the data, to
 less than half of the spread of a PCA initialisation, then the map
 unfolds as the radius decreases.
+
+For a generative topographic mapping (see
+[`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)),
+each row is an E step of its EM algorithm, which assigns the
+observations to their best matching units, the modes of their
+responsibilities: the log-likelihood replaces the radius, and the energy
+and the distortion, which need a neighbourhood, are not available.
 
 The measures show how the map unfolds: the topographic error is high in
 the first assignments, when the prototypes are still close to their

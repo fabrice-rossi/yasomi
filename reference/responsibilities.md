@@ -1,0 +1,94 @@
+# Responsibilities and posterior means of a GTM
+
+`responsibilities()` gives the posterior probabilities of the units of a
+fitted generative topographic mapping given each observation, their
+*responsibilities* for it; `posterior_means()` the means of the latent
+points under these probabilities, the positions of the observations on
+the map, which spread them continuously where the best matching units
+put them on the units.
+
+## Usage
+
+``` r
+responsibilities(object, new_data = NULL)
+
+posterior_means(object, new_data = NULL)
+```
+
+## Arguments
+
+- object:
+
+  a fitted GTM, an object of class `"gtm_fit"` (see
+  [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)).
+
+- new_data:
+
+  optional new observations, a numeric matrix or data frame with the
+  variables of the data (see
+  [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md));
+  by default, the observations used to fit the map, which must have been
+  kept (`keep_data = TRUE`).
+
+## Value
+
+`responsibilities()` returns a matrix with one row per observation and
+one column per unit, whose rows sum to one. `posterior_means()` returns
+a data frame with one row per observation and columns `x` and `y`.
+
+## Details
+
+The posterior means are given in the coordinates of the displays of the
+map
+([autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md),
+[`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md)).
+Along a direction that wraps (a cylinder, a torus, a ring), they are
+circular means, within the period drawn; on a sphere, the normalised
+mean of the points of the sphere, drawn with the projection of the map
+(the latent point of the largest responsibility when the mean is the
+centre of the sphere). The responsibilities of the observations far from
+the map are concentrated on a few units: their posterior means are then
+close to these units.
+
+## References
+
+Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998) GTM: the
+generative topographic mapping, *Neural Computation*, 10(1), 215–234.
+
+## See also
+
+Other GTM:
+[`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md),
+[`format.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/format.gtm_fit.md),
+[`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md),
+[`logLik.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/logLik.gtm_fit.md),
+[`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md)
+
+## Examples
+
+``` r
+X <- scale(iris[1:4])
+gtm <- fit(gtm_model(som_grid(10, 10, topology = "hexagonal")), X)
+r <- responsibilities(gtm)
+# the responsibilities of the units for the first observation
+round(sort(r[1, ], decreasing = TRUE)[1:5], 3)
+#>    51    61    42    22    12 
+#> 0.348 0.261 0.128 0.128 0.066 
+means <- posterior_means(gtm)
+head(means)
+#>          x        y
+#> 1 1.544760 4.795315
+#> 2 2.324441 4.027275
+#> 3 1.629138 2.347468
+#> 4 1.812048 2.608443
+#> 5 1.295186 4.473575
+#> 6 1.555910 7.453183
+library(ggplot2)
+autoplot(gtm, type = "u_matrix") +
+  geom_point(aes(x, y, colour = iris$Species),
+    data = means, inherit.aes = FALSE
+  )
+
+# the responsibilities for the first observation
+autoplot(gtm, fill = r[1, ])
+```

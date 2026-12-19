@@ -24,6 +24,8 @@
   tables](https://fabrice-rossi.github.io/yasomi/articles/contingency.md):
 - [Online training and large
   data](https://fabrice-rossi.github.io/yasomi/articles/online.md):
+- [The generative topographic
+  mapping](https://fabrice-rossi.github.io/yasomi/articles/gtm.md):
 
 ### Examples
 

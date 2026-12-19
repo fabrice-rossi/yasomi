@@ -37,6 +37,7 @@ Implements Kohonen's Self-Organising Map (SOM) with a batch training algorithm, 
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
     <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
     <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
+    <li><a class="dropdown-item" href="../articles/gtm.html">The generative topographic mapping</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul></li>
@@ -108,6 +109,12 @@ the results of the other functions, e.g. <code><a href="som_tune.html">som_tune(
 (<code><a href="autoplot.som_tune.html">autoplot.som_tune()</a></code>). <code><a href="grid_cells.html">grid_cells()</a></code>, <code><a href="grid_edges.html">grid_edges()</a></code>, <code><a href="u_matrix.html">u_matrix()</a></code>
 and <code><a href="distance_surface.html">distance_surface()</a></code> give their data as data frames, for custom
 displays. <code><a href="colour_code.html">colour_code()</a></code> colours data with a one-dimensional map.</p></li>
+<li><p><code><a href="gtm_model.html">gtm_model()</a></code> specifies a generative topographic mapping, the
+probabilistic counterpart of the self-organising map, which <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>
+fits to vector data by the EM algorithm (see <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>): the
+measures and the displays of the maps apply to it, and
+<code><a href="responsibilities.html">responsibilities()</a></code>, <code><a href="responsibilities.html">posterior_means()</a></code>, <a href="logLik.gtm_fit.html">logLik()</a>
+and <code><a href="magnification.html">magnification()</a></code> give its own outputs.</p></li>
 <li><p><code><a href="kmeans_model.html">kmeans_model()</a></code> specifies a batch k-means, which <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> applies to
 vector data or to a kernel matrix.</p></li>
 </ul></div>
@@ -137,7 +144,9 @@ dissimilarities;</p></li>
 <li><p><code><a href="../articles/contingency.html">vignette("contingency", package = "yasomi")</a></code>: the maps of contingency
 tables (KORRESP);</p></li>
 <li><p><code><a href="../articles/online.html">vignette("online", package = "yasomi")</a></code>: the online training
-algorithm and maps of larger data.</p></li>
+algorithm and maps of larger data;</p></li>
+<li><p><code><a href="../articles/gtm.html">vignette("gtm", package = "yasomi")</a></code>: the generative topographic
+mapping, compared with the self-organising map.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="package-options">Package options<a class="anchor" aria-label="anchor" href="#package-options"></a></h2>

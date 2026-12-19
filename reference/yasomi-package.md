@@ -101,6 +101,20 @@ hit maps, colour coding of the prior structure).
   [`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md)
   colours data with a one-dimensional map.
 
+- [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)
+  specifies a generative topographic mapping, the probabilistic
+  counterpart of the self-organising map, which
+  [`fit()`](https://generics.r-lib.org/reference/fit.html) fits to
+  vector data by the EM algorithm (see
+  [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)):
+  the measures and the displays of the maps apply to it, and
+  [`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md),
+  [`posterior_means()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md),
+  [logLik()](https://fabrice-rossi.github.io/yasomi/reference/logLik.gtm_fit.md)
+  and
+  [`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md)
+  give its own outputs.
+
 - [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md)
   specifies a batch k-means, which
   [`fit()`](https://generics.r-lib.org/reference/fit.html) applies to
@@ -140,7 +154,11 @@ hit maps, colour coding of the prior structure).
   the maps of contingency tables (KORRESP);
 
 - [`vignette("online", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/online.md):
-  the online training algorithm and maps of larger data.
+  the online training algorithm and maps of larger data;
+
+- [`vignette("gtm", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/gtm.md):
+  the generative topographic mapping, compared with the self-organising
+  map.
 
 ## Package options
 
