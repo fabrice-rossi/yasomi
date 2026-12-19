@@ -26,6 +26,7 @@ som_girafe(object, ...)
   sigma = NULL,
   neighbourhood = c("gaussian", "linear", "zero_one"),
   borders = NULL,
+  link = NULL,
   tooltip = c("observations", "group", "value", "glyph"),
   glyph_size = 120,
   ggplot = FALSE,
@@ -51,6 +52,10 @@ displays without glyphs (see \code{\link[=som_plotly]{som_plotly()}}).}
 
 \item{borders}{the borders between groups of units (see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
+
+\item{link}{\code{NULL} (default) or a \link[crosstalk:SharedData]{crosstalk::SharedData} object, with
+one row per training observation, that links the figure with other
+views of the observations (see the section "Linked views").}
 
 \item{tooltip}{the parts of the tooltips of the units, among
 \code{"observations"}, \code{"group"}, \code{"value"}, \code{"glyph"} and \code{"prototype"}
@@ -99,6 +104,23 @@ Each element of the figure holds its own tooltip: the component planes,
 whose cells are as many as the units times the variables, leave the
 glyph out of their tooltips unless \code{tooltip} is given.
 }
+\section{Linked views}{
+
+\code{link}, a \link[crosstalk:SharedData]{crosstalk::SharedData} object of the training observations,
+links the figure with other views of the observations in the same
+group of crosstalk (figures of \code{\link[=som_plotly]{som_plotly()}} or of plotly, tables of
+DT, maps of leaflet, other figures of \code{som_girafe()}), in a page without
+shiny: a click or a tap on a unit (in any panel, or on the projection)
+adds its observations to the selection, or removes them when they are
+all selected, and the units whose observations are all selected in any
+view are veiled in white and outlined, those with some of them selected
+outlined by a dashed line. A button above the figure clears the
+selection; with \code{borders}, a menu beside it selects the observations of
+a group, and shows the group whose observations are selected. The
+selection is not available with \code{ggplot = TRUE}: it is a script of the
+figure.
+}
+
 \examples{
 \dontshow{if (rlang::is_installed(c("ggplot2", "ggiraph"))) withAutoprint(\{ # examplesIf}
 X <- scale(iris[1:4])

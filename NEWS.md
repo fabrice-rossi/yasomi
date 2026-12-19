@@ -310,6 +310,13 @@ given by `fortify()` methods and by functions returning data frames.
   its projection, drawn with the options of `som_girafe_options()`. It
   also draws the super-clusters of `super_cluster()` and the descriptions
   of `describe_units()`, as `som_plotly()` (#148).
+* `som_girafe()` links its figures with other views of the observations,
+  as `som_plotly()`, through `link`, a `crosstalk::SharedData` object, in
+  a page without shiny: a click or a tap on a unit adds its observations
+  to the selection, or removes them, the units of the observations
+  selected in any view are marked, a button clears the selection and,
+  with `borders` or super-clusters, a menu selects the observations of a
+  group (#148).
 * `som_rgl()` draws the landscape of the u-matrix with rgl (suggested), in
   a scene that can be rotated, saved as an image or embedded in a page,
   coloured with its contour lines as the landscape of `som_plotly()`,

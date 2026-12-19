@@ -461,12 +461,18 @@ kilobytes of scripts) and work with a finger as with a mouse: a tap shows
 the tooltip of a unit, a swipe scrolls the page. The first magnifier of
 their toolbar turns the zoom on and off: once on, two fingers (or the wheel
 of the mouse) zoom the figure and one finger (or a drag) moves it; the
-second magnifier resets the view. They have no menu,
-slider, linked view or editor of the groups, which remain with
-`som_plotly()`. The super-clusters:
+second magnifier resets the view. With `link`, they join the linked views
+of the page (see the section "Linked views"): a click or a tap on a unit
+adds its countries to the selection, or removes them; the units of the
+countries selected in any view, such as the world map above, are veiled
+and outlined (with a dashed line when only some of their countries are
+selected); the button above the figure clears the selection, and the menu
+beside it selects the countries of a super-cluster. They have no slider,
+highlight of the variables or editor of the groups, which remain with
+`som_plotly()`. The super-clusters, linked with the other views:
 
 ```{r girafe-clusters}
-som_girafe(clusters)
+som_girafe(clusters, link = shared)
 ```
 
 The component planes are drawn side by side, as by `autoplot()`: the

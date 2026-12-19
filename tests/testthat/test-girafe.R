@@ -214,6 +214,59 @@ test_that("som_girafe() draws figures of ggiraph", {
   expect_error(som_girafe(map, ggplot = "yes"), class = "rlang_error")
 })
 
+test_that("som_girafe() links its units with other views (#148)", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("ggiraph")
+  skip_if_not_installed("crosstalk")
+  skip_if_not_installed("htmlwidgets")
+  map <- plotly_map()
+  size <- map$model$grid$size
+  flowers <- crosstalk::SharedData$new(iris, group = "flowers")
+  figure <- som_girafe(map, link = flowers)
+  ## the script, given the group and the keys of the observations of each
+  ## unit, and crosstalk
+  hook <- figure$jsHooks$render[[1]]
+  expect_match(hook$code, "yasomiLink", fixed = TRUE)
+  expect_identical(hook$data$group, "flowers")
+  expect_length(hook$data$keys, size)
+  expected <- lapply(seq_len(size), function(u) {
+    as.character(flowers$key())[map$unit == u]
+  })
+  expect_identical(lapply(hook$data$keys, as.vector), expected)
+  expect_null(hook$data$labels)
+  expect_true("crosstalk" %in% vapply(figure$dependencies, `[[`, "", "name"))
+  ## the menu of the groups with borders, on the displays on the grid
+  groups <- rep(c(2, 1, NA), length.out = size)
+  hook <- som_girafe(map, type = "u_matrix", borders = groups, link = flowers)$
+    jsHooks$render[[1]]
+  expect_identical(as.vector(hook$data$labels), c("1", "2"))
+  expect_identical(as.vector(hook$data$groups), as.character(groups))
+  ## none on the projection, whose points select their units too
+  hook <- som_girafe(map, type = "projection", link = flowers)$
+    jsHooks$render[[1]]
+  expect_null(hook$data$labels)
+  ## the super-clusters
+  clusters <- super_cluster(map, k = 3)
+  hook <- som_girafe(clusters, link = flowers)$jsHooks$render[[1]]
+  expect_identical(as.vector(hook$data$groups), as.character(clusters$cluster))
+  ## no script without link
+  expect_null(som_girafe(map)$jsHooks$render)
+  ## errors
+  expect_snapshot(error = TRUE, {
+    som_girafe(map, link = flowers, ggplot = TRUE)
+    som_girafe(map, link = iris)
+    som_girafe(map, link = crosstalk::SharedData$new(iris[1:10, ]))
+  })
+  expect_error(
+    som_girafe(clusters, link = flowers, ggplot = TRUE),
+    class = "yasomi_error_unsupported"
+  )
+  expect_warning(
+    som_girafe(map, type = "training", link = flowers),
+    class = "yasomi_warning_unused_argument"
+  )
+})
+
 test_that("glyph_svg() draws the glyphs of the script of the tooltips", {
   meta <- list(
     glyph = "stars", size = 100, mean = c(500, 500, 500),
