@@ -8,17 +8,12 @@ vignette: >
 ---
 
 ```{r, include = FALSE}
-# the displays need ggplot2, and the world map maps, which yasomi only
-# suggests
-has_ggplot2 <- requireNamespace("ggplot2", quietly = TRUE)
-has_maps <- requireNamespace("maps", quietly = TRUE)
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
   fig.width = 7,
   fig.height = 5,
-  out.width = "100%",
-  eval = has_ggplot2
+  out.width = "100%"
 )
 ```
 
@@ -303,7 +298,7 @@ ISO codes of `countries` (`iso3`), matched with those of the map by
 `maps::iso3166`. The super-clusters have the colours of the hit map; the
 countries in grey have missing values, or are not in the data.
 
-```{r world-map, fig.height = 3.2, eval = has_ggplot2 && has_maps}
+```{r world-map, fig.height = 3.2}
 #| fig.alt: >
 #|   A map of the world without Antarctica, with the countries coloured by
 #|   their super-clusters. Super-cluster 1 covers North America, Europe

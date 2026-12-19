@@ -8,15 +8,12 @@ vignette: >
 ---
 
 ```{r, include = FALSE}
-# the figures need ggplot2, which yasomi only suggests
-has_ggplot2 <- requireNamespace("ggplot2", quietly = TRUE)
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
   fig.width = 7,
   fig.height = 4,
-  out.width = "100%",
-  eval = has_ggplot2
+  out.width = "100%"
 )
 ```
 
@@ -304,7 +301,7 @@ Gaussians, a step of twice the standard deviation leaves ripples of about
 3% in the density along the curve, a step of three times about 45%. The
 GTM of 40 units above is coarser than that: on the slopes, where the
 mapping stretches most, its steps reach
-`r if (has_ggplot2) round(max(steps(gtm)), 2)`, more than twice the
+`r round(max(steps(gtm)), 2)`, more than twice the
 noise, and its density ripples by about 7% there.
 
 ## The grid and the basis are independent
@@ -431,10 +428,10 @@ around <- range(which(r[chosen[2], ] > 0.05))
 
 The first observation lies on a slope of the curve: the responsibility
 of its closest prototype is
-`r if (has_ggplot2) round(max(r[chosen[1], ]), 2)`, its two neighbours
+`r round(max(r[chosen[1], ]), 2)`, its two neighbours
 share most of the rest. The second lies under the first crest, at about
 the same distance from both its sides: its responsibilities spread over
-units `r if (has_ggplot2) around[1]` to `r if (has_ggplot2) around[2]`,
+units `r around[1]` to `r around[2]`,
 with two maxima, and its posterior mean is the top of the crest, between
 them. A posterior
 distribution may be spread over a long part of the map, or have several

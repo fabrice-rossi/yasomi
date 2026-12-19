@@ -8,15 +8,12 @@ vignette: >
 ---
 
 ```{r, include = FALSE}
-# the displays need ggplot2, which yasomi only suggests
-has_ggplot2 <- requireNamespace("ggplot2", quietly = TRUE)
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
   fig.width = 7,
   fig.height = 5,
-  out.width = "100%",
-  eval = has_ggplot2
+  out.width = "100%"
 )
 ```
 

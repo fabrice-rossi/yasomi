@@ -13,11 +13,7 @@ knitr::opts_chunk$set(
   comment = "#>",
   fig.width = 7,
   fig.height = 5,
-  out.width = "100%",
-  # the displays need ggplot2 and the Gower dissimilarity cluster, which
-  # yasomi only suggests
-  eval = requireNamespace("ggplot2", quietly = TRUE) &&
-    requireNamespace("cluster", quietly = TRUE)
+  out.width = "100%"
 )
 ```
 
