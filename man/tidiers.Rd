@@ -5,6 +5,8 @@
 \alias{augment.som_fit}
 \alias{tidy.som_fit}
 \alias{glance.som_fit}
+\alias{augment.gtm_fit}
+\alias{glance.gtm_fit}
 \title{Tidy summaries of a fitted self-organising map}
 \usage{
 \method{augment}{som_fit}(x, data = NULL, ...)
@@ -12,6 +14,10 @@
 \method{tidy}{som_fit}(x, ...)
 
 \method{glance}{som_fit}(x, ...)
+
+\method{augment}{gtm_fit}(x, data = NULL, ...)
+
+\method{glance}{gtm_fit}(x, ...)
 }
 \arguments{
 \item{x}{a fitted map, an object of class \code{"som_fit"} (see \code{\link[=fit]{fit()}}).}
@@ -29,6 +35,8 @@ observation, and \code{.distance}, the distance between the observation and
 the prototype of its unit; for a map of a contingency table without
 \code{data}, one row per row and per column of the table, with columns
 \code{.label}, \code{.type} (\code{"row"} or \code{"column"}), \code{.unit} and \code{.distance};
+for a GTM, also \code{.x} and \code{.y}, the posterior mean of the observation
+(see \code{\link[=posterior_means]{posterior_means()}}), and \code{.log_likelihood}, its log-likelihood;
 \item \code{tidy()}: one row per unit, with columns \code{unit} (its index), \code{grid_x}
 and \code{grid_y} (its position in the prior structure), \code{size} (its
 number of observations) and, for a map fitted to vector data, one
@@ -40,7 +48,11 @@ they clash with the other names);
 \code{topographic_error}, \code{kaski_lagus_error} and \code{energy} (see
 \code{\link[=quantisation_error]{quantisation_error()}}, \code{\link[=topographic_error]{topographic_error()}}, \code{\link[=kaski_lagus_error]{kaski_lagus_error()}}
 and \code{\link[=som_energy]{som_energy()}}; the last three are \code{NA} when the training
-observations needed to compute them were not kept).
+observations needed to compute them were not kept); for a GTM,
+\code{log_likelihood}, \code{aic} and \code{bic} (see \link[=logLik.gtm_fit]{logLik()})
+instead of \code{energy}, then \code{beta} (the inverse of the variance of the
+Gaussians), \code{iterations} and \code{converged} (whether the EM algorithm
+converged).
 }
 }
 \description{
@@ -66,6 +78,12 @@ to the units, use \link[=predict.som_numeric]{predict()}.
 The distances are computed as in \link[=predict.som_numeric]{predict()}: for
 relational and kernel maps, negative squared distances are replaced by
 zero, with a warning.
+
+For a generative topographic mapping (see \code{\link[=fit.gtm_model]{fit.gtm_model()}}),
+\code{augment()} also gives the position of each observation on the map and
+its log-likelihood, and \code{glance()} the log-likelihood of the map and its
+information criteria instead of the energy, which needs a
+neighbourhood.
 }
 \examples{
 map <- fit(som_model(som_grid(5, 5, topology = "hexagonal")), iris[1:4])

@@ -42,6 +42,12 @@
 #'   ([autoplot.som_tune()]). [grid_cells()], [grid_edges()], [u_matrix()]
 #'   and [distance_surface()] give their data as data frames, for custom
 #'   displays. [colour_code()] colours data with a one-dimensional map.
+#' - [gtm_model()] specifies a generative topographic mapping, the
+#'   probabilistic counterpart of the self-organising map, which [fit()]
+#'   fits to vector data by the EM algorithm (see [fit.gtm_model()]): the
+#'   measures and the displays of the maps apply to it, and
+#'   [responsibilities()], [posterior_means()], [logLik()][logLik.gtm_fit()]
+#'   and [magnification()] give its own outputs.
 #' - [kmeans_model()] specifies a batch k-means, which [fit()] applies to
 #'   vector data or to a kernel matrix.
 #'

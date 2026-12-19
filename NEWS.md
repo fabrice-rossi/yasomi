@@ -363,6 +363,32 @@ given by `fortify()` methods and by functions returning data frames.
   Letrémy's online algorithm, which `vignette("online")` compares with the
   default one (#76).
 
+## Generative topographic mapping
+
+* `gtm_model()` specifies a generative topographic mapping (GTM, Bishop,
+  Svensén and Williams, 1998), the probabilistic counterpart of the SOM,
+  which `fit()` fits to vector data by the EM algorithm: a mixture of
+  Gaussians centred on the images of the units of the grid by a smooth
+  mapping, made of Gaussian basis functions centred on a coarser grid
+  (`basis`, `width`) and regularised (`regularisation`). The
+  responsibilities are computed by blocks of observations, with weights
+  and missing values (integrated out by the EM algorithm); every prior
+  structure serves, cylinders, tori and rings with periodic basis
+  functions and spheres with basis functions on a coarser sphere. The
+  initialisations of the SOM start it. The fit reproduces ugtm, an
+  independent implementation (#157).
+* A fitted GTM is a map of vector data: its best matching units are the
+  modes of its responsibilities, so that `predict()`, the quality and
+  topology measures (except the energy and the distortion, which need a
+  neighbourhood), the super-clusters, the descriptions and the displays
+  apply. `responsibilities()` gives the posterior probabilities of the
+  units, `posterior_means()` the positions of the observations on the map,
+  `logLik()` the log-likelihood (on new data too, with `AIC()` and
+  `BIC()`), and `magnification()` the magnification factors of the
+  mapping; `augment()` adds the posterior means and the log-likelihood of
+  each observation, and `glance()` the log-likelihood, the information
+  criteria and the variance (#157).
+
 ## Grids and preprocessing
 
 * `som_grid()` gains `distance`, the distance between the units: the

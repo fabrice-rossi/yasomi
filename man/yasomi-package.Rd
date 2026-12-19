@@ -55,6 +55,12 @@ the results of the other functions, e.g. \code{\link[=som_tune]{som_tune()}}
 (\code{\link[=autoplot.som_tune]{autoplot.som_tune()}}). \code{\link[=grid_cells]{grid_cells()}}, \code{\link[=grid_edges]{grid_edges()}}, \code{\link[=u_matrix]{u_matrix()}}
 and \code{\link[=distance_surface]{distance_surface()}} give their data as data frames, for custom
 displays. \code{\link[=colour_code]{colour_code()}} colours data with a one-dimensional map.
+\item \code{\link[=gtm_model]{gtm_model()}} specifies a generative topographic mapping, the
+probabilistic counterpart of the self-organising map, which \code{\link[=fit]{fit()}}
+fits to vector data by the EM algorithm (see \code{\link[=fit.gtm_model]{fit.gtm_model()}}): the
+measures and the displays of the maps apply to it, and
+\code{\link[=responsibilities]{responsibilities()}}, \code{\link[=posterior_means]{posterior_means()}}, \link[=logLik.gtm_fit]{logLik()}
+and \code{\link[=magnification]{magnification()}} give its own outputs.
 \item \code{\link[=kmeans_model]{kmeans_model()}} specifies a batch k-means, which \code{\link[=fit]{fit()}} applies to
 vector data or to a kernel matrix.
 }

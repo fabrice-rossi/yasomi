@@ -1,0 +1,866 @@
+#' Specify a generative topographic mapping
+#'
+#' `gtm_model()` specifies a generative topographic mapping (GTM, Bishop,
+#' Svensén and Williams, 1998), the probabilistic counterpart of the
+#' self-organising map, which [fit()] then fits to vector data
+#' ([fit.gtm_model()]). The units of the prior structure are the points of
+#' a latent space, mapped smoothly into the space of the data; each one is
+#' the centre of a Gaussian of the data, and the fitted mapping is a map of
+#' the data, displayed and measured as a self-organising map.
+#'
+#' @section The model:
+#' Each unit \eqn{k} of the prior structure `grid` is a point \eqn{x_k} of
+#' the latent space, mapped to the prototype \eqn{y_k = W^T \phi(x_k)}{y[k]
+#' = t(W) phi(x[k])}: \eqn{\phi}{phi} holds Gaussian radial basis
+#' functions, centred on the units of the coarser prior structure `basis`
+#' laid over `grid` (see the section "Prior structures"), of common
+#' standard deviation \eqn{\sigma}{sigma}, and a constant. The data are
+#' modelled by the mixture, with equal priors, of the isotropic Gaussians
+#' of variance \eqn{\beta^{-1}}{1 / beta} centred on the prototypes, and
+#' the weights \eqn{W} have a Gaussian prior of precision
+#' `regularisation`. Few basis functions, or wide ones, give a smooth
+#' mapping: the prototypes of neighbouring units are close by construction,
+#' without the neighbourhood and its annealing of the self-organising map.
+#'
+#' The fit maximises the penalised log-likelihood by the EM algorithm (see
+#' [fit.gtm_model()]). The mode of the posterior distribution of the units
+#' given an observation, the unit of largest *responsibility* for it, is
+#' its best matching unit: the measures and the displays of
+#' self-organising maps apply to a fitted GTM, which also gives the
+#' responsibilities ([responsibilities()]), the posterior means of the
+#' observations in the latent space ([posterior_means()]), its
+#' log-likelihood ([logLik()][logLik.gtm_fit()]) and its magnification
+#' factors ([magnification()]).
+#'
+#' The prior of the weights shrinks the mapping towards the mean of the
+#' data (they are centred during the fit): its strength depends on the
+#' scale of the data, which should be scaled (`scaling = "unit_variance"`)
+#' unless their variables are comparable.
+#'
+#' @section Prior structures:
+#' The latent points are the positions of the units of `grid` in the
+#' layout of [som_grid()] (a sheet, a cylinder, a torus, a line or a ring)
+#' or on the sphere of [som_sphere()], and the basis functions those of the
+#' units of `basis`, a prior structure of the same kind, coarser in
+#' general:
+#'
+#' - on a sheet or a line, `basis` is stretched over the extent of `grid`
+#'   (its first and last units at the corners of `grid`); the topologies of
+#'   the two grids may differ;
+#' - along a direction that wraps (a cylinder, a torus, a ring), `basis`
+#'   must wrap too: it is stretched over the period of `grid`, and the
+#'   distance between a latent point and a centre along this direction is
+#'   the chord of the circle of the period between them, \eqn{(P / \pi)
+#'   |\sin(\pi d / P)|}{(P / pi) |sin(pi d / P)|} for a difference \eqn{d}
+#'   of coordinates and a period \eqn{P}, whose Gaussian is the periodic
+#'   kernel of MacKay (1998): the mapping is periodic and smooth, whereas
+#'   the Gaussian of the distance to the nearest copy of the centre has a
+#'   kink half a period away, where the latent points of a regular grid lie
+#'   (to our knowledge, the GTM has not been published on cylinders and
+#'   tori);
+#' - on a sphere, `basis` is a coarser geodesic sphere, and the distance
+#'   between a latent point and a centre is the chord between them, whose
+#'   Gaussian is the von Mises-Fisher kernel, smooth at the antipode of the
+#'   centre, unlike that of the great-circle distance (a spherical GTM was
+#'   proposed by Asgarkhanova et al., 2025).
+#'
+#' The chords are close to the distances along the grid between close
+#' points. The distances do not depend on the `distance` of the grids,
+#' which only applies to the measures and the displays. The standard
+#' deviation \eqn{\sigma}{sigma} of the basis functions is `width` times
+#' the mean distance between neighbouring centres, in the units of the
+#' distances between the units of `grid`. By
+#' default, `basis` has about four times fewer units than `grid` along
+#' each side (at least two, three along a side that wraps), and on a sphere
+#' four times fewer subdivisions (at least one).
+#'
+#' @section Initialisation:
+#' The initialisations of the self-organising map give the initial
+#' prototypes ([som_init_pca()] by default, which lays them in the plane of
+#' the first two principal axes of the data), and the weights are fitted to
+#' them by least squares, regularised as in the fit. The initial variance
+#' \eqn{\beta^{-1}}{1 / beta} is the larger of the variance along the third
+#' principal axis of the data and half the mean squared distance between
+#' the initial prototypes of neighbouring units, as in Bishop, Svensén and
+#' Williams (1998).
+#'
+#' @param grid the prior structure, the latent points: an object created by
+#'   [som_grid()] or [som_sphere()].
+#' @param basis the prior structure of the centres of the basis functions,
+#'   of the same kind as `grid` (see the section "Prior structures"), or
+#'   `NULL` for the default.
+#' @param width the standard deviation of the basis functions, relative to
+#'   the distance between neighbouring centres.
+#' @param regularisation the precision of the Gaussian prior of the
+#'   weights of the mapping (\eqn{\alpha}{alpha} in Bishop, Svensén and
+#'   Williams, 1998), zero or positive.
+#' @param max_iter the maximum number of iterations of the EM algorithm.
+#' @param tol the convergence threshold: the fit stops when an iteration
+#'   increases the penalised log-likelihood by less than `tol` per
+#'   observation (per unit of weight).
+#' @param init the initialisation of the prototypes, as for [som_model()]:
+#'   an object created by [som_init_pca()], [som_init_random()] or
+#'   [som_init_given()], or a matrix of initial prototypes.
+#' @param scaling the scaling of the variables before the fit, as for
+#'   [som_model()]: `"none"` (default), `"centre"` or `"unit_variance"`.
+#' @returns An object of class `"gtm_model"`, a list with components `grid`,
+#'   `basis`, `width`, `regularisation`, `max_iter`, `tol`, `init` and
+#'   `scaling`.
+#' @references Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998)
+#'   GTM: the generative topographic mapping, *Neural Computation*, 10(1),
+#'   215--234.
+#'
+#'   Asgarkhanova, F. et al. (2025) Spherical GTM: a new proposition for
+#'   visualization of chemical data, *Molecular Informatics*,
+#'   \doi{10.1002/minf.202500045}.
+#'
+#'   MacKay, D. J. C. (1998) Introduction to Gaussian processes, in:
+#'   Bishop, C. M. (ed.) *Neural Networks and Machine Learning*, NATO ASI
+#'   Series F 168, Springer, pp. 133--165.
+#' @seealso [fit.gtm_model()] to fit it, [som_model()] for the
+#'   self-organising map.
+#' @family GTM
+#' @examples
+#' model <- gtm_model(som_grid(10, 10), scaling = "unit_variance")
+#' model
+#' # a coarser and wider basis gives a smoother mapping
+#' update(model, basis = som_grid(3, 3), width = 2)
+#' # on a torus, a basis that wraps in both directions
+#' gtm_model(som_grid(12, 8, topology = "hexagonal", wrap = "both"))
+#' @export
+gtm_model <- function(grid, basis = NULL, width = 1, regularisation = 0.001,
+                      max_iter = 100, tol = 1e-4, init = som_init_pca(),
+                      scaling = c("none", "centre", "unit_variance")) {
+  check_som_grid(grid)
+  scaling <- rlang::arg_match(scaling)
+  args <- list(
+    basis = basis, width = width, regularisation = regularisation,
+    max_iter = max_iter, tol = tol, init = init, scaling = scaling
+  )
+  if (is.null(basis)) {
+    basis <- default_basis(grid)
+  } else {
+    check_som_grid(basis)
+    check_basis(grid, basis)
+  }
+  check_number(width, positive = TRUE)
+  check_number(regularisation)
+  check_count(max_iter)
+  check_number(tol)
+  init <- as_som_init(init)
+  if (inherits(init, "som_init_given")) {
+    check_dimension(init$prototypes, grid$size,
+      "one row per unit of {.arg grid}",
+      arg = "init"
+    )
+  }
+  structure(
+    list(
+      grid = grid, basis = basis, width = width,
+      regularisation = regularisation, max_iter = max_iter, tol = tol,
+      init = init, scaling = scaling, args = args
+    ),
+    class = "gtm_model"
+  )
+}
+
+#' @rdname gtm_model
+#' @param object a GTM specification, created by `gtm_model()`.
+#' @param ... for `update()`, the arguments of `gtm_model()` to change, by
+#'   name; `NULL` restores the default value of an argument.
+#' @export
+update.gtm_model <- function(object, ...) {
+  changes <- list(...)
+  if (length(changes) > 0L) {
+    if (is.null(names(changes)) || any(names(changes) == "")) {
+      cli::cli_abort(
+        c("The arguments to change must be named",
+          "i" = "For instance, {.code update(model, width = 2)}."
+        )
+      )
+    }
+    unknown <- setdiff(names(changes), names(formals(gtm_model)))
+    if (length(unknown) > 0L) {
+      cli::cli_abort(
+        c("The arguments to change must be arguments of {.fn gtm_model}",
+          "x" = "Unknown argument{?s}: {.arg {unknown}}."
+        )
+      )
+    }
+  }
+  args <- object$args
+  args[names(changes)] <- changes
+  args <- args[!vapply(args, is.null, logical(1))]
+  if (is.null(args$grid)) {
+    args$grid <- object$grid
+  }
+  rlang::exec(gtm_model, !!!args)
+}
+
+#' @export
+format.gtm_model <- function(x, ...) {
+  rlang::check_dots_empty()
+  cli::cli_format_method({
+    cli::cli_h2("Generative topographic mapping specification")
+    cli::cli_ul()
+    gtm_cli_items(x)
+    cli::cli_li("Training: EM algorithm, at most {x$max_iter}
+                 iteration{?s}, tolerance {.val {x$tol}}.")
+    cli::cli_li("Initialisation: {init_description(x$init)}.")
+    cli::cli_end()
+  })
+}
+
+#' @export
+print.gtm_model <- function(x, ...) {
+  cat(format(x, ...), sep = "\n")
+  invisible(x)
+}
+
+#' Describe the latent space of a GTM with cli
+#'
+#' Emits cli list items, in a `cli::cli_format_method()` context.
+#'
+#' @param model a GTM specification.
+#' @returns The value of the last cli call, used for its side effect.
+#' @noRd
+gtm_cli_items <- function(model) {
+  # nolint start: object_usage_linter. Used in a cli message.
+  sigma <- signif(latent_basis(model)$sigma, 4)
+  functions <- model$basis$size
+  # nolint end
+  cli::cli_li("Grid: {grid_description(model$grid)}.")
+  cli::cli_li("Basis: {functions} Gaussian function{?s} and a constant, on
+               a {grid_description(model$basis)}, standard deviation
+               {.val {sigma}} (width {.val {model$width}}).")
+  cli::cli_li("Regularisation: {.val {model$regularisation}}.")
+  if (model$scaling != "none") {
+    # nolint next: object_usage_linter. Used in a cli message.
+    description <- if (model$scaling == "centre") {
+      "centred variables"
+    } else {
+      "centred variables of unit variance"
+    }
+    cli::cli_li("Scaling: {description}.")
+  }
+}
+
+#' Default basis of a GTM
+#'
+#' @param grid a prior structure.
+#' @returns A prior structure of the same kind, with about four times fewer
+#'   units along each side (at least two, three along a side that wraps),
+#'   or a sphere of four times fewer subdivisions.
+#' @noRd
+default_basis <- function(grid) {
+  if (is_sphere(grid)) {
+    return(som_sphere(max(1L, grid$subdivisions %/% 4L)))
+  }
+  wrap <- wrap_directions(grid)
+  side <- function(units, wraps) {
+    if (units == 1) {
+      return(1)
+    }
+    max(if (wraps) 3 else 2, ceiling(units / 4))
+  }
+  xdim <- side(grid$xdim, wrap[1])
+  ydim <- side(grid$ydim, wrap[2])
+  if (wrap[2] && grid$topology == "hexagonal" && ydim %% 2 == 1) {
+    ydim <- ydim + 1
+  }
+  som_grid(xdim, ydim,
+    topology = grid$topology,
+    wrap = if (is.null(grid$wrap)) "none" else grid$wrap
+  )
+}
+
+#' Check that the basis of a GTM suits its grid
+#'
+#' @param grid,basis the prior structures of the latent points and of the
+#'   centres of the basis functions.
+#' @param call the environment of the call, for the error messages.
+#' @returns `NULL` invisibly, or stops.
+#' @noRd
+check_basis <- function(grid, basis, call = rlang::caller_env()) {
+  if (is_sphere(grid) != is_sphere(basis)) {
+    cli::cli_abort(
+      c("{.arg basis} must be a sphere exactly when {.arg grid} is one",
+        "x" = "{.arg grid} is a {grid_description(grid)}, {.arg basis} a
+          {grid_description(basis)}."
+      ),
+      class = "yasomi_error_unsupported",
+      call = call
+    )
+  }
+  if (!identical(wrap_directions(grid), wrap_directions(basis))) {
+    cli::cli_abort(
+      c("{.arg basis} must wrap in the same directions as {.arg grid}",
+        "x" = "{.arg grid} is a {grid_description(grid)}, {.arg basis} a
+          {grid_description(basis)}."
+      ),
+      class = "yasomi_error_unsupported",
+      call = call
+    )
+  }
+  if (basis$size < 2L) {
+    cli::cli_abort(
+      c("{.arg basis} must have at least two units",
+        "i" = "The width of the basis functions is relative to the
+          distance between neighbouring centres."
+      ),
+      call = call
+    )
+  }
+  invisible(NULL)
+}
+
+#' Basis functions of a GTM at its latent points
+#'
+#' The Gaussians are those of the distances between the latent points and
+#' the centres in the space in which the prior structure lies: along a
+#' direction that wraps, the chord of the circle of its period, whose
+#' Gaussian is smooth and periodic (the periodic kernel of MacKay, 1998),
+#' where the Gaussian of the distance to the nearest copy of the centre has
+#' a kink half a period away, where the latent points of a regular grid
+#' lie; on a sphere, the chord between the points of the sphere (the von
+#' Mises-Fisher kernel), smooth at the antipode of the centre. Both are the
+#' plane or great-circle distances for close points, and are measured in
+#' the units of the distances between the units of the grid.
+#'
+#' @param model a GTM specification.
+#' @returns A list with components `phi`, the matrix of the values of the
+#'   basis functions (one column per function, the last one being the
+#'   constant) at the latent points (one row per unit), `sigma`, their
+#'   standard deviation, and `offsets`, an array (units x centres x
+#'   coordinates) such that the derivative of a basis function at a latent
+#'   point along a direction is its value times the offset along the
+#'   direction divided by `sigma^2`: two coordinates on a flat grid, the
+#'   three coordinates of vectors of the tangent planes on a sphere.
+#' @noRd
+latent_basis <- function(model) {
+  grid <- model$grid
+  basis <- model$basis
+  if (is_sphere(grid)) {
+    scale <- grid$diam / pi
+    cosines <- tcrossprod(grid$sphere, basis$sphere)
+    squared <- scale^2 * (2 - 2 * cosines)
+    offsets <- array(0, c(grid$size, basis$size, 3))
+    for (axis in 1:3) {
+      ## the component of the centre orthogonal to the latent point
+      offsets[, , axis] <- scale * (
+        outer(rep(1, grid$size), basis$sphere[, axis]) -
+          cosines * grid$sphere[, axis]
+      )
+    }
+    sigma <- model$width * grid$diam / basis$diam
+  } else {
+    latent <- lattice_positions(grid$xdim, grid$ydim, grid$topology)
+    centres <- basis_positions(grid, basis)
+    periods <- grid_periods(grid)
+    offsets <- array(0, c(nrow(latent), nrow(centres), 2))
+    squared <- 0
+    for (axis in 1:2) {
+      differences <- outer(-latent[, axis], centres[, axis], "+")
+      period <- periods[axis]
+      if (is.finite(period)) {
+        squared <- squared + (period / pi * sin(pi * differences / period))^2
+        offsets[, , axis] <- period / (2 * pi) *
+          sin(2 * pi * differences / period)
+      } else {
+        squared <- squared + differences^2
+        offsets[, , axis] <- differences
+      }
+    }
+    pairs <- neighbour_pairs(basis)
+    steps <- sqrt(
+      periodic_differences(
+        centres[pairs[, 2], 1] - centres[pairs[, 1], 1], periods[1]
+      )^2 +
+        periodic_differences(
+          centres[pairs[, 2], 2] - centres[pairs[, 1], 2], periods[2]
+        )^2
+    )
+    sigma <- model$width * mean(steps)
+  }
+  list(
+    phi = cbind(exp(-squared / (2 * sigma^2)), 1), sigma = sigma,
+    offsets = offsets
+  )
+}
+
+#' Periods of a prior structure
+#'
+#' @param grid a flat prior structure.
+#' @returns The periods of the layout of the grid along its two
+#'   coordinates, `Inf` along a direction that does not wrap (see
+#'   `grid_shifts()`).
+#' @noRd
+grid_periods <- function(grid) {
+  shifts <- grid_shifts(grid)
+  periods <- c(max(shifts[, 1]), max(shifts[, 2]))
+  periods[periods == 0] <- Inf
+  periods
+}
+
+#' Differences along a direction that may wrap
+#'
+#' @param differences differences of coordinates.
+#' @param period the period of the direction, `Inf` if it does not wrap.
+#' @returns The differences between the nearest copies, between minus half
+#'   and half the period.
+#' @noRd
+periodic_differences <- function(differences, period) {
+  if (is.finite(period)) {
+    differences <- differences - period * round(differences / period)
+  }
+  differences
+}
+
+#' Positions of the centres of the basis functions of a flat GTM
+#'
+#' @param grid,basis the prior structures of the latent points and of the
+#'   centres, flat.
+#' @returns The positions of the units of `basis` in the layout of `grid`:
+#'   stretched over its extent, or over its period along a direction that
+#'   wraps, a single row or column of centres being laid at the middle.
+#' @noRd
+basis_positions <- function(grid, basis) {
+  latent <- lattice_positions(grid$xdim, grid$ydim, grid$topology)
+  centres <- lattice_positions(basis$xdim, basis$ydim, basis$topology)
+  latent_periods <- grid_periods(grid)
+  basis_periods <- grid_periods(basis)
+  for (axis in 1:2) {
+    span <- range(latent[, axis])
+    own <- range(centres[, axis])
+    if (is.finite(latent_periods[axis])) {
+      scale <- latent_periods[axis] / basis_periods[axis]
+    } else if (own[2] > own[1]) {
+      scale <- (span[2] - span[1]) / (own[2] - own[1])
+    } else {
+      centres[, axis] <- mean(span)
+      next
+    }
+    centres[, axis] <- span[1] + (centres[, axis] - own[1]) * scale
+  }
+  centres
+}
+
+#' Fit a generative topographic mapping to data
+#'
+#' The [fit()] method for the specifications created by [gtm_model()]:
+#' fits the generative topographic mapping to vector data by the EM
+#' algorithm (Bishop, Svensén and Williams, 1998).
+#'
+#' Each iteration computes the responsibilities of the units for the
+#' observations given the current mapping (E step), then the weights of the
+#' mapping that maximise the expected penalised log-likelihood, by a
+#' regularised least squares fit, and the variance of the Gaussians (M
+#' step). The responsibilities are computed by blocks of observations, so
+#' that the units x observations matrix is never stored. The fit stops when
+#' an iteration increases the penalised log-likelihood by less than `tol`
+#' per observation, or after `max_iter` iterations, with a warning of class
+#' `"yasomi_warning_not_converged"`. The EM algorithm increases the
+#' penalised log-likelihood at each iteration, and may stop in a local
+#' maximum.
+#'
+#' The optional `weights` of the observations act as replication counts, as
+#' for the self-organising map. Missing values (`NA`) are integrated out by
+#' the EM algorithm (Bishop, Svensén and Williams, 1998b): the
+#' responsibilities use the observed variables only, and the M step the
+#' expected values of the missing ones given each unit. Each observation
+#' and each variable must have an observed value.
+#'
+#' The best matching unit of an observation, the unit of its closest
+#' prototype, is the mode of its responsibilities: `unit` holds them, so
+#' that [predict()][predict.som_numeric()], the quality measures and the
+#' displays of a self-organising map apply.
+#'
+#' @param object a GTM specification, created by [gtm_model()].
+#' @param data the data: a numeric matrix or data frame.
+#' @param ... not used.
+#' @param weights optional weights of the observations (see Details).
+#' @param keep_data whether the data are stored in the fitted mapping,
+#'   which some functions need (e.g. [posterior_means()] and [augment()]
+#'   without new data).
+#' @param keep_history whether the prototypes of each iteration are stored
+#'   in the fitted mapping.
+#' @param verbose whether to report the fit at its end, in a message of
+#'   class `"yasomi_message_training"`.
+#' @returns A fitted mapping, an object of class `"gtm_fit"` (and
+#'   `"gtm_numeric"`, `"som_numeric"` and `"som_fit"`): a list with the
+#'   components of a self-organising map fitted to vector data (see
+#'   [fit()]), whose `trace` has one row per E step, with columns
+#'   `iteration` (0 for the initial mapping), `log_likelihood`,
+#'   `penalised_log_likelihood`, `beta`, `error` (the quantisation error of
+#'   the best matching units) and `stable` (whether they did not change),
+#'   and the components
+#'
+#'   - `mapping`: the weights \eqn{W} of the mapping, one row per basis
+#'     function (the last one for the constant) and one column per variable;
+#'   - `beta`: the inverse of the variance of the Gaussians;
+#'   - `converged`: whether the fit converged before `max_iter` iterations.
+#' @references Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998)
+#'   GTM: the generative topographic mapping, *Neural Computation*, 10(1),
+#'   215--234.
+#'
+#'   Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998b)
+#'   Developments of the generative topographic mapping, *Neurocomputing*,
+#'   21(1--3), 203--224.
+#' @family GTM
+#' @examples
+#' X <- scale(iris[1:4])
+#' gtm <- fit(gtm_model(som_grid(10, 10, topology = "hexagonal")), X)
+#' gtm
+#' summary(gtm)
+#' logLik(gtm)
+#' table(predict(gtm, X)$.unit == gtm$unit)
+#' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
+#' ggplot2::autoplot(gtm, type = "u_matrix")
+#' @export
+fit.gtm_model <- function(object, data, ..., weights = NULL,
+                          keep_data = TRUE, keep_history = FALSE,
+                          verbose = FALSE) {
+  rlang::check_dots_empty()
+  check_flag(keep_data)
+  check_flag(keep_history)
+  check_flag(verbose)
+  call <- rlang::current_env()
+  data <- prepare_data(data, missing = TRUE, multiple = TRUE)
+  if (data_type(data) != "numerical") {
+    # nolint next: object_usage_linter. Used in a cli message.
+    what <- type_description(data_type(data))
+    cli::cli_abort(
+      c("The GTM is implemented for vector data only",
+        "x" = "{.arg data} holds {what}.",
+        "i" = "Fit a self-organising map with {.fn som_model}."
+      ),
+      class = "yasomi_error_unsupported"
+    )
+  }
+  if (!is.null(weights)) {
+    check_weights(weights, nrow(data))
+  }
+  scaling <- data_scaling(data, weights, object$scaling)
+  data <- apply_scaling(data, scaling)
+  prototypes <- compute_init(object$init, data, object$grid, weights,
+    call = call
+  )$prototypes
+  phi <- latent_basis(object)$phi
+  start <- gtm_start(data, weights, object, phi, prototypes)
+  result <- gtm_em(
+    data, weights, object, phi, start$mapping, start$beta, keep_history
+  )
+  if (verbose) {
+    report_gtm(result$trace, result$converged)
+  }
+  if (!result$converged) {
+    cli::cli_warn(
+      c("The EM algorithm did not converge in {object$max_iter}
+        iteration{?s}",
+        "i" = "Increase {.arg max_iter} or {.arg tol} in {.fn gtm_model}."
+      ),
+      class = "yasomi_warning_not_converged"
+    )
+  }
+  map <- new_som_fit(object, result$prototypes, result$unit, result$trace,
+    data = if (keep_data) data, weights = weights,
+    history = result$history,
+    class = c("gtm_numeric", "gtm_fit", "som_numeric")
+  )
+  map$scaling <- scaling
+  map$mapping <- result$mapping
+  map$beta <- result$beta
+  map$converged <- result$converged
+  map
+}
+
+#' Initial mapping of a GTM
+#'
+#' @param data a numeric matrix, possibly with missing values.
+#' @param weights the weights of the observations, or `NULL`.
+#' @param model the GTM specification.
+#' @param phi the values of the basis functions at the latent points (see
+#'   `latent_basis()`).
+#' @param prototypes the initial prototypes.
+#' @returns A list with components `mapping`, the weights fitted to the
+#'   prototypes by least squares, regularised as in the fit (on the
+#'   prototypes centred on the mean of the data, then the mean added to the
+#'   weights of the constant), and `beta`, the inverse of the initial
+#'   variance (see `initial_variance()`).
+#' @noRd
+gtm_start <- function(data, weights, model, phi, prototypes) {
+  centre <- data_scaling(data, weights, "centre")$centre
+  mapping <- solve_regularised(
+    crossprod(phi), crossprod(phi, sweep(prototypes, 2, centre)),
+    model$regularisation
+  )
+  mapping[nrow(mapping), ] <- mapping[nrow(mapping), ] + centre
+  list(
+    mapping = mapping,
+    beta = 1 / initial_variance(data, weights, model$grid, phi %*% mapping)
+  )
+}
+
+#' EM algorithm of the GTM
+#'
+#' @param data a numeric matrix, possibly with missing values.
+#' @param weights the weights of the observations, or `NULL`.
+#' @param model the GTM specification.
+#' @param phi the values of the basis functions at the latent points (see
+#'   `latent_basis()`).
+#' @param mapping,beta the initial weights of the mapping and inverse of
+#'   the variance.
+#' @param keep_history whether to keep the prototypes of each iteration.
+#' @returns A list with components `prototypes`, `mapping`, `beta`, `unit`,
+#'   `trace`, `history` and `converged` (see `fit.gtm_model()`).
+#' @noRd
+gtm_em <- function(data, weights, model, phi, mapping, beta, keep_history) {
+  if (is.null(weights)) {
+    weights <- rep(1, nrow(data))
+  }
+  total <- sum(weights)
+  dimension <- ncol(data)
+  regularisation <- model$regularisation
+  ## the EM runs on the data centred on their (weighted) means, which keeps
+  ## the sums of squares of the update of beta accurate; the mapping then
+  ## has the mean in the weights of the constant
+  centre <- data_scaling(data, weights, "centre")$centre
+  centred <- sweep(data, 2, centre)
+  observed <- if (anyNA(centred)) !is.na(centred)
+  centred[is.na(centred)] <- 0
+  last <- nrow(mapping)
+  mapping[last, ] <- mapping[last, ] - centre
+  current <- phi %*% mapping
+  history <- list()
+  rows <- list()
+  previous <- NULL
+  units <- NULL
+  converged <- FALSE
+  iteration <- 0L
+  repeat {
+    expectation <- gtm_expectation(centred, observed, current, beta, weights)
+    penalised <- expectation$log_likelihood -
+      regularisation / 2 * sum(mapping^2)
+    prototypes <- sweep(current, 2, centre, "+")
+    dimnames(prototypes) <- list(NULL, colnames(data))
+    assignment <- bmu(prototypes, data, weights)
+    rows[[length(rows) + 1L]] <- data.frame(
+      iteration = iteration,
+      log_likelihood = expectation$log_likelihood,
+      penalised_log_likelihood = penalised, beta = beta,
+      error = assignment$error,
+      stable = !is.null(units) && identical(units, assignment$clusters)
+    )
+    units <- assignment$clusters
+    if (keep_history) {
+      history[[length(history) + 1L]] <- prototypes
+    }
+    if (!is.null(previous) && penalised - previous < model$tol * total) {
+      converged <- TRUE
+      break
+    }
+    if (iteration == model$max_iter) {
+      break
+    }
+    previous <- penalised
+    iteration <- iteration + 1L
+    ## M step: the expected values of the missing coordinates given each
+    ## unit are those of its prototype
+    missing <- if (is.null(observed)) 0 else expectation$g - expectation$gd
+    targets <- expectation$rt + missing * current
+    mapping <- solve_regularised(
+      crossprod(phi, phi * expectation$g), crossprod(phi, targets),
+      regularisation / beta
+    )
+    updated <- phi %*% mapping
+    gd <- if (is.null(observed)) expectation$g else expectation$gd
+    residuals <- expectation$sum_squares - 2 * sum(expectation$rt * updated) +
+      sum(gd * updated^2) + sum(missing * ((current - updated)^2 + 1 / beta))
+    beta <- total * dimension /
+      max(residuals, total * dimension * .Machine$double.eps)
+    current <- updated
+  }
+  trace <- do.call(rbind, rows)
+  mapping[nrow(mapping), ] <- mapping[nrow(mapping), ] + centre
+  dimnames(mapping) <- list(NULL, colnames(data))
+  list(
+    prototypes = prototypes, mapping = mapping, beta = beta, unit = units,
+    trace = trace, converged = converged,
+    history = if (keep_history) {
+      array(unlist(history), c(dim(prototypes), length(history)),
+        dimnames = list(NULL, colnames(data), NULL)
+      )
+    }
+  )
+}
+
+#' Initial variance of a GTM
+#'
+#' @param data the data, possibly with missing values.
+#' @param weights the weights of the observations.
+#' @param grid the prior structure.
+#' @param prototypes the initial prototypes.
+#' @returns The larger of the variance along the third principal axis of
+#'   the data (missing values replaced by the means of their variables) and
+#'   half the mean squared distance between the prototypes of neighbouring
+#'   units, or the mean variance of the variables when both are zero (1 for
+#'   constant data).
+#' @noRd
+initial_variance <- function(data, weights, grid, prototypes) {
+  filled <- fill_missing_means(data, weights)
+  sdev <- weighted_pca(filled, weights)$sdev
+  third <- if (length(sdev) >= 3L) sdev[3]^2 else 0
+  pairs <- neighbour_pairs(grid)
+  spread <- if (nrow(pairs) > 0L) {
+    steps <- prototypes[pairs[, 1], , drop = FALSE] -
+      prototypes[pairs[, 2], , drop = FALSE]
+    mean(rowSums(steps^2)) / 2
+  } else {
+    0
+  }
+  variance <- max(third, spread)
+  if (variance <= 0) {
+    variance <- mean(sdev^2)
+  }
+  if (variance <= 0) {
+    variance <- 1
+  }
+  variance
+}
+
+#' Solve the regularised normal equations of a GTM
+#'
+#' @param gram the symmetric matrix of the normal equations.
+#' @param targets the right-hand side.
+#' @param ridge the value added to the diagonal of `gram`.
+#' @returns The solution, by a Cholesky decomposition, or by the
+#'   pseudo-inverse when it fails (a singular system).
+#' @noRd
+solve_regularised <- function(gram, targets, ridge) {
+  diag(gram) <- diag(gram) + ridge
+  factor <- tryCatch(chol(gram), error = function(e) NULL)
+  if (!is.null(factor)) {
+    return(backsolve(factor, forwardsolve(t(factor), targets)))
+  }
+  decomposition <- eigen(gram, symmetric = TRUE)
+  values <- decomposition$values
+  keep <- values > max(values) * 1e-12
+  vectors <- decomposition$vectors[, keep, drop = FALSE]
+  vectors %*% (crossprod(vectors, targets) / values[keep])
+}
+
+#' E step of the GTM
+#'
+#' @param centred the centred data, missing values replaced by zeros.
+#' @param observed `NULL` without missing values, otherwise the logical
+#'   matrix of the observed values.
+#' @param prototypes the centred prototypes.
+#' @param beta the inverse of the variance of the Gaussians.
+#' @param weights the weights of the observations.
+#' @returns A list with the sums of the M step: `g`, the weighted sums of
+#'   the responsibilities of each unit, `rt`, the weighted sums of the
+#'   (observed) data weighted by the responsibilities of each unit (units x
+#'   variables), `gd`, with missing values, the weighted sums of the
+#'   responsibilities of the observations in which each variable is
+#'   observed (units x variables), `sum_squares`, the weighted sum of the
+#'   squared norms of the (observed) data, and `log_likelihood`, the
+#'   weighted log-likelihood of the data.
+#' @noRd
+gtm_expectation <- function(centred, observed, prototypes, beta, weights) {
+  units <- nrow(prototypes)
+  g <- double(units)
+  rt <- matrix(0, units, ncol(centred))
+  gd <- if (!is.null(observed)) rt
+  log_likelihood <- 0
+  for (block in observation_blocks(nrow(centred), units)) {
+    posterior <- gtm_posterior(
+      centred[block, , drop = FALSE],
+      if (!is.null(observed)) observed[block, , drop = FALSE],
+      prototypes, beta
+    )
+    weighted <- posterior$responsibilities * weights[block]
+    g <- g + colSums(weighted)
+    rt <- rt + crossprod(weighted, centred[block, , drop = FALSE])
+    if (!is.null(observed)) {
+      gd <- gd + crossprod(weighted, observed[block, , drop = FALSE] * 1)
+    }
+    log_likelihood <- log_likelihood +
+      sum(weights[block] * posterior$log_likelihood)
+  }
+  list(
+    g = g, rt = rt, gd = gd,
+    sum_squares = sum(weights * rowSums(centred^2)),
+    log_likelihood = log_likelihood
+  )
+}
+
+#' Blocks of observations
+#'
+#' @param n the number of observations.
+#' @param units the number of units.
+#' @returns A list of consecutive ranges of observations, whose
+#'   responsibilities fill at most about four million values.
+#' @noRd
+observation_blocks <- function(n, units) {
+  size <- max(1L, floor(2^22 / units))
+  starts <- seq(1L, n, by = size)
+  lapply(starts, function(start) start:min(n, start + size - 1L))
+}
+
+#' Responsibilities and log-likelihood of observations under a GTM
+#'
+#' @param data the observations, missing values replaced by zeros.
+#' @param observed `NULL` without missing values, otherwise the logical
+#'   matrix of the observed values.
+#' @param prototypes the prototypes.
+#' @param beta the inverse of the variance of the Gaussians.
+#' @returns A list with components `responsibilities` (observations x
+#'   units) and `log_likelihood` (the log-likelihood of each observation,
+#'   on its observed variables).
+#' @noRd
+gtm_posterior <- function(data, observed, prototypes, beta) {
+  squares <- prototypes^2
+  if (is.null(observed)) {
+    distances <- outer(rowSums(data^2), rowSums(squares), "+")
+    dimension <- ncol(data)
+  } else {
+    distances <- rowSums(data^2) + tcrossprod(observed * 1, squares)
+    dimension <- rowSums(observed)
+  }
+  distances <- distances - 2 * tcrossprod(data, prototypes)
+  exponents <- -beta / 2 * pmax(distances, 0)
+  largest <- exponents[cbind(
+    seq_len(nrow(exponents)), max.col(exponents, ties.method = "first")
+  )]
+  responsibilities <- exp(exponents - largest)
+  sums <- rowSums(responsibilities)
+  list(
+    responsibilities = responsibilities / sums,
+    log_likelihood = largest + log(sums) - log(nrow(prototypes)) +
+      dimension / 2 * log(beta / (2 * pi))
+  )
+}
+
+#' Report the fit of a GTM
+#'
+#' @param trace the training trace.
+#' @param converged whether the EM algorithm converged.
+#' @returns `NULL`, invisibly; signals a message of class
+#'   `"yasomi_message_training"`.
+#' @noRd
+report_gtm <- function(trace, converged) {
+  last <- nrow(trace)
+  # nolint start: object_usage_linter. Used in a cli message.
+  iterations <- trace$iteration[last]
+  first <- signif(trace$log_likelihood[1], 6)
+  final <- signif(trace$log_likelihood[last], 6)
+  status <- if (converged) "converged" else "did not converge"
+  # nolint end
+  cli::cli_inform(
+    c("EM algorithm: {iterations} iteration{?s}, {status}.",
+      "i" = "Log-likelihood from {.val {first}} to {.val {final}}."
+    ),
+    class = "yasomi_message_training"
+  )
+  invisible(NULL)
+}
