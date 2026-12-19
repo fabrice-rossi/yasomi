@@ -464,11 +464,16 @@ test_that("the displays of plotly of a GTM draw borders and spheres (#157)", {
   expect_equal(unlist(borders$x), as.vector(rbind(
     segments$x, segments$xend, NA
   )))
-  ## no cells behind the glyphs of a GTM
+  ## no cells behind the glyphs of a GTM, switched by buttons
   built <- plotly_built(som_plotly(map, type = "prototypes"))
   expect_false(any(vapply(built$data, function(trace) {
     identical(trace$line$color, "#D9D9D9")
   }, NA)))
+  menus <- vapply(built$layout$updatemenus, `[[`, "", "name")
+  expect_true("yasomi-glyphs" %in% menus)
+  built <- plotly_built(som_plotly(map, type = "prototypes", glyph = "bars"))
+  menus <- vapply(built$layout$updatemenus, `[[`, "", "name")
+  expect_false("yasomi-glyphs" %in% menus)
   ## the map of a sphere under a white mask
   sphere <- plotly_gtm(som_sphere(2))
   built <- plotly_built(som_plotly(sphere, type = "magnification"))

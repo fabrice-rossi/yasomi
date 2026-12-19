@@ -54,7 +54,9 @@ the \code{data} of \code{\link[=describe_units]{describe_units()}}. For the othe
 
 \item{glyph, global_scale, clock}{the glyphs of the displays (see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}), and of the tooltips, stars by default on the
-displays without glyphs (see Details).}
+displays without glyphs (see Details). The \code{"prototypes"} and \code{"data"}
+displays take several glyphs, switched by buttons (see Details), every
+glyph available by default.}
 
 \item{sigma, neighbourhood}{the options of the gradient fields (see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
@@ -113,6 +115,14 @@ centre of the star or from the bottom of the profile (a dot for each
 observation of \code{"data"}); the bars of the other variables are dimmed.
 The tooltips give the value of the variable, or the mean and the range
 of the observations of the unit, and highlight it on their glyphs.
+
+The buttons above the map, on the right, switch the glyphs of the
+\code{"prototypes"} and \code{"data"} displays: lines, stars and bars for the
+prototypes or other values of the units, bars, lines and stars for the
+counts of the levels of a factor, lines and stars for numerical
+observations. \code{glyph} chooses the glyphs and their order, the first one
+shown; a single glyph leaves the buttons out. The tooltips draw the glyph
+shown, and the highlight of a variable follows it.
 
 The tooltip of a unit gives its index and its number of observations,
 and the parts chosen by \code{tooltip}:

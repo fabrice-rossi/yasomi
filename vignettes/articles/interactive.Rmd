@@ -117,12 +117,13 @@ som_plotly(map, type = "labels", borders = super)
 
 The glyphs of the prototypes, by default profiles over the indicators,
 are drawn in the cells, and the tooltips draw the glyph of each unit
-larger. The menu above the map highlights an indicator in every profile,
-to compare it between the units: the profiles are dimmed, a segment from
-their bottom marks the value of the indicator, and the tooltips give it.
-With a mouse, moving the pointer down the open list shows each indicator
-in turn; on a phone or a tablet, the menu is a selection list above the
-map:
+larger. The buttons above the map, on the right, switch them to stars or
+bars, and the tooltips follow. The menu on the left highlights an
+indicator in every glyph, to compare it between the units: the profiles
+are dimmed, a segment from their bottom marks the value of the
+indicator, and the tooltips give it. With a mouse, moving the pointer
+down the open list shows each indicator in turn; on a phone or a tablet,
+the menu is a selection list above the map:
 
 ```{r prototypes}
 som_plotly(map, type = "prototypes", borders = super)
@@ -130,7 +131,7 @@ som_plotly(map, type = "prototypes", borders = super)
 
 The glyphs of the data show the countries, or other values of them, here
 the counts of their regions in each unit, which the tooltips list and
-draw. Hovering a region in the legend dims the bars of the others, and a
+draw, as bars, or as profiles or stars chosen by the buttons. Hovering a region in the legend dims the bars of the others, and a
 click keeps it highlighted until a second click:
 
 ```{r data}

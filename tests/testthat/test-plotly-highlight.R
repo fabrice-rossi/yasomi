@@ -18,7 +18,7 @@ test_that("som_plotly() highlights a variable on the profiles of the prototypes"
   skip_if_not_installed("plotly")
   map <- plotly_map()
   grid <- map$model$grid
-  figure <- som_plotly(map, type = "prototypes")
+  figure <- som_plotly(map, type = "prototypes", glyph = "lines")
   expect_true(any(grepl("yasomi-variables", figure$jsHooks$render[[1]]$code)))
   data <- plotly_built(figure)
   ## the menu: none, then the variables
@@ -62,12 +62,14 @@ test_that("som_plotly() highlights a variable on the profiles of the prototypes"
     )
   )
   bottom <- grid$pts[third$unit, 2] - 0.33
+  ## the coordinates are named by the glyph
+  expect_named(args$x, "lines")
   expect_equal(
-    coordinates(args$x),
+    coordinates(args$x$lines),
     round(as.vector(rbind(third$x, third$x, NA)), 4)
   )
   expect_equal(
-    coordinates(args$y),
+    coordinates(args$y$lines),
     round(as.vector(rbind(bottom, third$y, NA)), 4)
   )
 })
@@ -83,11 +85,11 @@ test_that("som_plotly() highlights a variable on the stars and the bars", {
   first <- display[display$variable == "Sepal.Length", ]
   args <- variable_menu(data)$args[[1]]
   expect_equal(
-    coordinates(args$x),
+    coordinates(args$x$stars),
     round(as.vector(rbind(grid$pts[first$unit, 1], first$x, NA)), 4)
   )
   expect_equal(
-    coordinates(args$y),
+    coordinates(args$y$stars),
     round(as.vector(rbind(grid$pts[first$unit, 2], first$y, NA)), 4)
   )
   ## the bars of each variable, dimmed by the script, without vertices
@@ -103,7 +105,9 @@ test_that("som_plotly() highlights a variable on the stars and the bars", {
   args <- variable_menu(data)$args[[2]]
   expect_named(args, c("variable", "lines"))
   ## the counts of the levels of a factor are in the tooltips already
-  data <- plotly_built(som_plotly(map, type = "data", values = iris$Species))
+  data <- plotly_built(som_plotly(map,
+    type = "data", values = iris$Species, glyph = "bars"
+  ))
   menu <- variable_menu(data)
   expect_identical(menu$labels, c("none", levels(iris$Species)))
   expect_named(menu$args[[1]], "variable")
@@ -142,8 +146,8 @@ test_that("som_plotly() highlights a variable on the glyphs of the data", {
   display <- som_fit_display(map, "data", options, character())$data
   second <- display[display$variable == "Sepal.Width", ]
   args <- variable_menu(data)$args[[2]]
-  expect_equal(coordinates(args$x), round(second$x, 4))
-  expect_equal(coordinates(args$y), round(second$y, 4))
+  expect_equal(coordinates(args$x$lines), round(second$x, 4))
+  expect_equal(coordinates(args$y$lines), round(second$y, 4))
   ## the mean and the range of the observations of each unit, the value of
   ## a single one, nothing without any
   lines <- unlist(args$lines)
@@ -163,4 +167,130 @@ test_that("som_plotly() highlights a variable on the glyphs of the data", {
     unlist(variable_menu(data)$args[[1]]$lines)[crowded],
     "<b>Sepal.Length: NA</b>"
   )
+})
+
+## the menu of the buttons of the glyphs
+glyph_menu <- function(data) {
+  menus <- data$layout$updatemenus
+  names <- vapply(menus, function(menu) menu$name %||% "", "")
+  if (!"yasomi-glyphs" %in% names) {
+    return(NULL)
+  }
+  menu <- menus[[which(names == "yasomi-glyphs")]]
+  list(
+    menu = menu,
+    labels = vapply(menu$buttons, `[[`, "", "label"),
+    glyphs = vapply(menu$buttons, function(button) button$args[[1]], "")
+  )
+}
+
+## the glyph and the visibility of the traces of the glyphs
+glyph_states <- function(data) {
+  traces <- highlight_traces(data)
+  traces <- c(traces$glyphs, traces$bars)
+  data.frame(
+    glyph = vapply(traces, function(trace) trace$meta$glyph, ""),
+    visible = vapply(traces, function(trace) {
+      !isFALSE(trace$visible)
+    }, NA)
+  )
+}
+
+test_that("som_plotly() switches the glyphs of the prototypes", {
+  skip_if_not_installed("plotly")
+  map <- plotly_map()
+  figure <- som_plotly(map, type = "prototypes")
+  scripts <- figure_scripts(figure)
+  expect_true(any(grepl("yasomi-glyphs", scripts, fixed = TRUE)))
+  data <- plotly_built(figure)
+  ## buttons above the map, on the right, the lines first
+  menu <- glyph_menu(data)
+  expect_identical(menu$menu$type, "buttons")
+  expect_identical(menu$menu$active, 0L)
+  expect_identical(menu$menu$xanchor, "right")
+  expect_identical(menu$labels, c("Lines", "Stars", "Bars"))
+  expect_identical(menu$glyphs, c("lines", "stars", "bars"))
+  ## the traces of each glyph, those of the lines only shown
+  states <- glyph_states(data)
+  expect_identical(states$glyph, c("lines", "stars", rep("bars", 4)))
+  expect_identical(states$visible, c(TRUE, rep(FALSE, 5)))
+  ## the same traces as with a single glyph
+  single <- function(glyph) {
+    plotly_built(som_plotly(map, type = "prototypes", glyph = glyph))
+  }
+  traces <- highlight_traces(data)
+  for (glyph in c("lines", "stars", "bars")) {
+    alone <- highlight_traces(single(glyph))
+    role <- if (glyph == "bars") "bars" else "glyphs"
+    drawn <- Filter(function(trace) trace$meta$glyph == glyph, traces[[role]])
+    expect_identical(
+      lapply(drawn, function(trace) trace[c("x", "y", "line", "fillcolor")]),
+      lapply(alone[[role]], function(trace) {
+        trace[c("x", "y", "line", "fillcolor")]
+      })
+    )
+  }
+  ## the tooltips draw the lines, and have the colours of the bars
+  tips <- traces$tips[[1]]
+  expect_identical(tips$meta$glyph, "lines")
+  expect_identical(
+    unlist(tips$meta$colours),
+    vapply(traces$bars, `[[`, "", "fillcolor")
+  )
+  ## the legend of the bars, hidden with them
+  expect_identical(data$layout$legend$title$text, "variable")
+  ## the vertices of the lines and of the stars
+  args <- variable_menu(data)$args[[2]]
+  expect_named(args$x, c("lines", "stars"))
+  stars <- variable_menu(single("stars"))$args[[2]]
+  expect_identical(args$x$stars, stars$x$stars)
+  expect_identical(args$y$stars, stars$y$stars)
+  ## the glyphs chosen, in their order
+  data <- plotly_built(som_plotly(map,
+    type = "prototypes", glyph = c("st", "bars")
+  ))
+  expect_identical(glyph_menu(data)$labels, c("Stars", "Bars"))
+  expect_identical(highlight_traces(data)$tips[[1]]$meta$glyph, "stars")
+  expect_named(variable_menu(data)$args[[1]]$x, "stars")
+  expect_identical(
+    glyph_states(data)$visible, c(TRUE, rep(FALSE, 4))
+  )
+  ## a single glyph has no buttons, and no colours without bars
+  data <- plotly_built(som_plotly(map, type = "prototypes", glyph = "stars"))
+  expect_null(glyph_menu(data))
+  expect_null(highlight_traces(data)$tips[[1]]$meta$colours)
+  expect_length(figure_scripts(som_plotly(map,
+    type = "prototypes", glyph = "stars"
+  )), 2)
+})
+
+test_that("som_plotly() switches the glyphs of the data", {
+  skip_if_not_installed("plotly")
+  map <- plotly_map()
+  ## no bars for numerical observations
+  data <- plotly_built(som_plotly(map, type = "data"))
+  expect_identical(glyph_menu(data)$glyphs, c("lines", "stars"))
+  expect_identical(glyph_states(data)$glyph, c("lines", "stars"))
+  expect_error(
+    som_plotly(map, type = "data", glyph = c("lines", "bars")),
+    class = "yasomi_error_unsupported"
+  )
+  ## the bars of the counts of the levels of a factor first
+  data <- plotly_built(som_plotly(map, type = "data", values = iris$Species))
+  expect_identical(glyph_menu(data)$glyphs, c("bars", "lines", "stars"))
+  states <- glyph_states(data)
+  expect_identical(states$glyph, c("lines", "stars", rep("bars", 3)))
+  expect_identical(states$visible, c(FALSE, FALSE, rep(TRUE, 3)))
+  tips <- highlight_traces(data)$tips[[1]]
+  expect_identical(tips$meta$glyph, "bars")
+  expect_named(variable_menu(data)$args[[1]], c("variable", "x", "y"))
+  ## the clock applies to the stars among the glyphs
+  expect_no_warning(som_plotly(map, type = "data", clock = TRUE))
+  expect_no_warning(som_plotly(map,
+    type = "data", glyph = c("lines", "stars"), clock = TRUE
+  ))
+  expect_snapshot(figure <- som_plotly(map,
+    type = "data", values = iris$Species, glyph = c("bars", "lines"),
+    clock = TRUE
+  ))
 })

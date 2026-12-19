@@ -48,6 +48,14 @@
 #' The tooltips give the value of the variable, or the mean and the range
 #' of the observations of the unit, and highlight it on their glyphs.
 #'
+#' The buttons above the map, on the right, switch the glyphs of the
+#' `"prototypes"` and `"data"` displays: lines, stars and bars for the
+#' prototypes or other values of the units, bars, lines and stars for the
+#' counts of the levels of a factor, lines and stars for numerical
+#' observations. `glyph` chooses the glyphs and their order, the first one
+#' shown; a single glyph leaves the buttons out. The tooltips draw the glyph
+#' shown, and the highlight of a variable follows it.
+#'
 #' The tooltip of a unit gives its index and its number of observations,
 #' and the parts chosen by `tooltip`:
 #'
@@ -196,7 +204,9 @@
 #'   [autoplot.som_fit()]).
 #' @param glyph,global_scale,clock the glyphs of the displays (see
 #'   [autoplot.som_fit()]), and of the tooltips, stars by default on the
-#'   displays without glyphs (see Details).
+#'   displays without glyphs (see Details). The `"prototypes"` and `"data"`
+#'   displays take several glyphs, switched by buttons (see Details), every
+#'   glyph available by default.
 #' @param values for `"surface"`: `NULL` (default) or the values used to
 #'   colour the observations, one per training observation. For
 #'   `"selection"`: `NULL` (default) for the training variables of a map of
@@ -357,6 +367,12 @@ plotly_display <- function(object, type, options, given,
     figure <- with_link(figure, link, three_d = TRUE)
     return(with_tooltip_script(figure, tips))
   }
+  glyphs <- type %in% c("prototypes", "data")
+  if (glyphs) {
+    chosen <- glyph_options(options, given, call)
+    options <- chosen$options
+    given <- chosen$given
+  }
   display <- som_fit_display(object, type, options, given, call, extra)
   if (converted) {
     rlang::check_installed("ggplot2",
@@ -380,7 +396,14 @@ plotly_display <- function(object, type, options, given,
     check_unit_values(options$fill, size, arg = "fill", call = call)
   }
   ## the tooltips of the displays of glyphs draw the glyphs of the units
-  drawn <- if (type %in% c("prototypes", "data")) display
+  drawn <- NULL
+  if (glyphs) {
+    displays <- glyph_alternatives(
+      object, type, display, options, given, chosen$glyphs, call
+    )
+    drawn <- display
+    drawn$glyphs <- vapply(displays, `[[`, "", "glyph")
+  }
   tips <- unit_tips(object, options, given, groups, call, drawn = drawn)
   ## the form of the u-matrix (the gradient fields have their own)
   form <- if (type == "u_matrix") {
@@ -402,7 +425,7 @@ plotly_display <- function(object, type, options, given,
       object, display$data, options$common_scale, tips
     ),
     prototypes = ,
-    data = glyphs_plotly(object, display, tips),
+    data = glyphs_plotly(object, displays, tips),
     labels = labels_plotly(object, display, tips),
     projection = projection_plotly(object, display, tips, link),
     mds = mds_plotly(object, display, fill, options$fill_label, tips)
@@ -709,47 +732,31 @@ components_plotly <- function(object, data, common_scale, tips) {
 #'
 #' The lines and the stars form a single trace, the bars a filled trace per
 #' variable (or level of a factor). A menu highlights a variable across the
-#' glyphs (see `with_variable_highlight()`).
+#' glyphs (see `with_variable_highlight()`). With several glyphs, buttons
+#' switch between them (see `with_glyph_buttons()`): the traces of each
+#' glyph carry it in `meta$glyph`, those of the first one only are shown.
 #'
 #' @param object a fitted map.
-#' @param display the display of the glyphs (see `glyph_display()`).
+#' @param displays the displays of the glyphs, a list of one display per
+#'   glyph, the first one shown (see `glyph_display()` and
+#'   `glyph_alternatives()`).
 #' @param tips the tooltips of the units (see `unit_tips()`).
 #' @returns A plotly figure, without the borders of the groups.
 #' @noRd
-glyphs_plotly <- function(object, display, tips) {
+glyphs_plotly <- function(object, displays, tips) {
+  display <- displays[[1]]
   grid <- object$model$grid
-  data <- display$data
   units <- seq_len(grid$size)
-  if (display$glyph == "bars") {
-    corners <- data.frame(
-      x = c(data$xmin, data$xmax, data$xmax, data$xmin),
-      y = c(data$ymin, data$ymin, data$ymax, data$ymax),
-      unit = rep(seq_len(nrow(data)), 4L)
-    )
-    corners <- corners[order(corners$unit), ]
-    variable <- rep(data$variable, each = 4L)
-    glyphs <- Map(function(level, k) {
-      trace <- filled_trace(corners[level$rows, ], level$colour, level$name)
-      trace$showlegend <- !display$crowded
-      ## the bars of the k-th variable, dimmed when another is highlighted
-      trace$meta <- list(highlight_role = "bars", variable = k)
+  glyphs <- vapply(displays, `[[`, "", "glyph")
+  traces <- lapply(seq_along(displays), function(k) {
+    lapply(glyph_traces(displays[[k]]), function(trace) {
+      trace$meta$glyph <- glyphs[k]
+      if (k > 1L) {
+        trace$visible <- FALSE
+      }
       trace
-    }, level_groups(variable), seq_len(nlevels(variable)))
-  } else {
-    xy <- if (display$glyph == "stars") {
-      polygon_coordinates(data$x, data$y, data$group)
-    } else {
-      path_coordinates(data$x, data$y, data$group)
-    }
-    ## the colour of the lines, then dimmed when a variable is highlighted
-    colours <- sprintf("rgba(0, 0, 0, %g)", display$alpha * c(1, 0.3))
-    glyphs <- list(list(
-      type = "scatter", mode = "lines", x = xy$x, y = xy$y,
-      line = list(color = colours[1], width = 1), hoverinfo = "skip",
-      showlegend = FALSE,
-      meta = list(highlight_role = "glyphs", colours = colours)
-    ))
-  }
+    })
+  })
   value <- counts_value(display, grid$size)
   hover <- tip_attributes(tips, units, tip_text(tips, units, value))
   ## the tooltips, which give the value of the variable highlighted
@@ -758,10 +765,156 @@ glyphs_plotly <- function(object, display, tips) {
   cells <- if (display$cells %||% TRUE) {
     list(outline_trace(grid_cells(grid), "#D9D9D9"))
   }
-  traces <- c(cells, glyphs, list(hover_trace(grid$pts, hover)))
-  legend <- if (display$glyph == "bars" && !display$crowded) display$legend
+  traces <- c(cells, unlist(traces, recursive = FALSE), list(
+    hover_trace(grid$pts, hover)
+  ))
+  ## the legend of the bars, hidden with them
+  bars <- displays[glyphs == "bars"]
+  legend <- if (length(bars) && !bars[[1]]$crowded) bars[[1]]$legend
   figure <- plotly_figure(traces, map_layout(legend = legend))
-  with_variable_highlight(figure, display, grid, tips)
+  figure <- with_variable_highlight(figure, displays, grid, tips)
+  if (length(displays) > 1L) {
+    figure <- with_glyph_buttons(figure, glyphs)
+  }
+  figure
+}
+
+#' Traces of the glyphs of a display
+#'
+#' @param display a display of glyphs (see `glyph_display()`).
+#' @returns A list of plotly.js traces: a filled trace per variable (or
+#'   level of a factor) for the bars, a single trace for the lines and the
+#'   stars, marked for the highlight of a variable (see
+#'   `with_variable_highlight()`).
+#' @noRd
+glyph_traces <- function(display) {
+  data <- display$data
+  if (display$glyph == "bars") {
+    corners <- data.frame(
+      x = c(data$xmin, data$xmax, data$xmax, data$xmin),
+      y = c(data$ymin, data$ymin, data$ymax, data$ymax),
+      unit = rep(seq_len(nrow(data)), 4L)
+    )
+    corners <- corners[order(corners$unit), ]
+    variable <- rep(data$variable, each = 4L)
+    return(unname(Map(function(level, k) {
+      trace <- filled_trace(corners[level$rows, ], level$colour, level$name)
+      trace$showlegend <- !display$crowded
+      ## the bars of the k-th variable, dimmed when another is highlighted
+      trace$meta <- list(highlight_role = "bars", variable = k)
+      trace
+    }, level_groups(variable), seq_len(nlevels(variable)))))
+  }
+  xy <- if (display$glyph == "stars") {
+    polygon_coordinates(data$x, data$y, data$group)
+  } else {
+    path_coordinates(data$x, data$y, data$group)
+  }
+  ## the colour of the lines, then dimmed when a variable is highlighted
+  colours <- sprintf("rgba(0, 0, 0, %g)", display$alpha * c(1, 0.3))
+  list(list(
+    type = "scatter", mode = "lines", x = xy$x, y = xy$y,
+    line = list(color = colours[1], width = 1), hoverinfo = "skip",
+    showlegend = FALSE,
+    meta = list(highlight_role = "glyphs", colours = colours)
+  ))
+}
+
+#' Glyphs of an interactive display of glyphs
+#'
+#' The `"prototypes"` and `"data"` displays of `som_plotly()` switch
+#' between glyphs by buttons: those given in `glyph`, or every glyph
+#' available when it is not given (see `glyph_alternatives()`).
+#'
+#' @param options the arguments of the display.
+#' @param given the names of the arguments that were given.
+#' @param call the environment of the call, for the warning.
+#' @returns A list: `options` and `given`, those of the display of the
+#'   first glyph, whose `glyph` is the first one given, `clock` being left
+#'   out of `given` unless a single glyph is given (the display of the
+#'   first glyph would warn that it ignores `clock`: this function warns
+#'   when no glyph given uses it); and `glyphs`, `NULL` when `glyph` is not
+#'   given, or the glyphs given.
+#' @noRd
+glyph_options <- function(options, given, call) {
+  glyphs <- NULL
+  if ("glyph" %in% given) {
+    glyphs <- unique(match.arg(options$glyph, c("lines", "stars", "bars"),
+      several.ok = TRUE
+    ))
+    options$glyph <- glyphs[1]
+  }
+  if (length(glyphs) != 1L) {
+    warn_unused_clock(glyphs %||% "stars", given, call)
+    given <- setdiff(given, "clock")
+  }
+  list(options = options, given = given, glyphs = glyphs)
+}
+
+#' Displays of the glyphs switched by buttons
+#'
+#' @param object a fitted map.
+#' @param type `"prototypes"` or `"data"`.
+#' @param display the display of the first glyph (see `glyph_display()`).
+#' @param options,given the arguments of the display and the names of
+#'   those given (see `glyph_options()`).
+#' @param glyphs `NULL` or the glyphs given.
+#' @param call the environment of the call, for the error messages.
+#' @returns A list of displays of glyphs, `display` first: one per glyph
+#'   given or, when `glyph` is not given, one per glyph available, that of
+#'   `autoplot()` first (the bars of the counts of the levels of a factor,
+#'   the lines otherwise), without bars for numerical observations.
+#' @noRd
+glyph_alternatives <- function(object, type, display, options, given,
+                               glyphs, call) {
+  if (is.null(glyphs)) {
+    glyphs <- union(display$glyph, c("lines", "stars", "bars"))
+    if (type == "data" && is.null(display$counts)) {
+      glyphs <- setdiff(glyphs, "bars")
+    }
+  }
+  given <- union(given, "glyph")
+  others <- lapply(glyphs[-1], function(glyph) {
+    options$glyph <- glyph
+    glyph_display(object, type, options, given, call, cells = display$cells)
+  })
+  c(list(display), others)
+}
+
+#' Buttons switching the glyphs of a display
+#'
+#' @param figure a plotly figure of glyphs (see `glyphs_plotly()`).
+#' @param glyphs the glyphs of the figure, the first one shown.
+#' @returns The figure, with buttons above the map, on the right (a menu of
+#'   type `"buttons"` named `"yasomi-glyphs"`, whose buttons carry their
+#'   glyph), below the toolbar of plotly, and the script of
+#'   `glyph_script()`.
+#' @noRd
+with_glyph_buttons <- function(figure, glyphs) {
+  labels <- c(lines = "Lines", stars = "Stars", bars = "Bars")
+  buttons <- lapply(glyphs, function(glyph) {
+    list(method = "skip", label = labels[[glyph]], args = list(glyph))
+  })
+  layout <- figure$x$layout
+  layout$updatemenus <- c(layout$updatemenus, list(list(
+    name = "yasomi-glyphs", type = "buttons", direction = "right",
+    active = 0L, buttons = buttons, x = 1, xanchor = "right", y = 1,
+    yanchor = "bottom"
+  )))
+  ## the toolbar is above the menus
+  layout$margin$t <- 64
+  figure$x$layout <- layout
+  htmlwidgets::onRender(figure, glyph_script())
+}
+
+#' Script that switches the glyphs of a display
+#'
+#' @returns The JavaScript function, a string, called by
+#'   [htmlwidgets::onRender()] when the figure is drawn.
+#' @noRd
+glyph_script <- function() {
+  file <- system.file("js", "plotly-glyphs.js", package = "yasomi")
+  paste(readLines(file, encoding = "UTF-8"), collapse = "\n")
 }
 
 #' Interactive labels of the observations
@@ -1256,7 +1409,8 @@ unit_tips <- function(object, options, given, groups = NULL,
       members <- list(values = completed_data(object), units = object$unit)
     }
     glyphs <- tooltip_glyphs(
-      drawn$values, drawn$units, size, drawn$glyph, options$glyph_size,
+      drawn$values, drawn$units, size, drawn$glyphs %||% drawn$glyph,
+      options$glyph_size,
       drawn$global_scale, options$clock,
       members = members
     )
@@ -1319,7 +1473,9 @@ prototype_lines <- function(prototypes, max_variables) {
 #'   or the values drawn by the `"prototypes"` and `"data"` displays.
 #' @param units the unit of each row of `values`.
 #' @param size the number of units.
-#' @param glyph the glyph, `"stars"`, `"lines"` or `"bars"`.
+#' @param glyph the glyph, `"stars"`, `"lines"` or `"bars"`, or the
+#'   glyphs switched by the buttons of a display (see `glyphs_plotly()`),
+#'   the first one shown.
 #' @param glyph_size the width of the glyphs, in pixels.
 #' @param global_scale whether the variables are rescaled together.
 #' @param clock whether the axes of the stars turn clockwise from the top.
@@ -1373,10 +1529,10 @@ tooltip_glyphs <- function(values, units, size, glyph, glyph_size,
     values = series(rows),
     members = members,
     meta = compact_list(list(
-      tooltip = "glyph", glyph = glyph, size = glyph_size,
+      tooltip = "glyph", glyph = glyph[1], size = glyph_size,
       mean = scaled[n + 1L, ], clock = clock,
       variables = if (length(names) <= max_names) names,
-      colours = if (glyph == "bars") hue_colours(ncol(values))
+      colours = if ("bars" %in% glyph) hue_colours(ncol(values))
     ))
   )
 }

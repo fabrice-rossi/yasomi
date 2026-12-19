@@ -463,15 +463,18 @@ display_arguments <- function() {
 
 #' Warn that a glyph ignores `clock`
 #'
-#' @param glyph the glyph.
+#' @param glyph the glyph, or the glyphs switched by the buttons of a
+#'   display of `som_plotly()`, which use `clock` when one of them is a
+#'   star.
 #' @param given the names of the arguments that were given.
 #' @param call the environment of the call, for the warning.
 #' @returns `NULL`, invisibly.
 #' @noRd
 warn_unused_clock <- function(glyph, given, call) {
-  if ("clock" %in% given && glyph != "stars") {
+  if ("clock" %in% given && !("stars" %in% glyph)) {
     cli::cli_warn(
-      c("The argument {.arg clock} is ignored by the {.val {glyph}} glyph.",
+      c("The argument {.arg clock} is ignored by the {.val {glyph}}
+         glyph{?s}.",
         "i" = "{.arg clock} applies to the {.val stars} glyph."
       ),
       class = "yasomi_warning_unused_argument",

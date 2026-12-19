@@ -254,6 +254,13 @@ given by `fortify()` methods and by functions returning data frames.
   value and highlight it on their glyphs. The component planes highlight
   the variable shown on the glyphs of their tooltips in the same colour
   (#131).
+* The `"prototypes"` and `"data"` displays of `som_plotly()` switch
+  between their glyphs by buttons above the map: lines, stars and bars
+  for the prototypes and for the counts of the levels of a factor (bars
+  first), lines and stars for numerical observations; `glyph` chooses the
+  glyphs and their order, a single one leaving the buttons out. The
+  tooltips draw the glyph shown, and the highlight of a variable follows
+  it. The prototypes of a GTM have the same buttons.
 * The `"data"` part of the tooltips of `som_plotly()` draws the
   observations of each unit in the glyph of its prototype, lighter and
   behind it (ticks across the bars), on the scale of the observations, to

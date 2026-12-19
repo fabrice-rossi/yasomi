@@ -21,7 +21,9 @@
 #' responsibility, the variable of a component plane). The units of the
 #' smooth displays only sample the latent space and are not drawn. The
 #' component planes show one variable at a time, chosen in a menu, faded
-#' as in [autoplot.gtm_fit()].
+#' as in [autoplot.gtm_fit()]. The glyphs of the prototypes are switched by
+#' buttons, and a variable is highlighted across them, as in the
+#' `"prototypes"` display of [som_plotly()].
 #'
 #' The posterior means of the observations (`type = "means"`) have the
 #' tooltips of the observations: the name of each observation, its unit of
@@ -35,6 +37,12 @@
 #' at least a thousandth of its largest one, and smoothed in the page.
 #'
 #' @inheritParams som_girafe.gtm_fit
+#' @param values,glyph,global_scale,clock the glyphs of the `"prototypes"`
+#'   display (see [autoplot.gtm_fit()]), and of the tooltips, stars by
+#'   default on the other displays (see [som_plotly()]). The glyphs of the
+#'   `"prototypes"` display are switched by buttons above the map, the
+#'   first one shown: lines, stars and bars by default; a single glyph
+#'   leaves the buttons out.
 #' @param link a `SharedData` object of crosstalk with one row per training
 #'   observation, which links the observations of the `"means"` and
 #'   `"projection"` displays to other views (see [som_plotly()]). Not with
@@ -134,6 +142,12 @@ gtm_plotly_display <- function(object, type, options, given,
   if (linked) {
     extra <- c(extra, "link")
   }
+  glyphs <- type == "prototypes"
+  if (glyphs) {
+    chosen <- glyph_options(options, given, call)
+    options <- chosen$options
+    given <- chosen$given
+  }
   display <- gtm_display(object, type, options, given, call, extra)
   if (converted) {
     rlang::check_installed("ggplot2",
@@ -150,7 +164,14 @@ gtm_plotly_display <- function(object, type, options, given,
     check_unit_values(options$borders, size, arg = "borders", call = call)
   }
   ## the tooltips of the display of the prototypes draw its glyphs
-  drawn <- if (type == "prototypes") display
+  drawn <- NULL
+  if (glyphs) {
+    displays <- glyph_alternatives(
+      object, type, display, options, given, chosen$glyphs, call
+    )
+    drawn <- display
+    drawn$glyphs <- vapply(displays, `[[`, "", "glyph")
+  }
   tips <- unit_tips(object, options, given, groups, call, drawn = drawn)
   units <- seq_len(size)
   unit_hover <- function(value, scale = NULL) {
@@ -172,7 +193,7 @@ gtm_plotly_display <- function(object, type, options, given,
       "posterior mass", unit_hover
     ),
     components = gtm_components_plotly(object, display, options, tips),
-    prototypes = glyphs_plotly(object, display, tips),
+    prototypes = glyphs_plotly(object, displays, tips),
     projection = projection_plotly(object, display, tips, link)
   )
   if (!is.null(display$borders)) {

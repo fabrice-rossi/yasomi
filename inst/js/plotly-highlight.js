@@ -3,7 +3,9 @@
 // variable, its first button none; each other button carries in args[0]
 // the index of its variable (from 1), the HTML line of its value in the
 // tooltip of each unit (lines, when the tooltips give values) and, for the
-// lines and the stars, the coordinates of its vertices (x and y). Hovering
+// lines and the stars, the coordinates of its vertices (x and y, objects
+// whose keys are the glyphs: the buttons of plotly-glyphs.js switch the
+// glyph shown, el.yasomiGlyphs giving it). Hovering
 // a button of the open menu, or an item of the legend of the bars, shows
 // its variable until the pointer leaves; a click on an item of the legend
 // chooses its variable, a second click none.
@@ -17,7 +19,8 @@
 // highlight on their glyphs.
 //
 // This function is called by htmlwidgets::onRender() when the figure is
-// drawn; el.yasomiHighlight serves the checks of the page.
+// drawn; el.yasomiHighlight serves the script of the glyphs (refresh(),
+// when the glyph changes) and the checks of the page.
 function(el, x) {
   if (el.yasomiHighlight) {
     return;
@@ -59,6 +62,21 @@ function(el, x) {
     return button && button.args ? button.args[0] || null : null;
   }
 
+  // the coordinates of the vertices of the glyph shown, from an object
+  // whose keys are the glyphs (the only glyph without buttons; none for
+  // the bars)
+  function ofGlyph(values) {
+    if (!values) {
+      return [];
+    }
+    var glyph = el.yasomiGlyphs ? el.yasomiGlyphs.current() : null;
+    if (glyph === null) {
+      var keys = Object.keys(values);
+      return keys.length ? asArray(values[keys[0]]) : [];
+    }
+    return asArray(values[glyph]);
+  }
+
   // the line of the variable goes below the line of the number of
   // observations (and of the group), which the script of the groups
   // rewrites
@@ -96,8 +114,8 @@ function(el, x) {
     case "bars":
       return {opacity: !on || meta.variable === variable + 1 ? 1 : dimmed};
     case "vertices":
-      var xs = on ? asArray(args.x) : [];
-      var change = {x: xs, y: on ? asArray(args.y) : []};
+      var xs = on ? ofGlyph(args.x) : [];
+      var change = {x: xs, y: on ? ofGlyph(args.y) : []};
       if (meta.segments) {
         // a dot at the end of each segment
         change["marker.size"] = xs.map(function(value, k) {
@@ -224,9 +242,16 @@ function(el, x) {
   el.on("plotly_legenddoubleclick", function(event) {
     return legendBars(event) === null;
   });
+  // the variable shown again, on the glyph shown
+  function refresh() {
+    var variable = shown;
+    shown = null;
+    show(variable);
+  }
   el.yasomiHighlight = {
     show: show,
     choose: choose,
+    refresh: refresh,
     state: function() {
       return {chosen: chosen, shown: shown};
     }

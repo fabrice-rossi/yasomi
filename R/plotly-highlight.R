@@ -23,25 +23,35 @@ highlight_colour <- function() {
 #'
 #' @param figure the figure of the glyphs (see `glyphs_plotly()`), whose
 #'   traces of glyphs and of tooltips are marked by `meta$highlight_role`.
-#' @param display the display of the glyphs (see `glyph_display()`).
+#' @param displays the displays of the glyphs (see `glyphs_plotly()`), one
+#'   per glyph, of the same values.
 #' @param grid the grid of the map.
 #' @param tips the tooltips of the units (see `unit_tips()`).
 #' @returns The figure with the menu of the variables above the map (`name
 #'   = "yasomi-variables"`, the first button highlighting none), titled by
 #'   an annotation, the trace of the vertices of the lines and the stars,
 #'   the ranges of the axes fixed to those of the cells, and the script.
+#'   The buttons give the coordinates of the vertices of each glyph, `x`
+#'   and `y` being named by the glyphs (none for the bars).
 #' @noRd
-with_variable_highlight <- function(figure, display, grid, tips) {
+with_variable_highlight <- function(figure, displays, grid, tips) {
+  display <- displays[[1]]
   names <- colnames(display$values)
   lines <- highlight_lines(display, tips, grid$size)
-  vertices <- highlight_vertices(display, grid)
+  vertices <- lapply(displays, highlight_vertices, grid)
+  names(vertices) <- vapply(displays, `[[`, "", "glyph")
+  vertices <- vertices[!vapply(vertices, is.null, logical(1))]
+  coordinates <- function(axis, j) {
+    if (length(vertices)) {
+      lapply(vertices, function(glyph) I(glyph[[axis]][[j]]))
+    }
+  }
   buttons <- lapply(seq_along(names), function(j) {
     list(
       method = "skip", label = names[j],
       args = list(compact_list(list(
         variable = j, lines = if (!is.null(lines)) I(lines[[j]]),
-        x = if (!is.null(vertices)) I(vertices$x[[j]]),
-        y = if (!is.null(vertices)) I(vertices$y[[j]])
+        x = coordinates("x", j), y = coordinates("y", j)
       )))
     )
   })
@@ -66,8 +76,10 @@ with_variable_highlight <- function(figure, display, grid, tips) {
     xanchor = "left", yanchor = "bottom", yshift = 8, showarrow = FALSE
   )))
   figure$x$layout <- layout
-  if (!is.null(vertices)) {
-    figure$x$data <- c(figure$x$data, list(vertex_trace(vertices$segments)))
+  if (length(vertices)) {
+    figure$x$data <- c(
+      figure$x$data, list(vertex_trace(vertices[[1]]$segments))
+    )
   }
   htmlwidgets::onRender(figure, highlight_script())
 }

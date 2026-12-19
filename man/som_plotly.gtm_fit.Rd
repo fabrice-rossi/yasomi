@@ -44,7 +44,10 @@ planes (see \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}).}
 
 \item{values, glyph, global_scale, clock}{the glyphs of the \code{"prototypes"}
 display (see \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}), and of the tooltips, stars by
-default on the other displays (see \code{\link[=som_plotly]{som_plotly()}}).}
+default on the other displays (see \code{\link[=som_plotly]{som_plotly()}}). The glyphs of the
+\code{"prototypes"} display are switched by buttons above the map, the
+first one shown: lines, stars and bars by default; a single glyph
+leaves the buttons out.}
 
 \item{borders}{the borders between groups of units (see
 \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}).}
@@ -82,7 +85,9 @@ displayed at the unit (the magnification factor, the posterior mass, the
 responsibility, the variable of a component plane). The units of the
 smooth displays only sample the latent space and are not drawn. The
 component planes show one variable at a time, chosen in a menu, faded
-as in \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}.
+as in \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}. The glyphs of the prototypes are switched by
+buttons, and a variable is highlighted across them, as in the
+\code{"prototypes"} display of \code{\link[=som_plotly]{som_plotly()}}.
 
 The posterior means of the observations (\code{type = "means"}) have the
 tooltips of the observations: the name of each observation, its unit of

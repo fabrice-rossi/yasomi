@@ -727,7 +727,7 @@ test_that("som_plotly() draws the glyphs of the prototypes", {
   options <- list(glyph = "lines", global_scale = FALSE, clock = FALSE)
   ## the lines: a single trace of paths, as fortify(), and the vertices of
   ## a highlighted variable
-  figure <- plotly_built(som_plotly(map, type = "prototypes"))
+  figure <- plotly_built(som_plotly(map, type = "prototypes", glyph = "lines"))
   expect_length(figure$data, 4)
   expect_identical(figure$data[[1]]$line$color, "#D9D9D9")
   lines <- figure$data[[2]]
@@ -788,7 +788,7 @@ test_that("som_plotly() draws the glyphs of the data", {
   grid <- map$model$grid
   hits <- tabulate(map$unit, grid$size)
   ## the observations, transparent
-  figure <- plotly_built(som_plotly(map, type = "data"))
+  figure <- plotly_built(som_plotly(map, type = "data", glyph = "lines"))
   lines <- figure$data[[2]]
   expect_identical(lines$line$color, "rgba(0, 0, 0, 0.4)")
   expect_identical(sum(is.na(unlist(lapply(lines$x, function(v) {
@@ -816,7 +816,9 @@ test_that("som_plotly() draws the glyphs of the data", {
   )
   expect_length(hover$customdata[[which(hits == 0)[1]]], 0)
   ## the counts of the levels of a factor, as bars and in the tooltips
-  figure <- plotly_built(som_plotly(map, type = "data", values = iris$Species))
+  figure <- plotly_built(som_plotly(map,
+    type = "data", values = iris$Species, glyph = "bars"
+  ))
   bars <- figure$data[2:4]
   expect_identical(vapply(bars, `[[`, "", "name"), levels(iris$Species))
   expect_identical(figure$layout$legend$title$text, "Species")
@@ -852,7 +854,9 @@ test_that("som_plotly() draws the glyphs of the data", {
   expect_identical(unlist(hover$meta$variables), levels(iris$Species))
   ## the glyphs of other values of a map without vector prototypes
   relational <- fit(som_model(som_grid(3, 2)), dist(scale(iris[1:4])))
-  figure <- som_plotly(relational, type = "data", values = iris$Species)
+  figure <- som_plotly(relational,
+    type = "data", values = iris$Species, glyph = "bars"
+  )
   ## the highlight of a variable and the tooltips
   expect_length(figure_scripts(figure), 2)
   expect_identical(plotly_built(figure)$data[[5]]$hoverinfo, "none")
