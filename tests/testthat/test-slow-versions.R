@@ -41,6 +41,29 @@ test_that("the compiled search gives the first of the closest units (#162)", {
   expect_identical(map$unit, predict(map, data)$.unit)
 })
 
+test_that("the variables of largest variance abandon the units first, with the same winners (#169)", {
+  # integer values: the squared distances are exact, and so are their
+  # ties; the variances of the columns increase, so that the partial sums
+  # that abandon the units take them in the reverse order
+  withr::local_seed(33)
+  X <- sapply(c(1, 3, 7, 15), function(top) sample(0:top, 300, replace = TRUE))
+  X[sample(length(X), 40)] <- NA
+  prototypes <- sapply(c(1, 3, 7, 15), function(top) {
+    sample(0:top, 40, replace = TRUE)
+  })
+  prototypes[9, ] <- prototypes[3, ]
+  prototypes[30, ] <- prototypes[21, ]
+  squared <- sapply(seq_len(nrow(prototypes)), function(j) {
+    colSums((t(X) - prototypes[j, ])^2, na.rm = TRUE)
+  })
+  winners <- bmu(prototypes, X)
+  expect_identical(winners$clusters, as.numeric(max.col(-squared, "first")))
+  expect_equal(winners$error, mean(apply(squared, 1, min)))
+  # the same winners with the columns in decreasing order of variance,
+  # searched without reordering
+  expect_identical(bmu(prototypes[, 4:1], X[, 4:1]), winners)
+})
+
 test_that("bmu_heskes_r() matches the compiled bmu_heskes()", {
   withr::local_seed(31)
   X <- matrix(stats::runif(200), ncol = 4)

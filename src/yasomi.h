@@ -68,6 +68,11 @@ inline double squared_distance(const double *data, R_xlen_t i, int ndata,
   return dist;
 }
 
+// The rows of a matrix stored in column major order (nrow rows, ncol
+// columns), copied in row major order: the distances read each observation
+// and each prototype contiguously.
+std::vector<double> row_major(const double *x, int nrow, int ncol);
+
 // Whether the n values of x contain a missing value (NA or NaN).
 bool has_missing(const double *x, R_xlen_t n);
 

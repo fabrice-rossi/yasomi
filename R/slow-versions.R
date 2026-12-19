@@ -49,6 +49,27 @@ kernel_zero_one <- function(R, x) {
   1 * (x <= R)
 }
 
+#' Euclidean distances between two sets of points (R version)
+#'
+#' R reference version of `cross_distances()`: the squared differences are
+#' summed column by column, the missing ones skipped.
+#'
+#' @inheritParams cross_distances
+#' @returns As `cross_distances()`.
+#' @noRd
+cross_distances_r <- function(x, y) {
+  x <- as.matrix(x)
+  y <- as.matrix(y)
+  squared <- matrix(0, nrow(x), nrow(y))
+  for (k in seq_len(ncol(x))) {
+    term <- outer(x[, k], y[, k], "-")^2
+    # missing values are skipped (Cottrell and Letremy, 2005)
+    term[is.na(term)] <- 0
+    squared <- squared + term
+  }
+  sqrt(squared)
+}
+
 #' Best matching units of vector data (R version)
 #'
 #' R reference version of `bmu()`.
@@ -57,7 +78,7 @@ kernel_zero_one <- function(R, x) {
 #' @returns As `bmu()`.
 #' @noRd
 bmu_r <- function(prototypes, data, weights) {
-  distances <- cross_distances(prototypes, data)
+  distances <- cross_distances_r(prototypes, data)
   clusters <- apply(distances, 2, which.min)
   if (missing(weights) || is.null(weights)) {
     error <- mean(distances[cbind(clusters, seq_along(clusters))]^2)
@@ -76,7 +97,7 @@ bmu_r <- function(prototypes, data, weights) {
 #' @returns As `bmu_heskes()`.
 #' @noRd
 bmu_heskes_r <- function(prototypes, data, nv, weights) {
-  distances <- cross_distances(prototypes, data)
+  distances <- cross_distances_r(prototypes, data)
   dnv <- nv %*% (distances^2)
   clusters <- apply(dnv, 2, which.min)
   if (missing(weights) || is.null(weights)) {

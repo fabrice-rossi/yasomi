@@ -2,47 +2,65 @@
 % Please edit documentation in R/topology.R
 \name{trustworthiness}
 \alias{trustworthiness}
-\title{Trustworthiness and continuity of a self-organising map}
+\alias{trustworthiness.som_fit}
+\alias{trustworthiness.default}
+\title{Trustworthiness and continuity of a self-organising map or a projection}
 \usage{
-trustworthiness(
+trustworthiness(object, ...)
+
+\method{trustworthiness}{som_fit}(
   object,
   k = NULL,
   level = c("observations", "prototypes"),
   new_data = NULL,
   ...
 )
+
+\method{trustworthiness}{default}(object, data, k = NULL, ...)
 }
 \arguments{
 \item{object}{a fitted map, an object of class \code{"som_fit"} (see \code{\link[=fit]{fit()}}),
 which must have kept its training data (\code{keep_data = TRUE}, the
-default) with \code{level = "observations"}.}
+default) with \code{level = "observations"}; or a projection of the
+observations of \code{data}, in the same order: their coordinates, a numeric
+matrix or data frame with one row per observation (or a numeric
+vector), or a \code{"dist"} object of their distances in the projection.}
+
+\item{...}{for a fitted map, \code{new_data_norms} for a kernel map with
+\code{new_data} (see \link[=predict.som_numeric]{predict()}), nothing otherwise;
+nothing for a projection.}
 
 \item{k}{the sizes of the neighbourhoods, whole numbers between 1 and
 half the number of candidate neighbours of a point (by default, the
 sizes up to 20 or the largest possible size).}
 
-\item{level}{the points whose neighbourhoods are compared,
-\code{"observations"} (default), the training observations placed at their
-units, or \code{"prototypes"}, the prototypes placed at their units.}
+\item{level}{for a fitted map, the points whose neighbourhoods are
+compared, \code{"observations"} (default), the training observations placed
+at their units, or \code{"prototypes"}, the prototypes placed at their
+units.}
 
-\item{new_data}{optional new observations, represented as for
-\link[=predict.som_numeric]{predict()}, whose neighbourhoods among the
-training observations are compared, with \code{level = "observations"}.}
+\item{new_data}{for a fitted map, optional new observations,
+represented as for \link[=predict.som_numeric]{predict()}, whose
+neighbourhoods among the training observations are compared, with
+\code{level = "observations"}.}
 
-\item{...}{\code{new_data_norms} for a kernel map with \code{new_data} (see
-\link[=predict.som_numeric]{predict()}), nothing otherwise.}
+\item{data}{for a projection, the observations: a numeric matrix or data
+frame, a \code{"dist"} object of their dissimilarities or a kernel matrix
+(see \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}), without missing values.}
 }
 \value{
 A data frame of class \code{c("som_trustworthiness", "data.frame")},
 with columns \code{k}, \code{trustworthiness} and \code{continuity}. \code{autoplot()}
 (\code{\link[=autoplot.som_trustworthiness]{autoplot.som_trustworthiness()}}) displays them. Its attribute
-\code{level} is the level, \code{"new observations"} with \code{new_data}.
+\code{level} is the level, \code{"new observations"} with \code{new_data},
+\code{"observations"} for a projection.
 }
 \description{
 \code{trustworthiness()} measures how a fitted self-organising map preserves
 the neighbourhoods of the observations, seen as a projection of the
 data onto the prior structure (Venna and Kaski, 2001): each observation
-is placed at its unit.
+is placed at its unit. It measures any other projection of the
+observations the same way, from their coordinates.
 }
 \details{
 \itemize{
@@ -91,6 +109,13 @@ neighbours are the training observations, as for \code{\link[=co_ranking]{co_ran
 measures assess the placement of new data among the training data. The
 penalties are normalised by their largest values with \eqn{N}{N}
 candidate neighbours instead of \eqn{N - 1}{N - 1}.
+
+Any projection of the observations (a principal component analysis,
+t-SNE, UMAP, another map...) is measured as a map, from the coordinates
+of the observations or their distances in the projection, against the
+observations of \code{data}, as for \code{\link[=co_ranking]{co_ranking()}}: the ties of the
+distances in the projection, rare, are handled as those of a map, and a
+projection has no level and no new data.
 }
 \examples{
 X <- scale(na.omit(countries[, 8:26]))
@@ -103,6 +128,9 @@ trustworthiness(fit(som_model(grid), X), k = c(1, 5, 10, 20))
 
 # the organisation of the prototypes alone
 trustworthiness(map, k = c(1, 5, 10, 20), level = "prototypes")
+
+# the first two principal components
+trustworthiness(prcomp(X)$x[, 1:2], X, k = c(1, 5, 10, 20))
 }
 \references{
 Venna, J. and Kaski, S. (2001) Neighborhood preservation in

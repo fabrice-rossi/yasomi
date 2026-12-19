@@ -72,12 +72,41 @@
 #' their coefficients over the observations, one column per observation
 #' (see [fit()]).
 #'
+#' `som_init_layout()` starts the map from a layout of the observations in
+#' the plane computed beforehand, by UMAP, t-SNE, multidimensional scaling
+#' or the positions of the observations on another map: a layout already
+#' organised at the large scale, which the training then refines.
+#' The layout is turned onto its principal axes (weighted by the weights of
+#' the observations, and oriented as those of `som_init_pca()`), the first
+#' one along the longest side of the grid, and each axis is stretched
+#' linearly onto the extent of the grid, which changes the aspect ratio of
+#' the layout. Each unit then starts from the weighted mean of the
+#' `neighbours` observations closest to it in that plane, among those of
+#' positive weight (ties broken by the order of the observations): a vector
+#' for vector data, a convex combination of the observations for
+#' dissimilarities and kernels. The units in the empty regions of the
+#' layout, between its groups, get the means of the observations at their
+#' edges, and form the ridges of the u-matrix. The layout has one row per
+#' observation of the data given to [fit()], in the same order; for a
+#' contingency table (see [fit()]), one row per row of the table, then one
+#' per column. A planar layout suits a sheet: on a cylinder or a torus, it
+#' is laid on the rectangle of the grid, whose edges are glued, and a
+#' sphere is not supported. The map starts organised: train it from a
+#' smaller radius than the default, for instance a tenth of the diameter of
+#' the grid, with fewer steps (`max_radius` and `steps` of [som_model()]).
+#'
 #' @param method the random initialisation method, `"observations"`
 #'   (default), `"partition"` or `"uniform"` (see Details).
 #' @param prototypes a matrix of prototypes, one per row, or a fitted map,
 #'   whose prototypes are used.
-#' @returns `som_init_pca()`, `som_init_random()` and `som_init_given()`
-#'   return an initialisation, an object of class `"som_init"`.
+#' @param layout the coordinates of the observations in the plane, a
+#'   numeric matrix or data frame with two columns and one row per
+#'   observation, without missing values.
+#' @param neighbours the number of observations whose mean starts each unit
+#'   (10 by default).
+#' @returns `som_init_pca()`, `som_init_random()`, `som_init_given()` and
+#'   `som_init_layout()` return an initialisation, an object of class
+#'   `"som_init"`.
 #' @family SOM fitting
 #' @examples
 #' X <- cbind(rnorm(500), rnorm(500))
@@ -94,6 +123,17 @@
 #'
 #' # a model initialised randomly
 #' model <- som_model(grid, init = som_init_random())
+#'
+#' # a map of the countries started from a layout of them in the plane,
+#' # here by multidimensional scaling of their Manhattan distances, and
+#' # trained from a smaller radius
+#' X <- scale(na.omit(countries[, 8:26]))
+#' layout <- cmdscale(dist(X, method = "manhattan"))
+#' large <- som_grid(20, 12, topology = "hexagonal")
+#' started <- som_model(large,
+#'   init = som_init_layout(layout), max_radius = 3, min_radius = 1
+#' )
+#' fit(started, X)
 #' @export
 som_init_pca <- function() {
   structure(list(), class = c("som_init_pca", "som_init"))
@@ -138,6 +178,38 @@ som_init_given <- function(prototypes) {
   )
 }
 
+#' @rdname som_init_pca
+#' @export
+som_init_layout <- function(layout, neighbours = 10) {
+  if (is.data.frame(layout) && all(vapply(layout, is.numeric, logical(1)))) {
+    layout <- as.matrix(layout)
+  }
+  if (!(is.matrix(layout) && is.numeric(layout))) {
+    cli::cli_abort(
+      c("{.arg layout} must be a numeric matrix or data frame",
+        "x" = "{.arg layout} is {.obj_type_friendly {layout}}."
+      )
+    )
+  }
+  check_dimension(layout, 2, "two columns, the coordinates in the plane",
+    rows = FALSE
+  )
+  if (!all(is.finite(layout))) {
+    cli::cli_abort(
+      c("{.arg layout} must contain finite coordinates",
+        "x" = "{.arg layout} contains {.val {sum(!is.finite(layout))}}
+          missing or infinite value{?s}."
+      ),
+      class = "yasomi_error_missing_data"
+    )
+  }
+  check_count(neighbours)
+  structure(
+    list(layout = unname(layout), neighbours = as.integer(neighbours)),
+    class = c("som_init_layout", "som_init")
+  )
+}
+
 #' Turn a value into an initialisation
 #'
 #' @param init an initialisation, a matrix of prototypes or a fitted map.
@@ -155,8 +227,9 @@ as_som_init <- function(init, arg = rlang::caller_arg(init),
     cli::cli_abort(
       c("{.arg {arg}} must be an initialisation of the prototypes",
         "x" = "{.arg {arg}} is {.obj_type_friendly {init}}.",
-        "i" = "Use {.fn som_init_pca}, {.fn som_init_random} or
-          {.fn som_init_given}, or give a matrix of prototypes."
+        "i" = "Use {.fn som_init_pca}, {.fn som_init_random},
+          {.fn som_init_layout} or {.fn som_init_given}, or give a matrix
+          of prototypes."
       ),
       call = call
     )
@@ -165,7 +238,7 @@ as_som_init <- function(init, arg = rlang::caller_arg(init),
 
 #' @rdname som_init_pca
 #' @param init an initialisation, given by `som_init_pca()`,
-#'   `som_init_random()` or `som_init_given()`.
+#'   `som_init_random()`, `som_init_given()` or `som_init_layout()`.
 #' @param data the data: a numeric matrix or data frame, a `"dist"` object or
 #'   a kernel matrix (see [fit()]).
 #' @param grid the prior structure of the map (see [som_grid()]).
@@ -206,6 +279,8 @@ compute_init <- function(init, data, grid, weights,
       uniform = "random"
     )
     list(prototypes = init_random(data, grid, method, weights))
+  } else if (inherits(init, "som_init_layout")) {
+    list(prototypes = layout_prototypes(init, data, grid, weights, call))
   } else {
     type <- data_type(data)
     if (!is.null(init$type) && init$type != type) {
@@ -240,9 +315,126 @@ init_description <- function(init) {
     "principal component analysis"
   } else if (inherits(init, "som_init_random")) {
     paste0("random (", init$method, ")")
+  } else if (inherits(init, "som_init_layout")) {
+    paste0(
+      "layout of the observations in the plane (", init$neighbours,
+      " neighbour", if (init$neighbours > 1) "s", ")"
+    )
   } else {
     "given prototypes"
   }
+}
+
+#' Initial prototypes from a layout of the observations in the plane
+#'
+#' See `som_init_layout()`.
+#'
+#' @param init an object of class `"som_init_layout"`.
+#' @param data the data, prepared by `prepare_data()`, with the missing
+#'   values of vectors filled by `fill_missing_means()`.
+#' @param grid the prior structure.
+#' @param weights the weights of the observations, or `NULL`.
+#' @param call the environment of the call, for the error messages.
+#' @returns The initial prototypes: vectors for vector data, coefficients
+#'   over the observations otherwise.
+#' @noRd
+layout_prototypes <- function(init, data, grid, weights, call) {
+  if (is_sphere(grid)) {
+    cli::cli_abort(
+      c("A layout in the plane cannot start a map on a sphere",
+        "i" = "Use {.fn som_init_pca}, or give the initial prototypes."
+      ),
+      class = "yasomi_error_unsupported", call = call
+    )
+  }
+  n <- data_size(data)
+  check_dimension(init$layout, n, "one row per observation of {.arg data}",
+    arg = "layout", call = call
+  )
+  candidates <- if (is.null(weights)) seq_len(n) else which(weights > 0)
+  if (init$neighbours > length(candidates)) {
+    # nolint next: object_usage_linter. Used in a cli message.
+    available <- length(candidates)
+    cli::cli_abort(
+      c("{.arg neighbours} must be at most the number of observations of
+        positive weight",
+        "x" = "{.arg neighbours} is {init$neighbours}, but {.arg data} has
+          {available} observation{?s} of positive weight."
+      ),
+      class = "yasomi_error_dimension", call = call
+    )
+  }
+  plane <- layout_plane(init$layout, grid, weights)
+  nearest <- nearest_points(
+    grid$pts, plane[candidates, , drop = FALSE],
+    init$neighbours
+  )
+  nearest[] <- candidates[nearest]
+  units <- rep(seq_len(grid$size), each = init$neighbours)
+  members <- as.vector(t(nearest))
+  mass <- if (is.null(weights)) rep(1, length(members)) else weights[members]
+  totals <- rowsum(mass, units, reorder = FALSE)
+  if (data_type(data) == "numerical") {
+    prototypes <- rowsum(data[members, , drop = FALSE] * mass, units,
+      reorder = FALSE
+    ) / as.vector(totals)
+    dimnames(prototypes) <- list(NULL, colnames(data))
+  } else {
+    prototypes <- matrix(0, grid$size, n)
+    prototypes[cbind(units, members)] <- mass / totals[units]
+  }
+  prototypes
+}
+
+#' A layout in the plane laid on a grid
+#'
+#' @param layout a two-column matrix of coordinates.
+#' @param grid the prior structure.
+#' @param weights the weights of the points, or `NULL`.
+#' @returns The coordinates of the points on the principal axes of the
+#'   layout, the first one along the longest side of the grid, each
+#'   stretched onto the extent of the positions of the units along it.
+#' @noRd
+layout_plane <- function(layout, grid, weights) {
+  pca <- weighted_pca(layout, weights)
+  plane <- sweep(layout, 2, pca$center) %*% pca$rotation
+  extent <- apply(grid$pts, 2, range)
+  if (diff(extent[, 2]) > diff(extent[, 1])) {
+    plane <- plane[, 2:1, drop = FALSE]
+  }
+  for (j in 1:2) {
+    span <- range(plane[, j])
+    plane[, j] <- if (span[2] > span[1]) {
+      extent[1, j] + diff(extent[, j]) * (plane[, j] - span[1]) / diff(span)
+    } else {
+      mean(extent[, j])
+    }
+  }
+  plane
+}
+
+#' Nearest points in the plane
+#'
+#' @param targets a two-column matrix of positions.
+#' @param points a two-column matrix of points.
+#' @param k the number of points to find for each position.
+#' @param block the number of positions handled at once.
+#' @returns A matrix with one row per position, the indices of its `k`
+#'   nearest points, the closest first (ties broken by the order of the
+#'   points).
+#' @noRd
+nearest_points <- function(targets, points, k, block = 256L) {
+  m <- nrow(targets)
+  result <- matrix(0L, m, k)
+  for (start in seq(1L, m, by = block)) {
+    rows <- start:min(m, start + block - 1L)
+    squared <- outer(targets[rows, 1], points[, 1], "-")^2 +
+      outer(targets[rows, 2], points[, 2], "-")^2
+    for (i in seq_along(rows)) {
+      result[rows[i], ] <- order(squared[i, ])[seq_len(k)]
+    }
+  }
+  result
 }
 
 #' @export

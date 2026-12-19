@@ -52,6 +52,19 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// cpp_cross_distances
+NumericMatrix cpp_cross_distances(NumericMatrix x, NumericMatrix y, int threads);
+RcppExport SEXP _yasomi_cpp_cross_distances(SEXP xSEXP, SEXP ySEXP, SEXP threadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type x(xSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type y(ySEXP);
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_cross_distances(x, y, threads));
+    return rcpp_result_gen;
+END_RCPP
+}
 // cpp_online_som
 NumericMatrix cpp_online_som(NumericMatrix prototypes, NumericMatrix data, IntegerVector observations, NumericVector rates, int assignment, NumericMatrix grid_dist, double radius, int kernel, bool normalised, double cut);
 RcppExport SEXP _yasomi_cpp_online_som(SEXP prototypesSEXP, SEXP dataSEXP, SEXP observationsSEXP, SEXP ratesSEXP, SEXP assignmentSEXP, SEXP grid_distSEXP, SEXP radiusSEXP, SEXP kernelSEXP, SEXP normalisedSEXP, SEXP cutSEXP) {
@@ -154,6 +167,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_yasomi_cpp_bmu", (DL_FUNC) &_yasomi_cpp_bmu, 4},
     {"_yasomi_cpp_bmu_heskes", (DL_FUNC) &_yasomi_cpp_bmu_heskes, 5},
     {"_yasomi_cpp_second_bmu", (DL_FUNC) &_yasomi_cpp_second_bmu, 3},
+    {"_yasomi_cpp_cross_distances", (DL_FUNC) &_yasomi_cpp_cross_distances, 3},
     {"_yasomi_cpp_online_som", (DL_FUNC) &_yasomi_cpp_online_som, 10},
     {"_yasomi_cpp_online_relational", (DL_FUNC) &_yasomi_cpp_online_relational, 13},
     {"_yasomi_cpp_partial_sums", (DL_FUNC) &_yasomi_cpp_partial_sums, 4},

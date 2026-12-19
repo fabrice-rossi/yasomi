@@ -2,35 +2,50 @@
 % Please edit documentation in R/co-ranking.R
 \name{co_ranking}
 \alias{co_ranking}
-\title{Co-ranking of the data and of a self-organising map}
+\alias{co_ranking.som_fit}
+\alias{co_ranking.default}
+\title{Co-ranking of the data and of a self-organising map or a projection}
 \usage{
-co_ranking(
+co_ranking(object, ...)
+
+\method{co_ranking}{som_fit}(
   object,
   level = c("observations", "prototypes"),
   keep_matrix = FALSE,
   new_data = NULL,
   ...
 )
+
+\method{co_ranking}{default}(object, data, keep_matrix = FALSE, ...)
 }
 \arguments{
 \item{object}{a fitted map, an object of class \code{"som_fit"} (see \code{\link[=fit]{fit()}}),
 which must have kept its training data (\code{keep_data = TRUE}, the
-default) with \code{level = "observations"}.}
+default) with \code{level = "observations"}; or a projection of the
+observations of \code{data}, in the same order: their coordinates, a numeric
+matrix or data frame with one row per observation (or a numeric
+vector), or a \code{"dist"} object of their distances in the projection.}
 
-\item{level}{the points whose neighbourhoods are compared,
-\code{"observations"} (default), the training observations placed at their
-units, or \code{"prototypes"}, the prototypes placed at their units.}
+\item{...}{for a fitted map, \code{new_data_norms} for a kernel map with
+\code{new_data} (see \link[=predict.som_numeric]{predict()}), nothing otherwise;
+nothing for a projection.}
+
+\item{level}{for a fitted map, the points whose neighbourhoods are
+compared, \code{"observations"} (default), the training observations placed
+at their units, or \code{"prototypes"}, the prototypes placed at their
+units.}
 
 \item{keep_matrix}{whether to keep the expected co-ranking matrix, of
 size \eqn{(N - 1)^2}{(N - 1)^2} (\eqn{N^2}{N^2} with \code{new_data};
 \code{FALSE} by default: the curves are computed without it).}
 
-\item{new_data}{optional new observations, represented as for
-\link[=predict.som_numeric]{predict()}, whose neighbourhoods among the
-training observations are compared (see Details), with \code{level = "observations"}.}
+\item{new_data}{for a fitted map, optional new observations, represented
+as for \link[=predict.som_numeric]{predict()}, whose neighbourhoods among
+the training observations are compared (see Details), with \code{level = "observations"}.}
 
-\item{...}{\code{new_data_norms} for a kernel map with \code{new_data} (see
-\link[=predict.som_numeric]{predict()}), nothing otherwise.}
+\item{data}{for a projection, the observations: a numeric matrix or data
+frame, a \code{"dist"} object of their dissimilarities or a kernel matrix
+(see \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}), without missing values.}
 }
 \value{
 An object of class \code{"som_co_ranking"}, a list with components:
@@ -38,8 +53,11 @@ An object of class \code{"som_co_ranking"}, a list with components:
 \item \code{curves}: a data frame with columns \code{k}, from 1 to the number of
 candidate neighbours (\eqn{N - 1}, or \eqn{N} with \code{new_data}),
 \code{q_nx}, \code{lcmc}, \code{b_nx} and \code{r_nx} (\code{NA} for the largest \code{k});
-\item \code{level} (\code{"new observations"} with \code{new_data}) and \code{size}, the
-number of points (of new observations with \code{new_data});
+\item \code{level} (\code{"new observations"} with \code{new_data}, \code{"observations"} for
+a projection) and \code{size}, the number of points (of new observations
+with \code{new_data});
+\item \code{projection}: whether the points were placed by a projection rather
+than by a map;
 \item \code{matrix}: the expected co-ranking matrix, its rows indexed by the ranks
 in the data space and its columns by the ranks on the map, or \code{NULL}.
 }
@@ -53,7 +71,8 @@ space and on a fitted self-organising map, seen as a projection of the
 data onto the prior structure, by the co-ranking matrix of Lee and
 Verleysen (2009, 2010): the points are the observations placed at their
 units, or the prototypes. Its curves measure how well the map preserves
-the neighbourhoods of \code{K} points, for all \code{K}.
+the neighbourhoods of \code{K} points, for all \code{K}. It measures any other
+projection of the observations the same way, from their coordinates.
 }
 \details{
 Let \eqn{\rho_{ij}}{rho_ij} be the rank of the point \eqn{j} among the
@@ -122,6 +141,22 @@ number of new observations instead of \eqn{N}{N} in
 of new vectors are completed by the prototypes of their units, as those
 of the training observations.
 
+Any projection of the observations, by a principal component analysis,
+multidimensional scaling, t-SNE, UMAP or another map, is measured the
+same way, so that a map and the projections it is compared with get the
+same measures: \code{object} gives the coordinates of the observations in the
+projection, or their distances there, and \code{data} the observations. The
+ranks in the data space come from the distances between the
+observations of \code{data} (Euclidean distances, dissimilarities or
+distances in the feature space of a kernel), with their ties broken by
+the order of the observations, and the ranks in the projection from the
+Euclidean distances between their coordinates, with their ties, rare in
+a continuous projection, handled as those of a map. To compare a
+projection with a map, give the data the map was fitted to, as the map
+sees them (scaled, with \code{som_model(scaling = )}). A projection has no
+level, and no new data: most projections have no model that places new
+points.
+
 The curves are summarised (see \code{\link[=glance.som_co_ranking]{glance.som_co_ranking()}}) by the area
 under \eqn{R_{NX}(K)}{R_NX(K)} against \eqn{\log K}{log K}, the mean of
 \eqn{R_{NX}(K)}{R_NX(K)} with weights \eqn{1/K}{1/K}, which favours the
@@ -130,6 +165,8 @@ small neighbourhoods (Lee, Peluffo-Ordóñez and Verleysen, 2015), by
 \eqn{LCMC}{LCMC} is the largest, where the map does best compared with a
 random projection (Lee and Verleysen, 2010), and by the mean of
 \eqn{B_{NX}(K)}{B_NX(K)}. The weights of the observations are not used.
+The distances between all the pairs of points are computed: their
+matrices take \eqn{8 N^2}{8 N^2} bytes each.
 }
 \examples{
 X <- scale(na.omit(countries[, 8:26]))
@@ -150,8 +187,21 @@ glance(co_ranking(half, new_data = X[-train, ]))
 # the prototypes of a map trained with a final radius of 0 are less
 # organised
 glance(co_ranking(fit(som_model(grid), X), level = "prototypes"))
+
+# the map against the first two principal components
+components <- prcomp(X)$x[, 1:2]
+rbind(map = glance(ranks), pca = glance(co_ranking(components, X)))
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 ggplot2::autoplot(ranks)
+
+# the curves of both
+curves <- rbind(
+  cbind(tidy(ranks), projection = "map"),
+  cbind(tidy(co_ranking(components, X)), projection = "PCA")
+)
+ggplot2::ggplot(curves, ggplot2::aes(k, r_nx, colour = projection)) +
+  ggplot2::geom_line(na.rm = TRUE) +
+  ggplot2::scale_x_log10()
 \dontshow{\}) # examplesIf}
 }
 \references{

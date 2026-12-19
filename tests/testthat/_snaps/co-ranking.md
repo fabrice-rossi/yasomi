@@ -1,3 +1,107 @@
+# co_ranking() and trustworthiness() follow their definitions on a projection (#167)
+
+    Code
+      print(ranks)
+    Output
+      
+      -- Co-ranking of the data and of a projection --
+      
+      * 40 observations.
+      * Area under R_NX(K) against log K: -0.01517.
+      * Largest LCMC: 0.01622, for neighbourhoods of 2 observations.
+      * Mean B_NX(K): -0.01478 (extrusive).
+
+# the measures of a projection check their arguments (#167)
+
+    Code
+      co_ranking(coordinates)
+    Condition
+      Error in `co_ranking()`:
+      ! `data` is absent but must be supplied.
+
+---
+
+    Code
+      co_ranking(coordinates[-1, ], X)
+    Condition
+      Error in `co_ranking()`:
+      ! `object` must place the observations of `data`
+      x `object` places 49 observations, `data` has 50 observations.
+
+---
+
+    Code
+      trustworthiness(coordinates, X[-1, ])
+    Condition
+      Error in `trustworthiness()`:
+      ! `object` must place the observations of `data`
+      x `object` places 50 observations, `data` has 49 observations.
+
+---
+
+    Code
+      co_ranking(coordinates[1:2, ], X[1:2, ])
+    Condition
+      Error in `co_ranking()`:
+      ! `co_ranking()` needs at least 3 observations
+      x `data` has 2 observations.
+
+---
+
+    Code
+      co_ranking(coordinates, X, level = "prototypes")
+    Condition
+      Error in `co_ranking()`:
+      ! `...` must be empty.
+      x Problematic argument:
+      * level = "prototypes"
+
+---
+
+    Code
+      trustworthiness(coordinates, X, k = 100)
+    Condition
+      Error in `trustworthiness()`:
+      ! `k` must contain whole numbers between 1 and 24
+      i The sizes of the neighbourhoods must be at most half the number of other observations (49).
+
+---
+
+    Code
+      co_ranking(coordinates, X, keep_matrix = NA)
+    Condition
+      Error in `co_ranking()`:
+      ! `keep_matrix` must be `TRUE` or `FALSE`
+      x `keep_matrix` is NA.
+
+---
+
+    Code
+      co_ranking(missing, X)
+    Condition
+      Error in `co_ranking()`:
+      ! `object` must not contain missing values
+      x `object` contains 1 missing value.
+
+---
+
+    Code
+      co_ranking(coordinates, letters)
+    Condition
+      Error in `co_ranking()`:
+      ! `data` must be a numeric matrix or data frame, a <dist> object or a kernel matrix
+      x `data` is a character vector.
+
+---
+
+    Code
+      co_ranking("coordinates", X)
+    Condition
+      Error in `co_ranking()`:
+      ! `object` must be a fitted map or a projection of the observations
+      x `object` is a string.
+      i Fit a map with `fit()`, or give the coordinates of the observations in the projection (a numeric matrix or data frame) or a <dist> object of their distances.
+
 # co_ranking() ranks new observations among the training ones
 
     Code
@@ -136,9 +240,9 @@
       co_ranking(list())
     Condition
       Error in `co_ranking()`:
-      ! `object` must be a fitted map
+      ! `object` must be a fitted map or a projection of the observations
       x `object` is an empty list.
-      i Fit a map with `fit()`.
+      i Fit a map with `fit()`, or give the coordinates of the observations in the projection (a numeric matrix or data frame) or a <dist> object of their distances.
 
 # fortify() gives the data of the co-ranking displays
 

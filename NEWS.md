@@ -298,6 +298,12 @@ given by `fortify()` methods and by functions returning data frames.
   with the observations on it coloured by `values`. With `base`, the
   landscape is a closed solid, which `rgl::writeSTL()` exports for 3D
   printing (#124).
+* `prototype_images()` gives the prototypes of a map of images as images
+  (their pixels row by row or column by column, or rebuilt from principal
+  components or from the observations of a relational map by `rebuild`),
+  which `autoplot()` draws as a mosaic laid out as the units, in the
+  coordinates of the displays of the map, a window of a large map on
+  request (#168).
 
 ## Clustering with tidyclust
 
@@ -415,6 +421,13 @@ given by `fortify()` methods and by functions returning data frames.
   the training, with weighted means and standard deviations; the fitted
   map keeps them in its `scaling` component, and `predict()` and the
   measures computed on new data scale the new data in the same way (#19).
+* `som_init_layout()` starts a map from a layout of the observations in
+  the plane computed beforehand (UMAP, t-SNE, multidimensional scaling,
+  another map): the layout is turned onto its principal axes and stretched
+  onto the grid, and each unit starts from the weighted mean of its
+  nearest observations there, for the three types of data and contingency
+  tables. The map starts organised, and a short training from a small
+  radius refines it (#170).
 
 ## Missing values
 
@@ -495,6 +508,19 @@ given by `fortify()` methods and by functions returning data frames.
   (`super_cluster(contiguous = TRUE)`) keep the closest neighbour of each
   group instead of scanning all the pairs of groups at each merge: 0.24 s
   instead of 9 s on 1040 units, 1.5 s on 4000 units.
+* The distances between the observations and the prototypes of vector data
+  are computed in compiled code, in parallel with the option
+  `yasomi.threads`, with the same values (#169). They serve `predict()`,
+  the quality, topology and density measures, and the displays built on
+  them: on 5620 observations of 64 variables and a map of 4000 units,
+  `p_matrix()` and `smoothed_hits()` take about 1 s instead of 18 s.
+* The search of the best matching units of vector data abandons a unit on
+  its partial sums over the variables in decreasing order of variance,
+  which grow fastest, and still computes the distances that decide in the
+  order of the variables, so that the results do not change (#169). The
+  training is faster when the first variables vary least, as the blank
+  border pixels of images: 25 s instead of 35 s on the 5620 digits of
+  optdigits (64 pixels), on a torus of 4000 units and four threads.
 
 ## Super-clusters
 
@@ -616,6 +642,15 @@ given by `fortify()` methods and by functions returning data frames.
   placed at their best matching units, are ranked among the training
   observations, which measures how well the map places data it was not
   fitted to (#120).
+
+* `co_ranking()` and `trustworthiness()` are generics, which also measure
+  any projection of the observations (a principal component analysis,
+  multidimensional scaling, t-SNE, UMAP...), from their coordinates or
+  their distances in the projection and the data, as a map: a map and the
+  projections it is compared with get the same measures (#167). The
+  neighbourhoods without ties in the projection are counted without the
+  expectations over the ties: on 5620 observations, the co-ranking of a
+  projection takes 5 s.
 
 * The quality measures take `weights`: weights of the observations of
   `new_data` (#13) or, without new data, weights of the training
@@ -928,9 +963,12 @@ given by `fortify()` methods and by functions returning data frames.
   - `vignette("structures")`, new, compares sheets, cylinders, tori,
     lines and rings, and shows which data each of them suits, among which
     the electricity demand of Adelaide, whose prototypes it draws as
-    curves and clocks;
+    curves and clocks, and a sphere and a torus of about 1000 units,
+    whose valleys hold the clusters (#162);
   - `vignette("quality")`, new, measures the quality and the topology
-    preservation of maps, and follows their training;
+    preservation of maps, follows their training, and compares maps of
+    12 to 1200 units, whose projection is the best with one to three
+    units per observation (#162);
   - `vignette("clustering")`, new, groups the units of maps into
     super-clusters, assesses the reliability of maps by bootstrap, and
     shows the u-matrix of a map of 1000 units, whose empty units

@@ -2,7 +2,10 @@
 #'
 #' The differences are computed directly, not from the norms and the inner
 #' products, as the two-argument form of `proxy::dist()` (used up to yasomi
-#' 0.3) did.
+#' 0.3) did. Missing differences are skipped (Cottrell and Letremy, 2005).
+#' Computed by `cpp_cross_distances()` (`src/distances.cpp`), in parallel
+#' with `yasomi_threads()` threads; the values and the names are those of
+#' the R loop of `cross_distances_r()` (#169).
 #'
 #' @param x,y numeric matrices (or objects coercible to matrices) with the
 #'   same number of columns, one point per row.
@@ -12,14 +15,20 @@
 cross_distances <- function(x, y) {
   x <- as.matrix(x)
   y <- as.matrix(y)
-  squared <- matrix(0, nrow(x), nrow(y))
-  for (k in seq_len(ncol(x))) {
-    term <- outer(x[, k], y[, k], "-")^2
-    # missing values are skipped (Cottrell and Letremy, 2005)
-    term[is.na(term)] <- 0
-    squared <- squared + term
+  distances <- cpp_cross_distances(
+    matrix(as.double(x), nrow(x), ncol(x)),
+    matrix(as.double(y), nrow(y), ncol(y)),
+    yasomi_threads()
+  )
+  if (ncol(x) > 0L) {
+    ## the names of the R loop, given by outer() to each of its terms
+    names_x <- names(x[, 1L])
+    names_y <- names(y[, 1L])
+    if (!(is.null(names_x) && is.null(names_y))) {
+      dimnames(distances) <- list(names_x, names_y)
+    }
   }
-  sqrt(squared)
+  distances
 }
 
 #' Number of threads of the compiled code

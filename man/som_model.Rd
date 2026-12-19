@@ -54,7 +54,8 @@ it depends on the algorithm, see the section "Annealing and radii").}
 (default), \code{\link[=som_online]{som_online()}} or, for dissimilarities, \code{\link[=som_median]{som_median()}}.}
 
 \item{init}{the initialisation of the prototypes, as given by
-\code{\link[=som_init_pca]{som_init_pca()}} (default), \code{\link[=som_init_random]{som_init_random()}} or \code{\link[=som_init_given]{som_init_given()}};
+\code{\link[=som_init_pca]{som_init_pca()}} (default), \code{\link[=som_init_random]{som_init_random()}}, \code{\link[=som_init_layout]{som_init_layout()}}
+or \code{\link[=som_init_given]{som_init_given()}};
 a matrix of prototypes or a fitted map are also accepted, as
 with \code{\link[=som_init_given]{som_init_given()}}.}
 

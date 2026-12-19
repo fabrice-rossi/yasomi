@@ -1,5 +1,7 @@
 #include <Rcpp.h>
 #include <algorithm>
+#include <cfloat>
+#include <numeric>
 #include <vector>
 #include "yasomi.h"
 
@@ -14,11 +16,6 @@ bool has_missing(const double *x, R_xlen_t n) {
   return false;
 }
 
-namespace {
-
-// The rows of a matrix stored in column major order (nrow rows, ncol
-// columns), copied in row major order: the distances read each observation
-// and each prototype contiguously.
 std::vector<double> row_major(const double *x, int nrow, int ncol) {
   std::vector<double> rows(static_cast<size_t>(nrow) * ncol);
   for (int k = 0; k < ncol; k++) {
@@ -28,6 +25,82 @@ std::vector<double> row_major(const double *x, int nrow, int ncol) {
     }
   }
   return rows;
+}
+
+namespace {
+
+// The variables of the ndata observations (the columns of data, stored in
+// column major order) by decreasing variance, the missing values skipped,
+// ties in the order of the variables; empty when this is the order of the
+// variables. The partial sums of the search of the best matching units
+// grow fastest, and abandon the units soonest, in this order (#169).
+std::vector<int> decreasing_variance(const double *data, int ndata, int dim) {
+  std::vector<double> variance(dim);
+  for (int k = 0; k < dim; k++) {
+    const double *column = data + static_cast<R_xlen_t>(k) * ndata;
+    double sum = 0;
+    int count = 0;
+    for (int i = 0; i < ndata; i++) {
+      if (!std::isnan(column[i])) {
+        sum += column[i];
+        count++;
+      }
+    }
+    const double mean = count > 0 ? sum / count : 0;
+    double squares = 0;
+    for (int i = 0; i < ndata; i++) {
+      if (!std::isnan(column[i])) {
+        squares += (column[i] - mean) * (column[i] - mean);
+      }
+    }
+    variance[k] = squares;
+  }
+  std::vector<int> order(dim);
+  std::iota(order.begin(), order.end(), 0);
+  std::stable_sort(order.begin(), order.end(), [&variance](int a, int b) {
+    return variance[a] > variance[b];
+  });
+  for (int k = 0; k < dim; k++) {
+    if (order[k] != k) {
+      return order;
+    }
+  }
+  return std::vector<int>();
+}
+
+// The rows of a row major matrix (nrow rows of ncol values), their values
+// in the given order of the columns.
+std::vector<double> reorder_columns(const std::vector<double> &rows,
+                                    int nrow, int ncol,
+                                    const std::vector<int> &order) {
+  std::vector<double> result(rows.size());
+  for (int i = 0; i < nrow; i++) {
+    const double *row = rows.data() + static_cast<size_t>(i) * ncol;
+    double *target = result.data() + static_cast<size_t>(i) * ncol;
+    for (int k = 0; k < ncol; k++) {
+      target[k] = row[order[k]];
+    }
+  }
+  return result;
+}
+
+// Whether a partial sum of the squared differences of two rows of dim
+// values, summed in their order, exceeds bound.
+template <bool missing>
+inline bool exceeds(const double *x, const double *m, int dim, double bound) {
+  double dist = 0;
+  for (int k = 0; k < dim; k++) {
+    const double value = x[k];
+    if (missing && std::isnan(value)) {
+      continue;
+    }
+    const double tmp = value - m[k];
+    dist += tmp * tmp;
+    if (dist > bound) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // The squared distance between two rows of dim values, summed in the order
@@ -66,6 +139,16 @@ inline double bounded_distance(const double *x, const double *m, int dim,
 // most other units are abandoned after a few variables (partial distance
 // search); the winners and their distances are exactly those of the full
 // scan.
+//
+// When the variables are not in decreasing order of variance, a unit is
+// first tested on its partial sums in that order, which grow faster: it is
+// abandoned when one of them exceeds the best distance by more than the
+// rounding errors of two sums of dim non-negative terms (a relative
+// 2 dim DBL_EPSILON covers twice their bound, (1 + g) / (1 - g) with
+// g = dim DBL_EPSILON / 2), so that its distance summed in the order of
+// the variables exceeds the best distance too. The distances that decide
+// are always summed in the order of the variables: the winners, their
+// distances and the ties are those of the full scan, whatever the order.
 template <bool missing>
 bool bmu_assign_impl(const double *proto, int nproto, const double *data,
                      int ndata, int dim, const double *weights, int *winner,
@@ -73,6 +156,14 @@ bool bmu_assign_impl(const double *proto, int nproto, const double *data,
   std::vector<double> best(ndata);
   const std::vector<double> rows = row_major(data, ndata, dim);
   const std::vector<double> units = row_major(proto, nproto, dim);
+  const std::vector<int> order = decreasing_variance(data, ndata, dim);
+  const bool reordered = !order.empty();
+  std::vector<double> rows_sorted, units_sorted;
+  if (reordered) {
+    rows_sorted = reorder_columns(rows, ndata, dim, order);
+    units_sorted = reorder_columns(units, nproto, dim, order);
+  }
+  const double margin = 1 + 2.0 * dim * DBL_EPSILON;
   int changed = 0;
 #ifdef _OPENMP
 #pragma omp parallel for num_threads(threads) schedule(static) \
@@ -92,8 +183,17 @@ bool bmu_assign_impl(const double *proto, int nproto, const double *data,
         best_so_far = previous;
       }
     }
+    const double *x_sorted =
+        reordered ? rows_sorted.data() + static_cast<size_t>(i) * dim
+                  : nullptr;
     for (int j = 0; j < nproto; j++) {
       if (j == best_so_far) {
+        continue;
+      }
+      if (reordered &&
+          exceeds<missing>(x_sorted,
+                           units_sorted.data() + static_cast<size_t>(j) * dim,
+                           dim, best_dist * margin)) {
         continue;
       }
       const bool after = j > best_so_far;

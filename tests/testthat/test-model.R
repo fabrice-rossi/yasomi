@@ -251,6 +251,119 @@ test_that("som_init_pca() lays the first axis along the longest side", {
   }
 })
 
+#' The plane of som_init_layout(), computed from its definition: the
+#' layout on its principal axes, each oriented so that its largest absolute
+#' score is positive, the first one along the longest side of the grid,
+#' stretched onto the extent of the units
+#' @noRd
+layout_plane_ref <- function(layout, grid) {
+  centred <- scale(layout, scale = FALSE)
+  plane <- centred %*% eigen(crossprod(centred), symmetric = TRUE)$vectors
+  for (j in 1:2) {
+    if (plane[which.max(abs(plane[, j])), j] < 0) plane[, j] <- -plane[, j]
+  }
+  if (diff(range(grid$pts[, 2])) > diff(range(grid$pts[, 1]))) {
+    plane <- plane[, 2:1]
+  }
+  for (j in 1:2) {
+    target <- range(grid$pts[, j])
+    plane[, j] <- target[1] + diff(target) *
+      (plane[, j] - min(plane[, j])) / diff(range(plane[, j]))
+  }
+  plane
+}
+
+test_that("som_init_layout() starts the units from their nearest observations (#170)", {
+  data <- reference_data()
+  X <- data$train
+  layout <- stats::cmdscale(dist(X, method = "manhattan"))
+  init <- som_init_layout(layout, neighbours = 5)
+  expect_s3_class(init, c("som_init_layout", "som_init"))
+  expect_identical(som_init_layout(as.data.frame(layout), 5), init)
+  for (grid in list(som_grid(6, 4, topology = "hexagonal"), som_grid(3, 7))) {
+    plane <- layout_plane_ref(layout, grid)
+    nearest <- apply(grid$pts, 1, function(unit) {
+      order(colSums((t(plane) - unit)^2))[1:5]
+    })
+    expected <- t(apply(nearest, 2, function(i) colMeans(X[i, ])))
+    prototypes <- initial_prototypes(init, X, grid)
+    expect_equal(prototypes, expected, ignore_attr = TRUE)
+    expect_identical(colnames(prototypes), colnames(X))
+    # convex combinations of the observations for the other types
+    for (type in c("relational", "kernel")) {
+      coefficients <- initial_prototypes(
+        init, reference_typed_data(type, data), grid
+      )
+      expect_equal(rowSums(coefficients), rep(1, grid$size))
+      expect_equal(sum(coefficients > 0), 5 * grid$size)
+      expect_equal(coefficients %*% X, prototypes, ignore_attr = TRUE)
+    }
+  }
+  # weighted means of the nearest observations of positive weight
+  grid <- som_grid(6, 4, topology = "hexagonal")
+  weights <- rep(c(0, 1, 3), length.out = nrow(X))
+  plane <- layout_plane(layout, grid, weights)
+  positive <- which(weights > 0)
+  expected <- t(apply(grid$pts, 1, function(unit) {
+    i <- positive[order(colSums((t(plane[positive, ]) - unit)^2))[1:5]]
+    colSums(X[i, ] * weights[i]) / sum(weights[i])
+  }))
+  expect_equal(
+    initial_prototypes(init, X, grid, weights = weights), expected,
+    ignore_attr = TRUE
+  )
+  # a map started from the layout
+  map <- fit(som_model(grid, init = init, max_radius = 2), X)
+  expect_s3_class(map, "som_numeric")
+  torus <- som_grid(6, 4, topology = "hexagonal", wrap = "both")
+  expect_no_error(fit(som_model(torus, init = init, max_radius = 2), X))
+  expect_snapshot(print(init))
+})
+
+test_that("som_init_layout() starts a map of a contingency table (#170)", {
+  counts <- matrix(c(10, 2, 1, 3, 8, 2, 1, 4, 9, 6, 1, 2), 4)
+  table <- as.table(provideDimnames(counts, base = list(letters, LETTERS)))
+  # the rows of the table, then its columns
+  layout <- rbind(
+    cbind(seq_len(4), 0), cbind(seq_len(3), 1)
+  )
+  model <- som_model(som_grid(3, 2),
+    init = som_init_layout(layout, neighbours = 2), max_radius = 1.5
+  )
+  map <- fit(model, table)
+  expect_s3_class(map, "som_korresp")
+})
+
+test_that("a layout on a line is laid across the middle of the grid (#170)", {
+  grid <- som_grid(6, 4)
+  layout <- cbind(c(3, 1, 4, 1, 5, 9, 2, 6), 0)
+  plane <- layout_plane(layout, grid, NULL)
+  # the line goes along the longest side, at the middle of the other one
+  expect_equal(range(plane[, 1]), range(grid$pts[, 1]))
+  expect_equal(plane[, 2], rep(mean(range(grid$pts[, 2])), nrow(layout)))
+  expect_equal(order(plane[, 1]), order(layout[, 1]))
+})
+
+test_that("som_init_layout() checks its arguments (#170)", {
+  data <- reference_data()
+  X <- data$train
+  layout <- stats::cmdscale(dist(X))
+  missing <- layout
+  missing[3, 2] <- NA
+  expect_snapshot(error = TRUE, {
+    som_init_layout("layout")
+    som_init_layout(layout[, 1, drop = FALSE])
+    som_init_layout(missing)
+    som_init_layout(layout, neighbours = 0)
+    initial_prototypes(som_init_layout(layout[-1, ]), X, som_grid(3, 2))
+    initial_prototypes(som_init_layout(layout, 20), X, som_grid(3, 2),
+      weights = c(rep(1, 10), rep(0, nrow(X) - 10))
+    )
+    fit(som_model(som_sphere(1), init = som_init_layout(layout)), X)
+    kmeans_model(3, init = som_init_layout(layout))
+  })
+})
+
 test_that("fit() accepts data frames and keeps the names of the variables", {
   data <- reference_data()
   model <- som_model(reference_grids()$hex)

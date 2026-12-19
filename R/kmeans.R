@@ -58,9 +58,11 @@ kmeans_model <- function(k, init = som_init_random(), max_iter = 75) {
   check_count(k)
   check_count(max_iter)
   init <- as_som_init(init)
-  if (inherits(init, "som_init_pca")) {
+  if (inherits(init, c("som_init_pca", "som_init_layout"))) {
+    # nolint next: object_usage_linter. Used in a cli message.
+    method <- if (inherits(init, "som_init_pca")) "PCA" else "layout"
     cli::cli_abort(
-      c("The k-means cannot use the PCA initialisation",
+      c("The k-means cannot use the {method} initialisation",
         "i" = "It needs a prior structure: use {.fn som_init_random} or
           give the initial prototypes."
       ),

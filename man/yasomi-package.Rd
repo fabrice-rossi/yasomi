@@ -20,7 +20,8 @@ annealing schedule, the scaling of vector data, its training algorithm
 (the batch algorithm \code{\link[=som_batch]{som_batch()}}, with optional robust or adaptive
 weights, the online algorithm \code{\link[=som_online]{som_online()}} or the median map
 \code{\link[=som_median]{som_median()}}) and the initialisation of its prototypes
-(\code{\link[=som_init_pca]{som_init_pca()}}, \code{\link[=som_init_random]{som_init_random()}}, \code{\link[=som_init_given]{som_init_given()}}); its
+(\code{\link[=som_init_pca]{som_init_pca()}}, \code{\link[=som_init_random]{som_init_random()}}, \code{\link[=som_init_layout]{som_init_layout()}},
+\code{\link[=som_init_given]{som_init_given()}}); its
 documentation describes the annealing schedule, the neighbourhood
 kernels and the assignment rules. \code{\link[=update]{update()}} changes a specification,
 \code{\link[=som_tune]{som_tune()}} selects its parameters.

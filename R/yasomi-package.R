@@ -7,7 +7,8 @@
 #'   (the batch algorithm [som_batch()], with optional robust or adaptive
 #'   weights, the online algorithm [som_online()] or the median map
 #'   [som_median()]) and the initialisation of its prototypes
-#'   ([som_init_pca()], [som_init_random()], [som_init_given()]); its
+#'   ([som_init_pca()], [som_init_random()], [som_init_layout()],
+#'   [som_init_given()]); its
 #'   documentation describes the annealing schedule, the neighbourhood
 #'   kernels and the assignment rules. [update()] changes a specification,
 #'   [som_tune()] selects its parameters.

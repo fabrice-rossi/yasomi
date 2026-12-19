@@ -1,11 +1,12 @@
-#' Co-ranking of the data and of a self-organising map
+#' Co-ranking of the data and of a self-organising map or a projection
 #'
 #' `co_ranking()` compares the neighbourhoods of the points in the data
 #' space and on a fitted self-organising map, seen as a projection of the
 #' data onto the prior structure, by the co-ranking matrix of Lee and
 #' Verleysen (2009, 2010): the points are the observations placed at their
 #' units, or the prototypes. Its curves measure how well the map preserves
-#' the neighbourhoods of `K` points, for all `K`.
+#' the neighbourhoods of `K` points, for all `K`. It measures any other
+#' projection of the observations the same way, from their coordinates.
 #'
 #' Let \eqn{\rho_{ij}}{rho_ij} be the rank of the point \eqn{j} among the
 #' neighbours of the point \eqn{i} in the data space, and \eqn{r_{ij}}{r_ij}
@@ -73,6 +74,22 @@
 #' of new vectors are completed by the prototypes of their units, as those
 #' of the training observations.
 #'
+#' Any projection of the observations, by a principal component analysis,
+#' multidimensional scaling, t-SNE, UMAP or another map, is measured the
+#' same way, so that a map and the projections it is compared with get the
+#' same measures: `object` gives the coordinates of the observations in the
+#' projection, or their distances there, and `data` the observations. The
+#' ranks in the data space come from the distances between the
+#' observations of `data` (Euclidean distances, dissimilarities or
+#' distances in the feature space of a kernel), with their ties broken by
+#' the order of the observations, and the ranks in the projection from the
+#' Euclidean distances between their coordinates, with their ties, rare in
+#' a continuous projection, handled as those of a map. To compare a
+#' projection with a map, give the data the map was fitted to, as the map
+#' sees them (scaled, with `som_model(scaling = )`). A projection has no
+#' level, and no new data: most projections have no model that places new
+#' points.
+#'
 #' The curves are summarised (see [glance.som_co_ranking()]) by the area
 #' under \eqn{R_{NX}(K)}{R_NX(K)} against \eqn{\log K}{log K}, the mean of
 #' \eqn{R_{NX}(K)}{R_NX(K)} with weights \eqn{1/K}{1/K}, which favours the
@@ -81,28 +98,41 @@
 #' \eqn{LCMC}{LCMC} is the largest, where the map does best compared with a
 #' random projection (Lee and Verleysen, 2010), and by the mean of
 #' \eqn{B_{NX}(K)}{B_NX(K)}. The weights of the observations are not used.
+#' The distances between all the pairs of points are computed: their
+#' matrices take \eqn{8 N^2}{8 N^2} bytes each.
 #'
 #' @param object a fitted map, an object of class `"som_fit"` (see [fit()]),
 #'   which must have kept its training data (`keep_data = TRUE`, the
-#'   default) with `level = "observations"`.
-#' @param level the points whose neighbourhoods are compared,
-#'   `"observations"` (default), the training observations placed at their
-#'   units, or `"prototypes"`, the prototypes placed at their units.
+#'   default) with `level = "observations"`; or a projection of the
+#'   observations of `data`, in the same order: their coordinates, a numeric
+#'   matrix or data frame with one row per observation (or a numeric
+#'   vector), or a `"dist"` object of their distances in the projection.
+#' @param data for a projection, the observations: a numeric matrix or data
+#'   frame, a `"dist"` object of their dissimilarities or a kernel matrix
+#'   (see [as_kernel_matrix()]), without missing values.
+#' @param level for a fitted map, the points whose neighbourhoods are
+#'   compared, `"observations"` (default), the training observations placed
+#'   at their units, or `"prototypes"`, the prototypes placed at their
+#'   units.
 #' @param keep_matrix whether to keep the expected co-ranking matrix, of
 #'   size \eqn{(N - 1)^2}{(N - 1)^2} (\eqn{N^2}{N^2} with `new_data`;
 #'   `FALSE` by default: the curves are computed without it).
-#' @param new_data optional new observations, represented as for
-#'   [predict()][predict.som_numeric()], whose neighbourhoods among the
-#'   training observations are compared (see Details), with `level =
+#' @param new_data for a fitted map, optional new observations, represented
+#'   as for [predict()][predict.som_numeric()], whose neighbourhoods among
+#'   the training observations are compared (see Details), with `level =
 #'   "observations"`.
-#' @param ... `new_data_norms` for a kernel map with `new_data` (see
-#'   [predict()][predict.som_numeric()]), nothing otherwise.
+#' @param ... for a fitted map, `new_data_norms` for a kernel map with
+#'   `new_data` (see [predict()][predict.som_numeric()]), nothing otherwise;
+#'   nothing for a projection.
 #' @returns An object of class `"som_co_ranking"`, a list with components:
 #'   - `curves`: a data frame with columns `k`, from 1 to the number of
 #'     candidate neighbours (\eqn{N - 1}, or \eqn{N} with `new_data`),
 #'     `q_nx`, `lcmc`, `b_nx` and `r_nx` (`NA` for the largest `k`);
-#'   - `level` (`"new observations"` with `new_data`) and `size`, the
-#'     number of points (of new observations with `new_data`);
+#'   - `level` (`"new observations"` with `new_data`, `"observations"` for
+#'     a projection) and `size`, the number of points (of new observations
+#'     with `new_data`);
+#'   - `projection`: whether the points were placed by a projection rather
+#'     than by a map;
 #'   - `matrix`: the expected co-ranking matrix, its rows indexed by the ranks
 #'     in the data space and its columns by the ranks on the map, or `NULL`.
 #'
@@ -145,12 +175,31 @@
 #' # the prototypes of a map trained with a final radius of 0 are less
 #' # organised
 #' glance(co_ranking(fit(som_model(grid), X), level = "prototypes"))
+#'
+#' # the map against the first two principal components
+#' components <- prcomp(X)$x[, 1:2]
+#' rbind(map = glance(ranks), pca = glance(co_ranking(components, X)))
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' ggplot2::autoplot(ranks)
+#'
+#' # the curves of both
+#' curves <- rbind(
+#'   cbind(tidy(ranks), projection = "map"),
+#'   cbind(tidy(co_ranking(components, X)), projection = "PCA")
+#' )
+#' ggplot2::ggplot(curves, ggplot2::aes(k, r_nx, colour = projection)) +
+#'   ggplot2::geom_line(na.rm = TRUE) +
+#'   ggplot2::scale_x_log10()
 #' @export
-co_ranking <- function(object, level = c("observations", "prototypes"),
-                       keep_matrix = FALSE, new_data = NULL, ...) {
-  check_som_fit(object)
+co_ranking <- function(object, ...) {
+  UseMethod("co_ranking")
+}
+
+#' @rdname co_ranking
+#' @export
+co_ranking.som_fit <- function(object,
+                               level = c("observations", "prototypes"),
+                               keep_matrix = FALSE, new_data = NULL, ...) {
   level <- match.arg(level)
   check_flag(keep_matrix)
   distances <- topology_distances(object, level, "co_ranking", 3,
@@ -159,6 +208,31 @@ co_ranking <- function(object, level = c("observations", "prototypes"),
   if (!is.null(new_data)) {
     level <- "new observations"
   }
+  new_co_ranking(distances, level, keep_matrix, projection = FALSE)
+}
+
+#' @rdname co_ranking
+#' @export
+co_ranking.default <- function(object, data, keep_matrix = FALSE, ...) {
+  check_projected(object)
+  rlang::check_required(data)
+  rlang::check_dots_empty()
+  check_flag(keep_matrix)
+  distances <- projection_distances(object, data, "co_ranking", 3)
+  new_co_ranking(distances, "observations", keep_matrix, projection = TRUE)
+}
+
+#' Co-ranking of the points of a topology measure
+#'
+#' @param distances the list returned by `topology_distances()` or
+#'   `projection_distances()`.
+#' @param level the points, `"observations"`, `"prototypes"` or `"new
+#'   observations"`.
+#' @param keep_matrix whether to keep the expected co-ranking matrix.
+#' @param projection whether the points were placed by a projection.
+#' @returns An object of class `"som_co_ranking"` (see `co_ranking()`).
+#' @noRd
+new_co_ranking <- function(distances, level, keep_matrix, projection) {
   n <- nrow(distances$input)
   sums <- co_ranking_sums(distances, keep_matrix)
   ## the number of candidate neighbours of each point
@@ -173,7 +247,8 @@ co_ranking <- function(object, level = c("observations", "prototypes"),
         k = k, q_nx = q_nx, lcmc = q_nx - k / candidates,
         b_nx = (sums$extrusions - sums$intrusions) / (k * n), r_nx = r_nx
       ),
-      level = level, size = n, matrix = sums$matrix
+      level = level, size = n, projection = projection,
+      matrix = sums$matrix
     ),
     class = "som_co_ranking"
   )
@@ -213,6 +288,22 @@ co_ranking_sums <- function(distances, keep_matrix = FALSE) {
   for (i in seq_len(n)) {
     others <- topology_candidates(distances, i)
     rho <- rank(input[i, others], ties.method = "first")
+    r <- plain_ranks(output[i, others])
+    if (!is.null(r)) {
+      ## no ties on the map, as in most projections: each pair adds 0 or 1
+      ## to the same sums as below, without the expectations over the ties
+      jumps <- jumps + tabulate(rho[rho >= r], m)
+      rising <- rho < r
+      slopes <- slopes + tabulate(r[rising], m + 1L) -
+        tabulate(r[rising] + 1L, m + 1L)
+      diagonal <- diagonal + tabulate(rho[rho == r], m)
+      intrusions <- intrusions + tabulate(rho[rho > r], m)
+      if (keep_matrix) {
+        expected[cbind(rho, r)] <- expected[cbind(rho, r)] + 1
+        expected[cbind(rho, r + 1L)] <- expected[cbind(rho, r + 1L)] - 1
+      }
+      next
+    }
     ties <- map_ties(output[i, others])
     before <- ties$closer
     tied <- ties$tied
@@ -244,6 +335,24 @@ co_ranking_sums <- function(distances, keep_matrix = FALSE) {
   )
 }
 
+#' Ranks of the distances on the map, when they have no ties
+#'
+#' @param output the distances of the other points to a point on the map.
+#' @returns The ranks of the distances, or `NULL` when two of them tie (or
+#'   one is not a number).
+#' @noRd
+plain_ranks <- function(output) {
+  o <- order(output)
+  n <- length(output)
+  sorted <- output[o]
+  if (!isTRUE(all(sorted[-1L] > sorted[-n]))) {
+    return(NULL)
+  }
+  ranks <- integer(n)
+  ranks[o] <- seq_len(n)
+  ranks
+}
+
 #' Ties of the distances on the map
 #'
 #' @param output the distances of the other points to a point on the map.
@@ -270,8 +379,9 @@ map_ties <- function(output) {
 bin_sums <- function(index, weights, size) {
   sums <- double(size)
   if (length(index) > 0) {
-    totals <- rowsum(weights, index)
-    sums[as.integer(rownames(totals))] <- totals
+    ## rowsum() orders its groups as sort(unique(index)): reading them back
+    ## from its row names was the slowest part of co_ranking() (#167)
+    sums[sort(unique(index))] <- rowsum(weights, index, reorder = TRUE)
   }
   sums
 }
@@ -292,9 +402,13 @@ format.som_co_ranking <- function(x, ...) {
   lcmc <- format(max(x$curves$lcmc), digits = 4)
   b_nx <- format(summary$mean_b_nx, digits = 4)
   behaviour <- if (summary$mean_b_nx >= 0) "intrusive" else "extrusive"
+  title <- paste(
+    "Co-ranking of the data and of",
+    if (isTRUE(x$projection)) "a projection" else "a self-organising map"
+  )
   # nolint end
   cli::cli_format_method({
-    cli::cli_h2("Co-ranking of the data and of a self-organising map")
+    cli::cli_h2(title)
     cli::cli_bullets(c(
       "*" = "{points}.",
       "*" = "Area under R_NX(K) against log K: {auc}.",
@@ -363,9 +477,11 @@ glance.som_co_ranking <- function(x, ...) {
 #' many intrusions as extrusions); with `type = "matrix"`, the expected
 #' co-ranking matrix, kept by `co_ranking(keep_matrix = TRUE)`, as a heat
 #' map of the numbers of pairs on a logarithmic scale, the ranks in the
-#' data space downwards and the ranks on the map rightwards: the intrusions
-#' are below the diagonal, the extrusions above it. `fortify()` gives the
-#' data drawn by `autoplot()`.
+#' data space downwards and the ranks on the map (or in the projection)
+#' rightwards: the intrusions are below the diagonal, the extrusions above
+#' it. `fortify()` gives the data drawn by `autoplot()`. To draw the curves
+#' of several maps or projections together, bind their [tidy()] outputs
+#' (see the examples of [co_ranking()]).
 #'
 #' @param object,model an object of class `"som_co_ranking"` returned by
 #'   [co_ranking()].
@@ -478,8 +594,12 @@ co_ranking_matrix_display <- function(x, call) {
       ggplot2::scale_fill_viridis_c(transform = "log1p") +
       ggplot2::coord_equal() +
       ggplot2::labs(
-        x = "rank on the map", y = "rank in the data space",
-        fill = "pairs"
+        x = if (isTRUE(x$projection)) {
+          "rank in the projection"
+        } else {
+          "rank on the map"
+        },
+        y = "rank in the data space", fill = "pairs"
       )
   }
   list(data = data, draw = draw)
