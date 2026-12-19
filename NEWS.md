@@ -410,6 +410,15 @@ given by `fortify()` methods and by functions returning data frames.
   nothing: the responsibilities and the mass are smoothed over half a
   unit spacing, and `form = "cells"` draws the values of the units in
   their cells (#157).
+* `som_girafe()` and `som_plotly()` draw the displays of a GTM as
+  interactive figures (#157). The units of the smooth displays are not
+  drawn: the tooltips of the units show at the unit nearest the pointer,
+  with the value displayed there. The tooltips of the posterior means
+  describe the observations; those of `som_girafe()` draw a small map of
+  their responsibilities, and a click on an observation of `som_plotly()`
+  draws its responsibilities on the map, smoothed in the page. The
+  component planes of `som_plotly()` show one variable at a time, chosen
+  in a menu.
 
 ## Grids and preprocessing
 

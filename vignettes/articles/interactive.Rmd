@@ -24,7 +24,9 @@ held upright, the legends go below the maps, which take the whole width
 (see the section "Touch screens" of `?som_plotly`). It also draws the
 u-matrix as a landscape in three dimensions, which `som_rgl()` draws with
 rgl too. `som_girafe()` draws the displays of `autoplot()` with ggiraph,
-lighter but simpler (see the last section).
+lighter but simpler (see the section "Displays with ggiraph"). Both draw
+the displays of a generative topographic mapping too (see the last
+section).
 plotly and rgl are suggested by yasomi, not required. Each page that holds such a figure carries plotly.js, a script of
 several megabytes: the interactive displays are therefore shown in this
 article of the website, and not in the vignettes of the package.
@@ -472,6 +474,61 @@ The descriptions of the super-clusters have the tooltips of
 
 ```{r girafe-description}
 som_girafe(description, n = 3)
+```
+
+## Generative topographic mapping
+
+`som_plotly()` and `som_girafe()` also draw the displays of a generative
+topographic mapping (see `vignette("gtm")`), its own rather than those of
+the self-organising map. A GTM of the same countries, whose latent grid is
+finer than the grid of the map:
+
+```{r gtm}
+gtm <- fit(gtm_model(som_grid(24, 18, topology = "hexagonal")), X)
+```
+
+The posterior means of the countries are drawn over the magnification
+factors of the mapping. The tooltip of a country gives its unit of largest
+responsibility, with the glyph of its prototype. A click on a country
+draws its responsibilities on the map, smoothed as in the
+`"responsibilities"` display; a second click on it, or a double click,
+draws the magnification factors again. The responsibilities of most
+countries gather around their posterior mean, but those of Georgia spread
+over two regions, and its posterior mean lies between them:
+
+```{r gtm-means}
+som_plotly(gtm, colour = complete$income)
+```
+
+The component planes show one indicator at a time, chosen in the menu,
+and fade where the posterior mass is low. The latent grid is not drawn:
+the tooltip of the unit nearest the pointer gives its prototype. Each
+plane is a surface of a few thousand points, which the page holds: four
+indicators are drawn here.
+
+```{r gtm-components}
+planes <- c("gdp_per_capita", "life_expectancy", "fertility", "internet")
+som_plotly(gtm, type = "components", variables = planes)
+```
+
+With ggiraph, the tooltip of a country draws its responsibilities on a
+small map of the latent space, a disc on each unit, whose area grows
+with the responsibility. A country hovered shows its unit in each
+component plane, and a unit hovered in a plane outlines its countries:
+
+```{r gtm-girafe}
+combined <- patchwork::wrap_plots(
+  som_girafe(gtm, colour = complete$income, ggplot = TRUE) +
+    ggplot2::guides(colour = ggplot2::guide_legend(order = 1, nrow = 2)) +
+    ggplot2::theme(legend.position = "bottom", legend.box = "vertical"),
+  som_girafe(gtm,
+    type = "components", variables = planes, ggplot = TRUE
+  )
+)
+ggiraph::girafe(
+  ggobj = combined, options = som_girafe_options(),
+  width_svg = 10, height_svg = 5
+)
 ```
 
 ## References
