@@ -113,6 +113,23 @@
       x A GTM has no neighbourhood.
       i Measure a GTM by its log-likelihood, with `logLik()`.
 
+# training_quality() follows the EM algorithm of a GTM (#157)
+
+    Code
+      training_quality(map, "energy")
+    Condition
+      Error in `training_quality()`:
+      ! Heskes' energy needs the neighbourhood of a self-organising map
+      x A GTM has no neighbourhood.
+      i Measure a GTM by its log-likelihood, with `logLik()`.
+    Code
+      training_quality(map, "local_variance")
+    Condition
+      Error in `training_quality()`:
+      ! The distortion needs the neighbourhood of a self-organising map
+      x A GTM has no neighbourhood.
+      i Measure a GTM by its log-likelihood, with `logLik()`.
+
 # gtm_model() and fit() check their arguments (#157)
 
     Code

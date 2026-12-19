@@ -32,6 +32,12 @@
 #' of the data, to less than half of the spread of a PCA initialisation,
 #' then the map unfolds as the radius decreases.
 #'
+#' For a generative topographic mapping (see [fit.gtm_model()]), each row
+#' is an E step of its EM algorithm, which assigns the observations to
+#' their best matching units, the modes of their responsibilities: the
+#' log-likelihood replaces the radius, and the energy and the distortion,
+#' which need a neighbourhood, are not available.
+#'
 #' The measures show how the map unfolds: the topographic error is high in
 #' the first assignments, when the prototypes are still close to their
 #' initial values, and decreases while the map organises; in the last
@@ -53,7 +59,8 @@
 #' @returns An object of class `c("som_training", "data.frame")`, with one
 #'   row per assignment and columns `assignment` (its index), `step`,
 #'   `radius`, `iteration` and `stable` (from the trace of the map, see
-#'   [fit()]), then one column per measure.
+#'   [fit()]; for a GTM, `iteration`, `log_likelihood` and `stable`), then
+#'   one column per measure.
 #' @references Heskes, T. (1999) Energy functions for self-organizing maps,
 #'   in: E. Oja and S. Kaski (eds.), *Kohonen Maps*, Elsevier, pp. 303--315.
 #' @seealso [autoplot()][autoplot.som_training()] to display them.
@@ -85,20 +92,38 @@ training_quality <- function(object, measures = NULL, diagonals = FALSE) {
     "quantisation_error", "topographic_error", "kaski_lagus_error", "energy",
     distortion_terms, "spread"
   )
+  gtm <- inherits(object, "gtm_fit")
   if (is.null(measures)) {
     measures <- if (is.null(object$history)) {
       "quantisation_error"
     } else {
-      setdiff(all_measures, c(distortion_terms, "spread"))
+      setdiff(all_measures, c(
+        distortion_terms, "spread", if (gtm) "energy"
+      ))
     }
   } else {
     measures <- unique(match.arg(measures, all_measures, several.ok = TRUE))
+    if (gtm && "energy" %in% measures) {
+      abort_gtm_neighbourhood("Heskes' energy")
+    }
+    if (gtm && any(distortion_terms %in% measures)) {
+      abort_gtm_neighbourhood("The distortion")
+    }
   }
   trace <- object$trace
-  result <- data.frame(
-    assignment = seq_len(nrow(trace)), step = trace$step,
-    radius = trace$radius, iteration = trace$iteration, stable = trace$stable
-  )
+  result <- if (gtm) {
+    data.frame(
+      assignment = seq_len(nrow(trace)), iteration = trace$iteration,
+      log_likelihood = trace$log_likelihood, stable = trace$stable
+    )
+  } else {
+    data.frame(
+      assignment = seq_len(nrow(trace)), step = trace$step,
+      radius = trace$radius, iteration = trace$iteration,
+      stable = trace$stable
+    )
+  }
+  columns <- names(result)
   if ("quantisation_error" %in% measures) {
     result$quantisation_error <- trace$error
   }
@@ -146,7 +171,7 @@ training_quality <- function(object, measures = NULL, diagonals = FALSE) {
     }
     result <- cbind(result, values)
   }
-  result <- result[c(names(result)[1:5], measures)]
+  result <- result[c(columns, measures)]
   class(result) <- c("som_training", "data.frame")
   result
 }
@@ -211,8 +236,9 @@ with_prototypes <- function(object, prototypes, squared) {
 #' Plot the quality of a self-organising map along its training
 #'
 #' `autoplot()` displays the result of [training_quality()]: one panel for
-#' the radius of the neighbourhood and one per quality measure, against the
-#' index of the assignment of the observations to the units. The assignments
+#' the radius of the neighbourhood (the log-likelihood for a GTM) and one
+#' per quality measure, against the index of the assignment of the
+#' observations to the units. The assignments
 #' that left the partition of the observations unchanged are drawn as open
 #' points. `fortify()` gives the data drawn by `autoplot()`.
 #'
@@ -222,8 +248,9 @@ with_prototypes <- function(object, prototypes, squared) {
 #' @param ... not used.
 #' @returns `autoplot()` returns a ggplot object. `fortify()` returns a data
 #'   frame with one row per assignment and per panel, and columns
-#'   `assignment`, `step`, `iteration`, `stable`, `measure` (the radius or
-#'   the measure, a factor) and `value`.
+#'   `assignment`, `step` (`NA` for a GTM), `iteration`, `stable`,
+#'   `measure` (the radius, the log-likelihood or the measure, a factor)
+#'   and `value`.
 #' @family graphical tools
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' library(ggplot2)
@@ -256,6 +283,7 @@ fortify.som_training <- function(model, data, ...) {
 #' @noRd
 training_display <- function(x) {
   labels <- c(
+    log_likelihood = "log-likelihood",
     radius = "radius", quantisation_error = "quantisation error",
     topographic_error = "topographic error",
     kaski_lagus_error = "Kaski-Lagus error", energy = "energy",
@@ -267,7 +295,9 @@ training_display <- function(x) {
   n <- nrow(x)
   data <- data.frame(
     assignment = rep(x$assignment, times = length(panels)),
-    step = rep(x$step, times = length(panels)),
+    step = rep(if (is.null(x$step)) NA_integer_ else x$step,
+      times = length(panels)
+    ),
     iteration = rep(x$iteration, times = length(panels)),
     stable = rep(x$stable, times = length(panels)),
     measure = factor(rep(unname(labels[panels]), each = n),

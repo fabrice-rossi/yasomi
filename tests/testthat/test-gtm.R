@@ -569,6 +569,49 @@ test_that("the GTM handles the scalings and the grids made before wrap (#157)", 
   )
 })
 
+test_that("training_quality() follows the EM algorithm of a GTM (#157)", {
+  data <- gtm_data()
+  map <- suppressWarnings(fit(gtm_model(som_grid(5, 4), max_iter = 4, tol = 0),
+    data,
+    keep_history = TRUE
+  ))
+  quality <- training_quality(map)
+  expect_named(quality, c(
+    "assignment", "iteration", "log_likelihood", "stable",
+    "quantisation_error", "topographic_error", "kaski_lagus_error"
+  ))
+  expect_equal(quality$log_likelihood, map$trace$log_likelihood)
+  # the measures of the prototypes of each E step
+  for (k in seq_len(nrow(quality))) {
+    step <- with_prototypes(map, map$history[, , k], NULL)
+    expect_equal(
+      quality$quantisation_error[k],
+      quantisation_error(step, new_data = data)
+    )
+    expect_equal(quality$topographic_error[k], topographic_error(step))
+  }
+  expect_named(
+    training_quality(map, c("spread", "quantisation_error")),
+    c(
+      "assignment", "iteration", "log_likelihood", "stable",
+      "spread", "quantisation_error"
+    )
+  )
+  expect_snapshot(error = TRUE, {
+    training_quality(map, "energy")
+    training_quality(map, "local_variance")
+  })
+  skip_if_not_installed("ggplot2")
+  shown <- ggplot2::fortify(quality)
+  expect_true(all(is.na(shown$step)))
+  expect_identical(levels(shown$measure)[1], "log-likelihood")
+  skip_if_not_installed("vdiffr")
+  vdiffr::expect_doppelganger(
+    "gtm training quality",
+    ggplot2::autoplot(quality)
+  )
+})
+
 test_that("gtm_model() and fit() check their arguments (#157)", {
   data <- gtm_data()
   grid <- som_grid(5, 4)

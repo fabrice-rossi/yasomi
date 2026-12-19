@@ -386,8 +386,9 @@ given by `fortify()` methods and by functions returning data frames.
   `logLik()` the log-likelihood (on new data too, with `AIC()` and
   `BIC()`), and `magnification()` the magnification factors of the
   mapping; `augment()` adds the posterior means and the log-likelihood of
-  each observation, and `glance()` the log-likelihood, the information
-  criteria and the variance (#157).
+  each observation, `glance()` the log-likelihood, the information
+  criteria and the variance, and `training_quality()` follows the EM
+  algorithm (#157).
 
 ## Grids and preprocessing
 
