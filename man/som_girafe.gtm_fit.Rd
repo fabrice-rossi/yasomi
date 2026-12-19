@@ -142,6 +142,7 @@ Other graphical tools:
 \code{\link[=som_girafe.som_super_cluster]{som_girafe.som_super_cluster()}},
 \code{\link[=som_girafe_options]{som_girafe_options()}},
 \code{\link[=som_plotly]{som_plotly()}},
+\code{\link[=som_plotly.gtm_fit]{som_plotly.gtm_fit()}},
 \code{\link[=som_plotly.som_description]{som_plotly.som_description()}},
 \code{\link[=som_plotly.som_super_cluster]{som_plotly.som_super_cluster()}},
 \code{\link[=som_rgl]{som_rgl()}}
@@ -152,7 +153,8 @@ Other GTM:
 \code{\link[=gtm_model]{gtm_model()}},
 \code{\link[=logLik.gtm_fit]{logLik.gtm_fit()}},
 \code{\link[=magnification]{magnification()}},
-\code{\link[=responsibilities]{responsibilities()}}
+\code{\link[=responsibilities]{responsibilities()}},
+\code{\link[=som_plotly.gtm_fit]{som_plotly.gtm_fit()}}
 }
 \concept{GTM}
 \concept{graphical tools}

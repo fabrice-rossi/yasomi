@@ -419,7 +419,9 @@ gtm_values_display <- function(object, values, name, label, form) {
 #' @param object a fitted GTM.
 #' @param form `"smooth"` or `"cells"`.
 #' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`),
-#'   and `outline` (see `latent_outline()`) for the smooth form.
+#'   and for the smooth form `outline` (see `latent_outline()`) and
+#'   `surface` (see `magnification_surface()`), whose factors continue the
+#'   map of a sphere beyond its outline.
 #' @noRd
 gtm_magnification_display <- function(object, form) {
   form <- match.arg(form, c("smooth", "cells"))
@@ -443,7 +445,7 @@ gtm_magnification_display <- function(object, form) {
   }
   list(
     data = data, draw = draw,
-    outline = latent_outline(grid)
+    outline = latent_outline(grid), surface = surface
   )
 }
 
@@ -1072,7 +1074,10 @@ gtm_mass <- function(object, new_data, call) {
 #'   `labels`, `background`, `form` and `colour_label`).
 #' @param call the environment of the call, for the error messages.
 #' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`),
-#'   and `outline` (see `latent_outline()`) when the cells are not drawn.
+#'   `outline` (see `latent_outline()`) when the cells are not drawn, and
+#'   the background: `surface`, the smooth magnification factors (see
+#'   `magnification_surface()`), or `cells`, the cells of the units with
+#'   their factors.
 #' @noRd
 gtm_means_display <- function(object, options, call) {
   background <- match.arg(options$background, c("magnification", "none"))
@@ -1161,7 +1166,9 @@ gtm_means_display <- function(object, options, call) {
   cells_drawn <- background == "magnification" && form == "cells"
   list(
     data = points, draw = draw,
-    outline = if (!cells_drawn) latent_outline(grid)
+    outline = if (!cells_drawn) latent_outline(grid),
+    surface = if (smooth) surface,
+    cells = if (cells_drawn) cells
   )
 }
 

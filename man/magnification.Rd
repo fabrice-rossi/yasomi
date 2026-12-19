@@ -55,6 +55,7 @@ Other GTM:
 \code{\link[=gtm_model]{gtm_model()}},
 \code{\link[=logLik.gtm_fit]{logLik.gtm_fit()}},
 \code{\link[=responsibilities]{responsibilities()}},
-\code{\link[=som_girafe.gtm_fit]{som_girafe.gtm_fit()}}
+\code{\link[=som_girafe.gtm_fit]{som_girafe.gtm_fit()}},
+\code{\link[=som_plotly.gtm_fit]{som_plotly.gtm_fit()}}
 }
 \concept{GTM}

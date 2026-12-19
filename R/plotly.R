@@ -754,10 +754,11 @@ glyphs_plotly <- function(object, display, tips) {
   hover <- tip_attributes(tips, units, tip_text(tips, units, value))
   ## the tooltips, which give the value of the variable highlighted
   hover$meta$highlight_role <- "tips"
-  traces <- c(
-    list(outline_trace(grid_cells(grid), "#D9D9D9")), glyphs,
-    list(hover_trace(grid$pts, hover))
-  )
+  ## no cells behind the glyphs of a GTM
+  cells <- if (display$cells %||% TRUE) {
+    list(outline_trace(grid_cells(grid), "#D9D9D9"))
+  }
+  traces <- c(cells, glyphs, list(hover_trace(grid$pts, hover)))
   legend <- if (display$glyph == "bars" && !display$crowded) display$legend
   figure <- plotly_figure(traces, map_layout(legend = legend))
   with_variable_highlight(figure, display, grid, tips)
