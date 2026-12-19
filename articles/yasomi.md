@@ -646,7 +646,15 @@ present:
   table;
 - [Online training and large
   data](https://fabrice-rossi.github.io/yasomi/articles/online.md)
-  (`"online"`): the online training algorithm, and maps of larger data.
+  (`"online"`): the online training algorithm, and maps of larger data;
+- [The generative topographic
+  mapping](https://fabrice-rossi.github.io/yasomi/articles/gtm.md)
+  (`"gtm"`): the probabilistic counterpart of the SOM, its outputs and
+  its displays;
+- [How the generative topographic mapping
+  works](https://fabrice-rossi.github.io/yasomi/articles/gtm-explained.md)
+  (`"gtm-explained"`): its model, its basis functions and its latent
+  points, on data in the plane.
 
 The [package website](https://fabrice-rossi.github.io/yasomi/) also has
 articles on a map of two-dimensional data and on the use of yasomi with

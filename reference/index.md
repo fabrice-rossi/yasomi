@@ -280,8 +280,8 @@ displays.
 ## Generative topographic mapping
 
 The probabilistic counterpart of the self-organising map: its
-specification, its fit by the EM algorithm and its own outputs. The
-measures and the displays of the maps apply to it.
+specification, its fit by the EM algorithm, its own outputs and its
+displays. The measures of the maps apply to it.
 
 - [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)
   [`update(`*`<gtm_model>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)
@@ -301,6 +301,9 @@ measures and the displays of the maps apply to it.
   : Log-likelihood of a GTM
 - [`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md)
   : Magnification factors of a GTM
+- [`autoplot(`*`<gtm_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md)
+  [`fortify(`*`<gtm_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md)
+  : Plot a fitted generative topographic mapping
 
 ## Batch k-means
 

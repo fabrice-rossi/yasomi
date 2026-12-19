@@ -155,5 +155,5 @@ table(predict(gtm, X)$.unit == gtm$unit)
 #> 
 #> TRUE 
 #>  150 
-ggplot2::autoplot(gtm, type = "u_matrix")
+ggplot2::autoplot(gtm, colour = iris$Species)
 ```

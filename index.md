@@ -53,7 +53,9 @@ two-dimensional view of their structure.
   data frames for custom displays; colour coding of the data;
 - the generative topographic mapping (Bishop et al., 1998), the
   probabilistic counterpart of the SOM, on every prior structure, with
-  the measures and the displays of the maps;
+  the measures of the maps and displays of its own: posterior means,
+  responsibilities and posterior mass, magnification factors and
+  component planes of its smooth mapping;
 - the batch k-means and its kernel version;
 - a [tidyclust](https://tidyclust.tidymodels.org/) model,
   [`som_clust()`](https://fabrice-rossi.github.io/yasomi/reference/som_clust.md),
@@ -267,7 +269,9 @@ rbind(
   the online training algorithm
   ([`vignette("online", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/online.md)),
   and the generative topographic mapping
-  ([`vignette("gtm", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/gtm.md)).
+  ([`vignette("gtm", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/gtm.md)),
+  explained on data in the plane
+  ([`vignette("gtm-explained", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/gtm-explained.md)).
 - The articles of the website show a map of two-dimensional data and the
   use of yasomi with tidyclust.
 - Other packages implement self-organising maps:

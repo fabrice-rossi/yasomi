@@ -56,6 +56,7 @@
     <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
     <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
     <li><a class="dropdown-item" href="../articles/gtm.html">The generative topographic mapping</a></li>
+    <li><a class="dropdown-item" href="../articles/gtm-explained.html">How the generative topographic mapping works</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul>
@@ -98,9 +99,12 @@ Gaussian basis functions centred on a coarser grid: few or wide basis
 functions give a smooth map, without the neighbourhood and its annealing
 of the self-organising map (SOM). The fit maximises the likelihood of
 the data, by the EM algorithm.</p>
-<p>This vignette fits a GTM to the <code>countries</code> data, displays
-it with the tools of the SOM, shows the outputs of the GTM itself and
-chooses its basis functions.</p>
+<p>This vignette fits a GTM to the <code>countries</code> data, shows
+its outputs and its displays, chooses its basis functions and compares
+it with the SOM. How a GTM works, its two grids and its
+responsibilities, is shown on data in the plane in <a href="gtm-explained.html">How the generative topographic mapping
+works</a>
+(<code><a href="../articles/gtm-explained.html">vignette("gtm-explained", package = "yasomi")</a></code>).</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://fabrice-rossi.github.io/yasomi/">yasomi</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span></code></pre></div>
@@ -149,22 +153,26 @@ grid four times coarser along each side. <code><a href="https://generics.r-lib.o
 <span><span class="co">#&gt; • Variance of the Gaussians: <span style="color: #0000BB;">0.2076</span>.</span></span></code></pre></div>
 <p>The fitted GTM is a map of vector data: the best matching unit of an
 observation, the unit of its closest prototype, is also the unit of
-largest posterior probability given the observation. The displays and
-the measures of the SOM apply. Here, the u-matrix and the hit map.</p>
+largest posterior probability given the observation. The measures of the
+SOM apply.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="gtm_files/figure-html/u-matrix-1.png" class="r-plt" alt="The u-matrix of a hexagonal GTM of 12 by 9 units, smooth: dark, for small distances, over the left two thirds of the map, then lighter and lighter up to yellow along its right edge. Then its hit map, where many units, scattered among the others, have no country." width="100%"></p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span><span class="op">)</span></span></code></pre></div>
-<p><img src="gtm_files/figure-html/u-matrix-2.png" class="r-plt" alt="The u-matrix of a hexagonal GTM of 12 by 9 units, smooth: dark, for small distances, over the left two thirds of the map, then lighter and lighter up to yellow along its right edge. Then its hit map, where many units, scattered among the others, have no country." width="100%"></p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">gtm</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"empty_units"</span>, <span class="st">"quantisation_error"</span>, <span class="st">"topographic_error"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   empty_units quantisation_error topographic_error</span></span>
 <span><span class="co">#&gt; 1          43           3.741034        0.05785124</span></span></code></pre></div>
-<p>The u-matrix is as smooth as the mapping: the distances between the
-prototypes of neighbouring units grow steadily towards the right of the
-map. The prototypes lie on a smooth surface, the centres of Gaussians of
-the same variance, and 43 of the 108 units hold no country.</p>
+<p>The prototypes lie on a smooth surface, the centres of Gaussians of
+the same variance, and 43 of the 108 units are the best matching unit of
+no country. The GTM has displays of its own (see
+<code><a href="../reference/autoplot.gtm_fit.html">autoplot.gtm_fit()</a></code>), which replace the u-matrix and the hit
+map of the SOM. Its hit map shares each observation among the units by
+their posterior probabilities: the <em>posterior mass</em> of a unit is
+its expected number of observations. The units only sample the latent
+space of the GTM, and their cells mean nothing: the display smooths the
+masses over the map, by a Gaussian of a standard deviation of half a
+unit spacing (<code>form = "cells"</code> draws them in the cells of the
+units).</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>, type <span class="op">=</span> <span class="st">"mass"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="gtm_files/figure-html/mass-1.png" class="r-plt" alt="The posterior mass smoothed over the map, from almost 0 to about 3.6 countries: three peaks of about 3.5, on the left edge high up, near the right edge at mid-height and on the bottom edge right of the middle; little mass in the top right corner and in the centre of the map." width="100%"></p>
 </div>
 <div class="section level2">
 <h2 id="posterior-means">Posterior means<a class="anchor" aria-label="anchor" href="#posterior-means"></a>
@@ -175,60 +183,80 @@ the same variance, and 43 of the 108 units hold no country.</p>
 of the observation on the map, a continuous projection of the data,
 which <code><a href="../reference/responsibilities.html">posterior_means()</a></code> gives in the coordinates of the
 displays (<code><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment()</a></code> adds it to the data, in <code>.x</code>
-and <code>.y</code>). The function below draws them over the u-matrix,
-in grey levels from its data (see <code><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify()</a></code>).</p>
+and <code>.y</code>). They are the default display of a GTM, over its
+magnification factors (see below) in grey levels, and
+<code>colour</code> colours them, here by income.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>, colour <span class="op">=</span> <span class="va">income</span><span class="op">)</span></span></code></pre></div>
+<p><img src="gtm_files/figure-html/posterior-means-1.png" class="r-plt" alt="A point for each country at its posterior mean, coloured by its income group, over the magnification factors of the map in grey bands: the high income countries on the left, the upper middle income ones in the middle, the lower middle income ones right of the middle and the low income ones along the right edge. The magnification, lightest (0.2 to 0.5) left of the centre, grows towards the right, up to 5 to 10 in the empty top right corner." width="100%"></p>
+<p>The countries spread along the map by income. The responsibilities of
+the units for a country show how sure its position is: those for France,
+smoothed as the posterior mass, are concentrated around its posterior
+mean, the white dot.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co">## the posterior means of the observations of a map over its u-matrix,</span></span>
-<span><span class="co">## coloured by their group</span></span>
-<span><span class="va">draw_means</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span>, <span class="va">group</span>, <span class="va">shape</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">cells</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span></span>
-<span>  <span class="va">means</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/responsibilities.html">posterior_means</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span></span>
-<span>  <span class="va">means</span><span class="op">$</span><span class="va">group</span> <span class="op">&lt;-</span> <span class="va">group</span></span>
-<span>  <span class="va">means</span><span class="op">$</span><span class="va">shape</span> <span class="op">&lt;-</span> <span class="va">shape</span></span>
-<span>  <span class="va">points</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">shape</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="va">.data</span><span class="op">$</span><span class="va">group</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">means</span><span class="op">)</span></span>
-<span>  <span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="va">.data</span><span class="op">$</span><span class="va">group</span>, shape <span class="op">=</span> <span class="va">.data</span><span class="op">$</span><span class="va">shape</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">means</span><span class="op">)</span></span>
-<span>  <span class="op">}</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">cells</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">.data</span><span class="op">$</span><span class="va">x</span>, <span class="va">.data</span><span class="op">$</span><span class="va">y</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_polygon.html" class="external-link">geom_polygon</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>group <span class="op">=</span> <span class="va">.data</span><span class="op">$</span><span class="va">cell</span>, fill <span class="op">=</span> <span class="va">.data</span><span class="op">$</span><span class="va">distance</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="va">points</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_gradient.html" class="external-link">scale_fill_gradient</a></span><span class="op">(</span><span class="st">"mean\ndistance"</span>, low <span class="op">=</span> <span class="st">"white"</span>, high <span class="op">=</span> <span class="st">"grey40"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_colour_manual</a></span><span class="op">(</span><span class="cn">NULL</span>,</span>
-<span>      values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#D55E00"</span>, <span class="st">"#E69F00"</span>, <span class="st">"#56B4E9"</span>, <span class="st">"#0072B2"</span><span class="op">)</span></span>
-<span>    <span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p>The countries spread along the map by income.</p>
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>, type <span class="op">=</span> <span class="st">"responsibilities"</span>, observation <span class="op">=</span> <span class="st">"France"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="gtm_files/figure-html/responsibilities-1.png" class="r-plt" alt="The responsibilities of the units for France smoothed over the map: a single bump near the bottom left corner, reaching about 0.3 around the white dot of the posterior mean of France, and almost zero elsewhere." width="100%"></p>
+<p>A posterior distribution may have several modes. That of Georgia has
+one among upper middle income countries such as Costa Rica, Mexico and
+Peru, and one among countries of eastern Europe such as Romania,
+Bulgaria and North Macedonia. Its posterior mean falls between them,
+where the responsibilities for Georgia are small: the mean summarises
+the position of a country, which the responsibilities show.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">draw_means</span><span class="op">(</span><span class="va">gtm</span>, <span class="va">income</span><span class="op">)</span></span></code></pre></div>
-<p><img src="gtm_files/figure-html/posterior-means-1.png" class="r-plt" alt="The u-matrix of the GTM in grey levels, darker on the right, with a point for each country at its posterior mean, coloured by its income group: the high income countries on the left, the upper middle income ones in the middle, the lower middle income ones right of the middle and the low income ones along the right edge." width="100%"></p>
-<p>The responsibilities of the units for a country show how sure its
-position is: those for France are concentrated on a few neighbouring
-units, drawn here on the cells of the grid (see
-<code><a href="../reference/autoplot.som_grid.html">autoplot.som_grid()</a></code>).</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">r</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/responsibilities.html">responsibilities</a></span><span class="op">(</span><span class="va">gtm</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span><span class="op">$</span><span class="va">model</span><span class="op">$</span><span class="va">grid</span>, fill <span class="op">=</span> <span class="va">r</span><span class="op">[</span><span class="st">"France"</span>, <span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"responsibility"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="gtm_files/figure-html/responsibilities-1.png" class="r-plt" alt="The cells of the grid of the GTM filled by the responsibilities of its units for France: one unit near the bottom left corner, at 0.5, its neighbour on the left at 0.2, a few other neighbours below 0.1, all the other units near zero." width="100%"></p>
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>, type <span class="op">=</span> <span class="st">"responsibilities"</span>, observation <span class="op">=</span> <span class="st">"Georgia"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="gtm_files/figure-html/responsibilities-two-modes-1.png" class="r-plt" alt="The responsibilities of the units for Georgia smoothed over the map: two bumps, one right of the centre in the lower third of the map, reaching about 0.13, and one left of the centre at mid-height, reaching about 0.1; the white dot of the posterior mean of Georgia lies between them, where the responsibilities are about 0.02." width="100%"></p>
 </div>
 <div class="section level2">
 <h2 id="magnification-factors">Magnification factors<a class="anchor" aria-label="anchor" href="#magnification-factors"></a>
 </h2>
 <p>The mapping of a GTM is smooth: its Jacobian gives the magnification
 factors of the map (Bishop, Svensén and Williams, 1997), the ratio
-between the area of a small region of the map and that of its image in
-the space of the data. They show where the map stretches, as the
-u-matrix, from the mapping itself rather than from the prototypes of
-neighbouring units.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span><span class="op">$</span><span class="va">model</span><span class="op">$</span><span class="va">grid</span>, fill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10</a></span><span class="op">(</span><span class="fu"><a href="../reference/magnification.html">magnification</a></span><span class="op">(</span><span class="va">gtm</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"magnification\n(log10)"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="gtm_files/figure-html/magnification-1.png" class="r-plt" alt="The cells of the grid of the GTM filled by the logarithm of its magnification factors, from -0.4 just left of the centre of the map to 0.8 in its top right corner, large along its right edge, as the u-matrix." width="100%"></p>
+between the area of the image in the space of the data of a small region
+of the map and the area of that region. They show where the map
+stretches, as the u-matrix of a SOM, from the mapping itself rather than
+from the prototypes of neighbouring units.</p>
+<p>The mapping is defined over the whole map, not only at the units: the
+display computes the magnification factors at the nodes of a fine
+regular grid and draws them in bands of a geometric scale
+(<code>form = "cells"</code> draws those of the units in their
+cells).</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>, type <span class="op">=</span> <span class="st">"magnification"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="gtm_files/figure-html/magnification-1.png" class="r-plt" alt="The magnification factors of the GTM in filled bands: from 0.2 to 0.5 in a patch left of the centre of the map, 0.5 to 1 around it over most of the left half, 1 to 2 across the top and the middle, 2 to 5 over the right third and 5 to 10 in the top right corner." width="100%"></p>
 <p>The map stretches most on the right, among the low income countries,
 which differ more from each other than the high income ones.</p>
+</div>
+<div class="section level2">
+<h2 id="component-planes">Component planes<a class="anchor" aria-label="anchor" href="#component-planes"></a>
+</h2>
+<p>The component planes of a SOM show the value of each variable in each
+unit, the coordinate of its prototype. Those of a GTM show the
+coordinates of the mapping, the mean of the observations generated at
+each place of the map, computed over the whole map as the magnification.
+They are as detailed as the basis functions allow: the noise has the
+same variance for every variable, so a plane does not show how well the
+map explains its variable. The title of each plane gives it, as the
+share of the variance of the variable explained by the reconstructions
+of the countries (the means of the prototypes weighted by their
+responsibilities). Where no country lies, between groups or in the
+corners, the mapping only interpolates or extrapolates, as the prototype
+of an empty unit of a SOM: the planes are faded there
+(<code>fade = FALSE</code> leaves them as they are).</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"components"</span>,</span>
+<span>  variables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    <span class="st">"gdp_per_capita"</span>, <span class="st">"infant_mortality"</span>, <span class="st">"trade"</span>, <span class="st">"forest"</span>,</span>
+<span>    <span class="st">"female_labour"</span>, <span class="st">"urban"</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><img src="gtm_files/figure-html/components-1.png" class="r-plt" alt="Six smooth component planes, each from its minimum in dark blue to its maximum in yellow, with the share of variance explained in their titles. GDP per capita (0.92) decreases from the left to the right of the map, infant mortality (0.92) increases. Trade (0.65) is highest in the top left corner and lowest in the top right one and along the bottom; forest (0.66) is highest in the bottom corners; the participation of women in the labour force (0.73) is high over most of the map, highest in the bottom right corner and lowest at the top right; urban population (0.75) is highest in the top left corner and lowest on the right. The planes are faded in the empty top right corner." width="100%"></p>
+<p>Income orders the map: GDP per capita and infant mortality, whose
+planes vary from left to right, are the best explained variables. Trade,
+forest, the participation of women in the labour force and the urban
+population vary across the map, and are less well explained. The top
+right corner, where the map stretches most, holds no country: the planes
+are faded there.</p>
 </div>
 <div class="section level2">
 <h2 id="choosing-the-basis-functions">Choosing the basis functions<a class="anchor" aria-label="anchor" href="#choosing-the-basis-functions"></a>
@@ -323,11 +351,13 @@ others, by income as the complete ones.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">incomplete</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 51</span></span>
 <span><span class="va">full</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="va">Y</span><span class="op">)</span></span>
-<span><span class="fu">draw_means</span><span class="op">(</span><span class="va">full</span>, <span class="va">all_countries</span><span class="op">$</span><span class="va">income</span>,</span>
-<span>  shape <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">incomplete</span>, <span class="st">"missing values"</span>, <span class="st">"complete"</span><span class="op">)</span></span>
-<span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_shape_manual</a></span><span class="op">(</span><span class="cn">NULL</span>, values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">16</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="gtm_files/figure-html/missing-1.png" class="r-plt" alt="The u-matrix of a GTM of all the countries in grey levels, darker on the right, with a point for each country at its posterior mean, coloured by its income group, from the high income countries on the left to the low income ones on the right. The countries with missing values, drawn as triangles, are spread among the others." width="100%"></p>
+<span><span class="va">means</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify</a></span><span class="op">(</span><span class="va">full</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">full</span>, colour <span class="op">=</span> <span class="va">all_countries</span><span class="op">$</span><span class="va">income</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">.data</span><span class="op">$</span><span class="va">x</span>, <span class="va">.data</span><span class="op">$</span><span class="va">y</span><span class="op">)</span>,</span>
+<span>    data <span class="op">=</span> <span class="va">means</span><span class="op">[</span><span class="va">incomplete</span>, <span class="op">]</span>, shape <span class="op">=</span> <span class="fl">1</span>, size <span class="op">=</span> <span class="fl">3</span>, inherit.aes <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  <span class="op">)</span></span></code></pre></div>
+<p><img src="gtm_files/figure-html/missing-1.png" class="r-plt" alt="A point for each of the 172 countries at its posterior mean in a GTM of all of them, coloured by its income group, over its magnification factors in grey bands: from the high income countries on the left to the low income ones on the right, the magnification lightest left of the centre and darkest along the right edge. The countries with missing values, circled, are spread among the others." width="100%"></p>
+<p>The countries with missing values are circled.</p>
 </div>
 <div class="section level2">
 <h2 id="other-prior-structures">Other prior structures<a class="anchor" aria-label="anchor" href="#other-prior-structures"></a>
@@ -353,8 +383,8 @@ countries needs more iterations than the default.</p>
 the high income countries: <code><a href="../reference/with_projection.html">with_projection()</a></code> centres the
 map on the opposite meridian.</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">draw_means</span><span class="op">(</span><span class="fu"><a href="../reference/with_projection.html">with_projection</a></span><span class="op">(</span><span class="va">sphere</span>, centre <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">180</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span>, <span class="va">income</span><span class="op">)</span></span></code></pre></div>
-<p><img src="gtm_files/figure-html/sphere-means-1.png" class="r-plt" alt="The u-matrix of a spherical GTM of the countries in grey levels, drawn with the Equal Earth projection, with a point for each country at its posterior mean, coloured by its income group: the high income countries in a light valley in the middle of the map, surrounded by the upper middle income ones, the lower middle and low income ones towards the left and right edges, which meet on the sphere, in darker regions." width="100%"></p>
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/with_projection.html">with_projection</a></span><span class="op">(</span><span class="va">sphere</span>, centre <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">180</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span>, colour <span class="op">=</span> <span class="va">income</span><span class="op">)</span></span></code></pre></div>
+<p><img src="gtm_files/figure-html/sphere-means-1.png" class="r-plt" alt="The posterior means of the countries on a spherical GTM, drawn with the Equal Earth projection, coloured by their income group, over its magnification factors in grey bands: the high income countries in a light region, of small magnification, in the middle of the map, surrounded by the upper middle income ones, the lower middle and low income ones towards the left and right edges, which meet on the sphere, in darker regions." width="100%"></p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

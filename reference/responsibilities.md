@@ -40,7 +40,7 @@ a data frame with one row per observation and columns `x` and `y`.
 
 The posterior means are given in the coordinates of the displays of the
 map
-([autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md),
+([autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md),
 [`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md)).
 Along a direction that wraps (a cylinder, a torus, a ring), they are
 circular means, within the period drawn; on a sphere, the normalised
@@ -84,11 +84,9 @@ head(means)
 #> 5 1.295186 4.473575
 #> 6 1.555910 7.453183
 library(ggplot2)
-autoplot(gtm, type = "u_matrix") +
-  geom_point(aes(x, y, colour = iris$Species),
-    data = means, inherit.aes = FALSE
-  )
+# the posterior means, over the magnification factors
+autoplot(gtm, colour = iris$Species)
 
 # the responsibilities for the first observation
-autoplot(gtm, fill = r[1, ])
+autoplot(gtm, type = "responsibilities", observation = 1)
 ```

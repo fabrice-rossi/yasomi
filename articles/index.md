@@ -26,6 +26,8 @@
   data](https://fabrice-rossi.github.io/yasomi/articles/online.md):
 - [The generative topographic
   mapping](https://fabrice-rossi.github.io/yasomi/articles/gtm.md):
+- [How the generative topographic mapping
+  works](https://fabrice-rossi.github.io/yasomi/articles/gtm-explained.md):
 
 ### Examples
 

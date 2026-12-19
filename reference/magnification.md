@@ -2,13 +2,15 @@
 
 `magnification()` gives the magnification factors of a fitted generative
 topographic mapping at its units (Bishop, Svensén and Williams, 1997):
-the ratio between the area of a small region of the map around the unit
-and the area of its image in the space of the data, the square root of
-\\\det(J^T J)\\ for the Jacobian \\J\\ of the mapping. The mapping
-stretches where the factors are large, between groups of observations,
-and contracts where they are small, within them: drawn on the map, they
-show the clusters as a u-matrix does, from the mapping itself rather
-than from the prototypes of neighbouring units.
+the ratio between the area of the image in the space of the data of a
+small region of the map around the unit and the area of the region, the
+square root of \\\det(J^T J)\\ for the Jacobian \\J\\ of the mapping. On
+a line or a ring, it is the ratio of the lengths, the norm of the
+derivative of the mapping along the line. The mapping stretches where
+the factors are large, between groups of observations, and contracts
+where they are small, within them: drawn on the map, they show the
+clusters as a u-matrix does, from the mapping itself rather than from
+the prototypes of neighbouring units.
 
 ## Usage
 
@@ -58,6 +60,6 @@ gtm <- fit(gtm_model(som_grid(10, 10, topology = "hexagonal")), X)
 summary(magnification(gtm))
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
 #> 0.02803 0.17146 0.23744 0.24464 0.32676 0.52432 
-# on a logarithmic scale
-ggplot2::autoplot(gtm, fill = log10(magnification(gtm)))
+# over the whole map, on a logarithmic scale
+ggplot2::autoplot(gtm, type = "magnification")
 ```

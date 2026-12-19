@@ -11,9 +11,12 @@ smooth map, without the neighbourhood and its annealing of the
 self-organising map (SOM). The fit maximises the likelihood of the data,
 by the EM algorithm.
 
-This vignette fits a GTM to the `countries` data, displays it with the
-tools of the SOM, shows the outputs of the GTM itself and chooses its
-basis functions.
+This vignette fits a GTM to the `countries` data, shows its outputs and
+its displays, chooses its basis functions and compares it with the SOM.
+How a GTM works, its two grids and its responsibilities, is shown on
+data in the plane in [How the generative topographic mapping
+works](https://fabrice-rossi.github.io/yasomi/articles/gtm-explained.md)
+([`vignette("gtm-explained", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/gtm-explained.md)).
 
 ``` r
 
@@ -78,30 +81,8 @@ gtm
 
 The fitted GTM is a map of vector data: the best matching unit of an
 observation, the unit of its closest prototype, is also the unit of
-largest posterior probability given the observation. The displays and
-the measures of the SOM apply. Here, the u-matrix and the hit map.
-
-``` r
-
-autoplot(gtm, type = "u_matrix")
-```
-
-![The u-matrix of a hexagonal GTM of 12 by 9 units, smooth: dark, for
-small distances, over the left two thirds of the map, then lighter and
-lighter up to yellow along its right edge. Then its hit map, where many
-units, scattered among the others, have no
-country.](gtm_files/figure-html/u-matrix-1.png)
-
-``` r
-
-autoplot(gtm)
-```
-
-![The u-matrix of a hexagonal GTM of 12 by 9 units, smooth: dark, for
-small distances, over the left two thirds of the map, then lighter and
-lighter up to yellow along its right edge. Then its hit map, where many
-units, scattered among the others, have no
-country.](gtm_files/figure-html/u-matrix-2.png)
+largest posterior probability given the observation. The measures of the
+SOM apply.
 
 ``` r
 
@@ -110,10 +91,28 @@ glance(gtm)[c("empty_units", "quantisation_error", "topographic_error")]
 #> 1          43           3.741034        0.05785124
 ```
 
-The u-matrix is as smooth as the mapping: the distances between the
-prototypes of neighbouring units grow steadily towards the right of the
-map. The prototypes lie on a smooth surface, the centres of Gaussians of
-the same variance, and 43 of the 108 units hold no country.
+The prototypes lie on a smooth surface, the centres of Gaussians of the
+same variance, and 43 of the 108 units are the best matching unit of no
+country. The GTM has displays of its own (see
+[`autoplot.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md)),
+which replace the u-matrix and the hit map of the SOM. Its hit map
+shares each observation among the units by their posterior
+probabilities: the *posterior mass* of a unit is its expected number of
+observations. The units only sample the latent space of the GTM, and
+their cells mean nothing: the display smooths the masses over the map,
+by a Gaussian of a standard deviation of half a unit spacing
+(`form = "cells"` draws them in the cells of the units).
+
+``` r
+
+autoplot(gtm, type = "mass")
+```
+
+![The posterior mass smoothed over the map, from almost 0 to about 3.6
+countries: three peaks of about 3.5, on the left edge high up, near the
+right edge at mid-height and on the bottom edge right of the middle;
+little mass in the top right corner and in the centre of the
+map.](gtm_files/figure-html/mass-1.png)
 
 ## Posterior means
 
@@ -125,89 +124,130 @@ continuous projection of the data, which
 [`posterior_means()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)
 gives in the coordinates of the displays
 ([`augment()`](https://generics.r-lib.org/reference/augment.html) adds
-it to the data, in `.x` and `.y`). The function below draws them over
-the u-matrix, in grey levels from its data (see
-[`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)).
+it to the data, in `.x` and `.y`). They are the default display of a
+GTM, over its magnification factors (see below) in grey levels, and
+`colour` colours them, here by income.
 
 ``` r
 
-## the posterior means of the observations of a map over its u-matrix,
-## coloured by their group
-draw_means <- function(map, group, shape = NULL) {
-  cells <- fortify(map, type = "u_matrix")
-  means <- posterior_means(map)
-  means$group <- group
-  means$shape <- shape
-  points <- if (is.null(shape)) {
-    geom_point(aes(colour = .data$group), data = means)
-  } else {
-    geom_point(aes(colour = .data$group, shape = .data$shape), data = means)
-  }
-  ggplot(cells, aes(.data$x, .data$y)) +
-    geom_polygon(aes(group = .data$cell, fill = .data$distance)) +
-    points +
-    scale_fill_gradient("mean\ndistance", low = "white", high = "grey40") +
-    scale_colour_manual(NULL,
-      values = c("#D55E00", "#E69F00", "#56B4E9", "#0072B2")
-    ) +
-    coord_equal() +
-    theme_void()
-}
+autoplot(gtm, colour = income)
 ```
 
-The countries spread along the map by income.
+![A point for each country at its posterior mean, coloured by its income
+group, over the magnification factors of the map in grey bands: the high
+income countries on the left, the upper middle income ones in the
+middle, the lower middle income ones right of the middle and the low
+income ones along the right edge. The magnification, lightest (0.2 to
+0.5) left of the centre, grows towards the right, up to 5 to 10 in the
+empty top right corner.](gtm_files/figure-html/posterior-means-1.png)
+
+The countries spread along the map by income. The responsibilities of
+the units for a country show how sure its position is: those for France,
+smoothed as the posterior mass, are concentrated around its posterior
+mean, the white dot.
 
 ``` r
 
-draw_means(gtm, income)
+autoplot(gtm, type = "responsibilities", observation = "France")
 ```
 
-![The u-matrix of the GTM in grey levels, darker on the right, with a
-point for each country at its posterior mean, coloured by its income
-group: the high income countries on the left, the upper middle income
-ones in the middle, the lower middle income ones right of the middle and
-the low income ones along the right
-edge.](gtm_files/figure-html/posterior-means-1.png)
+![The responsibilities of the units for France smoothed over the map: a
+single bump near the bottom left corner, reaching about 0.3 around the
+white dot of the posterior mean of France, and almost zero
+elsewhere.](gtm_files/figure-html/responsibilities-1.png)
 
-The responsibilities of the units for a country show how sure its
-position is: those for France are concentrated on a few neighbouring
-units, drawn here on the cells of the grid (see
-[`autoplot.som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_grid.md)).
+A posterior distribution may have several modes. That of Georgia has one
+among upper middle income countries such as Costa Rica, Mexico and Peru,
+and one among countries of eastern Europe such as Romania, Bulgaria and
+North Macedonia. Its posterior mean falls between them, where the
+responsibilities for Georgia are small: the mean summarises the position
+of a country, which the responsibilities show.
 
 ``` r
 
-r <- responsibilities(gtm)
-autoplot(gtm$model$grid, fill = r["France", ]) +
-  labs(fill = "responsibility")
+autoplot(gtm, type = "responsibilities", observation = "Georgia")
 ```
 
-![The cells of the grid of the GTM filled by the responsibilities of its
-units for France: one unit near the bottom left corner, at 0.5, its
-neighbour on the left at 0.2, a few other neighbours below 0.1, all the
-other units near zero.](gtm_files/figure-html/responsibilities-1.png)
+![The responsibilities of the units for Georgia smoothed over the map:
+two bumps, one right of the centre in the lower third of the map,
+reaching about 0.13, and one left of the centre at mid-height, reaching
+about 0.1; the white dot of the posterior mean of Georgia lies between
+them, where the responsibilities are about
+0.02.](gtm_files/figure-html/responsibilities-two-modes-1.png)
 
 ## Magnification factors
 
 The mapping of a GTM is smooth: its Jacobian gives the magnification
 factors of the map (Bishop, Svensén and Williams, 1997), the ratio
-between the area of a small region of the map and that of its image in
-the space of the data. They show where the map stretches, as the
-u-matrix, from the mapping itself rather than from the prototypes of
-neighbouring units.
+between the area of the image in the space of the data of a small region
+of the map and the area of that region. They show where the map
+stretches, as the u-matrix of a SOM, from the mapping itself rather than
+from the prototypes of neighbouring units.
+
+The mapping is defined over the whole map, not only at the units: the
+display computes the magnification factors at the nodes of a fine
+regular grid and draws them in bands of a geometric scale
+(`form = "cells"` draws those of the units in their cells).
 
 ``` r
 
-autoplot(gtm$model$grid, fill = log10(magnification(gtm))) +
-  labs(fill = "magnification\n(log10)")
+autoplot(gtm, type = "magnification")
 ```
 
-![The cells of the grid of the GTM filled by the logarithm of its
-magnification factors, from -0.4 just left of the centre of the map to
-0.8 in its top right corner, large along its right edge, as the
-u-matrix.](gtm_files/figure-html/magnification-1.png)
+![The magnification factors of the GTM in filled bands: from 0.2 to 0.5
+in a patch left of the centre of the map, 0.5 to 1 around it over most
+of the left half, 1 to 2 across the top and the middle, 2 to 5 over the
+right third and 5 to 10 in the top right
+corner.](gtm_files/figure-html/magnification-1.png)
 
 The map stretches most on the right, among the low income countries,
 which differ more from each other than the high income ones.
+
+## Component planes
+
+The component planes of a SOM show the value of each variable in each
+unit, the coordinate of its prototype. Those of a GTM show the
+coordinates of the mapping, the mean of the observations generated at
+each place of the map, computed over the whole map as the magnification.
+They are as detailed as the basis functions allow: the noise has the
+same variance for every variable, so a plane does not show how well the
+map explains its variable. The title of each plane gives it, as the
+share of the variance of the variable explained by the reconstructions
+of the countries (the means of the prototypes weighted by their
+responsibilities). Where no country lies, between groups or in the
+corners, the mapping only interpolates or extrapolates, as the prototype
+of an empty unit of a SOM: the planes are faded there (`fade = FALSE`
+leaves them as they are).
+
+``` r
+
+autoplot(gtm,
+  type = "components",
+  variables = c(
+    "gdp_per_capita", "infant_mortality", "trade", "forest",
+    "female_labour", "urban"
+  )
+)
+```
+
+![Six smooth component planes, each from its minimum in dark blue to its
+maximum in yellow, with the share of variance explained in their titles.
+GDP per capita (0.92) decreases from the left to the right of the map,
+infant mortality (0.92) increases. Trade (0.65) is highest in the top
+left corner and lowest in the top right one and along the bottom; forest
+(0.66) is highest in the bottom corners; the participation of women in
+the labour force (0.73) is high over most of the map, highest in the
+bottom right corner and lowest at the top right; urban population (0.75)
+is highest in the top left corner and lowest on the right. The planes
+are faded in the empty top right
+corner.](gtm_files/figure-html/components-1.png)
+
+Income orders the map: GDP per capita and infant mortality, whose planes
+vary from left to right, are the best explained variables. Trade,
+forest, the participation of women in the labour force and the urban
+population vary across the map, and are less well explained. The top
+right corner, where the map stretches most, holds no country: the planes
+are faded there.
 
 ## Choosing the basis functions
 
@@ -311,18 +351,22 @@ incomplete <- !complete.cases(Y)
 sum(incomplete)
 #> [1] 51
 full <- fit(gtm_model(grid), Y)
-draw_means(full, all_countries$income,
-  shape = ifelse(incomplete, "missing values", "complete")
-) +
-  scale_shape_manual(NULL, values = c(16, 2))
+means <- fortify(full)
+autoplot(full, colour = all_countries$income) +
+  geom_point(aes(.data$x, .data$y),
+    data = means[incomplete, ], shape = 1, size = 3, inherit.aes = FALSE
+  )
 ```
 
-![The u-matrix of a GTM of all the countries in grey levels, darker on
-the right, with a point for each country at its posterior mean, coloured
-by its income group, from the high income countries on the left to the
-low income ones on the right. The countries with missing values, drawn
-as triangles, are spread among the
+![A point for each of the 172 countries at its posterior mean in a GTM
+of all of them, coloured by its income group, over its magnification
+factors in grey bands: from the high income countries on the left to the
+low income ones on the right, the magnification lightest left of the
+centre and darkest along the right edge. The countries with missing
+values, circled, are spread among the
 others.](gtm_files/figure-html/missing-1.png)
+
+The countries with missing values are circled.
 
 ## Other prior structures
 
@@ -354,16 +398,16 @@ centres the map on the opposite meridian.
 
 ``` r
 
-draw_means(with_projection(sphere, centre = c(180, 0)), income)
+autoplot(with_projection(sphere, centre = c(180, 0)), colour = income)
 ```
 
-![The u-matrix of a spherical GTM of the countries in grey levels, drawn
-with the Equal Earth projection, with a point for each country at its
-posterior mean, coloured by its income group: the high income countries
-in a light valley in the middle of the map, surrounded by the upper
-middle income ones, the lower middle and low income ones towards the
-left and right edges, which meet on the sphere, in darker
-regions.](gtm_files/figure-html/sphere-means-1.png)
+![The posterior means of the countries on a spherical GTM, drawn with
+the Equal Earth projection, coloured by their income group, over its
+magnification factors in grey bands: the high income countries in a
+light region, of small magnification, in the middle of the map,
+surrounded by the upper middle income ones, the lower middle and low
+income ones towards the left and right edges, which meet on the sphere,
+in darker regions.](gtm_files/figure-html/sphere-means-1.png)
 
 ## References
 
