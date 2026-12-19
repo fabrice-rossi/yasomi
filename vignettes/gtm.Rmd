@@ -33,6 +33,10 @@ by the EM algorithm.
 
 This vignette fits a GTM to the `countries` data, shows its outputs and
 its displays, chooses its basis functions and compares it with the SOM.
+How a GTM works, its two grids and its responsibilities, is shown on
+data in the plane in [How the generative topographic mapping
+works](gtm-explained.html) (`vignette("gtm-explained", package =
+"yasomi")`).
 
 ```{r setup}
 library(yasomi)

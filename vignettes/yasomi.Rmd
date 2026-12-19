@@ -533,7 +533,12 @@ The other vignettes of yasomi, also opened from R with `vignette()` (e.g.
 - [Maps of contingency tables](contingency.html) (`"contingency"`): maps
   of the rows and the columns of a contingency table;
 - [Online training and large data](online.html) (`"online"`): the online
-  training algorithm, and maps of larger data.
+  training algorithm, and maps of larger data;
+- [The generative topographic mapping](gtm.html) (`"gtm"`): the
+  probabilistic counterpart of the SOM, its outputs and its displays;
+- [How the generative topographic mapping works](gtm-explained.html)
+  (`"gtm-explained"`): its model, its basis functions and its latent
+  points, on data in the plane.
 
 The [package website](https://fabrice-rossi.github.io/yasomi/) also has
 articles on a map of two-dimensional data and on the use of yasomi with
