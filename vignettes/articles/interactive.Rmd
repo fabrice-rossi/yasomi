@@ -163,6 +163,35 @@ the ridges of the distances between the prototypes:
 som_plotly(clusters, type = "u_matrix", k = 2:8)
 ```
 
+## Rings, cylinders and tori
+
+The edges of the drawing of a map that wraps (see `vignette("structures")`)
+cut it at an arbitrary place: a group of units may be split between them.
+`with_shift()` moves the cut before the figure is drawn, by default along
+the highest ridges of the u-matrix. In the figures of `som_plotly()`, the
+first of two buttons on the right of the toolbar turns a rotation mode on,
+in which dragging the map, with the mouse or a finger, moves its units
+around the directions in which it wraps, by whole columns and rows; the
+second one takes the map back. The cells, the borders of the groups, the
+glyphs and the tooltips follow their units. Here the full u-matrix of a
+torus of 16 x 12 units, with its super-clusters, drawn from the cut of
+`with_shift()`:
+
+```{r torus}
+torus <- fit(
+  som_model(
+    som_grid(16, 12, topology = "hexagonal", wrap = "both"),
+    min_radius = 1
+  ),
+  X
+)
+torus_super <- super_cluster(torus, k = 5)$cluster
+som_plotly(
+  with_shift(torus),
+  type = "u_matrix", form = "full", borders = torus_super
+)
+```
+
 ## The u-matrix as a landscape
 
 The `"surface"` display raises the smooth u-matrix into a landscape: the

@@ -248,7 +248,14 @@ function(el, x) {
       return label === null ? none : "#ffffff";
     });
     var done = [
-      Plotly.restyle(el, {x: [xs], y: [ys]}, [traces.borders]),
+      // drawn from the layout of the figure, then moved with a rotated map
+      Plotly.restyle(el, {x: [xs], y: [ys]}, [traces.borders]).then(
+        function() {
+          if (el.yasomiRotation) {
+            el.yasomiRotation.rebase(traces.borders);
+          }
+        }
+      ),
       Plotly.restyle(el, {
         "marker.color": [colours], "marker.line.color": [lines]
       }, [traces.groups])

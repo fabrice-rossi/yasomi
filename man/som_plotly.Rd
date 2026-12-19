@@ -247,6 +247,24 @@ closed. The hits are then not filled by groups, and the borders are those
 of the editor.
 }
 
+\section{Rings, cylinders and tori}{
+
+The edges of the drawing of a ring, a cylinder or a torus (see the
+argument \code{wrap} of \code{\link[=som_grid]{som_grid()}}) cut the map at an arbitrary place,
+which \code{\link[=with_shift]{with_shift()}} moves before the figure is built. The displays on
+the grid of such a map move it in the page too: the first of two
+buttons added to the toolbar turns a rotation mode on and off, in which
+dragging the map, with the mouse or a finger, moves its units around
+the directions in which it wraps, by whole columns and rows, as
+\code{\link[=with_shift]{with_shift()}} does; the second one takes the map back to the figure.
+Every element follows its units: the cells, the glyphs, the borders,
+the labels, the observations of a linked map, the groups of the editor
+and the variable highlighted on the glyphs. A hexagonal cylinder that
+wraps vertically moves by two rows, as its rows alternate. The smooth
+u-matrix, interpolated between the units of the figure, does not
+rotate.
+}
+
 \section{Touch screens}{
 
 plotly is designed for a mouse. On a touch screen, a tap shows the

@@ -261,6 +261,13 @@ given by `fortify()` methods and by functions returning data frames.
   glyphs and their order, a single one leaving the buttons out. The
   tooltips draw the glyph shown, and the highlight of a variable follows
   it. The prototypes of a GTM have the same buttons.
+* The displays on the grid of `som_plotly()` rotate a ring, a cylinder or
+  a torus: in the rotation mode, turned on by a button of the toolbar,
+  dragging the map with the mouse or a finger moves its units around the
+  directions in which it wraps, by whole columns and rows, as
+  `with_shift()` does before the figure is built, and another button takes
+  it back. The cells, glyphs, borders, labels, linked observations, groups
+  of the editor and highlighted variables follow their units (#164).
 * The `"data"` part of the tooltips of `som_plotly()` draws the
   observations of each unit in the glyph of its prototype, lighter and
   behind it (ticks across the bars), on the scale of the observations, to

@@ -77,9 +77,9 @@ with_variable_highlight <- function(figure, displays, grid, tips) {
   )))
   figure$x$layout <- layout
   if (length(vertices)) {
-    figure$x$data <- c(
-      figure$x$data, list(vertex_trace(vertices[[1]]$segments))
-    )
+    figure$x$data <- c(figure$x$data, list(
+      vertex_trace(vertices[[1]]$segments, vertices[[1]]$units)
+    ))
   }
   htmlwidgets::onRender(figure, highlight_script())
 }
@@ -136,7 +136,8 @@ highlight_lines <- function(display, tips, size) {
 #'   that leads to it from the centre of the star or from the bottom of the
 #'   profile, and `x` and `y`, for each variable, the coordinates of these
 #'   segments (separated by `NA`) or of the vertices alone (the
-#'   observations of the units), rounded.
+#'   observations of the units), rounded, and `units`, the unit of each
+#'   segment or vertex, in the same order for every variable.
 #' @noRd
 highlight_vertices <- function(display, grid) {
   if (display$glyph == "bars") {
@@ -163,17 +164,19 @@ highlight_vertices <- function(display, grid) {
   }
   list(
     segments = segments, x = coordinates(base_x, data$x),
-    y = coordinates(centres[, 2], data$y)
+    y = coordinates(centres[, 2], data$y), units = data$unit[rows[[1]]]
   )
 }
 
 #' Trace of the vertices of a highlighted variable
 #'
 #' @param segments whether the vertices are marked with their segments.
+#' @param units the unit of each segment or vertex.
 #' @returns A trace without points, which the script fills: segments and
-#'   dots at their ends, or lighter dots alone.
+#'   dots at their ends, or lighter dots alone; `meta$unit_of` gives the
+#'   unit of each of its points (see `with_rotation()`).
 #' @noRd
-vertex_trace <- function(segments) {
+vertex_trace <- function(segments, units) {
   colour <- highlight_colour()
   ## the many dots of the observations are lighter
   dots <- if (segments) {
@@ -190,7 +193,10 @@ vertex_trace <- function(segments) {
     hoverinfo = "skip", showlegend = FALSE,
     ## the selections of units do not dim them
     unselected = list(marker = list(opacity = 1)),
-    meta = list(highlight_role = "vertices", segments = segments, size = size)
+    meta = list(
+      highlight_role = "vertices", segments = segments, size = size,
+      unit_of = I(if (segments) rep(units, each = 3L) else units)
+    )
   ))
 }
 

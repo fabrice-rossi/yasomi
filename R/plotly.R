@@ -173,6 +173,22 @@
 #' closed. The hits are then not filled by groups, and the borders are those
 #' of the editor.
 #'
+#' @section Rings, cylinders and tori:
+#' The edges of the drawing of a ring, a cylinder or a torus (see the
+#' argument `wrap` of [som_grid()]) cut the map at an arbitrary place,
+#' which [with_shift()] moves before the figure is built. The displays on
+#' the grid of such a map move it in the page too: the first of two
+#' buttons added to the toolbar turns a rotation mode on and off, in which
+#' dragging the map, with the mouse or a finger, moves its units around
+#' the directions in which it wraps, by whole columns and rows, as
+#' [with_shift()] does; the second one takes the map back to the figure.
+#' Every element follows its units: the cells, the glyphs, the borders,
+#' the labels, the observations of a linked map, the groups of the editor
+#' and the variable highlighted on the glyphs. A hexagonal cylinder that
+#' wraps vertically moves by two rows, as its rows alternate. The smooth
+#' u-matrix, interpolated between the units of the figure, does not
+#' rotate.
+#'
 #' @section Touch screens:
 #' plotly is designed for a mouse. On a touch screen, a tap shows the
 #' tooltip of the unit (or of the point) under the finger, and a tap on the
@@ -482,6 +498,11 @@ plotly_display <- function(object, type, options, given,
     figure <- with_group_editor(figure)
   }
   figure <- with_link(figure, link)
+  ## the displays on the grid of a ring, a cylinder or a torus rotate,
+  ## but the smooth u-matrix, drawn over the units only
+  if (editable && !identical(form, "smooth")) {
+    figure <- with_rotation(figure, grid)
+  }
   with_tooltip_script(figure, tips)
 }
 
@@ -546,6 +567,15 @@ hits_plotly <- function(object, cells, fill, fill_label, tips,
 #' its map, under a white mask with a hole of the shape of the map: plotly
 #' draws the nodes outside the map, missing, as a staircase.
 #'
+#' The full u-matrix of a ring, a cylinder or a torus draws each value
+#' between neighbours at all its copies along the periods of the map that
+#' fall within the frame of its units widened by half a spacing (see
+#' `u_matrix()`), some of them next to none of the two units. The cells of
+#' these values (shapes named `"yasomi-periodic"`) and their tooltips (the
+#' points without unit of a trace whose `meta$periodic` is `TRUE`) are
+#' drawn again in this way when the map rotates (`layout$meta$periodic`
+#' gives the margins of the frame, see `with_rotation()`).
+#'
 #' @param object a fitted map.
 #' @param display the display of the u-matrix (see `distances_display()`).
 #' @param form the form of the u-matrix.
@@ -596,10 +626,23 @@ u_matrix_plotly <- function(object, display, form, tips) {
     scale <- list(values = um$distance, limits = limits, label = "distance")
   }
   hover <- tip_attributes(tips, um$unit, text)
-  traces <- c(traces, list(
-    hover_trace(cbind(um$x, um$y), hover, scale)
-  ))
-  plotly_figure(traces, map_layout(shapes))
+  hover <- hover_trace(cbind(um$x, um$y), hover, scale)
+  grid <- object$model$grid
+  periodic <- form == "full" && is_wrapped(grid) && !is_sphere(grid)
+  if (periodic) {
+    between <- is.na(data$unit[first])
+    shapes[between] <- lapply(shapes[between], function(shape) {
+      c(shape, list(name = "yasomi-periodic"))
+    })
+    hover$meta$periodic <- TRUE
+  }
+  figure <- plotly_figure(c(traces, list(hover)), map_layout(shapes))
+  if (periodic) {
+    ## the margins of u_matrix()
+    height <- if (grid$topology == "hexagonal") sqrt(3) / 2 else 1
+    figure$x$layout$meta$periodic <- list(margin = I(c(0.5, height / 2)))
+  }
+  figure
 }
 
 #' Interactive display of the density of the data on the map

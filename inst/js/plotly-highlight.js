@@ -169,7 +169,16 @@ function(el, x) {
         });
       });
     });
-    Plotly.restyle(el, update, indices);
+    var vertices = indices.filter(function(i) {
+      return el.data[i].meta.highlight_role === "vertices";
+    });
+    // the vertices are drawn from the layout of the figure, then moved
+    // with a rotated map
+    Promise.resolve(Plotly.restyle(el, update, indices)).then(function() {
+      if (el.yasomiRotation) {
+        el.yasomiRotation.rebase(vertices);
+      }
+    });
   }
 
   // a variable chosen, also shown by the menu
