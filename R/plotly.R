@@ -107,8 +107,11 @@
 #' faces the viewer, its north upwards, as on the map of the sphere (see
 #' [with_projection()]): the u-matrix of its units is smoothed over the
 #' sphere by a Gaussian kernel, whose standard deviation is 0.4 times the
-#' mean distance between neighbouring units. [som_rgl()] can raise its
-#' relief.
+#' mean distance between neighbouring units. On a cylinder or a torus (see
+#' the argument `wrap` of [som_grid()]), the surface is rolled into a tube
+#' or a torus without relief, and the smooth u-matrix continues across the
+#' edges of the flat displays (see the section "Rings, cylinders and
+#' tori"). [som_rgl()] can raise their relief.
 #'
 #' plotly.js adds several megabytes to each HTML page that embeds such a
 #' figure.
@@ -1143,8 +1146,11 @@ surface_plotly <- function(object, values, values_label, tips, call,
   ## the colour bar of the surface above that or the legend of the points
   upper_half <- list(len = 0.45, y = 1, yanchor = "top")
   lower_half <- list(len = 0.45, y = 0.45, yanchor = "top")
-  scene <- if (is_sphere(object$model$grid)) {
+  grid <- object$model$grid
+  scene <- if (is_sphere(grid)) {
     globe_plotly_scene(object, values, call, upper_half)
+  } else if (is_tube(grid)) {
+    tube_plotly_scene(object, values, call, upper_half)
   } else {
     landscape_plotly_scene(object, values, call, upper_half)
   }
@@ -1286,6 +1292,50 @@ globe_plotly_scene <- function(object, values, call, colorbar) {
       aspectmode = "data",
       ## the centre of the map towards the camera, the north upwards
       camera = list(eye = list(x = 1.7, y = 0, z = 0))
+    )
+  )
+}
+
+#' Interactive tube or torus of the u-matrix of a cylinder or a torus
+#'
+#' The tube or the torus is that of `tube_data()`, the centre of the layout
+#' of the grid facing the camera; it has no relief.
+#'
+#' @inheritParams landscape_plotly_scene
+#' @param object a fitted map on a cylinder or a torus.
+#' @returns A list as `landscape_plotly_scene()`.
+#' @noRd
+tube_plotly_scene <- function(object, values, call, colorbar) {
+  tube <- tube_data(object, values, call)
+  points <- tube$vertices
+  ## the points and the contour lines lie just above the surface
+  lift <- 0.01 * tube$thickness
+  contours <- mesh_contours(
+    points + 0.3 * lift * tube$normals, tube$triangles, tube$value,
+    landscape_levels(tube$value)
+  )
+  triangles <- tube$triangles - 1L
+  surface <- list(
+    type = "mesh3d", x = points[, 1], y = points[, 2], z = points[, 3],
+    i = triangles[, 1], j = triangles[, 2], k = triangles[, 3],
+    intensity = tube$value,
+    colorscale = landscape_colours(is.numeric(tube$values)),
+    colorbar = c(list(title = list(text = "distance")), colorbar),
+    hovertemplate = "distance %{intensity:.3g}<extra></extra>"
+  )
+  list(
+    surface = c(list(surface), contour_trace(contours)),
+    unit = tube$unit, values = tube$values,
+    positions = tube$positions + 2 * lift * tube$position_normals,
+    view = list(
+      aspectmode = "data",
+      ## the centre of the map towards the camera, seen from above, so that
+      ## the hole of a torus shows
+      camera = list(eye = if (tube$torus) {
+        list(x = 0, y = -1.5, z = 1.3)
+      } else {
+        list(x = 0, y = -1.8, z = 0.6)
+      })
     )
   )
 }

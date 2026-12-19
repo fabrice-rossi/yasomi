@@ -264,6 +264,22 @@ som_rgl(on_sphere, values = complete$region, relief = 0.2)
 rgl::rglwidget()
 ```
 
+## The torus in space
+
+On a cylinder or a torus, the landscape is rolled: a cylinder into a
+tube, a torus into a ring torus, coloured by the u-matrix smoothed across
+the edges of the flat displays, which disappear. The torus of 16 x 12
+units of the section "Rings, cylinders and tori" goes around its central
+circle along its rows, around its tube along its columns; the centre of
+its flat displays faces the viewer. A flat torus cannot be drawn in space
+without distortion: the inner side of the ring is compressed and its
+outer side stretched, unlike a tube, which keeps the distances of a
+cylinder.
+
+```{r torus-surface, fig.height = 6}
+som_plotly(torus, type = "surface", values = complete$region)
+```
+
 ## Projection and scaling
 
 The multidimensional scaling of the prototypes places them by their

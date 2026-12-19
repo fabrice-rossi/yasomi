@@ -329,6 +329,10 @@ given by `fortify()` methods and by functions returning data frames.
   with the observations on it coloured by `values`. With `base`, the
   landscape is a closed solid, which `rgl::writeSTL()` exports for 3D
   printing (#124).
+* The landscapes of `som_plotly(type = "surface")` and `som_rgl()` of a
+  cylinder or a torus are rolled into a tube or a ring torus, coloured by
+  the smooth u-matrix continued across the edges of the flat displays,
+  without relief by default, as the globe of a sphere (#92).
 * `prototype_images()` gives the prototypes of a map of images as images
   (their pixels row by row or column by column, or rebuilt from principal
   components or from the observations of a relational map by `rebuild`),

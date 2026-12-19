@@ -913,3 +913,210 @@ test_that("the displays of a cylinder are stable", {
     ggplot2::autoplot(down, type = "u_matrix", form = "full")
   )
 })
+
+## a map of points around a circle and along a line, on a torus or a
+## cylinder
+tube_map <- function(grid) {
+  t <- withr::with_seed(3, runif(120, 0, 2 * pi))
+  X <- cbind(cos(t), sin(t), withr::with_seed(4, rnorm(120)))
+  rownames(X) <- paste0("point ", seq_len(nrow(X)))
+  withr::with_seed(5, fit(som_model(grid), X, keep_data = TRUE))
+}
+
+test_that("the landscape of a cylinder or a torus is a tube (#92)", {
+  expect_true(is_tube(som_grid(6, 4, wrap = "both")))
+  expect_true(is_tube(som_grid(6, 4, "hexagonal", wrap = "vertical")))
+  expect_false(is_tube(som_grid(6, 4)))
+  expect_false(is_tube(som_grid(6, 1, wrap = "horizontal")))
+  expect_false(is_tube(som_sphere(2)))
+  ## a torus: the longer period around the central circle, the tube at
+  ## most half its radius
+  grid <- som_grid(10, 4, wrap = "both")
+  centre <- c(mean(range(grid$pts[, 1])), mean(range(grid$pts[, 2])))
+  shape <- tube_shape(grid)
+  expect_equal(shape$thickness, 4 / (2 * pi))
+  placed <- shape$place(grid$pts)
+  radius <- 10 / (2 * pi)
+  axis <- sqrt(rowSums(placed$points[, 1:2]^2))
+  expect_equal((axis - radius)^2 + placed$points[, 3]^2,
+    rep(shape$thickness^2, grid$size),
+    ignore_attr = TRUE
+  )
+  expect_equal(rowSums(placed$normals^2), rep(1, grid$size))
+  ## the normal goes from the central circle to the point
+  circle <- radius * placed$points[, 1:2] / axis
+  expect_equal(
+    (placed$points - cbind(circle, 0)) / shape$thickness, placed$normals
+  )
+  ## periodic, the centre of the layout towards the viewer (the negative
+  ## second axis), on the outer equator
+  expect_equal(shape$place(sweep(grid$pts, 2, c(10, -4), "+")), placed)
+  expect_equal(
+    shape$place(matrix(centre, 1))$points,
+    cbind(0, -(radius + shape$thickness), 0)
+  )
+  ## a taller torus goes around along its columns; a square one keeps a hole
+  expect_equal(
+    tube_shape(som_grid(4, 10, wrap = "both"))$thickness,
+    4 / (2 * pi)
+  )
+  expect_equal(
+    tube_shape(som_grid(8, 5, wrap = "both"))$thickness,
+    8 / (4 * pi)
+  )
+  ## cylinders: without distortion, around a vertical axis when the left
+  ## and right edges are glued, a horizontal one otherwise
+  grid <- som_grid(8, 5, wrap = "horizontal")
+  shape <- tube_shape(grid)
+  placed <- shape$place(grid$pts)
+  expect_equal(sqrt(rowSums(placed$points[, 1:2]^2)),
+    rep(8 / (2 * pi), grid$size),
+    ignore_attr = TRUE
+  )
+  expect_equal(placed$points[, 3], grid$pts[, 2] - 3, ignore_attr = TRUE)
+  grid <- som_grid(5, 8, "hexagonal", wrap = "vertical")
+  shape <- tube_shape(grid)
+  placed <- shape$place(grid$pts)
+  expect_equal(shape$thickness, 8 * sqrt(3) / 2 / (2 * pi))
+  expect_equal(sqrt(rowSums(placed$points[, 2:3]^2)),
+    rep(shape$thickness, grid$size),
+    ignore_attr = TRUE
+  )
+  expect_equal(placed$points[, 1], grid$pts[, 1] - mean(range(grid$pts[, 1])),
+    ignore_attr = TRUE
+  )
+})
+
+test_that("the tube carries the smooth u-matrix over a whole period (#92)", {
+  map <- tube_map(som_grid(8, 5, wrap = "both"))
+  tube <- tube_data(map, NULL, rlang::current_env())
+  expect_true(tube$torus)
+  ## ten nodes per unit spacing, the nodes of distance_surface() within the
+  ## layout
+  expect_identical(nrow(tube$vertices), 80L * 50L)
+  surface <- distance_surface(map, nx = 71, ny = 41)
+  inside <- matrix(tube$value, 50, byrow = TRUE)[1:41, 1:71]
+  expect_equal(as.vector(t(inside)), surface$distance, tolerance = 1e-8)
+  ## the surface continues across the edges: the steps across the seams
+  ## are as small as the others
+  value <- matrix(tube$value, 50, byrow = TRUE)
+  steps <- abs(value[, -1] - value[, -80])
+  expect_lt(max(abs(value[, 80] - value[, 1])), 2 * max(steps))
+  steps <- abs(value[-1, ] - value[-50, ])
+  expect_lt(max(abs(value[50, ] - value[1, ])), 2 * max(steps))
+  ## a closed surface, its triangles turned outwards
+  expect_identical(nrow(tube$triangles), 2L * 80L * 50L)
+  edges <- rbind(
+    tube$triangles[, 1:2], tube$triangles[, 2:3], tube$triangles[, c(3, 1)]
+  )
+  forward <- paste(edges[, 1], edges[, 2])
+  expect_false(anyDuplicated(forward) > 0)
+  expect_setequal(forward, paste(edges[, 2], edges[, 1]))
+  a <- tube$vertices[tube$triangles[, 1], ]
+  b <- tube$vertices[tube$triangles[, 2], ]
+  c <- tube$vertices[tube$triangles[, 3], ]
+  expect_true(all(
+    rowSums(cross_products(b - a, c - a) * tube$normals[tube$triangles[, 1], ])
+    > 0
+  ))
+  ## the observations around their units, at the heights of the surface
+  expect_identical(tube$unit, unname(map$unit))
+  placed <- tube_shape(map$model$grid)$place(
+    spread_positions(map$unit, map$model$grid$pts, 0.35)
+  )
+  expect_equal(tube$positions, placed$points)
+  expect_equal(tube$position_normals, placed$normals)
+  expect_true(all(
+    tube$height >= min(tube$value) - 0.1 & tube$height <= max(tube$value) + 0.1
+  ))
+  ## a cylinder is open along its axis
+  map <- tube_map(som_grid(6, 4, "hexagonal", wrap = "horizontal"))
+  tube <- tube_data(map, NULL, rlang::current_env())
+  expect_false(tube$torus)
+  expect_identical(nrow(tube$vertices), 60L * 27L)
+  expect_identical(nrow(tube$triangles), 2L * 60L * 26L)
+  ## the relief rises along the normals, up to `relief` times the radius
+  mesh <- tube_mesh(tube, 0.5)
+  rise <- rowSums((mesh$points - tube$vertices) * tube$normals)
+  expect_equal(range(rise), c(0, 0.5 * tube$thickness))
+})
+
+test_that("som_plotly() draws the tube of a cylinder or a torus (#92)", {
+  skip_if_not_installed("plotly")
+  skip_if_not_installed("viridisLite")
+  map <- tube_map(som_grid(8, 5, wrap = "both"))
+  tube <- tube_data(map, NULL, rlang::current_env())
+  figure <- plotly_built(som_plotly(map, type = "surface"))
+  expect_length(figure$data, 3)
+  surface <- figure$data[[1]]
+  expect_identical(surface$type, "mesh3d")
+  points <- cbind(unlist(surface$x), unlist(surface$y), unlist(surface$z))
+  expect_equal(points, tube$vertices, ignore_attr = TRUE)
+  expect_identical(
+    cbind(unlist(surface$i), unlist(surface$j), unlist(surface$k)),
+    unname(tube$triangles) - 1L
+  )
+  expect_equal(unlist(surface$intensity), tube$value)
+  ## the contour lines and the observations just above the surface
+  expect_identical(figure$data[[2]]$mode, "lines")
+  dots <- figure$data[[3]]
+  positions <- cbind(unlist(dots$x), unlist(dots$y), unlist(dots$z))
+  expect_equal(positions,
+    tube$positions + 0.02 * tube$thickness * tube$position_normals,
+    ignore_attr = TRUE
+  )
+  expect_match(unlist(dots$hovertext)[2], "^<b>point 2</b><br>unit ")
+  expect_identical(figure$layout$scene$aspectmode, "data")
+  expect_gt(figure$layout$scene$camera$eye$z, 1)
+  ## a cylinder is seen from lower; a ring keeps the flat landscape
+  map <- tube_map(som_grid(6, 4, wrap = "vertical"))
+  figure <- plotly_built(som_plotly(map, type = "surface"))
+  expect_identical(figure$data[[1]]$type, "mesh3d")
+  expect_lt(figure$layout$scene$camera$eye$z, 1)
+  map <- tube_map(som_grid(8, 1, wrap = "horizontal"))
+  figure <- plotly_built(som_plotly(map, type = "surface"))
+  expect_identical(figure$data[[1]]$type, "surface")
+})
+
+test_that("som_rgl() draws the tube of a cylinder or a torus (#92)", {
+  skip_if_not_installed("rgl")
+  skip_if_not_installed("viridisLite")
+  local_rgl()
+  map <- tube_map(som_grid(8, 5, wrap = "both"))
+  tube <- tube_data(map, NULL, rlang::current_env())
+  scene <- tube_scene(map, NULL, 0, 0, rlang::current_env())
+  expect_true(is_closed(scene$mesh))
+  expect_gt(mesh_volume(scene$mesh), 0)
+  ids <- som_rgl(map, values = factor(map$data[, 3] > 0))
+  expect_named(ids, c("surface", "contours", "observations", "legend"))
+  ## no relief by default; the third axis of rgl towards the viewer (the
+  ## negative second axis of the tube), the second one upwards
+  vertices <- rgl::rgl.attrib(ids$surface, "vertices")
+  corners <- as.vector(t(tube$triangles))
+  view <- function(points) cbind(points[, 1], points[, 3], -points[, 2])
+  expect_equal(unname(vertices), view(tube$vertices)[corners, ],
+    tolerance = rgl_eps
+  )
+  centres <- unname(rgl::rgl.attrib(ids$observations, "vertices"))
+  expect_equal(centres,
+    view(tube$positions + 0.06 * tube$position_normals),
+    tolerance = rgl_eps
+  )
+  expect_gt(nrow(rgl::rgl.attrib(ids$contours, "vertices")), 0)
+  ## with relief, along the normals
+  ids <- som_rgl(map, observations = FALSE, relief = 0.4)
+  vertices <- unname(rgl::rgl.attrib(ids$surface, "vertices"))
+  expect_equal(vertices,
+    view(tube_mesh(tube, 0.4)$points)[corners, ],
+    tolerance = rgl_eps
+  )
+  ## no base; a cylinder is an open tube
+  expect_warning(
+    ids <- som_rgl(map, base = 0.1),
+    class = "yasomi_warning_unused_argument"
+  )
+  map <- tube_map(som_grid(6, 4, wrap = "horizontal"))
+  scene <- tube_scene(map, NULL, 0, 0, rlang::current_env())
+  expect_false(is_closed(scene$mesh))
+  expect_identical(scene$phi, 20)
+})

@@ -176,8 +176,11 @@ logical vector is turned into a factor). On a sphere (see
 faces the viewer, its north upwards, as on the map of the sphere (see
 \code{\link[=with_projection]{with_projection()}}): the u-matrix of its units is smoothed over the
 sphere by a Gaussian kernel, whose standard deviation is 0.4 times the
-mean distance between neighbouring units. \code{\link[=som_rgl]{som_rgl()}} can raise its
-relief.
+mean distance between neighbouring units. On a cylinder or a torus (see
+the argument \code{wrap} of \code{\link[=som_grid]{som_grid()}}), the surface is rolled into a tube
+or a torus without relief, and the smooth u-matrix continues across the
+edges of the flat displays (see the section "Rings, cylinders and
+tori"). \code{\link[=som_rgl]{som_rgl()}} can raise their relief.
 
 plotly.js adds several megabytes to each HTML page that embeds such a
 figure.
