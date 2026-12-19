@@ -484,7 +484,7 @@ mapping_at <- function(object, points) {
 #' @param values a function of a matrix of points of the latent space (see
 #'   `latent_basis()`) returning a matrix of values, one row per point.
 #' @returns A data frame with one row per node of a regular grid covering
-#'   the map (see `magnification_nodes()`), columns `x` and `y`, then one
+#'   the map (see `surface_grid()`), columns `x` and `y`, then one
 #'   column per column of the values, named `value1`, `value2`, ...,
 #'   computed at the point of the latent space under the node, and on a
 #'   sphere a last column `inside`, whether the node is on the map (the
@@ -493,40 +493,59 @@ mapping_at <- function(object, points) {
 #' @noRd
 latent_surface <- function(object, values) {
   grid <- object$model$grid
-  per_unit <- magnification_nodes(grid)
-  nodes <- surface_nodes(grid, per_unit)
-  if (is_sphere(grid)) {
-    outline <- sphere_outline(grid)
-    xo <- seq(min(outline[, 1]), max(outline[, 1]), length.out = nodes[1])
-    yo <- seq(min(outline[, 2]), max(outline[, 2]), length.out = nodes[2])
-    positions <- cbind(rep(xo, times = length(yo)), rep(yo, each = length(xo)))
-    known <- values(sphere_unmap(grid, positions))
-  } else {
-    ## a line or a ring is drawn over the height of a unit, with the
-    ## values along it
-    extent <- latent_extent(grid)
-    line <- grid$ydim == 1L
-    xo <- seq(extent[1, 1], extent[2, 1], length.out = nodes[1])
-    yo <- seq(extent[1, 2], extent[2, 2], length.out = nodes[2])
-    positions <- cbind(rep(xo, times = length(yo)), rep(yo, each = length(xo)))
-    ## the units are laid out as the latent points, translated by
-    ## with_shift() along the directions that wrap, where the basis
-    ## functions are periodic
-    lattice <- lattice_positions(grid$xdim, grid$ydim, grid$topology)
-    offset <- grid$pts[1, ] - lattice[1, ]
-    known <- values(cbind(
-      positions[, 1] - offset[1],
-      if (line) lattice[1, 2] else positions[, 2] - offset[2]
-    ))
-  }
-  surface <- data.frame(x = positions[, 1], y = positions[, 2])
+  nodes <- surface_grid(grid, magnification_nodes(grid))
+  known <- values(nodes$latent)
+  surface <- data.frame(x = nodes$positions[, 1], y = nodes$positions[, 2])
   for (j in seq_len(ncol(known))) {
     surface[[paste0("value", j)]] <- known[, j]
   }
   if (is_sphere(grid)) {
-    surface$inside <- inside_polygon(positions, outline)
+    surface$inside <- nodes$inside
   }
   surface
+}
+
+#' Nodes of the smooth surfaces of a GTM
+#'
+#' @param grid the prior structure.
+#' @param per_unit the number of nodes per unit spacing.
+#' @returns A list: `x` and `y`, the coordinates of the columns and of the
+#'   rows of the nodes, a regular grid covering the map (its extent, see
+#'   `latent_extent()`, or the outline of a sphere); `positions`, the
+#'   nodes, row by row; `latent`, the points of the latent space under
+#'   them (see `latent_basis()`): the units are laid out as the latent
+#'   points, translated by [with_shift()] along the directions that wrap,
+#'   where the basis functions are periodic, and a line or a ring is drawn
+#'   over the height of a unit, with the values along it; and on a sphere
+#'   `inside`, whether each node is on the map.
+#' @noRd
+surface_grid <- function(grid, per_unit) {
+  nodes <- surface_nodes(grid, per_unit)
+  sphere <- is_sphere(grid)
+  extent <- if (sphere) {
+    outline <- sphere_outline(grid)
+    apply(outline, 2, range)
+  } else {
+    latent_extent(grid)
+  }
+  x <- seq(extent[1, 1], extent[2, 1], length.out = nodes[1])
+  y <- seq(extent[1, 2], extent[2, 2], length.out = nodes[2])
+  positions <- cbind(rep(x, times = length(y)), rep(y, each = length(x)))
+  if (sphere) {
+    return(list(
+      x = x, y = y, positions = positions,
+      latent = sphere_unmap(grid, positions),
+      inside = inside_polygon(positions, outline)
+    ))
+  }
+  lattice <- lattice_positions(grid$xdim, grid$ydim, grid$topology)
+  offset <- grid$pts[1, ] - lattice[1, ]
+  line <- grid$ydim == 1L
+  latent <- cbind(
+    positions[, 1] - offset[1],
+    if (line) lattice[1, 2] else positions[, 2] - offset[2]
+  )
+  list(x = x, y = y, positions = positions, latent = latent)
 }
 
 #' Density of the nodes of the smooth magnification factors
