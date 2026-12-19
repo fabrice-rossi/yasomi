@@ -182,6 +182,7 @@ articles:
   - dissimilarities
   - contingency
   - online
+  - gtm
 - title: "Examples"
   contents:
   - articles/two-dimensions

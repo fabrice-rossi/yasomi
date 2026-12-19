@@ -91,7 +91,9 @@ dissimilarities;
 \item \code{vignette("contingency", package = "yasomi")}: the maps of contingency
 tables (KORRESP);
 \item \code{vignette("online", package = "yasomi")}: the online training
-algorithm and maps of larger data.
+algorithm and maps of larger data;
+\item \code{vignette("gtm", package = "yasomi")}: the generative topographic
+mapping, compared with the self-organising map.
 }
 }
 

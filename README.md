@@ -67,6 +67,9 @@ two-dimensional view of their structure.
   and of the data, labels of the observations, projection in the data
   space, multidimensional scaling of the prototypes, and their data as
   data frames for custom displays; colour coding of the data;
+- the generative topographic mapping (Bishop et al., 1998), the
+  probabilistic counterpart of the SOM, on every prior structure, with
+  the measures and the displays of the maps;
 - the batch k-means and its kernel version;
 - a [tidyclust](https://tidyclust.tidymodels.org/) model, `som_clust()`,
   to fit, predict and tune maps in tidymodels workflows.
@@ -236,8 +239,9 @@ rbind(
   (`vignette("vectors", package = "yasomi")`), of dissimilarity and
   kernel data (`vignette("dissimilarities", package = "yasomi")`) and of
   contingency tables (`vignette("contingency", package = "yasomi")`),
-  and the online training algorithm
-  (`vignette("online", package = "yasomi")`).
+  the online training algorithm
+  (`vignette("online", package = "yasomi")`), and the generative
+  topographic mapping (`vignette("gtm", package = "yasomi")`).
 - The articles of the website show a map of two-dimensional data and the
   use of yasomi with tidyclust.
 - Other packages implement self-organising maps:
@@ -250,6 +254,9 @@ rbind(
   displays).
 
 ## References
+
+Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998) GTM: the
+generative topographic mapping, *Neural Computation*, 10(1), 215–234.
 
 Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch kernel SOM
 and related Laplacian methods for social network analysis,

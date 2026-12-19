@@ -388,7 +388,8 @@ given by `fortify()` methods and by functions returning data frames.
   mapping; `augment()` adds the posterior means and the log-likelihood of
   each observation, `glance()` the log-likelihood, the information
   criteria and the variance, and `training_quality()` follows the EM
-  algorithm (#157).
+  algorithm. `vignette("gtm")` compares the GTM with the SOM on the
+  countries (#157).
 
 ## Grids and preprocessing
 
@@ -1022,7 +1023,12 @@ given by `fortify()` methods and by functions returning data frames.
     of cars with KORRESP;
   - `vignette("online")`, new, presents the online algorithm, on larger
     data, and compares Letrémy's online algorithm with the default one,
-    which organises the maps less well but quantises the data better.
+    which organises the maps less well but quantises the data better;
+  - `vignette("gtm")`, new, fits a generative topographic mapping to the
+    countries, with and without missing values, draws their posterior
+    means, the responsibilities and the magnification factors, chooses
+    the basis functions by the likelihood of countries left out of the
+    fit, and compares the GTM with the SOM (#157).
 * The website has articles on a map of two-dimensional data (the former
   demo `som-two-dim`), on the use of yasomi with tidyclust (#9), and on
   emergent maps of 4000 units compared with UMAP, t-SNE and PCA, on images
