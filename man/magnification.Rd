@@ -16,9 +16,11 @@ A numeric vector, the magnification factor of each unit.
 \description{
 \code{magnification()} gives the magnification factors of a fitted generative
 topographic mapping at its units (Bishop, Svensén and Williams, 1997):
-the ratio between the area of a small region of the map around the unit
-and the area of its image in the space of the data, the square root of
-\eqn{\det(J^T J)}{det(t(J) J)} for the Jacobian \eqn{J} of the mapping.
+the ratio between the area of the image in the space of the data of a
+small region of the map around the unit and the area of the region, the
+square root of \eqn{\det(J^T J)}{det(t(J) J)} for the Jacobian \eqn{J}
+of the mapping. On a line or a ring, it is the ratio of the lengths, the
+norm of the derivative of the mapping along the line.
 The mapping stretches where the factors are large, between groups of
 observations, and contracts where they are small, within them: drawn on
 the map, they show the clusters as a u-matrix does, from the mapping
@@ -36,8 +38,8 @@ X <- scale(iris[1:4])
 gtm <- fit(gtm_model(som_grid(10, 10, topology = "hexagonal")), X)
 summary(magnification(gtm))
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
-# on a logarithmic scale
-ggplot2::autoplot(gtm, fill = log10(magnification(gtm)))
+# over the whole map, on a logarithmic scale
+ggplot2::autoplot(gtm, type = "magnification")
 \dontshow{\}) # examplesIf}
 }
 \references{

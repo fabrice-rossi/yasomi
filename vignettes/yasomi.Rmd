@@ -8,17 +8,12 @@ vignette: >
 ---
 
 ```{r, include = FALSE}
-# the displays need ggplot2, and the world map maps, which yasomi only
-# suggests
-has_ggplot2 <- requireNamespace("ggplot2", quietly = TRUE)
-has_maps <- requireNamespace("maps", quietly = TRUE)
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
   fig.width = 7,
   fig.height = 5,
-  out.width = "100%",
-  eval = has_ggplot2
+  out.width = "100%"
 )
 ```
 
@@ -303,7 +298,7 @@ ISO codes of `countries` (`iso3`), matched with those of the map by
 `maps::iso3166`. The super-clusters have the colours of the hit map; the
 countries in grey have missing values, or are not in the data.
 
-```{r world-map, fig.height = 3.2, eval = has_ggplot2 && has_maps}
+```{r world-map, fig.height = 3.2}
 #| fig.alt: >
 #|   A map of the world without Antarctica, with the countries coloured by
 #|   their super-clusters. Super-cluster 1 covers North America, Europe
@@ -533,7 +528,12 @@ The other vignettes of yasomi, also opened from R with `vignette()` (e.g.
 - [Maps of contingency tables](contingency.html) (`"contingency"`): maps
   of the rows and the columns of a contingency table;
 - [Online training and large data](online.html) (`"online"`): the online
-  training algorithm, and maps of larger data.
+  training algorithm, and maps of larger data;
+- [The generative topographic mapping](gtm.html) (`"gtm"`): the
+  probabilistic counterpart of the SOM, its outputs and its displays;
+- [How the generative topographic mapping works](gtm-explained.html)
+  (`"gtm-explained"`): its model, its basis functions and its latent
+  points, on data in the plane.
 
 The [package website](https://fabrice-rossi.github.io/yasomi/) also has
 articles on a map of two-dimensional data and on the use of yasomi with

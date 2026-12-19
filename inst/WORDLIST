@@ -60,6 +60,7 @@ Gironde
 Golli
 Gonzato
 GTM
+GTMs
 Guez
 Guitton
 Harabasz
@@ -250,8 +251,10 @@ bisquare
 bmu
 cli
 des
+det
 données
 du
+dx
 dédiés
 définitifs
 département
@@ -270,6 +273,7 @@ géographique
 htmlwidget
 igraph
 ij
+int
 jj
 js
 kohonen
@@ -284,6 +288,7 @@ leq
 letremy
 ln
 lycées
+mathcal
 modelenv
 moiré
 multidimensionnelle
@@ -298,6 +303,7 @@ overfit
 pkgdown
 plotly
 présidentielle
+qquad
 rangle
 rceil
 rd

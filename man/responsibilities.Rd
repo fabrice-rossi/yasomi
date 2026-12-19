@@ -34,7 +34,7 @@ put them on the units.
 }
 \details{
 The posterior means are given in the coordinates of the displays of the
-map (\link[=autoplot.som_fit]{autoplot()}, \code{\link[=grid_cells]{grid_cells()}}). Along a
+map (\link[=autoplot.gtm_fit]{autoplot()}, \code{\link[=grid_cells]{grid_cells()}}). Along a
 direction that wraps (a cylinder, a torus, a ring), they are circular
 means, within the period drawn; on a sphere, the normalised mean of the
 points of the sphere, drawn with the projection of the map (the latent
@@ -53,12 +53,10 @@ means <- posterior_means(gtm)
 head(means)
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 library(ggplot2)
-autoplot(gtm, type = "u_matrix") +
-  geom_point(aes(x, y, colour = iris$Species),
-    data = means, inherit.aes = FALSE
-  )
+# the posterior means, over the magnification factors
+autoplot(gtm, colour = iris$Species)
 # the responsibilities for the first observation
-autoplot(gtm, fill = r[1, ])
+autoplot(gtm, type = "responsibilities", observation = 1)
 \dontshow{\}) # examplesIf}
 }
 \references{

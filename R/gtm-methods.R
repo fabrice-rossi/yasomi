@@ -8,7 +8,7 @@
 #' put them on the units.
 #'
 #' The posterior means are given in the coordinates of the displays of the
-#' map ([autoplot()][autoplot.som_fit()], [grid_cells()]). Along a
+#' map ([autoplot()][autoplot.gtm_fit()], [grid_cells()]). Along a
 #' direction that wraps (a cylinder, a torus, a ring), they are circular
 #' means, within the period drawn; on a sphere, the normalised mean of the
 #' points of the sphere, drawn with the projection of the map (the latent
@@ -41,12 +41,10 @@
 #' head(means)
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' library(ggplot2)
-#' autoplot(gtm, type = "u_matrix") +
-#'   geom_point(aes(x, y, colour = iris$Species),
-#'     data = means, inherit.aes = FALSE
-#'   )
+#' # the posterior means, over the magnification factors
+#' autoplot(gtm, colour = iris$Species)
 #' # the responsibilities for the first observation
-#' autoplot(gtm, fill = r[1, ])
+#' autoplot(gtm, type = "responsibilities", observation = 1)
 #' @export
 responsibilities <- function(object, new_data = NULL) {
   check_gtm_fit(object)
@@ -240,9 +238,11 @@ logLik.gtm_fit <- function(object, new_data = NULL, ...) {
 #'
 #' `magnification()` gives the magnification factors of a fitted generative
 #' topographic mapping at its units (Bishop, Svensén and Williams, 1997):
-#' the ratio between the area of a small region of the map around the unit
-#' and the area of its image in the space of the data, the square root of
-#' \eqn{\det(J^T J)}{det(t(J) J)} for the Jacobian \eqn{J} of the mapping.
+#' the ratio between the area of the image in the space of the data of a
+#' small region of the map around the unit and the area of the region, the
+#' square root of \eqn{\det(J^T J)}{det(t(J) J)} for the Jacobian \eqn{J}
+#' of the mapping. On a line or a ring, it is the ratio of the lengths, the
+#' norm of the derivative of the mapping along the line.
 #' The mapping stretches where the factors are large, between groups of
 #' observations, and contracts where they are small, within them: drawn on
 #' the map, they show the clusters as a u-matrix does, from the mapping
@@ -267,30 +267,71 @@ logLik.gtm_fit <- function(object, new_data = NULL, ...) {
 #' gtm <- fit(gtm_model(som_grid(10, 10, topology = "hexagonal")), X)
 #' summary(magnification(gtm))
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
-#' # on a logarithmic scale
-#' ggplot2::autoplot(gtm, fill = log10(magnification(gtm)))
+#' # over the whole map, on a logarithmic scale
+#' ggplot2::autoplot(gtm, type = "magnification")
 #' @export
 magnification <- function(object) {
   check_gtm_fit(object)
-  jacobian <- latent_jacobian(object)
+  magnification_at(object)
+}
+
+#' Magnification factors of a GTM at points of its latent space
+#'
+#' @param object a fitted GTM.
+#' @param points `NULL` for the latent points, or other points of the
+#'   latent space (see `latent_basis()`).
+#' @returns The magnification factor at each point, computed by blocks of
+#'   points.
+#' @noRd
+magnification_at <- function(object, points = NULL) {
+  grid <- object$model$grid
+  line <- !is_sphere(grid) && grid$ydim == 1L
+  if (is.null(points)) {
+    return(jacobian_magnification(latent_jacobian(object), line))
+  }
+  blocks <- observation_blocks(nrow(points), 4L * nrow(object$mapping))
+  unlist(lapply(blocks, function(block) {
+    jacobian_magnification(
+      latent_jacobian(object, points[block, , drop = FALSE]), line
+    )
+  }))
+}
+
+#' Magnification factors from the Jacobian of a mapping
+#'
+#' @param jacobian the derivatives of the mapping along two orthonormal
+#'   directions (see `latent_jacobian()`).
+#' @param line whether the map is a line or a ring, laid out along the
+#'   first direction.
+#' @returns The square root of the determinant of the metric \eqn{J^T J},
+#'   the ratio of the areas of the images and of their regions of the map,
+#'   or on a line the norm of the derivative along it, the ratio of the
+#'   lengths.
+#' @noRd
+jacobian_magnification <- function(jacobian, line = FALSE) {
   first <- jacobian[[1]]
+  if (line) {
+    return(sqrt(rowSums(first^2)))
+  }
   second <- jacobian[[2]]
   determinant <- rowSums(first^2) * rowSums(second^2) -
     rowSums(first * second)^2
   sqrt(pmax(determinant, 0))
 }
 
-#' Jacobian of the mapping of a GTM at its latent points
+#' Jacobian of the mapping of a GTM at points of its latent space
 #'
 #' @param object a fitted GTM.
-#' @returns A list of two matrices (units x variables), the derivatives of
-#'   the mapping at each latent point along two orthonormal directions of
-#'   the map: its two coordinates on a flat grid, those of the tangent
-#'   frames of `tangent_basis()` on a sphere.
+#' @param points `NULL` for the latent points, or other points of the
+#'   latent space (see `latent_basis()`).
+#' @returns A list of two matrices (points x variables), the derivatives of
+#'   the mapping at each point along two orthonormal directions of the map:
+#'   its two coordinates on a flat grid, those of the tangent frames of
+#'   `tangent_basis()` on a sphere.
 #' @noRd
-latent_jacobian <- function(object) {
+latent_jacobian <- function(object, points = NULL) {
   model <- object$model
-  basis <- latent_basis(model)
+  basis <- latent_basis(model, points)
   functions <- seq_len(ncol(basis$phi) - 1L)
   weights <- object$mapping[functions, , drop = FALSE]
   values <- basis$phi[, functions, drop = FALSE] / basis$sigma^2
@@ -303,7 +344,7 @@ latent_jacobian <- function(object) {
   if (!is_sphere(model$grid)) {
     return(derivatives)
   }
-  frames <- tangent_basis(model$grid$sphere)
+  frames <- tangent_basis(points %||% model$grid$sphere)
   lapply(frames, function(direction) {
     derivatives[[1]] * direction[, 1] + derivatives[[2]] * direction[, 2] +
       derivatives[[3]] * direction[, 3]

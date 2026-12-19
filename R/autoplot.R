@@ -590,10 +590,13 @@ display_used <- function(type) {
 #' @param given the names of the arguments that were given.
 #' @param call the environment of the call, for the warning.
 #' @param extra the names of other arguments that the display uses.
+#' @param used the names of the arguments that the display uses, by
+#'   default those of a display of a self-organising map.
 #' @returns The names of the arguments that the display uses, invisibly.
 #' @noRd
-warn_unused_arguments <- function(type, given, call, extra = character()) {
-  used <- c(display_used(type), extra)
+warn_unused_arguments <- function(type, given, call, extra = character(),
+                                  used = display_used(type)) {
+  used <- c(used, extra)
   unused <- setdiff(given, used)
   if (length(unused) > 0L) {
     cli::cli_warn(
@@ -614,13 +617,16 @@ warn_unused_arguments <- function(type, given, call, extra = character()) {
 
 #' Add the borders between groups of units to a display
 #'
-#' The sides of the cells of a sphere that jut out of its map are clipped to
-#' its outline on the smooth u-matrix, which ends there.
+#' The sides of the cells that jut out of a map drawn without its cells
+#' are clipped to its outline: the smooth u-matrix of a sphere, and the
+#' smooth displays of a GTM, end there.
 #'
 #' @param display a list with `data` and `draw` (see the top of the file),
-#'   and `outline`, the outline of the map of a sphere, for its smooth
-#'   u-matrix (whose display also has `surface`, the surface over the
-#'   whole rectangle, see `sphere_surface()`).
+#'   and `outline`, the outline of a map drawn without its cells, to which
+#'   the borders are clipped: that of a sphere for its smooth u-matrix
+#'   (whose display also has `surface`, the surface over the whole
+#'   rectangle, see `sphere_surface()`), or of the smooth displays of a
+#'   GTM.
 #' @param grid the prior structure of the map.
 #' @param borders the group of each unit.
 #' @param call the environment of the call, for the error messages.
@@ -1289,6 +1295,8 @@ borderline_segments <- function(data, longest, grid) {
 #' @param options the arguments of `autoplot.som_fit()`.
 #' @param given the names of the arguments that were given.
 #' @param call the environment of the call, for the error messages.
+#' @param cells whether to draw the outlines of the cells of the units
+#'   (not for a GTM, whose units only sample its latent space).
 #' @returns A list with `data` and `draw` (see the top of the file), and
 #'   what `som_plotly()` draws: the `glyph`, the `values` drawn (a matrix
 #'   with one row per glyph and named columns), the `units` of the rows,
@@ -1298,7 +1306,8 @@ borderline_segments <- function(data, longest, grid) {
 #'   `values` are the counts of the levels of a factor, these counts, and
 #'   whether the glyphs are the `prototypes` of the map.
 #' @noRd
-glyph_display <- function(object, type, options, given, call) {
+glyph_display <- function(object, type, options, given, call,
+                          cells = TRUE) {
   grid <- object$model$grid
   glyph <- match.arg(options$glyph, c("lines", "stars", "bars"))
   global_scale <- options$global_scale
@@ -1382,11 +1391,13 @@ glyph_display <- function(object, type, options, given, call) {
   fill_label <- if (counts) options$values_label else "variable"
   alpha <- if (type == "data" && !counts) 0.4 else 1
   draw <- function() {
-    plot <- ggplot2::ggplot(data) +
-      ggplot2::geom_polygon(
+    plot <- ggplot2::ggplot(data)
+    if (cells) {
+      plot <- plot + ggplot2::geom_polygon(
         ggplot2::aes(.data$x, .data$y, group = .data$unit),
         data = grid_cells(grid), fill = NA, colour = "grey85"
       )
+    }
     plot <- plot + switch(glyph,
       lines = ggplot2::geom_path(
         ggplot2::aes(.data$x, .data$y, group = .data$group),

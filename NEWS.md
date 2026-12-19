@@ -380,9 +380,9 @@ given by `fortify()` methods and by functions returning data frames.
 * A fitted GTM is a map of vector data: its best matching units are the
   modes of its responsibilities, so that `predict()`, the quality and
   topology measures (except the energy and the distortion, which need a
-  neighbourhood), the super-clusters, the descriptions and the displays
-  apply. `responsibilities()` gives the posterior probabilities of the
-  units, `posterior_means()` the positions of the observations on the map,
+  neighbourhood), the super-clusters and the descriptions apply.
+  `responsibilities()` gives the posterior probabilities of the units,
+  `posterior_means()` the positions of the observations on the map,
   `logLik()` the log-likelihood (on new data too, with `AIC()` and
   `BIC()`), and `magnification()` the magnification factors of the
   mapping; `augment()` adds the posterior means and the log-likelihood of
@@ -390,6 +390,21 @@ given by `fortify()` methods and by functions returning data frames.
   criteria and the variance, and `training_quality()` follows the EM
   algorithm. `vignette("gtm")` compares the GTM with the SOM on the
   countries (#157).
+* `autoplot()` and `fortify()` draw the displays of a GTM, its own rather
+  than those of the SOM: the posterior means of the observations over the
+  magnification factors of the mapping (the default), the
+  responsibilities of the units for an observation, the posterior mass of
+  the units (the hit map of a GTM), the magnification factors, which
+  replace the u-matrix, the component planes, the prototypes, the map in
+  the space of the data and the log-likelihood along the EM algorithm. The
+  mapping is defined over the whole map: the magnification factors and
+  the component planes are computed at the nodes of a fine grid, and the
+  planes give the share of the variance of their variable explained by
+  the map in their titles and fade where the observations are scarce
+  (`fade`). The units only sample the latent space, and their cells mean
+  nothing: the responsibilities and the mass are smoothed over half a
+  unit spacing, and `form = "cells"` draws the values of the units in
+  their cells (#157).
 
 ## Grids and preprocessing
 
@@ -1026,9 +1041,15 @@ given by `fortify()` methods and by functions returning data frames.
     which organises the maps less well but quantises the data better;
   - `vignette("gtm")`, new, fits a generative topographic mapping to the
     countries, with and without missing values, draws their posterior
-    means, the responsibilities and the magnification factors, chooses
-    the basis functions by the likelihood of countries left out of the
-    fit, and compares the GTM with the SOM (#157).
+    means, the posterior mass, the responsibilities, the magnification
+    factors and the component planes, chooses the basis functions by the
+    likelihood of countries left out of the fit, and compares the GTM with
+    the SOM (#157);
+  - `vignette("gtm-explained")`, new, builds a GTM step by step on data in
+    the plane: its model of the density, its mapping and basis functions,
+    its magnification factors, its latent points as a sample of the latent
+    space, the independent roles of its two grids and its responsibilities
+    (#157).
 * The website has articles on a map of two-dimensional data (the former
   demo `som-two-dim`), on the use of yasomi with tidyclust (#9), and on
   emergent maps of 4000 units compared with UMAP, t-SNE and PCA, on images

@@ -126,6 +126,7 @@ the interactive displays of plotly, with linked views, menus and an
 editor of the groups.
 
 Other graphical tools:
+\code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}},
 \code{\link[=autoplot.som_co_ranking]{autoplot.som_co_ranking()}},
 \code{\link[=autoplot.som_description]{autoplot.som_description()}},
 \code{\link[=autoplot.som_distortion_decomposition]{autoplot.som_distortion_decomposition()}},

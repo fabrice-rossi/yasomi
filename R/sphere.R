@@ -583,6 +583,137 @@ sphere_map <- function(grid, points, around = NULL) {
     grid$projection$scale
 }
 
+#' Points of a sphere at positions of its map
+#'
+#' The inverse of `sphere_map()`: the positions are brought back to the
+#' longitudes and latitudes of the projection, then turned back by its
+#' rotation. Positions outside the map give points that continue it across
+#' its outline, so that values computed at the points can be drawn in
+#' bands clipped to the outline (see `sphere_contours()`): a position
+#' beyond the edge of the map is brought back as a longitude beyond
+#' \eqn{\pm\pi}{+-pi}, on the other side of the sphere, and a position
+#' beyond a pole at the pole; a position that a PROJ projection cannot
+#' bring back is replaced by the closest point of the outline (moved
+#' inside it by a millionth of its distance to the centre of the map).
+#'
+#' @param grid a spherical prior structure, with its projection.
+#' @param positions a two-column matrix of positions on the map.
+#' @returns A three-column matrix of points of the unit sphere.
+#' @noRd
+sphere_unmap <- function(grid, positions) {
+  scale <- grid$projection$scale
+  angles <- plane_angles(
+    positions[, 1] / scale, positions[, 2] / scale,
+    grid$projection$name
+  )
+  lost <- !is.finite(angles$lon) | !is.finite(angles$lat)
+  if (any(lost)) {
+    ## slightly inside the outline, which the projection may not bring back
+    outline <- sphere_outline(grid)
+    centre <- colMeans(outline)
+    moved <- closest_on_polygon(positions[lost, , drop = FALSE], outline)
+    moved <- sweep(sweep(moved, 2, centre) * (1 - 1e-6), 2, centre, "+") /
+      scale
+    again <- plane_angles(moved[, 1], moved[, 2], grid$projection$name)
+    angles$lon[lost] <- again$lon
+    angles$lat[lost] <- again$lat
+  }
+  lon <- angles$lon
+  lat <- pmin(pi / 2, pmax(-pi / 2, angles$lat))
+  rotated <- cbind(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat))
+  rotated %*% grid$projection$rotation
+}
+
+#' Longitudes and latitudes of positions on the map of a sphere
+#'
+#' The inverse of `plane_coordinates()`.
+#'
+#' @param x,y the coordinates of the positions on the map of a sphere of
+#'   radius 1, not scaled.
+#' @param projection `"equal_earth"` or a PROJ string.
+#' @returns A list with `lon` and `lat`, in radians.
+#' @noRd
+plane_angles <- function(x, y, projection) {
+  if (projection == "equal_earth") {
+    return(equal_earth_inverse(x, y))
+  }
+  rlang::check_installed("sf", reason = "to project a sphere with PROJ.")
+  from <- if (grepl("+over", projection, fixed = TRUE)) {
+    projection
+  } else {
+    paste(projection, "+over")
+  }
+  angles <- sf::sf_project(from, "+proj=longlat +R=1 +over", cbind(x, y),
+    keep = TRUE, warn = FALSE
+  )
+  list(lon = angles[, 1] * pi / 180, lat = angles[, 2] * pi / 180)
+}
+
+#' Inverse of the Equal Earth projection
+#'
+#' The parametric latitude is found by Newton's method, as in PROJ.
+#'
+#' @param x,y coordinates of the projection of a sphere of radius 1 (see
+#'   `equal_earth()`).
+#' @returns A list with `lon` and `lat`, in radians; the positions beyond
+#'   the poles are taken at the poles.
+#' @noRd
+equal_earth_inverse <- function(x, y) {
+  a1 <- 1.340264
+  a2 <- -0.081106
+  a3 <- 0.000893
+  a4 <- 0.003796
+  theta <- y
+  for (iteration in seq_len(12)) {
+    t2 <- theta^2
+    t6 <- t2^3
+    step <- (theta * (a1 + a2 * t2 + t6 * (a3 + a4 * t2)) - y) /
+      (a1 + 3 * a2 * t2 + t6 * (7 * a3 + 9 * a4 * t2))
+    theta <- theta - step
+    if (all(abs(step) < 1e-12)) {
+      break
+    }
+  }
+  theta <- pmin(pi / 3, pmax(-pi / 3, theta))
+  t2 <- theta^2
+  t6 <- t2^3
+  list(
+    lon = 3 * x * (a1 + 3 * a2 * t2 + t6 * (7 * a3 + 9 * a4 * t2)) /
+      (2 * sqrt(3) * cos(theta)),
+    lat = asin(pmin(1, pmax(-1, 2 * sin(theta) / sqrt(3))))
+  )
+}
+
+#' Closest points of a polygon
+#'
+#' @param points a two-column matrix of points.
+#' @param polygon a two-column matrix of the vertices of a polygon.
+#' @returns A two-column matrix, the point of the sides of the polygon
+#'   closest to each point.
+#' @noRd
+closest_on_polygon <- function(points, polygon) {
+  start <- polygon
+  end <- polygon[c(seq_len(nrow(polygon))[-1], 1L), , drop = FALSE]
+  side <- end - start
+  length2 <- pmax(rowSums(side^2), .Machine$double.eps)
+  ## the position of the projection of each point along each side, clamped
+  ## to the side (points x sides)
+  n <- nrow(points)
+  dx <- outer(points[, 1], start[, 1], "-")
+  dy <- outer(points[, 2], start[, 2], "-")
+  sx <- rep(side[, 1], each = n)
+  sy <- rep(side[, 2], each = n)
+  along <- pmin(pmax((dx * sx + dy * sy) / rep(length2, each = n), 0), 1)
+  x <- rep(start[, 1], each = n) + along * sx
+  y <- rep(start[, 2], each = n) + along * sy
+  dim(x) <- dim(y) <- dim(along)
+  nearest <- max.col(-((x - points[, 1])^2 + (y - points[, 2])^2),
+    ties.method = "first"
+  )
+  index <- cbind(seq_len(nrow(points)), nearest)
+  cbind(x[index], y[index])
+}
+
 #' Centres of the circles through the corners of triangles of a sphere
 #'
 #' @param points a three-column matrix of points of the unit sphere.
@@ -985,15 +1116,19 @@ sphere_surface <- function(pd, form, nx, ny) {
 #' @param surface the surface, with its column `inside` (see
 #'   `sphere_surface()`).
 #' @param grid the spherical prior structure, with its projection.
+#' @param value the name of the column of the values.
+#' @param breaks the breaks of the bands, by default the `pretty()` breaks
+#'   of the values on the map.
 #' @returns A data frame with one row per vertex and columns `level` (an
 #'   ordered factor, as computed by [ggplot2::stat_contour_filled()]),
 #'   `group`, `subgroup` (the rings of a band, its holes included), `x` and
 #'   `y`.
 #' @noRd
-sphere_contours <- function(surface, grid) {
-  breaks <- pretty(range(surface$distance[surface$inside]), 10)
+sphere_contours <- function(surface, grid, value = "distance",
+                            breaks = NULL) {
+  breaks <- breaks %||% pretty(range(surface[[value]][surface$inside]), 10)
   plot <- ggplot2::ggplot(surface, ggplot2::aes(.data$x, .data$y,
-    z = .data$distance
+    z = .data[[value]]
   )) +
     ggplot2::geom_contour_filled(breaks = breaks)
   bands <- ggplot2::layer_data(plot)

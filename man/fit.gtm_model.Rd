@@ -87,7 +87,7 @@ summary(gtm)
 logLik(gtm)
 table(predict(gtm, X)$.unit == gtm$unit)
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
-ggplot2::autoplot(gtm, type = "u_matrix")
+ggplot2::autoplot(gtm, colour = iris$Species)
 \dontshow{\}) # examplesIf}
 }
 \references{

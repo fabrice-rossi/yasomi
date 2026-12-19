@@ -107,6 +107,7 @@ som_plotly(variable_importance(map))
 \code{\link[=som_plotly]{som_plotly()}} for the displays of the maps themselves.
 
 Other graphical tools:
+\code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}},
 \code{\link[=autoplot.som_co_ranking]{autoplot.som_co_ranking()}},
 \code{\link[=autoplot.som_description]{autoplot.som_description()}},
 \code{\link[=autoplot.som_distortion_decomposition]{autoplot.som_distortion_decomposition()}},

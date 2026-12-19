@@ -49,6 +49,7 @@ autoplot(project_graph(map, edges, clusters = super_cluster(map, k = 3)))
 }
 \seealso{
 Other graphical tools:
+\code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}},
 \code{\link[=autoplot.som_co_ranking]{autoplot.som_co_ranking()}},
 \code{\link[=autoplot.som_description]{autoplot.som_description()}},
 \code{\link[=autoplot.som_distortion_decomposition]{autoplot.som_distortion_decomposition()}},
