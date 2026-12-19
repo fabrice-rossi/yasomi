@@ -328,47 +328,62 @@ check_basis <- function(grid, basis, call = rlang::caller_env()) {
 #' the units of the distances between the units of the grid.
 #'
 #' @param model a GTM specification.
+#' @param points `NULL` for the latent points, or other points of the
+#'   latent space: a two-column matrix of positions in the layout of
+#'   `lattice_positions()` on a flat grid, a three-column matrix of points
+#'   of the unit sphere on a sphere.
+#' @param derivatives whether to compute the offsets, for the derivatives.
 #' @returns A list with components `phi`, the matrix of the values of the
 #'   basis functions (one column per function, the last one being the
-#'   constant) at the latent points (one row per unit), `sigma`, their
+#'   constant) at the points (one row per point), `sigma`, their
 #'   standard deviation, and `offsets`, an array (units x centres x
 #'   coordinates) such that the derivative of a basis function at a latent
 #'   point along a direction is its value times the offset along the
 #'   direction divided by `sigma^2`: two coordinates on a flat grid, the
-#'   three coordinates of vectors of the tangent planes on a sphere.
+#'   three coordinates of vectors of the tangent planes on a sphere (`NULL`
+#'   with `derivatives = FALSE`).
 #' @noRd
-latent_basis <- function(model) {
+latent_basis <- function(model, points = NULL, derivatives = TRUE) {
   grid <- model$grid
   basis <- model$basis
   if (is_sphere(grid)) {
+    latent <- points %||% grid$sphere
     scale <- grid$diam / pi
-    cosines <- tcrossprod(grid$sphere, basis$sphere)
+    cosines <- tcrossprod(latent, basis$sphere)
     squared <- scale^2 * (2 - 2 * cosines)
-    offsets <- array(0, c(grid$size, basis$size, 3))
-    for (axis in 1:3) {
-      ## the component of the centre orthogonal to the latent point
-      offsets[, , axis] <- scale * (
-        outer(rep(1, grid$size), basis$sphere[, axis]) -
-          cosines * grid$sphere[, axis]
-      )
+    offsets <- NULL
+    if (derivatives) {
+      offsets <- array(0, c(nrow(latent), basis$size, 3))
+      for (axis in 1:3) {
+        ## the component of the centre orthogonal to the latent point
+        offsets[, , axis] <- scale * (
+          outer(rep(1, nrow(latent)), basis$sphere[, axis]) -
+            cosines * latent[, axis]
+        )
+      }
     }
     sigma <- model$width * grid$diam / basis$diam
   } else {
-    latent <- lattice_positions(grid$xdim, grid$ydim, grid$topology)
+    latent <- points %||%
+      lattice_positions(grid$xdim, grid$ydim, grid$topology)
     centres <- basis_positions(grid, basis)
     periods <- grid_periods(grid)
-    offsets <- array(0, c(nrow(latent), nrow(centres), 2))
+    offsets <- if (derivatives) array(0, c(nrow(latent), nrow(centres), 2))
     squared <- 0
     for (axis in 1:2) {
       differences <- outer(-latent[, axis], centres[, axis], "+")
       period <- periods[axis]
       if (is.finite(period)) {
         squared <- squared + (period / pi * sin(pi * differences / period))^2
-        offsets[, , axis] <- period / (2 * pi) *
-          sin(2 * pi * differences / period)
+        if (derivatives) {
+          offsets[, , axis] <- period / (2 * pi) *
+            sin(2 * pi * differences / period)
+        }
       } else {
         squared <- squared + differences^2
-        offsets[, , axis] <- differences
+        if (derivatives) {
+          offsets[, , axis] <- differences
+        }
       }
     }
     pairs <- neighbour_pairs(basis)
@@ -515,7 +530,7 @@ basis_positions <- function(grid, basis) {
 #' logLik(gtm)
 #' table(predict(gtm, X)$.unit == gtm$unit)
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
-#' ggplot2::autoplot(gtm, type = "u_matrix")
+#' ggplot2::autoplot(gtm, colour = iris$Species)
 #' @export
 fit.gtm_model <- function(object, data, ..., weights = NULL,
                           keep_data = TRUE, keep_history = FALSE,

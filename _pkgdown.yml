@@ -134,8 +134,8 @@ reference:
 - title: "Generative topographic mapping"
   desc: >
     The probabilistic counterpart of the self-organising map: its
-    specification, its fit by the EM algorithm and its own outputs. The
-    measures and the displays of the maps apply to it.
+    specification, its fit by the EM algorithm, its own outputs and its
+    displays. The measures of the maps apply to it.
   contents:
   - gtm_model
   - fit.gtm_model
@@ -143,6 +143,7 @@ reference:
   - responsibilities
   - logLik.gtm_fit
   - magnification
+  - autoplot.gtm_fit
 - title: "Batch k-means"
   desc: "Functions for the batch k-means and the kernel k-means."
   contents:

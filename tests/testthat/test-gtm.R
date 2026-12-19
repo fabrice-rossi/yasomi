@@ -68,31 +68,6 @@ gtm_em_r <- function(data, weights, phi, mapping, beta, regularisation,
   )
 }
 
-#' A GTM fitted on small data
-#' @noRd
-small_gtm <- function(grid, data, ..., weights = NULL) {
-  fit(gtm_model(grid, ...), data, weights = weights)
-}
-
-gtm_data <- function() {
-  withr::local_seed(157)
-  x <- scale(as.matrix(iris[seq(1, 150, by = 3), 1:4]))
-  attributes(x) <- list(dim = dim(x), dimnames = list(NULL, colnames(x)))
-  x
-}
-
-gtm_grids <- function() {
-  list(
-    sheet = som_grid(5, 4),
-    hexagonal = som_grid(5, 4, topology = "hexagonal"),
-    cylinder = som_grid(6, 4, wrap = "horizontal"),
-    torus = som_grid(6, 4, topology = "hexagonal", wrap = "both"),
-    line = som_grid(8, 1),
-    ring = som_grid(8, 1, wrap = "horizontal"),
-    sphere = som_sphere(2)
-  )
-}
-
 test_that("the GTM reproduces the outputs of ugtm (#157)", {
   ref <- readRDS(test_path("fixtures", "gtm-reference.rds"))
   model <- gtm_model(som_grid(6, 6),
@@ -276,24 +251,6 @@ test_that("the default basis of the GTM is coarser (#157)", {
   expect_identical(default_basis(som_sphere(9))$size, som_sphere(2)$size)
   expect_identical(default_basis(som_sphere(2))$size, 12L)
 })
-
-#' The prototype of the latent point x of a flat GTM, from the definition
-#' of its basis functions (centres at their nearest copies)
-#' @noRd
-mapped_point <- function(model, mapping, x) {
-  basis <- latent_basis(model)
-  centres <- basis_positions(model$grid, model$basis)
-  periods <- grid_periods(model$grid)
-  offsets <- sweep(centres, 2, x)
-  for (axis in 1:2) {
-    if (is.finite(periods[axis])) {
-      offsets[, axis] <- periods[axis] / pi *
-        sin(pi * offsets[, axis] / periods[axis])
-    }
-  }
-  values <- c(exp(-rowSums(offsets^2) / (2 * basis$sigma^2)), 1)
-  drop(values %*% mapping)
-}
 
 test_that("the magnification factors are those of the mapping (#157)", {
   data <- gtm_data()
