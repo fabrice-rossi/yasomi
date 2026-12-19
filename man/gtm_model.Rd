@@ -20,7 +20,7 @@ gtm_model(
 }
 \arguments{
 \item{grid}{the prior structure, the latent points: an object created by
-\code{\link[=som_grid]{som_grid()}} or \code{\link[=som_sphere]{som_sphere()}}.}
+\code{\link[=som_grid]{som_grid()}} or \code{\link[=som_sphere]{som_sphere()}}, of two units at least.}
 
 \item{basis}{the prior structure of the centres of the basis functions,
 of the same kind as \code{grid} (see the section "Prior structures"), or

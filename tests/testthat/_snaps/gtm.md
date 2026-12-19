@@ -139,6 +139,12 @@
       ! `grid` must be a prior structure created by `som_grid()`
       x `grid` is a string.
     Code
+      gtm_model(som_grid(1, 1))
+    Condition
+      Error in `gtm_model()`:
+      ! `grid` must have at least two units
+      i Its units are the latent points of the GTM.
+    Code
       gtm_model(grid, basis = som_sphere(1))
     Condition
       Error in `gtm_model()`:

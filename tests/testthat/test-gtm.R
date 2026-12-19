@@ -575,6 +575,7 @@ test_that("gtm_model() and fit() check their arguments (#157)", {
   model <- gtm_model(grid)
   expect_snapshot(error = TRUE, {
     gtm_model("grid")
+    gtm_model(som_grid(1, 1))
     gtm_model(grid, basis = som_sphere(1))
     gtm_model(som_sphere(2), basis = som_grid(2, 2))
     gtm_model(grid, basis = som_grid(3, 3, wrap = "both"))

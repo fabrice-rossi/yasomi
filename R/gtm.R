@@ -85,7 +85,7 @@
 #' Williams (1998).
 #'
 #' @param grid the prior structure, the latent points: an object created by
-#'   [som_grid()] or [som_sphere()].
+#'   [som_grid()] or [som_sphere()], of two units at least.
 #' @param basis the prior structure of the centres of the basis functions,
 #'   of the same kind as `grid` (see the section "Prior structures"), or
 #'   `NULL` for the default.
@@ -132,6 +132,13 @@ gtm_model <- function(grid, basis = NULL, width = 1, regularisation = 0.001,
                       max_iter = 100, tol = 1e-4, init = som_init_pca(),
                       scaling = c("none", "centre", "unit_variance")) {
   check_som_grid(grid)
+  if (grid$size < 2L) {
+    cli::cli_abort(
+      c("{.arg grid} must have at least two units",
+        "i" = "Its units are the latent points of the GTM."
+      )
+    )
+  }
   scaling <- rlang::arg_match(scaling)
   args <- list(
     basis = basis, width = width, regularisation = regularisation,
