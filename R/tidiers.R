@@ -32,6 +32,12 @@ generics::glance
 #' relational and kernel maps, negative squared distances are replaced by
 #' zero, with a warning.
 #'
+#' For a generative topographic mapping (see [fit.gtm_model()]),
+#' `augment()` also gives the position of each observation on the map and
+#' its log-likelihood, and `glance()` the log-likelihood of the map and its
+#' information criteria instead of the energy, which needs a
+#' neighbourhood.
+#'
 #' @param x a fitted map, an object of class `"som_fit"` (see [fit()]).
 #' @param data the training observations, a data frame or a matrix with one
 #'   row per observation (see Details).
@@ -43,6 +49,8 @@ generics::glance
 #'     the prototype of its unit; for a map of a contingency table without
 #'     `data`, one row per row and per column of the table, with columns
 #'     `.label`, `.type` (`"row"` or `"column"`), `.unit` and `.distance`;
+#'     for a GTM, also `.x` and `.y`, the posterior mean of the observation
+#'     (see [posterior_means()]), and `.log_likelihood`, its log-likelihood;
 #'   - `tidy()`: one row per unit, with columns `unit` (its index), `grid_x`
 #'     and `grid_y` (its position in the prior structure), `size` (its
 #'     number of observations) and, for a map fitted to vector data, one
@@ -54,7 +62,11 @@ generics::glance
 #'     `topographic_error`, `kaski_lagus_error` and `energy` (see
 #'     [quantisation_error()], [topographic_error()], [kaski_lagus_error()]
 #'     and [som_energy()]; the last three are `NA` when the training
-#'     observations needed to compute them were not kept).
+#'     observations needed to compute them were not kept); for a GTM,
+#'     `log_likelihood`, `aic` and `bic` (see [logLik()][logLik.gtm_fit()])
+#'     instead of `energy`, then `beta` (the inverse of the variance of the
+#'     Gaussians), `iterations` and `converged` (whether the EM algorithm
+#'     converged).
 #' @family fitted map tools
 #' @examples
 #' map <- fit(som_model(som_grid(5, 5, topology = "hexagonal")), iris[1:4])
@@ -165,5 +177,41 @@ glance.som_fit <- function(x, ...) {
     topographic_error = measure(topographic_error),
     kaski_lagus_error = measure(kaski_lagus_error),
     energy = measure(som_energy)
+  )
+}
+
+#' @rdname tidiers
+#' @export
+augment.gtm_fit <- function(x, data = NULL, ...) {
+  rlang::check_dots_empty()
+  result <- NextMethod()
+  posterior <- gtm_responsibilities(x, NULL, call = rlang::current_env())
+  means <- latent_means(x$model$grid, posterior$responsibilities)
+  result$.x <- means$x
+  result$.y <- means$y
+  result$.log_likelihood <- posterior$log_likelihood
+  result
+}
+
+#' @rdname tidiers
+#' @export
+glance.gtm_fit <- function(x, ...) {
+  rlang::check_dots_empty()
+  size <- x$model$grid$size
+  likelihood <- stats::logLik(x)
+  measure <- function(f) if (is.null(x$data)) NA_real_ else f(x)
+  data.frame(
+    units = size,
+    observations = length(x$unit),
+    empty_units = size - length(unique(x$unit)),
+    quantisation_error = quantisation_error(x),
+    topographic_error = measure(topographic_error),
+    kaski_lagus_error = measure(kaski_lagus_error),
+    log_likelihood = as.numeric(likelihood),
+    aic = stats::AIC(likelihood),
+    bic = stats::BIC(likelihood),
+    beta = x$beta,
+    iterations = x$trace$iteration[nrow(x$trace)],
+    converged = x$converged
   )
 }

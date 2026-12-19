@@ -363,6 +363,34 @@ given by `fortify()` methods and by functions returning data frames.
   Letrémy's online algorithm, which `vignette("online")` compares with the
   default one (#76).
 
+## Generative topographic mapping
+
+* `gtm_model()` specifies a generative topographic mapping (GTM, Bishop,
+  Svensén and Williams, 1998), the probabilistic counterpart of the SOM,
+  which `fit()` fits to vector data by the EM algorithm: a mixture of
+  Gaussians centred on the images of the units of the grid by a smooth
+  mapping, made of Gaussian basis functions centred on a coarser grid
+  (`basis`, `width`) and regularised (`regularisation`). The
+  responsibilities are computed by blocks of observations, with weights
+  and missing values (integrated out by the EM algorithm); every prior
+  structure serves, cylinders, tori and rings with periodic basis
+  functions and spheres with basis functions on a coarser sphere. The
+  initialisations of the SOM start it. The fit reproduces ugtm, an
+  independent implementation (#157).
+* A fitted GTM is a map of vector data: its best matching units are the
+  modes of its responsibilities, so that `predict()`, the quality and
+  topology measures (except the energy and the distortion, which need a
+  neighbourhood), the super-clusters, the descriptions and the displays
+  apply. `responsibilities()` gives the posterior probabilities of the
+  units, `posterior_means()` the positions of the observations on the map,
+  `logLik()` the log-likelihood (on new data too, with `AIC()` and
+  `BIC()`), and `magnification()` the magnification factors of the
+  mapping; `augment()` adds the posterior means and the log-likelihood of
+  each observation, `glance()` the log-likelihood, the information
+  criteria and the variance, and `training_quality()` follows the EM
+  algorithm. `vignette("gtm")` compares the GTM with the SOM on the
+  countries (#157).
+
 ## Grids and preprocessing
 
 * `som_grid()` gains `distance`, the distance between the units: the
@@ -995,7 +1023,12 @@ given by `fortify()` methods and by functions returning data frames.
     of cars with KORRESP;
   - `vignette("online")`, new, presents the online algorithm, on larger
     data, and compares Letrémy's online algorithm with the default one,
-    which organises the maps less well but quantises the data better.
+    which organises the maps less well but quantises the data better;
+  - `vignette("gtm")`, new, fits a generative topographic mapping to the
+    countries, with and without missing values, draws their posterior
+    means, the responsibilities and the magnification factors, chooses
+    the basis functions by the likelihood of countries left out of the
+    fit, and compares the GTM with the SOM (#157).
 * The website has articles on a map of two-dimensional data (the former
   demo `som-two-dim`), on the use of yasomi with tidyclust (#9), and on
   emergent maps of 4000 units compared with UMAP, t-SNE and PCA, on images

@@ -20,13 +20,15 @@
 \value{
 \code{autoplot()} returns a ggplot object. \code{fortify()} returns a data
 frame with one row per assignment and per panel, and columns
-\code{assignment}, \code{step}, \code{iteration}, \code{stable}, \code{measure} (the radius or
-the measure, a factor) and \code{value}.
+\code{assignment}, \code{step} (\code{NA} for a GTM), \code{iteration}, \code{stable},
+\code{measure} (the radius, the log-likelihood or the measure, a factor)
+and \code{value}.
 }
 \description{
 \code{autoplot()} displays the result of \code{\link[=training_quality]{training_quality()}}: one panel for
-the radius of the neighbourhood and one per quality measure, against the
-index of the assignment of the observations to the units. The assignments
+the radius of the neighbourhood (the log-likelihood for a GTM) and one
+per quality measure, against the index of the assignment of the
+observations to the units. The assignments
 that left the partition of the observations unchanged are drawn as open
 points. \code{fortify()} gives the data drawn by \code{autoplot()}.
 }

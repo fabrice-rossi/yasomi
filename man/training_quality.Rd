@@ -25,7 +25,8 @@ neighbours, for the topographic error and the error of Kaski and Lagus
 An object of class \code{c("som_training", "data.frame")}, with one
 row per assignment and columns \code{assignment} (its index), \code{step},
 \code{radius}, \code{iteration} and \code{stable} (from the trace of the map, see
-\code{\link[=fit]{fit()}}), then one column per measure.
+\code{\link[=fit]{fit()}}; for a GTM, \code{iteration}, \code{log_likelihood} and \code{stable}), then
+one column per measure.
 }
 \description{
 \code{training_quality()} follows the training of a self-organising map: for
@@ -60,6 +61,12 @@ default initial radius (see the section "Annealing and radii" of
 \code{\link[=som_model]{som_model()}}), the first update draws the prototypes towards the centre
 of the data, to less than half of the spread of a PCA initialisation,
 then the map unfolds as the radius decreases.
+
+For a generative topographic mapping (see \code{\link[=fit.gtm_model]{fit.gtm_model()}}), each row
+is an E step of its EM algorithm, which assigns the observations to
+their best matching units, the modes of their responsibilities: the
+log-likelihood replaces the radius, and the energy and the distortion,
+which need a neighbourhood, are not available.
 
 The measures show how the map unfolds: the topographic error is high in
 the first assignments, when the prototypes are still close to their
