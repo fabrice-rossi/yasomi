@@ -461,13 +461,7 @@ cor(
 )
 hits <- tabulate(digits$map$unit, nrow(digits$map$prototypes))
 tapply(density$density, ifelse(hits == 0, "empty", "occupied"), mean)
-cells <- grid_cells(digits$map$model$grid)
-cells$density <- density$density[cells$unit]
-ggplot(cells, aes(.data$x, .data$y)) +
-  geom_polygon(aes(group = .data$unit, fill = .data$density)) +
-  scale_fill_viridis_c("density") +
-  coord_equal() +
-  theme_void()
+autoplot(digits$map, type = "p_matrix")
 ```
 
 The U*-matrix (`type = "u_star_matrix"`), which scales the distances of

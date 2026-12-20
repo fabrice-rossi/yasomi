@@ -29,6 +29,7 @@ to bootstrap samples (de Bodt, Cottrell and Verleysen, 2002).
 ```{r setup}
 library(yasomi)
 library(ggplot2)
+library(patchwork)
 ```
 
 ## Data and map
@@ -218,20 +219,13 @@ partitions <- list(
   "super-clusters" = clusters$cluster,
   "k-means" = as.integer(colnames(counts))[max.col(counts, "first")]
 )
-partition_cells <- do.call(rbind, lapply(names(partitions), function(name) {
-  cells <- fortify(som, type = "hits", fill = factor(partitions[[name]]))
-  cells$partition <- factor(name, names(partitions))
-  cells
-}))
-borders <- grid_borders(grid, clusters$cluster)
-ggplot(partition_cells, aes(x, y)) +
-  geom_polygon(aes(group = unit, fill = fill)) +
-  geom_segment(aes(xend = xend, yend = yend), data = borders, linewidth = 0.8) +
-  facet_wrap(vars(partition)) +
-  labs(fill = "group") +
-  coord_equal() +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+wrap_plots(lapply(names(partitions), function(name) {
+  autoplot(som,
+    fill = factor(partitions[[name]], levels = 1:4),
+    borders = clusters$cluster
+  ) + ggtitle(name)
+}), guides = "collect") &
+  labs(fill = "group")
 ```
 
 The k-means and the super-clusters agree but for six units along their
@@ -450,7 +444,7 @@ for (stability in stabilities) {
 On the hit maps of the reference maps, each unit coloured by the mean
 Jaccard similarity of its super-cluster:
 
-```{r jaccard-k-maps, fig.height = 5}
+```{r jaccard-k-maps, fig.height = 5, message = FALSE}
 #| fig.alt: >
 #|   Four hit maps of the reference map, for 2, 3, 4 and 5 super-clusters,
 #|   with the borders of the super-clusters, each cell coloured by the mean
@@ -462,27 +456,15 @@ Jaccard similarity of its super-cluster:
 #|   green (0.76 and 0.87), the two middle ones teal (0.52 and 0.55). With
 #|   five, the left super-cluster is split, its top part dark blue (0.42),
 #|   and only the bottom right one stays light green (0.88).
-labels <- paste(2:5, "super-clusters")
-on_maps <- lapply(seq_along(stabilities), function(i) {
+wrap_plots(lapply(seq_along(stabilities), function(i) {
   reference <- stabilities[[i]]$reference
   groups <- super_cluster(reference, k = i + 1)$cluster
   found <- stabilities[[i]]$clusters
   jaccard <- found$jaccard[match(groups, found$super_cluster)]
-  cells <- fortify(reference, type = "hits", fill = jaccard)
-  lines <- grid_borders(reference$model$grid, groups)
-  cells$k <- lines$k <- factor(labels[i], labels)
-  list(cells = cells, lines = lines)
-})
-ggplot(do.call(rbind, lapply(on_maps, `[[`, "cells")), aes(x, y)) +
-  geom_polygon(aes(group = unit, fill = fill)) +
-  geom_segment(aes(xend = xend, yend = yend),
-    data = do.call(rbind, lapply(on_maps, `[[`, "lines")), linewidth = 0.8
-  ) +
-  facet_wrap(vars(k)) +
-  scale_fill_viridis_c("Jaccard", limits = c(0, 1)) +
-  coord_equal() +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+  autoplot(reference, fill = jaccard, borders = groups) +
+    ggtitle(paste(i + 1, "super-clusters"))
+}), guides = "collect") &
+  scale_fill_viridis_c("Jaccard", limits = c(0, 1))
 ```
 
 The super-cluster of the poorest countries, at the bottom right, stays

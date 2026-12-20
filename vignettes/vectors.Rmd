@@ -34,6 +34,7 @@ presents the options of yasomi that relax these assumptions, on the
 ```{r setup}
 library(yasomi)
 library(ggplot2)
+library(patchwork)
 ```
 
 ## Data and scaling
@@ -106,8 +107,8 @@ autoplot(map, fill = incomplete) +
 The incomplete countries do not disorganise the map. Its component planes
 are close to those of the map of the 121 complete countries. The next
 display shows the planes of four indicators, each rescaled from its
-minimum to its maximum on its map. To compare maps, we gather their
-planes, given by `fortify()`, in a single display.
+minimum to its maximum on its map. To compare maps, patchwork puts their
+planes one above the other.
 
 ```{r missing-components}
 #| fig.height: 3.6
@@ -121,21 +122,11 @@ planes, given by `fortify()`, in a single display.
 #|   share of forest is patchy, with its highest values in the lower half of
 #|   the maps.
 compare_components <- function(maps, variables) {
-  planes <- do.call(rbind, lapply(names(maps), function(name) {
-    data <- fortify(maps[[name]], type = "components", variables = variables)
-    data$map <- factor(name, levels = names(maps))
-    data
-  }))
-  ggplot(planes, aes(.data$x, .data$y, group = .data$unit)) +
-    geom_polygon(aes(fill = .data$relative)) +
-    facet_grid(map ~ variable) +
-    scale_fill_viridis_c("value", breaks = c(0, 1), labels = c("min", "max")) +
-    coord_equal() +
-    theme_void() +
-    theme(
-      legend.position = "bottom",
-      strip.text = element_text(margin = margin(4, 4, 4, 4))
-    )
+  wrap_plots(lapply(names(maps), function(name) {
+    autoplot(maps[[name]], type = "components", variables = variables) +
+      ggtitle(name)
+  }), ncol = 1, guides = "collect") &
+    facet_wrap(vars(.data$variable), nrow = 1)
 }
 complete_data <- X[complete.cases(X), ]
 standard <- fit(model, complete_data)
@@ -282,7 +273,7 @@ Sudan, of the Syrian Arab Republic and of Mauritania, which pull the
 prototypes of their units away from those of their neighbours; the robust
 updates lower them markedly. The rest of the two u-matrices is alike.
 
-```{r robust-u-matrix}
+```{r robust-u-matrix, message = FALSE}
 #| fig.height: 3.5
 #| fig.alt: >
 #|   Two u-matrices side by side, the map without robust updates on the
@@ -291,20 +282,14 @@ updates lower them markedly. The rest of the two u-matrices is alike.
 #|   and lighter on the right, except near the top right corner: the third
 #|   cell from the right of the top row and the last cell of the second row
 #|   are yellow on the first map, green on the second one.
-u_matrices <- do.call(rbind, lapply(c("standard", "robust"), function(name) {
-  data <- fortify(list(standard = map, robust = robust)[[name]],
-    type = "u_matrix"
-  )
-  data$map <- factor(name, levels = c("standard", "robust"))
-  data
+robust_maps <- list(standard = map, robust = robust)
+distances <- unlist(lapply(robust_maps, function(map) {
+  fortify(map, type = "u_matrix")$distance
 }))
-ggplot(u_matrices, aes(x, y, group = unit, fill = distance)) +
-  geom_polygon() +
-  facet_wrap(vars(map)) +
-  scale_fill_viridis_c() +
-  coord_equal() +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+wrap_plots(lapply(names(robust_maps), function(name) {
+  autoplot(robust_maps[[name]], type = "u_matrix") + ggtitle(name)
+}), guides = "collect") &
+  scale_fill_viridis_c("distance", limits = range(distances))
 ```
 
 ## Adaptive weights of the variables

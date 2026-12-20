@@ -41,6 +41,7 @@ city.
 ```{r setup}
 library(yasomi)
 library(ggplot2)
+library(patchwork)
 ```
 
 The maps are compared by their quantisation error, which measures how
@@ -86,19 +87,12 @@ its edges must also have close prototypes.
 #|   of quadrilaterals over the square. On the right, the torus forms a
 #|   tangled mesh, crossed by long segments that join the units glued along
 #|   its edges.
-show_maps <- function(maps, data) {
-  edges <- do.call(rbind, lapply(names(maps), function(name) {
-    map <- maps[[name]]
-    cbind(grid_edges(map, positions = map$prototypes), map = name)
+show_maps <- function(maps) {
+  wrap_plots(lapply(names(maps), function(name) {
+    autoplot(maps[[name]], type = "projection") + ggtitle(name)
   }))
-  ggplot(as.data.frame(data), aes(.data$x, .data$y)) +
-    geom_point(colour = "grey70", size = 0.5) +
-    geom_segment(aes(xend = .data$xend, yend = .data$yend), data = edges) +
-    facet_wrap(vars(.data$map)) +
-    coord_equal() +
-    labs(x = "x", y = "y")
 }
-show_maps(list(sheet = flat, torus = round), square)
+show_maps(list(sheet = flat, torus = round))
 ```
 
 ## A small torus of the countries
@@ -130,10 +124,10 @@ rbind(sheet = glance(sheet)[errors], torus = glance(torus)[errors])
 The component planes of the GDP per capita and of the fertility show
 why.
 
-```{r countries-planes}
+```{r countries-planes, message = FALSE}
 #| fig.alt: >
-#|   Component planes of the GDP per capita (top) and of the fertility
-#|   (bottom) on the hexagonal sheet (left) and torus (right) of 8 by 6
+#|   Component planes of the GDP per capita (left) and of the fertility
+#|   (right) on the hexagonal sheet (top) and torus (bottom) of 8 by 6
 #|   units, coloured from dark blue (low standardised values) to yellow (high
 #|   values). On the sheet, the GDP per capita decreases from the left to the
 #|   right of the map, and the fertility is highest in its bottom right
@@ -141,17 +135,16 @@ why.
 #|   map and lowest on its left and right edges, where the fertility is
 #|   highest.
 shown <- c("gdp_per_capita", "fertility")
-planes <- rbind(
-  cbind(fortify(sheet, type = "components", variables = shown), map = "sheet"),
-  cbind(fortify(torus, type = "components", variables = shown), map = "torus")
-)
-ggplot(planes, aes(x, y, group = unit, fill = value)) +
-  geom_polygon() +
-  facet_grid(rows = vars(variable), cols = vars(map)) +
-  scale_fill_viridis_c("standardised\nvalue") +
-  coord_equal() +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+shown_values <- unlist(lapply(list(sheet, torus), function(map) {
+  fortify(map, type = "components", variables = shown)$value
+}))
+shown_planes <- function(map, name) {
+  autoplot(map, type = "components", variables = shown, common_scale = TRUE) +
+    ggtitle(name)
+}
+shown_planes(sheet, "sheet") / shown_planes(torus, "torus") +
+  plot_layout(guides = "collect") &
+  scale_fill_viridis_c("standardised\nvalue", limits = range(shown_values))
 ```
 
 The sheet orders the countries from the richest, on its left, to the
@@ -194,41 +187,35 @@ squared <- predict(large_sheet, X)$.distance^2
 c(countries = sum(border), error_share = sum(squared[border]) / sum(squared))
 ```
 
-The hit maps of the two maps, their cells coloured by the sum of the
-squared distances between the countries of each unit and its prototype,
-show where the error lies:
+The hit maps of the two maps, their cells coloured (`fill`) by the sum of
+the squared distances between the countries of each unit and its
+prototype, show where the error lies. patchwork puts them one above the
+other, and `&` gives both the same scale:
 
-```{r countries-border-plot, fig.height = 6}
+```{r countries-border-plot, fig.height = 6, message = FALSE}
 #| fig.alt: >
 #|   The hit maps of the hexagonal sheet (top) and torus (bottom) of 20 by
-#|   12 units fitted on the countries, the cells of the non-empty units
-#|   coloured by the sum of the squared distances of their countries to
-#|   their prototype, from dark purple (almost 0) to yellow (about 22),
-#|   over the light grey outlines of all the cells. On the sheet, the
-#|   lighter cells, of larger errors, lie on the border: along the left
-#|   edge, and the largest, in yellow, in the bottom right corner. On the
-#|   torus, the cells of larger errors, in blue, are inside the map.
-border_maps <- list(sheet = large_sheet, torus = large_torus)
-border_cells <- do.call(rbind, lapply(names(border_maps), function(name) {
-  map <- border_maps[[name]]
-  size <- map$model$grid$size
-  squared <- predict(map, X)$.distance^2
-  error <- tapply(squared, factor(map$unit, levels = seq_len(size)), sum)
-  cells <- fortify(map, type = "hits", fill = error)
-  cells$map <- name
-  cells
-}))
-outlines <- do.call(rbind, lapply(names(border_maps), function(name) {
-  cbind(grid_cells(border_maps[[name]]), map = name)
-}))
-ggplot(border_cells, aes(x, y, group = unit)) +
-  geom_polygon(data = outlines, fill = NA, colour = "grey85") +
-  geom_polygon(aes(fill = fill)) +
-  facet_wrap(vars(map), ncol = 1) +
-  scale_fill_viridis_c("squared\ndistances") +
-  coord_equal() +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+#|   12 units fitted on the countries, each cell of a non-empty unit sized
+#|   by its number of countries and coloured by the sum of the squared
+#|   distances of these countries to their prototype, from dark purple
+#|   (almost 0) to yellow (about 22), over the grey outlines of all the
+#|   cells. On the sheet, the lighter cells, of larger errors, lie on the
+#|   border: along the left edge, and the largest, in yellow, in the bottom
+#|   right corner. On the torus, the cells of larger errors, in blue, are
+#|   inside the map.
+unit_errors <- function(map) {
+  units <- factor(map$unit, levels = seq_len(map$model$grid$size))
+  tapply(predict(map, X)$.distance^2, units, sum)
+}
+border_errors <- list(
+  sheet = unit_errors(large_sheet), torus = unit_errors(large_torus)
+)
+(autoplot(large_sheet, fill = border_errors$sheet) + ggtitle("sheet")) /
+  (autoplot(large_torus, fill = border_errors$torus) + ggtitle("torus")) +
+  plot_layout(guides = "collect") &
+  scale_fill_viridis_c("squared\ndistances",
+    limits = range(unlist(border_errors), na.rm = TRUE)
+  )
 ```
 
 `vignette("clustering", package = "yasomi")` fits an even larger torus,
@@ -262,7 +249,7 @@ rbind(sheet = glance(cycle_sheet)[errors], torus = glance(cycle_torus)[errors])
 The angles of the prototypes, on a cyclic scale of colours, show how each
 map lays the two cycles.
 
-```{r cycles-angles, fig.height = 4.5}
+```{r cycles-angles, fig.height = 4.5, message = FALSE}
 #| fig.alt: >
 #|   Four hexagonal grids of 12 by 6 units, whose cells are coloured by the
 #|   angles of their prototypes on a cyclic scale of hues: the first angle on
@@ -273,32 +260,26 @@ map lays the two cycles.
 #|   On the sheet, the first angle turns around the centre of the map, and
 #|   the second angle is broken into patches, the same angles coming back in
 #|   several places.
-angles <- function(map, name) {
-  prototypes <- map$prototypes
-  degrees <- cbind(
-    first = atan2(prototypes[, 2], prototypes[, 1]),
-    second = atan2(prototypes[, 4], prototypes[, 3])
-  ) * 180 / pi
-  cells <- grid_cells(map)
-  rbind(
-    cbind(cells, angle = "first", degrees = degrees[cells$unit, 1]),
-    cbind(cells, angle = "second", degrees = degrees[cells$unit, 2])
-  ) |>
-    cbind(map = name)
+degrees <- function(prototypes, cosine, sine) {
+  atan2(prototypes[, sine], prototypes[, cosine]) * 180 / pi
 }
-ggplot(
-  rbind(angles(cycle_sheet, "sheet"), angles(cycle_torus, "torus")),
-  aes(x, y, group = unit, fill = degrees)
-) +
-  geom_polygon() +
-  facet_grid(rows = vars(map), cols = vars(angle)) +
-  scale_fill_gradientn(
+cyclic_scale <- function(name, limits) {
+  scale_fill_gradientn(name,
     colours = hcl(seq(0, 360, length.out = 13), c = 60, l = 70),
-    limits = c(-180, 180), breaks = c(-180, -90, 0, 90, 180)
-  ) +
-  coord_equal() +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+    limits = limits, breaks = seq(limits[1], limits[2], length.out = 5)
+  )
+}
+cycle_maps <- list(sheet = cycle_sheet, torus = cycle_torus)
+wrap_plots(do.call(c, lapply(names(cycle_maps), function(name) {
+  map <- cycle_maps[[name]]
+  list(
+    autoplot(map$model$grid, fill = degrees(map$prototypes, 1, 2)) +
+      ggtitle(paste(name, "(first angle)")),
+    autoplot(map$model$grid, fill = degrees(map$prototypes, 3, 4)) +
+      ggtitle(paste(name, "(second angle)"))
+  )
+})), ncol = 2, guides = "collect") &
+  cyclic_scale("degrees", c(-180, 180))
 ```
 
 The torus lays each cycle along one of its directions, a full turn of
@@ -335,7 +316,7 @@ The cylinder is the best organised map, and quantises the data best. The
 angles of the prototypes, on a cyclic scale of colours, show how each map
 lays the periodic component.
 
-```{r tube-angles, fig.height = 5}
+```{r tube-angles, fig.height = 5, message = FALSE}
 #| fig.alt: >
 #|   Three hexagonal grids of 12 by 6 units, for the sheet (top), the
 #|   cylinder (middle) and the torus (bottom), whose cells are coloured by
@@ -345,34 +326,18 @@ lays the periodic component.
 #|   the angle turns around the centre of the map, from pink at the top left
 #|   to olive at the top right, and from purple at the bottom left to cyan
 #|   and green at the bottom right.
-tube_coordinates <- function(map, name) {
-  prototypes <- map$prototypes
-  cells <- grid_cells(map)
-  degrees <- atan2(prototypes[, 2], prototypes[, 1]) * 180 / pi
-  cbind(cells,
-    angle = degrees[cells$unit], height = prototypes[cells$unit, 3],
-    map = factor(name, levels = names(shapes))
-  )
-}
-coordinates <- do.call(
-  rbind, Map(tube_coordinates, tube_maps, names(tube_maps))
-)
-ggplot(coordinates, aes(x, y, group = unit, fill = angle)) +
-  geom_polygon() +
-  facet_grid(rows = vars(map)) +
-  scale_fill_gradientn(
-    colours = hcl(seq(0, 360, length.out = 13), c = 60, l = 70),
-    limits = c(-180, 180), breaks = c(-180, -90, 0, 90, 180)
-  ) +
-  coord_equal() +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+wrap_plots(lapply(names(tube_maps), function(name) {
+  map <- tube_maps[[name]]
+  autoplot(map$model$grid, fill = degrees(map$prototypes, 1, 2)) +
+    ggtitle(name)
+}), ncol = 1, guides = "collect") &
+  cyclic_scale("angle", c(-180, 180))
 ```
 
 The heights of the prototypes show how each map lays the other
 direction.
 
-```{r tube-heights, fig.height = 5}
+```{r tube-heights, fig.height = 5, message = FALSE}
 #| fig.alt: >
 #|   The same three grids, whose cells are coloured by the height of their
 #|   prototypes, from dark blue (-1.2) to yellow (1.2). On the cylinder, the
@@ -380,13 +345,14 @@ direction.
 #|   along the rows. On the sheet, the heights form patches and bands that
 #|   cross the map in several directions. On the torus, the height is high
 #|   on the left and right edges and low in the middle of the map.
-ggplot(coordinates, aes(x, y, group = unit, fill = height)) +
-  geom_polygon() +
-  facet_grid(rows = vars(map)) +
-  scale_fill_viridis_c() +
-  coord_equal() +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+heights <- unlist(lapply(tube_maps, function(map) map$prototypes[, 3]))
+wrap_plots(lapply(names(tube_maps), function(name) {
+  autoplot(tube_maps[[name]],
+    type = "components", variables = 3, common_scale = TRUE
+  ) + ggtitle(name)
+}), ncol = 1, guides = "collect") &
+  scale_fill_viridis_c("height", limits = range(heights)) &
+  theme(strip.text = element_blank())
 ```
 
 The cylinder lays the angle around its rows and the height down its
@@ -428,7 +394,7 @@ do.call(rbind, lapply(day_maps, function(map) glance(map)[errors]))
 The numbers of days of each season (of the southern hemisphere) in the
 units of the sheet show why.
 
-```{r demand-seasons}
+```{r demand-seasons, message = FALSE}
 #| fig.alt: >
 #|   Four copies of the hexagonal sheet of 8 by 6 units, one per season,
 #|   whose cells are coloured by the number of days of the season they
@@ -440,19 +406,10 @@ month <- as.integer(format(unique(adelaide_demand$date), "%m"))
 seasons <- c("summer", "autumn", "winter", "spring")
 season <- factor(seasons[(month %/% 3) %% 4 + 1], levels = seasons)
 hits <- table(factor(day_maps$sheet$unit, levels = 1:48), season)
-cells <- grid_cells(day_maps$sheet)
-by_season <- do.call(rbind, lapply(seasons, function(name) {
-  cbind(cells,
-    season = factor(name, levels = seasons), days = hits[cells$unit, name]
-  )
-}))
-ggplot(by_season, aes(x, y, group = unit, fill = days)) +
-  geom_polygon(colour = "white") +
-  facet_wrap(vars(season)) +
-  scale_fill_viridis_c() +
-  coord_equal() +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+wrap_plots(lapply(seasons, function(name) {
+  autoplot(day_maps$sheet$model$grid, fill = hits[, name]) + ggtitle(name)
+}), guides = "collect") &
+  scale_fill_viridis_c("days", limits = range(hits))
 ```
 
 The overlap of two seasons, the sum over the units of the smaller of
@@ -494,22 +451,16 @@ season_colours <- c(
   summer = "#D55E00", autumn = "#E69F00", winter = "#0072B2",
   spring = "#009E73"
 )
-main_seasons <- do.call(rbind, lapply(names(day_maps), function(name) {
-  counts <- table(factor(day_maps[[name]]$unit, levels = 1:48), season)
-  main <- factor(seasons[max.col(counts, ties.method = "first")],
-    levels = seasons
-  )
-  cells <- fortify(day_maps[[name]], type = "hits", fill = main)
-  cells$map <- factor(name, names(day_maps))
-  cells
-}))
-ggplot(main_seasons, aes(x, y, group = unit, fill = fill)) +
-  geom_polygon() +
-  facet_wrap(vars(map)) +
-  scale_fill_manual("main season", values = season_colours) +
-  coord_equal() +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+main_season <- function(map) {
+  units <- factor(map$unit, levels = seq_len(map$model$grid$size))
+  counts <- table(units, season)
+  factor(seasons[max.col(counts, ties.method = "first")], levels = seasons)
+}
+wrap_plots(lapply(names(day_maps), function(name) {
+  autoplot(day_maps[[name]], fill = main_season(day_maps[[name]])) +
+    ggtitle(name)
+}), guides = "collect") &
+  scale_fill_manual("main season", values = season_colours, drop = FALSE)
 ```
 
 The sheet lays the path of the year once, from the summer to the winter,
@@ -647,7 +598,7 @@ The cylinder is the best organised map. The mean start time of the
 windows of each unit, on a cyclic scale of colours, shows how each map
 lays the time of the day.
 
-```{r demand-hours, fig.height = 5}
+```{r demand-hours, fig.height = 5, message = FALSE}
 #| fig.alt: >
 #|   Three hexagonal grids of 12 by 6 units, for the sheet (top), the
 #|   cylinder (middle) and the torus (bottom), whose cells are coloured by
@@ -658,36 +609,25 @@ lays the time of the day.
 #|   the columns. On the sheet, the start time turns around the centre of
 #|   the map. On the torus, it forms bands that twist across the map, and
 #|   one grey unit holds no window.
-window_units <- function(map, name) {
+mean_hour <- function(map) {
   angle <- 2 * pi * start_hour / 24
   units <- factor(map$unit, levels = seq_len(map$model$grid$size))
   mean_angle <- tapply(angle, units, function(a) {
     atan2(mean(sin(a)), mean(cos(a)))
   })
-  cells <- grid_cells(map)
-  cbind(cells,
-    hour = ((mean_angle %% (2 * pi)) * 24 / (2 * pi))[cells$unit],
-    demand = rowMeans(map$prototypes)[cells$unit],
-    map = factor(name, levels = names(window_shapes))
-  )
+  (mean_angle %% (2 * pi)) * 24 / (2 * pi)
 }
-units <- do.call(rbind, Map(window_units, window_maps, names(window_maps)))
-ggplot(units, aes(x, y, group = unit, fill = hour)) +
-  geom_polygon() +
-  facet_grid(rows = vars(map)) +
-  scale_fill_gradientn("start (hour)",
-    colours = hcl(seq(0, 360, length.out = 13), c = 60, l = 70),
-    limits = c(0, 24), breaks = c(0, 6, 12, 18, 24)
-  ) +
-  coord_equal() +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+wrap_plots(lapply(names(window_maps), function(name) {
+  map <- window_maps[[name]]
+  autoplot(map$model$grid, fill = mean_hour(map)) + ggtitle(name)
+}), ncol = 1, guides = "collect") &
+  cyclic_scale("start (hour)", c(0, 24))
 ```
 
 The mean demand of the prototypes shows how they lay the level of the
 windows.
 
-```{r demand-levels, fig.height = 5}
+```{r demand-levels, fig.height = 5, message = FALSE}
 #| fig.alt: >
 #|   The same three grids, whose cells are coloured by the mean demand of
 #|   their prototypes, from dark blue (1.3 gigawatts) to yellow (2.2
@@ -696,13 +636,12 @@ windows.
 #|   along the rows. On the sheet, the demand is lowest in the top left
 #|   corner and highest on the right edge. On the torus, it is highest on
 #|   the left and right edges and lowest in the middle of the map.
-ggplot(units, aes(x, y, group = unit, fill = demand)) +
-  geom_polygon() +
-  facet_grid(rows = vars(map)) +
-  scale_fill_viridis_c("mean demand\n(GW)") +
-  coord_equal() +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+demands <- lapply(window_maps, function(map) rowMeans(map$prototypes))
+wrap_plots(lapply(names(window_maps), function(name) {
+  autoplot(window_maps[[name]]$model$grid, fill = demands[[name]]) +
+    ggtitle(name)
+}), ncol = 1, guides = "collect") &
+  scale_fill_viridis_c("mean demand\n(GW)", limits = range(unlist(demands)))
 ```
 
 The cylinder lays the time of the day around its rows, one turn from the
@@ -795,30 +734,23 @@ neighbours of each unit hold the neighbouring directions. The full
 u-matrices of the three maps, on the same scale and the same width, show
 the folds of the others (the sphere is drawn as described below):
 
-```{r directions-u-matrices, fig.height = 2.6}
+```{r directions-u-matrices, fig.height = 2.6, message = FALSE}
 #| fig.alt: >
 #|   The full u-matrices of the sheet, the torus and the sphere fitted to
-#|   directions in space, side by side and scaled to the same width, small
-#|   cells coloured from dark purple (small distances) to yellow (large
-#|   distances) on a common scale. The sheet and the sphere are dark and
-#|   uniform. The torus has lines of green cells, larger distances,
-#|   across the map, and a yellow cell on the right.
+#|   directions in space, side by side, small cells coloured from dark
+#|   purple (small distances) to yellow (large distances) on a common
+#|   scale. The sheet and the sphere are dark and uniform. The torus has
+#|   lines of green cells, larger distances, across the map, and a yellow
+#|   cell on the right.
 direction_maps <- list(sheet = on_sheet, torus = on_torus, sphere = on_sphere)
-direction_cells <- do.call(rbind, lapply(names(direction_maps), function(name) {
-  cells <- fortify(direction_maps[[name]], type = "u_matrix", form = "full")
-  width <- diff(range(cells$x))
-  cells$x <- (cells$x - min(cells$x)) / width
-  cells$y <- (cells$y - min(cells$y)) / width
-  cells$map <- factor(name, names(direction_maps))
-  cells
+direction_distances <- unlist(lapply(direction_maps, function(map) {
+  fortify(map, type = "u_matrix", form = "full")$distance
 }))
-ggplot(direction_cells, aes(x, y)) +
-  geom_polygon(aes(group = cell, fill = distance)) +
-  facet_wrap(vars(map), nrow = 1) +
-  scale_fill_viridis_c("Distance") +
-  coord_equal() +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+wrap_plots(lapply(names(direction_maps), function(name) {
+  autoplot(direction_maps[[name]], type = "u_matrix", form = "full") +
+    ggtitle(name)
+}), nrow = 1, guides = "collect") &
+  scale_fill_viridis_c("distance", limits = range(direction_distances))
 ```
 
 The torus folds the sphere along lines of larger distances, where
@@ -1082,7 +1014,7 @@ rbind(line = glance(open)[errors], ring = glance(closed)[errors])
 #|   neighbouring units. On the left, the line follows the circle but leaves
 #|   a gap on its left, between its two ends. On the right, the ring follows
 #|   the whole circle and closes it.
-show_maps(list(line = open, ring = closed), circle)
+show_maps(list(line = open, ring = closed))
 ```
 
 The observations of the gap left by the line are close to both of its

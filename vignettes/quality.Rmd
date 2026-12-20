@@ -31,6 +31,7 @@ how they help to choose the parameters of a map.
 ```{r setup}
 library(yasomi)
 library(ggplot2)
+library(patchwork)
 ```
 
 ## Development indicators of countries
@@ -151,39 +152,37 @@ At radius 1, the first map has the lower local variance, as its
 prototypes follow the data more closely, but its neighbourhood variance
 is more than twice that of the second map: its neighbouring units have
 more distant prototypes. `autoplot()` draws the three terms of a map on
-its grid, and `fortify()` gives their values: here, the neighbourhood
-variances of the two maps on a common scale.
+its grid, here those of the two maps on a common scale.
 
-```{r distortion-map}
-#| fig.height: 3
+```{r distortion-map, message = FALSE}
+#| fig.height: 5
 #| fig.alt: >
-#|   The neighbourhood variance of the units of the two maps at radius 1,
-#|   on their hexagonal grids of 6 rows of 8 units, on a common scale from
-#|   0 (dark purple) to 0.2 (yellow). The cells of the map with a final
-#|   radius of 0 are mostly blue and teal; the brightest ones, light green
-#|   and yellow, are the second, fourth, seventh and eighth cells of its
-#|   bottom row, and the top left cell, the sixth cell of the top row and
-#|   the seventh cell of the third row are teal to green. Those of the map
-#|   with a final radius of 1 are dark purple to blue, with a single teal
-#|   cell in the bottom row, second from the right.
-cells <- do.call(rbind, lapply(names(decompositions), function(name) {
-  data.frame(fortify(decompositions[[name]]), map = name)
+#|   The three terms of the distortion of the two maps at radius 1, the
+#|   map with a final radius of 0 (sharp, top row) and the map with a
+#|   final radius of 1 (smooth, bottom row), from left to right the local
+#|   variance, the neighbourhood variance and the neighbourhood bias, each
+#|   on the hexagonal grid of 6 rows of 8 units, coloured by the
+#|   contribution of each unit on a common scale from 0 (dark purple) to
+#|   0.43 (yellow). The local variances of both maps are dark but for a few
+#|   cells of the border: the bottom right one, yellow on the first map
+#|   and light green on the second, and the top left one, teal on both.
+#|   The neighbourhood variance of the first map is blue, with teal cells
+#|   in its bottom row and on its right; that of the second map is dark
+#|   purple everywhere. The neighbourhood biases of both maps are dark
+#|   purple, with a few blue cells.
+contributions <- unlist(lapply(decompositions, function(decomposition) {
+  fortify(decomposition)$value
 }))
-ggplot(
-  subset(cells, term == "neighbourhood variance"),
-  aes(x, y, group = unit, fill = value)
-) +
-  geom_polygon() +
-  facet_wrap(vars(map)) +
-  scale_fill_viridis_c("neighbourhood\nvariance") +
-  coord_equal() +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+wrap_plots(lapply(names(decompositions), function(name) {
+  autoplot(decompositions[[name]]) + ggtitle(name)
+}), ncol = 1, guides = "collect") &
+  scale_fill_viridis_c("contribution", limits = range(contributions))
 ```
 
 The first map pays for its organisation all over the grid, most along its
-bottom edge; the second one pays much less everywhere, most near its
-bottom right corner.
+bottom edge; the second one pays much less everywhere. Both quantise the
+countries of the corners of the grid least well, as their local
+variances show.
 
 ## Topology preservation
 
@@ -400,7 +399,7 @@ in the data space being neighbours on the map. The co-ranking of the
 prototypes thus measures the organisation of a map apart from its
 quantisation, which the topographic error and Kaski and Lagus' error mix.
 
-```{r co-ranking-matrix, fig.height = 4}
+```{r co-ranking-matrix, fig.height = 4, message = FALSE}
 #| fig.alt: >
 #|   The expected co-ranking matrices of the prototypes of the two maps,
 #|   side by side, as heat maps of the numbers of pairs of prototypes, from
@@ -411,17 +410,13 @@ quantisation, which the topographic error and Kaski and Lagus' error mix.
 #|   many of them far below the diagonal on the left: prototypes ranked
 #|   beyond 20 in the data space but among the 10 nearest on the map.
 prototypes <- which(cases$level == "prototypes")
-cells <- do.call(rbind, lapply(prototypes, function(i) {
-  cbind(fortify(ranks[[i]], type = "matrix"), map = cases$map[i])
+pairs <- unlist(lapply(ranks[prototypes], function(ranking) {
+  fortify(ranking, type = "matrix")$pairs
 }))
-ggplot(cells, aes(map_rank, data_rank, fill = pairs)) +
-  geom_raster() +
-  scale_x_continuous(expand = c(0, 0)) +
-  scale_y_reverse(expand = c(0, 0)) +
-  scale_fill_viridis_c(transform = "log1p") +
-  coord_equal() +
-  facet_wrap(vars(map)) +
-  labs(x = "rank on the map", y = "rank in the data space")
+wrap_plots(lapply(prototypes, function(i) {
+  autoplot(ranks[[i]], type = "matrix") + ggtitle(cases$map[i])
+}), guides = "collect") &
+  scale_fill_viridis_c("pairs", transform = "log1p", limits = range(pairs))
 ```
 
 Any other projection of the countries is measured the same way, from
@@ -565,50 +560,25 @@ shape_maps <- lapply(shapes, function(shape) {
 sapply(shape_maps, topographic_product)
 ```
 
-Their projections on the first two principal components (as
-`autoplot(map, type = "projection")`, from the data of the displays
-given by `fortify()`, the prototypes of neighbouring units joined by the
-pairs of `grid_edges()`) show how the data fold the chain:
+Their projections on the first two principal components
+(`autoplot(map, type = "projection")`, put together by patchwork) show
+how the data fold the chain:
 
 ```{r topographic-product-plot, fig.height = 4.6}
 #| fig.alt: >
 #|   Five panels, one per grid, each showing the countries as grey points
-#|   in the plane of their first two principal components, with the
-#|   prototypes joined to those of their neighbouring units by black
-#|   segments. The chain of 48 units winds through the cloud of the
-#|   countries, back and forth, from the left to the right. The four
+#|   in the plane of their first two principal components (horizontal and
+#|   vertical axes), with the prototypes as black points joined to those
+#|   of their neighbouring units by black segments. The chain of 48 units
+#|   winds through the cloud of the countries, back and forth, from the
+#|   left to the right. The four
 #|   two-dimensional grids, 16 x 3, 8 x 6, 12 x 4 and the suggested one,
 #|   cover the cloud as nets stretched from the left to the right, their
 #|   segments crossing where they leave the plane.
-draw_projections <- function(maps, ncol = NULL) {
-  projections <- lapply(maps, fortify, type = "projection")
-  observations <- do.call(rbind, lapply(names(maps), function(name) {
-    points <- projections[[name]]
-    points <- points[points$kind == "observation", ]
-    points$map <- factor(name, levels = names(maps))
-    points
-  }))
-  edges <- do.call(rbind, lapply(names(maps), function(name) {
-    points <- projections[[name]]
-    prototypes <- points[points$kind == "prototype", ]
-    prototypes <- prototypes[order(prototypes$unit), ]
-    pairs <- grid_edges(maps[[name]]$model$grid)
-    data.frame(
-      x = prototypes$x[pairs$from], y = prototypes$y[pairs$from],
-      xend = prototypes$x[pairs$to], yend = prototypes$y[pairs$to],
-      map = factor(name, levels = names(maps))
-    )
-  }))
-  ggplot(observations, aes(.data$x, .data$y)) +
-    geom_point(colour = "grey60", size = 0.8) +
-    geom_segment(aes(xend = .data$xend, yend = .data$yend),
-      data = edges, linewidth = 0.4
-    ) +
-    facet_wrap(vars(.data$map), ncol = ncol) +
-    coord_equal() +
-    labs(x = "First principal component", y = "Second principal component")
-}
-draw_projections(shape_maps, ncol = 3)
+wrap_plots(lapply(names(shape_maps), function(name) {
+  autoplot(shape_maps[[name]], type = "projection") + ggtitle(name)
+}), ncol = 3) &
+  labs(x = NULL, y = NULL)
 ```
 
 The chain is much too short for the data, which fold it: it winds
@@ -876,7 +846,7 @@ initialisations (each fit draws its initial prototypes: `set.seed()`
 before each fit gives the same start to the three radii) are trained
 with the three initial radii:
 
-```{r random-radii-plot, fig.height = 4.6}
+```{r random-radii-plot, fig.height = 4.6, message = FALSE}
 #| fig.alt: >
 #|   Nine component planes of GDP per capita, from dark purple (the
 #|   lowest) to yellow (the highest), in three rows, one per random
@@ -888,28 +858,30 @@ with the three initial radii:
 #|   default max_radius, GDP per capita varies from one side or corner of
 #|   the map to the opposite one in all three rows.
 initial_radii <- c(2, 4, 2 / 3 * grid$diam + 1)
-radius_labels <- paste("max_radius", round(initial_radii, 1))
-planes <- do.call(rbind, lapply(1:3, function(start) {
-  do.call(rbind, lapply(seq_along(initial_radii), function(i) {
+radius_maps <- unlist(lapply(1:3, function(start) {
+  lapply(initial_radii, function(radius) {
     model <- som_model(grid,
-      init = som_init_random(), min_radius = 1,
-      max_radius = initial_radii[i]
+      init = som_init_random(), min_radius = 1, max_radius = radius
     )
     set.seed(start)
-    map <- fit(model, X)
-    cells <- fortify(map, type = "components", variables = "gdp_per_capita")
-    cells$radius <- factor(radius_labels[i], radius_labels)
-    cells$start <- paste("random start", start)
-    cells
-  }))
+    fit(model, X)
+  })
+}), recursive = FALSE)
+names(radius_maps) <- paste0(
+  "random start ", rep(1:3, each = 3), ", max_radius ", round(initial_radii, 1)
+)
+gdp <- unlist(lapply(radius_maps, function(map) {
+  fortify(map, type = "components", variables = "gdp_per_capita")$value
 }))
-ggplot(planes, aes(x, y)) +
-  geom_polygon(aes(group = unit, fill = value)) +
-  facet_grid(vars(start), vars(radius)) +
-  scale_fill_viridis_c("GDP per capita\n(standardised\nlogarithm)") +
-  coord_equal() +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+wrap_plots(lapply(names(radius_maps), function(name) {
+  autoplot(radius_maps[[name]],
+    type = "components", variables = "gdp_per_capita", common_scale = TRUE
+  ) + ggtitle(name)
+}), ncol = 3, guides = "collect") &
+  scale_fill_viridis_c("GDP per capita\n(standardised\nlogarithm)",
+    limits = range(gdp)
+  ) &
+  theme(strip.text = element_blank(), plot.title = element_text(size = 9))
 ```
 
 With the small initial radius, the map keeps the disorder of its random
