@@ -271,8 +271,10 @@ check_wrap <- function(xdim, ydim, topology, wrap,
 #'
 #' The principal axes are those of the PCA initialisation: a principal
 #' component analysis for vector data, scaled as `scaling` asks (see the
-#' section "Scaling" of [som_model()]), with their missing values replaced
-#' by the means of their variables; a classical multidimensional scaling
+#' section "Scaling" of [som_model()]), its factors coded as `factors` and
+#' `ordered` ask (see the section "Factors" of [som_model()]), with their
+#' missing values replaced by the means of their variables; a classical
+#' multidimensional scaling
 #' for dissimilarities; a kernel principal component analysis for a kernel
 #' matrix. All are weighted by `weights`. With a ratio \eqn{\rho}{rho}
 #' between the first two standard deviations, the grid has
@@ -289,14 +291,16 @@ check_wrap <- function(xdim, ydim, topology, wrap,
 #' compare the quality of maps of different sizes (see
 #' `vignette("quality", package = "yasomi")`).
 #'
-#' @param data the data: a numeric matrix or data frame, a `"dist"` object
-#'   or a kernel matrix (see [fit()]).
+#' @param data the data: a numeric matrix, a data frame (with factors, as
+#'   for [fit()][fit.som_model()]), a `"dist"` object or a kernel matrix.
 #' @param units the approximate number of units of the grid, by default
 #'   \eqn{5\sqrt{n}}{5 sqrt(n)} rounded up for \eqn{n} observations.
 #' @param topology,distance the topology of the grid and the distance
 #'   between its units (see [som_grid()]).
 #' @param scaling the scaling of vector data, as in [som_model()]:
 #'   `"none"` (default), `"centre"` or `"unit_variance"`.
+#' @param factors,ordered the coding of the factors of a data frame, as in
+#'   [som_model()].
 #' @param weights optional weights of the observations.
 #' @returns A prior structure, an object of class `"som_grid"` (see
 #'   [som_grid()]).
@@ -319,11 +323,22 @@ suggest_grid <- function(data, units = NULL,
                            "euclidean", "manhattan", "maximum", "letremy"
                          ),
                          scaling = c("none", "centre", "unit_variance"),
+                         factors = c(
+                           "balanced", "raw", "standardised", "famd"
+                         ),
+                         ordered = c("indicators", "integer"),
                          weights = NULL) {
   topology <- match.arg(topology)
   distance <- match.arg(distance)
   scaling <- rlang::arg_match(scaling)
-  data <- prepare_data(data, missing = TRUE, multiple = TRUE)
+  factors <- rlang::arg_match(factors)
+  ordered <- rlang::arg_match(ordered)
+  data <- prepare_training_data(data, NULL,
+    list(factors = factors, ordered = ordered),
+    call = rlang::current_env()
+  )
+  coding <- attr(data, "coding")
+  attr(data, "coding") <- NULL
   type <- data_type(data)
   if (!type %in% c("numerical", "relational", "kernel")) {
     # nolint next: object_usage_linter. Used in a cli message.
@@ -346,7 +361,7 @@ suggest_grid <- function(data, units = NULL,
   check_count(units)
   data <- fill_missing_means(data, weights)
   if (type == "numerical") {
-    data <- apply_scaling(data, data_scaling(data, weights, scaling))
+    data <- apply_scaling(data, data_scaling(data, weights, scaling, coding))
   }
   sdev <- c(principal_sdev(data, weights), 0, 0)
   ratio <- if (sdev[1] == 0) 1 else sdev[1] / sdev[2]

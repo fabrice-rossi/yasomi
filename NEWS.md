@@ -549,7 +549,8 @@ given by `fortify()` methods and by functions returning data frames.
   balanced indicators by default, instead of the raw indicators of #154;
   `factors` and `ordered` are engine arguments, and the indicators made by
   a recipe are used as they are (#152).
-* `som_tune()` and `som_reliability()` take data frames with factors too.
+* `som_tune()` and `som_reliability()` take data frames with factors too,
+  and `suggest_grid()`, with arguments `factors` and `ordered`.
 * The tools that work variable by variable take the variables of the
   user, a factor or a term of the formula as a whole: with
   `som_batch(adaptive = TRUE)`, the indicators of a factor share one

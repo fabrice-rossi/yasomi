@@ -478,3 +478,21 @@ test_that("missing factors are imputed by their most frequent level", {
   }
   expect_true(is.ordered(imputed$size))
 })
+
+test_that("the grid is suggested from the coded data", {
+  data <- mixed_data()
+  for (factors in c("balanced", "famd")) {
+    map <- fit(som_model(som_grid(3, 2),
+      steps = 2, scaling = "unit_variance", factors = factors
+    ), data)
+    expect_equal(
+      suggest_grid(data, scaling = "unit_variance", factors = factors),
+      suggest_grid(map$data)
+    )
+  }
+  map <- fit(som_model(som_grid(3, 2), steps = 2, ordered = "integer"), data)
+  expect_equal(
+    suggest_grid(data, ordered = "integer", units = 20),
+    suggest_grid(map$data, units = 20)
+  )
+})
