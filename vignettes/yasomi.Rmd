@@ -283,6 +283,24 @@ autoplot(clusters)
 table(super_cluster = clusters$cluster[som$unit], income = income)
 ```
 
+The `"data"` display draws in each unit the numbers of its countries of
+each income group, here with the borders of the super-clusters:
+
+```{r income-map}
+#| fig.alt: >
+#|   The map of the 48 units with the borders of the four super-clusters,
+#|   each cell holding bars of the numbers of its countries in each income
+#|   group: low in red, lower middle in green, upper middle in blue, high
+#|   in purple. The high income countries fill the units of super-cluster
+#|   1, on the left; the upper middle income ones those of super-cluster 2,
+#|   the band in the middle, with a few high income ones; the lower middle
+#|   income ones those of super-cluster 3, on the right, with some upper
+#|   middle income ones; the low income countries lie in super-cluster 4,
+#|   at the bottom right, with lower middle income ones, and in two units
+#|   of super-cluster 3 above it, near the right edge.
+autoplot(clusters, type = "data", values = income)
+```
+
 The super-clusters are contiguous regions of the map, and follow the
 income groups closely: the first one gathers mostly high income
 countries, the second one mostly upper middle income countries, the third
