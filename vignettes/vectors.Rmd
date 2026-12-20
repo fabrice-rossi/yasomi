@@ -167,9 +167,10 @@ variables. The imputation by the means of the variables is the reference.
 
 ```{r imputation-accuracy}
 complete <- which(complete.cases(X))
+centres <- colMeans(X, na.rm = TRUE)
 scales <- apply(X, 2, sd, na.rm = TRUE)
 set.seed(1)
-accuracy <- replicate(5, {
+trials <- lapply(1:5, function(trial) {
   cells <- cbind(
     sample(complete, 0.1 * length(complete) * ncol(X), replace = TRUE),
     sample(ncol(X), 0.1 * length(complete) * ncol(X), replace = TRUE)
@@ -179,16 +180,52 @@ accuracy <- replicate(5, {
   hidden[cells] <- NA
   som <- som_impute(fit(model, hidden))[cells]
   means <- colMeans(hidden, na.rm = TRUE)[cells[, 2]]
-  error <- function(values) {
-    sqrt(mean(((values - X[cells]) / scales[cells[, 2]])^2))
+  ## in standard deviations of the variables, from their means
+  standard <- function(values) {
+    (values - centres[cells[, 2]]) / scales[cells[, 2]]
   }
-  c(som = error(som), means = error(means))
+  error <- function(values) {
+    sqrt(mean((standard(values) - standard(X[cells]))^2))
+  }
+  list(
+    errors = c(som = error(som), means = error(means)),
+    values = data.frame(
+      hidden = standard(X[cells]),
+      imputed = c(standard(som), standard(means)),
+      method = rep(c("map", "means"), each = nrow(cells))
+    )
+  )
 })
+accuracy <- sapply(trials, `[[`, "errors")
 rowMeans(accuracy)
 ```
 
 The map divides the error of the imputation by the means by about
-`r round(mean(accuracy["means", ] / accuracy["som", ]), 1)`.
+`r round(mean(accuracy["means", ] / accuracy["som", ]), 1)`. The imputed
+values of the five trials against the hidden ones show it:
+
+```{r imputation-plot, fig.height = 3.6}
+#| fig.alt: >
+#|   Two scatter plots of the imputed values against the hidden ones, in
+#|   standard deviations from the means of their variables, for the five
+#|   trials, with the diagonal dashed. With the map, the points follow the
+#|   diagonal, spread around it by about half a standard deviation, a few
+#|   of them far below it (imputed values down to -5). With the means, all
+#|   the points lie on a horizontal line at 0.
+imputations <- do.call(rbind, lapply(trials, `[[`, "values"))
+ggplot(imputations, aes(hidden, imputed)) +
+  geom_abline(colour = "grey50", linetype = "dashed") +
+  geom_point(alpha = 0.3, size = 0.8) +
+  facet_wrap(vars(method)) +
+  coord_equal() +
+  labs(
+    x = "hidden value (standard deviations from the mean)",
+    y = "imputed value"
+  )
+```
+
+The imputations of the map follow the hidden values, although a few of
+them are far off; the means impute the same value to every country.
 
 ## Outliers and robust updates
 
