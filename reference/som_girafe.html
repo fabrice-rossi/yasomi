@@ -111,6 +111,8 @@ the magnifier turns it off; the second magnifier resets the view.</p>
 <span>  sigma <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  neighbourhood <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gaussian"</span>, <span class="st">"linear"</span>, <span class="st">"zero_one"</span><span class="op">)</span>,</span>
 <span>  borders <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  link <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  edit_groups <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  tooltip <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"observations"</span>, <span class="st">"group"</span>, <span class="st">"value"</span>, <span class="st">"glyph"</span><span class="op">)</span>,</span>
 <span>  glyph_size <span class="op">=</span> <span class="fl">120</span>,</span>
 <span>  ggplot <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -155,6 +157,17 @@ displays without glyphs (see <code><a href="som_plotly.html">som_plotly()</a></c
 <code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>).</p></dd>
 
 
+<dt id="arg-link">link<a class="anchor" aria-label="anchor" href="#arg-link"></a></dt>
+<dd><p><code>NULL</code> (default) or a <a href="https://rdrr.io/pkg/crosstalk/man/SharedData.html" class="external-link">crosstalk::SharedData</a> object, with
+one row per training observation, that links the figure with other
+views of the observations (see the section "Linked views").</p></dd>
+
+
+<dt id="arg-edit-groups">edit_groups<a class="anchor" aria-label="anchor" href="#arg-edit-groups"></a></dt>
+<dd><p>whether to add an editor of groups of units to the
+displays on the grid (see the section "Groups defined by hand").</p></dd>
+
+
 <dt id="arg-tooltip">tooltip<a class="anchor" aria-label="anchor" href="#arg-tooltip"></a></dt>
 <dd><p>the parts of the tooltips of the units, among
 <code>"observations"</code>, <code>"group"</code>, <code>"value"</code>, <code>"glyph"</code> and <code>"prototype"</code>
@@ -197,10 +210,46 @@ whose cells are as many as the units times the variables, leave the
 glyph out of their tooltips unless <code>tooltip</code> is given.</p>
     </div>
     <div class="section level2">
+    <h2 id="linked-views">Linked views<a class="anchor" aria-label="anchor" href="#linked-views"></a></h2>
+
+
+<p><code>link</code>, a <a href="https://rdrr.io/pkg/crosstalk/man/SharedData.html" class="external-link">crosstalk::SharedData</a> object of the training observations,
+links the figure with other views of the observations in the same
+group of crosstalk (figures of <code><a href="som_plotly.html">som_plotly()</a></code> or of plotly, tables of
+DT, maps of leaflet, other figures of <code>som_girafe()</code>), in a page without
+shiny: a click or a tap on a unit (in any panel, or on the projection)
+adds its observations to the selection, or removes them when they are
+all selected, and the units whose observations are all selected in any
+view are veiled in white and outlined, those with some of them selected
+outlined by a dashed line. A button above the figure clears the
+selection; with <code>borders</code>, a menu beside it selects the observations of
+a group, and shows the group whose observations are selected. The
+selection is not available with <code>ggplot = TRUE</code>: it is a script of the
+figure.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="groups-defined-by-hand">Groups defined by hand<a class="anchor" aria-label="anchor" href="#groups-defined-by-hand"></a></h2>
+
+
+<p><code>edit_groups = TRUE</code> adds to the displays on the grid the editor of
+groups of units of <code><a href="som_plotly.html">som_plotly()</a></code> (see its section "Groups defined by
+hand"), on the left of the figure, or below it when the figure is
+narrow, which runs in the page: it starts from the groups of <code>borders</code>,
+or from none, and its groups are copied as R code or downloaded as a
+CSV file. A click or a tap on a unit selects it, or unselects it; after
+the button "Rectangle", a drag on the map adds the units of a rectangle
+to the selection (and neither moves the zoomed map nor scrolls the
+page), until the button is pressed again. The borders, the markers of
+the colours of the groups at the units, the tooltips and, with <code>link</code>,
+the menu of the groups follow the changes. The hits are then not filled
+by super-cluster, and the borders are those of the editor. The editor
+is not available with <code>ggplot = TRUE</code>.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code> for the static displays, <code><a href="som_plotly.html">som_plotly()</a></code> for
-the interactive displays of plotly, with linked views, menus and an
-editor of the groups.</p>
+the interactive displays of plotly, with menus, sliders and the
+rotation of the maps that wrap.</p>
 <p>Other graphical tools:
 <code><a href="autoplot.gtm_fit.html">autoplot.gtm_fit()</a></code>,
 <code><a href="autoplot.som_co_ranking.html">autoplot.som_co_ranking()</a></code>,

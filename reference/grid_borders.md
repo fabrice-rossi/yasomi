@@ -27,7 +27,9 @@ grid_borders(x, groups)
 
 - groups:
 
-  the group of each unit, a vector with one value per unit.
+  the group of each unit, a vector with one value per unit, `NA` for a
+  unit of no group: the sides between a group and a unit of no group are
+  borders, not those between two units of no group.
 
 ## Value
 

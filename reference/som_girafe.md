@@ -38,6 +38,8 @@ som_girafe(
   sigma = NULL,
   neighbourhood = c("gaussian", "linear", "zero_one"),
   borders = NULL,
+  link = NULL,
+  edit_groups = FALSE,
   tooltip = c("observations", "group", "value", "glyph"),
   glyph_size = 120,
   ggplot = FALSE,
@@ -83,6 +85,18 @@ som_girafe(
 
   the borders between groups of units (see
   [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)).
+
+- link:
+
+  `NULL` (default) or a
+  [crosstalk::SharedData](https://rdrr.io/pkg/crosstalk/man/SharedData.html)
+  object, with one row per training observation, that links the figure
+  with other views of the observations (see the section "Linked views").
+
+- edit_groups:
+
+  whether to add an editor of groups of units to the displays on the
+  grid (see the section "Groups defined by hand").
 
 - tooltip:
 
@@ -133,13 +147,48 @@ Each element of the figure holds its own tooltip: the component planes,
 whose cells are as many as the units times the variables, leave the
 glyph out of their tooltips unless `tooltip` is given.
 
+## Linked views
+
+`link`, a
+[crosstalk::SharedData](https://rdrr.io/pkg/crosstalk/man/SharedData.html)
+object of the training observations, links the figure with other views
+of the observations in the same group of crosstalk (figures of
+[`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+or of plotly, tables of DT, maps of leaflet, other figures of
+`som_girafe()`), in a page without shiny: a click or a tap on a unit (in
+any panel, or on the projection) adds its observations to the selection,
+or removes them when they are all selected, and the units whose
+observations are all selected in any view are veiled in white and
+outlined, those with some of them selected outlined by a dashed line. A
+button above the figure clears the selection; with `borders`, a menu
+beside it selects the observations of a group, and shows the group whose
+observations are selected. The selection is not available with
+`ggplot = TRUE`: it is a script of the figure.
+
+## Groups defined by hand
+
+`edit_groups = TRUE` adds to the displays on the grid the editor of
+groups of units of
+[`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+(see its section "Groups defined by hand"), on the left of the figure,
+or below it when the figure is narrow, which runs in the page: it starts
+from the groups of `borders`, or from none, and its groups are copied as
+R code or downloaded as a CSV file. A click or a tap on a unit selects
+it, or unselects it; after the button "Rectangle", a drag on the map
+adds the units of a rectangle to the selection (and neither moves the
+zoomed map nor scrolls the page), until the button is pressed again. The
+borders, the markers of the colours of the groups at the units, the
+tooltips and, with `link`, the menu of the groups follow the changes.
+The hits are then not filled by super-cluster, and the borders are those
+of the editor. The editor is not available with `ggplot = TRUE`.
+
 ## See also
 
 [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)
 for the static displays,
 [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
-for the interactive displays of plotly, with linked views, menus and an
-editor of the groups.
+for the interactive displays of plotly, with menus, sliders and the
+rotation of the maps that wrap.
 
 Other graphical tools:
 [`autoplot.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md),

@@ -334,6 +334,12 @@ methods and by functions returning data frames.
   [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
   no longer give a group to the units of no group (`NA` in `borders`)
   ([\#129](https://github.com/fabrice-rossi/yasomi/issues/129)).
+- [`grid_borders()`](https://fabrice-rossi.github.io/yasomi/reference/grid_borders.md),
+  and the `borders` of the displays, separate the units of no group
+  (`NA`) from the groups, as the editor of
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  does: they drew no border there, and ggplot2 warned about missing
+  values ([\#129](https://github.com/fabrice-rossi/yasomi/issues/129)).
 - `som_plotly(edit_groups = TRUE)` adds to the displays on the grid an
   editor of groups of units, which runs in the page: units selected with
   the box or the lasso make new groups or join or leave groups, groups
@@ -437,6 +443,25 @@ methods and by functions returning data frames.
   as
   [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
   ([\#148](https://github.com/fabrice-rossi/yasomi/issues/148)).
+- [`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md)
+  links its figures with other views of the observations, as
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md),
+  through `link`, a
+  [`crosstalk::SharedData`](https://rdrr.io/pkg/crosstalk/man/SharedData.html)
+  object, in a page without shiny: a click or a tap on a unit adds its
+  observations to the selection, or removes them, the units of the
+  observations selected in any view are marked, a button clears the
+  selection and, with `borders` or super-clusters, a menu selects the
+  observations of a group
+  ([\#148](https://github.com/fabrice-rossi/yasomi/issues/148)).
+- `som_girafe(edit_groups = TRUE)` adds to the displays on the grid the
+  editor of the groups of
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md),
+  beside the figure or below it on a narrow screen: a click or a tap
+  selects a unit, a drag in the mode of the button “Rectangle” selects
+  the units of a rectangle, and the borders, the markers of the groups,
+  the tooltips and the menu of the linked views follow the changes
+  ([\#148](https://github.com/fabrice-rossi/yasomi/issues/148)).
 - [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
   draws the landscape of the u-matrix with rgl (suggested), in a scene
   that can be rotated, saved as an image or embedded in a page, coloured
@@ -447,6 +472,18 @@ methods and by functions returning data frames.
   [`rgl::writeSTL()`](https://dmurdoch.github.io/rgl/dev/reference/readSTL.html)
   exports for 3D printing
   ([\#124](https://github.com/fabrice-rossi/yasomi/issues/124)).
+- The landscapes of `som_plotly(type = "surface")` and
+  [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
+  of a cylinder or a torus are rolled into a tube or a ring torus,
+  coloured by the smooth u-matrix continued across the edges of the flat
+  displays, without relief by default, as the globe of a sphere
+  ([\#92](https://github.com/fabrice-rossi/yasomi/issues/92)).
+- `som_plotly(type = "projection", animate = TRUE)` replays the training
+  of a map fitted with `keep_history = TRUE`: the prototypes of each
+  assignment and the edges between neighbouring units on the plane of
+  the projection, chosen by a slider that writes the radius, with
+  buttons to play and pause
+  ([\#92](https://github.com/fabrice-rossi/yasomi/issues/92)).
 - [`prototype_images()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_images.md)
   gives the prototypes of a map of images as images (their pixels row by
   row or column by column, or rebuilt from principal components or from

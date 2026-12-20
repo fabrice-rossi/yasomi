@@ -39,7 +39,10 @@ som_girafe(
 
   the options of the display, named arguments of
   [som_girafe()](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md)
-  except `borders`: those of the displays, `tooltip` and `glyph_size`.
+  except `borders`: those of the displays, `link` (whose menu of the
+  groups selects the observations of the super-clusters), `edit_groups`
+  (whose editor starts from the super-clusters), `tooltip` and
+  `glyph_size`.
 
 - ggplot:
 

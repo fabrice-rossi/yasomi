@@ -61,14 +61,15 @@ som_rgl(
 - relief:
 
   the height of the relief, as a fraction of the largest side of the
-  grid, or of the radius of the globe of a sphere; `NULL` (default) for
-  0.3 on a flat grid and 0 (no relief) on a sphere.
+  grid, of the radius of the globe of a sphere, or of the radius of the
+  tube of a cylinder or a torus; `NULL` (default) for 0.3 on a flat grid
+  and 0 (no relief) on a sphere, a cylinder or a torus.
 
 - base:
 
   the thickness of the base below the lowest valley, as a fraction of
   the largest side of the grid; 0 (default) for a surface without base.
-  Not used on a sphere.
+  Not used on a sphere, a cylinder or a torus.
 
 ## Value
 
@@ -110,12 +111,27 @@ neighbouring units. The globe has no relief by default: a positive
 neighbouring units are at distance 1, `relief` times its radius above it
 on the highest ridge.
 
+On a cylinder or a torus of at least two rows and two columns (see the
+argument `wrap` of
+[`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)),
+the smooth u-matrix continues across the edges of the flat displays and
+the surface is rolled: a cylinder into a tube, whose circumference is
+the period of the grid around it, without distortion (its axis is
+vertical when the left and right edges are glued, the rows going up,
+horizontal otherwise), a torus into a ring torus, the longer period
+around its central circle and the shorter one around its tube, whose
+radius is at most half that of the circle so that the torus keeps a
+hole. The centre of the flat displays faces the viewer. Neither has
+relief by default: a positive `relief` raises the ridges along the
+normals of the surface, `relief` times the radius of the tube on the
+highest ridge. A ring (a single row) keeps the flat landscape.
+
 When `base` is positive, the landscape of a flat grid is a solid: walls
 go down from its edges to a flat bottom, `base` times the largest side
 of the grid below its lowest valley. Its surface is closed, its faces
 turned outwards: exported by
 [`rgl::writeSTL()`](https://dmurdoch.github.io/rgl/dev/reference/readSTL.html),
-it is ready for 3D printing. A globe is a solid without base.
+it is ready for 3D printing. A globe, a tube and a torus have no base.
 `observations = FALSE` leaves out the spheres of the observations, which
 would print as small bumps, and `contours = FALSE` the contour lines,
 which
@@ -186,5 +202,9 @@ rgl::writeSTL(file)
 # a globe
 globe <- fit(som_model(som_sphere(3)), X)
 som_rgl(globe, values = iris$Species)
+
+# a torus
+torus <- fit(som_model(som_grid(12, 8, wrap = "both")), X)
+som_rgl(torus, values = iris$Species)
 rgl::close3d()
 ```
