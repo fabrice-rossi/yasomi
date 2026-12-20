@@ -90,7 +90,9 @@ loaded, if tidyclust is installed.
 The arguments of \code{\link[=som_model]{som_model()}} that are not main arguments of
 \code{som_clust()} are engine arguments, given with \code{\link[tidyclust:set_engine]{tidyclust::set_engine()}}:
 \code{normalised}, \code{assignment}, \code{min_radius}, \code{steps}, \code{decrease},
-\code{algorithm} and \code{init}, e.g. \code{set_engine("yasomi", steps = 50, init = som_init_random())}. The defaults are those of \code{\link[=som_model]{som_model()}}.
+\code{algorithm}, \code{init}, \code{scaling}, \code{factors} and \code{ordered}, e.g.
+\code{set_engine("yasomi", steps = 50, init = som_init_random())}. The
+defaults are those of \code{\link[=som_model]{som_model()}}.
 }
 
 \section{Clusters}{
@@ -106,20 +108,24 @@ factors returned by \code{predict()} and
 \code{predict()}, \code{\link[tidyclust:extract_cluster_assignment]{tidyclust::extract_cluster_assignment()}} and
 \code{\link[tidyclust:extract_centroids]{tidyclust::extract_centroids()}} changes the labels (e.g. \code{prefix = "Unit_"}), but the silhouette of tidyclust needs the default labels.
 
-\code{\link[tidyclust:extract_centroids]{tidyclust::extract_centroids()}} gives the prototypes of the units, and the
-sums of squares of tidyclust (\code{\link[tidyclust:sse_within_total]{tidyclust::sse_within_total()}}, ...) are
-computed around them. The fitted map itself, with all the tools of yasomi
-(displays, quality measures), is given by \code{\link[tidyclust:extract_fit_engine]{tidyclust::extract_fit_engine()}}.
+\code{\link[tidyclust:extract_centroids]{tidyclust::extract_centroids()}} gives the prototypes of the units in the
+units of the data, as \link[=tidy.som_fit]{tidy()} (the scaling of the map
+undone, a factor by the proportions of its levels), and the sums of
+squares of tidyclust (\code{\link[tidyclust:sse_within_total]{tidyclust::sse_within_total()}}, ...) are computed
+around them, in the same units. The fitted map itself, with all the
+tools of yasomi (displays, quality measures), is given by
+\code{\link[tidyclust:extract_fit_engine]{tidyclust::extract_fit_engine()}}.
 
 Only vector data are supported, since tidyclust passes the predictors as a
-matrix: the relational and kernel maps are fitted with
+data frame: the relational and kernel maps are fitted with
 \link[=fit.som_model]{fit()} directly. The case weights of tidymodels are not
-supported. The factors of a formula, given to
-\link[tidyclust:fit.cluster_spec]{fit()} or to a workflow, are coded by the
-indicators of all their levels (one-hot coding): a map has no reference
-level, and treatment contrasts would place the first level apart from the
-others. \link[tidyclust:fit.cluster_spec]{fit()} looks the one-hot contrasts
-up on the search path: attach tidyclust (\code{library(tidyclust)}) first.
+supported. The engine codes the factors itself: the factors of a formula,
+given to \link[tidyclust:fit.cluster_spec]{fit()} or to a workflow, and
+those left by a recipe reach \link[=fit.som_model]{fit()}, which codes them
+by the indicators of all their levels, weighted by the engine argument
+\code{factors} (see the section "Factors" of \code{\link[=som_model]{som_model()}}); the indicators
+made by a recipe (e.g. \code{recipes::step_dummy()}) are numerical variables
+used as they are.
 }
 
 \examples{

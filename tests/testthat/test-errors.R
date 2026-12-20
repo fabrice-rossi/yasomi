@@ -62,12 +62,16 @@ test_that("fit() checks its arguments", {
     fit(model, data$train, verbose = "yes")
     fit(model, data$train, keep_data = 1)
     fit(model, data$train, 2)
+    fit(model, data$train, NULL, 2)
     fit(update(model, init = data$train[1:12, 1:2]), data$train)
     fit(model, letters)
-    fit(model, datasets::iris)
+    fit(model, data.frame(x = 1:3, day = as.Date("2026-12-20") + 1:3))
     fit(model, rbind(data$train, NA))
   })
-  expect_error(fit(model, datasets::iris), class = "yasomi_error_unsupported")
+  expect_error(
+    fit(model, data.frame(x = 1:3, day = as.Date("2026-12-20") + 1:3)),
+    class = "yasomi_error_unsupported"
+  )
 })
 
 test_that("the relational and kernel SOMs reject Heskes' rule", {

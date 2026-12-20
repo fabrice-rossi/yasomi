@@ -34,8 +34,9 @@ updates").}
 
 \item{adaptive}{whether the weights of the variables of vector data are
 adapted during the training: \code{FALSE} (default), \code{TRUE} (one weight per
-variable), or a vector giving the group of each variable (one weight
-per group, see the section "Adaptive weights of the variables").}
+variable, the indicators of a factor sharing one), or a vector giving
+the group of each variable (one weight per group, see the section
+"Adaptive weights of the variables").}
 }
 \value{
 An object of class \code{"som_batch"} and \code{"som_algorithm"}, a list
@@ -124,6 +125,13 @@ weight, adapted in the same way from the sum of their dispersions,
 under the constraint that the product of the weights of the groups is 1
 (e.g. the indicators coming from the same source, or the dummy
 variables coding the same factor).
+
+The variables are those of the user: with factors or a formula (see the
+section "Factors" of \code{\link[=som_model]{som_model()}}), the columns of a variable, the
+indicators of a factor or the columns of a term such as \code{poly(x, 2)},
+share one weight, and \code{adaptive} gives the group of each variable of the
+data frame or term of the formula. The \code{variable_weights} component of
+the map still has one weight per column.
 
 The adaptive weights are implemented for vector data without missing
 values and for several dissimilarities (a list of \code{"dist"} objects, see

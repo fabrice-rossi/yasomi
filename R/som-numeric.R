@@ -84,15 +84,18 @@ fit_som.default <- function(data, model, weights, keep_data, keep_history,
   if (inherits(model$algorithm, "som_median")) {
     abort_median(data, call)
   }
+  coding <- attr(data, "coding")
+  attr(data, "coding") <- NULL
   control <- model_control(model, keep_history)
-  scaling <- data_scaling(data, weights, model$scaling)
+  scaling <- data_scaling(data, weights, model$scaling, coding)
   data <- apply_scaling(data, scaling)
   prototypes <- compute_init(model$init, data, model$grid, weights,
     call = call
   )$prototypes
   adaptive <- is_adaptive(model$algorithm$adaptive)
   if (adaptive) {
-    check_adaptive(model, data, call)
+    check_adaptive(model, data, coding, call)
+    control$adaptive <- adaptive_columns(model$algorithm$adaptive, coding)
   }
   result <- if (inherits(model$algorithm, "som_online")) {
     online_som_numeric(
@@ -125,6 +128,7 @@ fit_som.default <- function(data, model, weights, keep_data, keep_history,
     history = result$history, class = "som_numeric"
   )
   map$scaling <- scaling
+  map$coding <- coding
   map$robust_weights <- result$robust_weights
   map$variable_weights <- result$variable_weights
   map

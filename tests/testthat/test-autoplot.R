@@ -56,6 +56,9 @@ test_that("the hit map gives areas proportional to the sizes", {
   fill <- factor(rep(1:3, 4))
   expect_equal(ggplot2::fortify(map, fill = fill)$fill, fill[cells$unit])
   expect_equal(ggplot2::fortify(map), ggplot2::fortify(map, type = "hits"))
+  # a level of no unit keeps its key with drop = FALSE
+  plot <- ggplot2::autoplot(map, fill = factor(fill, levels = 1:4))
+  expect_true(plot$layers[[2]]$show.legend)
 })
 
 test_that("the u-matrix display uses the prototype distances", {

@@ -72,29 +72,38 @@ test_that("the yasomi engine fits the map of som_model()", {
   expect_equal(map$model, direct$model)
 })
 
-test_that("factors are coded by the indicators of all their levels", {
-  # tidyclust looks the one-hot contrasts up on the search path
-  withr::local_package("tidyclust")
+test_that("the engine codes the factors by the indicators of their levels", {
   data <- tidyclust_data()$train
   data$group <- factor(rep(c("a", "b", "c"), length.out = nrow(data)))
   spec <- som_clust(xdim = 3, ydim = 2) |>
     tidyclust::set_engine("yasomi", steps = 5)
+  # all the levels (no reference level, #154), coded by yasomi (#152)
   expected <- c(
-    "I(2 * sepal_length)", "petal_width", "groupa", "groupb", "groupc"
+    "I(2 * sepal_length)", "petal_width", "group_a", "group_b", "group_c"
   )
-  fitted <- generics::fit(spec, ~ I(2 * sepal_length) + petal_width + group,
-    data = data
-  )
+  formula <- ~ I(2 * sepal_length) + petal_width + group
+  fitted <- generics::fit(spec, formula, data = data)
   map <- tidyclust::extract_fit_engine(fitted)
   expect_equal(colnames(map$prototypes), expected)
-  indicators <- data.frame(
-    2 * data$sepal_length, data$petal_width,
-    stats::model.matrix(~ group + 0, data)
+  direct <- generics::fit(som_model(som_grid(3, 2), steps = 5), formula,
+    data = data
+  )
+  expect_equal(map$prototypes, direct$prototypes)
+  expect_equal(map$scaling, direct$scaling)
+  # the coding of the factors is an engine argument
+  famd <- generics::fit(
+    tidyclust::set_engine(spec, "yasomi", steps = 5, factors = "famd"),
+    formula,
+    data = data
   )
   direct <- generics::fit(
-    som_model(som_grid(3, 2), steps = 5), unname(as.matrix(indicators))
+    som_model(som_grid(3, 2), steps = 5, factors = "famd"), formula,
+    data = data
   )
-  expect_equal(unname(map$prototypes), unname(direct$prototypes))
+  expect_equal(
+    tidyclust::extract_fit_engine(famd)$prototypes,
+    direct$prototypes
+  )
   # the levels are replayed on new data, whatever their order
   new_data <- data[c(3, 1, 2), ]
   new_data$group <- factor(as.character(new_data$group),
@@ -110,6 +119,76 @@ test_that("factors are coded by the indicators of all their levels", {
   )
   map <- tidyclust::extract_fit_engine(generics::fit(wflow, data))
   expect_equal(colnames(map$prototypes), expected)
+})
+
+test_that("a workflow fits a map to mixed data through a recipe", {
+  skip_if_not_installed("workflows")
+  skip_if_not_installed("recipes")
+  ## a factor of two frequent levels and a rare one, merged by the recipe,
+  ## and an ordered factor
+  mixed <- lapply(tidyclust_data(), function(x) {
+    n <- nrow(x)
+    x$colour <- factor(rep(c("blue", "red", "blue"), length.out = n))
+    x$size <- factor(rep(c("small", "medium", "large"), length.out = n),
+      levels = c("small", "medium", "large"), ordered = TRUE
+    )
+    x
+  })
+  mixed$train$colour <- factor(
+    replace(as.character(mixed$train$colour), 7, "white")
+  )
+  recipe <- recipes::recipe(~., data = mixed$train) |>
+    recipes::step_other(colour, threshold = 0.1) |>
+    recipes::step_dummy(recipes::all_nominal_predictors(), one_hot = TRUE) |>
+    recipes::step_normalize(recipes::all_numeric_predictors())
+  spec <- som_clust(xdim = 4, ydim = 3) |>
+    tidyclust::set_engine("yasomi", steps = 10)
+  fitted <- generics::fit(workflows::workflow(recipe, spec), mixed$train)
+  map <- tidyclust::extract_fit_engine(fitted)
+  ## the map of the baked data, whose rare level joined "other"
+  prepared <- recipes::prep(recipe, mixed$train)
+  baked <- recipes::bake(prepared, new_data = NULL)
+  expect_setequal(
+    grep("^colour", names(baked), value = TRUE),
+    c("colour_blue", "colour_red", "colour_other")
+  )
+  expect_equal(colnames(map$prototypes), names(baked))
+  direct <- generics::fit(
+    som_model(som_grid(4, 3), steps = 10), as.matrix(baked)
+  )
+  expect_equal(map$prototypes, direct$prototypes)
+  expect_equal(map$unit, direct$unit)
+  ## new data go through the same recipe, a level unknown to the training
+  ## data included
+  test <- mixed$test
+  test$colour <- factor(
+    replace(as.character(test$colour), 2, "green")
+  )
+  clusters <- function(data) {
+    baked <- recipes::bake(prepared, new_data = data)
+    units <- stats::predict(direct, as.matrix(baked))$.unit
+    factor(paste0("Cluster_", units), levels = paste0("Cluster_", 1:12))
+  }
+  ## the workflow turns the unknown level into a missing value before the
+  ## recipe, with a warning, and the map assigns the observation by its
+  ## other variables
+  warnings <- testthat::capture_warnings(
+    predicted <- stats::predict(fitted, test)$.pred_cluster
+  )
+  expect_match(warnings, "green", all = FALSE)
+  missing <- test
+  missing$colour[2] <- NA
+  testthat::capture_warnings(expected <- clusters(missing))
+  expect_equal(predicted, expected)
+  ## with novel levels allowed, the recipe puts it in "other"
+  skip_if_not_installed("hardhat")
+  blueprint <- hardhat::default_recipe_blueprint(allow_novel_levels = TRUE)
+  novel <- workflows::workflow() |>
+    workflows::add_recipe(recipe, blueprint = blueprint) |>
+    workflows::add_model(spec)
+  novel <- generics::fit(novel, mixed$train)
+  expect_equal(stats::predict(novel, test)$.pred_cluster, clusters(test))
+  expect_false(identical(clusters(test), expected))
 })
 
 test_that("the yasomi engine fits maps on wrapped grids", {
@@ -186,6 +265,32 @@ test_that("the metrics of tidyclust work, with empty units", {
   expect_equal(
     tidyclust::sse_within_total_vec(fitted, new_data = data$test),
     sum(stats::predict(map, data$test)$.distance^2)
+  )
+})
+
+test_that("the centroids and sums of squares are in the units of the data", {
+  data <- tidyclust_data()
+  spec <- som_clust(xdim = 3, ydim = 2) |>
+    tidyclust::set_engine("yasomi", steps = 5, scaling = "unit_variance")
+  fitted <- generics::fit(spec, ~., data = data$train)
+  map <- tidyclust::extract_fit_engine(fitted)
+  prototypes <- sweep(
+    sweep(map$prototypes, 2, map$scaling$scale, "*"), 2,
+    map$scaling$centre, "+"
+  )
+  centroids <- tidyclust::extract_centroids(fitted)
+  expect_equal(unname(as.matrix(centroids[-1])), unname(prototypes))
+  train <- as.matrix(data$train)
+  summary <- tidyclust::extract_fit_summary(fitted)
+  residuals <- rowSums((train - prototypes[map$unit, ])^2)
+  expect_equal(sum(summary$sse_within_total_total), sum(residuals))
+  expect_equal(summary$sse_total, sum(sweep(train, 2, colMeans(train))^2))
+  # tidyclust assigns new data to the closest centroid
+  test <- as.matrix(data$test)
+  closest <- apply(test, 1, function(x) min(colSums((t(prototypes) - x)^2)))
+  expect_equal(
+    tidyclust::sse_within_total_vec(fitted, new_data = data$test),
+    sum(closest)
   )
 })
 

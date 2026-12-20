@@ -21,10 +21,10 @@ hexagonal cylinder that wraps vertically, but not horizontally, moves
 by an even number of rows.}
 }
 \value{
-\code{x}, drawn with its units shifted; the component \code{shift} of the
-prior structure gives the numbers of columns and rows, from 0 to the
-number of columns or rows minus 1 (\code{NULL} when the units are not
-shifted).
+\code{x}, drawn with its units shifted: the component \code{pts} of the
+prior structure holds the shifted positions of the units, and its
+component \code{shift} the numbers of columns and rows, from 0 to the number
+of columns or rows minus 1 (\code{NULL} when the units are not shifted).
 }
 \description{
 \code{with_shift()} moves the units of a prior structure that wraps (a ring, a

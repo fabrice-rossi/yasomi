@@ -10,7 +10,8 @@ variable_importance(object, new_data = NULL, n_perm = 10, weights = NULL)
 \item{object}{a map fitted to vector data.}
 
 \item{new_data}{\code{NULL} (default) for the training data, or new data,
-in the units of the training data.}
+in the units of the training data (with the variables of the data
+frame or of the formula used to fit the map).}
 
 \item{n_perm}{the number of permutations of each variable.}
 
@@ -49,6 +50,11 @@ assignments measures the information that the variable alone brings to
 the assignment, often a distinction between neighbouring units. Use
 \code{\link[=describe_units]{describe_units()}} and the component planes (\code{\link[=autoplot.som_fit]{autoplot.som_fit()}}) to
 see how the variables are organised on the map.
+
+The variables are those of the user: a factor (see the section
+"Factors" of \code{\link[=som_model]{som_model()}}) or a term of the formula of the map, such
+as \code{poly(x, 2)}, is permuted as a whole, all its columns together, so
+that each observation keeps a single level.
 
 The permutations use the random number generator of R: set its seed with
 \code{\link[=set.seed]{set.seed()}} to reproduce the results.

@@ -10,12 +10,14 @@ suggest_grid(
   topology = c("rectangular", "hexagonal"),
   distance = c("euclidean", "manhattan", "maximum", "letremy"),
   scaling = c("none", "centre", "unit_variance"),
+  factors = c("balanced", "raw", "standardised", "famd"),
+  ordered = c("indicators", "integer"),
   weights = NULL
 )
 }
 \arguments{
-\item{data}{the data: a numeric matrix or data frame, a \code{"dist"} object
-or a kernel matrix (see \code{\link[=fit]{fit()}}).}
+\item{data}{the data: a numeric matrix, a data frame (with factors, as
+for \link[=fit.som_model]{fit()}), a \code{"dist"} object or a kernel matrix.}
 
 \item{units}{the approximate number of units of the grid, by default
 \eqn{5\sqrt{n}}{5 sqrt(n)} rounded up for \eqn{n} observations.}
@@ -25,6 +27,9 @@ between its units (see \code{\link[=som_grid]{som_grid()}}).}
 
 \item{scaling}{the scaling of vector data, as in \code{\link[=som_model]{som_model()}}:
 \code{"none"} (default), \code{"centre"} or \code{"unit_variance"}.}
+
+\item{factors, ordered}{the coding of the factors of a data frame, as in
+\code{\link[=som_model]{som_model()}}.}
 
 \item{weights}{optional weights of the observations.}
 }
@@ -45,8 +50,10 @@ this layout regular.
 \details{
 The principal axes are those of the PCA initialisation: a principal
 component analysis for vector data, scaled as \code{scaling} asks (see the
-section "Scaling" of \code{\link[=som_model]{som_model()}}), with their missing values replaced
-by the means of their variables; a classical multidimensional scaling
+section "Scaling" of \code{\link[=som_model]{som_model()}}), its factors coded as \code{factors} and
+\code{ordered} ask (see the section "Factors" of \code{\link[=som_model]{som_model()}}), with their
+missing values replaced by the means of their variables; a classical
+multidimensional scaling
 for dissimilarities; a kernel principal component analysis for a kernel
 matrix. All are weighted by \code{weights}. With a ratio \eqn{\rho}{rho}
 between the first two standard deviations, the grid has

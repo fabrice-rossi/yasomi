@@ -11,7 +11,8 @@ som_association(object, data, clusters = NULL, n_perm = 999, weights = NULL)
 
 \item{data}{a data frame, a matrix or a vector with one row (one
 element) per training observation: the variables, numerical or
-categorical (factors, character or logical vectors).}
+categorical (factors, character or logical vectors); \code{NULL} for the
+training variables of a map of vector data, as in \code{\link[=describe_units]{describe_units()}}.}
 
 \item{clusters}{\code{NULL} (default) to describe the units, or the
 super-clusters to describe: a \code{"som_super_cluster"} object (see

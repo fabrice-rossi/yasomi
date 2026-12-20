@@ -522,6 +522,9 @@ The other vignettes of yasomi, also opened from R with `vignette()` (e.g.
 - [Incomplete data, outliers and the weights of the
   variables](vectors.html) (`"vectors"`): maps of data with missing values
   or outliers, and adaptive weights of the variables;
+- [Mixed data: numerical variables and factors](mixed-data.html)
+  (`"mixed-data"`): formulas, the coding of the factors and their weight,
+  and the tools of the package on mixed data;
 - [Maps of dissimilarity and kernel data](dissimilarities.html)
   (`"dissimilarities"`): maps of data described by dissimilarities, several
   of them, or by a kernel;

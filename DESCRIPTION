@@ -32,6 +32,7 @@ Suggests:
     dials,
     ggiraph (>= 0.9.5),
     ggplot2 (>= 3.5.0),
+    hardhat,
     htmltools,
     htmlwidgets,
     igraph,
@@ -42,6 +43,7 @@ Suggests:
     parsnip,
     patchwork,
     plotly,
+    recipes,
     rgl,
     rmarkdown,
     rsample,
@@ -58,7 +60,7 @@ Suggests:
 LinkingTo:
     Rcpp
 VignetteBuilder: knitr
-Config/Needs/website: dbscan, recipes, Rtsne, uwot
+Config/Needs/website: dbscan, Rtsne, uwot
 Config/testthat/edition: 3
 URL: https://fabrice-rossi.github.io/yasomi/,
     https://github.com/fabrice-rossi/yasomi

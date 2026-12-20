@@ -27,9 +27,9 @@ removed without deprecated aliases.
   as initialisation, for instance to resume a training.
 * `fit()` (the generic of the generics package, re-exported) replaces
   `batchsom()` and `batchsom_control()`: `fit(som_model(grid, ...), data)`.
-  The type of `data` selects the variant, as before; data frames must have
-  numeric variables only, and data with missing values are refused before
-  the training. `keepdata` becomes `keep_data`.
+  The type of `data` selects the variant, as before; the factors of data
+  frames are coded (see "Factors and formulas" below), and data with
+  missing values are refused before the training. `keepdata` becomes `keep_data`.
 * The fitted maps have classes `"som_numeric"`, `"som_relational"` or
   `"som_kernel"`, and `"som_fit"` (were `"somnum"`, `"relationalsom"`,
   `"kernelsom"` and `"som"`). Their components are `model` (the
@@ -527,6 +527,48 @@ given by `fortify()` methods and by functions returning data frames.
   tables. The map starts organised, and a short training from a small
   radius refines it (#170).
 
+## Factors and formulas
+
+* `fit()` codes the factors of a data frame, and its character and logical
+  columns, by the indicators of all their levels, and takes a one-sided
+  formula, as `lm()`: `fit(model, ~ log(gdp) + fertility + region, data =
+  df)`, or `fit(model, formula, data)`, the order of tidyclust. The
+  formula cannot contain interactions; missing values are kept. The map
+  keeps the coding (its `coding` component), and `predict()`, `augment()`
+  and the measures on new data code them in the same way, evaluating the
+  formula; a level unknown to the map becomes a missing value, with a
+  warning of class `yasomi_warning_novel_level` (#152).
+* `som_model(factors = )` weighs the indicators of the factors:
+  `"balanced"` (default), so that every factor has the total variance of a
+  standardised variable, `"raw"`, `"standardised"` or `"famd"`, the coding
+  of the factorial analysis of mixed data. `scaling` scales the numerical
+  variables only. `som_model(ordered = "integer")` codes the ordered
+  factors by their integer codes instead of indicators (#152).
+* The `"yasomi"` engine of `som_clust()` receives the factors
+  (`predictor_indicators = "none"`) and codes them as `fit()` does: by
+  balanced indicators by default, instead of the raw indicators of #154;
+  `factors` and `ordered` are engine arguments, and the indicators made by
+  a recipe are used as they are (#152).
+* `som_tune()` and `som_reliability()` take data frames with factors too,
+  and `suggest_grid()`, with arguments `factors` and `ordered`.
+* The tools that work variable by variable take the variables of the
+  user, a factor or a term of the formula as a whole: with
+  `som_batch(adaptive = TRUE)`, the indicators of a factor share one
+  weight, and groups are given per variable; `variable_importance()`
+  permutes a factor as a whole; `describe_units()` and `som_association()`
+  describe the factors of the training data by their levels; `som_impute()`
+  gives back the variables, a missing factor taking the level of largest
+  proportion in the prototype (#152).
+* `augment()` and `tidy()` give the training observations and the
+  prototypes in the units of the data, not as the map keeps them: the
+  scaling of the map undone (also for numerical data scaled by
+  `scaling`), the variables of a formula being its terms, `augment()`
+  giving the factors back and `tidy()` the proportions of their levels
+  around each unit. The centroids of `tidyclust::extract_centroids()` and
+  the sums of squares of tidyclust are in the same units: with `scaling`,
+  the metrics of tidyclust on new data compared them with scaled
+  prototypes (#152).
+
 ## Missing values
 
 * Maps of vector data can be fitted to data with missing values (Cottrell
@@ -835,7 +877,8 @@ given by `fortify()` methods and by functions returning data frames.
 * `som_clust()` codes the factors of a formula, given to `fit()` or to a
   workflow, by the indicators of all their levels: tidyclust dropped the
   first level of each factor, the reference of treatment contrasts, which
-  placed it apart from the other levels (#154).
+  placed it apart from the other levels (#154). The engine now codes them
+  itself (#152, see "Factors and formulas").
 * With the single assignment rule, `normalised` no longer changes the
   training, as documented: the adaptive weights of the variables and of
   several dissimilarities were computed with the normalised influences,

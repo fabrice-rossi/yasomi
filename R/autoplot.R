@@ -685,7 +685,10 @@ hits_display <- function(object, fill, fill_label, call, limits = NULL) {
     if (is.null(fill)) {
       plot <- plot + ggplot2::geom_polygon()
     } else {
-      plot <- plot + ggplot2::geom_polygon(ggplot2::aes(fill = .data$fill)) +
+      # every level of a scale kept with drop = FALSE has its key
+      plot <- plot + ggplot2::geom_polygon(ggplot2::aes(fill = .data$fill),
+        show.legend = TRUE
+      ) +
         fill_scale(fill, limits) +
         ggplot2::labs(fill = fill_label)
     }

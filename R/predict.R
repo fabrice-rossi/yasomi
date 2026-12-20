@@ -300,7 +300,9 @@ ordered_winners <- function(distances) {
 #' Prepare new vector data for a map
 #'
 #' @param object a map fitted to vector data.
-#' @param new_data a matrix or data frame of new observations.
+#' @param new_data a matrix or data frame of new observations; for a map
+#'   fitted with a coding (factors or a formula), a data frame with the
+#'   variables of the map, coded as the training data (`code_new_data()`).
 #' @param scale whether to scale the data as the training data (see the
 #'   `scaling` argument of [som_model()]).
 #' @param arg the name of the argument, for the error messages.
@@ -313,6 +315,9 @@ prepare_new_vectors <- function(object, new_data, scale = TRUE,
                                 arg = rlang::caller_arg(new_data),
                                 call = rlang::caller_env()) {
   force(arg)
+  if (!is.null(object$coding)) {
+    new_data <- code_new_data(object$coding, new_data, arg, call)
+  }
   variables <- colnames(object$prototypes)
   if (select_by_name(variables, colnames(new_data))) {
     new_data <- new_data[, variables, drop = FALSE]

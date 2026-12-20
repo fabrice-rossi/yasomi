@@ -7,6 +7,7 @@
 \method{fit}{som_model}(
   object,
   data,
+  formula = NULL,
   ...,
   weights = NULL,
   keep_data = TRUE,
@@ -17,9 +18,12 @@
 \arguments{
 \item{object}{a SOM specification, created by \code{\link[=som_model]{som_model()}}.}
 
-\item{data}{the data: a numeric matrix or data frame, a \code{"dist"} object, a
-list of \code{"dist"} objects, a kernel matrix or a contingency table (see
-Details).}
+\item{data}{the data: a numeric matrix, a data frame (whose factors are
+coded), a \code{"dist"} object, a list of \code{"dist"} objects, a kernel matrix
+or a contingency table (see Details).}
+
+\item{formula}{an optional one-sided formula, the variables of \code{data} (a
+data frame) to which the map is fitted (see Details).}
 
 \item{...}{not used.}
 
@@ -46,7 +50,8 @@ specific to the data, \code{"som_numeric"}, \code{"som_relational"} or
 \itemize{
 \item \code{model}: the specification of the map, with its radii (\code{radii});
 \item \code{prototypes}: the prototypes, one row per unit (see Details for their
-representation);
+representation), the columns of vector prototypes named as the
+variables;
 \item \code{unit}: the index of the best matching unit of each observation;
 \item \code{trace}: the training trace, a data frame with one row per assignment
 of the observations to the units, with columns \code{step} (the index of
@@ -58,7 +63,10 @@ assignment), \code{error} (the quantisation error of the assignment),
 dissimilarities, kernels and the online algorithm, \code{oscillating}
 (whether it came back to the previous one);
 \item \code{data}: the data (a numeric matrix for vector data, scaled when the
-specification scales them), when \code{keep_data} is \code{TRUE};
+specification scales them; for a data frame with factors or a
+formula, the coded matrix, with one column per numerical variable or
+term and one per level of a factor, see the section "Factors" of
+\code{\link[=som_model]{som_model()}}), when \code{keep_data} is \code{TRUE};
 \item \code{weights}: the weights of the observations (\code{NULL} without weights);
 \item \code{history}: when \code{keep_history} is \code{TRUE}, the prototypes used by each
 assignment, an array with one slice per row of \code{trace} (units x
@@ -67,18 +75,26 @@ assignments for dissimilarities and kernels);
 \item \code{cache}: intermediate results reused by the computations of
 distances to the prototypes of relational and kernel maps;
 \item \code{scaling}: for vector data scaled by the specification (the
-\code{scaling} argument of \code{\link[=som_model]{som_model()}}), a list with components
-\code{centre} and \code{scale}, the values subtracted from and dividing the
-variables;
+\code{scaling} argument of \code{\link[=som_model]{som_model()}}) or with factors, a list with
+components \code{centre} and \code{scale}, the values subtracted from and
+dividing the variables (and the indicators of the factors);
+\item \code{coding}: for a data frame with factors or a formula, the coding of
+the variables, which \code{\link[=predict]{predict()}} applies to new data (\code{NULL}
+otherwise): an internal description of the levels of the factors and
+of the terms of the formula, whose content may change; the names of
+the columns of the prototypes give the variable of each column;
 \item \code{robust_weights}: with the robust updates of \code{\link[=som_batch]{som_batch()}}, the
 robust weights of the observations computed from the final
 assignment;
 \item \code{variable_weights}: with the adaptive weights of the variables of
-\code{\link[=som_batch]{som_batch()}}, the final weights of the variables;
+\code{\link[=som_batch]{som_batch()}}, the final weights of the variables, one per column of
+the prototypes, named as them (the columns of a group, or the
+indicators of a factor, sharing their weight);
 \item \code{medians}: for the median algorithm (\code{\link[=som_median]{som_median()}}), the indices
 of the observations that are the prototypes;
 \item \code{dissimilarity_weights}: for a map fitted to several dissimilarities,
-the weights of the dissimilarities (1 without adaptive weights).
+the weights of the dissimilarities (1 without adaptive weights), named
+as the elements of the list.
 }
 }
 \description{
@@ -87,9 +103,11 @@ The type of the data selects the variant of the map:
 }
 \details{
 \itemize{
-\item a numeric matrix or a data frame of numeric variables (vector data): the
-standard self-organising map (Kohonen, 2001), whose prototypes are
-vectors;
+\item a numeric matrix or a data frame (vector data): the standard
+self-organising map (Kohonen, 2001), whose prototypes are vectors; the
+factors of a data frame, and its character and logical columns, are
+coded by the indicators of their levels (see the section "Factors" of
+\code{\link[=som_model]{som_model()}});
 \item a \code{"dist"} object (dissimilarities between the observations): the
 \emph{relational} self-organising map (Hammer and Hasenfuss, 2010), whose
 prototypes are virtual linear combinations of the observations, the
@@ -119,6 +137,15 @@ relational formula needs: given initial coefficients that do not sum to
 one are taken as coefficients over the observations centred on their
 centre of mass, and completed accordingly. Heskes' assignment rule is
 implemented for vector data only.
+
+A one-sided \code{formula} selects and transforms the variables of a data
+frame, as in \code{\link[=lm]{lm()}}: \code{fit(model, ~ log(gdp) + fertility + region, data = df)} fits the map to the logarithm of \code{gdp}, \code{fertility} and the
+indicators of the factor \code{region}, and \code{~ .} takes all the columns. The
+formula cannot contain interactions. Missing values are kept (see below).
+The fitted map keeps its terms, so that \code{\link[=predict]{predict()}} and the measures
+evaluate it on new data, which must then be a data frame holding the
+variables of the formula. \code{fit(model, formula, data)}, the order of
+tidyclust and parsnip, is accepted too.
 
 The optional \code{weights} of the observations act as replication counts: an
 observation of weight 2 has the same influence on the fit as two copies of
@@ -197,6 +224,15 @@ summary(map)
 # the relational SOM on the Euclidean distances
 rmap <- fit(update(model, init = som_init_random("partition")), dist(X))
 head(u_matrix(rmap))
+
+# a formula, with a factor coded by the indicators of its levels
+fmap <- fit(
+  update(model, scaling = "unit_variance"),
+  ~ log(Sepal.Length) + Petal.Width + Species,
+  data = iris
+)
+colnames(fmap$prototypes)
+predict(fmap, iris[c(1, 51, 101), ])
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 ggplot2::autoplot(map)
 ggplot2::autoplot(rmap, type = "u_matrix")

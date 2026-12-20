@@ -7,9 +7,11 @@ generics::fit
 #' `fit()` fits a self-organising map, specified by [som_model()], to data.
 #' The type of the data selects the variant of the map:
 #'
-#' - a numeric matrix or a data frame of numeric variables (vector data): the
-#'   standard self-organising map (Kohonen, 2001), whose prototypes are
-#'   vectors;
+#' - a numeric matrix or a data frame (vector data): the standard
+#'   self-organising map (Kohonen, 2001), whose prototypes are vectors; the
+#'   factors of a data frame, and its character and logical columns, are
+#'   coded by the indicators of their levels (see the section "Factors" of
+#'   [som_model()]);
 #' - a `"dist"` object (dissimilarities between the observations): the
 #'   *relational* self-organising map (Hammer and Hasenfuss, 2010), whose
 #'   prototypes are virtual linear combinations of the observations, the
@@ -39,6 +41,16 @@ generics::fit
 #' one are taken as coefficients over the observations centred on their
 #' centre of mass, and completed accordingly. Heskes' assignment rule is
 #' implemented for vector data only.
+#'
+#' A one-sided `formula` selects and transforms the variables of a data
+#' frame, as in [lm()]: `fit(model, ~ log(gdp) + fertility + region, data =
+#' df)` fits the map to the logarithm of `gdp`, `fertility` and the
+#' indicators of the factor `region`, and `~ .` takes all the columns. The
+#' formula cannot contain interactions. Missing values are kept (see below).
+#' The fitted map keeps its terms, so that [predict()] and the measures
+#' evaluate it on new data, which must then be a data frame holding the
+#' variables of the formula. `fit(model, formula, data)`, the order of
+#' tidyclust and parsnip, is accepted too.
 #'
 #' The optional `weights` of the observations act as replication counts: an
 #' observation of weight 2 has the same influence on the fit as two copies of
@@ -106,9 +118,11 @@ generics::fit
 #' implemented. The margins weight the table: `weights` cannot be given.
 #'
 #' @param object a SOM specification, created by [som_model()].
-#' @param data the data: a numeric matrix or data frame, a `"dist"` object, a
-#'   list of `"dist"` objects, a kernel matrix or a contingency table (see
-#'   Details).
+#' @param data the data: a numeric matrix, a data frame (whose factors are
+#'   coded), a `"dist"` object, a list of `"dist"` objects, a kernel matrix
+#'   or a contingency table (see Details).
+#' @param formula an optional one-sided formula, the variables of `data` (a
+#'   data frame) to which the map is fitted (see Details).
 #' @param ... not used.
 #' @param weights optional weights of the observations (see Details).
 #' @param keep_data whether the data are stored in the fitted map, which
@@ -128,7 +142,8 @@ generics::fit
 #'
 #'   - `model`: the specification of the map, with its radii (`radii`);
 #'   - `prototypes`: the prototypes, one row per unit (see Details for their
-#'     representation);
+#'     representation), the columns of vector prototypes named as the
+#'     variables;
 #'   - `unit`: the index of the best matching unit of each observation;
 #'   - `trace`: the training trace, a data frame with one row per assignment
 #'     of the observations to the units, with columns `step` (the index of
@@ -140,7 +155,10 @@ generics::fit
 #'     dissimilarities, kernels and the online algorithm, `oscillating`
 #'     (whether it came back to the previous one);
 #'   - `data`: the data (a numeric matrix for vector data, scaled when the
-#'     specification scales them), when `keep_data` is `TRUE`;
+#'     specification scales them; for a data frame with factors or a
+#'     formula, the coded matrix, with one column per numerical variable or
+#'     term and one per level of a factor, see the section "Factors" of
+#'     [som_model()]), when `keep_data` is `TRUE`;
 #'   - `weights`: the weights of the observations (`NULL` without weights);
 #'   - `history`: when `keep_history` is `TRUE`, the prototypes used by each
 #'     assignment, an array with one slice per row of `trace` (units x
@@ -149,18 +167,26 @@ generics::fit
 #'   - `cache`: intermediate results reused by the computations of
 #'     distances to the prototypes of relational and kernel maps;
 #'   - `scaling`: for vector data scaled by the specification (the
-#'     `scaling` argument of [som_model()]), a list with components
-#'     `centre` and `scale`, the values subtracted from and dividing the
-#'     variables;
+#'     `scaling` argument of [som_model()]) or with factors, a list with
+#'     components `centre` and `scale`, the values subtracted from and
+#'     dividing the variables (and the indicators of the factors);
+#'   - `coding`: for a data frame with factors or a formula, the coding of
+#'     the variables, which [predict()] applies to new data (`NULL`
+#'     otherwise): an internal description of the levels of the factors and
+#'     of the terms of the formula, whose content may change; the names of
+#'     the columns of the prototypes give the variable of each column;
 #'   - `robust_weights`: with the robust updates of [som_batch()], the
 #'     robust weights of the observations computed from the final
 #'     assignment;
 #'   - `variable_weights`: with the adaptive weights of the variables of
-#'     [som_batch()], the final weights of the variables;
+#'     [som_batch()], the final weights of the variables, one per column of
+#'     the prototypes, named as them (the columns of a group, or the
+#'     indicators of a factor, sharing their weight);
 #'   - `medians`: for the median algorithm ([som_median()]), the indices
 #'     of the observations that are the prototypes;
 #'   - `dissimilarity_weights`: for a map fitted to several dissimilarities,
-#'     the weights of the dissimilarities (1 without adaptive weights).
+#'     the weights of the dissimilarities (1 without adaptive weights), named
+#'     as the elements of the list.
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,
 #'   Springer Series in Information Sciences 30, Springer.
 #'
@@ -198,18 +224,29 @@ generics::fit
 #' # the relational SOM on the Euclidean distances
 #' rmap <- fit(update(model, init = som_init_random("partition")), dist(X))
 #' head(u_matrix(rmap))
+#'
+#' # a formula, with a factor coded by the indicators of its levels
+#' fmap <- fit(
+#'   update(model, scaling = "unit_variance"),
+#'   ~ log(Sepal.Length) + Petal.Width + Species,
+#'   data = iris
+#' )
+#' colnames(fmap$prototypes)
+#' predict(fmap, iris[c(1, 51, 101), ])
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' ggplot2::autoplot(map)
 #' ggplot2::autoplot(rmap, type = "u_matrix")
 #' @export
-fit.som_model <- function(object, data, ..., weights = NULL, keep_data = TRUE,
-                          keep_history = FALSE, verbose = FALSE) {
+fit.som_model <- function(object, data, formula = NULL, ..., weights = NULL,
+                          keep_data = TRUE, keep_history = FALSE,
+                          verbose = FALSE) {
   rlang::check_dots_empty()
   validate_som_model(object)
   check_flag(keep_data)
   check_flag(keep_history)
   check_flag(verbose)
-  data <- prepare_data(data, missing = TRUE, multiple = TRUE)
+  arguments <- formula_first(data, formula)
+  data <- prepare_training_data(arguments$data, arguments$formula, object)
   check_scaling(object, data)
   if (!is.null(weights)) {
     check_weights(weights, data_size(data))
@@ -218,6 +255,32 @@ fit.som_model <- function(object, data, ..., weights = NULL, keep_data = TRUE,
     data, object, weights, keep_data, keep_history, verbose,
     call = rlang::current_env()
   )
+}
+
+#' Accept the formula before the data
+#'
+#' `fit(spec, ~ x + y, data = df)` and `fit(spec, df, ~ x + y)` match the
+#' arguments of `fit.som_model()` directly; `fit(spec, ~ x + y, df)`, the
+#' order of tidyclust, gives the formula as `data` and the data as
+#' `formula`, which are swapped.
+#'
+#' @param data,formula the arguments of `fit()`.
+#' @param call the environment of the call, for the error messages.
+#' @returns A list with components `data` and `formula`.
+#' @noRd
+formula_first <- function(data, formula, call = rlang::caller_env()) {
+  if (inherits(data, "formula")) {
+    if (is.null(formula)) {
+      cli::cli_abort(
+        c("The data of the formula are missing",
+          "i" = "Use {.code fit(model, ~ x + y, data = df)}."
+        ),
+        call = call
+      )
+    }
+    return(list(data = formula, formula = data))
+  }
+  list(data = data, formula = formula)
 }
 
 #' Fit a self-organising map to a type of data

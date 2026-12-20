@@ -30,7 +30,7 @@ format.som_fit <- function(x, ...) {
   cli::cli_format_method({
     cli::cli_h2(som_title(som_type(x)))
     cli::cli_ul()
-    som_cli_items(x$model)
+    som_cli_items(x$model, coding = x$coding)
     cli::cli_end()
   })
 }
@@ -47,7 +47,7 @@ print.som_fit <- function(x, ...) {
 summary.som_fit <- function(object, ...) {
   structure(
     list(
-      type = som_type(object), model = object$model,
+      type = som_type(object), model = object$model, coding = object$coding,
       error = object$trace$error[nrow(object$trace)],
       n = length(object$unit),
       empty = object$model$grid$size -
@@ -66,7 +66,7 @@ format.summary_som_fit <- function(x, ...) {
     cli::cli_li("Quantisation error: {.val {signif(x$error, 6)}}.")
     cli::cli_li("{.val {x$n}} observation{?s}, {.val {x$empty}} empty
                      unit{?s}.")
-    som_cli_items(x$model, all_radii = TRUE)
+    som_cli_items(x$model, all_radii = TRUE, coding = x$coding)
     cli::cli_end()
   })
 }
@@ -116,9 +116,12 @@ som_title <- function(type) {
 #' @param model the specification of the map (see `som_model()`).
 #' @param all_radii whether to list all the radii, or only the first and the
 #'   last ones when there are more than five.
+#' @param coding the coding of the variables of a fitted map (see
+#'   `new_coding()`), or `NULL`: the coding of the factors of a specification
+#'   is then described when it is not the default.
 #' @returns The value of the last cli call, used for its side effect.
 #' @noRd
-som_cli_items <- function(model, all_radii = FALSE) {
+som_cli_items <- function(model, all_radii = FALSE, coding = NULL) {
   cli::cli_li("Grid: {grid_description(model$grid)}.")
   radii <- signif(model$radii, 4)
   n_radii <- length(radii)
@@ -159,6 +162,51 @@ som_cli_items <- function(model, all_radii = FALSE) {
       "centred variables of unit variance"
     }
     cli::cli_li("Scaling: {description}.")
+  }
+  coding_cli_items(model, coding)
+}
+
+#' Describe the coding of the factors of a map with cli
+#'
+#' @param model the specification of the map.
+#' @param coding the coding of the variables of a fitted map, or `NULL`.
+#' @returns The value of the last cli call, used for its side effect.
+#' @noRd
+coding_cli_items <- function(model, coding) {
+  factors <- model$factors %||% "balanced"
+  ordered <- model$ordered %||% "indicators"
+  # nolint next: object_usage_linter. Used in a cli message.
+  description <- switch(factors,
+    balanced = "balanced indicators",
+    raw = "raw indicators",
+    standardised = "standardised indicators",
+    famd = "indicators weighted as in FAMD"
+  )
+  if (is.null(coding)) {
+    if (factors != "balanced" || ordered != "indicators") {
+      # nolint next: object_usage_linter. Used in a cli message.
+      integer <- if (ordered == "integer") ", ordered factors by integer codes"
+      cli::cli_li("Factors: {description}{integer}.")
+    }
+    return(invisible(NULL))
+  }
+  if (!is.null(coding$terms)) {
+    # nolint next: object_usage_linter. Used in a cli message.
+    formula <- deparse1(stats::formula(coding$terms))
+    cli::cli_li("Formula: {.code {formula}}.")
+  }
+  kinds <- vapply(coding$variables, `[[`, "", "kind")
+  names <- vapply(coding$variables, `[[`, "", "name")
+  if (any(kinds == "factor")) {
+    # nolint next: object_usage_linter. Used in a cli message.
+    coded <- names[kinds == "factor"]
+    cli::cli_li("Factors coded by {description}: {.field {coded}}.")
+  }
+  if (any(kinds == "integer")) {
+    # nolint next: object_usage_linter. Used in a cli message.
+    coded <- names[kinds == "integer"]
+    cli::cli_li("Ordered factors coded by their integer codes:
+                 {.field {coded}}.")
   }
 }
 

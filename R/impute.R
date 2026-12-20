@@ -22,7 +22,12 @@
 #'   units (when the specification scales the data, see the `scaling`
 #'   argument of [som_model()], the imputed values are the prototypes in
 #'   the original units): a data frame when `new_data` is a data frame, a
-#'   numeric matrix otherwise. The best matching units of the training
+#'   numeric matrix otherwise. For a map fitted with factors or a formula
+#'   (see [fit()][fit.som_model()]), a data frame of its variables (those
+#'   of the formula, such as `log(x)`), each missing factor taking the
+#'   level of largest proportion in the prototype (the indicators of the
+#'   prototypes are the proportions of the levels in the neighbourhood of
+#'   the unit). The best matching units of the training
 #'   data are those of the map (its `unit` component), those of new data
 #'   are computed as by [predict()].
 #' @references Cottrell, M. and Letrémy, P. (2005) Missing values:
@@ -56,13 +61,24 @@ som_impute <- function(object, new_data = NULL) {
     if (is.null(object$data)) {
       abort_missing_data("{.fn som_impute} without {.arg new_data}")
     }
-    return(undo_scaling(completed_data(object), object$scaling))
+    data <- undo_scaling(completed_data(object), object$scaling)
+    if (!is.null(object$coding)) {
+      data <- decode_frame(object$coding, data)
+    }
+    return(data)
   }
   data <- prepare_new_vectors(object, new_data, scale = FALSE)
   unit <- bmu(object$prototypes, apply_scaling(data, object$scaling))$clusters
   prototypes <- undo_scaling(object$prototypes, object$scaling)
   missing <- which(is.na(data), arr.ind = TRUE)
   data[missing] <- prototypes[cbind(unit[missing[, 1]], missing[, 2])]
+  if (!is.null(object$coding)) {
+    imputed <- decode_frame(object$coding, data)
+    if (!is.null(rownames(new_data))) {
+      rownames(imputed) <- rownames(new_data)
+    }
+    return(imputed)
+  }
   if (is.data.frame(new_data)) {
     data <- as.data.frame(data)
   }

@@ -57,7 +57,10 @@ components
 \item \code{best}: the best map according to the criterion;
 \item \code{results}: a data frame with one row per fitted map, one column per
 tuned argument (the candidate values, or descriptions of them when
-they are not single numbers, strings or flags), \code{run} (the index of
+they are not single numbers, strings or flags: \code{"principal component analysis"}, \code{"random (<method>)"}, \code{"layout of the observations in the plane (<n> neighbours)"} and \code{"given prototypes"} for the
+initialisations, \code{"batch (<annealing>)"} (with \code{robust} and
+\code{"adaptive"} when they are used), \code{"online"} and \code{"median (<annealing>)"} for the algorithms, the dimensions, topology and
+shape of a grid, e.g. \code{"8 x 6 hexagonal torus"}, \code{"sphere (<size> units)"}, and \code{"default"} for \code{NULL}), \code{run} (the index of
 the fit for a configuration with a random initialisation, 1
 otherwise), \code{criterion} (the value of the criterion) and
 \code{quantisation_error}; with \code{measures}, one column per measure (by its
