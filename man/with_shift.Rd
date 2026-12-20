@@ -16,7 +16,9 @@ the units move, to the right and upwards, from the layout of
 \code{\link[=som_grid]{som_grid()}}: two whole numbers, the second one 0 for a grid that does
 not wrap vertically, the first one 0 for a grid that does not wrap
 horizontally. On a hexagonal grid, whose rows alternate, an odd number
-of rows moves the units half a column further to the right.}
+of rows moves the units half a column further to the right: a
+hexagonal cylinder that wraps vertically, but not horizontally, moves
+by an even number of rows.}
 }
 \value{
 \code{x}, drawn with its units shifted; the component \code{shift} of the
@@ -40,7 +42,9 @@ between two rows, whose neighbouring units have the most distant
 prototypes on average (the units on either side of a cut being direct
 neighbours, as in \code{\link[=topographic_error]{topographic_error()}}). The clusters of units are thus
 drawn whole, where a map laid out from the cut of \code{\link[=som_grid]{som_grid()}} may split
-a cluster between its edges.
+a cluster between its edges. A hexagonal cylinder that wraps vertically
+is cut between two rows among those that shift it by an even number of
+rows (see \code{by}).
 }
 \examples{
 torus <- som_grid(6, 4, wrap = "both")

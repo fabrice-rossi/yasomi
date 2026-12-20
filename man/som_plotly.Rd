@@ -54,7 +54,9 @@ the \code{data} of \code{\link[=describe_units]{describe_units()}}. For the othe
 
 \item{glyph, global_scale, clock}{the glyphs of the displays (see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}), and of the tooltips, stars by default on the
-displays without glyphs (see Details).}
+displays without glyphs (see Details). The \code{"prototypes"} and \code{"data"}
+displays take several glyphs, switched by buttons (see Details), every
+glyph available by default.}
 
 \item{sigma, neighbourhood}{the options of the gradient fields (see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
@@ -113,6 +115,14 @@ centre of the star or from the bottom of the profile (a dot for each
 observation of \code{"data"}); the bars of the other variables are dimmed.
 The tooltips give the value of the variable, or the mean and the range
 of the observations of the unit, and highlight it on their glyphs.
+
+The buttons above the map, on the right, switch the glyphs of the
+\code{"prototypes"} and \code{"data"} displays: lines, stars and bars for the
+prototypes or other values of the units, bars, lines and stars for the
+counts of the levels of a factor, lines and stars for numerical
+observations. \code{glyph} chooses the glyphs and their order, the first one
+shown; a single glyph leaves the buttons out. The tooltips draw the glyph
+shown, and the highlight of a variable follows it.
 
 The tooltip of a unit gives its index and its number of observations,
 and the parts chosen by \code{tooltip}:
@@ -237,6 +247,24 @@ closed. The hits are then not filled by groups, and the borders are those
 of the editor.
 }
 
+\section{Rings, cylinders and tori}{
+
+The edges of the drawing of a ring, a cylinder or a torus (see the
+argument \code{wrap} of \code{\link[=som_grid]{som_grid()}}) cut the map at an arbitrary place,
+which \code{\link[=with_shift]{with_shift()}} moves before the figure is built. The displays on
+the grid of such a map move it in the page too: the first of two
+buttons added to the toolbar turns a rotation mode on and off, in which
+dragging the map, with the mouse or a finger, moves its units around
+the directions in which it wraps, by whole columns and rows, as
+\code{\link[=with_shift]{with_shift()}} does; the second one takes the map back to the figure.
+Every element follows its units: the cells, the glyphs, the borders,
+the labels, the observations of a linked map, the groups of the editor
+and the variable highlighted on the glyphs. A hexagonal cylinder that
+wraps vertically moves by two rows, as its rows alternate. The smooth
+u-matrix, interpolated between the units of the figure, does not
+rotate.
+}
+
 \section{Touch screens}{
 
 plotly is designed for a mouse. On a touch screen, a tap shows the
@@ -315,9 +343,11 @@ Other graphical tools:
 \code{\link[=colour_code]{colour_code()}},
 \code{\link[=prototype_images]{prototype_images()}},
 \code{\link[=som_girafe]{som_girafe()}},
+\code{\link[=som_girafe.gtm_fit]{som_girafe.gtm_fit()}},
 \code{\link[=som_girafe.som_description]{som_girafe.som_description()}},
 \code{\link[=som_girafe.som_super_cluster]{som_girafe.som_super_cluster()}},
 \code{\link[=som_girafe_options]{som_girafe_options()}},
+\code{\link[=som_plotly.gtm_fit]{som_plotly.gtm_fit()}},
 \code{\link[=som_plotly.som_description]{som_plotly.som_description()}},
 \code{\link[=som_plotly.som_super_cluster]{som_plotly.som_super_cluster()}},
 \code{\link[=som_rgl]{som_rgl()}}

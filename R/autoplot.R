@@ -463,15 +463,18 @@ display_arguments <- function() {
 
 #' Warn that a glyph ignores `clock`
 #'
-#' @param glyph the glyph.
+#' @param glyph the glyph, or the glyphs switched by the buttons of a
+#'   display of `som_plotly()`, which use `clock` when one of them is a
+#'   star.
 #' @param given the names of the arguments that were given.
 #' @param call the environment of the call, for the warning.
 #' @returns `NULL`, invisibly.
 #' @noRd
 warn_unused_clock <- function(glyph, given, call) {
-  if ("clock" %in% given && glyph != "stars") {
+  if ("clock" %in% given && !("stars" %in% glyph)) {
     cli::cli_warn(
-      c("The argument {.arg clock} is ignored by the {.val {glyph}} glyph.",
+      c("The argument {.arg clock} is ignored by the {.val {glyph}}
+         glyph{?s}.",
         "i" = "{.arg clock} applies to the {.val stars} glyph."
       ),
       class = "yasomi_warning_unused_argument",
@@ -630,7 +633,8 @@ warn_unused_arguments <- function(type, given, call, extra = character(),
 #' @param grid the prior structure of the map.
 #' @param borders the group of each unit.
 #' @param call the environment of the call, for the error messages.
-#' @returns The display, whose `draw()` adds the borders.
+#' @returns The display, whose `draw()` adds the borders, with the
+#'   segments of the borders in `borders` (see `grid_borders()`).
 #' @noRd
 with_borders <- function(display, grid, borders, call) {
   borders <- check_unit_values(borders, grid$size, arg = "borders", call = call)
@@ -638,6 +642,7 @@ with_borders <- function(display, grid, borders, call) {
   if (!is.null(display$outline)) {
     segments <- clip_segments(segments, display$outline)
   }
+  display$borders <- segments
   draw <- display$draw
   display$draw <- function() {
     draw() + ggplot2::geom_segment(
@@ -1421,7 +1426,8 @@ glyph_display <- function(object, type, options, given, call,
   list(
     data = data, draw = draw, glyph = glyph, values = values, units = units,
     global_scale = global_scale, alpha = alpha, legend = fill_label,
-    crowded = crowded, counts = if (counts) values, prototypes = prototypes
+    crowded = crowded, counts = if (counts) values, prototypes = prototypes,
+    cells = cells
   )
 }
 

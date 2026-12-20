@@ -534,8 +534,15 @@ test_that("with_shift() cuts the drawing along the ridges (#162)", {
     pd <- as.matrix(prototype_distances(map))
     scores <- expand.grid(columns = seq_len(grid$xdim) - 1, rows = 0)
     if (wrap_directions(grid)[["vertical"]]) {
+      # the even numbers of rows of a hexagonal cylinder only
+      step <- if (even_row_shifts(grid)) 2 else 1
+      columns <- if (wrap_directions(grid)[["horizontal"]]) {
+        seq_len(grid$xdim) - 1
+      } else {
+        0
+      }
       scores <- expand.grid(
-        columns = seq_len(grid$xdim) - 1, rows = seq_len(grid$ydim) - 1
+        columns = columns, rows = seq(0, grid$ydim - 1, by = step)
       )
     }
     edges <- t(apply(scores, 1, function(by) {
@@ -563,6 +570,15 @@ test_that("with_shift() cuts the drawing along the ridges (#162)", {
     fit(som_model(som_grid(7, 4, "hexagonal", wrap = "horizontal")), X)
   )
   check_ridges(fit(som_model(som_grid(6, 1, wrap = "horizontal")), X))
+  # a hexagonal cylinder that wraps vertically, by an even number of rows
+  vertical <- fit(som_model(som_grid(4, 8, "hexagonal", wrap = "vertical")), X)
+  check_ridges(vertical)
+  expect_identical(with_shift(vertical)$model$grid$shift[2] %% 2, 0)
+  # its highest ridge, after row 2 (from 0), would shift it by 3 rows: the
+  # next one, after row 5, shifts it by 6
+  vertical$prototypes[] <- 0
+  vertical$prototypes[, 1] <- rep(c(0, 0, 0, 4, 4, 4, 1, 1), each = 4)
+  expect_identical(with_shift(vertical)$model$grid$shift, c(0, 6))
   # any type of map
   relational <- fit(som_model(som_grid(8, 6, wrap = "both")), dist(X))
   expect_length(with_shift(relational)$model$grid$shift, 2)
@@ -579,6 +595,7 @@ test_that("with_shift() checks its arguments (#162)", {
     with_shift(torus, c(NA, 0))
     with_shift(som_grid(6, 4, wrap = "horizontal"), c(1, 1))
     with_shift(som_grid(6, 4, wrap = "vertical"), c(1, 0))
+    with_shift(som_grid(6, 4, "hexagonal", wrap = "vertical"), c(0, 3))
     with_shift(iris)
   })
 })

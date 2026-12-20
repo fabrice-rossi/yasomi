@@ -106,7 +106,10 @@ grey_colours <- function(values, limits) {
 #'   `field_width()`).
 #' @returns A list of two traces, the shafts and the heads (see
 #'   `arrow_shapes()`), the longest arrow being 0.8 units long, as in
-#'   `autoplot()`.
+#'   `autoplot()`. The heads give the unit of each of their points in
+#'   `meta$unit_of`: the head of a long arrow is closer to the next unit,
+#'   and a rotation of the map moves it with its own (see
+#'   `with_rotation()`).
 #' @noRd
 arrow_traces <- function(data, longest, colour, width) {
   scale <- if (longest > 0) 0.8 / longest else 0
@@ -115,10 +118,18 @@ arrow_traces <- function(data, longest, colour, width) {
   xy <- polygon_coordinates(heads$x, heads$y, heads$arrow)
   shafts <- segments_trace(shapes$shafts, colour, millimetres_pixels(width))
   heads <- if (nrow(heads) > 0L) {
+    ## the points of each head, its first one repeated, then a gap
+    arrows <- unique(heads$arrow)
+    vertices <- tabulate(match(heads$arrow, arrows))
+    units <- unlist(Map(
+      function(unit, n) c(rep(unit, n + 1L), NA),
+      data$unit[arrows], vertices
+    ), use.names = FALSE)
     list(
       type = "scatter", mode = "lines", x = xy$x, y = xy$y, fill = "toself",
       fillcolor = colour, line = list(width = 0, color = colour),
-      hoveron = "points", hoverinfo = "skip", showlegend = FALSE
+      hoveron = "points", hoverinfo = "skip", showlegend = FALSE,
+      meta = list(unit_of = I(units))
     )
   }
   compact_list(list(shafts, heads))

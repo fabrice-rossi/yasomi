@@ -2,22 +2,6 @@
 ## tooltips, checked in the data of the ggplot objects, and the glyphs of
 ## the tooltips written as SVG.
 
-## the interactive layer of a figure of som_girafe(ggplot = TRUE): its data,
-## once built, with the tooltips and the units (data_id)
-hover_data <- function(plot, layer = length(plot$layers)) {
-  expect_true(inherits(plot$layers[[layer]]$geom, "GeomInteractive") ||
-    any(grepl("^GeomInteractive", class(plot$layers[[layer]]$geom))))
-  ggplot2::layer_data(plot, layer)
-}
-
-## the tooltip of each unit in the data of an interactive layer
-unit_tooltips <- function(data, size) {
-  first <- !duplicated(data$data_id) & !is.na(data$data_id)
-  tooltips <- character(size)
-  tooltips[as.integer(data$data_id[first])] <- data$tooltip[first]
-  tooltips
-}
-
 test_that("som_girafe() adds tooltips to the displays of autoplot()", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("ggiraph")
