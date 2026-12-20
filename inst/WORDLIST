@@ -30,10 +30,12 @@ CONNvis
 Caliński
 Carugo
 Casalicchio
+Cavicchia
 Codecov
 Corrèze
 Cramér's
 dbscan
+D'Enza
 DT
 Delaunay
 Dittenbach
@@ -49,6 +51,7 @@ Essonne
 Etalab
 Eure
 Fabien
+FAMD
 FactoMineR
 FCPS
 Ferrand
@@ -61,6 +64,7 @@ Gini
 Gironde
 Golli
 Gonzato
+gower
 GTM
 GTMs
 Guez
@@ -92,6 +96,7 @@ INNC’
 INSEE
 IWANN
 Ibbou
+Iodice
 Indre
 Isère
 Jaakkola
@@ -130,6 +135,7 @@ MacKay
 Magnano
 Malsburg
 Marburg
+Markos
 Mariette
 Marne
 Marseille
@@ -204,6 +210,7 @@ Seelen
 Sendhoff
 Siemon
 Simões
+StatMatch
 Société
 Somervuo
 Statistique
@@ -223,6 +230,7 @@ Ultsch's
 UMAP
 uwot
 Valérie
+Velden
 Var
 Venna
 Verleysen
@@ -254,8 +262,10 @@ batchsom
 bisquare
 bmu
 cli
+clustMixType
 des
 det
+doi
 données
 du
 dx
@@ -294,6 +304,7 @@ letremy
 ln
 lycées
 mathcal
+manydist
 mixtes
 modelenv
 moiré
