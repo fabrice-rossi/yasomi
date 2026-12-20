@@ -114,9 +114,9 @@ u_matrices <- function(maps, nrow = 1) {
     cells$map <- factor(name, levels = names(maps))
     cells
   }))
-  ggplot(cells, aes(x, y)) +
-    geom_polygon(aes(group = cell, fill = distance)) +
-    facet_wrap(vars(map), nrow = nrow) +
+  ggplot(cells, aes(.data$x, .data$y)) +
+    geom_polygon(aes(group = .data$cell, fill = .data$distance)) +
+    facet_wrap(vars(.data$map), nrow = nrow) +
     scale_fill_viridis_c("Distance") +
     coord_equal() +
     theme_void() +

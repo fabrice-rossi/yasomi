@@ -451,10 +451,11 @@ super-clusters.
 #|   between the super-clusters. The three are darkest in their left half.
 #|   The balanced map has its yellow cells around its small super-cluster
 #|   at the bottom right of the middle, next to Sub-Saharan Africa, and
-#|   inside its large middle super-cluster; the FAMD map at the bottom left corner, around the
-#|   cell of North America, along the top and on the right, between its
-#|   super-clusters; the map of Gower's dissimilarity at the bottom, around
-#|   the cell of Afghanistan, and on the right.
+#|   inside its large middle super-cluster; the FAMD map at the bottom
+#|   left corner, around the cell of North America, along the top and on
+#|   the right, between its super-clusters; the map of Gower's
+#|   dissimilarity at the bottom, around the cell of Afghanistan, and on
+#|   the right.
 compared <- list(balanced = maps$balanced, FAMD = maps$famd, Gower = gower_map)
 u_ranks <- do.call(rbind, lapply(names(compared), function(name) {
   cells <- fortify(compared[[name]], type = "u_matrix", form = "full")

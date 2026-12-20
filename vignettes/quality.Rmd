@@ -599,12 +599,12 @@ draw_projections <- function(maps, ncol = NULL) {
       map = factor(name, levels = names(maps))
     )
   }))
-  ggplot(observations, aes(x, y)) +
+  ggplot(observations, aes(.data$x, .data$y)) +
     geom_point(colour = "grey60", size = 0.8) +
-    geom_segment(aes(xend = xend, yend = yend),
+    geom_segment(aes(xend = .data$xend, yend = .data$yend),
       data = edges, linewidth = 0.4
     ) +
-    facet_wrap(vars(map), ncol = ncol) +
+    facet_wrap(vars(.data$map), ncol = ncol) +
     coord_equal() +
     labs(x = "First principal component", y = "Second principal component")
 }
@@ -891,11 +891,12 @@ initial_radii <- c(2, 4, 2 / 3 * grid$diam + 1)
 radius_labels <- paste("max_radius", round(initial_radii, 1))
 planes <- do.call(rbind, lapply(1:3, function(start) {
   do.call(rbind, lapply(seq_along(initial_radii), function(i) {
-    set.seed(start)
-    map <- fit(som_model(grid,
+    model <- som_model(grid,
       init = som_init_random(), min_radius = 1,
       max_radius = initial_radii[i]
-    ), X)
+    )
+    set.seed(start)
+    map <- fit(model, X)
     cells <- fortify(map, type = "components", variables = "gdp_per_capita")
     cells$radius <- factor(radius_labels[i], radius_labels)
     cells$start <- paste("random start", start)
