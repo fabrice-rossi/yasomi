@@ -162,6 +162,43 @@ k_means <- fit(kmeans_model(2), data$chainlink)
 table(k_means = k_means$cluster, cluster = shapes$chainlink$cluster)
 ```
 
+Seen along the axes, the two groups of the k-means cut each ring in
+two:
+
+```{r kmeans-plot, fig.height = 4.6}
+#| fig.alt: >
+#|   Four scatter plots of chainlink in two rows: above, the rings, below,
+#|   the two groups of the k-means; on the left seen along the z axis, on
+#|   the right along the y axis. Above, the first ring in orange and the
+#|   second in blue, as in the previous figure. Below, a straight vertical
+#|   cut, right of the centre of the first ring, separates the two groups,
+#|   orange on the left and blue on the right: the right part of the first
+#|   ring is blue, the left part of the second ring is orange.
+groups <- list(
+  rings = shapes$chainlink$cluster, "k-means" = factor(k_means$cluster)
+)
+kmeans_views <- do.call(rbind, lapply(names(groups), function(name) {
+  group <- as.integer(groups[[name]])
+  views <- with(shapes$chainlink, rbind(
+    data.frame(view = "along z", h = x, v = y, group = group),
+    data.frame(view = "along y", h = x, v = z, group = group)
+  ))
+  views$clustering <- factor(name, names(groups))
+  views
+}))
+kmeans_views$view <- factor(kmeans_views$view, c("along z", "along y"))
+ggplot(kmeans_views, aes(h, v, colour = factor(group))) +
+  geom_point(size = 0.5, alpha = 0.6) +
+  facet_grid(vars(clustering), vars(view)) +
+  scale_colour_manual(values = c("#E69F00", "#0072B2")) +
+  coord_equal() +
+  theme_void() +
+  theme(
+    legend.position = "none",
+    strip.text = element_text(margin = margin(4, 4, 4, 4))
+  )
+```
+
 ## How large a map
 
 We fit chainlink on four tori of increasing sizes, from 48 to 1040
@@ -221,7 +258,7 @@ draw_maps <- function(maps, cluster, ncol = 2) {
     geom_point(aes(colour = .data$cluster), data = points, size = 0.4) +
     facet_wrap(vars(.data$map), ncol = ncol) +
     scale_fill_gradient("relative\ndistance", low = "white", high = "black") +
-    scale_colour_manual(NULL, values = c("#E69F00", "#0072B2")) +
+    scale_colour_manual(NULL, values = c("#E69F00", "#0072B2", "black")) +
     guides(colour = guide_legend(override.aes = list(size = 2))) +
     coord_equal() +
     theme_void() +
@@ -313,8 +350,32 @@ errors
 
 The disc and the ring of target lie in a plane: the torus folds them,
 with a topographic error of 0.29 instead of 0.04, and a lower
-trustworthiness. On chainlink and on atom, the measures hardly tell the
-sheet from the torus, but the displays do.
+trustworthiness.
+
+```{r target-plot, fig.height = 3.2}
+#| fig.alt: >
+#|   The u-matrices of the sheet (left) and of the torus (right) of 40 by
+#|   26 units fitted on target, in grey levels, with the observations of
+#|   the disc in orange, of the ring in blue and the outliers in black.
+#|   On the sheet, the disc fills a single region in the middle, enclosed by
+#|   a grey ridge, the ring fills the border of the map around it, and the
+#|   outliers lie in the four corners, on black cells. On the torus, the
+#|   disc fills two regions, at the top left and at the bottom right, the
+#|   ring the bands between them, and the outliers four black spots inside
+#|   the map.
+target_maps <- fitted$target
+target_maps$torus <- with_shift(target_maps$torus)
+draw_maps(target_maps, shapes$target$cluster)
+```
+
+The sheet lays the plane of target flat: the ring along its border,
+around the disc, and the outliers in its corners. The torus, which has
+no border, folds it: the disc takes two regions, the ring the bands
+between them, and the groups of outliers, isolated, spots inside the
+map.
+
+On chainlink and on atom, the measures hardly tell the sheet from the
+torus, but the displays do.
 
 ```{r chainlink-plot, fig.height = 3.2}
 #| fig.alt: >
@@ -377,10 +438,11 @@ quantise the data less closely, but are better organised.
 ```{r radius}
 torus <- som_grid(40, 26, topology = "hexagonal", wrap = "both")
 radii <- c(0, 1, 3)
-by_radius <- t(sapply(radii, function(radius) {
-  summarise_map(fit(som_model(torus, min_radius = radius), data$chainlink))
-}))
-rownames(by_radius) <- paste("final radius", radii)
+radius_maps <- lapply(radii, function(radius) {
+  fit(som_model(torus, min_radius = radius), data$chainlink)
+})
+names(radius_maps) <- paste("final radius", radii)
+by_radius <- t(sapply(radius_maps, summarise_map))
 round(by_radius, 3)
 ```
 
@@ -391,6 +453,27 @@ of 1 already halves the topographic error of the lookup table.
 A larger one smooths the landscape further, and must stay small compared
 with the width of the valleys on the grid, here bands of about ten units:
 the clustering vignette takes 3 on a map of eight units per country.
+
+```{r radius-plot, fig.height = 2.6}
+#| fig.alt: >
+#|   The u-matrices of three tori of 40 by 26 units fitted on chainlink
+#|   with final radii of 0, 1 and 3, in grey levels, with the observations
+#|   of the first ring in orange and of the second ring in blue. In the
+#|   three, two bands, one per ring, wind across the map, separated by
+#|   continuous ridges. With a final radius of 0, the ridges are mid-grey
+#|   and the bands speckled with light grey cells; with 1, the bands are
+#|   almost white and the ridges darker; with 3, the ridges are the widest
+#|   and darkest, and the bands shade from white in their middle to grey
+#|   near the ridges.
+draw_maps(lapply(radius_maps, with_shift), shapes$chainlink$cluster,
+  ncol = 3
+)
+```
+
+The three maps separate the rings: the final radius changes their
+landscapes. That of the lookup table is noisy, its neighbouring
+prototypes following single observations; the larger radii smooth the
+valleys and contrast the ridges.
 
 ## Densities and gradients
 
