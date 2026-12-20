@@ -43,6 +43,7 @@ need to be adapted to it. The section "A very large map" of
 ```{r setup}
 library(yasomi)
 library(ggplot2)
+library(patchwork)
 ```
 
 ## Three shapes
@@ -217,67 +218,35 @@ maps <- lapply(sizes, function(size) {
 names(maps) <- paste(sapply(sizes, prod), "units")
 ```
 
-The displays below draw the u-matrices of the four maps, scaled to the
-same width, in grey levels from white (the smallest distance of each map)
-to black (its largest), with the observations on their units, coloured by
-ring.
+The displays below draw the u-matrices of the four maps side by side
+(with patchwork), each in grey levels from light (the smallest distance
+of the map) to dark (its largest), with the observations drawn by
+`values` around the centres of their units, coloured by ring.
 
 ```{r sizes-functions}
-## the cells of the units of the maps, scaled to the same width, with
-## their mean distances relative to the largest one of their map
-map_cells <- function(maps) {
-  do.call(rbind, lapply(names(maps), function(name) {
-    cells <- fortify(maps[[name]], type = "u_matrix")
-    width <- maps[[name]]$model$grid$xdim
-    data.frame(
-      map = name, cell = paste(name, cells$cell),
-      x = cells$x / width, y = cells$y / width,
-      distance = cells$distance / max(cells$distance)
-    )
-  }))
-}
-## the observations on their units, spread over the cells
-map_points <- function(maps, cluster) {
-  do.call(rbind, lapply(names(maps), function(name) {
-    grid <- maps[[name]]$model$grid
-    positions <- grid$pts[maps[[name]]$unit, ] +
-      runif(2 * length(cluster), -0.3, 0.3)
-    data.frame(
-      map = name, x = positions[, 1] / grid$xdim,
-      y = positions[, 2] / grid$xdim, cluster = cluster
-    )
-  }))
-}
 draw_maps <- function(maps, cluster, ncol = 2) {
-  cells <- map_cells(maps)
-  points <- map_points(maps, cluster)
-  cells$map <- factor(cells$map, names(maps))
-  points$map <- factor(points$map, names(maps))
-  ggplot(cells, aes(.data$x, .data$y)) +
-    geom_polygon(aes(group = .data$cell, fill = .data$distance)) +
-    geom_point(aes(colour = .data$cluster), data = points, size = 0.4) +
-    facet_wrap(vars(.data$map), ncol = ncol) +
-    scale_fill_gradient("relative\ndistance", low = "white", high = "black") +
-    scale_colour_manual(NULL, values = c("#E69F00", "#0072B2", "black")) +
-    guides(colour = guide_legend(override.aes = list(size = 2))) +
-    coord_equal() +
-    theme_void() +
-    theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+  wrap_plots(lapply(names(maps), function(name) {
+    autoplot(maps[[name]], type = "u_matrix", values = cluster) +
+      ggtitle(name)
+  }), ncol = ncol, guides = "collect") &
+    guides(fill = "none") &
+    scale_colour_manual(NULL, values = c("#E69F00", "#0072B2", "black"))
 }
 ```
 
 ```{r sizes-plot, fig.height = 5.5}
 #| fig.alt: >
 #|   The u-matrices of four hexagonal tori fitted on chainlink, in grey
-#|   levels from white to black, with the observations of the first ring
-#|   in orange and of the second ring in blue. With 48 units, 8 by 6, the
-#|   cells are dark grey to black, each holding the observations of a
-#|   single ring, and the units of the two rings alternate across the map.
-#|   With 160 units, groups of units of each ring appear on light cells,
-#|   separated by darker cells. With 384 units, light bands of each
-#|   ring cross the map, separated by darker lines. With 1040 units, 40 by
-#|   26, two light bands, one per ring, wind across the map, from one edge
-#|   to the opposite one, separated by continuous black ridges.
+#|   levels from light to dark, with the observations as points gathered
+#|   around the centres of their units, those of the first ring in orange
+#|   and those of the second ring in blue. With 48 units, 8 by 6, each unit
+#|   holds a clump of observations of a single ring, and the units of the
+#|   two rings alternate across the map, between cells of every grey. With
+#|   160 units, groups of units of each ring appear on light cells,
+#|   separated by darker cells. With 384 units, light bands of each ring
+#|   cross the map, separated by grey lines. With 1040 units, 40 by 26, two
+#|   light bands, one per ring, wind across the map, from one edge to the
+#|   opposite one, separated by continuous dark grey ridges.
 draw_maps(maps, shapes$chainlink$cluster)
 ```
 
@@ -358,11 +327,11 @@ trustworthiness.
 #|   26 units fitted on target, in grey levels, with the observations of
 #|   the disc in orange, of the ring in blue and the outliers in black.
 #|   On the sheet, the disc fills a single region in the middle, enclosed by
-#|   a grey ridge, the ring fills the border of the map around it, and the
-#|   outliers lie in the four corners, on black cells. On the torus, the
-#|   disc fills two regions, at the top left and at the bottom right, the
-#|   ring the bands between them, and the outliers four black spots inside
-#|   the map.
+#|   a light grey ridge, the ring fills the border of the map around it, and
+#|   the outliers lie in the four corners, on dark grey cells. On the torus,
+#|   the disc fills two regions, at the top left and at the bottom right,
+#|   the ring the bands between them, and the outliers four dark grey spots
+#|   inside the map.
 target_maps <- fitted$target
 target_maps$torus <- with_shift(target_maps$torus)
 draw_maps(target_maps, shapes$target$cluster)
@@ -383,11 +352,11 @@ torus, but the displays do.
 #|   26 units fitted on chainlink, in grey levels, with the observations of
 #|   the first ring in orange and of the second ring in blue. On the sheet,
 #|   the first ring fills the left half of the map and the second ring the
-#|   right half, separated by dark ridges from the top edge to the bottom
+#|   right half, separated by grey ridges from the top edge to the bottom
 #|   edge, around an arm of the first ring that reaches into the right
-#|   half; a loop of dark ridges in the left half encloses a pocket of
+#|   half; a loop of grey ridges in the left half encloses a pocket of
 #|   observations of the second ring. On the torus, two light bands, one
-#|   per ring, wind across the map, separated by continuous dark ridges.
+#|   per ring, wind across the map, separated by continuous grey ridges.
 chainlink_maps <- fitted$chainlink
 chainlink_maps$torus <- with_shift(chainlink_maps$torus)
 draw_maps(chainlink_maps, shapes$chainlink$cluster)
@@ -405,12 +374,12 @@ the opposite case.
 #|   The u-matrices of the sheet (left) and of the torus (right) of 40 by
 #|   26 units fitted on atom, in grey levels, with the observations of the
 #|   core in orange and of the shell in blue. On the sheet, the core fills
-#|   a single white region in the middle of the map, from its top edge to
-#|   its bottom edge, surrounded by a black ridge; the shell fills the rest
-#|   of the map, in light grey. On the torus, the core
-#|   fills two white regions, one in the upper left part and one in the
-#|   lower right part, each surrounded by a black ridge, and the shell the
-#|   grey space between them.
+#|   a single light region in the middle of the map, from its top edge to
+#|   its bottom edge, surrounded by a dark grey ridge; the shell fills the
+#|   rest of the map, on grey cells. On the torus, the core fills two light
+#|   regions, one in the upper left part and one in the lower right part,
+#|   each surrounded by a dark grey ridge, and the shell the grey space
+#|   between them.
 atom_maps <- fitted$atom
 atom_maps$torus <- with_shift(atom_maps$torus)
 draw_maps(atom_maps, shapes$atom$cluster)
@@ -454,20 +423,19 @@ A larger one smooths the landscape further, and must stay small compared
 with the width of the valleys on the grid, here bands of about ten units:
 the clustering vignette takes 3 on a map of eight units per country.
 
-```{r radius-plot, fig.height = 2.6}
+```{r radius-plot, fig.height = 4.6}
 #| fig.alt: >
 #|   The u-matrices of three tori of 40 by 26 units fitted on chainlink
-#|   with final radii of 0, 1 and 3, in grey levels, with the observations
-#|   of the first ring in orange and of the second ring in blue. In the
+#|   with final radii of 0 and 1 (above) and 3 (below), in grey levels,
+#|   with the observations of the first ring in orange and of the second
+#|   ring in blue. In the
 #|   three, two bands, one per ring, wind across the map, separated by
 #|   continuous ridges. With a final radius of 0, the ridges are mid-grey
 #|   and the bands speckled with light grey cells; with 1, the bands are
 #|   almost white and the ridges darker; with 3, the ridges are the widest
 #|   and darkest, and the bands shade from white in their middle to grey
 #|   near the ridges.
-draw_maps(lapply(radius_maps, with_shift), shapes$chainlink$cluster,
-  ncol = 3
-)
+draw_maps(lapply(radius_maps, with_shift), shapes$chainlink$cluster)
 ```
 
 The three maps separate the rings: the final radius changes their

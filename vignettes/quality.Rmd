@@ -449,36 +449,32 @@ The map is a projection on a grid of 48 units, about 2.5 countries per
 unit, which also summarises the countries by its prototypes.
 
 The countries coloured by their third principal component show what the
-plane crushes. The map places them as the display of the labels does,
-spread over the cells of their units (`fortify(smooth, type =
-"labels")`):
+plane crushes. On the map, `values` draws them around the centres of
+their units, over its u-matrix in grey, and the same colour scale is
+given to both plots (`&`):
 
-```{r co-ranking-pca-plot, fig.height = 3.4}
+```{r co-ranking-pca-plot, fig.height = 3.4, message = FALSE}
 #| fig.alt: >
-#|   Two scatter plots of the 121 countries coloured by their third
-#|   principal component, from dark red (about -4) through white (0) to
-#|   dark blue (about 3): on the left in the plane of the first two
-#|   principal components, on the right on the map, each country in the
-#|   cell of its unit. On the plane, red, white and blue countries lie side
-#|   by side everywhere. On the map, the blue countries gather along the
-#|   left edge and in the bottom right corner, the red ones at the top
-#|   right and at the bottom, in the middle.
+#|   Two plots of the 121 countries coloured by their third principal
+#|   component, from dark red (about -4) through white (0) to dark blue
+#|   (about 3): on the left a scatter plot in the plane of the first two
+#|   principal components, on the right the map, each country a point
+#|   around the centre of its unit over the u-matrix in grey. On the plane,
+#|   red, white and blue countries lie side by side everywhere. On the map,
+#|   the blue countries gather along the left edge and in the bottom right
+#|   corner, the red ones at the top right and at the bottom, in the
+#|   middle.
 third <- prcomp(X)$x[, 3]
-on_map <- fortify(smooth, type = "labels")
-on_map <- on_map[order(on_map$observation), ]
-placed <- rbind(
-  data.frame(
-    projection = "first two principal components",
-    x = components[, 1], y = components[, 2], third = third
-  ),
-  data.frame(projection = "map", x = on_map$x, y = on_map$y, third = third)
-)
-ggplot(placed, aes(x, y, colour = third)) +
+in_plane <- data.frame(x = components[, 1], y = components[, 2], third = third)
+plane <- ggplot(in_plane, aes(x, y, colour = third)) +
   geom_point(size = 2) +
-  facet_wrap(vars(projection), scales = "free") +
-  scale_colour_gradient2("Third\nprincipal\ncomponent") +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+  labs(x = "first principal component", y = "second principal component") +
+  ggtitle("principal components")
+on_map <- autoplot(smooth, type = "u_matrix", values = third) +
+  guides(fill = "none") +
+  ggtitle("map")
+plane + on_map + plot_layout(guides = "collect") &
+  scale_colour_gradient2("third\nprincipal\ncomponent")
 ```
 
 The plane mixes the countries whatever their third component: two
@@ -949,54 +945,31 @@ by its units. Larger maps, emergent maps, are read through their u-matrix (see
 the maps of several sizes (see `vignette("clustering", package =
 "yasomi")`) measures how reproducible their organisation is.
 
-The u-matrices of the five maps, scaled to the same width, in grey
-levels from white (the smallest mean distance of each map) to black (its
-largest), with the countries spread at random around the positions of
-their units (`grid$pts`, see `?som_grid`), coloured by income group,
-show what the measures summarise:
+The u-matrices of the five maps, each in grey levels from light (the
+smallest mean distance of the map) to dark (its largest), with the
+countries coloured by income group, drawn by `values` around the
+centres of their units, show what the measures summarise:
 
 ```{r sizes-plot, fig.height = 5}
 #| fig.alt: >
 #|   The u-matrices of five hexagonal maps, of 12, 48, 108, 300 and 1200
-#|   units, scaled to the same width, in grey levels, with the countries
-#|   as points coloured by income group in the cells of their units. With
-#|   12 units, each cell holds about ten countries, the high income ones in
-#|   the left cells and the low income ones in the black cell on the
-#|   right. With 48 and 108 units, the countries are ordered by income from
-#|   the left to the right, in cells of medium grey, a few black cells
+#|   units, drawn at the same width, in grey levels, with the countries
+#|   as points coloured by income group around the centres of their units.
+#|   With 12 units, each cell holds about ten countries, the high income
+#|   ones in the left cells and the low income ones in the dark cell on
+#|   the right. With 48 and 108 units, the countries are ordered by income
+#|   from the left to the right, in cells of medium grey, a few dark cells
 #|   isolating single countries. With 300 units, most cells are empty,
 #|   light on the left, where the high income countries lie, with darker
 #|   patches between the others. With 1200 units, each country lies in a
 #|   light cell ringed by darker empty units, the left of the map, where
 #|   the high income countries lie, being the lightest.
-size_cells <- do.call(rbind, lapply(names(size_maps), function(name) {
-  cells <- fortify(size_maps[[name]], type = "u_matrix")
-  width <- size_maps[[name]]$model$grid$xdim
-  data.frame(
-    map = factor(name, names(size_maps)), cell = paste(name, cells$cell),
-    x = cells$x / width, y = cells$y / width,
-    distance = cells$distance / max(cells$distance)
-  )
-}))
-set.seed(1)
-size_points <- do.call(rbind, lapply(names(size_maps), function(name) {
-  grid <- size_maps[[name]]$model$grid
-  positions <- grid$pts[size_maps[[name]]$unit, ] +
-    runif(2 * nrow(X), -0.25, 0.25)
-  data.frame(
-    map = factor(name, names(size_maps)), x = positions[, 1] / grid$xdim,
-    y = positions[, 2] / grid$xdim, income = complete$income
-  )
-}))
-ggplot(size_cells, aes(x, y)) +
-  geom_polygon(aes(group = cell, fill = distance)) +
-  geom_point(aes(colour = income), data = size_points, size = 0.7) +
-  facet_wrap(vars(map), ncol = 3) +
-  scale_fill_gradient("relative\ndistance", low = "white", high = "black") +
-  guides(colour = guide_legend(override.aes = list(size = 2))) +
-  coord_equal() +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+wrap_plots(lapply(names(size_maps), function(name) {
+  autoplot(size_maps[[name]], type = "u_matrix", values = complete$income) +
+    ggtitle(name)
+}), ncol = 3, guides = "collect") &
+  guides(fill = "none") &
+  labs(colour = "income")
 ```
 
 A small map summarises the countries by a few groups ordered by income;

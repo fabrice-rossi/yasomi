@@ -169,10 +169,10 @@ clothes <- project(fashion_pca$x)
 ```
 
 Two functions draw the results: the three projections side by side, and
-the u-matrix of the map in grey levels, from white (the closest
-neighbouring prototypes) to black (the most distant), with the
-observations spread over their units and, optionally, the borders of
-groups of units.
+the u-matrix of the map, over which `values` draws the observations
+around the centres of their units, its cells in grey levels from light
+(the closest neighbouring prototypes) to dark (the most distant), with,
+optionally, the borders of groups of units (`borders`).
 
 ```{r display-functions}
 draw_projections <- function(coordinates, label) {
@@ -195,26 +195,8 @@ draw_projections <- function(coordinates, label) {
 }
 ## groups: the group of each unit, whose borders are drawn
 draw_map <- function(map, label, groups = NULL) {
-  cells <- fortify(map, type = "u_matrix")
-  grid <- map$model$grid
-  positions <- grid$pts[map$unit, ] + runif(2 * length(label), -0.3, 0.3)
-  points <- data.frame(
-    x = positions[, 1], y = positions[, 2], label = label
-  )
-  borders <- if (!is.null(groups)) {
-    geom_segment(
-      aes(xend = .data$xend, yend = .data$yend),
-      data = grid_borders(grid, groups), linewidth = 0.4
-    )
-  }
-  ggplot(cells, aes(.data$x, .data$y)) +
-    geom_polygon(aes(group = .data$cell, fill = .data$distance)) +
-    geom_point(aes(colour = .data$label), data = points, size = 0.3) +
-    borders +
-    scale_fill_gradient("distance", low = "white", high = "black") +
-    guides(colour = guide_legend(NULL, override.aes = list(size = 2))) +
-    coord_equal() +
-    theme_void()
+  autoplot(map, type = "u_matrix", values = label, borders = groups) +
+    labs(colour = NULL)
 }
 ```
 
@@ -250,9 +232,9 @@ between the 7s, the 1s and the 8s.
 ```{r digits-map, fig.height = 4.6}
 #| fig.alt: >
 #|   The u-matrix of the torus of 80 by 50 units fitted on the digits, in
-#|   grey levels from white to black, with the digits as coloured points
-#|   spread over their units. The map is divided into about ten light
-#|   regions of points of a single colour, separated by dark grey to black
+#|   grey levels from light to dark, with the digits as coloured points
+#|   around the centres of their units. The map is divided into about ten
+#|   light regions of points of a single colour, separated by dark grey
 #|   lines: the 0s at the top left, continued on the right edge, the 4s
 #|   next to them, the 7s at the top, continued at the bottom, the 5s and
 #|   the 2s at the top right, the 9s and the 3s on the right, the 6s at the
@@ -329,14 +311,14 @@ pullovers, the coats and the shirts mix, as in UMAP and t-SNE.
 ```{r clothes-map, fig.height = 4.6}
 #| fig.alt: >
 #|   The u-matrix of the torus of 80 by 50 units fitted on the clothes, in
-#|   grey levels from white to black, with the images as coloured points
-#|   spread over their units. On the left, the ankle boots at the top, the
-#|   sneakers in a very light region in the middle, the sandals around
-#|   them and the bags at the bottom; a dark ridge runs from top to bottom
-#|   between them and the middle of the map, where the trousers lie in a
-#|   light region enclosed by dark lines, and the dresses above them. The
-#|   right half is light grey with faint ridges: T-shirts at the top right
-#|   and at the bottom, pullovers, coats and shirts mixed in between.
+#|   grey levels from light to dark, with the images as coloured points
+#|   around the centres of their units. On the left, the ankle boots at the
+#|   top, the sneakers in a very light region in the middle, the sandals
+#|   around them and the bags at the bottom; a dark ridge runs from top to
+#|   bottom between them and the middle of the map, where the trousers lie
+#|   in a light region enclosed by dark lines, and the dresses above them.
+#|   The right half is light grey with faint ridges: T-shirts at the top
+#|   right and at the bottom, pullovers, coats and shirts mixed in between.
 draw_map(clothes$map, fashion$kind)
 ```
 
@@ -666,7 +648,7 @@ table(
 ```{r digits-ward-map, fig.height = 4.6}
 #| fig.alt: >
 #|   The u-matrix of the torus fitted on the digits, in grey levels, with
-#|   the digits as coloured points spread over their units and black lines
+#|   the digits as coloured points around their units and black lines
 #|   around Ward's ten super-clusters of the map. The lines follow most of
 #|   the dark ridges; there is none between the 3s and the 9s, on the
 #|   right, which share a super-cluster, while a line crosses the region of
@@ -684,7 +666,7 @@ the map: eight valleys hold a single digit each, one holds the 1s and the
 ```{r digits-valleys, fig.height = 4.6}
 #| fig.alt: >
 #|   The u-matrix of the torus fitted on the digits, in grey levels, with
-#|   the digits as coloured points spread over their units and black lines
+#|   the digits as coloured points around their units and black lines
 #|   around the ten valleys: the lines follow the dark ridges, each ridge
 #|   lying between two lines. Eight valleys hold the points of a single
 #|   digit; one, in the middle of the bottom half, holds the 1s and the 8s,
