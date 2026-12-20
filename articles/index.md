@@ -18,6 +18,8 @@
   map](https://fabrice-rossi.github.io/yasomi/articles/interpretation.md):
 - [Incomplete data, outliers and the weights of the
   variables](https://fabrice-rossi.github.io/yasomi/articles/vectors.md):
+- [Mixed data: numerical variables and
+  factors](https://fabrice-rossi.github.io/yasomi/articles/mixed-data.md):
 - [Maps of dissimilarity and kernel
   data](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.md):
 - [Maps of contingency

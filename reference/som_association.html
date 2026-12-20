@@ -44,6 +44,7 @@ table with the groups. Both are between 0 (no association) and 1."><meta propert
     <li><a class="dropdown-item" href="../articles/large-maps.html">Large maps</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
     <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
+    <li><a class="dropdown-item" href="../articles/mixed-data.html">Mixed data: numerical variables and factors</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
     <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
     <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
@@ -94,7 +95,8 @@ table with the groups. Both are between 0 (no association) and 1.</p>
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>a data frame, a matrix or a vector with one row (one
 element) per training observation: the variables, numerical or
-categorical (factors, character or logical vectors).</p></dd>
+categorical (factors, character or logical vectors); <code>NULL</code> for the
+training variables of a map of vector data, as in <code><a href="describe_units.html">describe_units()</a></code>.</p></dd>
 
 
 <dt id="arg-clusters">clusters<a class="anchor" aria-label="anchor" href="#arg-clusters"></a></dt>

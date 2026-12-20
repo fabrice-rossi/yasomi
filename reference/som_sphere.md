@@ -43,7 +43,8 @@ An object of class `"som_grid"` (see
 [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)),
 a list with components
 
-- `pts`: a two-column matrix of the positions of the units on the map;
+- `pts`: a two-column matrix of the positions of the units on the map,
+  with columns `x` and `y`;
 
 - `xdim`, `ydim`: `NA`;
 
@@ -62,7 +63,9 @@ a list with components
 - `subdivisions`: as in the arguments;
 
 - `sphere`: a three-column matrix of the positions of the units on the
-  unit sphere;
+  unit sphere, the third axis going from the south pole to the north
+  pole: the longitude of a point `(x, y, z)` is `atan2(y, x)`, its
+  latitude `asin(z)`;
 
 - `triangles`: a three-column matrix of the indices of the units at the
   corners of each triangle;

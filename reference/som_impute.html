@@ -36,6 +36,7 @@ corresponding values of the prototype of their best matching unit
     <li><a class="dropdown-item" href="../articles/large-maps.html">Large maps</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
     <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
+    <li><a class="dropdown-item" href="../articles/mixed-data.html">Mixed data: numerical variables and factors</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
     <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
     <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
@@ -92,7 +93,12 @@ must have been kept in the map.</p></dd>
 units (when the specification scales the data, see the <code>scaling</code>
 argument of <code><a href="som_model.html">som_model()</a></code>, the imputed values are the prototypes in
 the original units): a data frame when <code>new_data</code> is a data frame, a
-numeric matrix otherwise. The best matching units of the training
+numeric matrix otherwise. For a map fitted with factors or a formula
+(see <a href="fit.som_model.html">fit()</a>), a data frame of its variables (those
+of the formula, such as <code>log(x)</code>), each missing factor taking the
+level of largest proportion in the prototype (the indicators of the
+prototypes are the proportions of the levels in the neighbourhood of
+the unit). The best matching units of the training
 data are those of the map (its <code>unit</code> component), those of new data
 are computed as by <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>.</p>
     </div>

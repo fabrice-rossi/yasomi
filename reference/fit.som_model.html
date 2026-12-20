@@ -34,6 +34,7 @@ The type of the data selects the variant of the map:"><meta property="og:image" 
     <li><a class="dropdown-item" href="../articles/large-maps.html">Large maps</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
     <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
+    <li><a class="dropdown-item" href="../articles/mixed-data.html">Mixed data: numerical variables and factors</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
     <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
     <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
@@ -69,6 +70,7 @@ The type of the data selects the variant of the map:</p>
 <span><span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
 <span>  <span class="va">object</span>,</span>
 <span>  <span class="va">data</span>,</span>
+<span>  formula <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  weights <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  keep_data <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -86,9 +88,14 @@ The type of the data selects the variant of the map:</p>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
-<dd><p>the data: a numeric matrix or data frame, a <code>"dist"</code> object, a
-list of <code>"dist"</code> objects, a kernel matrix or a contingency table (see
-Details).</p></dd>
+<dd><p>the data: a numeric matrix, a data frame (whose factors are
+coded), a <code>"dist"</code> object, a list of <code>"dist"</code> objects, a kernel matrix
+or a contingency table (see Details).</p></dd>
+
+
+<dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
+<dd><p>an optional one-sided formula, the variables of <code>data</code> (a
+data frame) to which the map is fitted (see Details).</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -125,7 +132,8 @@ whether the partition was stable.</p></dd>
 specific to the data, <code>"som_numeric"</code>, <code>"som_relational"</code> or
 <code>"som_kernel"</code>: a list with components</p><ul><li><p><code>model</code>: the specification of the map, with its radii (<code>radii</code>);</p></li>
 <li><p><code>prototypes</code>: the prototypes, one row per unit (see Details for their
-representation);</p></li>
+representation), the columns of vector prototypes named as the
+variables;</p></li>
 <li><p><code>unit</code>: the index of the best matching unit of each observation;</p></li>
 <li><p><code>trace</code>: the training trace, a data frame with one row per assignment
 of the observations to the units, with columns <code>step</code> (the index of
@@ -137,7 +145,10 @@ assignment), <code>error</code> (the quantisation error of the assignment),
 dissimilarities, kernels and the online algorithm, <code>oscillating</code>
 (whether it came back to the previous one);</p></li>
 <li><p><code>data</code>: the data (a numeric matrix for vector data, scaled when the
-specification scales them), when <code>keep_data</code> is <code>TRUE</code>;</p></li>
+specification scales them; for a data frame with factors or a
+formula, the coded matrix, with one column per numerical variable or
+term and one per level of a factor, see the section "Factors" of
+<code><a href="som_model.html">som_model()</a></code>), when <code>keep_data</code> is <code>TRUE</code>;</p></li>
 <li><p><code>weights</code>: the weights of the observations (<code>NULL</code> without weights);</p></li>
 <li><p><code>history</code>: when <code>keep_history</code> is <code>TRUE</code>, the prototypes used by each
 assignment, an array with one slice per row of <code>trace</code> (units x
@@ -146,25 +157,35 @@ assignments for dissimilarities and kernels);</p></li>
 <li><p><code>cache</code>: intermediate results reused by the computations of
 distances to the prototypes of relational and kernel maps;</p></li>
 <li><p><code>scaling</code>: for vector data scaled by the specification (the
-<code>scaling</code> argument of <code><a href="som_model.html">som_model()</a></code>), a list with components
-<code>centre</code> and <code>scale</code>, the values subtracted from and dividing the
-variables;</p></li>
+<code>scaling</code> argument of <code><a href="som_model.html">som_model()</a></code>) or with factors, a list with
+components <code>centre</code> and <code>scale</code>, the values subtracted from and
+dividing the variables (and the indicators of the factors);</p></li>
+<li><p><code>coding</code>: for a data frame with factors or a formula, the coding of
+the variables, which <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> applies to new data (<code>NULL</code>
+otherwise): an internal description of the levels of the factors and
+of the terms of the formula, whose content may change; the names of
+the columns of the prototypes give the variable of each column;</p></li>
 <li><p><code>robust_weights</code>: with the robust updates of <code><a href="som_batch.html">som_batch()</a></code>, the
 robust weights of the observations computed from the final
 assignment;</p></li>
 <li><p><code>variable_weights</code>: with the adaptive weights of the variables of
-<code><a href="som_batch.html">som_batch()</a></code>, the final weights of the variables;</p></li>
+<code><a href="som_batch.html">som_batch()</a></code>, the final weights of the variables, one per column of
+the prototypes, named as them (the columns of a group, or the
+indicators of a factor, sharing their weight);</p></li>
 <li><p><code>medians</code>: for the median algorithm (<code><a href="som_median.html">som_median()</a></code>), the indices
 of the observations that are the prototypes;</p></li>
 <li><p><code>dissimilarity_weights</code>: for a map fitted to several dissimilarities,
-the weights of the dissimilarities (1 without adaptive weights).</p></li>
+the weights of the dissimilarities (1 without adaptive weights), named
+as the elements of the list.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
 
-<ul><li><p>a numeric matrix or a data frame of numeric variables (vector data): the
-standard self-organising map (Kohonen, 2001), whose prototypes are
-vectors;</p></li>
+<ul><li><p>a numeric matrix or a data frame (vector data): the standard
+self-organising map (Kohonen, 2001), whose prototypes are vectors; the
+factors of a data frame, and its character and logical columns, are
+coded by the indicators of their levels (see the section "Factors" of
+<code><a href="som_model.html">som_model()</a></code>);</p></li>
 <li><p>a <code>"dist"</code> object (dissimilarities between the observations): the
 <em>relational</em> self-organising map (Hammer and Hasenfuss, 2010), whose
 prototypes are virtual linear combinations of the observations, the
@@ -192,6 +213,14 @@ relational formula needs: given initial coefficients that do not sum to
 one are taken as coefficients over the observations centred on their
 centre of mass, and completed accordingly. Heskes' assignment rule is
 implemented for vector data only.</p>
+<p>A one-sided <code>formula</code> selects and transforms the variables of a data
+frame, as in <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>: <code>fit(model, ~ log(gdp) + fertility + region, data = df)</code> fits the map to the logarithm of <code>gdp</code>, <code>fertility</code> and the
+indicators of the factor <code>region</code>, and <code>~ .</code> takes all the columns. The
+formula cannot contain interactions. Missing values are kept (see below).
+The fitted map keeps its terms, so that <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and the measures
+evaluate it on new data, which must then be a data frame holding the
+variables of the formula. <code>fit(model, formula, data)</code>, the order of
+tidyclust and parsnip, is accepted too.</p>
 <p>The optional <code>weights</code> of the observations act as replication counts: an
 observation of weight 2 has the same influence on the fit as two copies of
 this observation.</p>
@@ -330,6 +359,21 @@ and related Laplacian methods for social network analysis,
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4    4 4 6.196152 0.5581687</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5    5 5 6.196152 0.7672415</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6    6 6 6.196152 1.6563412</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># a formula, with a factor coded by the indicators of its levels</span></span></span>
+<span class="r-in"><span><span class="va">fmap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, scaling <span class="op">=</span> <span class="st">"unit_variance"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">Sepal.Length</span><span class="op">)</span> <span class="op">+</span> <span class="va">Petal.Width</span> <span class="op">+</span> <span class="va">Species</span>,</span></span>
+<span class="r-in"><span>  data <span class="op">=</span> <span class="va">iris</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">fmap</span><span class="op">$</span><span class="va">prototypes</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "log(Sepal.Length)"  "Petal.Width"        "Species_setosa"    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [4] "Species_versicolor" "Species_virginica" </span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fmap</span>, <span class="va">iris</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">51</span>, <span class="fl">101</span><span class="op">)</span>, <span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .unit .distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    48 0.0458485</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     1 0.2291980</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    22 0.1671702</span>
 <span class="r-in"><span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="fit.som_model-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">rmap</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span></span></span>

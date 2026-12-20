@@ -70,7 +70,8 @@ mapping), `log_likelihood`, `penalised_log_likelihood`, `beta`, `error`
 (whether they did not change), and the components
 
 - `mapping`: the weights \\W\\ of the mapping, one row per basis
-  function (the last one for the constant) and one column per variable;
+  function (the last one for the constant) and one column per variable,
+  named as the variables;
 
 - `beta`: the inverse of the variance of the Gaussians;
 

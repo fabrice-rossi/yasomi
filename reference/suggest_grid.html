@@ -46,6 +46,7 @@ this layout regular."><meta property="og:image" content="https://fabrice-rossi.g
     <li><a class="dropdown-item" href="../articles/large-maps.html">Large maps</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
     <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
+    <li><a class="dropdown-item" href="../articles/mixed-data.html">Mixed data: numerical variables and factors</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
     <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
     <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
@@ -89,6 +90,8 @@ this layout regular.</p>
 <span>  topology <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rectangular"</span>, <span class="st">"hexagonal"</span><span class="op">)</span>,</span>
 <span>  distance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"euclidean"</span>, <span class="st">"manhattan"</span>, <span class="st">"maximum"</span>, <span class="st">"letremy"</span><span class="op">)</span>,</span>
 <span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"centre"</span>, <span class="st">"unit_variance"</span><span class="op">)</span>,</span>
+<span>  factors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"balanced"</span>, <span class="st">"raw"</span>, <span class="st">"standardised"</span>, <span class="st">"famd"</span><span class="op">)</span>,</span>
+<span>  ordered <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"indicators"</span>, <span class="st">"integer"</span><span class="op">)</span>,</span>
 <span>  weights <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -98,8 +101,8 @@ this layout regular.</p>
 
 
 <dl><dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
-<dd><p>the data: a numeric matrix or data frame, a <code>"dist"</code> object
-or a kernel matrix (see <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>).</p></dd>
+<dd><p>the data: a numeric matrix, a data frame (with factors, as
+for <a href="fit.som_model.html">fit()</a>), a <code>"dist"</code> object or a kernel matrix.</p></dd>
 
 
 <dt id="arg-units">units<a class="anchor" aria-label="anchor" href="#arg-units"></a></dt>
@@ -117,6 +120,11 @@ between its units (see <code><a href="som_grid.html">som_grid()</a></code>).</p>
 <code>"none"</code> (default), <code>"centre"</code> or <code>"unit_variance"</code>.</p></dd>
 
 
+<dt id="arg-factors-ordered">factors, ordered<a class="anchor" aria-label="anchor" href="#arg-factors-ordered"></a></dt>
+<dd><p>the coding of the factors of a data frame, as in
+<code><a href="som_model.html">som_model()</a></code>.</p></dd>
+
+
 <dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
 <dd><p>optional weights of the observations.</p></dd>
 
@@ -130,8 +138,10 @@ between its units (see <code><a href="som_grid.html">som_grid()</a></code>).</p>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The principal axes are those of the PCA initialisation: a principal
 component analysis for vector data, scaled as <code>scaling</code> asks (see the
-section "Scaling" of <code><a href="som_model.html">som_model()</a></code>), with their missing values replaced
-by the means of their variables; a classical multidimensional scaling
+section "Scaling" of <code><a href="som_model.html">som_model()</a></code>), its factors coded as <code>factors</code> and
+<code>ordered</code> ask (see the section "Factors" of <code><a href="som_model.html">som_model()</a></code>), with their
+missing values replaced by the means of their variables; a classical
+multidimensional scaling
 for dissimilarities; a kernel principal component analysis for a kernel
 matrix. All are weighted by <code>weights</code>. With a ratio \(\rho\)
 between the first two standard deviations, the grid has

@@ -21,7 +21,9 @@ som_model(
   decrease = c("power", "linear", "letremy"),
   algorithm = som_batch(),
   init = som_init_pca(),
-  scaling = c("none", "centre", "unit_variance")
+  scaling = c("none", "centre", "unit_variance"),
+  factors = c("balanced", "raw", "standardised", "famd"),
+  ordered = c("indicators", "integer")
 )
 ```
 
@@ -99,13 +101,25 @@ som_model(
   the scaling of vector data before the training (see the section
   "Scaling"): `"none"` (default), `"centre"` or `"unit_variance"`.
 
+- factors:
+
+  the coding of the factors of the data (see the section "Factors"):
+  their indicators `"balanced"` (default), `"raw"`, `"standardised"` or
+  weighted as in the factorial analysis of mixed data (`"famd"`).
+
+- ordered:
+
+  the coding of the ordered factors: the indicators of their levels, as
+  the other factors (`"indicators"`, default), or their integer codes
+  (`"integer"`).
+
 ## Value
 
 An object of class `"som_model"`, a list with components `grid`,
 `neighbourhood`, `normalised`, `assignment`, `max_radius`, `min_radius`,
-`steps`, `decrease`, `algorithm`, `init` and `scaling`, with their
-defaults resolved, `radii`, the radii of the annealing, and `args`, the
-arguments as given (used by
+`steps`, `decrease`, `algorithm`, `init`, `scaling`, `factors` and
+`ordered`, with their defaults resolved, `radii`, the radii of the
+annealing, and `args`, the arguments as given (used by
 [`update()`](https://rdrr.io/r/stats/update.html)).
 
 ## Details
@@ -264,6 +278,74 @@ must be in the space of the scaled data. Dissimilarities and kernel
 matrices cannot be scaled (see the `cosine` argument of
 [`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md)).
 
+## Factors
+
+[`fit()`](https://generics.r-lib.org/reference/fit.html) codes the
+factors of a data frame (or of a formula), and its character and logical
+columns, by the indicators of their levels: one column per level present
+in the training data, named `<variable>_<level>`, all missing when the
+factor is missing. The weight of a factor against the numerical
+variables depends on the coding of its indicators \\I_k\\, with \\p_k\\
+the (weighted) proportion of the level \\k\\:
+
+- `"balanced"` (default): the indicators divided by the square root of
+  the sum of their variances (about \\1 - \sum_l p_l^2\\), so that every
+  factor has the total variance of a standardised numerical variable,
+  whatever its number of levels, and that all its levels are at the same
+  distance from each other;
+
+- `"raw"`: the indicators themselves, the simple matching of Gower's
+  coefficient; a factor weighs \\1 - \sum_l p_l^2\\, at most 1, less
+  when one level dominates;
+
+- `"standardised"`: the indicators centred and divided by their standard
+  deviations, as [`scale()`](https://rdrr.io/r/base/scale.html) does: a
+  factor of \\K\\ levels weighs \\K\\ standardised variables;
+
+- `"famd"`: \\(I_k - p_k) / \sqrt{p_k}\\, the coding of the factorial
+  analysis of mixed data (Pagès, 2004), whose distances are those of all
+  its axes: a factor weighs \\K - 1\\ standardised variables, and the
+  levels are as far apart as in correspondence analysis (the chi-squared
+  distance), rare levels far from all the others.
+
+The variances are those of the section "Scaling". The indicators are not
+scaled by `scaling`, which scales the numerical variables only: with
+`scaling = "unit_variance"`, the balanced coding gives every variable,
+numerical or factor, the same weight. With `ordered = "integer"`, an
+ordered factor is replaced by the integer codes of its levels (1 to
+\\K\\, in their order, equally spaced), a numerical variable for
+`scaling`. The prototypes hold, for the indicators of a factor, the
+(weighted, coded) frequencies of its levels around their units.
+
+The fitted map keeps the coding in its `coding` component, and the
+centres and scales of the indicators in its `scaling` component:
+[`predict()`](https://rdrr.io/r/stats/predict.html) and the measures
+computed on new data code them in the same way. A level unknown to the
+map is coded as a missing value, with a warning of class
+`"yasomi_warning_novel_level"`, and the observation is assigned by its
+other variables. Rare levels are best merged before the fit (e.g. by
+[`recipes::step_other()`](https://recipes.tidymodels.org/reference/step_other.html)
+or `forcats::fct_lump()`). Other codings are left to dedicated packages:
+the factorial coordinates of FactoMineR or PCAmixdata are numerical
+data, and Gower's dissimilarity
+([`cluster::daisy()`](https://rdrr.io/pkg/cluster/man/daisy.html)) is
+fitted by the relational map of
+[`fit()`](https://generics.r-lib.org/reference/fit.html).
+
+The tools that work variable by variable take the variables of the user,
+a factor as a whole: the adaptive weights of
+[`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)
+(one weight per factor),
+[`variable_importance()`](https://fabrice-rossi.github.io/yasomi/reference/variable_importance.md)
+(a factor permuted as a whole),
+[`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md)
+and
+[`som_association()`](https://fabrice-rossi.github.io/yasomi/reference/som_association.md)
+without `data` (a factor described by its levels), and
+[`som_impute()`](https://fabrice-rossi.github.io/yasomi/reference/som_impute.md)
+(a missing factor imputed by the level of largest proportion in the
+prototype).
+
 ## References
 
 Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition, Springer Series
@@ -274,6 +356,9 @@ and S. Kaski (eds.), *Kohonen Maps*, Elsevier, pp. 303–315.
 
 Letrémy, P. (2005) Programmes basés sur l'algorithme de Kohonen et
 dédiés à l'analyse des données, SAS/IML programs.
+
+Pagès, J. (2004) Analyse factorielle de données mixtes, *Revue de
+Statistique Appliquée*, 52(4), 93–111.
 
 ## See also
 

@@ -38,9 +38,10 @@ with_shift(x, by = NULL)
 
 ## Value
 
-`x`, drawn with its units shifted; the component `shift` of the prior
-structure gives the numbers of columns and rows, from 0 to the number of
-columns or rows minus 1 (`NULL` when the units are not shifted).
+`x`, drawn with its units shifted: the component `pts` of the prior
+structure holds the shifted positions of the units, and its component
+`shift` the numbers of columns and rows, from 0 to the number of columns
+or rows minus 1 (`NULL` when the units are not shifted).
 
 ## Details
 

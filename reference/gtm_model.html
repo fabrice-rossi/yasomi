@@ -44,6 +44,7 @@ the data, displayed and measured as a self-organising map."><meta property="og:i
     <li><a class="dropdown-item" href="../articles/large-maps.html">Large maps</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
     <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
+    <li><a class="dropdown-item" href="../articles/mixed-data.html">Mixed data: numerical variables and factors</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
     <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
     <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
@@ -154,8 +155,9 @@ name; <code>NULL</code> restores the default value of an argument.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>"gtm_model"</code>, a list with components <code>grid</code>,
-<code>basis</code>, <code>width</code>, <code>regularisation</code>, <code>max_iter</code>, <code>tol</code>, <code>init</code> and
-<code>scaling</code>.</p>
+<code>basis</code> (the prior structure of the basis functions, the default one
+when <code>basis</code> is <code>NULL</code>), <code>width</code>, <code>regularisation</code>, <code>max_iter</code>, <code>tol</code>,
+<code>init</code> and <code>scaling</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="the-model">The model<a class="anchor" aria-label="anchor" href="#the-model"></a></h2>

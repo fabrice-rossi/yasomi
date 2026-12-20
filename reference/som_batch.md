@@ -51,9 +51,10 @@ som_batch(
 - adaptive:
 
   whether the weights of the variables of vector data are adapted during
-  the training: `FALSE` (default), `TRUE` (one weight per variable), or
-  a vector giving the group of each variable (one weight per group, see
-  the section "Adaptive weights of the variables").
+  the training: `FALSE` (default), `TRUE` (one weight per variable, the
+  indicators of a factor sharing one), or a vector giving the group of
+  each variable (one weight per group, see the section "Adaptive weights
+  of the variables").
 
 ## Value
 
@@ -136,6 +137,14 @@ weight, adapted in the same way from the sum of their dispersions, under
 the constraint that the product of the weights of the groups is 1 (e.g.
 the indicators coming from the same source, or the dummy variables
 coding the same factor).
+
+The variables are those of the user: with factors or a formula (see the
+section "Factors" of
+[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)),
+the columns of a variable, the indicators of a factor or the columns of
+a term such as `poly(x, 2)`, share one weight, and `adaptive` gives the
+group of each variable of the data frame or term of the formula. The
+`variable_weights` component of the map still has one weight per column.
 
 The adaptive weights are implemented for vector data without missing
 values and for several dissimilarities (a list of `"dist"` objects, see

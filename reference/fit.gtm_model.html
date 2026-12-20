@@ -36,6 +36,7 @@ algorithm (Bishop, Svensén and Williams, 1998)."><meta property="og:image" cont
     <li><a class="dropdown-item" href="../articles/large-maps.html">Large maps</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
     <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
+    <li><a class="dropdown-item" href="../articles/mixed-data.html">Mixed data: numerical variables and factors</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
     <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
     <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
@@ -126,7 +127,8 @@ components of a self-organising map fitted to vector data (see
 <code>penalised_log_likelihood</code>, <code>beta</code>, <code>error</code> (the quantisation error of
 the best matching units) and <code>stable</code> (whether they did not change),
 and the components</p><ul><li><p><code>mapping</code>: the weights \(W\) of the mapping, one row per basis
-function (the last one for the constant) and one column per variable;</p></li>
+function (the last one for the constant) and one column per variable,
+named as the variables;</p></li>
 <li><p><code>beta</code>: the inverse of the variance of the Gaussians;</p></li>
 <li><p><code>converged</code>: whether the fit converged before <code>max_iter</code> iterations.</p></li>
 </ul></div>

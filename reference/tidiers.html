@@ -34,6 +34,7 @@ self-organising map with data frames:"><meta property="og:image" content="https:
     <li><a class="dropdown-item" href="../articles/large-maps.html">Large maps</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
     <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
+    <li><a class="dropdown-item" href="../articles/mixed-data.html">Mixed data: numerical variables and factors</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
     <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
     <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
@@ -100,9 +101,11 @@ row per observation (see Details).</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame:</p><ul><li><p><code><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment()</a></code>: <code>data</code> with the columns <code>.unit</code>, the unit of each
-observation, and <code>.distance</code>, the distance between the observation and
-the prototype of its unit; for a map of a contingency table without
+    <p>A data frame:</p><ul><li><p><code><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment()</a></code>: <code>data</code> (by default the training observations in their
+original units, see Details) with the columns <code>.unit</code>, the unit of
+each observation, and <code>.distance</code>, the distance between the
+observation and the prototype of its unit, computed as by the map,
+on the scaled and coded data; for a map of a contingency table without
 <code>data</code>, one row per row and per column of the table, with columns
 <code>.label</code>, <code>.type</code> (<code>"row"</code> or <code>"column"</code>), <code>.unit</code> and <code>.distance</code>;
 for a GTM, also <code>.x</code> and <code>.y</code>, the posterior mean of the observation
@@ -110,8 +113,9 @@ for a GTM, also <code>.x</code> and <code>.y</code>, the posterior mean of the o
 <li><p><code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>: one row per unit, with columns <code>unit</code> (its index), <code>grid_x</code>
 and <code>grid_y</code> (its position in the prior structure), <code>size</code> (its
 number of observations) and, for a map fitted to vector data, one
-column per variable with the prototype of the unit (made unique if
-they clash with the other names);</p></li>
+column per variable, or per level of a factor, with the prototype of
+the unit in the original units (see Details; the names are made
+unique if they clash with the other names);</p></li>
 <li><p><code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>: one row with columns <code>units</code> (the number of units),
 <code>observations</code> (the number of training observations), <code>empty_units</code>
 (the number of units without observations), <code>quantisation_error</code>,
@@ -141,6 +145,17 @@ data, its prototype;</p></li>
 observations in any tabular form, typically the data frame from which the
 dissimilarities or the kernel were computed. To assign new observations
 to the units, use <a href="predict.som_numeric.html">predict()</a>.</p>
+<p>The observations kept in the map and the prototypes are given in the
+units of the data given to <a href="fit.som_model.html">fit()</a>, whereas the map
+keeps them scaled and coded (<code>map$data</code> and <code>map$prototypes</code>): the
+scaling of the map (the <code>scaling</code> argument of <code><a href="som_model.html">som_model()</a></code>, and the
+adaptive weights of <code><a href="som_batch.html">som_batch()</a></code>) is undone, and the variables of a
+formula are its terms, e.g. <code>log(x)</code>. The factors (see the section
+"Factors" of <code><a href="som_model.html">som_model()</a></code>) are given back as factors by <code><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment()</a></code>. In
+<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>, a factor coded by indicators has one column per level, named
+<code>&lt;variable&gt;_&lt;level&gt;</code>, the mean of its indicator: the proportion of the
+level among the observations around the unit, weighted by the
+neighbourhood. An ordered factor coded by integers has its mean code.</p>
 <p>The distances are computed as in <a href="predict.som_numeric.html">predict()</a>: for
 relational and kernel maps, negative squared distances are replaced by
 zero, with a warning.</p>

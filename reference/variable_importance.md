@@ -26,7 +26,8 @@ variable_importance(object, new_data = NULL, n_perm = 10, weights = NULL)
 - new_data:
 
   `NULL` (default) for the training data, or new data, in the units of
-  the training data.
+  the training data (with the variables of the data frame or of the
+  formula used to fit the map).
 
 - n_perm:
 
@@ -62,6 +63,13 @@ the assignment, often a distinction between neighbouring units. Use
 and the component planes
 ([`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md))
 to see how the variables are organised on the map.
+
+The variables are those of the user: a factor (see the section "Factors"
+of
+[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md))
+or a term of the formula of the map, such as `poly(x, 2)`, is permuted
+as a whole, all its columns together, so that each observation keeps a
+single level.
 
 The permutations use the random number generator of R: set its seed with
 [`set.seed()`](https://rdrr.io/r/base/Random.html) to reproduce the

@@ -22,8 +22,9 @@ describe_units(object, data = NULL, clusters = NULL, weights = NULL)
 
   `NULL` (default) to describe the groups by the training variables of a
   map of vector data (in their original units, the scaling of the map
-  being undone), or a data frame, a matrix or a vector with one row (one
-  element) per training observation.
+  being undone, its factors described by their levels), or a data frame,
+  a matrix or a vector with one row (one element) per training
+  observation.
 
 - clusters:
 

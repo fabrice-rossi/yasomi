@@ -42,6 +42,7 @@ the units of the observations on the unit of the prototype (Kohonen,
     <li><a class="dropdown-item" href="../articles/large-maps.html">Large maps</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
     <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
+    <li><a class="dropdown-item" href="../articles/mixed-data.html">Mixed data: numerical variables and factors</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
     <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
     <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
@@ -122,8 +123,9 @@ updates").</p></dd>
 <dt id="arg-adaptive">adaptive<a class="anchor" aria-label="anchor" href="#arg-adaptive"></a></dt>
 <dd><p>whether the weights of the variables of vector data are
 adapted during the training: <code>FALSE</code> (default), <code>TRUE</code> (one weight per
-variable), or a vector giving the group of each variable (one weight
-per group, see the section "Adaptive weights of the variables").</p></dd>
+variable, the indicators of a factor sharing one), or a vector giving
+the group of each variable (one weight per group, see the section
+"Adaptive weights of the variables").</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -203,6 +205,12 @@ weight, adapted in the same way from the sum of their dispersions,
 under the constraint that the product of the weights of the groups is 1
 (e.g. the indicators coming from the same source, or the dummy
 variables coding the same factor).</p>
+<p>The variables are those of the user: with factors or a formula (see the
+section "Factors" of <code><a href="som_model.html">som_model()</a></code>), the columns of a variable, the
+indicators of a factor or the columns of a term such as <code>poly(x, 2)</code>,
+share one weight, and <code>adaptive</code> gives the group of each variable of the
+data frame or term of the formula. The <code>variable_weights</code> component of
+the map still has one weight per column.</p>
 <p>The adaptive weights are implemented for vector data without missing
 values and for several dissimilarities (a list of <code>"dist"</code> objects, see
 <a href="fit.som_model.html">fit()</a>, whose groups are then given in the order of

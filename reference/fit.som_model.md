@@ -12,6 +12,7 @@ to data. The type of the data selects the variant of the map:
 fit(
   object,
   data,
+  formula = NULL,
   ...,
   weights = NULL,
   keep_data = TRUE,
@@ -29,9 +30,14 @@ fit(
 
 - data:
 
-  the data: a numeric matrix or data frame, a `"dist"` object, a list of
-  `"dist"` objects, a kernel matrix or a contingency table (see
-  Details).
+  the data: a numeric matrix, a data frame (whose factors are coded), a
+  `"dist"` object, a list of `"dist"` objects, a kernel matrix or a
+  contingency table (see Details).
+
+- formula:
+
+  an optional one-sided formula, the variables of `data` (a data frame)
+  to which the map is fitted (see Details).
 
 - ...:
 
@@ -71,7 +77,8 @@ with components
 - `model`: the specification of the map, with its radii (`radii`);
 
 - `prototypes`: the prototypes, one row per unit (see Details for their
-  representation);
+  representation), the columns of vector prototypes named as the
+  variables;
 
 - `unit`: the index of the best matching unit of each observation;
 
@@ -87,7 +94,11 @@ with components
   (whether it came back to the previous one);
 
 - `data`: the data (a numeric matrix for vector data, scaled when the
-  specification scales them), when `keep_data` is `TRUE`;
+  specification scales them; for a data frame with factors or a formula,
+  the coded matrix, with one column per numerical variable or term and
+  one per level of a factor, see the section "Factors" of
+  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)),
+  when `keep_data` is `TRUE`;
 
 - `weights`: the weights of the observations (`NULL` without weights);
 
@@ -101,9 +112,18 @@ with components
 
 - `scaling`: for vector data scaled by the specification (the `scaling`
   argument of
-  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)),
-  a list with components `centre` and `scale`, the values subtracted
-  from and dividing the variables;
+  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md))
+  or with factors, a list with components `centre` and `scale`, the
+  values subtracted from and dividing the variables (and the indicators
+  of the factors);
+
+- `coding`: for a data frame with factors or a formula, the coding of
+  the variables, which
+  [`predict()`](https://rdrr.io/r/stats/predict.html) applies to new
+  data (`NULL` otherwise): an internal description of the levels of the
+  factors and of the terms of the formula, whose content may change; the
+  names of the columns of the prototypes give the variable of each
+  column;
 
 - `robust_weights`: with the robust updates of
   [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md),
@@ -112,20 +132,25 @@ with components
 
 - `variable_weights`: with the adaptive weights of the variables of
   [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md),
-  the final weights of the variables;
+  the final weights of the variables, one per column of the prototypes,
+  named as them (the columns of a group, or the indicators of a factor,
+  sharing their weight);
 
 - `medians`: for the median algorithm
   ([`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md)),
   the indices of the observations that are the prototypes;
 
 - `dissimilarity_weights`: for a map fitted to several dissimilarities,
-  the weights of the dissimilarities (1 without adaptive weights).
+  the weights of the dissimilarities (1 without adaptive weights), named
+  as the elements of the list.
 
 ## Details
 
-- a numeric matrix or a data frame of numeric variables (vector data):
-  the standard self-organising map (Kohonen, 2001), whose prototypes are
-  vectors;
+- a numeric matrix or a data frame (vector data): the standard
+  self-organising map (Kohonen, 2001), whose prototypes are vectors; the
+  factors of a data frame, and its character and logical columns, are
+  coded by the indicators of their levels (see the section "Factors" of
+  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md));
 
 - a `"dist"` object (dissimilarities between the observations): the
   *relational* self-organising map (Hammer and Hasenfuss, 2010), whose
@@ -161,6 +186,17 @@ relational formula needs: given initial coefficients that do not sum to
 one are taken as coefficients over the observations centred on their
 centre of mass, and completed accordingly. Heskes' assignment rule is
 implemented for vector data only.
+
+A one-sided `formula` selects and transforms the variables of a data
+frame, as in [`lm()`](https://rdrr.io/r/stats/lm.html):
+`fit(model, ~ log(gdp) + fertility + region, data = df)` fits the map to
+the logarithm of `gdp`, `fertility` and the indicators of the factor
+`region`, and `~ .` takes all the columns. The formula cannot contain
+interactions. Missing values are kept (see below). The fitted map keeps
+its terms, so that [`predict()`](https://rdrr.io/r/stats/predict.html)
+and the measures evaluate it on new data, which must then be a data
+frame holding the variables of the formula. `fit(model, formula, data)`,
+the order of tidyclust and parsnip, is accepted too.
 
 The optional `weights` of the observations act as replication counts: an
 observation of weight 2 has the same influence on the fit as two copies
@@ -327,6 +363,21 @@ head(u_matrix(rmap))
 #> 4    4 4 6.196152 0.5581687
 #> 5    5 5 6.196152 0.7672415
 #> 6    6 6 6.196152 1.6563412
+
+# a formula, with a factor coded by the indicators of its levels
+fmap <- fit(
+  update(model, scaling = "unit_variance"),
+  ~ log(Sepal.Length) + Petal.Width + Species,
+  data = iris
+)
+colnames(fmap$prototypes)
+#> [1] "log(Sepal.Length)"  "Petal.Width"        "Species_setosa"    
+#> [4] "Species_versicolor" "Species_virginica" 
+predict(fmap, iris[c(1, 51, 101), ])
+#>   .unit .distance
+#> 1    48 0.0458485
+#> 2     1 0.2291980
+#> 3    22 0.1671702
 ggplot2::autoplot(map)
 
 ggplot2::autoplot(rmap, type = "u_matrix")

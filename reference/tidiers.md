@@ -43,21 +43,24 @@ glance(x, ...)
 A data frame:
 
 - [`augment()`](https://generics.r-lib.org/reference/augment.html):
-  `data` with the columns `.unit`, the unit of each observation, and
-  `.distance`, the distance between the observation and the prototype of
-  its unit; for a map of a contingency table without `data`, one row per
-  row and per column of the table, with columns `.label`, `.type`
-  (`"row"` or `"column"`), `.unit` and `.distance`; for a GTM, also `.x`
-  and `.y`, the posterior mean of the observation (see
+  `data` (by default the training observations in their original units,
+  see Details) with the columns `.unit`, the unit of each observation,
+  and `.distance`, the distance between the observation and the
+  prototype of its unit, computed as by the map, on the scaled and coded
+  data; for a map of a contingency table without `data`, one row per row
+  and per column of the table, with columns `.label`, `.type` (`"row"`
+  or `"column"`), `.unit` and `.distance`; for a GTM, also `.x` and
+  `.y`, the posterior mean of the observation (see
   [`posterior_means()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)),
   and `.log_likelihood`, its log-likelihood;
 
 - [`tidy()`](https://generics.r-lib.org/reference/tidy.html): one row
   per unit, with columns `unit` (its index), `grid_x` and `grid_y` (its
   position in the prior structure), `size` (its number of observations)
-  and, for a map fitted to vector data, one column per variable with the
-  prototype of the unit (made unique if they clash with the other
-  names);
+  and, for a map fitted to vector data, one column per variable, or per
+  level of a factor, with the prototype of the unit in the original
+  units (see Details; the names are made unique if they clash with the
+  other names);
 
 - [`glance()`](https://generics.r-lib.org/reference/glance.html): one
   row with columns `units` (the number of units), `observations` (the
@@ -101,6 +104,25 @@ any tabular form, typically the data frame from which the
 dissimilarities or the kernel were computed. To assign new observations
 to the units, use
 [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md).
+
+The observations kept in the map and the prototypes are given in the
+units of the data given to
+[fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md),
+whereas the map keeps them scaled and coded (`map$data` and
+`map$prototypes`): the scaling of the map (the `scaling` argument of
+[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
+and the adaptive weights of
+[`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md))
+is undone, and the variables of a formula are its terms, e.g. `log(x)`.
+The factors (see the section "Factors" of
+[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md))
+are given back as factors by
+[`augment()`](https://generics.r-lib.org/reference/augment.html). In
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html), a factor
+coded by indicators has one column per level, named
+`<variable>_<level>`, the mean of its indicator: the proportion of the
+level among the observations around the unit, weighted by the
+neighbourhood. An ordered factor coded by integers has its mean code.
 
 The distances are computed as in
 [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md):

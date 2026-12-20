@@ -42,7 +42,9 @@ print(x, ...)
 
   the data, as for
   [`fit()`](https://generics.r-lib.org/reference/fit.html): a matrix or
-  data frame of observations, a `"dist"` object or a kernel matrix.
+  data frame of observations (whose factors are coded as by
+  [`fit()`](https://generics.r-lib.org/reference/fit.html)), a `"dist"`
+  object or a kernel matrix.
 
 - n_boot:
 

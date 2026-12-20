@@ -19,6 +19,8 @@ suggest_grid(
   topology = c("rectangular", "hexagonal"),
   distance = c("euclidean", "manhattan", "maximum", "letremy"),
   scaling = c("none", "centre", "unit_variance"),
+  factors = c("balanced", "raw", "standardised", "famd"),
+  ordered = c("indicators", "integer"),
   weights = NULL
 )
 ```
@@ -27,9 +29,9 @@ suggest_grid(
 
 - data:
 
-  the data: a numeric matrix or data frame, a `"dist"` object or a
-  kernel matrix (see
-  [`fit()`](https://generics.r-lib.org/reference/fit.html)).
+  the data: a numeric matrix, a data frame (with factors, as for
+  [fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md)),
+  a `"dist"` object or a kernel matrix.
 
 - units:
 
@@ -47,6 +49,11 @@ suggest_grid(
   [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md):
   `"none"` (default), `"centre"` or `"unit_variance"`.
 
+- factors, ordered:
+
+  the coding of the factors of a data frame, as in
+  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md).
+
 - weights:
 
   optional weights of the observations.
@@ -61,6 +68,9 @@ A prior structure, an object of class `"som_grid"` (see
 The principal axes are those of the PCA initialisation: a principal
 component analysis for vector data, scaled as `scaling` asks (see the
 section "Scaling" of
+[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)),
+its factors coded as `factors` and `ordered` ask (see the section
+"Factors" of
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)),
 with their missing values replaced by the means of their variables; a
 classical multidimensional scaling for dissimilarities; a kernel

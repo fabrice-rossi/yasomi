@@ -94,9 +94,10 @@ update(object, ...)
 
 ## Value
 
-An object of class `"gtm_model"`, a list with components `grid`,
-`basis`, `width`, `regularisation`, `max_iter`, `tol`, `init` and
-`scaling`.
+An object of class `"gtm_model"`, a list with components `grid`, `basis`
+(the prior structure of the basis functions, the default one when
+`basis` is `NULL`), `width`, `regularisation`, `max_iter`, `tol`, `init`
+and `scaling`.
 
 ## The model
 

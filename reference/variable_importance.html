@@ -48,6 +48,7 @@ al. (2023), and the relative increase of the quantisation error
     <li><a class="dropdown-item" href="../articles/large-maps.html">Large maps</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
     <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
+    <li><a class="dropdown-item" href="../articles/mixed-data.html">Mixed data: numerical variables and factors</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
     <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
     <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
@@ -99,7 +100,8 @@ al. (2023), and the relative increase of the quantisation error
 
 <dt id="arg-new-data">new_data<a class="anchor" aria-label="anchor" href="#arg-new-data"></a></dt>
 <dd><p><code>NULL</code> (default) for the training data, or new data,
-in the units of the training data.</p></dd>
+in the units of the training data (with the variables of the data
+frame or of the formula used to fit the map).</p></dd>
 
 
 <dt id="arg-n-perm">n_perm<a class="anchor" aria-label="anchor" href="#arg-n-perm"></a></dt>
@@ -134,6 +136,10 @@ assignments measures the information that the variable alone brings to
 the assignment, often a distinction between neighbouring units. Use
 <code><a href="describe_units.html">describe_units()</a></code> and the component planes (<code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>) to
 see how the variables are organised on the map.</p>
+<p>The variables are those of the user: a factor (see the section
+"Factors" of <code><a href="som_model.html">som_model()</a></code>) or a term of the formula of the map, such
+as <code>poly(x, 2)</code>, is permuted as a whole, all its columns together, so
+that each observation keeps a single level.</p>
 <p>The permutations use the random number generator of R: set its seed with
 <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> to reproduce the results.</p>
     </div>

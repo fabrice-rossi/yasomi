@@ -88,8 +88,15 @@ components
 
 - `results`: a data frame with one row per fitted map, one column per
   tuned argument (the candidate values, or descriptions of them when
-  they are not single numbers, strings or flags), `run` (the index of
-  the fit for a configuration with a random initialisation, 1
+  they are not single numbers, strings or flags:
+  `"principal component analysis"`, `"random (<method>)"`,
+  `"layout of the observations in the plane (<n> neighbours)"` and
+  `"given prototypes"` for the initialisations, `"batch (<annealing>)"`
+  (with `robust` and `"adaptive"` when they are used), `"online"` and
+  `"median (<annealing>)"` for the algorithms, the dimensions, topology
+  and shape of a grid, e.g. `"8 x 6 hexagonal torus"`,
+  `"sphere (<size> units)"`, and `"default"` for `NULL`), `run` (the
+  index of the fit for a configuration with a random initialisation, 1
   otherwise), `criterion` (the value of the criterion) and
   `quantisation_error`; with `measures`, one column per measure (by its
   name), `front` (the rank of the Pareto front of the fit, `NA` with a

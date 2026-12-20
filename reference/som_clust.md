@@ -128,7 +128,7 @@ that are not main arguments of `som_clust()` are engine arguments, given
 with
 [`tidyclust::set_engine()`](https://parsnip.tidymodels.org/reference/set_engine.html):
 `normalised`, `assignment`, `min_radius`, `steps`, `decrease`,
-`algorithm` and `init`, e.g.
+`algorithm`, `init`, `scaling`, `factors` and `ordered`, e.g.
 `set_engine("yasomi", steps = 50, init = som_init_random())`. The
 defaults are those of
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md).
@@ -152,24 +152,29 @@ changes the labels (e.g. `prefix = "Unit_"`), but the silhouette of
 tidyclust needs the default labels.
 
 [`tidyclust::extract_centroids()`](https://tidyclust.tidymodels.org/reference/extract_centroids.html)
-gives the prototypes of the units, and the sums of squares of tidyclust
+gives the prototypes of the units in the units of the data, as
+[tidy()](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
+(the scaling of the map undone, a factor by the proportions of its
+levels), and the sums of squares of tidyclust
 ([`tidyclust::sse_within_total()`](https://tidyclust.tidymodels.org/reference/sse_within_total.html),
-...) are computed around them. The fitted map itself, with all the tools
-of yasomi (displays, quality measures), is given by
+...) are computed around them, in the same units. The fitted map itself,
+with all the tools of yasomi (displays, quality measures), is given by
 [`tidyclust::extract_fit_engine()`](https://hardhat.tidymodels.org/reference/hardhat-extract.html).
 
 Only vector data are supported, since tidyclust passes the predictors as
-a matrix: the relational and kernel maps are fitted with
+a data frame: the relational and kernel maps are fitted with
 [fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md)
-directly. The case weights of tidymodels are not supported. The factors
-of a formula, given to
+directly. The case weights of tidymodels are not supported. The engine
+codes the factors itself: the factors of a formula, given to
 [fit()](https://tidyclust.tidymodels.org/reference/fit.html) or to a
-workflow, are coded by the indicators of all their levels (one-hot
-coding): a map has no reference level, and treatment contrasts would
-place the first level apart from the others.
-[fit()](https://tidyclust.tidymodels.org/reference/fit.html) looks the
-one-hot contrasts up on the search path: attach tidyclust
-([`library(tidyclust)`](https://github.com/tidymodels/tidyclust)) first.
+workflow, and those left by a recipe reach
+[fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md),
+which codes them by the indicators of all their levels, weighted by the
+engine argument `factors` (see the section "Factors" of
+[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md));
+the indicators made by a recipe (e.g.
+[`recipes::step_dummy()`](https://recipes.tidymodels.org/reference/step_dummy.html))
+are numerical variables used as they are.
 
 ## See also
 

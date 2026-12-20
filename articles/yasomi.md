@@ -636,6 +636,10 @@ present:
   variables](https://fabrice-rossi.github.io/yasomi/articles/vectors.md)
   (`"vectors"`): maps of data with missing values or outliers, and
   adaptive weights of the variables;
+- [Mixed data: numerical variables and
+  factors](https://fabrice-rossi.github.io/yasomi/articles/mixed-data.md)
+  (`"mixed-data"`): formulas, the coding of the factors and their
+  weight, and the tools of the package on mixed data;
 - [Maps of dissimilarity and kernel
   data](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.md)
   (`"dissimilarities"`): maps of data described by dissimilarities,

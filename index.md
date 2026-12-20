@@ -33,6 +33,8 @@ two dimensions.
   t-SNE](https://fabrice-rossi.github.io/yasomi/articles/emergent-maps.html).
 - **Types of data.** Vectors with [missing
   values](https://fabrice-rossi.github.io/yasomi/articles/vectors.html),
+  [factors, through
+  formulas](https://fabrice-rossi.github.io/yasomi/articles/mixed-data.html),
   [dissimilarities and
   kernels](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.html),
   [contingency

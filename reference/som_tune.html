@@ -38,6 +38,7 @@ given in ..., and keeps the best one."><meta property="og:image" content="https:
     <li><a class="dropdown-item" href="../articles/large-maps.html">Large maps</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
     <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
+    <li><a class="dropdown-item" href="../articles/mixed-data.html">Mixed data: numerical variables and factors</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
     <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
     <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
@@ -145,7 +146,10 @@ report the best configuration at its end, in a message of class
 components</p><ul><li><p><code>best</code>: the best map according to the criterion;</p></li>
 <li><p><code>results</code>: a data frame with one row per fitted map, one column per
 tuned argument (the candidate values, or descriptions of them when
-they are not single numbers, strings or flags), <code>run</code> (the index of
+they are not single numbers, strings or flags: <code>"principal component analysis"</code>, <code>"random (&lt;method&gt;)"</code>, <code>"layout of the observations in the plane (&lt;n&gt; neighbours)"</code> and <code>"given prototypes"</code> for the
+initialisations, <code>"batch (&lt;annealing&gt;)"</code> (with <code>robust</code> and
+<code>"adaptive"</code> when they are used), <code>"online"</code> and <code>"median (&lt;annealing&gt;)"</code> for the algorithms, the dimensions, topology and
+shape of a grid, e.g. <code>"8 x 6 hexagonal torus"</code>, <code>"sphere (&lt;size&gt; units)"</code>, and <code>"default"</code> for <code>NULL</code>), <code>run</code> (the index of
 the fit for a configuration with a random initialisation, 1
 otherwise), <code>criterion</code> (the value of the criterion) and
 <code>quantisation_error</code>; with <code>measures</code>, one column per measure (by its

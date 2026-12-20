@@ -40,9 +40,9 @@ aliases.
 - [`fit()`](https://generics.r-lib.org/reference/fit.html) (the generic
   of the generics package, re-exported) replaces `batchsom()` and
   `batchsom_control()`: `fit(som_model(grid, ...), data)`. The type of
-  `data` selects the variant, as before; data frames must have numeric
-  variables only, and data with missing values are refused before the
-  training. `keepdata` becomes `keep_data`.
+  `data` selects the variant, as before; the factors of data frames are
+  coded (see “Factors and formulas” below), and data with missing values
+  are refused before the training. `keepdata` becomes `keep_data`.
 - The fitted maps have classes `"som_numeric"`, `"som_relational"` or
   `"som_kernel"`, and `"som_fit"` (were `"somnum"`, `"relationalsom"`,
   `"kernelsom"` and `"som"`). Their components are `model` (the
@@ -752,6 +752,74 @@ methods and by functions returning data frames.
   radius refines it
   ([\#170](https://github.com/fabrice-rossi/yasomi/issues/170)).
 
+### Factors and formulas
+
+- [`fit()`](https://generics.r-lib.org/reference/fit.html) codes the
+  factors of a data frame, and its character and logical columns, by the
+  indicators of all their levels, and takes a one-sided formula, as
+  [`lm()`](https://rdrr.io/r/stats/lm.html):
+  `fit(model, ~ log(gdp) + fertility + region, data = df)`, or
+  `fit(model, formula, data)`, the order of tidyclust. The formula
+  cannot contain interactions; missing values are kept. The map keeps
+  the coding (its `coding` component), and
+  [`predict()`](https://rdrr.io/r/stats/predict.html),
+  [`augment()`](https://generics.r-lib.org/reference/augment.html) and
+  the measures on new data code them in the same way, evaluating the
+  formula; a level unknown to the map becomes a missing value, with a
+  warning of class `yasomi_warning_novel_level`
+  ([\#152](https://github.com/fabrice-rossi/yasomi/issues/152)).
+- `som_model(factors = )` weighs the indicators of the factors:
+  `"balanced"` (default), so that every factor has the total variance of
+  a standardised variable, `"raw"`, `"standardised"` or `"famd"`, the
+  coding of the factorial analysis of mixed data. `scaling` scales the
+  numerical variables only. `som_model(ordered = "integer")` codes the
+  ordered factors by their integer codes instead of indicators
+  ([\#152](https://github.com/fabrice-rossi/yasomi/issues/152)).
+- The `"yasomi"` engine of
+  [`som_clust()`](https://fabrice-rossi.github.io/yasomi/reference/som_clust.md)
+  receives the factors (`predictor_indicators = "none"`) and codes them
+  as [`fit()`](https://generics.r-lib.org/reference/fit.html) does: by
+  balanced indicators by default, instead of the raw indicators of
+  [\#154](https://github.com/fabrice-rossi/yasomi/issues/154); `factors`
+  and `ordered` are engine arguments, and the indicators made by a
+  recipe are used as they are
+  ([\#152](https://github.com/fabrice-rossi/yasomi/issues/152)).
+- [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
+  and
+  [`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)
+  take data frames with factors too, and
+  [`suggest_grid()`](https://fabrice-rossi.github.io/yasomi/reference/suggest_grid.md),
+  with arguments `factors` and `ordered`.
+- The tools that work variable by variable take the variables of the
+  user, a factor or a term of the formula as a whole: with
+  `som_batch(adaptive = TRUE)`, the indicators of a factor share one
+  weight, and groups are given per variable;
+  [`variable_importance()`](https://fabrice-rossi.github.io/yasomi/reference/variable_importance.md)
+  permutes a factor as a whole;
+  [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md)
+  and
+  [`som_association()`](https://fabrice-rossi.github.io/yasomi/reference/som_association.md)
+  describe the factors of the training data by their levels;
+  [`som_impute()`](https://fabrice-rossi.github.io/yasomi/reference/som_impute.md)
+  gives back the variables, a missing factor taking the level of largest
+  proportion in the prototype
+  ([\#152](https://github.com/fabrice-rossi/yasomi/issues/152)).
+- [`augment()`](https://generics.r-lib.org/reference/augment.html) and
+  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) give the
+  training observations and the prototypes in the units of the data, not
+  as the map keeps them: the scaling of the map undone (also for
+  numerical data scaled by `scaling`), the variables of a formula being
+  its terms,
+  [`augment()`](https://generics.r-lib.org/reference/augment.html)
+  giving the factors back and
+  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) the
+  proportions of their levels around each unit. The centroids of
+  [`tidyclust::extract_centroids()`](https://tidyclust.tidymodels.org/reference/extract_centroids.html)
+  and the sums of squares of tidyclust are in the same units: with
+  `scaling`, the metrics of tidyclust on new data compared them with
+  scaled prototypes
+  ([\#152](https://github.com/fabrice-rossi/yasomi/issues/152)).
+
 ### Missing values
 
 - Maps of vector data can be fitted to data with missing values
@@ -1194,7 +1262,10 @@ methods and by functions returning data frames.
   workflow, by the indicators of all their levels: tidyclust dropped the
   first level of each factor, the reference of treatment contrasts,
   which placed it apart from the other levels
-  ([\#154](https://github.com/fabrice-rossi/yasomi/issues/154)).
+  ([\#154](https://github.com/fabrice-rossi/yasomi/issues/154)). The
+  engine now codes them itself
+  ([\#152](https://github.com/fabrice-rossi/yasomi/issues/152), see
+  “Factors and formulas”).
 - With the single assignment rule, `normalised` no longer changes the
   training, as documented: the adaptive weights of the variables and of
   several dissimilarities were computed with the normalised influences,

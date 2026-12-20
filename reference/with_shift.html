@@ -44,6 +44,7 @@ the distances between them, which the translations of a torus preserve."><meta p
     <li><a class="dropdown-item" href="../articles/large-maps.html">Large maps</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
     <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
+    <li><a class="dropdown-item" href="../articles/mixed-data.html">Mixed data: numerical variables and factors</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
     <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
     <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
@@ -106,10 +107,10 @@ by an even number of rows.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>x</code>, drawn with its units shifted; the component <code>shift</code> of the
-prior structure gives the numbers of columns and rows, from 0 to the
-number of columns or rows minus 1 (<code>NULL</code> when the units are not
-shifted).</p>
+    <p><code>x</code>, drawn with its units shifted: the component <code>pts</code> of the
+prior structure holds the shifted positions of the units, and its
+component <code>shift</code> the numbers of columns and rows, from 0 to the number
+of columns or rows minus 1 (<code>NULL</code> when the units are not shifted).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

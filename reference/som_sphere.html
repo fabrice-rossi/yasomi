@@ -50,6 +50,7 @@ shown whole, and its lattice is the most regular one on a closed surface."><meta
     <li><a class="dropdown-item" href="../articles/large-maps.html">Large maps</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
     <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
+    <li><a class="dropdown-item" href="../articles/mixed-data.html">Mixed data: numerical variables and factors</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
     <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
     <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
@@ -116,7 +117,8 @@ equator between the first units of the northern rings.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>"som_grid"</code> (see <code><a href="som_grid.html">som_grid()</a></code>), a list with
-components</p><ul><li><p><code>pts</code>: a two-column matrix of the positions of the units on the map;</p></li>
+components</p><ul><li><p><code>pts</code>: a two-column matrix of the positions of the units on the map,
+with columns <code>x</code> and <code>y</code>;</p></li>
 <li><p><code>xdim</code>, <code>ydim</code>: <code>NA</code>;</p></li>
 <li><p><code>topology</code>: <code>"geodesic"</code>;</p></li>
 <li><p><code>distance</code>: <code>"great_circle"</code>;</p></li>
@@ -126,7 +128,9 @@ components</p><ul><li><p><code>pts</code>: a two-column matrix of the positions 
 <li><p><code>dist</code>: the matrix of the distances between the units;</p></li>
 <li><p><code>subdivisions</code>: as in the arguments;</p></li>
 <li><p><code>sphere</code>: a three-column matrix of the positions of the units on the
-unit sphere;</p></li>
+unit sphere, the third axis going from the south pole to the north
+pole: the longitude of a point <code>(x, y, z)</code> is <code>atan2(y, x)</code>, its
+latitude <code>asin(z)</code>;</p></li>
 <li><p><code>triangles</code>: a three-column matrix of the indices of the units at the
 corners of each triangle;</p></li>
 <li><p><code>projection</code>: the projection of the displays, its <code>name</code>, its

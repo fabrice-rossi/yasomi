@@ -38,6 +38,7 @@ fits the map to data; update() changes some of its arguments."><meta property="o
     <li><a class="dropdown-item" href="../articles/large-maps.html">Large maps</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
     <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
+    <li><a class="dropdown-item" href="../articles/mixed-data.html">Mixed data: numerical variables and factors</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
     <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
     <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
@@ -82,7 +83,9 @@ fits the map to data; <code><a href="https://rdrr.io/r/stats/update.html" class=
 <span>  decrease <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"power"</span>, <span class="st">"linear"</span>, <span class="st">"letremy"</span><span class="op">)</span>,</span>
 <span>  algorithm <span class="op">=</span> <span class="fu"><a href="som_batch.html">som_batch</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  init <span class="op">=</span> <span class="fu"><a href="som_init_pca.html">som_init_pca</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"centre"</span>, <span class="st">"unit_variance"</span><span class="op">)</span></span>
+<span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"centre"</span>, <span class="st">"unit_variance"</span><span class="op">)</span>,</span>
+<span>  factors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"balanced"</span>, <span class="st">"raw"</span>, <span class="st">"standardised"</span>, <span class="st">"famd"</span><span class="op">)</span>,</span>
+<span>  ordered <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"indicators"</span>, <span class="st">"integer"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -155,12 +158,26 @@ with <code><a href="som_init_pca.html">som_init_given()</a></code>.</p></dd>
 section "Scaling"): <code>"none"</code> (default), <code>"centre"</code> or
 <code>"unit_variance"</code>.</p></dd>
 
+
+<dt id="arg-factors">factors<a class="anchor" aria-label="anchor" href="#arg-factors"></a></dt>
+<dd><p>the coding of the factors of the data (see the section
+"Factors"): their indicators <code>"balanced"</code> (default), <code>"raw"</code>,
+<code>"standardised"</code> or weighted as in the factorial analysis of mixed data
+(<code>"famd"</code>).</p></dd>
+
+
+<dt id="arg-ordered">ordered<a class="anchor" aria-label="anchor" href="#arg-ordered"></a></dt>
+<dd><p>the coding of the ordered factors: the indicators of
+their levels, as the other factors (<code>"indicators"</code>, default), or their
+integer codes (<code>"integer"</code>).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>"som_model"</code>, a list with components <code>grid</code>,
 <code>neighbourhood</code>, <code>normalised</code>, <code>assignment</code>, <code>max_radius</code>, <code>min_radius</code>,
-<code>steps</code>, <code>decrease</code>, <code>algorithm</code>, <code>init</code> and <code>scaling</code>, with their defaults
+<code>steps</code>, <code>decrease</code>, <code>algorithm</code>, <code>init</code>, <code>scaling</code>, <code>factors</code> and
+<code>ordered</code>, with their defaults
 resolved, <code>radii</code>, the radii of the annealing, and <code>args</code>, the arguments
 as given (used by <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code>).</p>
     </div>
@@ -297,6 +314,58 @@ scaled data. Dissimilarities and kernel matrices cannot be scaled (see
 the <code>cosine</code> argument of <code><a href="as_kernel_matrix.html">as_kernel_matrix()</a></code>).</p>
     </div>
     <div class="section level2">
+    <h2 id="factors">Factors<a class="anchor" aria-label="anchor" href="#factors"></a></h2>
+
+
+<p><code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> codes the factors of a data frame (or of a formula), and its
+character and logical columns, by the indicators of their levels: one
+column per level present in the training data, named
+<code>&lt;variable&gt;_&lt;level&gt;</code>, all missing when the factor is missing. The weight
+of a factor against the numerical variables depends on the coding of
+its indicators \(I_k\), with \(p_k\) the (weighted)
+proportion of the level \(k\):</p><ul><li><p><code>"balanced"</code> (default): the indicators divided by the square root of
+the sum of their variances (about \(1 - \sum_l p_l^2\)),
+so that every factor has the total variance of a standardised
+numerical variable, whatever its number of levels, and that all its
+levels are at the same distance from each other;</p></li>
+<li><p><code>"raw"</code>: the indicators themselves, the simple matching of Gower's
+coefficient; a factor weighs \(1 - \sum_l p_l^2\), at
+most 1, less when one level dominates;</p></li>
+<li><p><code>"standardised"</code>: the indicators centred and divided by their standard
+deviations, as <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code> does: a factor of \(K\) levels weighs
+\(K\) standardised variables;</p></li>
+<li><p><code>"famd"</code>: \((I_k - p_k) / \sqrt{p_k}\),
+the coding of the factorial analysis of mixed data (Pagès, 2004), whose
+distances are those of all its axes: a factor weighs \(K - 1\)
+standardised variables, and the levels are as far apart as in
+correspondence analysis (the chi-squared distance), rare levels far
+from all the others.</p></li>
+</ul><p>The variances are those of the section "Scaling". The indicators are not
+scaled by <code>scaling</code>, which scales the numerical variables only: with
+<code>scaling = "unit_variance"</code>, the balanced coding gives every variable,
+numerical or factor, the same weight. With <code>ordered = "integer"</code>, an
+ordered factor is replaced by the integer codes of its levels (1 to
+\(K\), in their order, equally spaced), a numerical variable for
+<code>scaling</code>. The prototypes hold, for the indicators of a factor, the
+(weighted, coded) frequencies of its levels around their units.</p>
+<p>The fitted map keeps the coding in its <code>coding</code> component, and the
+centres and scales of the indicators in its <code>scaling</code> component:
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and the measures computed on new data code them in the same
+way. A level unknown to the map is coded as a missing value, with a
+warning of class <code>"yasomi_warning_novel_level"</code>, and the observation is
+assigned by its other variables. Rare levels are best merged before the
+fit (e.g. by <code><a href="https://recipes.tidymodels.org/reference/step_other.html" class="external-link">recipes::step_other()</a></code> or <code>forcats::fct_lump()</code>). Other
+codings are left to dedicated packages: the factorial coordinates of
+FactoMineR or PCAmixdata are numerical data, and Gower's dissimilarity
+(<code><a href="https://rdrr.io/pkg/cluster/man/daisy.html" class="external-link">cluster::daisy()</a></code>) is fitted by the relational map of <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>.</p>
+<p>The tools that work variable by variable take the variables of the user,
+a factor as a whole: the adaptive weights of <code><a href="som_batch.html">som_batch()</a></code> (one weight
+per factor), <code><a href="variable_importance.html">variable_importance()</a></code> (a factor permuted as a whole),
+<code><a href="describe_units.html">describe_units()</a></code> and <code><a href="som_association.html">som_association()</a></code> without <code>data</code> (a factor
+described by its levels), and <code><a href="som_impute.html">som_impute()</a></code> (a missing factor imputed
+by the level of largest proportion in the prototype).</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Kohonen, T. (2001) <em>Self-Organizing Maps</em>, 3rd edition,
 Springer Series in Information Sciences 30, Springer.</p>
@@ -304,6 +373,8 @@ Springer Series in Information Sciences 30, Springer.</p>
 and S. Kaski (eds.), <em>Kohonen Maps</em>, Elsevier, pp. 303–315.</p>
 <p>Letrémy, P. (2005) Programmes basés sur l'algorithme de Kohonen et
 dédiés à l'analyse des données, SAS/IML programs.</p>
+<p>Pagès, J. (2004) Analyse factorielle de données mixtes, <em>Revue de
+Statistique Appliquée</em>, 52(4), 93–111.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

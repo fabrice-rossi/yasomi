@@ -40,6 +40,7 @@ data, numerical or categorical (not used to fit the map)."><meta property="og:im
     <li><a class="dropdown-item" href="../articles/large-maps.html">Large maps</a></li>
     <li><a class="dropdown-item" href="../articles/interpretation.html">Interpreting a map</a></li>
     <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
+    <li><a class="dropdown-item" href="../articles/mixed-data.html">Mixed data: numerical variables and factors</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
     <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
     <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
@@ -88,8 +89,9 @@ training variables of a map of vector data, or any variables given in
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p><code>NULL</code> (default) to describe the groups by the training
 variables of a map of vector data (in their original units, the scaling
-of the map being undone), or a data frame, a matrix or a vector with
-one row (one element) per training observation.</p></dd>
+of the map being undone, its factors described by their levels), or a
+data frame, a matrix or a vector with one row (one element) per
+training observation.</p></dd>
 
 
 <dt id="arg-clusters">clusters<a class="anchor" aria-label="anchor" href="#arg-clusters"></a></dt>

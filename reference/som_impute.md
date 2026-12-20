@@ -29,9 +29,15 @@ The data with their missing values replaced, in their original units
 (when the specification scales the data, see the `scaling` argument of
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
 the imputed values are the prototypes in the original units): a data
-frame when `new_data` is a data frame, a numeric matrix otherwise. The
-best matching units of the training data are those of the map (its
-`unit` component), those of new data are computed as by
+frame when `new_data` is a data frame, a numeric matrix otherwise. For a
+map fitted with factors or a formula (see
+[fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md)),
+a data frame of its variables (those of the formula, such as `log(x)`),
+each missing factor taking the level of largest proportion in the
+prototype (the indicators of the prototypes are the proportions of the
+levels in the neighbourhood of the unit). The best matching units of the
+training data are those of the map (its `unit` component), those of new
+data are computed as by
 [`predict()`](https://rdrr.io/r/stats/predict.html).
 
 ## Details

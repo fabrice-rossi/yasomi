@@ -24,7 +24,9 @@ som_association(object, data, clusters = NULL, n_perm = 999, weights = NULL)
 
   a data frame, a matrix or a vector with one row (one element) per
   training observation: the variables, numerical or categorical
-  (factors, character or logical vectors).
+  (factors, character or logical vectors); `NULL` for the training
+  variables of a map of vector data, as in
+  [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md).
 
 - clusters:
 
