@@ -665,12 +665,15 @@ with_observations <- function(display, object, values, label, radius, call) {
         data = points, inherit.aes = FALSE, size = size
       ) +
       ggplot2::labs(colour = label)
+    ## the legend of the observations first: without an order, ggplot2
+    ## orders the legends by a hash, which differs between platforms
     if (is.numeric(values)) {
-      plot + ggplot2::scale_colour_viridis_c()
+      plot + ggplot2::scale_colour_viridis_c() +
+        ggplot2::guides(colour = ggplot2::guide_colourbar(order = 1))
     } else {
       ## the keys of the levels, whatever the size of the points
       plot + ggplot2::guides(colour = ggplot2::guide_legend(
-        override.aes = list(size = 2)
+        override.aes = list(size = 2), order = 1
       ))
     }
   }
