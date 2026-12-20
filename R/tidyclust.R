@@ -32,10 +32,13 @@
 #' [tidyclust::extract_centroids()] changes the labels (e.g. `prefix =
 #' "Unit_"`), but the silhouette of tidyclust needs the default labels.
 #'
-#' [tidyclust::extract_centroids()] gives the prototypes of the units, and the
-#' sums of squares of tidyclust ([tidyclust::sse_within_total()], ...) are
-#' computed around them. The fitted map itself, with all the tools of yasomi
-#' (displays, quality measures), is given by [tidyclust::extract_fit_engine()].
+#' [tidyclust::extract_centroids()] gives the prototypes of the units in the
+#' units of the data, as [tidy()][tidy.som_fit()] (the scaling of the map
+#' undone, a factor by the proportions of its levels), and the sums of
+#' squares of tidyclust ([tidyclust::sse_within_total()], ...) are computed
+#' around them, in the same units. The fitted map itself, with all the
+#' tools of yasomi (displays, quality measures), is given by
+#' [tidyclust::extract_fit_engine()].
 #'
 #' Only vector data are supported, since tidyclust passes the predictors as a
 #' data frame: the relational and kernel maps are fitted with
@@ -280,8 +283,9 @@ extract_fit_summary.som_fit <- function(object, ..., prefix = "Cluster_") {
   }
   labels <- unit_labels(object, prefix, call = call)
   size <- length(labels)
-  data <- completed_data(object)
-  prototypes <- object$prototypes
+  # in the units of the data, as the new data of the metrics of tidyclust
+  data <- undo_scaling(completed_data(object), object$scaling)
+  prototypes <- undo_scaling(object$prototypes, object$scaling)
   colnames(prototypes) <- prototype_variable_names(prototypes)
   residuals <- rowSums((data - prototypes[object$unit, , drop = FALSE])^2)
   clusters <- factor(labels, levels = labels)

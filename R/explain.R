@@ -175,8 +175,8 @@ observation_groups <- function(object, clusters, call) {
 #' @param arg the name of the argument of the variables, for the error
 #'   messages.
 #' @returns A data frame with one row per training observation: the
-#'   training variables in their original units (decoded by
-#'   `decode_frame()` when the map has a coding), or the variables given.
+#'   training variables in their original units (`training_frame()`), or
+#'   the variables given.
 #' @noRd
 description_data <- function(object, data, call, arg = "data") {
   n <- length(object$unit)
@@ -200,14 +200,7 @@ description_data <- function(object, data, call, arg = "data") {
         call = call
       )
     }
-    data <- undo_scaling(as.matrix(object$data), object$scaling)
-    if (!is.null(object$coding)) {
-      return(decode_frame(object$coding, data))
-    }
-    if (is.null(colnames(data))) {
-      colnames(data) <- paste0("V", seq_len(ncol(data)))
-    }
-    return(as.data.frame(data))
+    return(training_frame(object))
   }
   if (is.null(dim(data))) {
     data <- stats::setNames(data.frame(data), "variable")

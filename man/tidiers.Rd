@@ -30,9 +30,11 @@ row per observation (see Details).}
 \value{
 A data frame:
 \itemize{
-\item \code{augment()}: \code{data} with the columns \code{.unit}, the unit of each
-observation, and \code{.distance}, the distance between the observation and
-the prototype of its unit; for a map of a contingency table without
+\item \code{augment()}: \code{data} (by default the training observations in their
+original units, see Details) with the columns \code{.unit}, the unit of
+each observation, and \code{.distance}, the distance between the
+observation and the prototype of its unit, computed as by the map,
+on the scaled and coded data; for a map of a contingency table without
 \code{data}, one row per row and per column of the table, with columns
 \code{.label}, \code{.type} (\code{"row"} or \code{"column"}), \code{.unit} and \code{.distance};
 for a GTM, also \code{.x} and \code{.y}, the posterior mean of the observation
@@ -40,8 +42,9 @@ for a GTM, also \code{.x} and \code{.y}, the posterior mean of the observation
 \item \code{tidy()}: one row per unit, with columns \code{unit} (its index), \code{grid_x}
 and \code{grid_y} (its position in the prior structure), \code{size} (its
 number of observations) and, for a map fitted to vector data, one
-column per variable with the prototype of the unit (made unique if
-they clash with the other names);
+column per variable, or per level of a factor, with the prototype of
+the unit in the original units (see Details; the names are made
+unique if they clash with the other names);
 \item \code{glance()}: one row with columns \code{units} (the number of units),
 \code{observations} (the number of training observations), \code{empty_units}
 (the number of units without observations), \code{quantisation_error},
@@ -77,6 +80,18 @@ data, its prototype;
 observations in any tabular form, typically the data frame from which the
 dissimilarities or the kernel were computed. To assign new observations
 to the units, use \link[=predict.som_numeric]{predict()}.
+
+The observations kept in the map and the prototypes are given in the
+units of the data given to \link[=fit.som_model]{fit()}, whereas the map
+keeps them scaled and coded (\code{map$data} and \code{map$prototypes}): the
+scaling of the map (the \code{scaling} argument of \code{\link[=som_model]{som_model()}}, and the
+adaptive weights of \code{\link[=som_batch]{som_batch()}}) is undone, and the variables of a
+formula are its terms, e.g. \code{log(x)}. The factors (see the section
+"Factors" of \code{\link[=som_model]{som_model()}}) are given back as factors by \code{augment()}. In
+\code{tidy()}, a factor coded by indicators has one column per level, named
+\verb{<variable>_<level>}, the mean of its indicator: the proportion of the
+level among the observations around the unit, weighted by the
+neighbourhood. An ordered factor coded by integers has its mean code.
 
 The distances are computed as in \link[=predict.som_numeric]{predict()}: for
 relational and kernel maps, negative squared distances are replaced by

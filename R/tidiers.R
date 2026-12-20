@@ -28,6 +28,18 @@ generics::glance
 #' dissimilarities or the kernel were computed. To assign new observations
 #' to the units, use [predict()][predict.som_numeric()].
 #'
+#' The observations kept in the map and the prototypes are given in the
+#' units of the data given to [fit()][fit.som_model()], whereas the map
+#' keeps them scaled and coded (`map$data` and `map$prototypes`): the
+#' scaling of the map (the `scaling` argument of [som_model()], and the
+#' adaptive weights of [som_batch()]) is undone, and the variables of a
+#' formula are its terms, e.g. `log(x)`. The factors (see the section
+#' "Factors" of [som_model()]) are given back as factors by `augment()`. In
+#' `tidy()`, a factor coded by indicators has one column per level, named
+#' `<variable>_<level>`, the mean of its indicator: the proportion of the
+#' level among the observations around the unit, weighted by the
+#' neighbourhood. An ordered factor coded by integers has its mean code.
+#'
 #' The distances are computed as in [predict()][predict.som_numeric()]: for
 #' relational and kernel maps, negative squared distances are replaced by
 #' zero, with a warning.
@@ -44,9 +56,11 @@ generics::glance
 #' @param ... not used.
 #' @returns A data frame:
 #'
-#'   - `augment()`: `data` with the columns `.unit`, the unit of each
-#'     observation, and `.distance`, the distance between the observation and
-#'     the prototype of its unit; for a map of a contingency table without
+#'   - `augment()`: `data` (by default the training observations in their
+#'     original units, see Details) with the columns `.unit`, the unit of
+#'     each observation, and `.distance`, the distance between the
+#'     observation and the prototype of its unit, computed as by the map,
+#'     on the scaled and coded data; for a map of a contingency table without
 #'     `data`, one row per row and per column of the table, with columns
 #'     `.label`, `.type` (`"row"` or `"column"`), `.unit` and `.distance`;
 #'     for a GTM, also `.x` and `.y`, the posterior mean of the observation
@@ -54,8 +68,9 @@ generics::glance
 #'   - `tidy()`: one row per unit, with columns `unit` (its index), `grid_x`
 #'     and `grid_y` (its position in the prior structure), `size` (its
 #'     number of observations) and, for a map fitted to vector data, one
-#'     column per variable with the prototype of the unit (made unique if
-#'     they clash with the other names);
+#'     column per variable, or per level of a factor, with the prototype of
+#'     the unit in the original units (see Details; the names are made
+#'     unique if they clash with the other names);
 #'   - `glance()`: one row with columns `units` (the number of units),
 #'     `observations` (the number of training observations), `empty_units`
 #'     (the number of units without observations), `quantisation_error`,
@@ -120,7 +135,7 @@ augment.som_fit <- function(x, data = NULL, ...) {
           map with {.code keep_data = TRUE}."
       )
     }
-    data <- x$data
+    data <- training_frame(x)
   }
   not_vectors <- !(is.data.frame(data) || is.matrix(data)) ||
     inherits(data, "kernel_matrix")
@@ -142,6 +157,23 @@ augment.som_fit <- function(x, data = NULL, ...) {
   data
 }
 
+#' Training observations in their original units
+#'
+#' @param x a fitted map of vector data, with its data.
+#' @returns A data frame with one row per training observation: the data
+#'   kept in the map with its scaling undone, the factors of its coding
+#'   decoded by `decode_frame()`, the row names kept.
+#' @noRd
+training_frame <- function(x) {
+  data <- undo_scaling(as.matrix(x$data), x$scaling)
+  if (is.null(x$coding)) {
+    return(as.data.frame(data))
+  }
+  decoded <- decode_frame(x$coding, data)
+  rownames(decoded) <- rownames(data)
+  decoded
+}
+
 #' @rdname tidiers
 #' @export
 tidy.som_fit <- function(x, ...) {
@@ -154,7 +186,7 @@ tidy.som_fit <- function(x, ...) {
     size = tabulate(x$unit, grid$size)
   )
   if (inherits(x, "som_numeric")) {
-    prototypes <- as.data.frame(x$prototypes)
+    prototypes <- as.data.frame(undo_scaling(x$prototypes, x$scaling))
     if (is.null(colnames(x$prototypes))) {
       names(prototypes) <- paste0("V", seq_len(ncol(prototypes)))
     }

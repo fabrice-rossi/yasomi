@@ -108,10 +108,13 @@ factors returned by \code{predict()} and
 \code{predict()}, \code{\link[tidyclust:extract_cluster_assignment]{tidyclust::extract_cluster_assignment()}} and
 \code{\link[tidyclust:extract_centroids]{tidyclust::extract_centroids()}} changes the labels (e.g. \code{prefix = "Unit_"}), but the silhouette of tidyclust needs the default labels.
 
-\code{\link[tidyclust:extract_centroids]{tidyclust::extract_centroids()}} gives the prototypes of the units, and the
-sums of squares of tidyclust (\code{\link[tidyclust:sse_within_total]{tidyclust::sse_within_total()}}, ...) are
-computed around them. The fitted map itself, with all the tools of yasomi
-(displays, quality measures), is given by \code{\link[tidyclust:extract_fit_engine]{tidyclust::extract_fit_engine()}}.
+\code{\link[tidyclust:extract_centroids]{tidyclust::extract_centroids()}} gives the prototypes of the units in the
+units of the data, as \link[=tidy.som_fit]{tidy()} (the scaling of the map
+undone, a factor by the proportions of its levels), and the sums of
+squares of tidyclust (\code{\link[tidyclust:sse_within_total]{tidyclust::sse_within_total()}}, ...) are computed
+around them, in the same units. The fitted map itself, with all the
+tools of yasomi (displays, quality measures), is given by
+\code{\link[tidyclust:extract_fit_engine]{tidyclust::extract_fit_engine()}}.
 
 Only vector data are supported, since tidyclust passes the predictors as a
 data frame: the relational and kernel maps are fitted with

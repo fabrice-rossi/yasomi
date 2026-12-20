@@ -559,6 +559,15 @@ given by `fortify()` methods and by functions returning data frames.
   describe the factors of the training data by their levels; `som_impute()`
   gives back the variables, a missing factor taking the level of largest
   proportion in the prototype (#152).
+* `augment()` and `tidy()` give the training observations and the
+  prototypes in the units of the data, not as the map keeps them: the
+  scaling of the map undone (also for numerical data scaled by
+  `scaling`), the variables of a formula being its terms, `augment()`
+  giving the factors back and `tidy()` the proportions of their levels
+  around each unit. The centroids of `tidyclust::extract_centroids()` and
+  the sums of squares of tidyclust are in the same units: with `scaling`,
+  the metrics of tidyclust on new data compared them with scaled
+  prototypes (#152).
 
 ## Missing values
 

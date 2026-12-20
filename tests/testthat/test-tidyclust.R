@@ -268,6 +268,32 @@ test_that("the metrics of tidyclust work, with empty units", {
   )
 })
 
+test_that("the centroids and sums of squares are in the units of the data", {
+  data <- tidyclust_data()
+  spec <- som_clust(xdim = 3, ydim = 2) |>
+    tidyclust::set_engine("yasomi", steps = 5, scaling = "unit_variance")
+  fitted <- generics::fit(spec, ~., data = data$train)
+  map <- tidyclust::extract_fit_engine(fitted)
+  prototypes <- sweep(
+    sweep(map$prototypes, 2, map$scaling$scale, "*"), 2,
+    map$scaling$centre, "+"
+  )
+  centroids <- tidyclust::extract_centroids(fitted)
+  expect_equal(unname(as.matrix(centroids[-1])), unname(prototypes))
+  train <- as.matrix(data$train)
+  summary <- tidyclust::extract_fit_summary(fitted)
+  residuals <- rowSums((train - prototypes[map$unit, ])^2)
+  expect_equal(sum(summary$sse_within_total_total), sum(residuals))
+  expect_equal(summary$sse_total, sum(sweep(train, 2, colMeans(train))^2))
+  # tidyclust assigns new data to the closest centroid
+  test <- as.matrix(data$test)
+  closest <- apply(test, 1, function(x) min(colSums((t(prototypes) - x)^2)))
+  expect_equal(
+    tidyclust::sse_within_total_vec(fitted, new_data = data$test),
+    sum(closest)
+  )
+})
+
 test_that("the silhouette of tidyclust works, with empty units", {
   # tidyclust computes it with cluster, which it only suggests
   skip_if_not_installed("cluster")

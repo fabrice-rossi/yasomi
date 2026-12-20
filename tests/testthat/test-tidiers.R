@@ -63,6 +63,40 @@ test_that("tidy() gives one row per unit", {
   expect_named(named, c("unit", "grid_x", "grid_y", "size", "size.1", "other"))
 })
 
+test_that("tidy() and augment() undo the scaling of the map", {
+  data <- reference_data()$train
+  colnames(data) <- paste0("x", 1:4)
+  unscaled <- function(map) {
+    sweep(
+      sweep(map$prototypes, 2, map$scaling$scale, "*"), 2,
+      map$scaling$centre, "+"
+    )
+  }
+  map <- fit(som_model(som_grid(3, 2), scaling = "unit_variance"), data)
+  augmented <- augment(map)
+  expect_equal(as.matrix(augmented[colnames(data)]), data, ignore_attr = TRUE)
+  expect_equal(
+    augmented$.distance, sqrt(rowSums((map$data - map$prototypes[map$unit, ])^2))
+  )
+  expect_equal(
+    as.matrix(tidy(map)[colnames(data)]), unscaled(map),
+    ignore_attr = TRUE
+  )
+  # the adaptive weights are folded into the scaling
+  model <- som_model(som_grid(3, 2),
+    scaling = "unit_variance", algorithm = som_batch(adaptive = TRUE)
+  )
+  adaptive <- fit(model, data)
+  expect_equal(
+    as.matrix(augment(adaptive)[colnames(data)]), data,
+    ignore_attr = TRUE
+  )
+  expect_equal(
+    as.matrix(tidy(adaptive)[colnames(data)]), unscaled(adaptive),
+    ignore_attr = TRUE
+  )
+})
+
 test_that("glance() gives the quality of the map", {
   fit <- fit_reference_map("numeric")
   glanced <- glance(fit)

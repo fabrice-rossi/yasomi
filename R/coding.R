@@ -16,11 +16,15 @@
 #' @param model the SOM specification.
 #' @param arg the name of the argument, for the error messages.
 #' @param call the environment of the call, for the error messages.
-#' @returns The prepared data (see `prepare_data()`).
+#' @returns The prepared data (see `prepare_data()`), keeping the row names
+#'   of a matrix or the explicit row names of a data frame.
 #' @noRd
 prepare_training_data <- function(data, formula, model, arg = "data",
                                   call = rlang::caller_env()) {
   terms <- NULL
+  # the row names that as.matrix() keeps, not those model.frame() makes
+  automatic <- is.data.frame(data) && .row_names_info(data) <= 0L
+  row_names <- if (!automatic) rownames(data)
   if (!is.null(formula)) {
     frame <- formula_frame(formula, data, arg, call)
     terms <- frame$terms
@@ -29,6 +33,7 @@ prepare_training_data <- function(data, formula, model, arg = "data",
   if (!is.null(terms) || needs_coding(data)) {
     coding <- new_coding(data, model, terms, arg, call)
     data <- code_frame(coding, data, training = TRUE, arg = arg, call = call)
+    rownames(data) <- row_names
     attr(data, "coding") <- coding
   }
   prepare_data(data, missing = TRUE, multiple = TRUE, arg = arg, call = call)

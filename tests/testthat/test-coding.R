@@ -342,6 +342,34 @@ test_that("the coded data are decoded into the variables", {
   )
 })
 
+test_that("tidy() and augment() give the variables in their units", {
+  data <- mixed_data()
+  data$colour[c(3, 8)] <- NA
+  rownames(data) <- paste0("o", seq_len(nrow(data)))
+  model <- som_model(som_grid(4, 3), steps = 5, scaling = "unit_variance")
+  map <- fit(model, ~ log(2 + x) + y + colour + size, data = data)
+  augmented <- augment(map)
+  expect_named(augmented, c(
+    "log(2 + x)", "y", "colour", "size", ".unit", ".distance"
+  ))
+  expect_equal(augmented[["log(2 + x)"]], log(2 + data$x))
+  expect_equal(augmented$y, data$y)
+  expect_equal(augmented$colour, droplevels(data$colour))
+  expect_equal(augmented$size, data$size)
+  expect_equal(rownames(augmented), rownames(data))
+  expect_equal(augmented$.distance, predict(map, data)$.distance)
+  tidied <- tidy(map)
+  expect_equal(
+    as.matrix(tidied[colnames(map$prototypes)]),
+    undo_scaling(map$prototypes, map$scaling),
+    ignore_attr = TRUE
+  )
+  # a factor by the proportions of its levels
+  colours <- c("colour_red", "colour_blue", "colour_green")
+  expect_equal(rowSums(tidied[colours]), rep(1, 12))
+  expect_true(all(tidied[colours] >= 0))
+})
+
 test_that("the indicators of a factor share an adaptive weight", {
   data <- mixed_data()
   model <- som_model(som_grid(3, 2), steps = 5, scaling = "unit_variance")
