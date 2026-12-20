@@ -153,7 +153,9 @@ grid_edges <- function(x, positions = NULL) {
 #' the map next to each of the two cells.
 #'
 #' @inheritParams grid_cells
-#' @param groups the group of each unit, a vector with one value per unit.
+#' @param groups the group of each unit, a vector with one value per unit,
+#'   `NA` for a unit of no group: the sides between a group and a unit of
+#'   no group are borders, not those between two units of no group.
 #' @returns A data frame with one row per side between cells of different
 #'   groups (two for the neighbours across the edges of a cylinder or a
 #'   torus) and columns
@@ -178,7 +180,12 @@ grid_borders <- function(x, groups) {
   grid <- data_layer_grid(x)
   groups <- check_unit_values(groups, grid$size)
   pairs <- neighbour_pairs(grid)
-  different <- groups[pairs[, 1]] != groups[pairs[, 2]]
+  first <- groups[pairs[, 1]]
+  second <- groups[pairs[, 2]]
+  ## a unit of no group (NA) is in a group of its own
+  different <- ifelse(is.na(first) | is.na(second),
+    is.na(first) != is.na(second), first != second
+  )
   if (is_sphere(grid)) {
     pairs <- pairs[different, , drop = FALSE]
     sides <- sphere_sides(grid, pairs)
@@ -642,19 +649,11 @@ distance_surface <- function(x, form = c("mean", "full"), nx = NULL,
     yo <- grid$pts[1, 2] +
       if (rows > 1L) seq(-0.5, 0.5, length.out = rows) else 0
   }
-  points <- cbind(values$x, values$y)
-  distances <- values$distance
-  if (is_wrapped(grid)) {
-    ## the copies of the values around the map continue the surface across
-    ## the edges of a cylinder or a torus
-    copies <- wrap_copies(grid, points, margin = 2)
-    points <- rbind(points, copies$points)
-    distances <- c(distances, distances[copies$index])
-    ## the values on the edges of the "full" form are already copied
-    unique_points <- !duplicated(round(points, 6))
-    points <- points[unique_points, , drop = FALSE]
-    distances <- distances[unique_points]
-  }
+  continued <- periodic_values(
+    grid, cbind(values$x, values$y), values$distance
+  )
+  points <- continued$points
+  distances <- continued$values
   surface <- interpolate_surface(points, distances, xo,
     if (single_row) grid$pts[1, 2] else yo,
     delta = if (form == "mean") 1.1 else 0.6,
@@ -697,6 +696,32 @@ wrap_copies <- function(grid, points, margin) {
   list(
     points = do.call(rbind, lapply(copies, `[[`, "points")),
     index = unlist(lapply(copies, `[[`, "index"))
+  )
+}
+
+#' Values continued across the edges of a map that wraps
+#'
+#' @param grid a flat prior structure.
+#' @param points a two-column matrix of positions in the coordinates of the
+#'   grid, such as those of the values of the u-matrix.
+#' @param values the value at each position.
+#' @returns A list with `points` and `values`: on a cylinder or a torus, the
+#'   positions and the values plus their copies translated by the periods
+#'   of the grid within two units of it (see `wrap_copies()`), each position
+#'   once (the values on the edges of the `"full"` form of the u-matrix are
+#'   already copied); otherwise, `points` and `values` unchanged.
+#' @noRd
+periodic_values <- function(grid, points, values) {
+  if (!is_wrapped(grid)) {
+    return(list(points = points, values = values))
+  }
+  copies <- wrap_copies(grid, points, margin = 2)
+  points <- rbind(points, copies$points)
+  values <- c(values, values[copies$index])
+  unique_points <- !duplicated(round(points, 6))
+  list(
+    points = points[unique_points, , drop = FALSE],
+    values = values[unique_points]
   )
 }
 

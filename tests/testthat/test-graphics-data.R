@@ -364,5 +364,12 @@ test_that("the borders are the sides shared by cells of different groups", {
     grid_borders(map, c("a", "a", "b", "a", "a", "b")),
     grid_borders(map$model$grid, c(1, 1, 2, 1, 1, 2))
   )
+  ## the units of no group are in a group of their own, as in the editor of
+  ## som_plotly()
+  expect_identical(
+    grid_borders(map, c(1, 1, NA, 1, NA, NA)),
+    grid_borders(map, c(1, 1, 0, 1, 0, 0))
+  )
+  expect_identical(nrow(grid_borders(map, rep(NA, 6))), 0L)
   expect_snapshot(grid_borders(map, 1:3), error = TRUE)
 })

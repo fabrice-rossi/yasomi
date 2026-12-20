@@ -26,6 +26,8 @@ som_girafe(object, ...)
   sigma = NULL,
   neighbourhood = c("gaussian", "linear", "zero_one"),
   borders = NULL,
+  link = NULL,
+  edit_groups = FALSE,
   tooltip = c("observations", "group", "value", "glyph"),
   glyph_size = 120,
   ggplot = FALSE,
@@ -51,6 +53,13 @@ displays without glyphs (see \code{\link[=som_plotly]{som_plotly()}}).}
 
 \item{borders}{the borders between groups of units (see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
+
+\item{link}{\code{NULL} (default) or a \link[crosstalk:SharedData]{crosstalk::SharedData} object, with
+one row per training observation, that links the figure with other
+views of the observations (see the section "Linked views").}
+
+\item{edit_groups}{whether to add an editor of groups of units to the
+displays on the grid (see the section "Groups defined by hand").}
 
 \item{tooltip}{the parts of the tooltips of the units, among
 \code{"observations"}, \code{"group"}, \code{"value"}, \code{"glyph"} and \code{"prototype"}
@@ -99,6 +108,40 @@ Each element of the figure holds its own tooltip: the component planes,
 whose cells are as many as the units times the variables, leave the
 glyph out of their tooltips unless \code{tooltip} is given.
 }
+\section{Linked views}{
+
+\code{link}, a \link[crosstalk:SharedData]{crosstalk::SharedData} object of the training observations,
+links the figure with other views of the observations in the same
+group of crosstalk (figures of \code{\link[=som_plotly]{som_plotly()}} or of plotly, tables of
+DT, maps of leaflet, other figures of \code{som_girafe()}), in a page without
+shiny: a click or a tap on a unit (in any panel, or on the projection)
+adds its observations to the selection, or removes them when they are
+all selected, and the units whose observations are all selected in any
+view are veiled in white and outlined, those with some of them selected
+outlined by a dashed line. A button above the figure clears the
+selection; with \code{borders}, a menu beside it selects the observations of
+a group, and shows the group whose observations are selected. The
+selection is not available with \code{ggplot = TRUE}: it is a script of the
+figure.
+}
+
+\section{Groups defined by hand}{
+
+\code{edit_groups = TRUE} adds to the displays on the grid the editor of
+groups of units of \code{\link[=som_plotly]{som_plotly()}} (see its section "Groups defined by
+hand"), on the left of the figure, or below it when the figure is
+narrow, which runs in the page: it starts from the groups of \code{borders},
+or from none, and its groups are copied as R code or downloaded as a
+CSV file. A click or a tap on a unit selects it, or unselects it; after
+the button "Rectangle", a drag on the map adds the units of a rectangle
+to the selection (and neither moves the zoomed map nor scrolls the
+page), until the button is pressed again. The borders, the markers of
+the colours of the groups at the units, the tooltips and, with \code{link},
+the menu of the groups follow the changes. The hits are then not filled
+by super-cluster, and the borders are those of the editor. The editor
+is not available with \code{ggplot = TRUE}.
+}
+
 \examples{
 \dontshow{if (rlang::is_installed(c("ggplot2", "ggiraph"))) withAutoprint(\{ # examplesIf}
 X <- scale(iris[1:4])
@@ -122,8 +165,8 @@ ggiraph::girafe(ggobj = combined, options = som_girafe_options())
 }
 \seealso{
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}} for the static displays, \code{\link[=som_plotly]{som_plotly()}} for
-the interactive displays of plotly, with linked views, menus and an
-editor of the groups.
+the interactive displays of plotly, with menus, sliders and the
+rotation of the maps that wrap.
 
 Other graphical tools:
 \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}},

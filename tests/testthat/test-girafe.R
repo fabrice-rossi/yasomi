@@ -214,6 +214,157 @@ test_that("som_girafe() draws figures of ggiraph", {
   expect_error(som_girafe(map, ggplot = "yes"), class = "rlang_error")
 })
 
+test_that("som_girafe() links its units with other views (#148)", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("ggiraph")
+  skip_if_not_installed("crosstalk")
+  skip_if_not_installed("htmlwidgets")
+  map <- plotly_map()
+  size <- map$model$grid$size
+  flowers <- crosstalk::SharedData$new(iris, group = "flowers")
+  figure <- som_girafe(map, link = flowers)
+  ## the script, given the group and the keys of the observations of each
+  ## unit, and crosstalk
+  hook <- figure$jsHooks$render[[1]]
+  expect_match(hook$code, "yasomiLink", fixed = TRUE)
+  expect_identical(hook$data$group, "flowers")
+  expect_length(hook$data$keys, size)
+  expected <- lapply(seq_len(size), function(u) {
+    as.character(flowers$key())[map$unit == u]
+  })
+  expect_identical(lapply(hook$data$keys, as.vector), expected)
+  expect_null(hook$data$labels)
+  expect_true("crosstalk" %in% vapply(figure$dependencies, `[[`, "", "name"))
+  ## the menu of the groups with borders, on the displays on the grid
+  groups <- rep(c(2, 1, NA), length.out = size)
+  hook <- som_girafe(map, type = "u_matrix", borders = groups, link = flowers)$
+    jsHooks$render[[1]]
+  expect_identical(as.vector(hook$data$labels), c("1", "2"))
+  expect_identical(as.vector(hook$data$groups), as.character(groups))
+  ## none on the projection, whose points select their units too
+  hook <- som_girafe(map, type = "projection", link = flowers)$
+    jsHooks$render[[1]]
+  expect_null(hook$data$labels)
+  ## the super-clusters
+  clusters <- super_cluster(map, k = 3)
+  hook <- som_girafe(clusters, link = flowers)$jsHooks$render[[1]]
+  expect_identical(as.vector(hook$data$groups), as.character(clusters$cluster))
+  ## no script without link
+  expect_null(som_girafe(map)$jsHooks$render)
+  ## errors
+  expect_snapshot(error = TRUE, {
+    som_girafe(map, link = flowers, ggplot = TRUE)
+    som_girafe(map, link = iris)
+    som_girafe(map, link = crosstalk::SharedData$new(iris[1:10, ]))
+  })
+  expect_error(
+    som_girafe(clusters, link = flowers, ggplot = TRUE),
+    class = "yasomi_error_unsupported"
+  )
+  expect_warning(
+    som_girafe(map, type = "training", link = flowers),
+    class = "yasomi_warning_unused_argument"
+  )
+})
+
+test_that("som_girafe() edits the groups of the units (#148)", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("ggiraph")
+  skip_if_not_installed("htmlwidgets")
+  map <- plotly_map()
+  grid <- map$model$grid
+  size <- grid$size
+  groups <- rep(c(2, 1, NA), length.out = size)
+  editor_hook <- function(figure) {
+    hooks <- figure$jsHooks$render
+    found <- Filter(function(hook) grepl("yasomiEditor", hook$code), hooks)
+    expect_length(found, 1)
+    found[[1]]
+  }
+  ## the static borders of autoplot(), lines of linewidth 1 (2.13 pixels)
+  ## without an index of side
+  static_borders <- function(figure) {
+    lines <- regmatches(
+      figure$x$html, gregexpr("<line [^>]*>", figure$x$html)
+    )[[1]]
+    sum(grepl("stroke-width='2.13'", lines) & !grepl("yasomi_side", lines))
+  }
+  figure <- som_girafe(map, type = "u_matrix", borders = groups)
+  expect_gt(static_borders(figure), 0)
+  expect_null(figure$jsHooks$render)
+  figure <- som_girafe(map,
+    type = "u_matrix", borders = groups, edit_groups = TRUE
+  )
+  expect_identical(static_borders(figure), 0L)
+  hook <- editor_hook(figure)
+  ## the script includes the core of the editor of som_plotly()
+  expect_no_match(hook$code, "(^|\n) *// @include ")
+  expect_match(hook$code, "var copyState", fixed = TRUE)
+  sides <- grid_borders(grid, seq_len(size))
+  expect_identical(as.vector(hook$data$from), sides$from)
+  expect_identical(as.vector(hook$data$to), sides$to)
+  expect_identical(as.vector(hook$data$labels), format_values(groups))
+  expect_identical(as.vector(hook$data$groups), c("1", "2"))
+  expect_identical(as.vector(hook$data$colours), editor_palette()[1:2])
+  expect_identical(as.vector(hook$data$palette), editor_palette())
+  expect_true(hook$data$insert)
+  ## the layers of the editor, in the SVG: every side, a marker and a ring
+  ## at each unit
+  count <- function(attribute) {
+    lengths(regmatches(
+      figure$x$html, gregexpr(paste0(" ", attribute, "='"), figure$x$html)
+    ))
+  }
+  expect_identical(count("yasomi_side"), nrow(sides))
+  expect_equal(count("yasomi_unit"), size)
+  expect_equal(count("yasomi_ring"), size)
+  ## without groups nor groups in the tooltips
+  hook <- editor_hook(som_girafe(map,
+    type = "components", tooltip = "observations", edit_groups = TRUE
+  ))
+  expect_true(all(is.na(hook$data$labels)))
+  expect_length(hook$data$groups, 0)
+  expect_false(hook$data$insert)
+  ## the super-clusters, whose hits are not filled by super-cluster, after
+  ## the script of the link, whose menu the editor changes
+  clusters <- super_cluster(map, k = 3)
+  expect_match(som_girafe(clusters)$x$html, "super-cluster", fixed = TRUE)
+  skip_if_not_installed("crosstalk")
+  flowers <- crosstalk::SharedData$new(iris, group = "flowers")
+  figure <- som_girafe(clusters, link = flowers, edit_groups = TRUE)
+  expect_no_match(figure$x$html, "super-cluster", fixed = TRUE)
+  expect_identical(
+    as.vector(editor_hook(figure)$data$labels),
+    as.character(clusters$cluster)
+  )
+  codes <- vapply(figure$jsHooks$render, `[[`, "", "code")
+  expect_lt(
+    grep("yasomiLink = ", codes, fixed = TRUE),
+    grep("yasomiEditor = ", codes, fixed = TRUE)
+  )
+  ## the outline of the smooth u-matrix of a sphere clips the sides
+  sphere <- fit(som_model(som_sphere(2)), scale(iris[1:4]))
+  hook <- editor_hook(som_girafe(sphere,
+    type = "u_matrix", form = "smooth", edit_groups = TRUE
+  ))
+  all_sides <- grid_borders(sphere$model$grid, seq_len(42))
+  expect_gt(length(hook$data$from), 0)
+  expect_lte(length(hook$data$from), nrow(all_sides))
+  ## displays off the grid, errors
+  expect_warning(
+    som_girafe(map, type = "projection", edit_groups = TRUE),
+    class = "yasomi_warning_unused_argument"
+  )
+  expect_snapshot(error = TRUE, {
+    som_girafe(map, edit_groups = TRUE, ggplot = TRUE)
+    som_girafe(map, edit_groups = NA)
+  })
+  expect_error(
+    som_girafe(clusters, edit_groups = TRUE, ggplot = TRUE),
+    class = "yasomi_error_unsupported"
+  )
+})
+
 test_that("glyph_svg() draws the glyphs of the script of the tooltips", {
   meta <- list(
     glyph = "stars", size = 100, mean = c(500, 500, 500),

@@ -1530,8 +1530,9 @@ glyph_half_height <- function(topology) {
 #' @param object a fitted map.
 #' @param call the environment of the call, for the error messages.
 #' @returns A list with `data` and `draw` (see the top of the file),
-#'   `edges` (the segments between the neighbouring units) and `axes` (the
-#'   titles of the axes).
+#'   `edges` (the segments between the neighbouring units), `axes` (the
+#'   titles of the axes) and `project`, the function that projects a matrix
+#'   of prototypes (or of observations) onto the plane of the display.
 #' @noRd
 projection_display <- function(object, call) {
   if (!inherits(object, "som_numeric")) {
@@ -1550,8 +1551,9 @@ projection_display <- function(object, call) {
   observations <- if (is.null(object$data)) NULL else completed_data(object)
   names <- prototype_variable_names(prototypes)
   if (ncol(prototypes) == 2L) {
-    projected <- unname(prototypes)
-    projected_data <- if (is.null(observations)) NULL else unname(observations)
+    project <- function(x) unname(as.matrix(x))
+    projected <- project(prototypes)
+    projected_data <- if (is.null(observations)) NULL else project(observations)
     axes <- names
   } else {
     pca <- stats::prcomp(
@@ -1597,7 +1599,9 @@ projection_display <- function(object, call) {
       ggplot2::coord_equal() +
       ggplot2::labs(x = axes[1], y = axes[2])
   }
-  list(data = data, draw = draw, edges = edges, axes = axes)
+  list(
+    data = data, draw = draw, edges = edges, axes = axes, project = project
+  )
 }
 
 #' Multidimensional scaling of the prototypes of a map

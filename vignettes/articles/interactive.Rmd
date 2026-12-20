@@ -264,6 +264,22 @@ som_rgl(on_sphere, values = complete$region, relief = 0.2)
 rgl::rglwidget()
 ```
 
+## The torus in space
+
+On a cylinder or a torus, the landscape is rolled: a cylinder into a
+tube, a torus into a ring torus, coloured by the u-matrix smoothed across
+the edges of the flat displays, which disappear. The torus of 16 x 12
+units of the section "Rings, cylinders and tori" goes around its central
+circle along its rows, around its tube along its columns; the centre of
+its flat displays faces the viewer. A flat torus cannot be drawn in space
+without distortion: the inner side of the ring is compressed and its
+outer side stretched, unlike a tube, which keeps the distances of a
+cylinder.
+
+```{r torus-surface, fig.height = 6}
+som_plotly(torus, type = "surface", values = complete$region)
+```
+
 ## Projection and scaling
 
 The multidimensional scaling of the prototypes places them by their
@@ -277,6 +293,21 @@ som_plotly(map, type = "mds", fill = factor(super))
 
 The training of the map (`type = "training"`) is converted from its
 ggplot2 version by `plotly::ggplotly()`.
+
+## The training replayed
+
+A map fitted with `keep_history = TRUE` keeps the prototypes of each
+assignment, which `animate = TRUE` replays on its projection. The
+training is deterministic: the map is the same as above. The slider below
+the plot chooses the assignment and writes its radius; "Play" replays the
+training from its start. The map starts from the principal plane of the
+data, contracts towards their centre under the large initial radius, then
+unfolds as the radius decreases (see `vignette("quality")`).
+
+```{r animation}
+trained <- fit(som_model(grid, min_radius = 1), X, keep_history = TRUE)
+som_plotly(trained, type = "projection", animate = TRUE)
+```
 
 ## Interpreting the map
 
@@ -461,12 +492,23 @@ kilobytes of scripts) and work with a finger as with a mouse: a tap shows
 the tooltip of a unit, a swipe scrolls the page. The first magnifier of
 their toolbar turns the zoom on and off: once on, two fingers (or the wheel
 of the mouse) zoom the figure and one finger (or a drag) moves it; the
-second magnifier resets the view. They have no menu,
-slider, linked view or editor of the groups, which remain with
-`som_plotly()`. The super-clusters:
+second magnifier resets the view. With `link`, they join the linked views
+of the page (see the section "Linked views"): a click or a tap on a unit
+adds its countries to the selection, or removes them; the units of the
+countries selected in any view, such as the world map above, are veiled
+and outlined (with a dashed line when only some of their countries are
+selected); the button above the figure clears the selection, and the menu
+beside it selects the countries of a super-cluster. With `edit_groups =
+TRUE`, they have the editor of the groups of `som_plotly()` (see the
+section "Groups defined by hand"), on the left of the figure or below it
+on a phone: a click or a tap on a unit selects it for the editor, or
+unselects it, and, after the button "Rectangle", a drag adds the units of
+a rectangle to the selection. They have no slider or highlight of the
+variables, which remain with `som_plotly()`. The super-clusters, linked
+with the other views, with the editor:
 
 ```{r girafe-clusters}
-som_girafe(clusters)
+som_girafe(clusters, link = shared, edit_groups = TRUE)
 ```
 
 The component planes are drawn side by side, as by `autoplot()`: the

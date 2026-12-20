@@ -1,6 +1,6 @@
 ## The 3D displays drawn with rgl (in Suggests): static renders, and solids
 ## for 3D printing. Their data are those of the 3D displays of plotly
-## (R/landscape.R).
+## (R/landscape.R, R/globe.R, R/tube.R).
 
 #' 3D displays of a self-organising map with rgl
 #'
@@ -35,11 +35,26 @@
 #' the sphere whose neighbouring units are at distance 1, `relief` times
 #' its radius above it on the highest ridge.
 #'
+#' On a cylinder or a torus of at least two rows and two columns (see the
+#' argument `wrap` of [som_grid()]), the smooth u-matrix continues across
+#' the edges of the flat displays and the surface is rolled: a cylinder
+#' into a tube, whose circumference is the period of the grid around it,
+#' without distortion (its axis is vertical when the left and right edges
+#' are glued, the rows going up, horizontal otherwise), a torus into a
+#' ring torus, the longer period around its central circle and the shorter
+#' one around its tube, whose radius is at most half that of the circle so
+#' that the torus keeps a hole. The centre of the flat displays faces the
+#' viewer. Neither has relief by default: a positive `relief` raises the
+#' ridges along the normals of the surface, `relief` times the radius of
+#' the tube on the highest ridge. A ring (a single row) keeps the flat
+#' landscape.
+#'
 #' When `base` is positive, the landscape of a flat grid is a solid: walls
 #' go down from its edges to a flat bottom, `base` times the largest side
 #' of the grid below its lowest valley. Its surface is closed, its faces
 #' turned outwards: exported by [rgl::writeSTL()], it is ready for 3D
-#' printing. A globe is a solid without base. `observations = FALSE`
+#' printing. A globe, a tube and a torus have no base. `observations =
+#' FALSE`
 #' leaves out the spheres of the observations, which would print as small
 #' bumps, and `contours = FALSE` the contour lines, which
 #' [rgl::writeSTL()] exports as thin cylinders.
@@ -58,11 +73,12 @@
 #' @param observations whether to draw the observations.
 #' @param contours whether to draw the contour lines.
 #' @param relief the height of the relief, as a fraction of the largest
-#'   side of the grid, or of the radius of the globe of a sphere; `NULL`
-#'   (default) for 0.3 on a flat grid and 0 (no relief) on a sphere.
+#'   side of the grid, of the radius of the globe of a sphere, or of the
+#'   radius of the tube of a cylinder or a torus; `NULL` (default) for 0.3
+#'   on a flat grid and 0 (no relief) on a sphere, a cylinder or a torus.
 #' @param base the thickness of the base below the lowest valley, as a
 #'   fraction of the largest side of the grid; 0 (default) for a surface
-#'   without base. Not used on a sphere.
+#'   without base. Not used on a sphere, a cylinder or a torus.
 #' @param ... arguments of the methods; not used by the method for fitted
 #'   maps.
 #' @returns Invisibly, a list of the identifiers of the objects of the scene
@@ -91,6 +107,10 @@
 #' # a globe
 #' globe <- fit(som_model(som_sphere(3)), X)
 #' som_rgl(globe, values = iris$Species)
+#'
+#' # a torus
+#' torus <- fit(som_model(som_grid(12, 8, wrap = "both")), X)
+#' som_rgl(torus, values = iris$Species)
 #' rgl::close3d()
 #' \dontshow{
 #' options(old)
@@ -118,8 +138,9 @@ som_rgl.som_fit <- function(object,
   check_flag(observations, call = call)
   check_flag(contours, call = call)
   sphere <- is_sphere(object$model$grid)
+  tube <- is_tube(object$model$grid)
   if (is.null(relief)) {
-    relief <- if (sphere) 0 else 0.3
+    relief <- if (sphere || tube) 0 else 0.3
   } else {
     check_number(relief, call = call)
   }
@@ -127,6 +148,8 @@ som_rgl.som_fit <- function(object,
   rlang::check_installed("rgl", reason = "to draw 3D displays.")
   scene <- if (sphere) {
     globe_scene(object, values, relief, base, call)
+  } else if (tube) {
+    tube_scene(object, values, relief, base, call)
   } else {
     landscape_scene(object, values, relief, base, call)
   }
@@ -159,6 +182,27 @@ som_rgl.som_fit <- function(object,
   rgl::aspect3d("iso")
   rgl::view3d(theta = 0, phi = scene$phi, fov = 30, zoom = scene$zoom)
   invisible(ids)
+}
+
+#' Warn that a surface in space has no base
+#'
+#' @param base the `base` argument of `som_rgl()`.
+#' @param where the prior structure, for the message (`"a sphere"`).
+#' @param what the reason, a sentence for the message.
+#' @param call the environment of the call, for the warning.
+#' @returns Nothing; a warning when `base` is positive.
+#' @noRd
+warn_base <- function(base, where, what, call) {
+  if (base > 0) {
+    cli::cli_warn(
+      c("{.arg base} is not used on {where}.",
+        "i" = what
+      ),
+      class = "yasomi_warning_unused_argument",
+      call = call
+    )
+  }
+  invisible()
 }
 
 #' Scene of the landscape of the u-matrix of a flat grid
@@ -227,15 +271,7 @@ landscape_scene <- function(object, values, relief, base, call) {
 #'   room for the legend, in the upper right corner.
 #' @noRd
 globe_scene <- function(object, values, relief, base, call) {
-  if (base > 0) {
-    cli::cli_warn(
-      c("{.arg base} is not used on a sphere.",
-        "i" = "The globe is a closed solid."
-      ),
-      class = "yasomi_warning_unused_argument",
-      call = call
-    )
-  }
+  warn_base(base, "a sphere", "The globe is a closed solid.", call)
   globe <- globe_data(object, values, call)
   relief_mesh <- globe_mesh(globe, relief)
   ## the centre of the map towards the viewer, its north upwards
@@ -264,6 +300,55 @@ globe_scene <- function(object, values, relief, base, call) {
   list(
     mesh = mesh, contours = contours, positions = view(centres),
     radius = radius, values = globe$values, phi = 0, zoom = 1.15
+  )
+}
+
+#' Scene of the tube or the torus of the u-matrix of a cylinder or a torus
+#'
+#' The centre of the layout of the grid faces the viewer, seen from above,
+#' a torus more than a cylinder so that its hole shows (see `tube_shape()`;
+#' the third axis of rgl is towards the viewer, the second one upwards).
+#'
+#' @inheritParams landscape_scene
+#' @param object a fitted map on a cylinder or a torus.
+#' @param relief the height of the relief, as a fraction of the radius of
+#'   the tube.
+#' @param base the thickness of the base: not used, with a warning when
+#'   positive.
+#' @returns A list as `landscape_scene()`.
+#' @noRd
+tube_scene <- function(object, values, relief, base, call) {
+  warn_base(
+    base, "a cylinder or a torus",
+    "The tube or the torus is drawn without a base.", call
+  )
+  tube <- tube_data(object, values, call)
+  relief_mesh <- tube_mesh(tube, relief)
+  ## the centre of the map towards the viewer, the third axis upwards
+  view <- function(points) cbind(points[, 1], points[, 3], -points[, 2])
+  mesh <- list(
+    vb = rbind(t(view(relief_mesh$points)), 1, deparse.level = 0),
+    it = t(unname(tube$triangles)),
+    material = list(
+      color = vertex_colours(tube$value, is.numeric(tube$values))
+    ),
+    meshColor = "vertices"
+  )
+  class(mesh) <- c("mesh3d", "shape3d")
+  mesh <- rgl::addNormals(mesh)
+  lift <- 0.003 * tube$thickness
+  contours <- mesh_contours(
+    view(relief_mesh$points + lift * tube$normals), tube$triangles,
+    tube$value, landscape_levels(tube$value)
+  )
+  radius <- 0.06
+  centres <- relief_mesh$elevation(
+    tube$height, tube$positions, tube$position_normals
+  ) + radius * tube$position_normals
+  list(
+    mesh = mesh, contours = contours, positions = view(centres),
+    radius = radius, values = tube$values,
+    phi = if (tube$torus) 40 else 20, zoom = 0.9
   )
 }
 

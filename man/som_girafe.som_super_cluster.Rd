@@ -20,7 +20,9 @@
 
 \item{...}{the options of the display, named arguments of
 \link[=som_girafe.som_fit]{som_girafe()} except \code{borders}: those of the
-displays, \code{tooltip} and \code{glyph_size}.}
+displays, \code{link} (whose menu of the groups selects the observations of
+the super-clusters), \code{edit_groups} (whose editor starts from the
+super-clusters), \code{tooltip} and \code{glyph_size}.}
 
 \item{ggplot}{whether to return the ggplot object, with the interactive
 layer, rather than the figure of ggiraph.}
