@@ -268,6 +268,38 @@ quantisation error increases less than for any other variable.
 autoplot(importance)
 ```
 
+Drawn against each other, the two measures separate the variables that
+the map represents well from those that place the observations on it:
+
+```{r importance-measures, fig.height = 5}
+#| fig.alt: >
+#|   A scatter plot of the 19 indicators, the relative increase of the
+#|   quantisation error (vertically, from 0.40 to 0.76) against the
+#|   proportion of the observations assigned to another unit
+#|   (horizontally, from 0.04 to 0.22), each point labelled by its
+#|   indicator. The points fall from the top left to the bottom right: the
+#|   internet, the GDP per capita and the infant mortality at the top left,
+#|   with the largest increases of the error, about 0.75, and few changed
+#|   observations, 0.05 to 0.09; the forest area, the trade and the female
+#|   labour participation at the bottom right, with the smallest increases,
+#|   0.40 to 0.44, and the most changed observations, 0.17 to 0.22.
+measures <- as.data.frame(importance)
+ggplot(measures, aes(changed, error_increase, label = variable)) +
+  geom_point() +
+  geom_text(hjust = -0.08, size = 3) +
+  scale_x_continuous(expand = expansion(mult = c(0.05, 0.35))) +
+  labs(
+    x = "proportion of the observations assigned to another unit",
+    y = "relative increase of the quantisation error"
+  )
+```
+
+The two measures are opposed: the variables at the top left, which the
+map represents best, place few observations when permuted alone, as
+their correlated variables still place them; those at the bottom right
+are represented less closely, but each of them places the observations
+between neighbouring units.
+
 The component planes show these correlations. With `order =
 "correlation"`, the planes that look alike are placed side by side
 (Vesanto, 1999), in the order of the leaves of the average-linkage tree of
