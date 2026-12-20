@@ -44,7 +44,8 @@ the best matching units) and \code{stable} (whether they did not change),
 and the components
 \itemize{
 \item \code{mapping}: the weights \eqn{W} of the mapping, one row per basis
-function (the last one for the constant) and one column per variable;
+function (the last one for the constant) and one column per variable,
+named as the variables;
 \item \code{beta}: the inverse of the variance of the Gaussians;
 \item \code{converged}: whether the fit converged before \code{max_iter} iterations.
 }

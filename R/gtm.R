@@ -117,8 +117,9 @@
 #' @param scaling the scaling of the variables before the fit, as for
 #'   [som_model()]: `"none"` (default), `"centre"` or `"unit_variance"`.
 #' @returns An object of class `"gtm_model"`, a list with components `grid`,
-#'   `basis`, `width`, `regularisation`, `max_iter`, `tol`, `init` and
-#'   `scaling`.
+#'   `basis` (the prior structure of the basis functions, the default one
+#'   when `basis` is `NULL`), `width`, `regularisation`, `max_iter`, `tol`,
+#'   `init` and `scaling`.
 #' @references Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998)
 #'   GTM: the generative topographic mapping, *Neural Computation*, 10(1),
 #'   215--234.
@@ -539,7 +540,8 @@ basis_positions <- function(grid, basis) {
 #'   and the components
 #'
 #'   - `mapping`: the weights \eqn{W} of the mapping, one row per basis
-#'     function (the last one for the constant) and one column per variable;
+#'     function (the last one for the constant) and one column per variable,
+#'     named as the variables;
 #'   - `beta`: the inverse of the variance of the Gaussians;
 #'   - `converged`: whether the fit converged before `max_iter` iterations.
 #' @references Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998)

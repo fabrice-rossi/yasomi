@@ -50,7 +50,8 @@ specific to the data, \code{"som_numeric"}, \code{"som_relational"} or
 \itemize{
 \item \code{model}: the specification of the map, with its radii (\code{radii});
 \item \code{prototypes}: the prototypes, one row per unit (see Details for their
-representation);
+representation), the columns of vector prototypes named as the
+variables;
 \item \code{unit}: the index of the best matching unit of each observation;
 \item \code{trace}: the training trace, a data frame with one row per assignment
 of the observations to the units, with columns \code{step} (the index of
@@ -62,7 +63,10 @@ assignment), \code{error} (the quantisation error of the assignment),
 dissimilarities, kernels and the online algorithm, \code{oscillating}
 (whether it came back to the previous one);
 \item \code{data}: the data (a numeric matrix for vector data, scaled when the
-specification scales them), when \code{keep_data} is \code{TRUE};
+specification scales them; for a data frame with factors or a
+formula, the coded matrix, with one column per numerical variable or
+term and one per level of a factor, see the section "Factors" of
+\code{\link[=som_model]{som_model()}}), when \code{keep_data} is \code{TRUE};
 \item \code{weights}: the weights of the observations (\code{NULL} without weights);
 \item \code{history}: when \code{keep_history} is \code{TRUE}, the prototypes used by each
 assignment, an array with one slice per row of \code{trace} (units x
@@ -76,16 +80,21 @@ components \code{centre} and \code{scale}, the values subtracted from and
 dividing the variables (and the indicators of the factors);
 \item \code{coding}: for a data frame with factors or a formula, the coding of
 the variables, which \code{\link[=predict]{predict()}} applies to new data (\code{NULL}
-otherwise);
+otherwise): an internal description of the levels of the factors and
+of the terms of the formula, whose content may change; the names of
+the columns of the prototypes give the variable of each column;
 \item \code{robust_weights}: with the robust updates of \code{\link[=som_batch]{som_batch()}}, the
 robust weights of the observations computed from the final
 assignment;
 \item \code{variable_weights}: with the adaptive weights of the variables of
-\code{\link[=som_batch]{som_batch()}}, the final weights of the variables;
+\code{\link[=som_batch]{som_batch()}}, the final weights of the variables, one per column of
+the prototypes, named as them (the columns of a group, or the
+indicators of a factor, sharing their weight);
 \item \code{medians}: for the median algorithm (\code{\link[=som_median]{som_median()}}), the indices
 of the observations that are the prototypes;
 \item \code{dissimilarity_weights}: for a map fitted to several dissimilarities,
-the weights of the dissimilarities (1 without adaptive weights).
+the weights of the dissimilarities (1 without adaptive weights), named
+as the elements of the list.
 }
 }
 \description{

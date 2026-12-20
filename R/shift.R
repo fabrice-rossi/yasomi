@@ -29,10 +29,10 @@
 #'   of rows moves the units half a column further to the right: a
 #'   hexagonal cylinder that wraps vertically, but not horizontally, moves
 #'   by an even number of rows.
-#' @returns `x`, drawn with its units shifted; the component `shift` of the
-#'   prior structure gives the numbers of columns and rows, from 0 to the
-#'   number of columns or rows minus 1 (`NULL` when the units are not
-#'   shifted).
+#' @returns `x`, drawn with its units shifted: the component `pts` of the
+#'   prior structure holds the shifted positions of the units, and its
+#'   component `shift` the numbers of columns and rows, from 0 to the number
+#'   of columns or rows minus 1 (`NULL` when the units are not shifted).
 #' @family plotting data
 #' @seealso [with_projection()], which turns a spherical map.
 #' @examples

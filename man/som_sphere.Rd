@@ -22,7 +22,8 @@ equator between the first units of the northern rings.}
 An object of class \code{"som_grid"} (see \code{\link[=som_grid]{som_grid()}}), a list with
 components
 \itemize{
-\item \code{pts}: a two-column matrix of the positions of the units on the map;
+\item \code{pts}: a two-column matrix of the positions of the units on the map,
+with columns \code{x} and \code{y};
 \item \code{xdim}, \code{ydim}: \code{NA};
 \item \code{topology}: \code{"geodesic"};
 \item \code{distance}: \code{"great_circle"};
@@ -32,7 +33,9 @@ components
 \item \code{dist}: the matrix of the distances between the units;
 \item \code{subdivisions}: as in the arguments;
 \item \code{sphere}: a three-column matrix of the positions of the units on the
-unit sphere;
+unit sphere, the third axis going from the south pole to the north
+pole: the longitude of a point \verb{(x, y, z)} is \code{atan2(y, x)}, its
+latitude \code{asin(z)};
 \item \code{triangles}: a three-column matrix of the indices of the units at the
 corners of each triangle;
 \item \code{projection}: the projection of the displays, its \code{name}, its

@@ -48,7 +48,10 @@ torus); see Details.}
 \code{som_grid()} returns an object of class \code{"som_grid"}, a list with
 components
 \itemize{
-\item \code{pts}: a two-column matrix of the positions of the units;
+\item \code{pts}: a two-column matrix of the positions of the units, with
+columns \code{x} and \code{y}: the first unit at the top left corner, at \code{x = 1}, the bottom row at \code{y = 1}, neighbouring units at a distance of 1
+(on a hexagonal grid, every other row, from the second one from the
+top, shifted by half a unit to the right);
 \item \code{xdim}, \code{ydim}, \code{topology}, \code{distance}: as in the arguments (with
 \code{xdim} and \code{ydim} exchanged for a single column);
 \item \code{wrap}: the directions in which the grid wraps, as in the arguments

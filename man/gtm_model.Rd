@@ -53,8 +53,9 @@ name; \code{NULL} restores the default value of an argument.}
 }
 \value{
 An object of class \code{"gtm_model"}, a list with components \code{grid},
-\code{basis}, \code{width}, \code{regularisation}, \code{max_iter}, \code{tol}, \code{init} and
-\code{scaling}.
+\code{basis} (the prior structure of the basis functions, the default one
+when \code{basis} is \code{NULL}), \code{width}, \code{regularisation}, \code{max_iter}, \code{tol},
+\code{init} and \code{scaling}.
 }
 \description{
 \code{gtm_model()} specifies a generative topographic mapping (GTM, Bishop,

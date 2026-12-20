@@ -142,7 +142,8 @@ generics::fit
 #'
 #'   - `model`: the specification of the map, with its radii (`radii`);
 #'   - `prototypes`: the prototypes, one row per unit (see Details for their
-#'     representation);
+#'     representation), the columns of vector prototypes named as the
+#'     variables;
 #'   - `unit`: the index of the best matching unit of each observation;
 #'   - `trace`: the training trace, a data frame with one row per assignment
 #'     of the observations to the units, with columns `step` (the index of
@@ -154,7 +155,10 @@ generics::fit
 #'     dissimilarities, kernels and the online algorithm, `oscillating`
 #'     (whether it came back to the previous one);
 #'   - `data`: the data (a numeric matrix for vector data, scaled when the
-#'     specification scales them), when `keep_data` is `TRUE`;
+#'     specification scales them; for a data frame with factors or a
+#'     formula, the coded matrix, with one column per numerical variable or
+#'     term and one per level of a factor, see the section "Factors" of
+#'     [som_model()]), when `keep_data` is `TRUE`;
 #'   - `weights`: the weights of the observations (`NULL` without weights);
 #'   - `history`: when `keep_history` is `TRUE`, the prototypes used by each
 #'     assignment, an array with one slice per row of `trace` (units x
@@ -168,16 +172,21 @@ generics::fit
 #'     dividing the variables (and the indicators of the factors);
 #'   - `coding`: for a data frame with factors or a formula, the coding of
 #'     the variables, which [predict()] applies to new data (`NULL`
-#'     otherwise);
+#'     otherwise): an internal description of the levels of the factors and
+#'     of the terms of the formula, whose content may change; the names of
+#'     the columns of the prototypes give the variable of each column;
 #'   - `robust_weights`: with the robust updates of [som_batch()], the
 #'     robust weights of the observations computed from the final
 #'     assignment;
 #'   - `variable_weights`: with the adaptive weights of the variables of
-#'     [som_batch()], the final weights of the variables;
+#'     [som_batch()], the final weights of the variables, one per column of
+#'     the prototypes, named as them (the columns of a group, or the
+#'     indicators of a factor, sharing their weight);
 #'   - `medians`: for the median algorithm ([som_median()]), the indices
 #'     of the observations that are the prototypes;
 #'   - `dissimilarity_weights`: for a map fitted to several dissimilarities,
-#'     the weights of the dissimilarities (1 without adaptive weights).
+#'     the weights of the dissimilarities (1 without adaptive weights), named
+#'     as the elements of the list.
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,
 #'   Springer Series in Information Sciences 30, Springer.
 #'

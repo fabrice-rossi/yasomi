@@ -101,7 +101,11 @@
 #' @returns `som_grid()` returns an object of class `"som_grid"`, a list with
 #'   components
 #'
-#'   - `pts`: a two-column matrix of the positions of the units;
+#'   - `pts`: a two-column matrix of the positions of the units, with
+#'     columns `x` and `y`: the first unit at the top left corner, at `x =
+#'     1`, the bottom row at `y = 1`, neighbouring units at a distance of 1
+#'     (on a hexagonal grid, every other row, from the second one from the
+#'     top, shifted by half a unit to the right);
 #'   - `xdim`, `ydim`, `topology`, `distance`: as in the arguments (with
 #'     `xdim` and `ydim` exchanged for a single column);
 #'   - `wrap`: the directions in which the grid wraps, as in the arguments
