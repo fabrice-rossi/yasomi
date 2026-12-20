@@ -50,7 +50,9 @@ Other GTM:
 [`format.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/format.gtm_fit.md),
 [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md),
 [`logLik.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/logLik.gtm_fit.md),
-[`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)
+[`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md),
+[`som_girafe.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.gtm_fit.md),
+[`som_plotly.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.gtm_fit.md)
 
 ## Examples
 

@@ -32,7 +32,9 @@ with_shift(x, by = NULL)
   two whole numbers, the second one 0 for a grid that does not wrap
   vertically, the first one 0 for a grid that does not wrap
   horizontally. On a hexagonal grid, whose rows alternate, an odd number
-  of rows moves the units half a column further to the right.
+  of rows moves the units half a column further to the right: a
+  hexagonal cylinder that wraps vertically, but not horizontally, moves
+  by an even number of rows.
 
 ## Value
 
@@ -51,7 +53,9 @@ neighbours, as in
 The clusters of units are thus drawn whole, where a map laid out from
 the cut of
 [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)
-may split a cluster between its edges.
+may split a cluster between its edges. A hexagonal cylinder that wraps
+vertically is cut between two rows among those that shift it by an even
+number of rows (see `by`).
 
 ## See also
 

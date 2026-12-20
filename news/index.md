@@ -361,6 +361,25 @@ methods and by functions returning data frames.
   component planes highlight the variable shown on the glyphs of their
   tooltips in the same colour
   ([\#131](https://github.com/fabrice-rossi/yasomi/issues/131)).
+- The `"prototypes"` and `"data"` displays of
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  switch between their glyphs by buttons above the map: lines, stars and
+  bars for the prototypes and for the counts of the levels of a factor
+  (bars first), lines and stars for numerical observations; `glyph`
+  chooses the glyphs and their order, a single one leaving the buttons
+  out. The tooltips draw the glyph shown, and the highlight of a
+  variable follows it. The prototypes of a GTM have the same buttons.
+- The displays on the grid of
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  rotate a ring, a cylinder or a torus: in the rotation mode, turned on
+  by a button of the toolbar, dragging the map with the mouse or a
+  finger moves its units around the directions in which it wraps, by
+  whole columns and rows, as
+  [`with_shift()`](https://fabrice-rossi.github.io/yasomi/reference/with_shift.md)
+  does before the figure is built, and another button takes it back. The
+  cells, glyphs, borders, labels, linked observations, groups of the
+  editor and highlighted variables follow their units
+  ([\#164](https://github.com/fabrice-rossi/yasomi/issues/164)).
 - The `"data"` part of the tooltips of
   [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
   draws the observations of each unit in the glyph of its prototype,
@@ -587,6 +606,23 @@ methods and by functions returning data frames.
   responsibilities and the mass are smoothed over half a unit spacing,
   and `form = "cells"` draws the values of the units in their cells
   ([\#157](https://github.com/fabrice-rossi/yasomi/issues/157)).
+- [`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md)
+  and
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  draw the displays of a GTM as interactive figures
+  ([\#157](https://github.com/fabrice-rossi/yasomi/issues/157)). The
+  units of the smooth displays are not drawn: the tooltips of the units
+  show at the unit nearest the pointer, with the value displayed there.
+  The tooltips of the posterior means describe the observations; those
+  of
+  [`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md)
+  draw a small map of their responsibilities, and a click on an
+  observation of
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  draws its responsibilities on the map, smoothed in the page. The
+  component planes of
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  show one variable at a time, chosen in a menu.
 
 ### Grids and preprocessing
 
@@ -629,7 +665,8 @@ methods and by functions returning data frames.
   ridges of its u-matrix, the cuts between two columns and between two
   rows whose neighbouring prototypes are the most distant on average, so
   that the clusters are not split between the edges. The map itself is
-  unchanged.
+  unchanged. A hexagonal cylinder that wraps vertically moves by an even
+  number of rows: its rows alternate.
 - [`som_sphere()`](https://fabrice-rossi.github.io/yasomi/reference/som_sphere.md)
   creates a spherical prior structure, a geodesic grid: the faces of an
   icosahedron divided into triangles, projected onto a sphere, whose (10

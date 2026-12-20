@@ -20,11 +20,12 @@ draws with rgl too.
 [`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md)
 draws the displays of
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
-with ggiraph, lighter but simpler (see the last section). plotly and rgl
-are suggested by yasomi, not required. Each page that holds such a
-figure carries plotly.js, a script of several megabytes: the interactive
-displays are therefore shown in this article of the website, and not in
-the vignettes of the package.
+with ggiraph, lighter but simpler (see the section “Displays with
+ggiraph”). Both draw the displays of a generative topographic mapping
+too (see the last section). plotly and rgl are suggested by yasomi, not
+required. Each page that holds such a figure carries plotly.js, a script
+of several megabytes: the interactive displays are therefore shown in
+this article of the website, and not in the vignettes of the package.
 
 ``` r
 
@@ -124,12 +125,13 @@ som_plotly(map, type = "labels", borders = super)
 
 The glyphs of the prototypes, by default profiles over the indicators,
 are drawn in the cells, and the tooltips draw the glyph of each unit
-larger. The menu above the map highlights an indicator in every profile,
-to compare it between the units: the profiles are dimmed, a segment from
-their bottom marks the value of the indicator, and the tooltips give it.
-With a mouse, moving the pointer down the open list shows each indicator
-in turn; on a phone or a tablet, the menu is a selection list above the
-map:
+larger. The buttons above the map, on the right, switch them to stars or
+bars, and the tooltips follow. The menu on the left highlights an
+indicator in every glyph, to compare it between the units: the profiles
+are dimmed, a segment from their bottom marks the value of the
+indicator, and the tooltips give it. With a mouse, moving the pointer
+down the open list shows each indicator in turn; on a phone or a tablet,
+the menu is a selection list above the map:
 
 ``` r
 
@@ -138,8 +140,9 @@ som_plotly(map, type = "prototypes", borders = super)
 
 The glyphs of the data show the countries, or other values of them, here
 the counts of their regions in each unit, which the tooltips list and
-draw. Hovering a region in the legend dims the bars of the others, and a
-click keeps it highlighted until a second click:
+draw, as bars, or as profiles or stars chosen by the buttons. Hovering a
+region in the legend dims the bars of the others, and a click keeps it
+highlighted until a second click:
 
 ``` r
 
@@ -174,6 +177,41 @@ the ridges of the distances between the prototypes:
 ``` r
 
 som_plotly(clusters, type = "u_matrix", k = 2:8)
+```
+
+## Rings, cylinders and tori
+
+The edges of the drawing of a map that wraps (see
+[`vignette("structures")`](https://fabrice-rossi.github.io/yasomi/articles/structures.md))
+cut it at an arbitrary place: a group of units may be split between
+them.
+[`with_shift()`](https://fabrice-rossi.github.io/yasomi/reference/with_shift.md)
+moves the cut before the figure is drawn, by default along the highest
+ridges of the u-matrix. In the figures of
+[`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md),
+the first of two buttons on the right of the toolbar turns a rotation
+mode on, in which dragging the map, with the mouse or a finger, moves
+its units around the directions in which it wraps, by whole columns and
+rows; the second one takes the map back. The cells, the borders of the
+groups, the glyphs and the tooltips follow their units. Here the full
+u-matrix of a torus of 16 x 12 units, with its super-clusters, drawn
+from the cut of
+[`with_shift()`](https://fabrice-rossi.github.io/yasomi/reference/with_shift.md):
+
+``` r
+
+torus <- fit(
+  som_model(
+    som_grid(16, 12, topology = "hexagonal", wrap = "both"),
+    min_radius = 1
+  ),
+  X
+)
+torus_super <- super_cluster(torus, k = 5)$cluster
+som_plotly(
+  with_shift(torus),
+  type = "u_matrix", form = "full", borders = torus_super
+)
 ```
 
 ## The u-matrix as a landscape
@@ -544,6 +582,68 @@ the units of the super-cluster hovered are outlined:
 ``` r
 
 som_girafe(description, n = 3)
+```
+
+## Generative topographic mapping
+
+[`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+and
+[`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md)
+also draw the displays of a generative topographic mapping (see
+[`vignette("gtm")`](https://fabrice-rossi.github.io/yasomi/articles/gtm.md)),
+its own rather than those of the self-organising map. A GTM of the same
+countries, whose latent grid is finer than the grid of the map:
+
+``` r
+
+gtm <- fit(gtm_model(som_grid(24, 18, topology = "hexagonal")), X)
+```
+
+The posterior means of the countries are drawn over the magnification
+factors of the mapping. The tooltip of a country gives its unit of
+largest responsibility, with the glyph of its prototype. A click on a
+country draws its responsibilities on the map, smoothed as in the
+`"responsibilities"` display; a second click on it, or a double click,
+draws the magnification factors again. The responsibilities of most
+countries gather around their posterior mean, but those of Georgia
+spread over two regions, and its posterior mean lies between them:
+
+``` r
+
+som_plotly(gtm, colour = complete$income)
+```
+
+The component planes show one indicator at a time, chosen in the menu,
+and fade where the posterior mass is low. The latent grid is not drawn:
+the tooltip of the unit nearest the pointer gives its prototype. Each
+plane is a surface of a few thousand points, which the page holds: four
+indicators are drawn here.
+
+``` r
+
+planes <- c("gdp_per_capita", "life_expectancy", "fertility", "internet")
+som_plotly(gtm, type = "components", variables = planes)
+```
+
+With ggiraph, the tooltip of a country draws its responsibilities on a
+small map of the latent space, a disc on each unit, whose area grows
+with the responsibility. A country hovered shows its unit in each
+component plane, and a unit hovered in a plane outlines its countries:
+
+``` r
+
+combined <- patchwork::wrap_plots(
+  som_girafe(gtm, colour = complete$income, ggplot = TRUE) +
+    ggplot2::guides(colour = ggplot2::guide_legend(order = 1, nrow = 2)) +
+    ggplot2::theme(legend.position = "bottom", legend.box = "vertical"),
+  som_girafe(gtm,
+    type = "components", variables = planes, ggplot = TRUE
+  )
+)
+ggiraph::girafe(
+  ggobj = combined, options = som_girafe_options(),
+  width_svg = 10, height_svg = 5
+)
 ```
 
 ## References

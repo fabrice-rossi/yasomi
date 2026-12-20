@@ -99,7 +99,9 @@ the units move, to the right and upwards, from the layout of
 <code><a href="som_grid.html">som_grid()</a></code>: two whole numbers, the second one 0 for a grid that does
 not wrap vertically, the first one 0 for a grid that does not wrap
 horizontally. On a hexagonal grid, whose rows alternate, an odd number
-of rows moves the units half a column further to the right.</p></dd>
+of rows moves the units half a column further to the right: a
+hexagonal cylinder that wraps vertically, but not horizontally, moves
+by an even number of rows.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -117,7 +119,9 @@ between two rows, whose neighbouring units have the most distant
 prototypes on average (the units on either side of a cut being direct
 neighbours, as in <code><a href="topographic_error.html">topographic_error()</a></code>). The clusters of units are thus
 drawn whole, where a map laid out from the cut of <code><a href="som_grid.html">som_grid()</a></code> may split
-a cluster between its edges.</p>
+a cluster between its edges. A hexagonal cylinder that wraps vertically
+is cut between two rows among those that shift it by an even number of
+rows (see <code>by</code>).</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

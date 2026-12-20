@@ -224,7 +224,9 @@ Other GTM:
 [`format.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/format.gtm_fit.md),
 [`logLik.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/logLik.gtm_fit.md),
 [`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md),
-[`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)
+[`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md),
+[`som_girafe.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.gtm_fit.md),
+[`som_plotly.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.gtm_fit.md)
 
 ## Examples
 

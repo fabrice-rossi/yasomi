@@ -544,6 +544,11 @@ displays. The measures of the maps apply to it.
 - [`autoplot(`*`<gtm_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md)
   [`fortify(`*`<gtm_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md)
   : Plot a fitted generative topographic mapping
+- [`som_plotly(`*`<gtm_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.gtm_fit.md)
+  : Interactive displays of a generative topographic mapping with plotly
+- [`som_girafe(`*`<gtm_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.gtm_fit.md)
+  : Interactive displays of a generative topographic mapping with
+  ggiraph
 
 ## Batch k-means
 
