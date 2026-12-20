@@ -107,6 +107,18 @@
     },
     {
       "@type": "SoftwareApplication",
+      "identifier": "hardhat",
+      "name": "hardhat",
+      "provider": {
+        "@id": "https://cran.r-project.org",
+        "@type": "Organization",
+        "name": "Comprehensive R Archive Network (CRAN)",
+        "url": "https://cran.r-project.org"
+      },
+      "sameAs": "https://CRAN.R-project.org/package=hardhat"
+    },
+    {
+      "@type": "SoftwareApplication",
       "identifier": "htmltools",
       "name": "htmltools",
       "provider": {
@@ -224,6 +236,18 @@
         "url": "https://cran.r-project.org"
       },
       "sameAs": "https://CRAN.R-project.org/package=plotly"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "identifier": "recipes",
+      "name": "recipes",
+      "provider": {
+        "@id": "https://cran.r-project.org",
+        "@type": "Organization",
+        "name": "Comprehensive R Archive Network (CRAN)",
+        "url": "https://cran.r-project.org"
+      },
+      "sameAs": "https://CRAN.R-project.org/package=recipes"
     },
     {
       "@type": "SoftwareApplication",
@@ -445,7 +469,7 @@
     },
     "SystemRequirements": null
   },
-  "fileSize": "4843.802KB",
+  "fileSize": "17251.773KB",
   "citation": [
     {
       "@type": "SoftwareSourceCode",

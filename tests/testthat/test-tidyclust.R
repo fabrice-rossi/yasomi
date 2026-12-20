@@ -112,6 +112,76 @@ test_that("factors are coded by the indicators of all their levels", {
   expect_equal(colnames(map$prototypes), expected)
 })
 
+test_that("a workflow fits a map to mixed data through a recipe", {
+  skip_if_not_installed("workflows")
+  skip_if_not_installed("recipes")
+  ## a factor of two frequent levels and a rare one, merged by the recipe,
+  ## and an ordered factor
+  mixed <- lapply(tidyclust_data(), function(x) {
+    n <- nrow(x)
+    x$colour <- factor(rep(c("blue", "red", "blue"), length.out = n))
+    x$size <- factor(rep(c("small", "medium", "large"), length.out = n),
+      levels = c("small", "medium", "large"), ordered = TRUE
+    )
+    x
+  })
+  mixed$train$colour <- factor(
+    replace(as.character(mixed$train$colour), 7, "white")
+  )
+  recipe <- recipes::recipe(~., data = mixed$train) |>
+    recipes::step_other(colour, threshold = 0.1) |>
+    recipes::step_dummy(recipes::all_nominal_predictors(), one_hot = TRUE) |>
+    recipes::step_normalize(recipes::all_numeric_predictors())
+  spec <- som_clust(xdim = 4, ydim = 3) |>
+    tidyclust::set_engine("yasomi", steps = 10)
+  fitted <- generics::fit(workflows::workflow(recipe, spec), mixed$train)
+  map <- tidyclust::extract_fit_engine(fitted)
+  ## the map of the baked data, whose rare level joined "other"
+  prepared <- recipes::prep(recipe, mixed$train)
+  baked <- recipes::bake(prepared, new_data = NULL)
+  expect_setequal(
+    grep("^colour", names(baked), value = TRUE),
+    c("colour_blue", "colour_red", "colour_other")
+  )
+  expect_equal(colnames(map$prototypes), names(baked))
+  direct <- generics::fit(
+    som_model(som_grid(4, 3), steps = 10), as.matrix(baked)
+  )
+  expect_equal(map$prototypes, direct$prototypes)
+  expect_equal(map$unit, direct$unit)
+  ## new data go through the same recipe, a level unknown to the training
+  ## data included
+  test <- mixed$test
+  test$colour <- factor(
+    replace(as.character(test$colour), 2, "green")
+  )
+  clusters <- function(data) {
+    baked <- recipes::bake(prepared, new_data = data)
+    units <- stats::predict(direct, as.matrix(baked))$.unit
+    factor(paste0("Cluster_", units), levels = paste0("Cluster_", 1:12))
+  }
+  ## the workflow turns the unknown level into a missing value before the
+  ## recipe, with a warning, and the map assigns the observation by its
+  ## other variables
+  warnings <- testthat::capture_warnings(
+    predicted <- stats::predict(fitted, test)$.pred_cluster
+  )
+  expect_match(warnings, "green", all = FALSE)
+  missing <- test
+  missing$colour[2] <- NA
+  testthat::capture_warnings(expected <- clusters(missing))
+  expect_equal(predicted, expected)
+  ## with novel levels allowed, the recipe puts it in "other"
+  skip_if_not_installed("hardhat")
+  blueprint <- hardhat::default_recipe_blueprint(allow_novel_levels = TRUE)
+  novel <- workflows::workflow() |>
+    workflows::add_recipe(recipe, blueprint = blueprint) |>
+    workflows::add_model(spec)
+  novel <- generics::fit(novel, mixed$train)
+  expect_equal(stats::predict(novel, test)$.pred_cluster, clusters(test))
+  expect_false(identical(clusters(test), expected))
+})
+
 test_that("the yasomi engine fits maps on wrapped grids", {
   data <- tidyclust_data()
   for (wrap in c("horizontal", "vertical", "both")) {
