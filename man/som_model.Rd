@@ -15,7 +15,9 @@ som_model(
   decrease = c("power", "linear", "letremy"),
   algorithm = som_batch(),
   init = som_init_pca(),
-  scaling = c("none", "centre", "unit_variance")
+  scaling = c("none", "centre", "unit_variance"),
+  factors = c("balanced", "raw", "standardised", "famd"),
+  ordered = c("indicators", "integer")
 )
 }
 \arguments{
@@ -62,11 +64,21 @@ with \code{\link[=som_init_given]{som_init_given()}}.}
 \item{scaling}{the scaling of vector data before the training (see the
 section "Scaling"): \code{"none"} (default), \code{"centre"} or
 \code{"unit_variance"}.}
+
+\item{factors}{the coding of the factors of the data (see the section
+"Factors"): their indicators \code{"balanced"} (default), \code{"raw"},
+\code{"standardised"} or weighted as in the factorial analysis of mixed data
+(\code{"famd"}).}
+
+\item{ordered}{the coding of the ordered factors: the indicators of
+their levels, as the other factors (\code{"indicators"}, default), or their
+integer codes (\code{"integer"}).}
 }
 \value{
 An object of class \code{"som_model"}, a list with components \code{grid},
 \code{neighbourhood}, \code{normalised}, \code{assignment}, \code{max_radius}, \code{min_radius},
-\code{steps}, \code{decrease}, \code{algorithm}, \code{init} and \code{scaling}, with their defaults
+\code{steps}, \code{decrease}, \code{algorithm}, \code{init}, \code{scaling}, \code{factors} and
+\code{ordered}, with their defaults
 resolved, \code{radii}, the radii of the annealing, and \code{args}, the arguments
 as given (used by \code{\link[=update]{update()}}).
 }
@@ -217,6 +229,56 @@ scaled data. Dissimilarities and kernel matrices cannot be scaled (see
 the \code{cosine} argument of \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}).
 }
 
+\section{Factors}{
+
+\code{\link[=fit]{fit()}} codes the factors of a data frame (or of a formula), and its
+character and logical columns, by the indicators of their levels: one
+column per level present in the training data, named
+\verb{<variable>_<level>}, all missing when the factor is missing. The weight
+of a factor against the numerical variables depends on the coding of
+its indicators \eqn{I_k}{I[k]}, with \eqn{p_k}{p[k]} the (weighted)
+proportion of the level \eqn{k}:
+\itemize{
+\item \code{"balanced"} (default): the indicators divided by the square root of
+the sum of their variances (about \eqn{1 - \sum_l p_l^2}{1 - sum(p^2)}),
+so that every factor has the total variance of a standardised
+numerical variable, whatever its number of levels, and that all its
+levels are at the same distance from each other;
+\item \code{"raw"}: the indicators themselves, the simple matching of Gower's
+coefficient; a factor weighs \eqn{1 - \sum_l p_l^2}{1 - sum(p^2)}, at
+most 1, less when one level dominates;
+\item \code{"standardised"}: the indicators centred and divided by their standard
+deviations, as \code{\link[=scale]{scale()}} does: a factor of \eqn{K} levels weighs
+\eqn{K} standardised variables;
+\item \code{"famd"}: \eqn{(I_k - p_k) / \sqrt{p_k}}{(I[k] - p[k]) / sqrt(p[k])},
+the coding of the factorial analysis of mixed data (Pagès, 2004), whose
+distances are those of all its axes: a factor weighs \eqn{K - 1}
+standardised variables, and the levels are as far apart as in
+correspondence analysis (the chi-squared distance), rare levels far
+from all the others.
+}
+
+The variances are those of the section "Scaling". The indicators are not
+scaled by \code{scaling}, which scales the numerical variables only: with
+\code{scaling = "unit_variance"}, the balanced coding gives every variable,
+numerical or factor, the same weight. With \code{ordered = "integer"}, an
+ordered factor is replaced by the integer codes of its levels (1 to
+\eqn{K}, in their order, equally spaced), a numerical variable for
+\code{scaling}. The prototypes hold, for the indicators of a factor, the
+(weighted, coded) frequencies of its levels around their units.
+
+The fitted map keeps the coding in its \code{coding} component, and the
+centres and scales of the indicators in its \code{scaling} component:
+\code{\link[=predict]{predict()}} and the measures computed on new data code them in the same
+way. A level unknown to the map is coded as a missing value, with a
+warning of class \code{"yasomi_warning_novel_level"}, and the observation is
+assigned by its other variables. Rare levels are best merged before the
+fit (e.g. by \code{recipes::step_other()} or \code{forcats::fct_lump()}). Other
+codings are left to dedicated packages: the factorial coordinates of
+FactoMineR or PCAmixdata are numerical data, and Gower's dissimilarity
+(\code{cluster::daisy()}) is fitted by the relational map of \code{\link[=fit]{fit()}}.
+}
+
 \examples{
 grid <- som_grid(6, 5, topology = "hexagonal")
 model <- som_model(grid, max_radius = 3)
@@ -235,6 +297,9 @@ and S. Kaski (eds.), \emph{Kohonen Maps}, Elsevier, pp. 303--315.
 
 Letrémy, P. (2005) Programmes basés sur l'algorithme de Kohonen et
 dédiés à l'analyse des données, SAS/IML programs.
+
+Pagès, J. (2004) Analyse factorielle de données mixtes, \emph{Revue de
+Statistique Appliquée}, 52(4), 93--111.
 }
 \seealso{
 \code{\link[=fit]{fit()}} to fit the map to data, \code{\link[=som_tune]{som_tune()}} to choose its

@@ -7,6 +7,7 @@
 \method{fit}{som_model}(
   object,
   data,
+  formula = NULL,
   ...,
   weights = NULL,
   keep_data = TRUE,
@@ -17,9 +18,12 @@
 \arguments{
 \item{object}{a SOM specification, created by \code{\link[=som_model]{som_model()}}.}
 
-\item{data}{the data: a numeric matrix or data frame, a \code{"dist"} object, a
-list of \code{"dist"} objects, a kernel matrix or a contingency table (see
-Details).}
+\item{data}{the data: a numeric matrix, a data frame (whose factors are
+coded), a \code{"dist"} object, a list of \code{"dist"} objects, a kernel matrix
+or a contingency table (see Details).}
+
+\item{formula}{an optional one-sided formula, the variables of \code{data} (a
+data frame) to which the map is fitted (see Details).}
 
 \item{...}{not used.}
 
@@ -67,9 +71,12 @@ assignments for dissimilarities and kernels);
 \item \code{cache}: intermediate results reused by the computations of
 distances to the prototypes of relational and kernel maps;
 \item \code{scaling}: for vector data scaled by the specification (the
-\code{scaling} argument of \code{\link[=som_model]{som_model()}}), a list with components
-\code{centre} and \code{scale}, the values subtracted from and dividing the
-variables;
+\code{scaling} argument of \code{\link[=som_model]{som_model()}}) or with factors, a list with
+components \code{centre} and \code{scale}, the values subtracted from and
+dividing the variables (and the indicators of the factors);
+\item \code{coding}: for a data frame with factors or a formula, the coding of
+the variables, which \code{\link[=predict]{predict()}} applies to new data (\code{NULL}
+otherwise);
 \item \code{robust_weights}: with the robust updates of \code{\link[=som_batch]{som_batch()}}, the
 robust weights of the observations computed from the final
 assignment;
@@ -87,9 +94,11 @@ The type of the data selects the variant of the map:
 }
 \details{
 \itemize{
-\item a numeric matrix or a data frame of numeric variables (vector data): the
-standard self-organising map (Kohonen, 2001), whose prototypes are
-vectors;
+\item a numeric matrix or a data frame (vector data): the standard
+self-organising map (Kohonen, 2001), whose prototypes are vectors; the
+factors of a data frame, and its character and logical columns, are
+coded by the indicators of their levels (see the section "Factors" of
+\code{\link[=som_model]{som_model()}});
 \item a \code{"dist"} object (dissimilarities between the observations): the
 \emph{relational} self-organising map (Hammer and Hasenfuss, 2010), whose
 prototypes are virtual linear combinations of the observations, the
@@ -119,6 +128,15 @@ relational formula needs: given initial coefficients that do not sum to
 one are taken as coefficients over the observations centred on their
 centre of mass, and completed accordingly. Heskes' assignment rule is
 implemented for vector data only.
+
+A one-sided \code{formula} selects and transforms the variables of a data
+frame, as in \code{\link[=lm]{lm()}}: \code{fit(model, ~ log(gdp) + fertility + region, data = df)} fits the map to the logarithm of \code{gdp}, \code{fertility} and the
+indicators of the factor \code{region}, and \code{~ .} takes all the columns. The
+formula cannot contain interactions. Missing values are kept (see below).
+The fitted map keeps its terms, so that \code{\link[=predict]{predict()}} and the measures
+evaluate it on new data, which must then be a data frame holding the
+variables of the formula. \code{fit(model, formula, data)}, the order of
+tidyclust and parsnip, is accepted too.
 
 The optional \code{weights} of the observations act as replication counts: an
 observation of weight 2 has the same influence on the fit as two copies of
@@ -197,6 +215,15 @@ summary(map)
 # the relational SOM on the Euclidean distances
 rmap <- fit(update(model, init = som_init_random("partition")), dist(X))
 head(u_matrix(rmap))
+
+# a formula, with a factor coded by the indicators of its levels
+fmap <- fit(
+  update(model, scaling = "unit_variance"),
+  ~ log(Sepal.Length) + Petal.Width + Species,
+  data = iris
+)
+colnames(fmap$prototypes)
+predict(fmap, iris[c(1, 51, 101), ])
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 ggplot2::autoplot(map)
 ggplot2::autoplot(rmap, type = "u_matrix")

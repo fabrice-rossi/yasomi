@@ -10,16 +10,24 @@
 #' [scale()]. A constant variable is only centred. Missing values are
 #' ignored, variable by variable.
 #'
+#' The indicators of the factors of a `coding` are never scaled column by
+#' column: their centres and scales come from the coding of the factors of
+#' the specification (see `indicator_scaling()`), whatever `scaling`.
+#'
 #' @param data a numeric matrix.
 #' @param weights the weights of the observations, or `NULL`.
 #' @param scaling `"none"`, `"centre"` or `"unit_variance"`.
-#' @returns `data_scaling()` returns `NULL` for `"none"`, otherwise a list
-#'   with components `centre` and `scale` (all ones for `"centre"`), named
-#'   by the variables. `apply_scaling()` returns the scaled matrix, or
-#'   `data` itself when `scaling` is `NULL`.
+#' @param coding the coding of the variables (see `new_coding()`), or
+#'   `NULL`.
+#' @returns `data_scaling()` returns `NULL` for `"none"` without indicators
+#'   to weigh, otherwise a list with components `centre` and `scale` (all
+#'   ones for `"centre"`), named by the variables. `apply_scaling()` returns
+#'   the scaled matrix, or `data` itself when `scaling` is `NULL`.
 #' @noRd
-data_scaling <- function(data, weights, scaling) {
-  if (is.null(scaling) || scaling == "none") {
+data_scaling <- function(data, weights, scaling, coding = NULL) {
+  indicators <- indicator_columns(coding)
+  none <- is.null(scaling) || scaling == "none"
+  if (none && length(indicators) == 0L) {
     return(NULL)
   }
   if (is.null(weights)) {
@@ -31,17 +39,25 @@ data_scaling <- function(data, weights, scaling) {
   column_weights <- weights * observed
   totals <- colSums(column_weights)
   centre <- colSums(column_weights * values) / totals
+  deviations <- sweep(values, 2, centre)^2 * observed
+  normalised <- sweep(column_weights, 2, totals, "/")
+  correction <- 1 - colSums(normalised^2)
+  variances <- colSums(normalised * deviations) / correction
   scale <- rep(1, ncol(data))
-  if (scaling == "unit_variance") {
-    deviations <- sweep(values, 2, centre)^2 * observed
-    normalised <- sweep(column_weights, 2, totals, "/")
-    correction <- 1 - colSums(normalised^2)
-    variances <- colSums(normalised * deviations) / correction
+  if (identical(scaling, "unit_variance")) {
     usable <- is.finite(variances) & variances > 0
     scale[usable] <- sqrt(variances[usable])
   }
-  names(centre) <- names(scale) <- colnames(data)
-  list(centre = centre, scale = scale)
+  result <- list(
+    centre = if (none) rep(0, ncol(data)) else centre, scale = scale
+  )
+  for (indices in indicators) {
+    weighted <- indicator_scaling(indices, centre, variances, coding$factors)
+    result$centre[indices] <- weighted$centre
+    result$scale[indices] <- weighted$scale
+  }
+  names(result$centre) <- names(result$scale) <- colnames(data)
+  result
 }
 
 #' @rdname data_scaling

@@ -178,6 +178,12 @@
       fit(model, data$train, 2)
     Condition
       Error in `fit()`:
+      ! `formula` must be a formula
+      x `formula` is a number.
+    Code
+      fit(model, data$train, NULL, 2)
+    Condition
+      Error in `fit()`:
       ! `...` must be empty.
       x Problematic argument:
       * ..1 = 2
@@ -195,11 +201,11 @@
       ! `data` must be a numeric matrix or data frame, a <dist> object or a kernel matrix
       x `data` is a character vector.
     Code
-      fit(model, datasets::iris)
+      fit(model, data.frame(x = 1:3, day = as.Date("2026-12-20") + 1:3))
     Condition
       Error in `fit()`:
-      ! The variables of `data` must be numeric
-      x Variable Species is not numeric.
+      ! The variables of `data` must be numeric, factors, character or logical
+      x Variable day is a <Date> object.
     Code
       fit(model, rbind(data$train, NA))
     Condition

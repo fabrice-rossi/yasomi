@@ -61,7 +61,8 @@
 #'
 #' @param model the specification of the map, created by [som_model()].
 #' @param data the data, as for [fit()]: a matrix or data frame of
-#'   observations, a `"dist"` object or a kernel matrix.
+#'   observations (whose factors are coded as by [fit()]), a `"dist"` object
+#'   or a kernel matrix.
 #' @param n_boot the number of bootstrap samples.
 #' @param weights optional weights of the observations, as for [fit()].
 #' @param radius the largest distance on the grid between the units of two
@@ -160,7 +161,7 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
       )
     )
   }
-  data <- prepare_data(data, missing = TRUE, multiple = TRUE)
+  data <- prepare_training_data(data, NULL, model, call = call)
   check_scaling(model, data)
   n <- data_size(data)
   if (!is.null(weights)) {

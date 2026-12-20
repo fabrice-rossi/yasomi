@@ -27,9 +27,9 @@ removed without deprecated aliases.
   as initialisation, for instance to resume a training.
 * `fit()` (the generic of the generics package, re-exported) replaces
   `batchsom()` and `batchsom_control()`: `fit(som_model(grid, ...), data)`.
-  The type of `data` selects the variant, as before; data frames must have
-  numeric variables only, and data with missing values are refused before
-  the training. `keepdata` becomes `keep_data`.
+  The type of `data` selects the variant, as before; the factors of data
+  frames are coded (see "Factors and formulas" below), and data with
+  missing values are refused before the training. `keepdata` becomes `keep_data`.
 * The fitted maps have classes `"som_numeric"`, `"som_relational"` or
   `"som_kernel"`, and `"som_fit"` (were `"somnum"`, `"relationalsom"`,
   `"kernelsom"` and `"som"`). Their components are `model` (the
@@ -526,6 +526,25 @@ given by `fortify()` methods and by functions returning data frames.
   nearest observations there, for the three types of data and contingency
   tables. The map starts organised, and a short training from a small
   radius refines it (#170).
+
+## Factors and formulas
+
+* `fit()` codes the factors of a data frame, and its character and logical
+  columns, by the indicators of all their levels, and takes a one-sided
+  formula, as `lm()`: `fit(model, ~ log(gdp) + fertility + region, data =
+  df)`, or `fit(model, formula, data)`, the order of tidyclust. The
+  formula cannot contain interactions; missing values are kept. The map
+  keeps the coding (its `coding` component), and `predict()`, `augment()`
+  and the measures on new data code them in the same way, evaluating the
+  formula; a level unknown to the map becomes a missing value, with a
+  warning of class `yasomi_warning_novel_level` (#152).
+* `som_model(factors = )` weighs the indicators of the factors:
+  `"balanced"` (default), so that every factor has the total variance of a
+  standardised variable, `"raw"`, `"standardised"` or `"famd"`, the coding
+  of the factorial analysis of mixed data. `scaling` scales the numerical
+  variables only. `som_model(ordered = "integer")` codes the ordered
+  factors by their integer codes instead of indicators (#152).
+* `som_tune()` and `som_reliability()` take data frames with factors too.
 
 ## Missing values
 

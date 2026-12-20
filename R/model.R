@@ -139,6 +139,53 @@
 #' scaled data. Dissimilarities and kernel matrices cannot be scaled (see
 #' the `cosine` argument of [as_kernel_matrix()]).
 #'
+#' @section Factors:
+#' [fit()] codes the factors of a data frame (or of a formula), and its
+#' character and logical columns, by the indicators of their levels: one
+#' column per level present in the training data, named
+#' `<variable>_<level>`, all missing when the factor is missing. The weight
+#' of a factor against the numerical variables depends on the coding of
+#' its indicators \eqn{I_k}{I[k]}, with \eqn{p_k}{p[k]} the (weighted)
+#' proportion of the level \eqn{k}:
+#'
+#' - `"balanced"` (default): the indicators divided by the square root of
+#'   the sum of their variances (about \eqn{1 - \sum_l p_l^2}{1 - sum(p^2)}),
+#'   so that every factor has the total variance of a standardised
+#'   numerical variable, whatever its number of levels, and that all its
+#'   levels are at the same distance from each other;
+#' - `"raw"`: the indicators themselves, the simple matching of Gower's
+#'   coefficient; a factor weighs \eqn{1 - \sum_l p_l^2}{1 - sum(p^2)}, at
+#'   most 1, less when one level dominates;
+#' - `"standardised"`: the indicators centred and divided by their standard
+#'   deviations, as [scale()] does: a factor of \eqn{K} levels weighs
+#'   \eqn{K} standardised variables;
+#' - `"famd"`: \eqn{(I_k - p_k) / \sqrt{p_k}}{(I[k] - p[k]) / sqrt(p[k])},
+#'   the coding of the factorial analysis of mixed data (Pagès, 2004), whose
+#'   distances are those of all its axes: a factor weighs \eqn{K - 1}
+#'   standardised variables, and the levels are as far apart as in
+#'   correspondence analysis (the chi-squared distance), rare levels far
+#'   from all the others.
+#'
+#' The variances are those of the section "Scaling". The indicators are not
+#' scaled by `scaling`, which scales the numerical variables only: with
+#' `scaling = "unit_variance"`, the balanced coding gives every variable,
+#' numerical or factor, the same weight. With `ordered = "integer"`, an
+#' ordered factor is replaced by the integer codes of its levels (1 to
+#' \eqn{K}, in their order, equally spaced), a numerical variable for
+#' `scaling`. The prototypes hold, for the indicators of a factor, the
+#' (weighted, coded) frequencies of its levels around their units.
+#'
+#' The fitted map keeps the coding in its `coding` component, and the
+#' centres and scales of the indicators in its `scaling` component:
+#' [predict()] and the measures computed on new data code them in the same
+#' way. A level unknown to the map is coded as a missing value, with a
+#' warning of class `"yasomi_warning_novel_level"`, and the observation is
+#' assigned by its other variables. Rare levels are best merged before the
+#' fit (e.g. by `recipes::step_other()` or `forcats::fct_lump()`). Other
+#' codings are left to dedicated packages: the factorial coordinates of
+#' FactoMineR or PCAmixdata are numerical data, and Gower's dissimilarity
+#' (`cluster::daisy()`) is fitted by the relational map of [fit()].
+#'
 #' @param grid the prior structure of the map, an object of class
 #'   `"som_grid"` (see [som_grid()]).
 #' @param neighbourhood the neighbourhood kernel that transforms distances in
@@ -172,9 +219,17 @@
 #' @param scaling the scaling of vector data before the training (see the
 #'   section "Scaling"): `"none"` (default), `"centre"` or
 #'   `"unit_variance"`.
+#' @param factors the coding of the factors of the data (see the section
+#'   "Factors"): their indicators `"balanced"` (default), `"raw"`,
+#'   `"standardised"` or weighted as in the factorial analysis of mixed data
+#'   (`"famd"`).
+#' @param ordered the coding of the ordered factors: the indicators of
+#'   their levels, as the other factors (`"indicators"`, default), or their
+#'   integer codes (`"integer"`).
 #' @returns An object of class `"som_model"`, a list with components `grid`,
 #'   `neighbourhood`, `normalised`, `assignment`, `max_radius`, `min_radius`,
-#'   `steps`, `decrease`, `algorithm`, `init` and `scaling`, with their defaults
+#'   `steps`, `decrease`, `algorithm`, `init`, `scaling`, `factors` and
+#'   `ordered`, with their defaults
 #'   resolved, `radii`, the radii of the annealing, and `args`, the arguments
 #'   as given (used by [update()]).
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,
@@ -185,6 +240,9 @@
 #'
 #'   Letrémy, P. (2005) Programmes basés sur l'algorithme de Kohonen et
 #'   dédiés à l'analyse des données, SAS/IML programs.
+#'
+#'   Pagès, J. (2004) Analyse factorielle de données mixtes, *Revue de
+#'   Statistique Appliquée*, 52(4), 93--111.
 #' @seealso [fit()] to fit the map to data, [som_tune()] to choose its
 #'   parameters.
 #' @family SOM fitting
@@ -204,19 +262,24 @@ som_model <- function(grid,
                       max_radius = NULL, min_radius = 0, steps = NULL,
                       decrease = c("power", "linear", "letremy"),
                       algorithm = som_batch(), init = som_init_pca(),
-                      scaling = c("none", "centre", "unit_variance")) {
+                      scaling = c("none", "centre", "unit_variance"),
+                      factors = c("balanced", "raw", "standardised", "famd"),
+                      ordered = c("indicators", "integer")) {
   check_som_grid(grid)
   neighbourhood <- rlang::arg_match(neighbourhood)
   assignment <- rlang::arg_match(assignment)
   decrease <- rlang::arg_match(decrease)
   scaling <- rlang::arg_match(scaling)
+  factors <- rlang::arg_match(factors)
+  ordered <- rlang::arg_match(ordered)
   check_algorithm(algorithm)
   init <- as_som_init(init)
   args <- list(
     neighbourhood = neighbourhood, normalised = normalised,
     assignment = assignment, max_radius = max_radius,
     min_radius = min_radius, steps = steps, decrease = decrease,
-    algorithm = algorithm, init = init, scaling = scaling
+    algorithm = algorithm, init = init, scaling = scaling, factors = factors,
+    ordered = ordered
   )
   if (is.null(max_radius)) {
     max_radius <- if (decrease == "letremy" && is_sphere(grid)) {
@@ -274,7 +337,7 @@ som_model <- function(grid,
     assignment = assignment, max_radius = max_radius,
     min_radius = min_radius, steps = steps, decrease = decrease,
     radii = radii, algorithm = algorithm, init = init, scaling = scaling,
-    args = args
+    factors = factors, ordered = ordered, args = args
   )
 }
 
@@ -286,22 +349,24 @@ som_model <- function(grid,
 #'
 #' @param grid,neighbourhood,normalised,assignment,max_radius,min_radius as in
 #'   `som_model()`, with their defaults resolved.
-#' @param steps,decrease,algorithm,init,scaling as in `som_model()`, with
-#'   their defaults resolved.
+#' @param steps,decrease,algorithm,init,scaling,factors,ordered as in
+#'   `som_model()`, with their defaults resolved.
 #' @param radii the radii of the annealing.
 #' @param args the arguments of `som_model()` as given, for `update()`.
 #' @returns An object of class `"som_model"`.
 #' @noRd
 new_som_model <- function(grid, neighbourhood, normalised, assignment,
                           max_radius, min_radius, steps, decrease, radii,
-                          algorithm, init, scaling = "none", args) {
+                          algorithm, init, scaling = "none",
+                          factors = "balanced", ordered = "indicators",
+                          args) {
   structure(
     list(
       grid = grid, neighbourhood = neighbourhood, normalised = normalised,
       assignment = assignment, max_radius = max_radius,
       min_radius = min_radius, steps = steps, decrease = decrease,
       radii = radii, algorithm = algorithm, init = init, scaling = scaling,
-      args = args
+      factors = factors, ordered = ordered, args = args
     ),
     class = "som_model"
   )

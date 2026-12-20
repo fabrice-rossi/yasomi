@@ -29,7 +29,8 @@ som_reliability(
 \item{model}{the specification of the map, created by \code{\link[=som_model]{som_model()}}.}
 
 \item{data}{the data, as for \code{\link[=fit]{fit()}}: a matrix or data frame of
-observations, a \code{"dist"} object or a kernel matrix.}
+observations (whose factors are coded as by \code{\link[=fit]{fit()}}), a \code{"dist"} object
+or a kernel matrix.}
 
 \item{n_boot}{the number of bootstrap samples.}
 
