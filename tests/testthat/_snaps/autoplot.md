@@ -182,7 +182,7 @@
     Condition
       Warning in `ggplot2::autoplot()`:
       The argument `glyph` is ignored by the "hits" display.
-      i The "hits" display uses `fill` and `borders`.
+      i The "hits" display uses `fill`, `values`, and `borders`.
     Code
       plot <- ggplot2::autoplot(map, type = "projection", form = "full", variables = 1)
     Condition
@@ -194,7 +194,7 @@
     Condition
       Warning in `ggplot2::autoplot()`:
       The argument `fill` is ignored by the "u_matrix" display.
-      i The "u_matrix" display uses `form` and `borders`.
+      i The "u_matrix" display uses `form`, `values`, and `borders`.
     Code
       plot <- ggplot2::autoplot(map, type = "prototypes", clock = TRUE)
     Condition
@@ -220,6 +220,21 @@
       Error in `ggplot2::autoplot()`:
       ! `borders` must have one value per unit
       x `borders` has length 3, expected 12.
+
+# the displays on the grid draw the observations (#153)
+
+    Code
+      ggplot2::autoplot(map, type = "u_matrix", values = 1:3)
+    Condition
+      Error in `ggplot2::autoplot()`:
+      ! `values` must have one value per observation
+      x `values` has length 3, expected 50.
+    Code
+      ggplot2::autoplot(map, type = "u_matrix", values = cbind(1:n, 1:n))
+    Condition
+      Error in `ggplot2::autoplot()`:
+      ! `values` must be a vector or a factor
+      x `values` is an integer matrix.
 
 # fortify() describes the Pareto front (#110)
 

@@ -223,6 +223,21 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' `"p_matrix"`, `"u_star_matrix"`, `"gradient"`, `"components"`,
 #' `"prototypes"`, `"data"` and `"labels"`.
 #'
+#' `values`, given for each training observation, draws the observations
+#' over the displays on the grid that colour the cells, `"hits"`,
+#' `"u_matrix"`, `"components"`, `"smoothed_hits"`, `"p_matrix"` and
+#' `"u_star_matrix"`, to show where the groups or the values of a
+#' variable lie with respect to the structure of the map, its valleys and
+#' its ridges, e.g. on a large map, whose units hold few observations each,
+#' whereas the `"data"` display shows the values in each unit. Each
+#' observation is a point with a black outline, coloured by its value (a
+#' level, or a number on the viridis scale), spread with the others of its
+#' unit on a spiral around the centre of its cell; the missing values are
+#' not drawn. The points are smaller on wider maps and in crowded units,
+#' sized for panels of about 5 cm, as in a figure combining several
+#' displays with patchwork. The numerical
+#' fills of the cells then turn to shades of grey, from light to dark grey.
+#'
 #' The maps are drawn with equal scales on both axes and without axes.
 #' Numerical fills use the viridis scale ([ggplot2::scale_fill_viridis_c()]),
 #' other values the default scales of ggplot2: adding a scale to the plot
@@ -252,7 +267,12 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   (default: the order of the variables, or of `variables`) or
 #'   `"correlation"` (see Details).
 #' @param values for `"prototypes"`: `NULL` (default, the prototypes) or a
-#'   matrix or a data frame of numbers with one row per unit. For `"data"`:
+#'   matrix or a data frame of numbers with one row per unit. For `"hits"`,
+#'   `"u_matrix"`, `"components"`, `"smoothed_hits"`, `"p_matrix"` and
+#'   `"u_star_matrix"`: `NULL` (default) or the values of the observations
+#'   drawn over the display (see Details), one per training observation (a
+#'   numerical vector, a factor, or a character or logical vector turned
+#'   into a factor). For `"data"`:
 #'   `NULL` (default, the observations kept in the map) or values with one
 #'   element or row per training observation (see Details). For
 #'   `"labels"`: `NULL` (default, the names of the observations) or the
@@ -280,7 +300,8 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   for each unit, a vector with one value per unit (see Details).
 #' @param ... not used.
 #' @returns `autoplot()` returns a ggplot object. `fortify()` returns a data
-#'   frame (which does not depend on `borders`):
+#'   frame (which depends neither on `borders` nor on the observations drawn
+#'   over the displays on the grid):
 #'
 #'   - `"hits"`: the cells of [grid_cells()] of the non-empty units, scaled,
 #'     with a `size` column (the number of observations) and a `fill` column
@@ -344,6 +365,8 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' autoplot(map, type = "components", order = "correlation")
 #' autoplot(map, type = "prototypes", glyph = "stars")
 #' autoplot(map, type = "data", values = iris$Species)
+#' # the flowers over the u-matrix
+#' autoplot(map, type = "u_matrix", values = iris$Species)
 #'
 #' # daily curves of electricity demand, drawn as curves and as clocks
 #' days <- matrix(adelaide_demand$demand, ncol = 48, byrow = TRUE)
@@ -527,20 +550,34 @@ given_arguments <- function(names, env = rlang::caller_env()) {
 #' @param call the environment of the call, for the error messages.
 #' @param extra the names of other arguments that the display uses (those
 #'   of `som_plotly()`).
+#' @param overlay whether the displays on the grid draw the observations
+#'   coloured by `values` (see `with_observations()`): not those of
+#'   `som_plotly()`, for which `values` is not used.
 #' @returns A list with `data` and `draw` (see the top of the file).
 #' @noRd
 som_fit_display <- function(object, type, options, given,
-                            call = rlang::caller_env(), extra = character()) {
+                            call = rlang::caller_env(), extra = character(),
+                            overlay = TRUE) {
   check_som_fit(object, arg = "object", call = call)
-  used <- warn_unused_arguments(type, given, call, extra)
+  used <- display_used(type)
+  if (!overlay && type %in% observation_displays()) {
+    used <- setdiff(used, "values")
+  }
+  used <- warn_unused_arguments(type, given, call, extra, used = used)
+  ## the observations drawn over the display, its cells in shades of grey
+  grey <- type %in% observation_displays() && "values" %in% used &&
+    !is.null(options$values)
+  form <- if (type == "u_matrix") {
+    match.arg(options$form, c("mean", "full", "smooth", "polygon"))
+  }
   display <- switch(type,
-    hits = hits_display(object, options$fill, options$fill_label, call),
-    u_matrix = distances_display(
-      prototype_distances(object),
-      match.arg(options$form, c("mean", "full", "smooth", "polygon"))
+    hits = hits_display(object, options$fill, options$fill_label, call,
+      grey = grey
     ),
+    u_matrix = distances_display(prototype_distances(object), form, grey),
     components = components_display(
-      object, options$variables, options$common_scale, options$order, call
+      object, options$variables, options$common_scale, options$order, call,
+      grey
     ),
     prototypes = ,
     data = glyph_display(object, type, options, given, call),
@@ -550,7 +587,7 @@ som_fit_display <- function(object, type, options, given,
     training = training_display(training_quality(object)),
     smoothed_hits = ,
     p_matrix = ,
-    u_star_matrix = density_display(object, type, options, call),
+    u_star_matrix = density_display(object, type, options, call, grey),
     gradient = gradient_display(object, options, call)
   )
   if ("borders" %in% used && !is.null(options$borders)) {
@@ -558,7 +595,109 @@ som_fit_display <- function(object, type, options, given,
       display, object$model$grid, options$borders, call
     )
   }
+  if (grey) {
+    ## the cells of the full u-matrix are half as wide
+    radius <- if (identical(form, "full")) 0.2 else 0.35
+    display <- with_observations(
+      display, object, options$values, options$values_label, radius, call
+    )
+  }
   display
+}
+
+#' Displays on the grid that draw the observations
+#'
+#' @returns The displays of `autoplot.som_fit()` whose `values` are the
+#'   values of the training observations drawn over them (see
+#'   `with_observations()`).
+#' @noRd
+observation_displays <- function() {
+  c(
+    "hits", "u_matrix", "components", "smoothed_hits", "p_matrix",
+    "u_star_matrix"
+  )
+}
+
+#' Draw the observations over a display on the grid
+#'
+#' Each training observation is a point spread around its unit on a
+#' sunflower spiral (`spread_positions()`, the positions of the plotly
+#' landscape), coloured by its value, with a black outline; the
+#' observations whose value is missing are not drawn. The points are
+#' smaller on wider maps and in crowded units (`observation_size()`).
+#'
+#' @param display a list with `data` and `draw` (see the top of the file),
+#'   whose cells are in shades of grey.
+#' @param object a fitted map.
+#' @param values the value of each training observation, a number or a
+#'   level.
+#' @param label the title of the colour legend.
+#' @param radius the radius of the discs of the observations around their
+#'   units.
+#' @param call the environment of the call, for the error messages.
+#' @returns The display, whose `draw()` adds the observations, with their
+#'   positions in `observations` (columns `observation`, `unit`, `x`, `y`
+#'   and `value`).
+#' @noRd
+with_observations <- function(display, object, values, label, radius, call) {
+  values <- check_observation_values(
+    values, length(object$unit), "values", call
+  )
+  grid <- object$model$grid
+  units <- unname(object$unit)
+  positions <- spread_positions(units, grid$pts, radius)
+  points <- data.frame(
+    observation = seq_along(units), unit = units,
+    x = positions[, 1], y = positions[, 2], value = values
+  )
+  points <- points[!is.na(points$value), , drop = FALSE]
+  size <- observation_size(grid, units, radius)
+  display$observations <- points
+  draw <- display$draw
+  display$draw <- function() {
+    plot <- draw() +
+      ggplot2::geom_point(ggplot2::aes(.data$x, .data$y),
+        data = points, inherit.aes = FALSE, colour = "black",
+        size = 1.3 * size + 0.1
+      ) +
+      ggplot2::geom_point(
+        ggplot2::aes(.data$x, .data$y, colour = .data$value),
+        data = points, inherit.aes = FALSE, size = size
+      ) +
+      ggplot2::labs(colour = label)
+    if (is.numeric(values)) {
+      plot + ggplot2::scale_colour_viridis_c()
+    } else {
+      ## the keys of the levels, whatever the size of the points
+      plot + ggplot2::guides(colour = ggplot2::guide_legend(
+        override.aes = list(size = 2)
+      ))
+    }
+  }
+  display
+}
+
+#' Size of the observations drawn over a display on the grid
+#'
+#' The sizes of ggplot2 are absolute, whereas the cells shrink with the
+#' panel: the points are sized for a panel of about 5 cm wide, which a
+#' display combined with others by patchwork often has, as a fraction of
+#' the spacing of the points of the most crowded unit on the spiral
+#' (`spread_positions()`), between 0.4 and 2.
+#'
+#' @param grid the prior structure of the map.
+#' @param units the unit of each observation.
+#' @param radius the radius of the discs of the observations around their
+#'   units.
+#' @returns The size of the points (see [ggplot2::geom_point()]), smaller on
+#'   wider maps, whose cells are smaller, and in crowded units.
+#' @noRd
+observation_size <- function(grid, units, radius) {
+  crowding <- max(tabulate(units, grid$size))
+  span <- diff(range(grid$pts[, 1])) + 1
+  ## the spacing of n points spread over a disc of radius r
+  spacing <- sqrt(pi) * radius / sqrt(crowding)
+  min(2, max(0.4, 30 * spacing / span))
 }
 
 #' Arguments used by a display of a fitted map
@@ -569,16 +708,18 @@ som_fit_display <- function(object, type, options, given,
 #' @noRd
 display_used <- function(type) {
   switch(type,
-    hits = c("fill", "borders"),
-    u_matrix = c("form", "borders"),
-    components = c("variables", "common_scale", "order", "borders"),
+    hits = c("fill", "values", "borders"),
+    u_matrix = c("form", "values", "borders"),
+    components = c(
+      "variables", "common_scale", "order", "values", "borders"
+    ),
     prototypes = ,
     data = c("values", "glyph", "global_scale", "clock", "borders"),
     labels = c("values", "borders"),
     mds = "fill",
-    smoothed_hits = c("smoothing", "borders"),
+    smoothed_hits = c("smoothing", "values", "borders"),
     p_matrix = ,
-    u_star_matrix = c("radius", "borders"),
+    u_star_matrix = c("radius", "values", "borders"),
     gradient = c("form", "variables", "sigma", "neighbourhood", "borders"),
     surface = ,
     selection = "values",
@@ -662,9 +803,12 @@ with_borders <- function(display, grid, borders, call) {
 #' @param call the environment of the call, for the error messages.
 #' @param limits the limits of the scale of numerical values of `fill`,
 #'   `NULL` for their range.
+#' @param grey whether the cells are in shades of grey, under the
+#'   observations (see `with_observations()`).
 #' @returns A list with `data` and `draw` (see the top of the file).
 #' @noRd
-hits_display <- function(object, fill, fill_label, call, limits = NULL) {
+hits_display <- function(object, fill, fill_label, call, limits = NULL,
+                         grey = FALSE) {
   grid <- object$model$grid
   size <- tabulate(object$unit, grid$size)
   scale <- sqrt(size / max(size))
@@ -683,13 +827,17 @@ hits_display <- function(object, fill, fill_label, call, limits = NULL) {
         data = grid_cells(grid), fill = NA, colour = "grey70"
       )
     if (is.null(fill)) {
-      plot <- plot + ggplot2::geom_polygon()
+      plot <- plot + if (grey) {
+        ggplot2::geom_polygon(fill = cell_greys()[2])
+      } else {
+        ggplot2::geom_polygon()
+      }
     } else {
       # every level of a scale kept with drop = FALSE has its key
       plot <- plot + ggplot2::geom_polygon(ggplot2::aes(fill = .data$fill),
         show.legend = TRUE
       ) +
-        fill_scale(fill, limits) +
+        fill_scale(fill, limits, grey) +
         ggplot2::labs(fill = fill_label)
     }
     plot + map_layers()
@@ -798,10 +946,12 @@ stacked_labels <- function(unit, labels, grid, room = 1) {
 #' @param common_scale whether the values are on a common scale.
 #' @param order the order of the planes, `"data"` or `"correlation"`.
 #' @param call the environment of the call, for the error messages.
+#' @param grey whether the cells are in shades of grey, under the
+#'   observations (see `with_observations()`).
 #' @returns A list with `data` and `draw` (see the top of the file).
 #' @noRd
 components_display <- function(object, variables, common_scale, order,
-                               call) {
+                               call, grey = FALSE) {
   check_flag(common_scale, call = call)
   order <- rlang::arg_match(order, c("data", "correlation"),
     error_call = call
@@ -830,11 +980,11 @@ components_display <- function(object, variables, common_scale, order,
   draw <- function() {
     if (common_scale) {
       aesthetic <- ggplot2::aes(fill = .data$value)
-      scale <- ggplot2::scale_fill_viridis_c("value")
+      scale <- continuous_fill(grey, "value")
     } else {
       aesthetic <- ggplot2::aes(fill = .data$relative)
       ## the limits keep the breaks when every value is 0.5 (a single unit)
-      scale <- ggplot2::scale_fill_viridis_c("value",
+      scale <- continuous_fill(grey, "value",
         limits = c(0, 1), breaks = c(0, 1), labels = c("min", "max")
       )
     }
@@ -888,11 +1038,13 @@ correlation_order <- function(values) {
 #' @param type `"smoothed_hits"`, `"p_matrix"` or `"u_star_matrix"`.
 #' @param options the options of the display (`smoothing` or `radius`).
 #' @param call the environment of the call, for the error messages.
+#' @param grey whether the cells are in shades of grey, under the
+#'   observations (see `with_observations()`).
 #' @returns A list with `data` and `draw` (see the top of the file), plus
 #'   `values`, the value of each unit, and `label`, the title of their
 #'   scale.
 #' @noRd
-density_display <- function(object, type, options, call) {
+density_display <- function(object, type, options, call, grey = FALSE) {
   what <- paste0("The {.val ", type, "} display")
   if (type == "smoothed_hits") {
     values <- smoothed_hit_values(object, options$smoothing, what, call)
@@ -917,7 +1069,7 @@ density_display <- function(object, type, options, call) {
       group = .data$unit, fill = .data[[name]]
     )) +
       ggplot2::geom_polygon() +
-      ggplot2::scale_fill_viridis_c() +
+      continuous_fill(grey) +
       ggplot2::labs(fill = label) +
       map_layers()
   }
@@ -1795,9 +1947,11 @@ fortify.som_prototype_dist <- function(model, data,
 #'
 #' @param pd the distances between the prototypes.
 #' @param form `"mean"`, `"full"`, `"smooth"` or `"polygon"`.
+#' @param grey whether the cells are in shades of grey, under the
+#'   observations (see `with_observations()`).
 #' @returns A list with `data` and `draw` (see the top of the file).
 #' @noRd
-distances_display <- function(pd, form) {
+distances_display <- function(pd, form, grey = FALSE) {
   grid <- attr(pd, "grid")
   if (form == "smooth" && is_sphere(grid)) {
     nodes <- surface_nodes(grid, 10)
@@ -1810,6 +1964,7 @@ distances_display <- function(pd, form) {
         group = .data$group, subgroup = .data$subgroup, fill = .data$level
       )) +
         ggplot2::geom_polygon() +
+        grey_levels(grey) +
         ggplot2::labs(fill = "distance") +
         map_layers()
     }
@@ -1826,6 +1981,7 @@ distances_display <- function(pd, form) {
         z = .data$distance
       )) +
         ggplot2::geom_contour_filled() +
+        grey_levels(grey) +
         ggplot2::labs(fill = "distance") +
         map_layers()
     }
@@ -1856,10 +2012,21 @@ distances_display <- function(pd, form) {
       group = .data$cell, fill = .data$distance
     )) +
       ggplot2::geom_polygon() +
-      ggplot2::scale_fill_viridis_c() +
+      continuous_fill(grey) +
       map_layers()
   }
   list(data = data, draw = draw)
+}
+
+#' Shades of grey of the bands of a smooth surface
+#'
+#' @param grey whether the bands are in shades of grey (`cell_greys()`),
+#'   under the observations (see `with_observations()`).
+#' @returns The discrete fill scale of the shades of grey, or `NULL` (the
+#'   colours of viridis of the filled contours).
+#' @noRd
+grey_levels <- function(grey) {
+  if (grey) ggplot2::scale_fill_grey(start = 0.95, end = 0.4)
 }
 
 #' Polygons of the distances between neighbouring prototypes
@@ -2184,15 +2351,48 @@ map_layers <- function() {
 #' @param values the values.
 #' @param limits the limits of the scale of numerical values, `NULL` for
 #'   the range of the values.
-#' @returns The viridis scale for numerical values, `NULL` (the default
-#'   scale of ggplot2) otherwise.
+#' @param grey whether the cells are in shades of grey, under the
+#'   observations (see `with_observations()`).
+#' @returns The viridis scale (or the shades of grey) for numerical values,
+#'   `NULL` (the default scale of ggplot2) otherwise.
 #' @noRd
-fill_scale <- function(values, limits = NULL) {
+fill_scale <- function(values, limits = NULL, grey = FALSE) {
   if (is.numeric(values)) {
-    ggplot2::scale_fill_viridis_c(limits = limits)
+    continuous_fill(grey, limits = limits)
   } else {
     NULL
   }
+}
+
+#' Continuous fill scale of the cells of a display
+#'
+#' @param grey whether the cells are in shades of grey (`cell_greys()`),
+#'   under the observations (see `with_observations()`), rather than in the
+#'   colours of viridis.
+#' @param ... the arguments of the scale (`name`, `limits`, `breaks`,
+#'   `labels`).
+#' @returns A continuous fill scale of ggplot2.
+#' @noRd
+continuous_fill <- function(grey, ...) {
+  if (grey) {
+    ggplot2::scale_fill_gradient(...,
+      low = cell_greys()[1], high = cell_greys()[2]
+    )
+  } else {
+    ggplot2::scale_fill_viridis_c(...)
+  }
+}
+
+#' Shades of grey of the cells under the observations
+#'
+#' Darker than those of the gradient fields (`field_greys()`), whose
+#' arrows are thin: the points of the observations, coloured and outlined
+#' in black, stand out on both ends.
+#'
+#' @returns The colours of the smallest and of the largest values.
+#' @noRd
+cell_greys <- function() {
+  c("#F2F2F2", "#666666")
 }
 
 #' Rescale values to the unit interval

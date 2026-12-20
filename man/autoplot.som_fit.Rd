@@ -80,7 +80,12 @@ common scale rather than rescaled variable by variable (default).}
 \code{"correlation"} (see Details).}
 
 \item{values}{for \code{"prototypes"}: \code{NULL} (default, the prototypes) or a
-matrix or a data frame of numbers with one row per unit. For \code{"data"}:
+matrix or a data frame of numbers with one row per unit. For \code{"hits"},
+\code{"u_matrix"}, \code{"components"}, \code{"smoothed_hits"}, \code{"p_matrix"} and
+\code{"u_star_matrix"}: \code{NULL} (default) or the values of the observations
+drawn over the display (see Details), one per training observation (a
+numerical vector, a factor, or a character or logical vector turned
+into a factor). For \code{"data"}:
 \code{NULL} (default, the observations kept in the map) or values with one
 element or row per training observation (see Details). For
 \code{"labels"}: \code{NULL} (default, the names of the observations) or the
@@ -121,7 +126,8 @@ for each unit, a vector with one value per unit (see Details).}
 }
 \value{
 \code{autoplot()} returns a ggplot object. \code{fortify()} returns a data
-frame (which does not depend on \code{borders}):
+frame (which depends neither on \code{borders} nor on the observations drawn
+over the displays on the grid):
 \itemize{
 \item \code{"hits"}: the cells of \code{\link[=grid_cells]{grid_cells()}} of the non-empty units, scaled,
 with a \code{size} column (the number of observations) and a \code{fill} column
@@ -274,6 +280,21 @@ displays drawn on the grid: \code{"hits"}, \code{"u_matrix"}, \code{"smoothed_hi
 \code{"p_matrix"}, \code{"u_star_matrix"}, \code{"gradient"}, \code{"components"},
 \code{"prototypes"}, \code{"data"} and \code{"labels"}.
 
+\code{values}, given for each training observation, draws the observations
+over the displays on the grid that colour the cells, \code{"hits"},
+\code{"u_matrix"}, \code{"components"}, \code{"smoothed_hits"}, \code{"p_matrix"} and
+\code{"u_star_matrix"}, to show where the groups or the values of a
+variable lie with respect to the structure of the map, its valleys and
+its ridges, e.g. on a large map, whose units hold few observations each,
+whereas the \code{"data"} display shows the values in each unit. Each
+observation is a point with a black outline, coloured by its value (a
+level, or a number on the viridis scale), spread with the others of its
+unit on a spiral around the centre of its cell; the missing values are
+not drawn. The points are smaller on wider maps and in crowded units,
+sized for panels of about 5 cm, as in a figure combining several
+displays with patchwork. The numerical
+fills of the cells then turn to shades of grey, from light to dark grey.
+
 The maps are drawn with equal scales on both axes and without axes.
 Numerical fills use the viridis scale (\code{\link[ggplot2:scale_fill_viridis_c]{ggplot2::scale_fill_viridis_c()}}),
 other values the default scales of ggplot2: adding a scale to the plot
@@ -296,6 +317,8 @@ autoplot(map, type = "components")
 autoplot(map, type = "components", order = "correlation")
 autoplot(map, type = "prototypes", glyph = "stars")
 autoplot(map, type = "data", values = iris$Species)
+# the flowers over the u-matrix
+autoplot(map, type = "u_matrix", values = iris$Species)
 
 # daily curves of electricity demand, drawn as curves and as clocks
 days <- matrix(adelaide_demand$demand, ncol = 48, byrow = TRUE)
