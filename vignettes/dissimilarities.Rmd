@@ -162,7 +162,44 @@ split(labels(eurodist), clipped_cities$unit)
 
 The clipped distances are very close to the road distances, and the map
 fitted to them, without negative squared distances, is almost the same:
-only Paris has moved, to the unit of Brussels and Calais.
+only Paris has moved, to the unit of Brussels and Calais. The labels of
+the two maps, drawn from the data of the `"labels"` display, the cities
+that moved in red, show it:
+
+```{r spectrum-maps, fig.height = 3}
+#| fig.alt: >
+#|   Two hexagonal grids of 3 rows of 4 cells side by side, the maps fitted
+#|   to the road distances and to the clipped distances, with the names of
+#|   the cities in the cells of their units. The two maps are the same but
+#|   for Paris, written in red: in the top left cell with Cherbourg on the
+#|   first map, in the next cell with Brussels and Calais on the second.
+city_maps <- list(
+  "road distances" = cities, "clipped distances" = clipped_cities
+)
+moved <- cities$unit != clipped_cities$unit
+placed <- do.call(rbind, lapply(names(city_maps), function(name) {
+  labels <- fortify(city_maps[[name]], type = "labels")
+  labels$moved <- moved[labels$observation]
+  labels$map <- factor(name, names(city_maps))
+  labels
+}))
+outlines <- do.call(rbind, lapply(names(city_maps), function(name) {
+  cbind(grid_cells(city_maps[[name]]), map = factor(name, names(city_maps)))
+}))
+ggplot(placed, aes(x, y)) +
+  geom_polygon(aes(group = unit),
+    data = outlines, fill = NA, colour = "grey70"
+  ) +
+  geom_text(aes(label = label, colour = moved), size = 2.8) +
+  scale_colour_manual(values = c("FALSE" = "black", "TRUE" = "red")) +
+  facet_wrap(vars(map)) +
+  coord_equal() +
+  theme_void() +
+  theme(
+    legend.position = "none",
+    strip.text = element_text(margin = margin(4, 4, 4, 4))
+  )
+```
 
 ## The median SOM
 
