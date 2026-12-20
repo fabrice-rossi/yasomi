@@ -15,8 +15,9 @@
 #' The arguments of [som_model()] that are not main arguments of
 #' `som_clust()` are engine arguments, given with [tidyclust::set_engine()]:
 #' `normalised`, `assignment`, `min_radius`, `steps`, `decrease`,
-#' `algorithm` and `init`, e.g. `set_engine("yasomi", steps = 50, init =
-#' som_init_random())`. The defaults are those of [som_model()].
+#' `algorithm`, `init`, `scaling`, `factors` and `ordered`, e.g.
+#' `set_engine("yasomi", steps = 50, init = som_init_random())`. The
+#' defaults are those of [som_model()].
 #'
 #' @section Clusters:
 #'
@@ -37,14 +38,15 @@
 #' (displays, quality measures), is given by [tidyclust::extract_fit_engine()].
 #'
 #' Only vector data are supported, since tidyclust passes the predictors as a
-#' matrix: the relational and kernel maps are fitted with
+#' data frame: the relational and kernel maps are fitted with
 #' [fit()][fit.som_model()] directly. The case weights of tidymodels are not
-#' supported. The factors of a formula, given to
-#' [fit()][tidyclust::fit.cluster_spec()] or to a workflow, are coded by the
-#' indicators of all their levels (one-hot coding): a map has no reference
-#' level, and treatment contrasts would place the first level apart from the
-#' others. [fit()][tidyclust::fit.cluster_spec()] looks the one-hot contrasts
-#' up on the search path: attach tidyclust (`library(tidyclust)`) first.
+#' supported. The engine codes the factors itself: the factors of a formula,
+#' given to [fit()][tidyclust::fit.cluster_spec()] or to a workflow, and
+#' those left by a recipe reach [fit()][fit.som_model()], which codes them
+#' by the indicators of all their levels, weighted by the engine argument
+#' `factors` (see the section "Factors" of [som_model()]); the indicators
+#' made by a recipe (e.g. `recipes::step_dummy()`) are numerical variables
+#' used as they are.
 #'
 #' @param mode the mode of the model, `"partition"` (the only one).
 #' @param engine the computational engine, `"yasomi"` (the only one).
@@ -405,7 +407,7 @@ register_som_clust <- function() {
   modelenv::set_fit(
     model = "som_clust", eng = "yasomi", mode = "partition",
     value = list(
-      interface = "matrix",
+      interface = "data.frame",
       data = c(x = "x"),
       protect = "x",
       func = c(pkg = "yasomi", fun = ".som_clust_fit_yasomi"),
@@ -415,8 +417,8 @@ register_som_clust <- function() {
   modelenv::set_encoding(
     model = "som_clust", eng = "yasomi", mode = "partition",
     options = list(
-      # a map has no reference level: indicators of all the levels (#154)
-      predictor_indicators = "one_hot",
+      # the factors reach the engine, which codes them (#152)
+      predictor_indicators = "none",
       compute_intercept = TRUE,
       remove_intercept = TRUE,
       allow_sparse_x = FALSE

@@ -544,6 +544,11 @@ given by `fortify()` methods and by functions returning data frames.
   of the factorial analysis of mixed data. `scaling` scales the numerical
   variables only. `som_model(ordered = "integer")` codes the ordered
   factors by their integer codes instead of indicators (#152).
+* The `"yasomi"` engine of `som_clust()` receives the factors
+  (`predictor_indicators = "none"`) and codes them as `fit()` does: by
+  balanced indicators by default, instead of the raw indicators of #154;
+  `factors` and `ordered` are engine arguments, and the indicators made by
+  a recipe are used as they are (#152).
 * `som_tune()` and `som_reliability()` take data frames with factors too.
 
 ## Missing values
@@ -854,7 +859,8 @@ given by `fortify()` methods and by functions returning data frames.
 * `som_clust()` codes the factors of a formula, given to `fit()` or to a
   workflow, by the indicators of all their levels: tidyclust dropped the
   first level of each factor, the reference of treatment contrasts, which
-  placed it apart from the other levels (#154).
+  placed it apart from the other levels (#154). The engine now codes them
+  itself (#152, see "Factors and formulas").
 * With the single assignment rule, `normalised` no longer changes the
   training, as documented: the adaptive weights of the variables and of
   several dissimilarities were computed with the normalised influences,
