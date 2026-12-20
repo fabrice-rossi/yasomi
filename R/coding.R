@@ -120,7 +120,8 @@ formula_frame <- function(formula, data, arg, call) {
 #' @param call the environment of the call, for the error messages.
 #' @returns A coding: a list with components `variables` (one element per
 #'   variable: `name`, `kind`, `"numeric"`, `"factor"` or `"integer"`,
-#'   `levels` and `columns`, the names of its columns in the coded matrix),
+#'   `levels`, `columns`, the names of its columns in the coded matrix, and
+#'   `ordered`, whether it is an ordered factor),
 #'   `columns` (the names of all the columns), `assign` (the index of the
 #'   variable of each column), `factors` and `ordered` (the codings of the
 #'   specification) and `terms`.
@@ -143,13 +144,14 @@ new_coding <- function(data, model, terms, arg, call) {
     }
     if (kind == "factor" && is.ordered(x) && ordered == "integer") {
       return(list(
-        name = name, kind = "integer", levels = levels(x), columns = name
+        name = name, kind = "integer", levels = levels(x), columns = name,
+        ordered = TRUE
       ))
     }
     if (kind == "numeric") {
       return(list(
         name = name, kind = kind, levels = NULL,
-        columns = numeric_columns(name, x)
+        columns = numeric_columns(name, x), ordered = FALSE
       ))
     }
     levels <- observed_levels(x)
@@ -164,7 +166,7 @@ new_coding <- function(data, model, terms, arg, call) {
     }
     list(
       name = name, kind = kind, levels = levels,
-      columns = paste(name, levels, sep = "_")
+      columns = paste(name, levels, sep = "_"), ordered = is.ordered(x)
     )
   })
   columns <- unlist(lapply(variables, `[[`, "columns"))
@@ -431,4 +433,77 @@ indicator_scaling <- function(indices, centre, variance, factors) {
       scale = ifelse(proportions > 0, sqrt(proportions), 1)
     )
   )
+}
+
+#' Decode coded data into the variables of the user
+#'
+#' The inverse of `code_frame()`, also for values that are not codes, such
+#' as prototypes or imputed values: a factor takes the level of its largest
+#' indicator (the first one in case of ties), an ordered factor coded by its
+#' integer codes the level of the nearest code.
+#'
+#' @param coding a coding, from `new_coding()`.
+#' @param data a numeric matrix with the columns of the coding, in the units
+#'   of the user (the scaling of the map undone).
+#' @returns A data frame with one column per numerical column (the columns
+#'   of a matrix variable, such as `poly(x, 2)`, separately) and one factor
+#'   per factor (ordered when it was), missing when its indicators are.
+#' @noRd
+decode_frame <- function(coding, data) {
+  columns <- lapply(seq_along(coding$variables), function(k) {
+    variable <- coding$variables[[k]]
+    indices <- which(coding$assign == k)
+    block <- data[, indices, drop = FALSE]
+    if (variable$kind == "numeric") {
+      return(stats::setNames(
+        as.data.frame(unname(block)), coding$columns[indices]
+      ))
+    }
+    levels <- variable$levels
+    index <- if (variable$kind == "integer") {
+      pmin(pmax(round(block[, 1]), 1), length(levels))
+    } else {
+      max.col(block, ties.method = "first")
+    }
+    index[rowSums(is.na(block)) > 0L] <- NA
+    values <- factor(levels[index],
+      levels = levels, ordered = isTRUE(variable$ordered)
+    )
+    stats::setNames(data.frame(values), variable$name)
+  })
+  decoded <- do.call(cbind, columns)
+  rownames(decoded) <- NULL
+  decoded
+}
+
+#' Columns of each variable of a map of vector data
+#'
+#' @param object a map fitted to vector data.
+#' @returns A named list with one element per variable of the user (a
+#'   column of the data frame, or a term of the formula, with its coding),
+#'   the indices of its columns in the prototypes; without a coding, one
+#'   element per column, named by `variable_names()`.
+#' @noRd
+variable_columns <- function(object) {
+  coding <- object$coding
+  if (is.null(coding)) {
+    columns <- as.list(seq_len(ncol(object$prototypes)))
+    return(stats::setNames(columns, variable_names(object)))
+  }
+  columns <- lapply(seq_along(coding$variables), function(k) {
+    which(coding$assign == k)
+  })
+  stats::setNames(columns, vapply(coding$variables, `[[`, "", "name"))
+}
+
+#' A map that takes the coded columns of its variables
+#'
+#' @param object a fitted map.
+#' @returns The map without its coding: [predict()] and the measures then
+#'   take numeric matrices with the columns of the prototypes, such as the
+#'   coded data permuted by `variable_importance()`.
+#' @noRd
+without_coding <- function(object) {
+  object$coding <- NULL
+  object
 }

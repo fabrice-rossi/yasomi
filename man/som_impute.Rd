@@ -19,7 +19,12 @@ The data with their missing values replaced, in their original
 units (when the specification scales the data, see the \code{scaling}
 argument of \code{\link[=som_model]{som_model()}}, the imputed values are the prototypes in
 the original units): a data frame when \code{new_data} is a data frame, a
-numeric matrix otherwise. The best matching units of the training
+numeric matrix otherwise. For a map fitted with factors or a formula
+(see \link[=fit.som_model]{fit()}), a data frame of its variables (those
+of the formula, such as \code{log(x)}), each missing factor taking the
+level of largest proportion in the prototype (the indicators of the
+prototypes are the proportions of the levels in the neighbourhood of
+the unit). The best matching units of the training
 data are those of the map (its \code{unit} component), those of new data
 are computed as by \code{\link[=predict]{predict()}}.
 }

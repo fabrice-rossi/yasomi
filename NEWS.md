@@ -550,6 +550,14 @@ given by `fortify()` methods and by functions returning data frames.
   `factors` and `ordered` are engine arguments, and the indicators made by
   a recipe are used as they are (#152).
 * `som_tune()` and `som_reliability()` take data frames with factors too.
+* The tools that work variable by variable take the variables of the
+  user, a factor or a term of the formula as a whole: with
+  `som_batch(adaptive = TRUE)`, the indicators of a factor share one
+  weight, and groups are given per variable; `variable_importance()`
+  permutes a factor as a whole; `describe_units()` and `som_association()`
+  describe the factors of the training data by their levels; `som_impute()`
+  gives back the variables, a missing factor taking the level of largest
+  proportion in the prototype (#152).
 
 ## Missing values
 

@@ -37,8 +37,9 @@
 #' @param object a fitted map.
 #' @param data `NULL` (default) to describe the groups by the training
 #'   variables of a map of vector data (in their original units, the scaling
-#'   of the map being undone), or a data frame, a matrix or a vector with
-#'   one row (one element) per training observation.
+#'   of the map being undone, its factors described by their levels), or a
+#'   data frame, a matrix or a vector with one row (one element) per
+#'   training observation.
 #' @param clusters `NULL` (default) to describe the units, or the
 #'   super-clusters to describe: a `"som_super_cluster"` object (see
 #'   [super_cluster()]), or a vector with the cluster of each unit.
@@ -168,11 +169,14 @@ observation_groups <- function(object, clusters, call) {
 #' Variables describing the observations of a map
 #'
 #' @param object a fitted map.
-#' @param data `NULL` or the variables.
+#' @param data `NULL` for the training variables of a map of vector data,
+#'   or the variables.
 #' @param call the environment of the call, for the error messages.
 #' @param arg the name of the argument of the variables, for the error
 #'   messages.
-#' @returns A data frame with one row per training observation.
+#' @returns A data frame with one row per training observation: the
+#'   training variables in their original units (decoded by
+#'   `decode_frame()` when the map has a coding), or the variables given.
 #' @noRd
 description_data <- function(object, data, call, arg = "data") {
   n <- length(object$unit)
@@ -197,6 +201,9 @@ description_data <- function(object, data, call, arg = "data") {
       )
     }
     data <- undo_scaling(as.matrix(object$data), object$scaling)
+    if (!is.null(object$coding)) {
+      return(decode_frame(object$coding, data))
+    }
     if (is.null(colnames(data))) {
       colnames(data) <- paste0("V", seq_len(ncol(data)))
     }
@@ -302,12 +309,18 @@ describe_variable <- function(x, group, weights) {
 #' [describe_units()] and the component planes ([autoplot.som_fit()]) to
 #' see how the variables are organised on the map.
 #'
+#' The variables are those of the user: a factor (see the section
+#' "Factors" of [som_model()]) or a term of the formula of the map, such
+#' as `poly(x, 2)`, is permuted as a whole, all its columns together, so
+#' that each observation keeps a single level.
+#'
 #' The permutations use the random number generator of R: set its seed with
 #' [set.seed()] to reproduce the results.
 #'
 #' @param object a map fitted to vector data.
 #' @param new_data `NULL` (default) for the training data, or new data,
-#'   in the units of the training data.
+#'   in the units of the training data (with the variables of the data
+#'   frame or of the formula used to fit the map).
 #' @param n_perm the number of permutations of each variable.
 #' @param weights `NULL` (default) for the weights of the training
 #'   observations (or no weights with `new_data`), or the weights of the
@@ -352,12 +365,16 @@ variable_importance <- function(object, new_data = NULL, n_perm = 10,
   }
   weights <- measure_weights(object, weights, new_data, nrow(data))
   w <- if (is.null(weights)) rep(1, nrow(data)) else weights
+  # the columns of a variable (the indicators of a factor) are permuted
+  # together, the coded data assigned as they are
+  variables <- variable_columns(object)
+  object <- without_coding(object)
   reference <- predict(object, data)$.unit
   error <- quantisation_error(object, new_data = data, weights = weights)
-  importance <- lapply(seq_len(ncol(data)), function(j) {
+  importance <- lapply(variables, function(j) {
     scores <- vapply(seq_len(n_perm), function(r) {
       permuted <- data
-      permuted[, j] <- data[sample.int(nrow(data)), j]
+      permuted[, j] <- data[sample.int(nrow(data)), j, drop = FALSE]
       unit <- predict(object, permuted)$.unit
       permuted_error <- quantisation_error(object,
         new_data = permuted, weights = weights
@@ -371,7 +388,7 @@ variable_importance <- function(object, new_data = NULL, n_perm = 10,
     )
   })
   importance <- cbind(
-    variable = variable_names(object), do.call(rbind, importance)
+    variable = names(variables), do.call(rbind, importance)
   )
   importance <- importance[order(-importance$changed), ]
   rownames(importance) <- NULL
@@ -413,7 +430,8 @@ variable_names <- function(object) {
 #' @inheritParams describe_units
 #' @param data a data frame, a matrix or a vector with one row (one
 #'   element) per training observation: the variables, numerical or
-#'   categorical (factors, character or logical vectors).
+#'   categorical (factors, character or logical vectors); `NULL` for the
+#'   training variables of a map of vector data, as in [describe_units()].
 #' @param n_perm the number of permutations.
 #' @returns A data frame with one row per variable and columns `variable`,
 #'   `type` (`"numerical"` or `"categorical"`), `association` (the

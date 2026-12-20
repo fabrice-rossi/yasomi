@@ -177,10 +177,13 @@ check_groups <- function(groups, count, what, call) {
 #'
 #' @param model the SOM specification.
 #' @param data the (scaled) numeric matrix.
+#' @param coding the coding of the variables (see `new_coding()`), or
+#'   `NULL`: the groups are then given per variable of the user, not per
+#'   column.
 #' @param call the environment of the call, for the error messages.
 #' @returns `NULL` invisibly, or stops.
 #' @noRd
-check_adaptive <- function(model, data, call) {
+check_adaptive <- function(model, data, coding, call) {
   if (model$assignment != "single") {
     abort_assignment(model$assignment, "the adaptive weights of the
       variables", call = call)
@@ -196,11 +199,31 @@ check_adaptive <- function(model, data, call) {
       call = call
     )
   }
-  check_groups(adaptive_groups(model$algorithm$adaptive), ncol(data),
+  count <- if (is.null(coding)) ncol(data) else length(coding$variables)
+  check_groups(adaptive_groups(model$algorithm$adaptive), count,
     "variables",
     call = call
   )
   invisible(NULL)
+}
+
+#' Groups of the columns sharing an adaptive weight
+#'
+#' @param adaptive the `adaptive` argument of [som_batch()]: `TRUE` or a
+#'   vector giving the group of each variable.
+#' @param coding the coding of the variables (see `new_coding()`), or
+#'   `NULL`.
+#' @returns `adaptive` without a coding; with one, the group of each column
+#'   of the coded data: the columns of a variable (the indicators of a
+#'   factor) share its group, each variable being its own group with
+#'   `adaptive = TRUE`.
+#' @noRd
+adaptive_columns <- function(adaptive, coding) {
+  if (is.null(coding)) {
+    return(adaptive)
+  }
+  groups <- adaptive_groups(adaptive) %||% seq_along(coding$variables)
+  groups[coding$assign]
 }
 
 #' Fold the weights of the variables into the scaling of the data

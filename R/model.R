@@ -186,6 +186,13 @@
 #' FactoMineR or PCAmixdata are numerical data, and Gower's dissimilarity
 #' (`cluster::daisy()`) is fitted by the relational map of [fit()].
 #'
+#' The tools that work variable by variable take the variables of the user,
+#' a factor as a whole: the adaptive weights of [som_batch()] (one weight
+#' per factor), [variable_importance()] (a factor permuted as a whole),
+#' [describe_units()] and [som_association()] without `data` (a factor
+#' described by its levels), and [som_impute()] (a missing factor imputed
+#' by the level of largest proportion in the prototype).
+#'
 #' @param grid the prior structure of the map, an object of class
 #'   `"som_grid"` (see [som_grid()]).
 #' @param neighbourhood the neighbourhood kernel that transforms distances in
@@ -548,6 +555,13 @@ update.som_model <- function(object, ...) {
 #' (e.g. the indicators coming from the same source, or the dummy
 #' variables coding the same factor).
 #'
+#' The variables are those of the user: with factors or a formula (see the
+#' section "Factors" of [som_model()]), the columns of a variable, the
+#' indicators of a factor or the columns of a term such as `poly(x, 2)`,
+#' share one weight, and `adaptive` gives the group of each variable of the
+#' data frame or term of the formula. The `variable_weights` component of
+#' the map still has one weight per column.
+#'
 #' The adaptive weights are implemented for vector data without missing
 #' values and for several dissimilarities (a list of `"dist"` objects, see
 #' [fit()][fit.som_model()], whose groups are then given in the order of
@@ -570,8 +584,9 @@ update.som_model <- function(object, ...) {
 #'   `"huber"` and 7 for `"bisquare"` by default).
 #' @param adaptive whether the weights of the variables of vector data are
 #'   adapted during the training: `FALSE` (default), `TRUE` (one weight per
-#'   variable), or a vector giving the group of each variable (one weight
-#'   per group, see the section "Adaptive weights of the variables").
+#'   variable, the indicators of a factor sharing one), or a vector giving
+#'   the group of each variable (one weight per group, see the section
+#'   "Adaptive weights of the variables").
 #' @returns An object of class `"som_batch"` and `"som_algorithm"`, a list
 #'   with components `annealing`, `max_iter`, `cut`, `robust`, `tuning` and
 #'   `adaptive`.

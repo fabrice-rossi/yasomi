@@ -277,6 +277,13 @@ fit (e.g. by \code{recipes::step_other()} or \code{forcats::fct_lump()}). Other
 codings are left to dedicated packages: the factorial coordinates of
 FactoMineR or PCAmixdata are numerical data, and Gower's dissimilarity
 (\code{cluster::daisy()}) is fitted by the relational map of \code{\link[=fit]{fit()}}.
+
+The tools that work variable by variable take the variables of the user,
+a factor as a whole: the adaptive weights of \code{\link[=som_batch]{som_batch()}} (one weight
+per factor), \code{\link[=variable_importance]{variable_importance()}} (a factor permuted as a whole),
+\code{\link[=describe_units]{describe_units()}} and \code{\link[=som_association]{som_association()}} without \code{data} (a factor
+described by its levels), and \code{\link[=som_impute]{som_impute()}} (a missing factor imputed
+by the level of largest proportion in the prototype).
 }
 
 \examples{

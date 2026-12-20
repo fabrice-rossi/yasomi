@@ -94,7 +94,8 @@ fit_som.default <- function(data, model, weights, keep_data, keep_history,
   )$prototypes
   adaptive <- is_adaptive(model$algorithm$adaptive)
   if (adaptive) {
-    check_adaptive(model, data, call)
+    check_adaptive(model, data, coding, call)
+    control$adaptive <- adaptive_columns(model$algorithm$adaptive, coding)
   }
   result <- if (inherits(model$algorithm, "som_online")) {
     online_som_numeric(

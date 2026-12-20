@@ -310,17 +310,171 @@ test_that("the indicators of a constant factor or an empty level weigh 1", {
   expect_equal(unname(famd$scale), c(1, 1))
 })
 
-test_that("the training tools take data frames with factors", {
+test_that("the reliability takes data frames with factors", {
   data <- mixed_data()
   model <- som_model(som_grid(3, 2), steps = 5)
   set.seed(1)
   reliability <- som_reliability(model, data, n_boot = 3)
   expect_s3_class(reliability, "som_reliability")
+})
+
+test_that("the coded data are decoded into the variables", {
+  data <- mixed_data()
+  data$colour[c(3, 8)] <- NA
+  map <- fit(som_model(som_grid(4, 3), steps = 5, factors = "famd"), data)
+  decoded <- decode_frame(map$coding, undo_scaling(map$data, map$scaling))
+  expected <- data
+  expected$colour <- droplevels(expected$colour)
+  expected$shape <- factor(expected$shape)
+  expected$flag <- factor(expected$flag)
+  expect_equal(decoded, expected)
+  # integer codes, and a matrix variable whose columns stay apart
+  model <- som_model(som_grid(4, 3), steps = 5, ordered = "integer")
+  map <- fit(model, ~ poly(x, 2) + size, data = data)
+  decoded <- decode_frame(map$coding, undo_scaling(map$data, map$scaling))
+  expect_equal(names(decoded), c("poly(x, 2)1", "poly(x, 2)2", "size"))
+  expect_equal(decoded$size, data$size)
+  # values between the codes go to the nearest level, within the levels
+  codes <- cbind(0, 0, c(-1, 1.4, 1.6, 7))
+  expect_equal(
+    as.character(decode_frame(map$coding, codes)$size),
+    c("small", "small", "medium", "large")
+  )
+})
+
+test_that("the indicators of a factor share an adaptive weight", {
+  data <- mixed_data()
+  model <- som_model(som_grid(3, 2), steps = 5, scaling = "unit_variance")
+  plain <- fit(model, data)
   adaptive <- fit(update(model, algorithm = som_batch(adaptive = TRUE)), data)
   expect_equal(
-    adaptive$scaling$scale,
-    fit(model, data)$scaling$scale / sqrt(adaptive$variable_weights)
+    adaptive$scaling$scale, plain$scaling$scale /
+      sqrt(adaptive$variable_weights)
   )
-  described <- describe_units(fit(model, data))
-  expect_true("colour_blue" %in% described$variable)
+  for (columns in split(names(plain$scaling$scale), plain$coding$assign)) {
+    expect_length(unique(adaptive$variable_weights[columns]), 1)
+  }
+  # the map of the coded data, the columns grouped by variable
+  raw <- fit(update(model, factors = "raw", scaling = "none"), data)$data
+  scaled <- sweep(sweep(raw, 2, plain$scaling$centre), 2,
+    plain$scaling$scale,
+    FUN = "/"
+  )
+  direct <- fit(
+    update(model,
+      scaling = "none",
+      algorithm = som_batch(adaptive = plain$coding$assign)
+    ),
+    scaled
+  )
+  expect_equal(adaptive$prototypes, direct$prototypes)
+  expect_equal(adaptive$variable_weights, direct$variable_weights)
+  # groups of the variables, not of the columns
+  groups <- c("numbers", "numbers", "colour", "levels", "levels", "levels")
+  grouped <- fit(update(model, algorithm = som_batch(adaptive = groups)), data)
+  direct <- fit(
+    update(model,
+      scaling = "none",
+      algorithm = som_batch(adaptive = groups[plain$coding$assign])
+    ),
+    scaled
+  )
+  expect_equal(grouped$prototypes, direct$prototypes)
+  columns <- rep(1:2, length.out = ncol(scaled))
+  expect_error(
+    fit(update(model, algorithm = som_batch(adaptive = columns)), data),
+    class = "yasomi_error_dimension"
+  )
+})
+
+test_that("the importance of a factor permutes it as a whole", {
+  data <- mixed_data()
+  map <- fit(som_model(som_grid(4, 3), steps = 6), data)
+  set.seed(3)
+  importance <- variable_importance(map, n_perm = 4)
+  # the same permutations of the variables of the data frame
+  set.seed(3)
+  reference <- predict(map, data)$.unit
+  error <- quantisation_error(map)
+  naive <- lapply(names(data), function(name) {
+    scores <- vapply(1:4, function(r) {
+      permuted <- data
+      permuted[[name]] <- data[[name]][sample.int(nrow(data))]
+      c(
+        mean(predict(map, permuted)$.unit != reference),
+        quantisation_error(map, new_data = permuted) / error - 1
+      )
+    }, numeric(2))
+    data.frame(
+      variable = name, changed = mean(scores[1, ]),
+      error_increase = mean(scores[2, ])
+    )
+  })
+  naive <- do.call(rbind, naive)
+  naive <- naive[order(-naive$changed), ]
+  expect_equal(importance$variable, naive$variable)
+  expect_equal(importance$changed, naive$changed)
+  expect_equal(importance$error_increase, naive$error_increase)
+  # new data, and a term of the formula as a whole
+  formula_map <- fit(som_model(som_grid(4, 3), steps = 6), ~ poly(x, 2) + colour,
+    data = data
+  )
+  set.seed(4)
+  importance <- variable_importance(formula_map, new_data = data[1:30, ])
+  expect_setequal(importance$variable, c("poly(x, 2)", "colour"))
+})
+
+test_that("the factors of a map are described by their levels", {
+  data <- mixed_data()
+  data$colour[c(3, 8)] <- NA
+  model <- som_model(som_grid(4, 3), steps = 6, scaling = "unit_variance")
+  for (ordered in c("indicators", "integer")) {
+    map <- fit(update(model, ordered = ordered), data)
+    clusters <- super_cluster(map, k = 3)
+    # the map does not know the level absent from the training data
+    expect_equal(
+      describe_units(map, clusters = clusters),
+      describe_units(map, droplevels(data), clusters)
+    )
+  }
+  expect_setequal(
+    describe_units(map)$variable,
+    c("x", "y", "colour", "size", "shape", "flag")
+  )
+  set.seed(5)
+  association <- som_association(map, NULL, n_perm = 9)
+  set.seed(5)
+  expect_equal(association, som_association(map, droplevels(data),
+    n_perm = 9
+  ))
+  expect_equal(
+    association$type,
+    c("numerical", "numerical", rep("categorical", 4))
+  )
+})
+
+test_that("missing factors are imputed by their most frequent level", {
+  data <- mixed_data()
+  data$colour[c(3, 8)] <- NA
+  data$size[c(4, 8)] <- NA
+  data$x[5] <- NA
+  for (ordered in c("indicators", "integer")) {
+    map <- fit(som_model(som_grid(4, 3), steps = 6, ordered = ordered), data)
+    imputed <- som_impute(map)
+    prototypes <- undo_scaling(map$prototypes, map$scaling)
+    columns <- c("colour_red", "colour_blue", "colour_green")
+    expected <- columns[max.col(prototypes[map$unit[c(3, 8)], columns])]
+    expect_equal(
+      as.character(imputed$colour[c(3, 8)]), sub("colour_", "", expected)
+    )
+    expect_equal(imputed$x[5], unname(prototypes[map$unit[5], "x"]))
+    expect_false(anyNA(imputed))
+    expect_equal(imputed[-c(3, 4, 5, 8), "y"], data[-c(3, 4, 5, 8), "y"])
+    # new data keep their row names
+    new_data <- data[c(3, 4, 9), ]
+    imputed_new <- som_impute(map, new_data)
+    expect_equal(imputed_new, imputed[c(3, 4, 9), ], ignore_attr = "row.names")
+    expect_equal(rownames(imputed_new), c("3", "4", "9"))
+  }
+  expect_true(is.ordered(imputed$size))
 })
