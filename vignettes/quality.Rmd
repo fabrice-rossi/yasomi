@@ -453,6 +453,44 @@ them, as its mean $B_{NX}(K)$ of 0.14 shows, an intrusive projection.
 The map is a projection on a grid of 48 units, about 2.5 countries per
 unit, which also summarises the countries by its prototypes.
 
+The countries coloured by their third principal component show what the
+plane crushes. The map places them as the display of the labels does,
+spread over the cells of their units (`fortify(smooth, type =
+"labels")`):
+
+```{r co-ranking-pca-plot, fig.height = 3.4}
+#| fig.alt: >
+#|   Two scatter plots of the 121 countries coloured by their third
+#|   principal component, from dark red (about -4) through white (0) to
+#|   dark blue (about 3): on the left in the plane of the first two
+#|   principal components, on the right on the map, each country in the
+#|   cell of its unit. On the plane, red, white and blue countries lie side
+#|   by side everywhere. On the map, the blue countries gather along the
+#|   left edge and in the bottom right corner, the red ones at the top
+#|   right and at the bottom, in the middle.
+third <- prcomp(X)$x[, 3]
+on_map <- fortify(smooth, type = "labels")
+on_map <- on_map[order(on_map$observation), ]
+placed <- rbind(
+  data.frame(
+    projection = "first two principal components",
+    x = components[, 1], y = components[, 2], third = third
+  ),
+  data.frame(projection = "map", x = on_map$x, y = on_map$y, third = third)
+)
+ggplot(placed, aes(x, y, colour = third)) +
+  geom_point(size = 2) +
+  facet_wrap(vars(projection), scales = "free") +
+  scale_colour_gradient2("Third\nprincipal\ncomponent") +
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+```
+
+The plane mixes the countries whatever their third component: two
+neighbours on the plane can be far apart along it. The map, whose
+prototypes leave the plane during the training, gathers them by their
+third component too, at the price of the larger distortions of a grid.
+
 The co-ranking and the trustworthiness apply to new data too: with
 `new_data`, each new observation, placed at its best matching unit, ranks
 the training observations in the data space and on the map. We fit the
@@ -472,6 +510,24 @@ c(
   training = quantisation_error(held),
   new = quantisation_error(held, new_data = X[-train, ])
 )
+```
+
+```{r co-ranking-new-plot, fig.height = 3}
+#| fig.alt: >
+#|   R_NX against the size of the neighbourhoods, on a logarithmic scale,
+#|   for the 81 training countries and the 40 new ones. The two curves rise
+#|   from about 0.2 to a maximum around 40 neighbours, about 0.7 for the
+#|   training countries and 0.64 for the new ones, then fall; the curve of
+#|   the new countries is slightly above the other for 2 to 5 neighbours,
+#|   and below it beyond 6.
+curves <- rbind(
+  cbind(fortify(co_ranking(held)), data = "training"),
+  cbind(fortify(co_ranking(held, new_data = X[-train, ])), data = "new")
+)
+ggplot(curves[curves$measure == "R_NX", ], aes(k, value, colour = data)) +
+  geom_line() +
+  scale_x_log10() +
+  labs(x = "size of the neighbourhoods", y = "R_NX", colour = NULL)
 ```
 
 The quantisation error of the new countries is much larger than that of
@@ -503,13 +559,61 @@ shapes <- list(
   "suggested" = suggest_grid(X, units = 48, topology = "hexagonal")
 )
 shapes$suggested
-sapply(shapes, function(shape) {
-  topographic_product(fit(som_model(shape, min_radius = 1), X))
+shape_maps <- lapply(shapes, function(shape) {
+  fit(som_model(shape, min_radius = 1), X)
 })
+sapply(shape_maps, topographic_product)
 ```
 
-The chain is much too short for the data, which fold it. The
-two-dimensional grids are much closer to 0, the elongated 16 x 3 grid being
+Their projections on the first two principal components (as
+`autoplot(map, type = "projection")`, from the data of the displays
+given by `fortify()`, the prototypes of neighbouring units joined by the
+pairs of `grid_edges()`) show how the data fold the chain:
+
+```{r topographic-product-plot, fig.height = 4.6}
+#| fig.alt: >
+#|   Five panels, one per grid, each showing the countries as grey points
+#|   in the plane of their first two principal components, with the
+#|   prototypes joined to those of their neighbouring units by black
+#|   segments. The chain of 48 units winds through the cloud of the
+#|   countries, back and forth, from the left to the right. The four
+#|   two-dimensional grids, 16 x 3, 8 x 6, 12 x 4 and the suggested one,
+#|   cover the cloud as nets stretched from the left to the right, their
+#|   segments crossing where they leave the plane.
+draw_projections <- function(maps, ncol = NULL) {
+  projections <- lapply(maps, fortify, type = "projection")
+  observations <- do.call(rbind, lapply(names(maps), function(name) {
+    points <- projections[[name]]
+    points <- points[points$kind == "observation", ]
+    points$map <- factor(name, levels = names(maps))
+    points
+  }))
+  edges <- do.call(rbind, lapply(names(maps), function(name) {
+    points <- projections[[name]]
+    prototypes <- points[points$kind == "prototype", ]
+    prototypes <- prototypes[order(prototypes$unit), ]
+    pairs <- grid_edges(maps[[name]]$model$grid)
+    data.frame(
+      x = prototypes$x[pairs$from], y = prototypes$y[pairs$from],
+      xend = prototypes$x[pairs$to], yend = prototypes$y[pairs$to],
+      map = factor(name, levels = names(maps))
+    )
+  }))
+  ggplot(observations, aes(x, y)) +
+    geom_point(colour = "grey60", size = 0.8) +
+    geom_segment(aes(xend = xend, yend = yend),
+      data = edges, linewidth = 0.4
+    ) +
+    facet_wrap(vars(map), ncol = ncol) +
+    coord_equal() +
+    labs(x = "First principal component", y = "Second principal component")
+}
+draw_projections(shape_maps, ncol = 3)
+```
+
+The chain is much too short for the data, which fold it: it winds
+through the cloud to cover it. The two-dimensional grids are much closer
+to 0, the elongated 16 x 3 grid being
 the farthest and the suggested grid the closest, although the differences
 between them are small. The indicators are strongly correlated: their first two
 principal components explain about two thirds of their variance, which a
@@ -767,6 +871,51 @@ aggregate(cbind(criterion, quantisation_error) ~ max_radius,
 )
 ```
 
+The component plane of GDP per capita shows the difference. Three random
+initialisations (each fit draws its initial prototypes: `set.seed()`
+before each fit gives the same start to the three radii) are trained
+with the three initial radii:
+
+```{r random-radii-plot, fig.height = 4.6}
+#| fig.alt: >
+#|   Nine component planes of GDP per capita, from dark purple (the
+#|   lowest) to yellow (the highest), in three rows, one per random
+#|   initialisation, and three columns, max_radius 2, 4 and 6.8, the
+#|   default. With max_radius 2, the highest values are split in the first
+#|   and third rows: at the top right and along the left edge of the first
+#|   map, along the left and bottom edges of the third one, around its
+#|   lowest values; with max_radius 4, the first map is split too. With the
+#|   default max_radius, GDP per capita varies from one side or corner of
+#|   the map to the opposite one in all three rows.
+initial_radii <- c(2, 4, 2 / 3 * grid$diam + 1)
+radius_labels <- paste("max_radius", round(initial_radii, 1))
+planes <- do.call(rbind, lapply(1:3, function(start) {
+  do.call(rbind, lapply(seq_along(initial_radii), function(i) {
+    set.seed(start)
+    map <- fit(som_model(grid,
+      init = som_init_random(), min_radius = 1,
+      max_radius = initial_radii[i]
+    ), X)
+    cells <- fortify(map, type = "components", variables = "gdp_per_capita")
+    cells$radius <- factor(radius_labels[i], radius_labels)
+    cells$start <- paste("random start", start)
+    cells
+  }))
+}))
+ggplot(planes, aes(x, y)) +
+  geom_polygon(aes(group = unit, fill = value)) +
+  facet_grid(vars(start), vars(radius)) +
+  scale_fill_viridis_c("GDP per capita\n(standardised\nlogarithm)") +
+  coord_equal() +
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+```
+
+With the small initial radius, the map keeps the disorder of its random
+start: the richest countries can take two regions, a fold that no later
+step undoes. The default radius first gathers all the prototypes, then
+unfolds the map with a single gradient of GDP per capita.
+
 The default `max_radius` thus suits both initialisations. After the PCA
 initialisation, a smaller initial radius shortens the training, lowers
 the quantisation error a little and raises the topographic error, without
@@ -785,9 +934,13 @@ section on the co-ranking.
 
 ```{r sizes}
 sizes <- list(c(4, 3), c(8, 6), c(12, 9), c(20, 15), c(40, 30))
-by_size <- do.call(rbind, lapply(sizes, function(dims) {
+size_maps <- lapply(sizes, function(dims) {
   grid <- som_grid(dims[1], dims[2], topology = "hexagonal")
-  map <- fit(som_model(grid, min_radius = 1), X)
+  fit(som_model(grid, min_radius = 1), X)
+})
+names(size_maps) <- paste(sapply(sizes, prod), "units")
+by_size <- do.call(rbind, lapply(size_maps, function(map) {
+  grid <- map$model$grid
   held <- fit(som_model(grid, min_radius = 1), X[train, ])
   projection <- trustworthiness(map, k = 10)
   data.frame(
@@ -822,6 +975,62 @@ by its units. Larger maps, emergent maps, are read through their u-matrix (see
 `vignette("large-maps", package = "yasomi")`), and the reliability of
 the maps of several sizes (see `vignette("clustering", package =
 "yasomi")`) measures how reproducible their organisation is.
+
+The u-matrices of the five maps, scaled to the same width, in grey
+levels from white (the smallest mean distance of each map) to black (its
+largest), with the countries spread at random around the positions of
+their units (`grid$pts`, see `?som_grid`), coloured by income group,
+show what the measures summarise:
+
+```{r sizes-plot, fig.height = 5}
+#| fig.alt: >
+#|   The u-matrices of five hexagonal maps, of 12, 48, 108, 300 and 1200
+#|   units, scaled to the same width, in grey levels, with the countries
+#|   as points coloured by income group in the cells of their units. With
+#|   12 units, each cell holds about ten countries, the high income ones in
+#|   the left cells and the low income ones in the black cell on the
+#|   right. With 48 and 108 units, the countries are ordered by income from
+#|   the left to the right, in cells of medium grey, a few black cells
+#|   isolating single countries. With 300 units, most cells are empty,
+#|   light on the left, where the high income countries lie, with darker
+#|   patches between the others. With 1200 units, each country lies in a
+#|   light cell ringed by darker empty units, the left of the map, where
+#|   the high income countries lie, being the lightest.
+size_cells <- do.call(rbind, lapply(names(size_maps), function(name) {
+  cells <- fortify(size_maps[[name]], type = "u_matrix")
+  width <- size_maps[[name]]$model$grid$xdim
+  data.frame(
+    map = factor(name, names(size_maps)), cell = paste(name, cells$cell),
+    x = cells$x / width, y = cells$y / width,
+    distance = cells$distance / max(cells$distance)
+  )
+}))
+set.seed(1)
+size_points <- do.call(rbind, lapply(names(size_maps), function(name) {
+  grid <- size_maps[[name]]$model$grid
+  positions <- grid$pts[size_maps[[name]]$unit, ] +
+    runif(2 * nrow(X), -0.25, 0.25)
+  data.frame(
+    map = factor(name, names(size_maps)), x = positions[, 1] / grid$xdim,
+    y = positions[, 2] / grid$xdim, income = complete$income
+  )
+}))
+ggplot(size_cells, aes(x, y)) +
+  geom_polygon(aes(group = cell, fill = distance)) +
+  geom_point(aes(colour = income), data = size_points, size = 0.7) +
+  facet_wrap(vars(map), ncol = 3) +
+  scale_fill_gradient("relative\ndistance", low = "white", high = "black") +
+  guides(colour = guide_legend(override.aes = list(size = 2))) +
+  coord_equal() +
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+```
+
+A small map summarises the countries by a few groups ordered by income;
+as it grows, the units separate the countries. On the largest map, each
+country has a unit of its own, and the u-matrix draws the distances
+between them: light where the countries are close to one another, as the
+high income ones, darker around the others.
 
 ## The initialisation
 
