@@ -290,6 +290,51 @@ to all the countries, smallest with
 functions of width `r candidates$width[smallest]`, also favours the small
 bases.
 
+The component planes show what the larger bases do. Those of GDP per
+capita and of forest for bases of 2 x 2, 3 x 3 and 4 x 4 functions of
+width 1, fitted to the same `r length(train)` countries, are drawn from
+`fortify()` without fading, each from its minimum to its maximum:
+
+```{r basis-planes, fig.height = 3.6}
+#| fig.alt: >
+#|   Six smooth component planes in two rows, GDP per capita above and
+#|   forest below, of GTMs with bases of 2 x 2, 3 x 3 and 4 x 4 functions
+#|   in three columns, each from its minimum in dark blue to its maximum in
+#|   yellow. GDP per capita decreases from the left to the right in the
+#|   three maps, straight with 2 x 2 functions, slightly curved with 3 x 3
+#|   and wavy with 4 x 4. Forest has a single broad maximum at the bottom
+#|   with 2 x 2 functions, a maximum in the bottom right corner with 3 x 3,
+#|   and several small maxima along the bottom edge and bumps elsewhere
+#|   with 4 x 4.
+sides <- 2:4
+planes <- do.call(rbind, lapply(sides, function(side) {
+  model <- gtm_model(grid,
+    basis = som_grid(side, side, topology = "hexagonal"), width = 1
+  )
+  part <- fit(model, X[train, ])
+  nodes <- fortify(part,
+    type = "components", variables = c("gdp_per_capita", "forest"),
+    fade = FALSE
+  )
+  nodes$basis <- factor(paste(side, "x", side),
+    levels = paste(sides, "x", sides)
+  )
+  nodes
+}))
+ggplot(planes, aes(x, y, fill = relative)) +
+  geom_raster() +
+  facet_grid(vars(variable), vars(basis)) +
+  scale_fill_viridis_c("Value", breaks = c(0, 1), labels = c("min", "max")) +
+  coord_equal() +
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+```
+
+With 2 x 2 functions, the planes are simple: a gradient, a single broad
+maximum. With 4 x 4 functions, it bends to follow the countries of
+the fit, and its planes have bumps of their own, which the other
+countries do not share: the overfitting seen in their likelihood.
+
 ## Comparison with the SOM
 
 The measures of the quality of a map (see `vignette("quality")`) compare
@@ -320,6 +365,59 @@ GTM has a much smaller topographic error, its neighbouring units having
 close prototypes, and the trustworthiness and the continuity of both maps
 are close: they preserve the neighbourhoods of the countries equally
 well.
+
+The projections of the two maps on the first two principal components of
+the countries (as `autoplot(map, type = "projection")`) show why. The
+data of the displays, from `fortify()`, place the countries and the
+prototypes, and `grid_edges()` joins the prototypes of neighbouring
+units:
+
+```{r comparison-projection, fig.height = 3.4}
+#| fig.alt: >
+#|   Two panels side by side, the SOM and the GTM, each showing the
+#|   countries as orange points in the plane of their first two principal
+#|   components, with the prototypes joined to those of their neighbouring
+#|   units by grey segments. The grid of the SOM is folded through the
+#|   cloud of the countries, its segments crossing each other, and reaches
+#|   most countries. The grid of the GTM is a smooth curved sheet, its
+#|   segments regular, from the dense group of countries on the left to the
+#|   right; a few countries at the extremes, at the bottom left and on the
+#|   far right, lie beyond it.
+maps <- list(SOM = som, GTM = gtm)
+projections <- lapply(maps, fortify, type = "projection")
+observations <- do.call(rbind, lapply(names(maps), function(name) {
+  points <- projections[[name]]
+  points <- points[points$kind == "observation", ]
+  points$map <- factor(name, levels = names(maps))
+  points
+}))
+edges <- do.call(rbind, lapply(names(maps), function(name) {
+  points <- projections[[name]]
+  prototypes <- points[points$kind == "prototype", ]
+  prototypes <- prototypes[order(prototypes$unit), ]
+  pairs <- grid_edges(maps[[name]]$model$grid)
+  data.frame(
+    x = prototypes$x[pairs$from], y = prototypes$y[pairs$from],
+    xend = prototypes$x[pairs$to], yend = prototypes$y[pairs$to],
+    map = factor(name, levels = names(maps))
+  )
+}))
+ggplot(observations, aes(x, y)) +
+  geom_segment(aes(xend = xend, yend = yend),
+    data = edges, colour = "grey40", linewidth = 0.3
+  ) +
+  geom_point(colour = "#D55E00", size = 1) +
+  facet_wrap(vars(map)) +
+  coord_equal() +
+  labs(x = "First principal component", y = "Second principal component")
+```
+
+The prototypes of the SOM follow the countries wherever they are, its
+grid folding through the cloud: the price of its smaller quantisation
+error is a less regular map. Those of the GTM lie on a smooth surface,
+which leaves the most extreme countries away from it: its prototypes are
+an image of the latent grid by a smooth mapping, and its neighbouring
+units stay close in the data space.
 
 ## Missing values
 
