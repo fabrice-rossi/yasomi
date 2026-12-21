@@ -187,32 +187,30 @@ unit_regions <- function(map) {
 sapply(maps, unit_regions)
 ```
 
-The hit maps of the balanced and FAMD maps, each cell coloured by the
-main region of its countries, with the borders of their six
-super-clusters, show it.
+The maps of the main region of the countries of each unit (`main()` in
+the formula of the component planes), the area of each cell
+proportional to the share of that region, with the borders of the six
+super-clusters of the balanced and FAMD maps, show it.
 
 ```{r main-region}
-main_region <- function(map) {
-  units <- factor(map$unit, levels = seq_len(map$model$grid$size))
-  counts <- table(units, complete$region)
-  main <- colnames(counts)[max.col(counts, ties.method = "first")]
-  main[rowSums(counts) == 0] <- NA
-  factor(main, levels = levels(complete$region))
-}
 region_map <- function(map, title) {
   borders <- super_cluster(map, k = 6)$cluster
-  autoplot(map, fill = main_region(map), borders = borders) +
-    scale_fill_discrete("Main region", drop = FALSE) +
+  autoplot(map,
+    type = "components", planes = ~ main(region), data = complete,
+    borders = borders
+  ) +
+    labs(fill = "Main region") +
     ggtitle(title) +
-    theme(legend.position = "bottom")
+    theme(legend.position = "bottom", strip.text = element_blank())
 }
 ```
 
 ```{r regions-balanced, fig.height = 5.5}
 #| fig.alt: >
-#|   The hit map of the balanced coding, a hexagonal grid of 6 rows of 8
-#|   cells, each filled by a hexagon of size proportional to its number of
-#|   countries and coloured by their main region; three cells are empty.
+#|   The map of the balanced coding, a hexagonal grid of 6 rows of 8
+#|   cells, each coloured by the main region of its countries, its area
+#|   proportional to the share of that region, within the grey outline of
+#|   the cell; three cells are empty.
 #|   Europe and Central Asia fill most of the left half, Sub-Saharan Africa
 #|   the right side, Latin America five cells at the bottom middle, the
 #|   Middle East the top left corner and three cells at the top right,
@@ -229,7 +227,7 @@ region_map(maps$balanced, "Balanced coding")
 
 ```{r regions-famd, fig.height = 5.5}
 #| fig.alt: >
-#|   The hit map of the FAMD coding, coloured in the same way, with nine
+#|   The map of the FAMD coding, drawn in the same way, with nine
 #|   empty cells. The same layout, Europe and Central Asia on the left,
 #|   Sub-Saharan Africa on the right, Latin America at the bottom middle,
 #|   with the Middle East and South Asia at the top, East Asia and the
@@ -281,12 +279,43 @@ autoplot(ordered_map, type = "components", variables = "income")
 ## Interpreting the map
 
 The tools that work variable by variable take the variables of the user,
-a factor being handled as a whole. `describe_units()` describes the units
-or super-clusters by the test values of the training variables, in their
-original units: the factors by the proportions of their levels.
+a factor being handled as a whole. The component planes show one plane
+per variable. The prototypes give the proportions of the levels of a
+factor around each unit, once their scaling is undone. Up to six levels,
+each cell holds a bar per level, as for the income groups. Beyond six,
+each cell takes the colour of its main level, with an area proportional
+to the share of this level, as for the regions. `form` chooses one
+display or the other. Here the planes carry the borders of six
+super-clusters:
+
+```{r component-planes, fig.height = 6.5}
+#| fig.alt: >
+#|   Five maps of 6 rows of 8 hexagonal cells with the thick borders of
+#|   six super-clusters. Two component planes in viridis colours from min
+#|   to max: the logarithm of the GDP per capita and the life expectancy,
+#|   both highest at the left and lowest at the right. The fertility,
+#|   the reverse, lowest at the left and highest at the bottom right. The
+#|   regions, each cell coloured by the main region of its prototype, its
+#|   area proportional to its share: Europe and Central Asia on the left,
+#|   Sub-Saharan Africa on the right, Latin America at the bottom middle,
+#|   East Asia and the Pacific in the middle and the Middle East at the
+#|   top. The income groups, four bars per cell at most: high on the left,
+#|   upper middle in the middle, lower middle and low on the right.
+clusters <- super_cluster(map, k = 6)
+autoplot(map,
+  type = "components", borders = clusters$cluster,
+  variables = c(
+    "log(gdp_per_capita)", "life_expectancy", "fertility", "region", "income"
+  )
+) &
+  theme(legend.position = "bottom", legend.box = "vertical")
+```
+
+`describe_units()` describes the units or super-clusters by the test
+values of the training variables, in their original units: the factors
+by the proportions of their levels.
 
 ```{r describe}
-clusters <- super_cluster(map, k = 6)
 description <- describe_units(map, clusters = clusters)
 levels_described <- description[
   !is.na(description$level) & description$test_value > 2,
@@ -359,7 +388,7 @@ unit_regions(adaptive_map)
 
 ```{r regions-adaptive, fig.height = 5.5}
 #| fig.alt: >
-#|   The hit map of the map with adaptive weights, coloured by the main
+#|   The map with adaptive weights, coloured by the main
 #|   region of the units as the previous ones, with four empty cells and
 #|   the borders of six super-clusters. Europe and Central Asia fill the
 #|   left half, Sub-Saharan Africa the right and the bottom right corner,
@@ -418,7 +447,7 @@ unit_regions(gower_map)
 
 ```{r regions-gower, fig.height = 5.5}
 #| fig.alt: >
-#|   The hit map of the map of Gower's dissimilarity, coloured by the main
+#|   The map of Gower's dissimilarity, coloured by the main
 #|   region of the units as the previous ones, with ten empty cells and the
 #|   borders of six super-clusters. Europe and Central Asia fill the left
 #|   third, Latin America the middle, Sub-Saharan Africa the bottom right,

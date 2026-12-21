@@ -176,7 +176,8 @@ autoplot(som,
     "life_expectancy", "fertility", "gdp_per_capita",
     "internet", "agriculture", "forest"
   )
-)
+) +
+  theme(legend.position = "bottom")
 ```
 
 The horizontal axis of the map is an axis of development: life

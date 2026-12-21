@@ -490,7 +490,9 @@ girafe_display <- function(object, type, options, given,
   if (edit) {
     shown$borders <- NULL
   }
-  display <- som_fit_display(object, type, shown, given, call, extra)
+  display <- som_fit_display(object, type, shown, given, call, extra,
+    by_variable = FALSE
+  )
   plot <- display$draw()
   if (type == "training") {
     return(list(plot = plot))

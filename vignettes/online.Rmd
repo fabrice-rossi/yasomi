@@ -113,7 +113,8 @@ u_matrices <- function(maps, nrow = 1) {
   plots <- lapply(names(maps), function(name) {
     autoplot(maps[[name]], type = "u_matrix", form = "full") + ggtitle(name)
   })
-  wrap_plots(share_scales(plots), nrow = nrow, guides = "collect")
+  wrap_plots(share_scales(plots), nrow = nrow, guides = "collect") &
+    theme(legend.position = "bottom")
 }
 u_matrices(list(batch = batch, online = online))
 ```
@@ -183,8 +184,8 @@ gdp_planes <- lapply(names(gdp_maps), function(name) {
   ) + ggtitle(name)
 })
 wrap_plots(share_scales(gdp_planes), ncol = 4, guides = "collect") &
-  labs(fill = "GDP per capita\n(standardised\nlogarithm)") &
-  theme(strip.text = element_blank())
+  labs(fill = "GDP per capita (standardised logarithm)") &
+  theme(strip.text = element_blank(), legend.position = "bottom")
 ```
 
 All the maps start from the same principal plane of the data (the
@@ -364,7 +365,8 @@ typical_planes <- lapply(names(typical), function(name) {
   ) + ggtitle(name)
 })
 wrap_plots(share_scales(typical_planes), ncol = 1, guides = "collect") &
-  labs(fill = "standardised\nvalue")
+  labs(fill = "standardised value") &
+  theme(legend.position = "bottom")
 ```
 
 Both maps place the rich countries, with long lives and few children, on
@@ -504,7 +506,7 @@ the strong relation between the price and the weight of the
 diamonds; the depth and the table of their cut vary across the maps
 independently of them.
 
-```{r components, fig.height = 3.6}
+```{r components, fig.height = 4.4}
 #| fig.alt: >
 #|   The component planes of the batch map (top row) and of the online map
 #|   (bottom row), hexagonal maps of 12 by 10 units, for the logarithms of
@@ -518,7 +520,8 @@ independently of them.
 (autoplot(diamond_map, type = "components") + ggtitle("batch")) /
   (autoplot(online_diamonds, type = "components") + ggtitle("online")) +
   plot_layout(guides = "collect") &
-  facet_wrap(vars(variable), nrow = 1)
+  facet_wrap(vars(variable), nrow = 1) &
+  theme(legend.position = "bottom")
 ```
 
 The two algorithms organise the diamonds alike, the price and the weight

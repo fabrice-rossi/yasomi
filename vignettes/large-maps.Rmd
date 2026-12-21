@@ -230,7 +230,8 @@ draw_maps <- function(maps, cluster, ncol = 2) {
       ggtitle(name)
   }), ncol = ncol, guides = "collect") &
     guides(fill = "none") &
-    scale_colour_manual(NULL, values = c("#E69F00", "#0072B2", "black"))
+    scale_colour_manual(NULL, values = c("#E69F00", "#0072B2", "black")) &
+    theme(legend.position = "bottom")
 }
 ```
 
@@ -423,7 +424,7 @@ A larger one smooths the landscape further, and must stay small compared
 with the width of the valleys on the grid, here bands of about ten units:
 the clustering vignette takes 3 on a map of eight units per country.
 
-```{r radius-plot, fig.height = 4.6}
+```{r radius-plot, fig.height = 5.2}
 #| fig.alt: >
 #|   The u-matrices of three tori of 40 by 26 units fitted on chainlink
 #|   with final radii of 0 and 1 (above) and 3 (below), in grey levels,
@@ -462,7 +463,8 @@ sheet fitted on atom.
 #|   dark purple lines that outline the region of the core, in the middle
 #|   of the map, from its top edge to its bottom edge.
 atom_sheet <- fitted$atom$sheet
-autoplot(atom_sheet, type = "smoothed_hits")
+autoplot(atom_sheet, type = "smoothed_hits") +
+  theme(legend.position = "bottom")
 ```
 
 The smoothing must grow with the map, to about 100 votes here, before the
@@ -478,7 +480,8 @@ data, whatever the size of the map, and needs no change.
 #|   middle of the map, from its top edge to its bottom edge, is green to
 #|   yellow, brightest in two spots; the rest of the map, where the shell
 #|   lies, is dark purple.
-autoplot(atom_sheet, type = "p_matrix")
+autoplot(atom_sheet, type = "p_matrix") +
+  theme(legend.position = "bottom")
 ```
 
 The core, 20 times as dense as the shell, stands out. The U*-matrix
@@ -502,7 +505,8 @@ borderlines, which line up along the ridges.
 #|   in the previous displays; along them, long segments line up with the
 #|   ridges, while in the valleys the segments turn with the bands.
 large <- maps[["1040 units"]]
-autoplot(large, type = "gradient", form = "borderlines")
+autoplot(large, type = "gradient", form = "borderlines") +
+  theme(legend.position = "bottom")
 ```
 
 ## Super-clusters
@@ -522,7 +526,8 @@ also crosses a valley, and cuts the second ring in two.
 #|   the map, then crosses a dark valley from this ridge up to the top
 #|   edge, and another one near the bottom edge.
 ward <- super_cluster(large, k = 2)
-autoplot(ward, type = "u_matrix")
+autoplot(ward, type = "u_matrix") +
+  theme(legend.position = "bottom")
 table(super_cluster = ward$cluster[large$unit], shapes$chainlink$cluster)
 ```
 
@@ -579,7 +584,8 @@ regions <- ifelse(
   "ridges"
 )
 valleys <- super_cluster(large, clusters = regions)
-autoplot(valleys, type = "u_matrix")
+autoplot(valleys, type = "u_matrix") +
+  theme(legend.position = "bottom")
 table(region = regions[large$unit], shapes$chainlink$cluster)
 ```
 

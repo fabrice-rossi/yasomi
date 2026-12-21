@@ -175,7 +175,8 @@ legends into one).
 terms <- lapply(names(decompositions), function(name) {
   autoplot(decompositions[[name]]) + ggtitle(name)
 })
-wrap_plots(share_scales(terms), ncol = 1, guides = "collect")
+wrap_plots(share_scales(terms), ncol = 1, guides = "collect") &
+  theme(legend.position = "bottom")
 ```
 
 The first map pays for its organisation all over the grid, most along its
@@ -470,7 +471,8 @@ on_map <- autoplot(smooth, type = "u_matrix", values = third) +
   guides(fill = "none") +
   ggtitle("map")
 plane + on_map + plot_layout(guides = "collect") &
-  scale_colour_gradient2("third\nprincipal\ncomponent")
+  scale_colour_gradient2("third principal component") &
+  theme(legend.position = "bottom")
 ```
 
 The plane mixes the countries whatever their third component: two
@@ -838,7 +840,7 @@ initialisations (each fit draws its initial prototypes: `set.seed()`
 before each fit gives the same start to the three radii) are trained
 with the three initial radii:
 
-```{r random-radii-plot, fig.height = 4.6}
+```{r random-radii-plot, fig.height = 5.4}
 #| fig.alt: >
 #|   Nine component planes of GDP per capita, from dark purple (the
 #|   lowest) to yellow (the highest), in three rows, one per random
@@ -868,8 +870,11 @@ gdp_planes <- lapply(names(radius_maps), function(name) {
   ) + ggtitle(name)
 })
 wrap_plots(share_scales(gdp_planes), ncol = 3, guides = "collect") &
-  labs(fill = "GDP per capita\n(standardised\nlogarithm)") &
-  theme(strip.text = element_blank(), plot.title = element_text(size = 9))
+  labs(fill = "GDP per capita (standardised logarithm)") &
+  theme(
+    strip.text = element_blank(), plot.title = element_text(size = 9),
+    legend.position = "bottom"
+  )
 ```
 
 With the small initial radius, the map keeps the disorder of its random
@@ -961,7 +966,8 @@ wrap_plots(lapply(names(size_maps), function(name) {
     ggtitle(name)
 }), ncol = 3, guides = "collect") &
   guides(fill = "none") &
-  labs(colour = "income")
+  labs(colour = "income") &
+  theme(legend.position = "bottom")
 ```
 
 A small map summarises the countries by a few groups ordered by income;
