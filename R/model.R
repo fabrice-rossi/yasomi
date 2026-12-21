@@ -563,11 +563,15 @@ update.som_model <- function(object, ...) {
 #' the map still has one weight per column.
 #'
 #' The adaptive weights are implemented for vector data without missing
-#' values and for several dissimilarities (a list of `"dist"` objects, see
-#' [fit()][fit.som_model()], whose groups are then given in the order of
-#' the list), with the single assignment rule and without robust updates;
-#' a variable that is constant within the neighbourhoods would receive an
+#' values, with the single assignment rule and without robust updates. A
+#' variable that is constant within the neighbourhoods would receive an
 #' infinite weight (it is bounded): remove the constant variables.
+#'
+#' The same weights combine several dissimilarities of the same
+#' observations, given to [fit()][fit.som_model()] as a list of `"dist"`
+#' objects: each dissimilarity takes the place of a variable, and its
+#' dispersion is computed by the relational formula. The section "Several
+#' dissimilarities" of [fit()][fit.som_model()] describes them.
 #'
 #' @param annealing the annealing mode, `"continuous"` (default) or
 #'   `"stepwise"`.
@@ -582,10 +586,11 @@ update.som_model <- function(object, ...) {
 #'   updates").
 #' @param tuning the tuning constant of the robust weights (2 for
 #'   `"huber"` and 7 for `"bisquare"` by default).
-#' @param adaptive whether the weights of the variables of vector data are
-#'   adapted during the training: `FALSE` (default), `TRUE` (one weight per
-#'   variable, the indicators of a factor sharing one), or a vector giving
-#'   the group of each variable (one weight per group, see the section
+#' @param adaptive whether the weights of the variables of vector data, or
+#'   of several dissimilarities, are adapted during the training: `FALSE`
+#'   (default), `TRUE` (one weight per variable or dissimilarity, the
+#'   indicators of a factor sharing one), or a vector giving the group of
+#'   each variable or dissimilarity (one weight per group, see the section
 #'   "Adaptive weights of the variables").
 #' @returns An object of class `"som_batch"` and `"som_algorithm"`, a list
 #'   with components `annealing`, `max_iter`, `cut`, `robust`, `tuning` and
