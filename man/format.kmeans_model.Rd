@@ -28,7 +28,8 @@
 Print methods for the specifications created by \code{\link[=kmeans_model]{kmeans_model()}} and the
 clusterings returned by \link[=fit.kmeans_model]{fit()}: the number of
 clusters and, for a clustering, of observations, the number of iterations
-and the final quantisation error.
+and the final quantisation error, then the scaling of the data and the
+coding of their factors.
 }
 \examples{
 model <- kmeans_model(3)
@@ -38,6 +39,8 @@ fit(model, scale(iris[1:4]))
 \seealso{
 Other k-means:
 \code{\link[=fit.kmeans_model]{fit.kmeans_model()}},
-\code{\link[=kmeans_model]{kmeans_model()}}
+\code{\link[=kmeans_model]{kmeans_model()}},
+\code{\link{kmeans_tidiers}},
+\code{\link[=predict.kmeans_numeric]{predict.kmeans_numeric()}}
 }
 \concept{k-means}

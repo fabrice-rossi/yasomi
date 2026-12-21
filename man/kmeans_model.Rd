@@ -4,20 +4,39 @@
 \alias{kmeans_model}
 \title{Specify a batch k-means clustering}
 \usage{
-kmeans_model(k, init = som_init_random(), max_iter = 75)
+kmeans_model(
+  k,
+  init = som_init_random(),
+  max_iter = 75,
+  scaling = c("none", "centre", "unit_variance"),
+  factors = c("balanced", "raw", "standardised", "famd"),
+  ordered = c("indicators", "integer")
+)
 }
 \arguments{
 \item{k}{the number of clusters.}
 
 \item{init}{the initialisation of the prototypes: an object created by
 \code{\link[=som_init_random]{som_init_random()}} or \code{\link[=som_init_given]{som_init_given()}}, or a matrix of initial
-prototypes (see Details).}
+prototypes (see Details), in the space of the scaled data.}
 
 \item{max_iter}{the maximum number of iterations.}
+
+\item{scaling}{the scaling of vector data before the clustering:
+\code{"none"} (default), \code{"centre"} or \code{"unit_variance"} (see the section
+"Scaling" of \code{\link[=som_model]{som_model()}}).}
+
+\item{factors}{the coding of the factors of the data: their indicators
+\code{"balanced"} (default), \code{"raw"}, \code{"standardised"} or \code{"famd"} (see the
+section "Factors" of \code{\link[=som_model]{som_model()}}).}
+
+\item{ordered}{the coding of the ordered factors: the indicators of
+their levels (\code{"indicators"}, default) or their integer codes
+(\code{"integer"}).}
 }
 \value{
 An object of class \code{"kmeans_model"}, a list with components \code{k},
-\code{init} and \code{max_iter}.
+\code{init}, \code{max_iter}, \code{scaling}, \code{factors} and \code{ordered}.
 }
 \description{
 \code{kmeans_model()} specifies a batch k-means clustering, which \code{\link[=fit]{fit()}} then
@@ -41,6 +60,13 @@ The initial prototypes are chosen at random by default
 row per cluster) or with \code{\link[=som_init_given]{som_init_given()}}. The \code{"partition"} and
 \code{"uniform"} random methods of \code{\link[=som_init_random]{som_init_random()}} are also available; the
 PCA initialisation, which needs a prior structure, is not.
+
+Vector data are scaled and their factors coded as by a map: \code{scaling},
+\code{factors} and \code{ordered} are those of \code{\link[=som_model]{som_model()}} (see its sections
+"Scaling" and "Factors"), and \link[=fit.kmeans_model]{fit()} takes a
+formula. The prototype of a factor coded by indicators holds the
+(weighted, coded) frequencies of its levels in the cluster, which
+\link[=kmeans_tidiers]{tidy()} gives as proportions.
 }
 \examples{
 # inspired by the examples of kmeans() in the stats package
@@ -64,6 +90,15 @@ kkm <- fit(model, as_kernel_matrix(tcrossprod(U)))
 plot(U, col = kkm$cluster, cex = 0.5)
 # the prototypes in the original space
 points(kkm$prototypes \%*\% U, col = 1:3, pch = 20, cex = 2)
+
+# numerical variables and a factor, scaled and coded as by a map
+fkm <- fit(
+  kmeans_model(3, scaling = "unit_variance"),
+  ~ log(Sepal.Length) + Petal.Width + Species,
+  data = iris
+)
+fkm
+tidy(fkm)
 }
 \seealso{
 \code{\link[=som_model]{som_model()}} for self-organising maps, which provide both a
@@ -72,6 +107,8 @@ implementations of the stats package.
 
 Other k-means:
 \code{\link[=fit.kmeans_model]{fit.kmeans_model()}},
-\code{\link[=format.kmeans_model]{format.kmeans_model()}}
+\code{\link[=format.kmeans_model]{format.kmeans_model()}},
+\code{\link{kmeans_tidiers}},
+\code{\link[=predict.kmeans_numeric]{predict.kmeans_numeric()}}
 }
 \concept{k-means}

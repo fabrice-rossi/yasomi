@@ -588,8 +588,8 @@ given by `fortify()` methods and by functions returning data frames.
   formula cannot contain interactions; missing values are kept. The map
   keeps the coding (its `coding` component), and `predict()`, `augment()`
   and the measures on new data code them in the same way, evaluating the
-  formula; a level unknown to the map becomes a missing value, with a
-  warning of class `yasomi_warning_novel_level` (#152).
+  formula; a level absent from the training data becomes a missing value,
+  with a warning of class `yasomi_warning_novel_level` (#152).
 * `som_model(factors = )` weighs the indicators of the factors:
   `"balanced"` (default), so that every factor has the total variance of a
   standardised variable, `"raw"`, `"standardised"` or `"famd"`, the coding
@@ -620,6 +620,15 @@ given by `fortify()` methods and by functions returning data frames.
   the sums of squares of tidyclust are in the same units: with `scaling`,
   the metrics of tidyclust on new data compared them with scaled
   prototypes (#152).
+* The k-means takes factors and formulas too: `kmeans_model()` gains the
+  arguments `scaling`, `factors` and `ordered` of `som_model()`, and
+  `fit()` of a k-means takes a formula. The prototype of a factor holds
+  the frequencies of its levels in the cluster (#181).
+* New `predict()`, `augment()`, `tidy()` and `glance()` methods for the
+  k-means. `predict()` assigns new observations to the clusters, coding
+  and scaling them as the training data. `augment()` and `tidy()` give the
+  observations and the prototypes in the units of the data, as for a map
+  (#181).
 
 ## Missing values
 
@@ -633,6 +642,9 @@ given by `fortify()` methods and by functions returning data frames.
 * `som_impute()` fills the missing values of the training data or of new
   data with the corresponding values of the prototypes of their best
   matching units (#18).
+* The error on missing values, raised by the k-means and by the measures
+  of a projection, counts the observations that have some. It counted the
+  missing values, and a missing factor gives one per level (#181).
 
 ## Robust maps
 

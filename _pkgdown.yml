@@ -153,6 +153,8 @@ reference:
   contents:
   - kmeans_model
   - fit.kmeans_model
+  - predict.kmeans_numeric
+  - kmeans_tidiers
   - format.kmeans_model
 - title: "Clustering with tidyclust"
   desc: >

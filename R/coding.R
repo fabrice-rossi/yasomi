@@ -13,14 +13,19 @@
 #'
 #' @param data the data given to `fit()`.
 #' @param formula a one-sided formula, or `NULL`.
-#' @param model the SOM specification.
+#' @param model the SOM or k-means specification (its `factors` and
+#'   `ordered` components).
 #' @param arg the name of the argument, for the error messages.
 #' @param call the environment of the call, for the error messages.
+#' @param missing,multiple whether missing values, and several
+#'   dissimilarities or a contingency table, are accepted (see
+#'   `prepare_data()`): by a map, not by the k-means.
 #' @returns The prepared data (see `prepare_data()`), keeping the row names
 #'   of a matrix or the explicit row names of a data frame.
 #' @noRd
 prepare_training_data <- function(data, formula, model, arg = "data",
-                                  call = rlang::caller_env()) {
+                                  call = rlang::caller_env(),
+                                  missing = TRUE, multiple = TRUE) {
   terms <- NULL
   # the row names that as.matrix() keeps, not those model.frame() makes
   automatic <- is.data.frame(data) && .row_names_info(data) <= 0L
@@ -36,7 +41,9 @@ prepare_training_data <- function(data, formula, model, arg = "data",
     rownames(data) <- row_names
     attr(data, "coding") <- coding
   }
-  prepare_data(data, missing = TRUE, multiple = TRUE, arg = arg, call = call)
+  prepare_data(data,
+    missing = missing, multiple = multiple, arg = arg, call = call
+  )
 }
 
 #' Whether a data frame has columns to code
@@ -84,7 +91,7 @@ formula_frame <- function(formula, data, arg, call) {
   if (attr(terms, "response") != 0L) {
     cli::cli_abort(
       c("{.arg formula} must be one-sided",
-        "x" = "A map has no response: {.code {format(formula)}}.",
+        "x" = "The formula has a response: {.code {format(formula)}}.",
         "i" = "Use {.code ~ x + y}."
       ),
       class = "yasomi_error_unsupported",
@@ -118,8 +125,8 @@ formula_frame <- function(formula, data, arg, call) {
 #'
 #' @param data a data frame: numeric vectors or matrices, factors, character
 #'   and logical vectors.
-#' @param model the SOM specification (its `factors` and `ordered`
-#'   components).
+#' @param model the SOM or k-means specification (its `factors` and
+#'   `ordered` components).
 #' @param terms the terms of a formula, or `NULL`.
 #' @param arg the name of the argument, for the error messages.
 #' @param call the environment of the call, for the error messages.
@@ -315,7 +322,7 @@ abort_variable_type <- function(name, expected, x, arg, call) {
     call = call
   )
 }
-
+#' Warn about the levels of new data absent from the training data
 #' Warn about the levels of new data unknown to a map
 #'
 #' @param novel a named list, the unknown levels of each variable.
@@ -330,7 +337,8 @@ warn_novel_levels <- function(novel, arg, call) {
     cli::format_inline("{.field {name}}: {.val {levels}}.")
   }, character(1))
   cli::cli_warn(
-    c("{.arg {arg}} has levels unknown to the map, coded as missing values",
+    c("{.arg {arg}} has levels absent from the training data, coded as
+      missing values",
       stats::setNames(details, rep("x", length(details))),
       "i" = "The observations are assigned by their other variables."
     ),

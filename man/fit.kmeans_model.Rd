@@ -4,13 +4,25 @@
 \alias{fit.kmeans_model}
 \title{Fit a batch k-means clustering to data}
 \usage{
-\method{fit}{kmeans_model}(object, data, ..., weights = NULL, keep_data = TRUE, verbose = FALSE)
+\method{fit}{kmeans_model}(
+  object,
+  data,
+  formula = NULL,
+  ...,
+  weights = NULL,
+  keep_data = TRUE,
+  verbose = FALSE
+)
 }
 \arguments{
 \item{object}{a k-means specification, created by \code{\link[=kmeans_model]{kmeans_model()}}.}
 
 \item{data}{the data to cluster: a numeric matrix or data frame of
-observations, or a kernel matrix (see \code{\link[=kmeans_model]{kmeans_model()}}).}
+observations, a data frame with factors, or a kernel matrix (see
+\code{\link[=kmeans_model]{kmeans_model()}}).}
+
+\item{formula}{\code{NULL} (default) or a one-sided formula of the variables
+of \code{data} (see Details).}
 
 \item{...}{not used.}
 
@@ -34,8 +46,12 @@ observations for the kernel k-means);
 \item \code{trace}: the training trace, a data frame with one row per
 assignment of the observations, whose \code{error} column holds the
 quantisation error (see \code{\link[=quantisation_error]{quantisation_error()}});
-\item \code{data}: the data, when \code{keep_data} is \code{TRUE};
+\item \code{data}: the data, when \code{keep_data} is \code{TRUE}, scaled and coded as
+the prototypes (see \link[=kmeans_tidiers]{augment()} for the data in
+their units);
 \item \code{weights}: the weights of the observations (\code{NULL} without weights);
+\item \code{scaling}: the centres and the scales of the variables of vector
+data, \code{NULL} without scaling (see \code{\link[=kmeans_model]{kmeans_model()}});
 \item \code{cache}: for the kernel k-means, intermediate results (\code{Kp}, the
 kernel products between the observations and the prototypes, and
 \code{pnorms}, the squared norms of the prototypes).
@@ -50,15 +66,34 @@ kernel k-means.
 A warning of class \code{"yasomi_warning_not_stable"} is given when the
 partition is not stable after \code{max_iter} iterations: the final partition
 is then the assignment of the observations to the last prototypes.
+
+The factors of a data frame, and its character and logical columns, are
+coded by the indicators of their levels, or by integer codes, as by a
+map: the \code{factors} and \code{ordered} arguments of \code{\link[=kmeans_model]{kmeans_model()}} choose
+the coding, described in the section "Factors" of \code{\link[=som_model]{som_model()}}. A
+one-sided formula selects and transforms the variables, without
+interactions, as for a map (see \link[=fit.som_model]{fit()}); the formula
+can also come first, \code{fit(model, ~ x + y, data)}. The k-means does not
+accept missing values.
 }
 \examples{
 km <- fit(kmeans_model(3), scale(iris[1:4]))
 km
 table(km$cluster, iris$Species)
+
+# the species as a factor, coded by the indicators of its levels
+km <- fit(kmeans_model(3, scaling = "unit_variance"), iris)
+table(km$cluster, iris$Species)
 }
 \seealso{
+\link[=predict.kmeans_numeric]{predict()} to assign new observations to
+the clusters, and \link[=kmeans_tidiers]{tidy()} for the prototypes in the
+units of the data.
+
 Other k-means:
 \code{\link[=format.kmeans_model]{format.kmeans_model()}},
-\code{\link[=kmeans_model]{kmeans_model()}}
+\code{\link[=kmeans_model]{kmeans_model()}},
+\code{\link{kmeans_tidiers}},
+\code{\link[=predict.kmeans_numeric]{predict.kmeans_numeric()}}
 }
 \concept{k-means}

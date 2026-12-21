@@ -153,7 +153,18 @@ som_cli_items <- function(model, all_radii = FALSE, coding = NULL) {
   cli::cli_li("Neighbourhood: {model$neighbourhood} kernel, {if
                  (model$normalised) \"normalised\" else \"not normalised\"},
                  {model$assignment} assignment rule.")
-  scaling <- model$scaling
+  scaling_cli_item(model$scaling)
+  coding_cli_items(model, coding)
+}
+
+#' Describe the scaling of the data of a map or a k-means with cli
+#'
+#' @param scaling the `scaling` of the specification, `NULL` for a
+#'   specification made before it existed.
+#' @returns The value of the cli call, used for its side effect, or `NULL`
+#'   without scaling.
+#' @noRd
+scaling_cli_item <- function(scaling) {
   if (!is.null(scaling) && scaling != "none") {
     # nolint next: object_usage_linter. Used in a cli message.
     description <- if (scaling == "centre") {
@@ -163,13 +174,13 @@ som_cli_items <- function(model, all_radii = FALSE, coding = NULL) {
     }
     cli::cli_li("Scaling: {description}.")
   }
-  coding_cli_items(model, coding)
 }
 
-#' Describe the coding of the factors of a map with cli
+#' Describe the coding of the factors of a map or a k-means with cli
 #'
-#' @param model the specification of the map.
-#' @param coding the coding of the variables of a fitted map, or `NULL`.
+#' @param model the specification of the map or of the k-means.
+#' @param coding the coding of the variables of a fitted map or k-means, or
+#'   `NULL`.
 #' @returns The value of the last cli call, used for its side effect.
 #' @noRd
 coding_cli_items <- function(model, coding) {

@@ -453,8 +453,8 @@ prepare_data <- function(data, missing = FALSE, training = TRUE,
     if (!missing) {
       cli::cli_abort(
         c("{.arg {arg}} must not contain missing values",
-          "x" = "{.arg {arg}} contains {.val {sum(is.na(data))}} missing
-            value{?s}."
+          "x" = "{.arg {arg}} has missing values in
+            {.val {sum(!stats::complete.cases(data))}} observation{?s}."
         ),
         class = "yasomi_error_unsupported",
         call = call
