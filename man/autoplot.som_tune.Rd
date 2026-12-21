@@ -63,10 +63,10 @@ maps better for the objectives that are not drawn.
 
 \code{fortify()} gives the data drawn by \code{autoplot()}.
 
-The values of the tuned parameters, on the horizontal axis of the
-measures and in the colours of the front, are the values of the
-parameter that varies, the combinations of the parameters when several
-vary, or the runs of a random initialisation when no parameter varies.
+The horizontal axis of the measures and the colours of the front give
+the values of the tuned parameters: the values of the parameter that
+varies, the combinations of the parameters when several vary, or the
+runs of a random initialisation when no parameter varies.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}

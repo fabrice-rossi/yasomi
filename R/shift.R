@@ -3,10 +3,11 @@
 #' `with_shift()` moves the units of a prior structure that wraps (a ring, a
 #' cylinder or a torus, see the argument `wrap` of [som_grid()]), or of the
 #' map fitted on it, around the directions in which it wraps: the displays
-#' draw the units at their new positions, so that the edges of the drawing,
-#' where the structure is cut open to be laid flat, go elsewhere. The map
-#' itself is unchanged: its units keep their numbers, their prototypes and
-#' the distances between them, which the translations of a torus preserve.
+#' draw the units at their new positions, so that the edges of the drawing
+#' go elsewhere. The structure is cut open along these edges to be laid
+#' flat. The map itself is unchanged: its units keep their numbers, their
+#' prototypes and the distances between them, which the translations of a
+#' torus preserve.
 #'
 #' Without `by`, the edges of the drawing of a fitted map go along the
 #' highest ridges of its u-matrix: the cut between two columns, and the cut

@@ -16,9 +16,9 @@
 #' `model`). Without `...`, `model` is fitted alone, which is useful with a
 #' random initialisation and `n_init > 1`.
 #'
-#' The configurations whose fit is random, those with a random
-#' initialisation ([som_init_random()]) or trained by the online algorithm
-#' ([som_online()]), are fitted `n_init` times; the other ones once, as
+#' The configurations whose fit is random are fitted `n_init` times: those
+#' with a random initialisation ([som_init_random()]) or trained by the
+#' online algorithm ([som_online()]). The other ones are fitted once, as
 #' their fit is deterministic.
 #'
 #' The criterion is a function that takes a fitted map and returns a number:

@@ -35,9 +35,9 @@ a kernel map.}
 }
 \value{
 The error measure (a single number) of the map on the data used
-to fit it if \code{new_data} is \code{NULL} (those data must have been kept in the
-fitted map, with \code{keep_data = TRUE} in \code{\link[=fit]{fit()}}, except for a relational
-map), on \code{new_data} otherwise.
+to fit it if \code{new_data} is \code{NULL}, on \code{new_data} otherwise. Those data
+must have been kept in the fitted map, with \code{keep_data = TRUE} in
+\code{\link[=fit]{fit()}}, except for a relational map.
 }
 \description{
 \code{kaski_lagus_error()} computes the error measure of a fitted

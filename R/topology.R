@@ -400,12 +400,12 @@ topographic_function.som_fit <- function(object, new_data = NULL,
 #' penalties are normalised by their largest values with \eqn{N}{N}
 #' candidate neighbours instead of \eqn{N - 1}{N - 1}.
 #'
-#' Any projection of the observations (a principal component analysis,
-#' t-SNE, UMAP, another map...) is measured as a map, from the coordinates
-#' of the observations or their distances in the projection, against the
-#' observations of `data`, as for [co_ranking()]: the ties of the
-#' distances in the projection, rare, are handled as those of a map, and a
-#' projection has no level and no new data.
+#' Any projection of the observations is measured as a map, from the
+#' coordinates of the observations or their distances in the projection,
+#' against the observations of `data`, as for [co_ranking()]. It can be a
+#' principal component analysis, t-SNE, UMAP, another map... The ties of
+#' the distances in the projection, rare, are handled as those of a map,
+#' and a projection has no level and no new data.
 #'
 #' @inheritParams co_ranking
 #' @param k the sizes of the neighbourhoods, whole numbers between 1 and
@@ -881,10 +881,11 @@ grid_distances <- function(grid) {
 #' \eqn{l}-th closest by the distances between the prototypes. The ratios
 #' \eqn{Q_1(j, l) = d^V(j, n^A_l(j)) / d^V(j, n^V_l(j))}{Q1(j, l) = dV(j,
 #' nA_l(j)) / dV(j, nV_l(j))} and \eqn{Q_2(j, l) = d^A(j, n^A_l(j)) / d^A(j,
-#' n^V_l(j))}{Q2(j, l) = dA(j, nA_l(j)) / dA(j, nV_l(j))}, where \eqn{d^V}{dV}
-#' is the distance between the prototypes and \eqn{d^A}{dA} the distance in
-#' the prior structure, equal 1 when the two orders agree. The topographic
-#' product is \deqn{P = \frac{1}{K (K - 1)} \sum_j \sum_{k = 1}^{K - 1}
+#' n^V_l(j))}{Q2(j, l) = dA(j, nA_l(j)) / dA(j, nV_l(j))} equal 1 when the
+#' two orders agree, where \eqn{d^V}{dV} is the distance between the
+#' prototypes and \eqn{d^A}{dA} the distance in the prior structure. The
+#' topographic product is
+#' \deqn{P = \frac{1}{K (K - 1)} \sum_j \sum_{k = 1}^{K - 1}
 #' \frac{1}{2k} \sum_{l = 1}^k \log(Q_1(j, l) Q_2(j, l)).}{P = 1 / (K (K -
 #' 1)) sum_j sum_k (1 / (2k)) sum_{l <= k} log(Q1(j, l) Q2(j, l)).} It is 0
 #' when the orders agree, negative when the prior structure has too few

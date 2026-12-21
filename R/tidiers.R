@@ -31,8 +31,8 @@ generics::glance
 #' The observations kept in the map and the prototypes are given in the
 #' units of the data given to [fit()][fit.som_model()], whereas the map
 #' keeps them scaled and coded (`map$data` and `map$prototypes`): the
-#' scaling of the map (the `scaling` argument of [som_model()], and the
-#' adaptive weights of [som_batch()]) is undone, and the variables of a
+#' scaling of the map is undone (the `scaling` argument of [som_model()],
+#' and the adaptive weights of [som_batch()]), and the variables of a
 #' formula are its terms, e.g. `log(x)`. The factors (see the section
 #' "Factors" of [som_model()]) are given back as factors by `augment()`. In
 #' `tidy()`, a factor coded by indicators has one column per level, named

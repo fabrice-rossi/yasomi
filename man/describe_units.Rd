@@ -42,22 +42,22 @@ training variables of a map of vector data, or any variables given in
 \code{data}, numerical or categorical (not used to fit the map).
 }
 \details{
-For a numerical variable \eqn{x} and a group of observations (a unit or
-a super-cluster) of total weight \eqn{n_g}, out of \eqn{n}, the \emph{test
-value} (Lebart et al., 2006) is the standardised difference between the
-mean of the group and the overall mean,
+Consider a numerical variable \eqn{x} and a group of observations (a
+unit or a super-cluster) of total weight \eqn{n_g}, out of \eqn{n}. The
+\emph{test value} of \eqn{x} in the group (Lebart et al., 2006) is the
+standardised difference between the mean of the group and the overall mean,
 \deqn{t = \frac{\bar{x}_g - \bar{x}}{\sqrt{\frac{s^2}{n_g}
 \frac{n - n_g}{n - 1}}},}{t = (mean_g - mean) / sqrt(s^2 / n_g * (n -
 n_g) / (n - 1)),}
 where \eqn{s^2} is the variance of \eqn{x} over all the observations: if
 the observations of the group were drawn at random, without replacement,
-it would be approximately standard normal. Each level of a categorical
-variable (a factor, a character or a logical vector) is described by the
-indicator of the level: the mean of the group and the overall mean are
-then the proportions of the level, and the test value measures the over-
-or the under-representation of the level in the group. A test value
-above 2 in absolute value is usually considered as significant; the
-p-values are those of the normal approximation. Both are descriptive
+it would be approximately standard normal. A categorical variable is a
+factor, a character or a logical vector. Each of its levels is described
+by the indicator of the level: the mean of the group and the overall
+mean are then the proportions of the level, and the test value measures
+the over- or the under-representation of the level in the group. A test
+value above 2 in absolute value is usually considered as significant;
+the p-values are those of the normal approximation. Both are descriptive
 only: the groups are built from the data (at least from the training
 variables) and the comparisons are many.
 

@@ -19,10 +19,10 @@
 #' can then be changed by `& labs()`.
 #'
 #' A plot without a scale for an aesthetic is left as it is. The bands of
-#' filled contours, such as those of the smooth u-matrix (`form =
-#' "smooth"`), are computed plot by plot from the range of each one: unless
-#' they are the same in every plot, they cannot be shared, and these plots
-#' are left as they are, with a warning.
+#' filled contours are computed plot by plot from the range of each one, as
+#' in the smooth u-matrix (`form = "smooth"`): unless they are the same in
+#' every plot, they cannot be shared, and these plots are left as they are,
+#' with a warning.
 #' The component planes rescaled plane by plane (`common_scale = FALSE`)
 #' all have the limits 0 and 1: give `common_scale = TRUE` to compare the
 #' values.

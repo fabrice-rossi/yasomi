@@ -126,13 +126,14 @@
 #' all the indicators.
 #'
 #' Most indicators are percentages of the population given with them. The
-#' shares of a partition (the age classes, the diplomas, the six
-#' socio-professional categories of the employed persons, the sectors of
-#' the salaried jobs) sum to 100: one of them is redundant. Some indicators
-#' are skewed (`density`, `job_ratio`, the tourist accommodation): take
-#' their logarithm, and scale the indicators, before training a map. The
-#' population is the natural weight of the observations. The strings are
-#' written without accents (`"Ariege"`, `"Ile-de-France"`).
+#' shares of a partition sum to 100: one of them is redundant. These
+#' partitions are the age classes, the diplomas, the six socio-professional
+#' categories of the employed persons and the sectors of the salaried jobs.
+#' Some indicators are skewed (`density`, `job_ratio`, the tourist
+#' accommodation): take their logarithm, and scale the indicators, before
+#' training a map. The population is the natural weight of the
+#' observations. The strings are written without accents (`"Ariege"`,
+#' `"Ile-de-France"`).
 #'
 #' @format A data frame with 96 rows (départements, in the order of their
 #'   codes: `"2A"` and `"2B"`, Corsica, between `"29"` and `"30"`) and 130

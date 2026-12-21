@@ -29,9 +29,9 @@ a kernel map.}
 }
 \value{
 The quantisation error (a single number) of the map on the data
-used to fit it if \code{new_data} is \code{NULL} (with \code{weights}, those data must
-have been kept in the fitted map, with \code{keep_data = TRUE} in \code{\link[=fit]{fit()}},
-except for a relational map), on \code{new_data} otherwise.
+used to fit it if \code{new_data} is \code{NULL}, on \code{new_data} otherwise. With
+\code{weights}, those data must have been kept in the fitted map, with
+\code{keep_data = TRUE} in \code{\link[=fit]{fit()}}, except for a relational map.
 }
 \description{
 \code{quantisation_error()} computes the quantisation error of a fitted

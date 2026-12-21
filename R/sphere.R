@@ -20,17 +20,18 @@
 #' sheet. The distances between direct neighbours vary a little, from 0.8
 #' to 1.1 on large spheres. The size of the sphere, `diam`, is the
 #' distance between two antipodal points, \eqn{\pi}{pi} times the scale. The
-#' measures based on the neighbours of the units (topographic error, error
-#' of Kaski and Lagus, u-matrix, contiguous super-clusters...) use the edges
-#' of the triangles. The PCA initialisation lays the sphere on the ellipsoid
-#' of the first three principal axes of the data (see [som_init_pca()]).
+#' measures based on the neighbours of the units use the edges of the
+#' triangles. They include the topographic error, the error of Kaski and
+#' Lagus, the u-matrix and the contiguous super-clusters. The PCA
+#' initialisation lays the sphere on the ellipsoid of the first three
+#' principal axes of the data (see [som_init_pca()]).
 #'
 #' @section Projections:
 #' The displays draw the sphere on a flat map, by a map projection of the
 #' units and of their cells, the spherical Voronoi cells (hexagons and twelve
 #' pentagons): the cell of a unit is the region of the sphere closer to it
-#' than to any other unit. The default projection, Equal Earth (Šavrič,
-#' Patterson and Jenny, 2019), is an equal-area projection of the whole
+#' than to any other unit. The default projection is Equal Earth (Šavrič,
+#' Patterson and Jenny, 2019), an equal-area projection of the whole
 #' sphere: the cells keep their relative areas. The coordinates of the units
 #' on the map, `pts`, are scaled so that the median distance between direct
 #' neighbours is 1, as on the flat grids.

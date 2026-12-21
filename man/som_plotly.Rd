@@ -99,11 +99,11 @@ dimensions.
 }
 \details{
 The displays and their arguments are those of \code{\link[=autoplot.som_fit]{autoplot.som_fit()}},
-which returns ggplot objects. The displays on the grid (\code{"hits"},
-\code{"u_matrix"}, \code{"components"}, \code{"prototypes"}, \code{"data"} and \code{"labels"}),
-\code{"projection"} and \code{"mds"} are built from their data (see
-\code{\link[=fortify.som_fit]{fortify.som_fit()}}), with a few traces whatever the size of the map:
-the cells filled with the colours of a numerical scale are drawn as
+which returns ggplot objects. The displays on the grid are \code{"hits"},
+\code{"u_matrix"}, \code{"components"}, \code{"prototypes"}, \code{"data"} and \code{"labels"}.
+They are built from their data (see \code{\link[=fortify.som_fit]{fortify.som_fit()}}), as are
+\code{"projection"} and \code{"mds"}, with a few traces whatever the size of the
+map: the cells filled with the colours of a numerical scale are drawn as
 layout shapes, under invisible points at the centres of the units, which
 carry the tooltips and the colour bar; the cells of the levels of a
 factor form one trace per level, which a click on the legend shows or
@@ -162,9 +162,9 @@ bars), to show how much they spread around it: at most 50 of them,
 evenly spread among them, rescaled with the prototypes to the range of
 the observations. It needs the training data (\code{keep_data = TRUE} in
 \code{\link[=fit]{fit()}}); the figure holds the observations once, whatever the number
-of its points in each unit. The \code{"data"} display, whose glyphs are the
-observations already, and the \code{"prototypes"} display of other
-\code{values} ignore it;
+of its points in each unit. The \code{"data"} display and the
+\code{"prototypes"} display of other \code{values} ignore it: the glyphs of the
+\code{"data"} display are the observations already;
 \item \code{"prototype"}: the values of the first eight variables of its
 prototype, for vector data.
 }
@@ -208,8 +208,8 @@ observations, shared with the other views. Selecting units with the box
 or the lasso of the figure selects their observations in the other
 views; the observations selected, in any view, are marked by red dots in
 their units, and the box disappears once the selection is made. A double
-click on the map, or the button "Clear the selection" of its toolbar
-(an eraser), clears the selection. With \code{borders} or \code{edit_groups}, a
+click on the map clears the selection, as does the button "Clear the
+selection" of its toolbar (an eraser). With \code{borders} or \code{edit_groups}, a
 menu below the map selects the observations of a whole group, such as a
 super-cluster (its item "no group" clears the selection), and shows the
 group selected. On the displays on the grid, the observations are
@@ -231,15 +231,15 @@ elsewhere, unless their traces have \code{unselected = list(marker = list(opacit
 
 The \code{"selection"} display, which needs \code{link}, is a figure of its own,
 placed in the page next to the views of the observations (for instance
-with \code{\link[crosstalk:bscols]{crosstalk::bscols()}}): whenever the selection of the observations
-changes, in any view of the group of \code{link} (the map itself, another
-figure, a table, the menu of the groups), it draws the test values of
-the variables in the selected observations against all of them, as
-\code{\link[=describe_units]{describe_units()}} computes them for a group of observations: the
-numerical variables, and the indicators of the levels of the categorical
-ones, sorted by test value, with lines at -2 and 2. The weights of the
-map are those of the observations. The variables are embedded in the
-page, which computes the test values without R.
+with \code{\link[crosstalk:bscols]{crosstalk::bscols()}}). It draws the test values of the variables
+in the selected observations against all of them, as \code{\link[=describe_units]{describe_units()}}
+computes them for a group of observations: the numerical variables, and
+the indicators of the levels of the categorical ones, sorted by test
+value, with lines at -2 and 2. It draws them again whenever the
+selection of the observations changes in any view of the group of
+\code{link}: the map itself, another figure, a table, the menu of the groups.
+The weights of the map are those of the observations. The variables are
+embedded in the page, which computes the test values without R.
 }
 
 \section{Groups defined by hand}{
@@ -307,15 +307,16 @@ device whose main pointer is a finger), a swipe over the figures in two
 dimensions scrolls the page, and two fingers zoom and move them (the
 point between the fingers stays between them): the zoom, the pan and the
 box selection of the toolbar act for one gesture, and a double tap resets
-the axes; the drop-down menus (the variables of the component planes, the
-groups of a linked map, the variable highlighted on the glyphs) become
-the selection lists of the system, above the figure; the buttons of the
-editor are larger. On such a device, a figure narrower than 500 pixels (a
-phone held upright) has a compact layout, so that the map takes the whole
-width: its legend and colour bars are horizontal, below the plot, the
-maps lose their left margin and the editor of the groups moves below the
-figure; the figure takes back its layout when it widens. Nothing changes
-with a mouse. The scenes in three dimensions keep the gestures of plotly.
+the axes; the drop-down menus become the selection lists of the system,
+above the figure (the menus of the variables of the component planes, of
+the groups of a linked map and of the variable highlighted on the
+glyphs); the buttons of the editor are larger. On such a device, a
+figure narrower than 500 pixels (a phone held upright) has a compact
+layout, so that the map takes the whole width: its legend and colour
+bars are horizontal, below the plot, the maps lose their left margin and
+the editor of the groups moves below the figure; the figure takes back
+its layout when it widens. Nothing changes with a mouse. The scenes in
+three dimensions keep the gestures of plotly.
 }
 
 \examples{

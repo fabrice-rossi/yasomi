@@ -13,17 +13,17 @@
 #' The vector \eqn{a_i} of unit \eqn{i} is computed from the distances
 #' \eqn{d(m_i, m_j)} between its prototype and those of the other units
 #' \eqn{j}, weighted by the kernel \eqn{h(d_{ij})} of their distance on the
-#' prior structure and split along the two axes of the map: with
-#' \eqn{\alpha_{ij}} the direction from unit \eqn{i} to unit \eqn{j},
-#' \eqn{\omega_{ij} = h(d_{ij}) \cos \alpha_{ij}} along the horizontal axis
-#' (\eqn{\sin} along the vertical one), the weighted distances to the units
-#' on either side,
+#' prior structure and split along the two axes of the map. Let
+#' \eqn{\alpha_{ij}} be the direction from unit \eqn{i} to unit \eqn{j},
+#' and \eqn{\omega_{ij} = h(d_{ij}) \cos \alpha_{ij}} along the horizontal
+#' axis (\eqn{\sin} along the vertical one). The weighted distances to the
+#' units on either side are
 #' \deqn{\rho^+_i = \sum_{\omega_{ij} > 0} \omega_{ij} d(m_i, m_j), \quad
 #'   \rho^-_i = \sum_{\omega_{ij} < 0} |\omega_{ij}| d(m_i, m_j),}{rho+_i =
 #'   sum_{omega_ij > 0} omega_ij d(m_i, m_j), rho-_i = sum_{omega_ij < 0}
 #'   |omega_ij| d(m_i, m_j),}
-#' and the sums \eqn{\omega^+_i} and \eqn{\omega^-_i} of the weights
-#' \eqn{|\omega_{ij}|} on either side give the component
+#' and \eqn{\omega^+_i} and \eqn{\omega^-_i} are the sums of the weights
+#' \eqn{|\omega_{ij}|} on either side. They give the component
 #' \deqn{a_i = \frac{\rho^-_i \omega^+_i - \rho^+_i \omega^-_i}{\rho^+_i +
 #'   \rho^-_i},}{a_i = (rho-_i omega+_i - rho+_i omega-_i) / (rho+_i +
 #'   rho-_i),}
@@ -72,11 +72,11 @@
 #' sphere, half a great circle, about that of a sheet of as many units in
 #' the ratio 3 : 2. A sphere has no frame defined everywhere: east and
 #' north are not defined at the poles, and depend on the centre of the map
-#' (see [with_projection()]). As the vector of the paper depends on the
-#' orientation of its two axes (turned, they split the units into other
-#' halves), by up to a fifth of the longest vector, the vector of a unit
-#' of a sphere averages the components along six axes spread over half a
-#' turn, \eqn{(1/3) \sum_{k=0}^{5} a_i(\theta_k) u(\theta_k)}{(1/3)
+#' (see [with_projection()]). The vector of the paper depends on the
+#' orientation of its two axes, by up to a fifth of the longest vector:
+#' turned, the axes split the units into other halves. The vector of a unit
+#' of a sphere therefore averages the components along six axes spread over
+#' half a turn, \eqn{(1/3) \sum_{k=0}^{5} a_i(\theta_k) u(\theta_k)}{(1/3)
 #' sum_k a_i(theta_k) u(theta_k)}, where \eqn{a_i(\theta)}{a_i(theta)} is
 #' the component along the axis of angle \eqn{\theta_k = k \pi / 6}{theta_k
 #' = k pi / 6}, computed as above, and \eqn{u(\theta)}{u(theta)} the unit

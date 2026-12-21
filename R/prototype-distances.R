@@ -31,9 +31,9 @@
 #'
 #' Negative squared distances are replaced by zero, with a warning. The
 #' displays and the measures built on the distances between the prototypes
-#' (the u-matrix, the distance surfaces, the projections of the prototypes
-#' of [autoplot()][autoplot.som_fit()], the super-clusters of
-#' [super_cluster()], [topographic_product()]) share this geometry.
+#' share this geometry: the u-matrix, the distance surfaces, the projections
+#' of the prototypes of [autoplot()][autoplot.som_fit()], the super-clusters
+#' of [super_cluster()] and [topographic_product()].
 #'
 #' The result is a `"dist"` object, which also holds the prior structure of
 #' the map. With `path = TRUE`, its `as.matrix()` method gives instead the

@@ -383,15 +383,14 @@ print.som_super_cluster <- function(x, ...) {
 #' so that they apply to every type of map: squared Euclidean distances for
 #' vector data, squared dissimilarities for a relational map, squared
 #' distances in the feature space for a kernel map. The pseudo-\eqn{F}
-#' statistic
-#' \deqn{F = \frac{B / (g - 1)}{W / (n - g)},}{F = (B / (g - 1)) / (W / (n -
-#' g)),}
-#' for \eqn{g} super-clusters and \eqn{n} observations (the index of
-#' Caliński and Harabasz, 1974), compares the separation of partitions with
-#' different numbers of super-clusters: the larger, the better. For vector
-#' data, `summary()` also gives the analysis of variance of each variable,
-#' with its \eqn{F} statistic and the p-value of the Fisher test, which
-#' shows the variables that separate the super-clusters best.
+#' statistic compares the separation of partitions with different numbers
+#' of super-clusters: the larger, the better. For \eqn{g} super-clusters and
+#' \eqn{n} observations, it is the index of Caliński and Harabasz (1974):
+#' \deqn{F = \frac{B / (g - 1)}{W / (n - g)}.}{F = (B / (g - 1)) / (W / (n -
+#' g)).}
+#' For vector data, `summary()` also gives the analysis of variance of each
+#' variable, with its \eqn{F} statistic and the p-value of the Fisher test,
+#' which shows the variables that separate the super-clusters best.
 #'
 #' These statistics are descriptive: as the super-clusters are built from
 #' the data, they separate them better than groups given a priori would,

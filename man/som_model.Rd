@@ -98,10 +98,10 @@ structure between the unit of the prototype and the unit of the observation
 a time and moves the prototypes towards each one (see \code{\link[=som_online]{som_online()}}).
 \code{\link[=fit]{fit()}} gives the variants for dissimilarities and kernels.
 
-The defaults that depend on the other arguments (the radii, the number of
-radii, the normalisation) are resolved when the specification is created,
-and again by \code{\link[=update]{update()}}, so that printing a specification shows the radii
-that will be used.
+Some defaults depend on the other arguments: the radii, the number of
+radii, the normalisation. They are resolved when the specification is
+created, and again by \code{\link[=update]{update()}}, so that printing a specification shows
+the radii that will be used.
 }
 \section{Annealing and radii}{
 
@@ -119,9 +119,8 @@ which decreases geometrically from \eqn{R_{max} - 1}{Rmax - 1} to
 spaced from \eqn{R_{max}}{Rmax} to \eqn{R_{min}}{Rmin}.
 
 With \code{decrease = "letremy"}, the radii follow the schedule of Letrémy's
-SAS programs (Letrémy, 2005), as in SOMbrero. The radius of step
-\eqn{k}, which starts at the fraction \eqn{u = (k - 1) / S} of the
-training, is
+SAS programs (Letrémy, 2005), as in SOMbrero. Step \eqn{k} starts at
+the fraction \eqn{u = (k - 1) / S} of the training, and its radius is
 \deqn{r_k = \left\lceil \frac{R_{max}}{1 + 4 (R_{max} - 1) u}
   \right\rceil}{r[k] = ceiling(Rmax / (1 + 4 (Rmax - 1) u))}
 in the first half of the training (\eqn{u < 1/2}), from

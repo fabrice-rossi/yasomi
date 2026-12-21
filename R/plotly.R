@@ -19,11 +19,11 @@
 #' dimensions.
 #'
 #' The displays and their arguments are those of [autoplot.som_fit()],
-#' which returns ggplot objects. The displays on the grid (`"hits"`,
-#' `"u_matrix"`, `"components"`, `"prototypes"`, `"data"` and `"labels"`),
-#' `"projection"` and `"mds"` are built from their data (see
-#' [fortify.som_fit()]), with a few traces whatever the size of the map:
-#' the cells filled with the colours of a numerical scale are drawn as
+#' which returns ggplot objects. The displays on the grid are `"hits"`,
+#' `"u_matrix"`, `"components"`, `"prototypes"`, `"data"` and `"labels"`.
+#' They are built from their data (see [fortify.som_fit()]), as are
+#' `"projection"` and `"mds"`, with a few traces whatever the size of the
+#' map: the cells filled with the colours of a numerical scale are drawn as
 #' layout shapes, under invisible points at the centres of the units, which
 #' carry the tooltips and the colour bar; the cells of the levels of a
 #' factor form one trace per level, which a click on the legend shows or
@@ -82,9 +82,9 @@
 #'   evenly spread among them, rescaled with the prototypes to the range of
 #'   the observations. It needs the training data (`keep_data = TRUE` in
 #'   [fit()]); the figure holds the observations once, whatever the number
-#'   of its points in each unit. The `"data"` display, whose glyphs are the
-#'   observations already, and the `"prototypes"` display of other
-#'   `values` ignore it;
+#'   of its points in each unit. The `"data"` display and the
+#'   `"prototypes"` display of other `values` ignore it: the glyphs of the
+#'   `"data"` display are the observations already;
 #' * `"prototype"`: the values of the first eight variables of its
 #'   prototype, for vector data.
 #'
@@ -126,8 +126,8 @@
 #' or the lasso of the figure selects their observations in the other
 #' views; the observations selected, in any view, are marked by red dots in
 #' their units, and the box disappears once the selection is made. A double
-#' click on the map, or the button "Clear the selection" of its toolbar
-#' (an eraser), clears the selection. With `borders` or `edit_groups`, a
+#' click on the map clears the selection, as does the button "Clear the
+#' selection" of its toolbar (an eraser). With `borders` or `edit_groups`, a
 #' menu below the map selects the observations of a whole group, such as a
 #' super-cluster (its item "no group" clears the selection), and shows the
 #' group selected. On the displays on the grid, the observations are
@@ -148,15 +148,15 @@
 #' @section Description of the selected observations:
 #' The `"selection"` display, which needs `link`, is a figure of its own,
 #' placed in the page next to the views of the observations (for instance
-#' with [crosstalk::bscols()]): whenever the selection of the observations
-#' changes, in any view of the group of `link` (the map itself, another
-#' figure, a table, the menu of the groups), it draws the test values of
-#' the variables in the selected observations against all of them, as
-#' [describe_units()] computes them for a group of observations: the
-#' numerical variables, and the indicators of the levels of the categorical
-#' ones, sorted by test value, with lines at -2 and 2. The weights of the
-#' map are those of the observations. The variables are embedded in the
-#' page, which computes the test values without R.
+#' with [crosstalk::bscols()]). It draws the test values of the variables
+#' in the selected observations against all of them, as [describe_units()]
+#' computes them for a group of observations: the numerical variables, and
+#' the indicators of the levels of the categorical ones, sorted by test
+#' value, with lines at -2 and 2. It draws them again whenever the
+#' selection of the observations changes in any view of the group of
+#' `link`: the map itself, another figure, a table, the menu of the groups.
+#' The weights of the map are those of the observations. The variables are
+#' embedded in the page, which computes the test values without R.
 #'
 #' @section Groups defined by hand:
 #' `edit_groups = TRUE` adds to the displays on the grid an editor of
@@ -216,15 +216,16 @@
 #' dimensions scrolls the page, and two fingers zoom and move them (the
 #' point between the fingers stays between them): the zoom, the pan and the
 #' box selection of the toolbar act for one gesture, and a double tap resets
-#' the axes; the drop-down menus (the variables of the component planes, the
-#' groups of a linked map, the variable highlighted on the glyphs) become
-#' the selection lists of the system, above the figure; the buttons of the
-#' editor are larger. On such a device, a figure narrower than 500 pixels (a
-#' phone held upright) has a compact layout, so that the map takes the whole
-#' width: its legend and colour bars are horizontal, below the plot, the
-#' maps lose their left margin and the editor of the groups moves below the
-#' figure; the figure takes back its layout when it widens. Nothing changes
-#' with a mouse. The scenes in three dimensions keep the gestures of plotly.
+#' the axes; the drop-down menus become the selection lists of the system,
+#' above the figure (the menus of the variables of the component planes, of
+#' the groups of a linked map and of the variable highlighted on the
+#' glyphs); the buttons of the editor are larger. On such a device, a
+#' figure narrower than 500 pixels (a phone held upright) has a compact
+#' layout, so that the map takes the whole width: its legend and colour
+#' bars are horizontal, below the plot, the maps lose their left margin and
+#' the editor of the groups moves below the figure; the figure takes back
+#' its layout when it widens. Nothing changes with a mouse. The scenes in
+#' three dimensions keep the gestures of plotly.
 #'
 #' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
 #' @param type the display: one of the displays of [autoplot.som_fit()],

@@ -1,14 +1,14 @@
 #' Quality of a self-organising map along its training
 #'
 #' `training_quality()` follows the training of a self-organising map: for
-#' each assignment of the observations to the units, recorded in the `trace`
-#' of the fitted map (see [fit()]), it gives the radius of the neighbourhood
-#' and quality measures of the prototypes used by the assignment.
-#' [autoplot()][autoplot.som_training()] displays them.
+#' each assignment of the observations to the units, it gives the radius of
+#' the neighbourhood and quality measures of the prototypes used by the
+#' assignment. The assignments are recorded in the `trace` of the fitted map
+#' (see [fit()]). [autoplot()][autoplot.som_training()] displays them.
 #'
 #' The quantisation error is recorded during the training, in the trace of
-#' every fitted map. The other measures, [topographic_error()],
-#' [kaski_lagus_error()] and [som_energy()], are computed from the
+#' every fitted map. The other measures are [topographic_error()],
+#' [kaski_lagus_error()] and [som_energy()]. They are computed from the
 #' prototypes used by each assignment, which a map keeps when it is fitted
 #' with `keep_history = TRUE`, and from the training data, which it must also
 #' keep (`keep_data = TRUE`, the default). The energy is computed at the
@@ -16,14 +16,14 @@
 #' (`normalised = FALSE`) and the stepwise annealing, it decreases from an
 #' epoch to the next as long as the radius does not change (Heskes, 1999).
 #'
-#' The distortion (`"distortion"`) and its three terms (`"local_variance"`,
-#' `"neighbourhood_variance"` and `"neighbourhood_bias"`), computed on
-#' request only (see [distortion_decomposition()]), separate, at the radius
-#' of each assignment, the quantisation of the data from the cost of the
-#' organisation of the map.
+#' The distortion (`"distortion"`) and its three terms separate the
+#' quantisation of the data from the cost of the organisation of the map, at
+#' the radius of each assignment. The terms are `"local_variance"`,
+#' `"neighbourhood_variance"` and `"neighbourhood_bias"`. The distortion and
+#' its terms are computed on request only (see [distortion_decomposition()]).
 #'
-#' The spread of the prototypes (`"spread"`, computed on request only) is
-#' the root mean squared distance between the prototypes and their centre
+#' The spread of the prototypes (`"spread"`) is computed on request only. It
+#' is the root mean squared distance between the prototypes and their centre
 #' of mass, computed from the distances between the prototypes (see
 #' [prototype_distances()]), for every type of data. It shows the
 #' contraction of a map in the first steps of its training: with the

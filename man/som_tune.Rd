@@ -95,9 +95,9 @@ number of radii follows the initial radius unless \code{steps} is set in
 \code{model}). Without \code{...}, \code{model} is fitted alone, which is useful with a
 random initialisation and \code{n_init > 1}.
 
-The configurations whose fit is random, those with a random
-initialisation (\code{\link[=som_init_random]{som_init_random()}}) or trained by the online algorithm
-(\code{\link[=som_online]{som_online()}}), are fitted \code{n_init} times; the other ones once, as
+The configurations whose fit is random are fitted \code{n_init} times: those
+with a random initialisation (\code{\link[=som_init_random]{som_init_random()}}) or trained by the
+online algorithm (\code{\link[=som_online]{som_online()}}). The other ones are fitted once, as
 their fit is deterministic.
 
 The criterion is a function that takes a fitted map and returns a number:

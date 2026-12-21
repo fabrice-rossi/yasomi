@@ -35,9 +35,9 @@ a kernel map.}
 }
 \value{
 The topographic error, a proportion between 0 and 1, of the map
-on the data used to fit it if \code{new_data} is \code{NULL} (those data must have
-been kept in the fitted map, with \code{keep_data = TRUE} in \code{\link[=fit]{fit()}}, except
-for a relational map), on \code{new_data} otherwise.
+on the data used to fit it if \code{new_data} is \code{NULL}, on \code{new_data}
+otherwise. Those data must have been kept in the fitted map, with
+\code{keep_data = TRUE} in \code{\link[=fit]{fit()}}, except for a relational map.
 }
 \description{
 \code{topographic_error()} computes the topographic error of a fitted
