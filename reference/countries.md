@@ -78,10 +78,10 @@ and the indicators:
 ## Source
 
 World Bank, World Development Indicators,
-<https://datacatalog.worldbank.org/search/dataset/0037712>, licence [CC
-BY 4.0](https://creativecommons.org/licenses/by/4.0/), retrieved through
-the API of the World Bank by the script `data-raw/countries.R` of the
-source repository of yasomi.
+<https://datacatalog.worldbank.org/search/dataset/0037712/world-development-indicators>,
+licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+retrieved through the API of the World Bank by the script
+`data-raw/countries.R` of the source repository of yasomi.
 
 ## Details
 
