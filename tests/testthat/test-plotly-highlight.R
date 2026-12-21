@@ -33,6 +33,9 @@ test_that("som_plotly() highlights a variable on the profiles of the prototypes"
   cells <- grid_cells(grid)
   expect_equal(unlist(data$layout$xaxis$range), range(cells$x))
   expect_equal(unlist(data$layout$yaxis$range), range(cells$y))
+  ## kept by plotly, which narrows the domains instead (#179)
+  expect_identical(data$layout$xaxis$constrain, "domain")
+  expect_identical(data$layout$yaxis$constrain, "domain")
   ## the traces changed by the script
   traces <- highlight_traces(data)
   expect_named(traces, c("glyphs", "tips", "vertices"), ignore.order = TRUE)
@@ -213,6 +216,10 @@ test_that("som_plotly() switches the glyphs of the prototypes", {
   ## the traces of each glyph, those of the lines only shown
   states <- glyph_states(data)
   expect_identical(states$glyph, c("lines", "stars", rep("bars", 4)))
+  ## the legend of the bars below the map: on the right, it narrowed the
+  ## plot and moved the buttons (#179)
+  expect_identical(data$layout$legend$orientation, "h")
+  expect_identical(data$layout$legend$yanchor, "top")
   expect_identical(states$visible, c(TRUE, rep(FALSE, 5)))
   ## the same traces as with a single glyph
   single <- function(glyph) {

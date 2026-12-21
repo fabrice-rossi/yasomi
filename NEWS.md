@@ -278,7 +278,10 @@ given by `fortify()` methods and by functions returning data frames.
   first), lines and stars for numerical observations; `glyph` chooses the
   glyphs and their order, a single one leaving the buttons out. The
   tooltips draw the glyph shown, and the highlight of a variable follows
-  it. The prototypes of a GTM have the same buttons.
+  it. The prototypes of a GTM have the same buttons. The legend of the
+  bars lies below the map, and the axes keep their ranges, plotly
+  narrowing the plot instead: the buttons jumped aside when the legend
+  appeared on the right, and the map shrank at each switch (#179).
 * The displays on the grid of `som_plotly()` rotate a ring, a cylinder or
   a torus: in the rotation mode, turned on by a button of the toolbar,
   dragging the map with the mouse or a finger moves its units around the
@@ -351,7 +354,8 @@ given by `fortify()` methods and by functions returning data frames.
   of a map fitted with `keep_history = TRUE`: the prototypes of each
   assignment and the edges between neighbouring units on the plane of the
   projection, chosen by a slider that writes the radius, with buttons to
-  play and pause (#92).
+  play and pause (#92), each assignment shown for `frame_duration`
+  milliseconds, 100 by default (#179).
 * `prototype_images()` gives the prototypes of a map of images as images
   (their pixels row by row or column by column, or rebuilt from principal
   components or from the observations of a relational map by `rebuild`),
