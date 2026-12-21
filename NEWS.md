@@ -132,6 +132,8 @@ given by `fortify()` methods and by functions returning data frames.
   value (lines), the observations of a unit piling up as a strip plot,
   or a ray from the centre (stars), in `autoplot()` and in the tooltips
   of `som_plotly()` and `som_girafe()`: a single point drew nothing.
+* The borders between groups of units (`borders`) are thinner on maps
+  more than 15 units wide, whose cells are smaller.
 * Star glyphs can be drawn as clocks (`clock = TRUE` in `autoplot()`),
   starting at the top and turning clockwise, for cyclic variables such as
   the hours of a day; bar glyphs of more than 12 variables, whose colours

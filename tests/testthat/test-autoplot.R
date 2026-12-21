@@ -581,6 +581,7 @@ test_that("the displays on the grid draw borders between groups of units", {
     layer <- plot$layers[[length(plot$layers)]]
     expect_s3_class(layer$geom, "GeomSegment")
     expect_identical(layer$data, borders)
+    expect_identical(layer$aes_params$linewidth, 1)
     expect_identical(
       ggplot2::fortify(map, type = type, borders = groups),
       ggplot2::fortify(map, type = type)
@@ -591,6 +592,10 @@ test_that("the displays on the grid draw borders between groups of units", {
     class = "yasomi_warning_unused_argument"
   )
   expect_snapshot(ggplot2::autoplot(map, borders = 1:3), error = TRUE)
+  # thinner on wider maps
+  expect_identical(border_width(som_grid(15, 4)), 1)
+  expect_equal(border_width(som_grid(30, 4)), 15 / 30)
+  expect_identical(border_width(som_grid(80, 50, topology = "hexagonal")), 0.4)
 })
 
 test_that("the glyphs of a single variable are dashes and rays", {
