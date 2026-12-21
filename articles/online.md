@@ -108,7 +108,8 @@ u_matrices <- function(maps, nrow = 1) {
   plots <- lapply(names(maps), function(name) {
     autoplot(maps[[name]], type = "u_matrix", form = "full") + ggtitle(name)
   })
-  wrap_plots(share_scales(plots), nrow = nrow, guides = "collect")
+  wrap_plots(share_scales(plots), nrow = nrow, guides = "collect") &
+    theme(legend.position = "bottom")
 }
 u_matrices(list(batch = batch, online = online))
 ```
@@ -187,8 +188,8 @@ gdp_planes <- lapply(names(gdp_maps), function(name) {
   ) + ggtitle(name)
 })
 wrap_plots(share_scales(gdp_planes), ncol = 4, guides = "collect") &
-  labs(fill = "GDP per capita\n(standardised\nlogarithm)") &
-  theme(strip.text = element_blank())
+  labs(fill = "GDP per capita (standardised logarithm)") &
+  theme(strip.text = element_blank(), legend.position = "bottom")
 ```
 
 ![Eleven component planes of GDP per capita, the batch map and ten
@@ -402,7 +403,8 @@ typical_planes <- lapply(names(typical), function(name) {
   ) + ggtitle(name)
 })
 wrap_plots(share_scales(typical_planes), ncol = 1, guides = "collect") &
-  labs(fill = "standardised\nvalue")
+  labs(fill = "standardised value") &
+  theme(legend.position = "bottom")
 ```
 
 ![Component planes of three variables in columns, the GDP per capita,
@@ -533,7 +535,7 @@ Y <- scale(diamond_data)
 diamond_grid <- som_grid(12, 10, topology = "hexagonal")
 system.time(diamond_map <- fit(som_model(diamond_grid), Y))
 #>    user  system elapsed 
-#>   1.061   0.003   1.065
+#>   1.616   0.003   1.399
 ```
 
 Most of the time of the batch algorithm goes to the search of the best
@@ -547,7 +549,7 @@ on the number of threads.
 previous <- options(yasomi.threads = 2)
 system.time(parallel_map <- fit(som_model(diamond_grid), Y))
 #>    user  system elapsed 
-#>   1.125   0.001   0.567
+#>   1.780   0.005   0.790
 identical(parallel_map$prototypes, diamond_map$prototypes)
 #> [1] TRUE
 options(previous)
@@ -564,7 +566,7 @@ online_diamond_model <- som_model(diamond_grid, algorithm = som_online())
 set.seed(5)
 system.time(online_diamonds <- fit(online_diamond_model, Y))
 #>    user  system elapsed 
-#>   1.833   0.008   1.840
+#>   2.700   0.013   2.493
 rbind(batch = glance(diamond_map), online = glance(online_diamonds))
 #>        units observations empty_units quantisation_error topographic_error
 #> batch    120        53940           0          0.2648075         0.2301631
@@ -584,7 +586,8 @@ of them.
 (autoplot(diamond_map, type = "components") + ggtitle("batch")) /
   (autoplot(online_diamonds, type = "components") + ggtitle("online")) +
   plot_layout(guides = "collect") &
-  facet_wrap(vars(variable), nrow = 1)
+  facet_wrap(vars(variable), nrow = 1) &
+  theme(legend.position = "bottom")
 ```
 
 ![The component planes of the batch map (top row) and of the online map

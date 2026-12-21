@@ -81,6 +81,8 @@ data drawn by <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.ht
 <span>  fill <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  form <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  variables <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  planes <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  common_scale <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  order <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data"</span>, <span class="st">"correlation"</span><span class="op">)</span>,</span>
 <span>  values <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -105,6 +107,7 @@ data drawn by <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.ht
 <span>  fill <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  form <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  variables <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  planes <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  common_scale <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  order <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data"</span>, <span class="st">"correlation"</span><span class="op">)</span>,</span>
 <span>  values <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -144,15 +147,32 @@ factor).</p></dd>
 <dd><p>for <code>"u_matrix"</code>: <code>NULL</code> or <code>"mean"</code> (default), <code>"full"</code>,
 <code>"smooth"</code> or <code>"polygon"</code> (see <code><a href="autoplot.som_prototype_dist.html">autoplot.som_prototype_dist()</a></code>). For
 <code>"gradient"</code>: <code>NULL</code> or <code>"arrows"</code> (default), <code>"borderlines"</code>,
-<code>"both"</code> or <code>"difference"</code> (see Details).</p></dd>
+<code>"both"</code> or <code>"difference"</code> (see Details). For <code>"components"</code>: <code>NULL</code>
+(default) or the planes of the factors, <code>"bars"</code>, <code>"main"</code> or
+<code>"props"</code> (see Details).</p></dd>
 
 
 <dt id="arg-variables">variables<a class="anchor" aria-label="anchor" href="#arg-variables"></a></dt>
 <dd><p>for <code>"components"</code>: <code>NULL</code> (default, all the variables)
-or the names or indices of the variables to display. For
+or the names or indices of the variables to display (the variables of
+the data for a map fitted with factors). For
 <code>"gradient"</code>: <code>NULL</code> (default, the distances between the prototypes),
 the names or indices of the variables of the field, or a list of
 disjoint groups of them, one field per group (see <code><a href="gradient_field.html">gradient_field()</a></code>).</p></dd>
+
+
+<dt id="arg-planes">planes<a class="anchor" aria-label="anchor" href="#arg-planes"></a></dt>
+<dd><p>for <code>"components"</code>: <code>NULL</code> (default) or a one-sided
+formula of the planes to draw, training variables or summaries per
+unit of the variables of <code>data</code> (see Details), instead of
+<code>variables</code>, e.g. <code>~ gdp + mean(log(population)) + main(region)</code>.</p></dd>
+
+
+<dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
+<dd><p>for <code>"components"</code> with <code>planes</code>: <code>NULL</code> (default, the
+training data kept in a map of vector data) or a data frame with one
+row per training observation, in which the terms of <code>planes</code> are
+evaluated.</p></dd>
 
 
 <dt id="arg-common-scale">common_scale<a class="anchor" aria-label="anchor" href="#arg-common-scale"></a></dt>
@@ -228,10 +248,6 @@ for each unit, a vector with one value per unit (see Details).</p></dd>
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>not used.</p></dd>
 
-
-<dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
-<dd><p>not used (an argument of the generic).</p></dd>
-
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -252,7 +268,13 @@ with the length of the difference of their unit in a column
 <code>difference</code>;</p></li>
 <li><p><code>"components"</code>: the cells of <code><a href="grid_cells.html">grid_cells()</a></code> for each variable, with
 columns <code>variable</code>, <code>value</code> and <code>relative</code> (the value rescaled to
-[0, 1] for the variable);</p></li>
+[0, 1] for the variable); with <code>planes</code>, or for a map fitted with
+factors, the polygons of each plane (<code>variable</code>, the term or the
+variable), with columns <code>group</code> (the polygon),
+<code>kind</code> (<code>"value"</code>, <code>"main"</code> or <code>"bars"</code>) and <code>level</code> (the level of
+the main level or of the bar), <code>value</code> being the proportion of the
+main level or the count (or the proportion in the prototype) of the
+bar;</p></li>
 <li><p><code>"prototypes"</code> and <code>"data"</code>: one row per point of each glyph, with
 columns <code>group</code> (the glyph), <code>unit</code>, <code>variable</code> and <code>x</code> and <code>y</code> for
 lines and stars, or <code>xmin</code>, <code>xmax</code>, <code>ymin</code> and <code>ymax</code> for bars;</p></li>
@@ -318,7 +340,48 @@ scale, the values are rescaled to [0, 1] variable by variable, unless
 (Vesanto, 1999): the planes follow the optimal order of the leaves
 (Bar-Joseph et al., 2001) of the average-linkage tree of the
 distances \(1 - r\) between them, \(r\) being the correlation of
-two variables over the prototypes. Maps fitted to vector data only.</p></li>
+two variables over the prototypes. Maps fitted to vector data only,
+but with <code>planes</code>.</p>
+<p>A map fitted with factors (see <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>) has one plane per variable of
+the data, and <code>variables</code> names these variables. The prototypes give
+the proportions of the levels of a factor around each unit, once their
+scaling is undone: its indicators averaged over the neighbourhood.
+<code>form</code> chooses how a factor is drawn:</p><ul><li><p><code>"bars"</code>: bars of the proportions, on a common scale from 0 to 1.
+The default up to six levels: the bars of more levels are too thin.</p></li>
+<li><p><code>"main"</code>: the level of the largest proportion, with the area of its
+cell proportional to this proportion. The default beyond six levels.</p></li>
+<li><p><code>"props"</code>: one plane per level, coloured by its proportion.</p></li>
+</ul><p>The planes of the factors are plots of their own, combined with those
+of the numerical variables as below.</p>
+<p><code>planes</code>, a one-sided formula, chooses the planes, in its order: each
+term separated by <code>+</code> gives one plane or more. A training variable
+(a column of the prototypes, or a variable of the formula of <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>,
+a factor being drawn by <code>form</code> as above) shows its prototypes. Any other
+term is evaluated in <code>data</code>, one row per training observation (by
+default the training data, in their units and with their factors,
+for a map that kept them), and summarised in each unit with the
+weights of the map:</p><ul><li><p>a term giving one value per observation, such as <code>log(population)</code>,
+gives its weighted mean in each unit, or for a factor the bars of
+its counts (as <code>bars()</code>) or its main level (as <code>main()</code>), as <code>form</code>
+chooses (by default bars up to six levels); missing values are left
+out;</p></li>
+<li><p>a term giving a single value, such as <code>median(gdp)</code> or <code>sum(error)</code>,
+is evaluated on the observations of each unit: <code>n()</code> gives the sum
+of their weights (their number without weights) and <code>.weights</code> their
+weights, e.g. <code>weighted.mean(gdp, .weights)</code>;</p></li>
+<li><p><code>main(x)</code> colours each unit by the level of <code>x</code> that weighs most in
+it, its cell sized as in the hit map, its area proportional to the
+proportion of that level; <code>props(x)</code> gives one plane per level, its
+proportion in each unit, and <code>counts(x)</code> its weighted count; <code>bars(x)</code>
+draws the counts of the levels in each unit as bars, on a scale
+common to the units (as the <code>"data"</code> display).</p></li>
+</ul><p>The empty units have no value. When all the planes are numerical, they
+are facets of one plot, as above, as is a single plane; otherwise each
+plane is a plot, the plots being combined by patchwork (in Suggests),
+their identical legends collected, and the numerical planes sharing
+their scale with <code>common_scale = TRUE</code> (see <code><a href="share_scales.html">share_scales()</a></code>). With
+<code>order = "correlation"</code>, the numerical planes are reordered in their
+places. Not yet in <code><a href="som_plotly.html">som_plotly()</a></code> and <code><a href="som_girafe.html">som_girafe()</a></code>.</p></li>
 <li><p><code>"prototypes"</code>: one glyph per unit, representing its prototype, or the
 row of <code>values</code> given for the unit. Maps fitted to vector data, or any
 map with <code>values</code>.</p></li>
@@ -472,31 +535,44 @@ Computing Series No. 115.</p>
 <span class="r-in"><span><span class="co"># the flowers over the u-matrix</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span>, values <span class="op">=</span> <span class="va">iris</span><span class="op">$</span><span class="va">Species</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="autoplot.som_fit-11.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="co"># planes of a training variable and of summaries of the flowers</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>,</span></span>
+<span class="r-in"><span>  type <span class="op">=</span> <span class="st">"components"</span>, data <span class="op">=</span> <span class="va">iris</span>,</span></span>
+<span class="r-in"><span>  planes <span class="op">=</span> <span class="op">~</span> <span class="va">Petal.Length</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">Sepal.Width</span><span class="op">)</span> <span class="op">+</span> <span class="fu">n</span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="autoplot.som_fit-12.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"patchwork"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>,</span></span>
+<span class="r-in"><span>    type <span class="op">=</span> <span class="st">"components"</span>, data <span class="op">=</span> <span class="va">iris</span>,</span></span>
+<span class="r-in"><span>    planes <span class="op">=</span> <span class="op">~</span> <span class="va">Petal.Length</span> <span class="op">+</span> <span class="fu">main</span><span class="op">(</span><span class="va">Species</span><span class="op">)</span> <span class="op">+</span> <span class="fu">bars</span><span class="op">(</span><span class="va">Species</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-plt img"><img src="autoplot.som_fit-13.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># daily curves of electricity demand, drawn as curves and as clocks</span></span></span>
 <span class="r-in"><span><span class="va">days</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="va">adelaide_demand</span><span class="op">$</span><span class="va">demand</span>, ncol <span class="op">=</span> <span class="fl">48</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">daily</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">6</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span>, <span class="va">days</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">daily</span>, type <span class="op">=</span> <span class="st">"prototypes"</span>, global_scale <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="autoplot.som_fit-12.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="autoplot.som_fit-14.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">daily</span>,</span></span>
 <span class="r-in"><span>  type <span class="op">=</span> <span class="st">"prototypes"</span>, glyph <span class="op">=</span> <span class="st">"stars"</span>, global_scale <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
 <span class="r-in"><span>  clock <span class="op">=</span> <span class="cn">TRUE</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="autoplot.som_fit-13.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="autoplot.som_fit-15.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"projection"</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="autoplot.som_fit-14.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="autoplot.som_fit-16.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># the hit map coloured by a clustering of the prototypes</span></span></span>
 <span class="r-in"><span><span class="va">clusters</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/cutree.html" class="external-link">cutree</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">hclust</a></span><span class="op">(</span><span class="fu"><a href="prototype_distances.html">prototype_distances</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"ward.D2"</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, fill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">clusters</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="autoplot.som_fit-15.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="autoplot.som_fit-17.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># a custom display of the u-matrix</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_polygon.html" class="external-link">geom_polygon</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, group <span class="op">=</span> <span class="va">cell</span>, fill <span class="op">=</span> <span class="va">distance</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_fill_distiller</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Greys"</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="autoplot.som_fit-16.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="autoplot.som_fit-18.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

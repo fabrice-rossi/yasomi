@@ -234,25 +234,22 @@ sapply(maps, unit_regions)
 #> empty   3        3           16    9
 ```
 
-The hit maps of the balanced and FAMD maps, each cell coloured by the
-main region of its countries, with the borders of their six
-super-clusters, show it.
+The maps of the main region of the countries of each unit (`main()` in
+the formula of the component planes), the area of each cell proportional
+to the share of that region, with the borders of the six super-clusters
+of the balanced and FAMD maps, show it.
 
 ``` r
 
-main_region <- function(map) {
-  units <- factor(map$unit, levels = seq_len(map$model$grid$size))
-  counts <- table(units, complete$region)
-  main <- colnames(counts)[max.col(counts, ties.method = "first")]
-  main[rowSums(counts) == 0] <- NA
-  factor(main, levels = levels(complete$region))
-}
 region_map <- function(map, title) {
   borders <- super_cluster(map, k = 6)$cluster
-  autoplot(map, fill = main_region(map), borders = borders) +
-    scale_fill_discrete("Main region", drop = FALSE) +
+  autoplot(map,
+    type = "components", planes = ~ main(region), data = complete,
+    borders = borders
+  ) +
+    labs(fill = "Main region") +
     ggtitle(title) +
-    theme(legend.position = "bottom")
+    theme(legend.position = "bottom", strip.text = element_blank())
 }
 ```
 
@@ -261,20 +258,20 @@ region_map <- function(map, title) {
 region_map(maps$balanced, "Balanced coding")
 ```
 
-![The hit map of the balanced coding, a hexagonal grid of 6 rows of 8
-cells, each filled by a hexagon of size proportional to its number of
-countries and coloured by their main region; three cells are empty.
-Europe and Central Asia fill most of the left half, Sub-Saharan Africa
-the right side, Latin America five cells at the bottom middle, the
-Middle East the top left corner and three cells at the top right, South
-Asia one cell at the top right, and East Asia and the Pacific eight
-cells scattered from the bottom left corner to the middle. Thick borders
-separate six super-clusters: five cells at the top left (Europe and the
-Middle East), eight at the bottom left (Europe and Central Asia), a
-large band in the middle mixing all the regions, five cells at the top
-right (South Asia, the Middle East and Europe), eight on the right
-(Sub-Saharan Africa) and four at the bottom right of the middle (Latin
-America, Asia and
+![The map of the balanced coding, a hexagonal grid of 6 rows of 8 cells,
+each coloured by the main region of its countries, its area proportional
+to the share of that region, within the grey outline of the cell; three
+cells are empty. Europe and Central Asia fill most of the left half,
+Sub-Saharan Africa the right side, Latin America five cells at the
+bottom middle, the Middle East the top left corner and three cells at
+the top right, South Asia one cell at the top right, and East Asia and
+the Pacific eight cells scattered from the bottom left corner to the
+middle. Thick borders separate six super-clusters: five cells at the top
+left (Europe and the Middle East), eight at the bottom left (Europe and
+Central Asia), a large band in the middle mixing all the regions, five
+cells at the top right (South Asia, the Middle East and Europe), eight
+on the right (Sub-Saharan Africa) and four at the bottom right of the
+middle (Latin America, Asia and
 Africa).](mixed-data_files/figure-html/regions-balanced-1.png)
 
 ``` r
@@ -282,18 +279,17 @@ Africa).](mixed-data_files/figure-html/regions-balanced-1.png)
 region_map(maps$famd, "FAMD coding")
 ```
 
-![The hit map of the FAMD coding, coloured in the same way, with nine
-empty cells. The same layout, Europe and Central Asia on the left,
-Sub-Saharan Africa on the right, Latin America at the bottom middle,
-with the Middle East and South Asia at the top, East Asia and the
-Pacific in four cells at the top, on the right and at the bottom, and
-North America in a cell of its own at the bottom left. The six
-super-clusters follow the regions: the left third (Europe, Central Asia
-and the Middle East), the middle (Latin America, Europe and East Asia),
-a band along the top right (the Middle East and South Asia), the right
-(Sub-Saharan Africa) and the bottom right corner (Sub-Saharan Africa
-too), and the North American cell
-alone.](mixed-data_files/figure-html/regions-famd-1.png)
+![The map of the FAMD coding, drawn in the same way, with nine empty
+cells. The same layout, Europe and Central Asia on the left, Sub-Saharan
+Africa on the right, Latin America at the bottom middle, with the Middle
+East and South Asia at the top, East Asia and the Pacific in four cells
+at the top, on the right and at the bottom, and North America in a cell
+of its own at the bottom left. The six super-clusters follow the
+regions: the left third (Europe, Central Asia and the Middle East), the
+middle (Latin America, Europe and East Asia), a band along the top right
+(the Middle East and South Asia), the right (Sub-Saharan Africa) and the
+bottom right corner (Sub-Saharan Africa too), and the North American
+cell alone.](mixed-data_files/figure-html/regions-famd-1.png)
 
 No coding is right in general: the weight of a factor is a choice of the
 analysis, as the scaling of the numerical variables. The balanced coding
@@ -352,7 +348,40 @@ corner.](mixed-data_files/figure-html/income-plane-1.png)
 ## Interpreting the map
 
 The tools that work variable by variable take the variables of the user,
-a factor being handled as a whole.
+a factor being handled as a whole. The component planes show one plane
+per variable. The prototypes give the proportions of the levels of a
+factor around each unit, once their scaling is undone. Up to six levels,
+each cell holds a bar per level, as for the income groups. Beyond six,
+each cell takes the colour of its main level, with an area proportional
+to the share of this level, as for the regions. `form` chooses one
+display or the other. Here the planes carry the borders of six
+super-clusters:
+
+``` r
+
+clusters <- super_cluster(map, k = 6)
+autoplot(map,
+  type = "components", borders = clusters$cluster,
+  variables = c(
+    "log(gdp_per_capita)", "life_expectancy", "fertility", "region", "income"
+  )
+) &
+  theme(legend.position = "bottom", legend.box = "vertical")
+```
+
+![Five maps of 6 rows of 8 hexagonal cells with the thick borders of six
+super-clusters. Two component planes in viridis colours from min to max:
+the logarithm of the GDP per capita and the life expectancy, both
+highest at the left and lowest at the right. The fertility, the reverse,
+lowest at the left and highest at the bottom right. The regions, each
+cell coloured by the main region of its prototype, its area proportional
+to its share: Europe and Central Asia on the left, Sub-Saharan Africa on
+the right, Latin America at the bottom middle, East Asia and the Pacific
+in the middle and the Middle East at the top. The income groups, four
+bars per cell at most: high on the left, upper middle in the middle,
+lower middle and low on the
+right.](mixed-data_files/figure-html/component-planes-1.png)
+
 [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md)
 describes the units or super-clusters by the test values of the training
 variables, in their original units: the factors by the proportions of
@@ -360,7 +389,6 @@ their levels.
 
 ``` r
 
-clusters <- super_cluster(map, k = 6)
 description <- describe_units(map, clusters = clusters)
 levels_described <- description[
   !is.na(description$level) & description$test_value > 2,
@@ -472,17 +500,17 @@ unit_regions(adaptive_map)
 region_map(adaptive_map, "Adaptive weights")
 ```
 
-![The hit map of the map with adaptive weights, coloured by the main
-region of the units as the previous ones, with four empty cells and the
-borders of six super-clusters. Europe and Central Asia fill the left
-half, Sub-Saharan Africa the right and the bottom right corner, Latin
-America the bottom middle; East Asia and the Pacific hold seven cells
-scattered from the left to the right, the Middle East three cells along
-the top, and South Asia two. The super-clusters: two cells at the top
-left (the Middle East), the left (Europe and Central Asia), seven cells
-in the upper middle left (mostly Europe), the middle (Latin America,
-East Asia and the Middle East), the upper right (mixed) and the bottom
-right (Sub-Saharan
+![The map with adaptive weights, coloured by the main region of the
+units as the previous ones, with four empty cells and the borders of six
+super-clusters. Europe and Central Asia fill the left half, Sub-Saharan
+Africa the right and the bottom right corner, Latin America the bottom
+middle; East Asia and the Pacific hold seven cells scattered from the
+left to the right, the Middle East three cells along the top, and South
+Asia two. The super-clusters: two cells at the top left (the Middle
+East), the left (Europe and Central Asia), seven cells in the upper
+middle left (mostly Europe), the middle (Latin America, East Asia and
+the Middle East), the upper right (mixed) and the bottom right
+(Sub-Saharan
 Africa).](mixed-data_files/figure-html/regions-adaptive-1.png)
 
 ## Gower’s dissimilarity
@@ -542,17 +570,17 @@ unit_regions(gower_map)
 region_map(gower_map, "Gower's dissimilarity")
 ```
 
-![The hit map of the map of Gower's dissimilarity, coloured by the main
-region of the units as the previous ones, with ten empty cells and the
-borders of six super-clusters. Europe and Central Asia fill the left
-third, Latin America the middle, Sub-Saharan Africa the bottom right,
-the Middle East five cells along the bottom, between Europe and Africa,
-and one on the right; East Asia and the Pacific hold three cells at the
-top middle, one on the right and a large one at the bottom left, South
-Asia two cells at the top right. The super-clusters: the top left
-(Europe), the bottom left (Europe, the Middle East and East Asia), the
-middle (Latin America, East Asia and the Middle East), the top right
-(mixed), the bottom right (Sub-Saharan Africa) and a single cell at the
+![The map of Gower's dissimilarity, coloured by the main region of the
+units as the previous ones, with ten empty cells and the borders of six
+super-clusters. Europe and Central Asia fill the left third, Latin
+America the middle, Sub-Saharan Africa the bottom right, the Middle East
+five cells along the bottom, between Europe and Africa, and one on the
+right; East Asia and the Pacific hold three cells at the top middle, one
+on the right and a large one at the bottom left, South Asia two cells at
+the top right. The super-clusters: the top left (Europe), the bottom
+left (Europe, the Middle East and East Asia), the middle (Latin America,
+East Asia and the Middle East), the top right (mixed), the bottom right
+(Sub-Saharan Africa) and a single cell at the
 bottom.](mixed-data_files/figure-html/regions-gower-1.png)
 
 The full u-matrices show the structures that the maps find in the data,

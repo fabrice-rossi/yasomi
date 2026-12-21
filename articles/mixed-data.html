@@ -292,30 +292,27 @@ several regions and of empty units are</p>
 <span><span class="co">#&gt;       raw balanced standardised famd</span></span>
 <span><span class="co">#&gt; mixed   8        9            4    0</span></span>
 <span><span class="co">#&gt; empty   3        3           16    9</span></span></code></pre></div>
-<p>The hit maps of the balanced and FAMD maps, each cell coloured by the
-main region of its countries, with the borders of their six
-super-clusters, show it.</p>
+<p>The maps of the main region of the countries of each unit
+(<code>main()</code> in the formula of the component planes), the area
+of each cell proportional to the share of that region, with the borders
+of the six super-clusters of the balanced and FAMD maps, show it.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">main_region</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">units</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">map</span><span class="op">$</span><span class="va">unit</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">map</span><span class="op">$</span><span class="va">model</span><span class="op">$</span><span class="va">grid</span><span class="op">$</span><span class="va">size</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="va">counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">units</span>, <span class="va">complete</span><span class="op">$</span><span class="va">region</span><span class="op">)</span></span>
-<span>  <span class="va">main</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/maxCol.html" class="external-link">max.col</a></span><span class="op">(</span><span class="va">counts</span>, ties.method <span class="op">=</span> <span class="st">"first"</span><span class="op">)</span><span class="op">]</span></span>
-<span>  <span class="va">main</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span> <span class="op">==</span> <span class="fl">0</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">main</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">complete</span><span class="op">$</span><span class="va">region</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="va">region_map</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span>, <span class="va">title</span><span class="op">)</span> <span class="op">{</span></span>
+<code class="sourceCode R"><span><span class="va">region_map</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span>, <span class="va">title</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">borders</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/super_cluster.html">super_cluster</a></span><span class="op">(</span><span class="va">map</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span><span class="op">$</span><span class="va">cluster</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, fill <span class="op">=</span> <span class="fu">main_region</span><span class="op">(</span><span class="va">map</span><span class="op">)</span>, borders <span class="op">=</span> <span class="va">borders</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_colour_discrete.html" class="external-link">scale_fill_discrete</a></span><span class="op">(</span><span class="st">"Main region"</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>,</span>
+<span>    type <span class="op">=</span> <span class="st">"components"</span>, planes <span class="op">=</span> <span class="op">~</span> <span class="fu">main</span><span class="op">(</span><span class="va">region</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">complete</span>,</span>
+<span>    borders <span class="op">=</span> <span class="va">borders</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"Main region"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="va">title</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span>, strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">region_map</span><span class="op">(</span><span class="va">maps</span><span class="op">$</span><span class="va">balanced</span>, <span class="st">"Balanced coding"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="mixed-data_files/figure-html/regions-balanced-1.png" class="r-plt" alt="The hit map of the balanced coding, a hexagonal grid of 6 rows of 8 cells, each filled by a hexagon of size proportional to its number of countries and coloured by their main region; three cells are empty. Europe and Central Asia fill most of the left half, Sub-Saharan Africa the right side, Latin America five cells at the bottom middle, the Middle East the top left corner and three cells at the top right, South Asia one cell at the top right, and East Asia and the Pacific eight cells scattered from the bottom left corner to the middle. Thick borders separate six super-clusters: five cells at the top left (Europe and the Middle East), eight at the bottom left (Europe and Central Asia), a large band in the middle mixing all the regions, five cells at the top right (South Asia, the Middle East and Europe), eight on the right (Sub-Saharan Africa) and four at the bottom right of the middle (Latin America, Asia and Africa)." width="100%"></p>
+<p><img src="mixed-data_files/figure-html/regions-balanced-1.png" class="r-plt" alt="The map of the balanced coding, a hexagonal grid of 6 rows of 8 cells, each coloured by the main region of its countries, its area proportional to the share of that region, within the grey outline of the cell; three cells are empty. Europe and Central Asia fill most of the left half, Sub-Saharan Africa the right side, Latin America five cells at the bottom middle, the Middle East the top left corner and three cells at the top right, South Asia one cell at the top right, and East Asia and the Pacific eight cells scattered from the bottom left corner to the middle. Thick borders separate six super-clusters: five cells at the top left (Europe and the Middle East), eight at the bottom left (Europe and Central Asia), a large band in the middle mixing all the regions, five cells at the top right (South Asia, the Middle East and Europe), eight on the right (Sub-Saharan Africa) and four at the bottom right of the middle (Latin America, Asia and Africa)." width="100%"></p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">region_map</span><span class="op">(</span><span class="va">maps</span><span class="op">$</span><span class="va">famd</span>, <span class="st">"FAMD coding"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="mixed-data_files/figure-html/regions-famd-1.png" class="r-plt" alt="The hit map of the FAMD coding, coloured in the same way, with nine empty cells. The same layout, Europe and Central Asia on the left, Sub-Saharan Africa on the right, Latin America at the bottom middle, with the Middle East and South Asia at the top, East Asia and the Pacific in four cells at the top, on the right and at the bottom, and North America in a cell of its own at the bottom left. The six super-clusters follow the regions: the left third (Europe, Central Asia and the Middle East), the middle (Latin America, Europe and East Asia), a band along the top right (the Middle East and South Asia), the right (Sub-Saharan Africa) and the bottom right corner (Sub-Saharan Africa too), and the North American cell alone." width="100%"></p>
+<p><img src="mixed-data_files/figure-html/regions-famd-1.png" class="r-plt" alt="The map of the FAMD coding, drawn in the same way, with nine empty cells. The same layout, Europe and Central Asia on the left, Sub-Saharan Africa on the right, Latin America at the bottom middle, with the Middle East and South Asia at the top, East Asia and the Pacific in four cells at the top, on the right and at the bottom, and North America in a cell of its own at the bottom left. The six super-clusters follow the regions: the left third (Europe, Central Asia and the Middle East), the middle (Latin America, Europe and East Asia), a band along the top right (the Middle East and South Asia), the right (Sub-Saharan Africa) and the bottom right corner (Sub-Saharan Africa too), and the North American cell alone." width="100%"></p>
 <p>No coding is right in general: the weight of a factor is a choice of
 the analysis, as the scaling of the numerical variables. The balanced
 coding treats each factor as one more variable; the FAMD coding treats
@@ -363,13 +360,29 @@ each unit.</p>
 <h2 id="interpreting-the-map">Interpreting the map<a class="anchor" aria-label="anchor" href="#interpreting-the-map"></a>
 </h2>
 <p>The tools that work variable by variable take the variables of the
-user, a factor being handled as a whole. <code><a href="../reference/describe_units.html">describe_units()</a></code>
-describes the units or super-clusters by the test values of the training
-variables, in their original units: the factors by the proportions of
-their levels.</p>
+user, a factor being handled as a whole. The component planes show one
+plane per variable. The prototypes give the proportions of the levels of
+a factor around each unit, once their scaling is undone. Up to six
+levels, each cell holds a bar per level, as for the income groups.
+Beyond six, each cell takes the colour of its main level, with an area
+proportional to the share of this level, as for the regions.
+<code>form</code> chooses one display or the other. Here the planes
+carry the borders of six super-clusters:</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">clusters</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/super_cluster.html">super_cluster</a></span><span class="op">(</span><span class="va">map</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span>
-<span><span class="va">description</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/describe_units.html">describe_units</a></span><span class="op">(</span><span class="va">map</span>, clusters <span class="op">=</span> <span class="va">clusters</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"components"</span>, borders <span class="op">=</span> <span class="va">clusters</span><span class="op">$</span><span class="va">cluster</span>,</span>
+<span>  variables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    <span class="st">"log(gdp_per_capita)"</span>, <span class="st">"life_expectancy"</span>, <span class="st">"fertility"</span>, <span class="st">"region"</span>, <span class="st">"income"</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">)</span> <span class="op">&amp;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span>, legend.box <span class="op">=</span> <span class="st">"vertical"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="mixed-data_files/figure-html/component-planes-1.png" class="r-plt" alt="Five maps of 6 rows of 8 hexagonal cells with the thick borders of six super-clusters. Two component planes in viridis colours from min to max: the logarithm of the GDP per capita and the life expectancy, both highest at the left and lowest at the right. The fertility, the reverse, lowest at the left and highest at the bottom right. The regions, each cell coloured by the main region of its prototype, its area proportional to its share: Europe and Central Asia on the left, Sub-Saharan Africa on the right, Latin America at the bottom middle, East Asia and the Pacific in the middle and the Middle East at the top. The income groups, four bars per cell at most: high on the left, upper middle in the middle, lower middle and low on the right." width="100%"></p>
+<p><code><a href="../reference/describe_units.html">describe_units()</a></code> describes the units or super-clusters
+by the test values of the training variables, in their original units:
+the factors by the proportions of their levels.</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">description</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/describe_units.html">describe_units</a></span><span class="op">(</span><span class="va">map</span>, clusters <span class="op">=</span> <span class="va">clusters</span><span class="op">)</span></span>
 <span><span class="va">levels_described</span> <span class="op">&lt;-</span> <span class="va">description</span><span class="op">[</span></span>
 <span>  <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">description</span><span class="op">$</span><span class="va">level</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">description</span><span class="op">$</span><span class="va">test_value</span> <span class="op">&gt;</span> <span class="fl">2</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"group"</span>, <span class="st">"size"</span>, <span class="st">"variable"</span>, <span class="st">"level"</span>, <span class="st">"mean"</span>, <span class="st">"overall"</span>, <span class="st">"test_value"</span><span class="op">)</span></span>
@@ -390,14 +403,14 @@ their levels.</p>
 <span><span class="co">#&gt; 129     5   22   income          lower middle 0.54545455 0.22314050   3.997635</span></span>
 <span><span class="co">#&gt; 152     6    9   region         Latin America 0.44444444 0.11570248   3.191446</span></span>
 <span><span class="co">#&gt; 153     6    9   income          lower middle 0.55555556 0.22314050   2.479266</span></span></code></pre></div>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">description</span>, n <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
 <p><img src="mixed-data_files/figure-html/describe-map-1.png" class="r-plt" alt="The hexagonal grid of 48 units with thick borders between six super-clusters and three labels in the middle of each, in red above the mean and in blue below. At the top left, +log(trade), +income=high and +log(gdp_per_capita); at the bottom left, +over_65, +income=high and -log(infant_mortality); in the middle, +income=upper middle, -population_growth and -income=high; at the top right, -female_labour, +region=South Asia and +income=lower middle; on the right, +region=Sub-Saharan Africa, -electricity and -drinking_water; at the bottom right, +forest, +region=Latin America and -over_65." width="100%"></p>
 <p><code><a href="../reference/variable_importance.html">variable_importance()</a></code> permutes each variable between the
 countries and measures the proportion of the countries that change their
 unit: a factor is permuted as a whole, so that each country keeps a
 single region.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">importance</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/variable_importance.html">variable_importance</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">importance</span><span class="op">)</span></span></code></pre></div>
@@ -412,7 +425,7 @@ within the neighbourhoods of the map, which it organises well, receives
 a large weight. The map keeps them per column, named as the columns, the
 indicators of a factor sharing its weight: one per variable is
 enough.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">adaptive_map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>adaptive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>, <span class="va">formula</span>, <span class="va">complete</span></span>
 <span><span class="op">)</span></span>
@@ -439,13 +452,13 @@ the indicators organise. The income group, whose levels follow the
 indicators, receives a larger one. With the region weighing about half
 as much as in the balanced coding, the map keeps the same layout but
 mixes the regions more:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">unit_regions</span><span class="op">(</span><span class="va">adaptive_map</span><span class="op">)</span></span>
 <span><span class="co">#&gt; mixed empty </span></span>
 <span><span class="co">#&gt;    14     4</span></span></code></pre></div>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">region_map</span><span class="op">(</span><span class="va">adaptive_map</span>, <span class="st">"Adaptive weights"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="mixed-data_files/figure-html/regions-adaptive-1.png" class="r-plt" alt="The hit map of the map with adaptive weights, coloured by the main region of the units as the previous ones, with four empty cells and the borders of six super-clusters. Europe and Central Asia fill the left half, Sub-Saharan Africa the right and the bottom right corner, Latin America the bottom middle; East Asia and the Pacific hold seven cells scattered from the left to the right, the Middle East three cells along the top, and South Asia two. The super-clusters: two cells at the top left (the Middle East), the left (Europe and Central Asia), seven cells in the upper middle left (mostly Europe), the middle (Latin America, East Asia and the Middle East), the upper right (mixed) and the bottom right (Sub-Saharan Africa)." width="100%"></p>
+<p><img src="mixed-data_files/figure-html/regions-adaptive-1.png" class="r-plt" alt="The map with adaptive weights, coloured by the main region of the units as the previous ones, with four empty cells and the borders of six super-clusters. Europe and Central Asia fill the left half, Sub-Saharan Africa the right and the bottom right corner, Latin America the bottom middle; East Asia and the Pacific hold seven cells scattered from the left to the right, the Middle East three cells along the top, and South Asia two. The super-clusters: two cells at the top left (the Middle East), the left (Europe and Central Asia), seven cells in the upper middle left (mostly Europe), the middle (Latin America, East Asia and the Middle East), the upper right (mixed) and the bottom right (Sub-Saharan Africa)." width="100%"></p>
 </div>
 <div class="section level2">
 <h2 id="gowers-dissimilarity">Gower’s dissimilarity<a class="anchor" aria-label="anchor" href="#gowers-dissimilarity"></a>
@@ -458,7 +471,7 @@ ranges, and of the mismatches of the factors.
 fitted to it (see
 <code><a href="../articles/dissimilarities.html">vignette("dissimilarities", package = "yasomi")</a></code>): its
 prototypes are combinations of the countries.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">profiles</span> <span class="op">&lt;-</span> <span class="va">complete</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">indicators</span>, <span class="st">"region"</span>, <span class="st">"income"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">profiles</span><span class="op">[</span><span class="va">skewed</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">profiles</span><span class="op">[</span><span class="va">skewed</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">gower</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist</a></span><span class="op">(</span><span class="fu">cluster</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/cluster/man/daisy.html" class="external-link">daisy</a></span><span class="op">(</span><span class="va">profiles</span>, metric <span class="op">=</span> <span class="st">"gower"</span><span class="op">)</span><span class="op">)</span></span>
@@ -487,13 +500,13 @@ Africa at the bottom right, with differences: the Middle East lies along
 the bottom, below Latin America, East Asia and the Pacific at the top,
 and Afghanistan is alone in a super-cluster of its own. It has more
 empty units:</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">unit_regions</span><span class="op">(</span><span class="va">gower_map</span><span class="op">)</span></span>
 <span><span class="co">#&gt; mixed empty </span></span>
 <span><span class="co">#&gt;     7    10</span></span></code></pre></div>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">region_map</span><span class="op">(</span><span class="va">gower_map</span>, <span class="st">"Gower's dissimilarity"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="mixed-data_files/figure-html/regions-gower-1.png" class="r-plt" alt="The hit map of the map of Gower's dissimilarity, coloured by the main region of the units as the previous ones, with ten empty cells and the borders of six super-clusters. Europe and Central Asia fill the left third, Latin America the middle, Sub-Saharan Africa the bottom right, the Middle East five cells along the bottom, between Europe and Africa, and one on the right; East Asia and the Pacific hold three cells at the top middle, one on the right and a large one at the bottom left, South Asia two cells at the top right. The super-clusters: the top left (Europe), the bottom left (Europe, the Middle East and East Asia), the middle (Latin America, East Asia and the Middle East), the top right (mixed), the bottom right (Sub-Saharan Africa) and a single cell at the bottom." width="100%"></p>
+<p><img src="mixed-data_files/figure-html/regions-gower-1.png" class="r-plt" alt="The map of Gower's dissimilarity, coloured by the main region of the units as the previous ones, with ten empty cells and the borders of six super-clusters. Europe and Central Asia fill the left third, Latin America the middle, Sub-Saharan Africa the bottom right, the Middle East five cells along the bottom, between Europe and Africa, and one on the right; East Asia and the Pacific hold three cells at the top middle, one on the right and a large one at the bottom left, South Asia two cells at the top right. The super-clusters: the top left (Europe), the bottom left (Europe, the Middle East and East Asia), the middle (Latin America, East Asia and the Middle East), the top right (mixed), the bottom right (Sub-Saharan Africa) and a single cell at the bottom." width="100%"></p>
 <p>The full u-matrices show the structures that the maps find in the
 data, whatever the regions (see
 <code><a href="../articles/yasomi.html">vignette("yasomi", package = "yasomi")</a></code>): a small cell per
@@ -503,7 +516,7 @@ coloured by the distance between their prototypes. The distances of the
 maps cannot be compared, those of Gower’s coefficient lying between 0
 and 1: each map keeps its own scale, with the borders of its
 super-clusters.</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">compared</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>balanced <span class="op">=</span> <span class="va">maps</span><span class="op">$</span><span class="va">balanced</span>, FAMD <span class="op">=</span> <span class="va">maps</span><span class="op">$</span><span class="va">famd</span>, Gower <span class="op">=</span> <span class="va">gower_map</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">wrap_plots</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">compared</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">map</span> <span class="op">&lt;-</span> <span class="va">compared</span><span class="op">[[</span><span class="va">name</span><span class="op">]</span><span class="op">]</span></span>

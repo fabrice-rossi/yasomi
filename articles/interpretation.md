@@ -14,6 +14,7 @@ projects graphs onto the map.
 
 library(yasomi)
 library(ggplot2)
+library(patchwork)
 ```
 
 ## Data and map
@@ -369,7 +370,7 @@ patterns end up far apart.
 ``` r
 
 autoplot(clusters, type = "components", order = "correlation") +
-  theme(strip.text = element_text(size = 8))
+  theme(strip.text = element_text(size = 8), legend.position = "bottom")
 ```
 
 ![Nineteen hexagonal grids in four rows of five, one per indicator, with
@@ -477,35 +478,52 @@ of the segment joining them for the closest prototypes, and pulled
 towards the centre of the unit as the distance between the prototypes
 grows. Groups of similar units touch, and gaps separate them.
 
-The classical u-matrix (first, the default `"mean"` form) colours each
-unit by the mean distance between its prototype and those of its
-neighbours. The polygon form (second) keeps these colours and shows the
-distance to each neighbour by the shape of the polygon: a unit close to
-some neighbours and far from others has an average colour, but its
-polygon touches the first ones and is pulled away from the others. The
-units around the two yellow units, far from all their neighbours, are
-dented on their side, and the dark units of the left half, which look
-alike on the classical u-matrix, form compact groups of touching
-polygons:
+The four forms of the u-matrix show these distances differently. The
+classical u-matrix (the default `"mean"` form) colours each unit by the
+mean distance between its prototype and those of its neighbours. The
+full form adds a cell between each pair of neighbouring units, coloured
+by the distance between their prototypes. The smooth form interpolates
+the mean distances over the grid, in bands. The polygon form keeps the
+colours of the mean form and shows the distance to each neighbour by the
+shape of the polygon: a unit close to some neighbours and far from
+others has an average colour, but its polygon touches the first ones and
+is pulled away from the others. The mean, full and polygon forms share
+their scale, the smooth form has its own bands:
 
 ``` r
 
-autoplot(som, type = "u_matrix")
-autoplot(som, type = "u_matrix", form = "polygon")
+forms <- c("mean", "full", "smooth", "polygon")
+u_forms <- lapply(forms, function(form) {
+  autoplot(som, type = "u_matrix", form = form) + ggtitle(form)
+})
+names(u_forms) <- forms
+shared <- c("mean", "full", "polygon")
+u_forms[shared] <- share_scales(u_forms[shared])
+u_forms$smooth <- u_forms$smooth + labs(fill = "interpolated\ndistance")
+wrap_plots(u_forms, ncol = 2, guides = "collect") &
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
-![The 48 hexagonal units of the map coloured by the mean distance of
-their prototype to those of their neighbours. The units of the left half
-are dark, those of the right part lighter; two units are yellow, in the
-second row from the bottom and at the top right corner.
-](interpretation_files/figure-html/polygon-1.png)![The 48 units of the
-map drawn as polygons coloured by their mean distance to their
-neighbours. The polygons of the left half of the map are large, dark and
-almost touch; those of the right part are lighter, smaller and separated
-by gaps. Two small yellow polygons, in the second row from the bottom
-and at the top right corner, are units far from all their neighbours,
-and the polygons around them are dented on their
-side.](interpretation_files/figure-html/polygon-2.png)
+![Four maps of the 48 units in two rows, with two legends below them.
+Top left, the mean form: hexagons coloured from dark purple (mean
+distance 1.5) to yellow green (5); the units of the left half are dark,
+those of the right part lighter, and two units are bright, in the second
+row from the bottom and at the top right corner. Top right, the full
+form: smaller hexagons with a cell between each pair of neighbouring
+units, bright green and yellow around these two units, dark on the left.
+Bottom left, the smooth form: filled contours from dark purple (1 to
+1.5) to yellow (5 to 5.5), with two peaks at the same two places and a
+dark valley across the middle and the left. Bottom right, the polygon
+form: polygons coloured as the mean form, large, dark and almost
+touching on the left, smaller and separated by gaps on the right, the
+two far units reduced to small slivers and their neighbours dented on
+their side.](interpretation_files/figure-html/polygon-1.png)
+
+Two units are far from all their neighbours. The full form surrounds
+them with bright cells, they sit on peaks of the smooth form, and the
+polygons of their neighbours are dented on their side. The dark units of
+the left half look alike on the classical u-matrix, but their polygons
+touch and form compact groups.
 
 ## Graphs and maps
 

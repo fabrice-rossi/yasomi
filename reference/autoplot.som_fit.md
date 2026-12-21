@@ -22,6 +22,8 @@ autoplot(
   fill = NULL,
   form = NULL,
   variables = NULL,
+  planes = NULL,
+  data = NULL,
   common_scale = FALSE,
   order = c("data", "correlation"),
   values = NULL,
@@ -46,6 +48,7 @@ fortify(
   fill = NULL,
   form = NULL,
   variables = NULL,
+  planes = NULL,
   common_scale = FALSE,
   order = c("data", "correlation"),
   values = NULL,
@@ -84,16 +87,32 @@ fortify(
   or `"polygon"` (see
   [`autoplot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md)).
   For `"gradient"`: `NULL` or `"arrows"` (default), `"borderlines"`,
-  `"both"` or `"difference"` (see Details).
+  `"both"` or `"difference"` (see Details). For `"components"`: `NULL`
+  (default) or the planes of the factors, `"bars"`, `"main"` or
+  `"props"` (see Details).
 
 - variables:
 
   for `"components"`: `NULL` (default, all the variables) or the names
-  or indices of the variables to display. For `"gradient"`: `NULL`
-  (default, the distances between the prototypes), the names or indices
-  of the variables of the field, or a list of disjoint groups of them,
-  one field per group (see
+  or indices of the variables to display (the variables of the data for
+  a map fitted with factors). For `"gradient"`: `NULL` (default, the
+  distances between the prototypes), the names or indices of the
+  variables of the field, or a list of disjoint groups of them, one
+  field per group (see
   [`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md)).
+
+- planes:
+
+  for `"components"`: `NULL` (default) or a one-sided formula of the
+  planes to draw, training variables or summaries per unit of the
+  variables of `data` (see Details), instead of `variables`, e.g.
+  `~ gdp + mean(log(population)) + main(region)`.
+
+- data:
+
+  for `"components"` with `planes`: `NULL` (default, the training data
+  kept in a map of vector data) or a data frame with one row per
+  training observation, in which the terms of `planes` are evaluated.
 
 - common_scale:
 
@@ -170,10 +189,6 @@ fortify(
 
   not used.
 
-- data:
-
-  not used (an argument of the generic).
-
 ## Value
 
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
@@ -210,7 +225,12 @@ observations drawn over the displays on the grid):
 - `"components"`: the cells of
   [`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md)
   for each variable, with columns `variable`, `value` and `relative`
-  (the value rescaled to \[0, 1\] for the variable);
+  (the value rescaled to \[0, 1\] for the variable); with `planes`, or
+  for a map fitted with factors, the polygons of each plane (`variable`,
+  the term or the variable), with columns `group` (the polygon), `kind`
+  (`"value"`, `"main"` or `"bars"`) and `level` (the level of the main
+  level or of the bar), `value` being the proportion of the main level
+  or the count (or the proportion in the prototype) of the bar;
 
 - `"prototypes"` and `"data"`: one row per point of each glyph, with
   columns `group` (the glyph), `unit`, `variable` and `x` and `y` for
@@ -302,7 +322,66 @@ The display is chosen by `type`:
   side (Vesanto, 1999): the planes follow the optimal order of the
   leaves (Bar-Joseph et al., 2001) of the average-linkage tree of the
   distances \\1 - r\\ between them, \\r\\ being the correlation of two
-  variables over the prototypes. Maps fitted to vector data only.
+  variables over the prototypes. Maps fitted to vector data only, but
+  with `planes`.
+
+  A map fitted with factors (see
+  [`fit()`](https://generics.r-lib.org/reference/fit.html)) has one
+  plane per variable of the data, and `variables` names these variables.
+  The prototypes give the proportions of the levels of a factor around
+  each unit, once their scaling is undone: its indicators averaged over
+  the neighbourhood. `form` chooses how a factor is drawn:
+
+  - `"bars"`: bars of the proportions, on a common scale from 0 to 1.
+    The default up to six levels: the bars of more levels are too thin.
+
+  - `"main"`: the level of the largest proportion, with the area of its
+    cell proportional to this proportion. The default beyond six levels.
+
+  - `"props"`: one plane per level, coloured by its proportion.
+
+  The planes of the factors are plots of their own, combined with those
+  of the numerical variables as below.
+
+  `planes`, a one-sided formula, chooses the planes, in its order: each
+  term separated by `+` gives one plane or more. A training variable (a
+  column of the prototypes, or a variable of the formula of
+  [`fit()`](https://generics.r-lib.org/reference/fit.html), a factor
+  being drawn by `form` as above) shows its prototypes. Any other term
+  is evaluated in `data`, one row per training observation (by default
+  the training data, in their units and with their factors, for a map
+  that kept them), and summarised in each unit with the weights of the
+  map:
+
+  - a term giving one value per observation, such as `log(population)`,
+    gives its weighted mean in each unit, or for a factor the bars of
+    its counts (as `bars()`) or its main level (as `main()`), as `form`
+    chooses (by default bars up to six levels); missing values are left
+    out;
+
+  - a term giving a single value, such as `median(gdp)` or `sum(error)`,
+    is evaluated on the observations of each unit: `n()` gives the sum
+    of their weights (their number without weights) and `.weights` their
+    weights, e.g. `weighted.mean(gdp, .weights)`;
+
+  - `main(x)` colours each unit by the level of `x` that weighs most in
+    it, its cell sized as in the hit map, its area proportional to the
+    proportion of that level; `props(x)` gives one plane per level, its
+    proportion in each unit, and `counts(x)` its weighted count;
+    `bars(x)` draws the counts of the levels in each unit as bars, on a
+    scale common to the units (as the `"data"` display).
+
+  The empty units have no value. When all the planes are numerical, they
+  are facets of one plot, as above, as is a single plane; otherwise each
+  plane is a plot, the plots being combined by patchwork (in Suggests),
+  their identical legends collected, and the numerical planes sharing
+  their scale with `common_scale = TRUE` (see
+  [`share_scales()`](https://fabrice-rossi.github.io/yasomi/reference/share_scales.md)).
+  With `order = "correlation"`, the numerical planes are reordered in
+  their places. Not yet in
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  and
+  [`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md).
 
 - `"prototypes"`: one glyph per unit, representing its prototype, or the
   row of `values` given for the unit. Maps fitted to vector data, or any
@@ -482,6 +561,19 @@ autoplot(map, type = "data", values = iris$Species)
 
 # the flowers over the u-matrix
 autoplot(map, type = "u_matrix", values = iris$Species)
+
+# planes of a training variable and of summaries of the flowers
+autoplot(map,
+  type = "components", data = iris,
+  planes = ~ Petal.Length + median(Sepal.Width) + n()
+)
+
+if (requireNamespace("patchwork", quietly = TRUE)) {
+  autoplot(map,
+    type = "components", data = iris,
+    planes = ~ Petal.Length + main(Species) + bars(Species)
+  )
+}
 
 
 # daily curves of electricity demand, drawn as curves and as clocks

@@ -170,7 +170,7 @@ new <- c("Lisbon", "Stockholm", "Vienna")
 known <- setdiff(labels(eurodist), new)
 map <- fit(som_model(grid), as.dist(distances[known, known]))
 #> Warning in fit(som_model(grid), as.dist(distances[known, known])): Negative squared dissimilarities replaced by zero during the training
-#> ℹ The smallest value is -329823.808669469: the dissimilarities may not be
+#> ℹ The smallest value is -329823.80866947: the dissimilarities may not be
 #>   Euclidean.
 split(known, map$unit)
 #> $`1`
@@ -487,33 +487,29 @@ mixed$dissimilarity_weights
 #>  0.6542955  1.5283614
 ```
 
-The geography weighs more than the indicators. The hit map, with each
-unit coloured by the main region of its countries, shows that the
-regions of the world occupy contiguous areas of the map, which the
-indicators order from the richest countries, on the left, to the poorest
-ones, on the right.
+The geography weighs more than the indicators. The map of the main
+region of the countries of each unit (`main()` in the formula of the
+component planes) shows that the regions of the world occupy contiguous
+areas of the map, which the indicators order from the richest countries,
+on the left, to the poorest ones, on the right.
 
 ``` r
 
-units <- factor(mixed$unit, levels = seq_len(mixed$model$grid$size))
-main_region <- tapply(located$region, units, function(region) {
-  names(which.max(table(region)))
-})
-autoplot(mixed, fill = factor(main_region, levels(located$region))) +
+autoplot(mixed, type = "components", planes = ~ main(region), data = located) +
   labs(fill = "main region") +
   guides(fill = guide_legend(ncol = 2)) +
-  theme(legend.position = "bottom")
+  theme(legend.position = "bottom", strip.text = element_blank())
 ```
 
-![A hexagonal grid of 6 rows of 8 cells, each cell drawn with an area
-proportional to the number of countries of its unit and coloured by the
-main region of its countries. Europe and Central Asia fill the top left
-corner; North America one unit and Latin America and the Caribbean four
-units of the top two rows, in the middle; sub-Saharan Africa the right
-side. The Middle East and North Africa are in the centre and at the left
-end of the fifth row, South Asia in two units of the fifth row, and East
-Asia and the Pacific in most of the bottom
-row.](dissimilarities_files/figure-html/multiple-map-1.png)
+![A hexagonal grid of 6 rows of 8 cells, each cell coloured by the main
+region of the countries of its unit, its area proportional to the share
+of that region, within the grey outline of the cell. Europe and Central
+Asia fill the top left corner; North America one unit and Latin America
+and the Caribbean four units of the top two rows, in the middle;
+sub-Saharan Africa the right side. The Middle East and North Africa are
+in the centre and at the left end of the fifth row, South Asia in two
+units of the fifth row, and East Asia and the Pacific in most of the
+bottom row.](dissimilarities_files/figure-html/multiple-map-1.png)
 
 ## Relations between the variants
 

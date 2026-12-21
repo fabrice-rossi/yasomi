@@ -135,7 +135,8 @@ shown_planes <- share_scales(shown_planes)
 (shown_planes$sheet + ggtitle("sheet")) /
   (shown_planes$torus + ggtitle("torus")) +
   plot_layout(guides = "collect") &
-  labs(fill = "standardised\nvalue")
+  labs(fill = "standardised value") &
+  theme(legend.position = "bottom")
 ```
 
 ![Component planes of the GDP per capita (left) and of the fertility
@@ -284,7 +285,8 @@ wrap_plots(do.call(c, lapply(names(cycle_maps), function(name) {
       ggtitle(paste(name, "(second angle)"))
   )
 })), ncol = 2, guides = "collect") &
-  cyclic_scale("degrees", c(-180, 180))
+  cyclic_scale("degrees", c(-180, 180)) &
+  theme(legend.position = "bottom")
 ```
 
 ![Four hexagonal grids of 12 by 6 units, whose cells are coloured by the
@@ -423,19 +425,21 @@ do.call(rbind, lapply(day_maps, function(map) glance(map)[errors]))
 ```
 
 The numbers of days of each season (of the southern hemisphere) in the
-units of the sheet show why.
+units of the sheet show why. The component planes summarise any variable
+of the observations in each unit: `planes`, a formula, gives here the
+counts of the levels of the season (`counts()`), evaluated in `data`.
 
 ``` r
 
 month <- as.integer(format(unique(adelaide_demand$date), "%m"))
 seasons <- c("summer", "autumn", "winter", "spring")
 season <- factor(seasons[(month %/% 3) %% 4 + 1], levels = seasons)
-hits <- table(factor(day_maps$sheet$unit, levels = 1:48), season)
-season_maps <- lapply(seasons, function(name) {
-  autoplot(day_maps$sheet$model$grid, fill = hits[, name]) + ggtitle(name)
-})
-wrap_plots(share_scales(season_maps), guides = "collect") &
-  labs(fill = "days")
+autoplot(day_maps$sheet,
+  type = "components", planes = ~ counts(season),
+  data = data.frame(season), common_scale = TRUE
+) +
+  labs(fill = "days") +
+  theme(legend.position = "bottom")
 ```
 
 ![Four copies of the hexagonal sheet of 8 by 6 units, one per season,
@@ -452,6 +456,7 @@ when they share none.
 
 ``` r
 
+hits <- table(factor(day_maps$sheet$unit, levels = 1:48), season)
 shares <- sweep(hits, 2, colSums(hits), "/")
 overlap <- function(first, second) sum(pmin(shares[, first], shares[, second]))
 overlaps <- outer(seasons, seasons, Vectorize(overlap))
@@ -469,8 +474,9 @@ summer and winter hardly at all. The demand follows the temperature,
 which is about the same in autumn and in spring: the daily curves go
 from summer to winter and back along the same path. The year is cyclic,
 its daily curves are not: a sheet suits them, and a map that wraps the
-year folds them. The main season of the days of each unit, on the four
-maps, shows the fold:
+year folds them. The main season of the days of each unit (`main()`), on
+the four maps, shows the fold; the area of each cell is proportional to
+the share of its days in that season:
 
 ``` r
 
@@ -478,30 +484,37 @@ season_colours <- c(
   summer = "#D55E00", autumn = "#E69F00", winter = "#0072B2",
   spring = "#009E73"
 )
-main_season <- function(map) {
-  units <- factor(map$unit, levels = seq_len(map$model$grid$size))
-  counts <- table(units, season)
-  factor(seasons[max.col(counts, ties.method = "first")], levels = seasons)
-}
 wrap_plots(lapply(names(day_maps), function(name) {
-  autoplot(day_maps[[name]], fill = main_season(day_maps[[name]])) +
+  autoplot(day_maps[[name]],
+    type = "components", planes = ~ main(season), data = data.frame(season)
+  ) +
     ggtitle(name)
 }), guides = "collect") &
-  scale_fill_manual("main season", values = season_colours, drop = FALSE)
+  scale_fill_manual("main season", values = season_colours, drop = FALSE) &
+  theme(strip.text = element_blank(), legend.position = "bottom")
+#> Scale for fill is already present.
+#> Adding another scale for fill, which will replace the existing scale.
+#> Scale for fill is already present.
+#> Adding another scale for fill, which will replace the existing scale.
+#> Scale for fill is already present.
+#> Adding another scale for fill, which will replace the existing scale.
+#> Scale for fill is already present.
+#> Adding another scale for fill, which will replace the existing scale.
 ```
 
-![The hit maps of the four maps of 8 by 6 units fitted on the daily
-curves, the sheet, the horizontal and vertical cylinders and the torus,
-each cell sized by its number of days and coloured by the season of most
-of them: summer in vermilion, autumn in orange, winter in blue, spring
-in green. On the sheet, the summer fills the top rows, the winter the
-bottom right, and autumn and spring alternate in the rows between them.
-On the horizontal cylinder, the summer fills the left and right edges,
-which are glued, the winter the middle columns, and autumn and spring
-lie on both sides of the winter. On the vertical cylinder, the summer
-fills the top rows, continued across the bottom edge, which is glued to
-the top, the winter the middle rows, and autumn and spring lie above and
-below the winter. On the torus, the four seasons take several regions
+![The four maps of 8 by 6 units fitted on the daily curves, the sheet,
+the horizontal and vertical cylinders and the torus, each cell coloured
+by the season of most of its days, its area proportional to their share,
+within the grey outline of the cell: summer in vermilion, autumn in
+orange, winter in blue, spring in green. On the sheet, the summer fills
+the top rows, the winter the bottom right, and autumn and spring
+alternate in the rows between them. On the horizontal cylinder, the
+summer fills the left and right edges, which are glued, the winter the
+middle columns, and autumn and spring lie on both sides of the winter.
+On the vertical cylinder, the summer fills the top rows, continued
+across the bottom edge, which is glued to the top, the winter the middle
+rows, and autumn and spring lie above and below the winter. On the
+torus, the four seasons take several regions
 each.](structures_files/figure-html/demand-main-season-1.png)
 
 The sheet lays the path of the year once, from the summer to the winter,
@@ -570,7 +583,8 @@ The component planes of a few half-hours, on a common scale
 autoplot(day_maps$sheet,
   type = "components", common_scale = TRUE,
   variables = c("04:00", "08:00", "14:00", "19:00")
-)
+) +
+  theme(legend.position = "bottom")
 ```
 
 ![Four copies of the sheet, for 04:00, 08:00, 14:00 and 19:00, whose
@@ -650,23 +664,25 @@ do.call(rbind, lapply(window_maps, function(map) glance(map)[errors]))
 
 The cylinder is the best organised map. The mean start time of the
 windows of each unit, on a cyclic scale of colours, shows how each map
-lays the time of the day.
+lays the time of the day: a term of `planes` that gives a single value,
+here a circular mean, is evaluated on the windows of each unit.
 
 ``` r
 
-mean_hour <- function(map) {
-  angle <- 2 * pi * start_hour / 24
-  units <- factor(map$unit, levels = seq_len(map$model$grid$size))
-  mean_angle <- tapply(angle, units, function(a) {
-    atan2(mean(sin(a)), mean(cos(a)))
-  })
-  (mean_angle %% (2 * pi)) * 24 / (2 * pi)
+## the circular mean of times of the day, in hours
+mean_hour <- function(hour) {
+  angle <- 2 * pi * hour / 24
+  (atan2(mean(sin(angle)), mean(cos(angle))) %% (2 * pi)) * 24 / (2 * pi)
 }
 wrap_plots(lapply(names(window_maps), function(name) {
-  map <- window_maps[[name]]
-  autoplot(map$model$grid, fill = mean_hour(map)) + ggtitle(name)
+  autoplot(window_maps[[name]],
+    type = "components", planes = ~ mean_hour(start_hour),
+    data = data.frame(start_hour), common_scale = TRUE
+  ) +
+    ggtitle(name)
 }), ncol = 1, guides = "collect") &
-  cyclic_scale("start (hour)", c(0, 24))
+  cyclic_scale("start (hour)", c(0, 24)) &
+  theme(strip.text = element_blank())
 ```
 
 ![Three hexagonal grids of 12 by 6 units, for the sheet (top), the
@@ -809,7 +825,8 @@ direction_plots <- lapply(names(direction_maps), function(name) {
   autoplot(direction_maps[[name]], type = "u_matrix", form = "full") +
     ggtitle(name)
 })
-wrap_plots(share_scales(direction_plots), nrow = 1, guides = "collect")
+wrap_plots(share_scales(direction_plots), nrow = 1, guides = "collect") &
+  theme(legend.position = "bottom")
 ```
 
 ![The full u-matrices of the sheet, the torus and the sphere fitted to
@@ -836,7 +853,10 @@ edge.
 ``` r
 
 autoplot(on_sphere, type = "components") +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+  theme(
+    strip.text = element_text(margin = margin(4, 4, 4, 4)),
+    legend.position = "bottom"
+  )
 ```
 
 ![Three maps of the sphere of 92 units, drawn with the Equal Earth

@@ -243,7 +243,8 @@ autoplot(gtm,
     "gdp_per_capita", "infant_mortality", "trade", "forest",
     "female_labour", "urban"
   )
-)
+) +
+  theme(legend.position = "bottom")
 ```
 
 ![Six smooth component planes, each from its minimum in dark blue to its

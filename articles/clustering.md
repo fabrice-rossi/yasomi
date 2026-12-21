@@ -237,36 +237,39 @@ kmeans_fit <- fit(kmeans_model(4), X)
 ```
 
 Its clusters can be placed on the map: each unit is coloured by the
-cluster of most of its countries, each cluster being numbered as the
-super-cluster with which it shares the most countries, beside the hit
-map of the super-clusters, with their borders on both.
+cluster of most of its countries (`main()` in the formula of `planes`),
+the area of its cell proportional to their share, each cluster being
+numbered as the super-cluster with which it shares the most countries,
+beside the hit map of the super-clusters, with their borders on both.
 
 ``` r
 
 shared <- table(kmeans = kmeans_fit$cluster, super = clusters$cluster[som$unit])
 matched <- apply(shared, 1, which.max)
-counts <- table(factor(som$unit, levels = 1:48), matched[kmeans_fit$cluster])
-partitions <- list(
-  "super-clusters" = clusters$cluster,
-  "k-means" = as.integer(colnames(counts))[max.col(counts, "first")]
+group <- factor(matched[kmeans_fit$cluster], levels = 1:4)
+super_map <- autoplot(som,
+  fill = factor(clusters$cluster, levels = 1:4), borders = clusters$cluster
 )
-wrap_plots(lapply(names(partitions), function(name) {
-  autoplot(som,
-    fill = factor(partitions[[name]], levels = 1:4),
-    borders = clusters$cluster
-  ) + ggtitle(name)
-}), guides = "collect") &
-  labs(fill = "group")
+kmeans_map <- autoplot(som,
+  type = "components", planes = ~ main(group), data = data.frame(group),
+  borders = clusters$cluster
+)
+(super_map + ggtitle("super-clusters")) +
+  (kmeans_map + ggtitle("k-means") + theme(strip.text = element_blank())) +
+  plot_layout(guides = "collect") &
+  labs(fill = "group") &
+  theme(legend.position = "bottom")
 ```
 
-![Two hit maps of the 48 units side by side, with the borders of the
-four super-clusters: on the left, the cells coloured by super-cluster,
-on the right, by the cluster of the k-means of most of their countries.
-The two maps differ by six units: four units of super-cluster 1 along
-its border with super-cluster 2, one at the top and three in the middle,
-belong to the second group of the k-means, as one unit of super-cluster
-3 in the middle; one unit of super-cluster 2 at the bottom belongs to
-the first group.](clustering_files/figure-html/kmeans-map-1.png)
+![Two maps of the 48 units side by side, with the borders of the four
+super-clusters: on the left, the hit map coloured by super-cluster, on
+the right, each cell coloured by the cluster of the k-means of most of
+its countries, its area proportional to their share. The two maps differ
+by six units: four units of super-cluster 1 along its border with
+super-cluster 2, one at the top and three in the middle, belong to the
+second group of the k-means, as one unit of super-cluster 3 in the
+middle; one unit of super-cluster 2 at the bottom belongs to the first
+group.](clustering_files/figure-html/kmeans-map-1.png)
 
 The k-means and the super-clusters agree but for six units along their
 borders: the k-means moves the border between the richest countries and
@@ -562,7 +565,9 @@ jaccard_maps <- lapply(seq_along(stabilities), function(i) {
 })
 ## the similarities range from 0 to 1
 jaccard_maps <- share_scales(jaccard_maps, limits = list(fill = c(0, 1)))
-wrap_plots(jaccard_maps, guides = "collect") & labs(fill = "Jaccard")
+wrap_plots(jaccard_maps, guides = "collect") &
+  labs(fill = "Jaccard") &
+  theme(legend.position = "bottom")
 ```
 
 ![Four hit maps of the reference map, for 2, 3, 4 and 5 super-clusters,
@@ -663,7 +668,7 @@ ggplot(size_errors, aes(factor(units), error, fill = sample)) +
   geom_boxplot(outlier.size = 0.5) +
   facet_wrap(vars(measure), scales = "free_y") +
   labs(x = "units", y = NULL, fill = NULL) +
-  theme(legend.position = "bottom")
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
 ![Three panels of box plots of the errors of the bootstrap maps against
@@ -721,7 +726,8 @@ autoplot(lookup, type = "u_matrix") +
   geom_point(aes(x, y, colour = income),
     data = on_units(lookup), inherit.aes = FALSE
   ) +
-  scale_colour_brewer(palette = "Reds")
+  scale_colour_brewer(palette = "Reds") +
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
 ![The u-matrix of a hexagonal grid of 40 by 25 units, the map with a
@@ -746,7 +752,8 @@ autoplot(lookup, type = "u_matrix", form = "full") +
   geom_point(aes(x, y, colour = income),
     data = on_units(lookup), inherit.aes = FALSE
   ) +
-  scale_colour_brewer(palette = "Reds")
+  scale_colour_brewer(palette = "Reds") +
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
 ![The full u-matrix of the map with a final radius of 0: the grid
@@ -773,7 +780,8 @@ the borders between groups of countries.
 autoplot(lookup, type = "gradient", form = "borderlines") +
   geom_point(aes(x, y),
     data = on_units(lookup), inherit.aes = FALSE, size = 0.6
-  )
+  ) +
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
 ![The borderlines of the map with a final radius of 0, orange lines
@@ -802,7 +810,8 @@ autoplot(landscape, type = "u_matrix") +
   geom_point(aes(x, y, colour = income),
     data = on_units(landscape), inherit.aes = FALSE
   ) +
-  scale_colour_brewer(palette = "Reds")
+  scale_colour_brewer(palette = "Reds") +
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
 ![The u-matrix of the map with a final radius of 3, coloured from dark
@@ -838,7 +847,8 @@ autoplot(landscape, type = "u_matrix", form = "smooth") +
   geom_label(aes(x, y, label = country),
     data = countries_units[countries_units$country %in% isolated, ],
     inherit.aes = FALSE, size = 3, hjust = "inward", vjust = "inward"
-  )
+  ) +
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
 ![Filled contours of the u-matrix of the map with a final radius of 3,
@@ -864,7 +874,11 @@ autoplot(landscape, type = "smoothed_hits", smoothing = 150) +
   geom_point(aes(x, y, colour = income),
     data = on_units(landscape), inherit.aes = FALSE
   ) +
-  scale_colour_brewer(palette = "Reds")
+  scale_colour_brewer(palette = "Reds") +
+  theme(
+    legend.position = "bottom", legend.box = "vertical",
+    legend.key.width = unit(2, "lines")
+  )
 ```
 
 ![The smoothed data histogram of the map with a final radius of 3, with
@@ -895,7 +909,8 @@ autoplot(landscape, type = "p_matrix") +
   geom_point(aes(x, y, colour = income),
     data = on_units(landscape), inherit.aes = FALSE
   ) +
-  scale_colour_brewer(palette = "Reds")
+  scale_colour_brewer(palette = "Reds") +
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
 ![The P-matrix of the map with a final radius of 3, coloured from dark
@@ -923,7 +938,8 @@ autoplot(landscape, type = "u_star_matrix") +
   geom_point(aes(x, y, colour = income),
     data = on_units(landscape), inherit.aes = FALSE
   ) +
-  scale_colour_brewer(palette = "Reds")
+  scale_colour_brewer(palette = "Reds") +
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
 ![The U\*-matrix of the map with a final radius of 3, coloured from dark
@@ -991,7 +1007,8 @@ autoplot(round_map, type = "u_matrix") +
     data = data.frame(torus$pts[round_map$unit, ], income = income),
     inherit.aes = FALSE
   ) +
-  scale_colour_brewer(palette = "Reds")
+  scale_colour_brewer(palette = "Reds") +
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
 ![The u-matrix of the hexagonal torus of 40 by 24 units, coloured from
@@ -1025,7 +1042,8 @@ autoplot(shifted, type = "u_matrix") +
     ),
     inherit.aes = FALSE
   ) +
-  scale_colour_brewer(palette = "Reds")
+  scale_colour_brewer(palette = "Reds") +
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
 ![The same u-matrix, its units moved by 7 columns to the right and 8

@@ -125,7 +125,8 @@ compare_components <- function(maps, variables) {
     autoplot(maps[[name]], type = "components", variables = variables) +
       ggtitle(name)
   }), ncol = 1, guides = "collect") &
-    facet_wrap(vars(.data$variable), nrow = 1)
+    facet_wrap(vars(.data$variable), nrow = 1) &
+    theme(legend.position = "bottom")
 }
 complete_data <- X[complete.cases(X), ]
 standard <- fit(model, complete_data)
@@ -318,7 +319,8 @@ robust_maps <- list(standard = map, robust = robust)
 robust_plots <- lapply(names(robust_maps), function(name) {
   autoplot(robust_maps[[name]], type = "u_matrix") + ggtitle(name)
 })
-wrap_plots(share_scales(robust_plots), guides = "collect")
+wrap_plots(share_scales(robust_plots), guides = "collect") &
+  theme(legend.position = "bottom")
 ```
 
 ![Two u-matrices side by side, the map without robust updates on the

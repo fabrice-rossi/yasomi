@@ -226,7 +226,8 @@ draw_maps <- function(maps, cluster, ncol = 2) {
       ggtitle(name)
   }), ncol = ncol, guides = "collect") &
     guides(fill = "none") &
-    scale_colour_manual(NULL, values = c("#E69F00", "#0072B2", "black"))
+    scale_colour_manual(NULL, values = c("#E69F00", "#0072B2", "black")) &
+    theme(legend.position = "bottom")
 }
 ```
 
@@ -492,7 +493,8 @@ here those of the sheet fitted on atom.
 ``` r
 
 atom_sheet <- fitted$atom$sheet
-autoplot(atom_sheet, type = "smoothed_hits")
+autoplot(atom_sheet, type = "smoothed_hits") +
+  theme(legend.position = "bottom")
 ```
 
 ![The smoothed data histograms of the sheet of 40 by 26 units fitted on
@@ -510,7 +512,8 @@ the data, whatever the size of the map, and needs no change.
 
 ``` r
 
-autoplot(atom_sheet, type = "p_matrix")
+autoplot(atom_sheet, type = "p_matrix") +
+  theme(legend.position = "bottom")
 ```
 
 ![The P-matrix of the sheet fitted on atom, coloured from dark purple (0
@@ -535,7 +538,8 @@ draw the borderlines, which line up along the ridges.
 ``` r
 
 large <- maps[["1040 units"]]
-autoplot(large, type = "gradient", form = "borderlines")
+autoplot(large, type = "gradient", form = "borderlines") +
+  theme(legend.position = "bottom")
 ```
 
 ![The borderlines of the gradient field of the torus of 40 by 26 units
@@ -557,7 +561,8 @@ some ridges, but also crosses a valley, and cuts the second ring in two.
 ``` r
 
 ward <- super_cluster(large, k = 2)
-autoplot(ward, type = "u_matrix")
+autoplot(ward, type = "u_matrix") +
+  theme(legend.position = "bottom")
 ```
 
 ![The u-matrix of the torus of 40 by 26 units fitted on chainlink,
@@ -629,7 +634,8 @@ regions <- ifelse(
   "ridges"
 )
 valleys <- super_cluster(large, clusters = regions)
-autoplot(valleys, type = "u_matrix")
+autoplot(valleys, type = "u_matrix") +
+  theme(legend.position = "bottom")
 ```
 
 ![The u-matrix of the torus fitted on chainlink, coloured from dark

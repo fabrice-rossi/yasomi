@@ -193,7 +193,8 @@ autoplot(som,
     "life_expectancy", "fertility", "gdp_per_capita",
     "internet", "agriculture", "forest"
   )
-)
+) +
+  theme(legend.position = "bottom")
 ```
 
 ![Six hexagonal grids, one per indicator, with cells coloured from dark

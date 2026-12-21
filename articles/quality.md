@@ -180,7 +180,8 @@ legends into one).
 terms <- lapply(names(decompositions), function(name) {
   autoplot(decompositions[[name]]) + ggtitle(name)
 })
-wrap_plots(share_scales(terms), ncol = 1, guides = "collect")
+wrap_plots(share_scales(terms), ncol = 1, guides = "collect") &
+  theme(legend.position = "bottom")
 ```
 
 ![The three terms of the distortion of the two maps at radius 1, the map
@@ -530,7 +531,8 @@ on_map <- autoplot(smooth, type = "u_matrix", values = third) +
   guides(fill = "none") +
   ggtitle("map")
 plane + on_map + plot_layout(guides = "collect") &
-  scale_colour_gradient2("third\nprincipal\ncomponent")
+  scale_colour_gradient2("third principal component") &
+  theme(legend.position = "bottom")
 ```
 
 ![Two plots of the 121 countries coloured by their third principal
@@ -996,8 +998,11 @@ gdp_planes <- lapply(names(radius_maps), function(name) {
   ) + ggtitle(name)
 })
 wrap_plots(share_scales(gdp_planes), ncol = 3, guides = "collect") &
-  labs(fill = "GDP per capita\n(standardised\nlogarithm)") &
-  theme(strip.text = element_blank(), plot.title = element_text(size = 9))
+  labs(fill = "GDP per capita (standardised logarithm)") &
+  theme(
+    strip.text = element_blank(), plot.title = element_text(size = 9),
+    legend.position = "bottom"
+  )
 ```
 
 ![Nine component planes of GDP per capita, from dark purple (the lowest)
@@ -1103,7 +1108,8 @@ wrap_plots(lapply(names(size_maps), function(name) {
     ggtitle(name)
 }), ncol = 3, guides = "collect") &
   guides(fill = "none") &
-  labs(colour = "income")
+  labs(colour = "income") &
+  theme(legend.position = "bottom")
 ```
 
 ![The u-matrices of five hexagonal maps, of 12, 48, 108, 300 and 1200
