@@ -170,7 +170,7 @@ new <- c("Lisbon", "Stockholm", "Vienna")
 known <- setdiff(labels(eurodist), new)
 map <- fit(som_model(grid), as.dist(distances[known, known]))
 #> Warning in fit(som_model(grid), as.dist(distances[known, known])): Negative squared dissimilarities replaced by zero during the training
-#> ℹ The smallest value is -329823.80866947: the dissimilarities may not be
+#> ℹ The smallest value is -329823.808669469: the dissimilarities may not be
 #>   Euclidean.
 split(known, map$unit)
 #> $`1`
@@ -436,24 +436,59 @@ predict(kernel_map, K[, c(1, 51, 101)], new_data_norms = rep(1, 3))
 ## Several dissimilarities
 
 The observations can be described by several dissimilarities, computed
-for instance from different sources of data. Fitted to a list of
-`"dist"` objects, a map is the multiple relational SOM (Olteanu and
-Villa-Vialaneix, 2015): the relational map of the combined
-dissimilarities \\d^2 = \sum_m \alpha_m d_m^2\\. The weights
-\\\alpha_m\\ are 1, or, with `som_batch(adaptive = TRUE)`, adapted
-during the training as the weights of the variables of vector data (see
-[`vignette("vectors", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/vectors.md)):
-the weight of a dissimilarity is inversely proportional to its
-dispersion within the neighbourhoods of the map, the product of the
-weights being 1.
+for instance from different sources of data. Given a list of `"dist"`
+objects, [`fit()`](https://generics.r-lib.org/reference/fit.html)
+combines them into a single dissimilarity and fits the relational SOM of
+this combination: \\ d^2(x_i, x_j) = \sum\_{m=1}^M \lambda_m d_m^2(x_i,
+x_j). \\ When each \\d_m\\ is the Euclidean distance computed on a group
+of variables, \\d\\ is the Euclidean distance on all the variables, each
+weighted by its group (see the next section).
+
+Without adaptive weights, the weights \\\lambda_m\\ are 1, and the
+dissimilarities on the largest scales dominate the combination. With
+`som_batch(adaptive = TRUE)`, the weights are adapted during the
+training, as the weights of the variables of vector data (de Carvalho et
+al., 2016; see
+[`vignette("vectors", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/vectors.md)).
+After each update of the prototypes, the weights minimise the energy of
+the map under the constraint that their product is 1: \\ \lambda_m =
+\frac{\left(\prod\_{l=1}^M S_l\right)^{1/M}}{S_m}, \qquad S_m =
+\sum\_{i=1}^N \sum_u w_i K_r(\delta(c(i), u))\\ d_m^2(x_i, p_u). \\
+\\S_m\\ is the dispersion of the dissimilarity \\m\\ within the
+neighbourhoods of the map: \\d_m^2(x_i, p_u)\\ is given by the
+relational formula with the squared dissimilarities \\d_m^2\\ alone.
+Every dissimilarity then contributes the same amount \\\lambda_m S_m\\
+to the energy. A dissimilarity that varies little within the
+neighbourhoods, which the map therefore organises well, receives a large
+weight.
+
+With adaptive weights, the map does not depend on the scales of the
+dissimilarities: multiplying a dissimilarity by a constant changes the
+weights, not the map. Two things still depend on the scales: the weights
+themselves, and the initialisation by principal component analysis,
+computed from the combination with weights 1.
+
+The multiple relational SOM of Olteanu and Villa-Vialaneix (2015)
+combines the dissimilarities in the same way, with another constraint:
+its weights sum to 1, and they are updated by projected gradient steps
+during the online training. The constraint decides the weights, because
+the energy is linear in them when the prototypes are fixed. Under a sum
+of 1, its minimum puts all the weight on the dissimilarity of smallest
+dispersion; Olteanu and Villa-Vialaneix take small gradient steps
+instead. Under a product of 1, the minimum keeps every dissimilarity,
+has a closed form and does not depend on the scales. yasomi implements
+the product only, in the batch algorithm:
+[`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md)
+keeps the weights 1.
 
 Here, the countries are described by their indicators, with the Gower
 dissimilarity, and by their positions, with the great-circle distances
 between their capitals. Neither is Euclidean: their spectra are clipped.
-The adaptive weights compensate for the scales of the dissimilarities:
-to make them comparable, each dissimilarity is divided by its root mean
-square. The West Bank and Gaza, whose capital has no coordinates in the
-data, is left out.
+Each dissimilarity is then divided by its root mean square, so that both
+have the same total dispersion. Their adaptive weights then compare the
+shares of their dispersions left within the neighbourhoods of the map,
+and the map with weights 1 gives them the same importance. The West Bank
+and Gaza, whose capital has no coordinates in the data, is left out.
 
 ``` r
 
@@ -476,10 +511,9 @@ sources <- list(
   indicators = euclidean(as.dist(profiles_gower)),
   geography = euclidean(as.dist(positions))
 )
+multiple_model <- som_model(som_grid(8, 6, topology = "hexagonal"))
 mixed <- fit(
-  som_model(som_grid(8, 6, topology = "hexagonal"),
-    algorithm = som_batch(adaptive = TRUE)
-  ),
+  update(multiple_model, algorithm = som_batch(adaptive = TRUE)),
   sources
 )
 mixed$dissimilarity_weights
@@ -487,29 +521,84 @@ mixed$dissimilarity_weights
 #>  0.6542955  1.5283614
 ```
 
-The geography weighs more than the indicators. The map of the main
-region of the countries of each unit (`main()` in the formula of the
-component planes) shows that the regions of the world occupy contiguous
-areas of the map, which the indicators order from the richest countries,
-on the left, to the poorest ones, on the right.
+The weight of the geography is more than twice that of the indicators:
+the share of its dispersion that the map leaves within its
+neighbourhoods is less than half that of the indicators. The maps of
+each source alone and of both with weights 1 show what the combination
+does. The main region of the countries of each unit (`main()` in the
+formula of the component planes) shows how each map arranges the world.
 
 ``` r
 
-autoplot(mixed, type = "components", planes = ~ main(region), data = located) +
-  labs(fill = "main region") +
-  guides(fill = guide_legend(ncol = 2)) +
+multiple_maps <- list(
+  indicators = fit(multiple_model, sources$indicators),
+  geography = fit(multiple_model, sources$geography),
+  "both, weights 1" = fit(multiple_model, sources),
+  "both, adaptive weights" = mixed
+)
+plot_maps <- function(planes, ...) {
+  lapply(names(multiple_maps), function(name) {
+    autoplot(multiple_maps[[name]],
+      type = "components", planes = planes, data = located, ...
+    ) +
+      ggtitle(name)
+  })
+}
+```
+
+``` r
+
+wrap_plots(plot_maps(~ main(region)), ncol = 2, guides = "collect") &
+  labs(fill = "main region") &
+  guides(fill = guide_legend(ncol = 2)) &
   theme(legend.position = "bottom", strip.text = element_blank())
 ```
 
-![A hexagonal grid of 6 rows of 8 cells, each cell coloured by the main
-region of the countries of its unit, its area proportional to the share
-of that region, within the grey outline of the cell. Europe and Central
-Asia fill the top left corner; North America one unit and Latin America
-and the Caribbean four units of the top two rows, in the middle;
-sub-Saharan Africa the right side. The Middle East and North Africa are
-in the centre and at the left end of the fifth row, South Asia in two
-units of the fifth row, and East Asia and the Pacific in most of the
-bottom row.](dissimilarities_files/figure-html/multiple-map-1.png)
+![Four hexagonal grids of 6 rows of 8 cells, each cell coloured by the
+main region of the countries of its unit, its area proportional to the
+share of that region. On the map of the indicators, Europe and Central
+Asia fill the top left corner, Latin America and the Caribbean are
+scattered in the top rows, sub-Saharan Africa fills the right side and
+the Middle East and North Africa the bottom row, East Asia and the
+Pacific being scattered. On the map of the geography, the regions occupy
+large areas: East Asia and the Pacific the top left corner, Europe and
+Central Asia the centre, the Americas the top right corner, sub-Saharan
+Africa the bottom left corner and the right side. On both maps of the
+two sources, Europe and Central Asia fill the left side, North America
+one unit and Latin America and the Caribbean the top centre, sub-Saharan
+Africa the right side and East Asia and the Pacific most of the bottom
+row; with the adaptive weights, the Middle East and North Africa form a
+group in the centre, and South Asia two units of the fifth
+row.](dissimilarities_files/figure-html/multiple-regions-1.png)
+
+The geography alone gathers the regions in large areas, which the
+indicators alone break up, except for Europe and sub-Saharan Africa.
+Both sources together keep most regions together, and the adaptive
+weights, which favour the geography, gather the Middle East and North
+Africa and South Asia more than the weights 1. The mean logarithm of the
+GDP per capita of the countries of each unit shows what the indicators
+bring.
+
+``` r
+
+gdp_plots <- plot_maps(~ log(gdp_per_capita), common_scale = TRUE)
+wrap_plots(share_scales(gdp_plots), ncol = 2, guides = "collect") &
+  labs(fill = "GDP per capita\n(logarithm)") &
+  theme(legend.position = "bottom", strip.text = element_blank())
+```
+
+![Four hexagonal grids of 6 rows of 8 cells, coloured by the mean
+logarithm of the GDP per capita of the countries of each unit, on a
+common scale, empty units in grey. On the map of the indicators, it
+decreases from the left side to the right side. On the map of the
+geography, it follows no such order, the richest units being in the
+centre. On both maps of the two sources, it decreases from the left side
+to the right side, as on the map of the
+indicators.](dissimilarities_files/figure-html/multiple-gdp-1.png)
+
+The combined maps order the countries from the richest, on the left, to
+the poorest, on the right, as the indicators do, within the regions
+given by the geography.
 
 ## Relations between the variants
 
@@ -538,6 +627,44 @@ inner products, `tcrossprod(X)`) give the same map as the SOM of the
 vectors (with `cut = 0`). The vector SOM is however much faster, as the
 cost of the relational and kernel SOMs grows with the square of the
 number of observations.
+
+The same holds for several dissimilarities. When each is the Euclidean
+distance computed on a group of variables, the map of the list with
+adaptive weights is the map of the vectors with the adaptive weights of
+the groups (with `cut = 0`). Here, the indicators of the countries
+observed completely form three groups:
+
+``` r
+
+observed <- scale(na.omit(profiles))
+groups <- list(
+  population = c(
+    "life_expectancy", "fertility", "infant_mortality",
+    "adolescent_fertility", "over_65", "population_growth", "urban"
+  ),
+  economy = c(
+    "gdp_per_capita", "agriculture", "trade", "secondary_enrolment",
+    "internet", "electricity", "drinking_water", "health_expenditure",
+    "female_labour"
+  ),
+  environment = c("co2_per_capita", "renewable_energy", "forest")
+)
+group_model <- som_model(som_grid(6, 5, topology = "hexagonal"))
+by_dissimilarity <- fit(
+  update(group_model, algorithm = som_batch(adaptive = TRUE)),
+  lapply(groups, function(group) dist(observed[, group]))
+)
+group_of <- rep(names(groups), lengths(groups))
+by_variable <- fit(
+  update(group_model, algorithm = som_batch(adaptive = group_of, cut = 0)),
+  observed[, unlist(groups)]
+)
+identical(by_dissimilarity$unit, by_variable$unit)
+#> [1] TRUE
+by_dissimilarity$dissimilarity_weights
+#>  population     economy environment 
+#>   0.9134623   0.4889287   2.2390502
+```
 
 ## Displays and quality measures
 
@@ -583,6 +710,10 @@ by the weights of the map (`dissimilarity_weights`, see above).
 Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch kernel SOM
 and related Laplacian methods for social network analysis,
 *Neurocomputing*, 71(7–9), 1257–1273.
+
+de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016) Batch SOM
+algorithms for interval-valued data with automatic weighting of the
+variables, *Neurocomputing*, 182, 66–81.
 
 Gower, J. C. (1971) A general coefficient of similarity and some of its
 properties, *Biometrics*, 27(4), 857–871.

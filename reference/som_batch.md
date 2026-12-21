@@ -50,10 +50,11 @@ som_batch(
 
 - adaptive:
 
-  whether the weights of the variables of vector data are adapted during
-  the training: `FALSE` (default), `TRUE` (one weight per variable, the
-  indicators of a factor sharing one), or a vector giving the group of
-  each variable (one weight per group, see the section "Adaptive weights
+  whether the weights of the variables of vector data, or of several
+  dissimilarities, are adapted during the training: `FALSE` (default),
+  `TRUE` (one weight per variable or dissimilarity, the indicators of a
+  factor sharing one), or a vector giving the group of each variable or
+  dissimilarity (one weight per group, see the section "Adaptive weights
   of the variables").
 
 ## Value
@@ -147,12 +148,18 @@ group of each variable of the data frame or term of the formula. The
 `variable_weights` component of the map still has one weight per column.
 
 The adaptive weights are implemented for vector data without missing
-values and for several dissimilarities (a list of `"dist"` objects, see
-[fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md),
-whose groups are then given in the order of the list), with the single
-assignment rule and without robust updates; a variable that is constant
-within the neighbourhoods would receive an infinite weight (it is
-bounded): remove the constant variables.
+values, with the single assignment rule and without robust updates. A
+variable that is constant within the neighbourhoods would receive an
+infinite weight (it is bounded): remove the constant variables.
+
+The same weights combine several dissimilarities of the same
+observations, given to
+[fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md)
+as a list of `"dist"` objects: each dissimilarity takes the place of a
+variable, and its dispersion is computed by the relational formula. The
+section "Several dissimilarities" of
+[fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md)
+describes them.
 
 ## References
 

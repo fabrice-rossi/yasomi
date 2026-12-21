@@ -230,7 +230,7 @@ units.</p>
 <span><span class="va">known</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/labels.html" class="external-link">labels</a></span><span class="op">(</span><span class="va">eurodist</span><span class="op">)</span>, <span class="va">new</span><span class="op">)</span></span>
 <span><span class="va">map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist</a></span><span class="op">(</span><span class="va">distances</span><span class="op">[</span><span class="va">known</span>, <span class="va">known</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning in fit(som_model(grid), as.dist(distances[known, known])): Negative squared dissimilarities replaced by zero during the training</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> The smallest value is <span style="color: #0000BB;">-329823.80866947</span>: the dissimilarities may not be</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> The smallest value is <span style="color: #0000BB;">-329823.808669469</span>: the dissimilarities may not be</span></span>
 <span><span class="co">#&gt;   Euclidean.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="va">known</span>, <span class="va">map</span><span class="op">$</span><span class="va">unit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $`1`</span></span>
@@ -455,23 +455,57 @@ training observations:</p>
 <h2 id="several-dissimilarities">Several dissimilarities<a class="anchor" aria-label="anchor" href="#several-dissimilarities"></a>
 </h2>
 <p>The observations can be described by several dissimilarities,
-computed for instance from different sources of data. Fitted to a list
-of <code>"dist"</code> objects, a map is the multiple relational SOM
-(Olteanu and Villa-Vialaneix, 2015): the relational map of the combined
-dissimilarities <span class="math inline">\(d^2 = \sum_m \alpha_m
-d_m^2\)</span>. The weights <span class="math inline">\(\alpha_m\)</span> are 1, or, with
-<code>som_batch(adaptive = TRUE)</code>, adapted during the training as
-the weights of the variables of vector data (see
-<code><a href="../articles/vectors.html">vignette("vectors", package = "yasomi")</a></code>): the weight of a
-dissimilarity is inversely proportional to its dispersion within the
-neighbourhoods of the map, the product of the weights being 1.</p>
+computed for instance from different sources of data. Given a list of
+<code>"dist"</code> objects, <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> combines them into a
+single dissimilarity and fits the relational SOM of this combination:
+<span class="math display">\[
+d^2(x_i, x_j) = \sum_{m=1}^M \lambda_m d_m^2(x_i, x_j).
+\]</span> When each <span class="math inline">\(d_m\)</span> is the
+Euclidean distance computed on a group of variables, <span class="math inline">\(d\)</span> is the Euclidean distance on all the
+variables, each weighted by its group (see the next section).</p>
+<p>Without adaptive weights, the weights <span class="math inline">\(\lambda_m\)</span> are 1, and the dissimilarities
+on the largest scales dominate the combination. With
+<code>som_batch(adaptive = TRUE)</code>, the weights are adapted during
+the training, as the weights of the variables of vector data (de
+Carvalho et al., 2016; see
+<code><a href="../articles/vectors.html">vignette("vectors", package = "yasomi")</a></code>). After each update
+of the prototypes, the weights minimise the energy of the map under the
+constraint that their product is 1: <span class="math display">\[
+\lambda_m = \frac{\left(\prod_{l=1}^M S_l\right)^{1/M}}{S_m},
+\qquad
+S_m = \sum_{i=1}^N \sum_u w_i K_r(\delta(c(i), u))\, d_m^2(x_i, p_u).
+\]</span> <span class="math inline">\(S_m\)</span> is the dispersion of
+the dissimilarity <span class="math inline">\(m\)</span> within the
+neighbourhoods of the map: <span class="math inline">\(d_m^2(x_i,
+p_u)\)</span> is given by the relational formula with the squared
+dissimilarities <span class="math inline">\(d_m^2\)</span> alone. Every
+dissimilarity then contributes the same amount <span class="math inline">\(\lambda_m S_m\)</span> to the energy. A
+dissimilarity that varies little within the neighbourhoods, which the
+map therefore organises well, receives a large weight.</p>
+<p>With adaptive weights, the map does not depend on the scales of the
+dissimilarities: multiplying a dissimilarity by a constant changes the
+weights, not the map. Two things still depend on the scales: the weights
+themselves, and the initialisation by principal component analysis,
+computed from the combination with weights 1.</p>
+<p>The multiple relational SOM of Olteanu and Villa-Vialaneix (2015)
+combines the dissimilarities in the same way, with another constraint:
+its weights sum to 1, and they are updated by projected gradient steps
+during the online training. The constraint decides the weights, because
+the energy is linear in them when the prototypes are fixed. Under a sum
+of 1, its minimum puts all the weight on the dissimilarity of smallest
+dispersion; Olteanu and Villa-Vialaneix take small gradient steps
+instead. Under a product of 1, the minimum keeps every dissimilarity,
+has a closed form and does not depend on the scales. yasomi implements
+the product only, in the batch algorithm: <code><a href="../reference/som_online.html">som_online()</a></code>
+keeps the weights 1.</p>
 <p>Here, the countries are described by their indicators, with the Gower
 dissimilarity, and by their positions, with the great-circle distances
 between their capitals. Neither is Euclidean: their spectra are clipped.
-The adaptive weights compensate for the scales of the dissimilarities:
-to make them comparable, each dissimilarity is divided by its root mean
-square. The West Bank and Gaza, whose capital has no coordinates in the
-data, is left out.</p>
+Each dissimilarity is then divided by its root mean square, so that both
+have the same total dispersion. Their adaptive weights then compare the
+shares of their dispersions left within the neighbourhoods of the map,
+and the map with weights 1 gives them the same importance. The West Bank
+and Gaza, whose capital has no coordinates in the data, is left out.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">great_circle</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">longitude</span>, <span class="va">latitude</span>, <span class="va">radius</span> <span class="op">=</span> <span class="fl">6371</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">lon</span> <span class="op">&lt;-</span> <span class="va">longitude</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">/</span> <span class="fl">180</span></span>
@@ -492,26 +526,58 @@ data, is left out.</p>
 <span>  indicators <span class="op">=</span> <span class="fu">euclidean</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist</a></span><span class="op">(</span><span class="va">profiles_gower</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  geography <span class="op">=</span> <span class="fu">euclidean</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist</a></span><span class="op">(</span><span class="va">positions</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
+<span><span class="va">multiple_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">6</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">mixed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">6</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span>,</span>
-<span>    algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>adaptive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span>  <span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">multiple_model</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>adaptive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  <span class="va">sources</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">mixed</span><span class="op">$</span><span class="va">dissimilarity_weights</span></span>
 <span><span class="co">#&gt; indicators  geography </span></span>
 <span><span class="co">#&gt;  0.6542955  1.5283614</span></span></code></pre></div>
-<p>The geography weighs more than the indicators. The map of the main
-region of the countries of each unit (<code>main()</code> in the formula
-of the component planes) shows that the regions of the world occupy
-contiguous areas of the map, which the indicators order from the richest
-countries, on the left, to the poorest ones, on the right.</p>
+<p>The weight of the geography is more than twice that of the
+indicators: the share of its dispersion that the map leaves within its
+neighbourhoods is less than half that of the indicators. The maps of
+each source alone and of both with weights 1 show what the combination
+does. The main region of the countries of each unit (<code>main()</code>
+in the formula of the component planes) shows how each map arranges the
+world.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">mixed</span>, type <span class="op">=</span> <span class="st">"components"</span>, planes <span class="op">=</span> <span class="op">~</span> <span class="fu">main</span><span class="op">(</span><span class="va">region</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">located</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"main region"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guides.html" class="external-link">guides</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guide_legend.html" class="external-link">guide_legend</a></span><span class="op">(</span>ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<code class="sourceCode R"><span><span class="va">multiple_maps</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  indicators <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">multiple_model</span>, <span class="va">sources</span><span class="op">$</span><span class="va">indicators</span><span class="op">)</span>,</span>
+<span>  geography <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">multiple_model</span>, <span class="va">sources</span><span class="op">$</span><span class="va">geography</span><span class="op">)</span>,</span>
+<span>  <span class="st">"both, weights 1"</span> <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">multiple_model</span>, <span class="va">sources</span><span class="op">)</span>,</span>
+<span>  <span class="st">"both, adaptive weights"</span> <span class="op">=</span> <span class="va">mixed</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">plot_maps</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">planes</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">multiple_maps</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">multiple_maps</span><span class="op">[[</span><span class="va">name</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>      type <span class="op">=</span> <span class="st">"components"</span>, planes <span class="op">=</span> <span class="va">planes</span>, data <span class="op">=</span> <span class="va">located</span>, <span class="va">...</span></span>
+<span>    <span class="op">)</span> <span class="op">+</span></span>
+<span>      <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="va">name</span><span class="op">)</span></span>
+<span>  <span class="op">}</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">wrap_plots</a></span><span class="op">(</span><span class="fu">plot_maps</span><span class="op">(</span><span class="op">~</span> <span class="fu">main</span><span class="op">(</span><span class="va">region</span><span class="op">)</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">2</span>, guides <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span> <span class="op">&amp;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"main region"</span><span class="op">)</span> <span class="op">&amp;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guides.html" class="external-link">guides</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guide_legend.html" class="external-link">guide_legend</a></span><span class="op">(</span>ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">&amp;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span>, strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="dissimilarities_files/figure-html/multiple-map-1.png" class="r-plt" alt="A hexagonal grid of 6 rows of 8 cells, each cell coloured by the main region of the countries of its unit, its area proportional to the share of that region, within the grey outline of the cell. Europe and Central Asia fill the top left corner; North America one unit and Latin America and the Caribbean four units of the top two rows, in the middle; sub-Saharan Africa the right side. The Middle East and North Africa are in the centre and at the left end of the fifth row, South Asia in two units of the fifth row, and East Asia and the Pacific in most of the bottom row." width="100%"></p>
+<p><img src="dissimilarities_files/figure-html/multiple-regions-1.png" class="r-plt" alt="Four hexagonal grids of 6 rows of 8 cells, each cell coloured by the main region of the countries of its unit, its area proportional to the share of that region. On the map of the indicators, Europe and Central Asia fill the top left corner, Latin America and the Caribbean are scattered in the top rows, sub-Saharan Africa fills the right side and the Middle East and North Africa the bottom row, East Asia and the Pacific being scattered. On the map of the geography, the regions occupy large areas: East Asia and the Pacific the top left corner, Europe and Central Asia the centre, the Americas the top right corner, sub-Saharan Africa the bottom left corner and the right side. On both maps of the two sources, Europe and Central Asia fill the left side, North America one unit and Latin America and the Caribbean the top centre, sub-Saharan Africa the right side and East Asia and the Pacific most of the bottom row; with the adaptive weights, the Middle East and North Africa form a group in the centre, and South Asia two units of the fifth row." width="100%"></p>
+<p>The geography alone gathers the regions in large areas, which the
+indicators alone break up, except for Europe and sub-Saharan Africa.
+Both sources together keep most regions together, and the adaptive
+weights, which favour the geography, gather the Middle East and North
+Africa and South Asia more than the weights 1. The mean logarithm of the
+GDP per capita of the countries of each unit shows what the indicators
+bring.</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">gdp_plots</span> <span class="op">&lt;-</span> <span class="fu">plot_maps</span><span class="op">(</span><span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">gdp_per_capita</span><span class="op">)</span>, common_scale <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">wrap_plots</a></span><span class="op">(</span><span class="fu"><a href="../reference/share_scales.html">share_scales</a></span><span class="op">(</span><span class="va">gdp_plots</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">2</span>, guides <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span> <span class="op">&amp;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"GDP per capita\n(logarithm)"</span><span class="op">)</span> <span class="op">&amp;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span>, strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="dissimilarities_files/figure-html/multiple-gdp-1.png" class="r-plt" alt="Four hexagonal grids of 6 rows of 8 cells, coloured by the mean logarithm of the GDP per capita of the countries of each unit, on a common scale, empty units in grey. On the map of the indicators, it decreases from the left side to the right side. On the map of the geography, it follows no such order, the richest units being in the centre. On both maps of the two sources, it decreases from the left side to the right side, as on the map of the indicators." width="100%"></p>
+<p>The combined maps order the countries from the richest, on the left,
+to the poorest, on the right, as the indicators do, within the regions
+given by the geography.</p>
 </div>
 <div class="section level2">
 <h2 id="relations-between-the-variants">Relations between the variants<a class="anchor" aria-label="anchor" href="#relations-between-the-variants"></a>
@@ -524,7 +590,7 @@ then equivalent to the relational SOM of the dissimilarities, even when
 they are not Euclidean (the kernel matrix is then not positive
 semi-definite, and its initialisation by principal component analysis
 warns about it).</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">kernel_cities</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="fu"><a href="../reference/as_kernel_matrix.html">as_kernel_matrix</a></span><span class="op">(</span><span class="va">eurodist</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
@@ -536,6 +602,40 @@ inner products, <code>tcrossprod(X)</code>) give the same map as the SOM
 of the vectors (with <code>cut = 0</code>). The vector SOM is however
 much faster, as the cost of the relational and kernel SOMs grows with
 the square of the number of observations.</p>
+<p>The same holds for several dissimilarities. When each is the
+Euclidean distance computed on a group of variables, the map of the list
+with adaptive weights is the map of the vectors with the adaptive
+weights of the groups (with <code>cut = 0</code>). Here, the indicators
+of the countries observed completely form three groups:</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">observed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">na.omit</a></span><span class="op">(</span><span class="va">profiles</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">groups</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  population <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    <span class="st">"life_expectancy"</span>, <span class="st">"fertility"</span>, <span class="st">"infant_mortality"</span>,</span>
+<span>    <span class="st">"adolescent_fertility"</span>, <span class="st">"over_65"</span>, <span class="st">"population_growth"</span>, <span class="st">"urban"</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  economy <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    <span class="st">"gdp_per_capita"</span>, <span class="st">"agriculture"</span>, <span class="st">"trade"</span>, <span class="st">"secondary_enrolment"</span>,</span>
+<span>    <span class="st">"internet"</span>, <span class="st">"electricity"</span>, <span class="st">"drinking_water"</span>, <span class="st">"health_expenditure"</span>,</span>
+<span>    <span class="st">"female_labour"</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  environment <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"co2_per_capita"</span>, <span class="st">"renewable_energy"</span>, <span class="st">"forest"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">group_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">5</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">by_dissimilarity</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">group_model</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>adaptive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">groups</span>, <span class="kw">function</span><span class="op">(</span><span class="va">group</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">observed</span><span class="op">[</span>, <span class="va">group</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">group_of</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">groups</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/lengths.html" class="external-link">lengths</a></span><span class="op">(</span><span class="va">groups</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">by_variable</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">group_model</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>adaptive <span class="op">=</span> <span class="va">group_of</span>, cut <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="va">observed</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">groups</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">by_dissimilarity</span><span class="op">$</span><span class="va">unit</span>, <span class="va">by_variable</span><span class="op">$</span><span class="va">unit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span>
+<span><span class="va">by_dissimilarity</span><span class="op">$</span><span class="va">dissimilarity_weights</span></span>
+<span><span class="co">#&gt;  population     economy environment </span></span>
+<span><span class="co">#&gt;   0.9134623   0.4889287   2.2390502</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="displays-and-quality-measures">Displays and quality measures<a class="anchor" aria-label="anchor" href="#displays-and-quality-measures"></a>
@@ -580,6 +680,9 @@ computed on their combination, weighted by the weights of the map
 <p>Boulet, R., Jouve, B., Rossi, F. and Villa, N. (2008) Batch kernel
 SOM and related Laplacian methods for social network analysis,
 <em>Neurocomputing</em>, 71(7–9), 1257–1273.</p>
+<p>de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016) Batch
+SOM algorithms for interval-valued data with automatic weighting of the
+variables, <em>Neurocomputing</em>, 182, 66–81.</p>
 <p>Gower, J. C. (1971) A general coefficient of similarity and some of
 its properties, <em>Biometrics</em>, 27(4), 857–871.</p>
 <p>Hammer, B. and Hasenfuss, A. (2010) Topographic mapping of large
