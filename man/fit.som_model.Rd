@@ -66,7 +66,9 @@ dissimilarities, kernels and the online algorithm, \code{oscillating}
 specification scales them; for a data frame with factors or a
 formula, the coded matrix, with one column per numerical variable or
 term and one per level of a factor, see the section "Factors" of
-\code{\link[=som_model]{som_model()}}), when \code{keep_data} is \code{TRUE};
+\code{\link[=som_model]{som_model()}}; for several dissimilarities, the \code{"dist"} object of
+their combination with the final weights), when \code{keep_data} is
+\code{TRUE};
 \item \code{weights}: the weights of the observations (\code{NULL} without weights);
 \item \code{history}: when \code{keep_history} is \code{TRUE}, the prototypes used by each
 assignment, an array with one slice per row of \code{trace} (units x
@@ -116,10 +118,9 @@ computed from the dissimilarities between the observations by the
 relational formula;
 \item a list of \code{"dist"} objects, several dissimilarities between the same
 observations (e.g. computed from different sources of data): the
-\emph{multiple} relational self-organising map (Olteanu and
-Villa-Vialaneix, 2015), the relational map of the dissimilarities
-\eqn{\sqrt{\sum_m \alpha_m d_m^2}}{sqrt(sum_m alpha[m] d[m]^2)}, with
-\eqn{\alpha_m = 1}{alpha[m] = 1} or, with \code{som_batch(adaptive = TRUE)}, weights adapted during the training (see Details);
+relational self-organising map of their weighted combination, whose
+weights can be adapted during the training (see the section "Several
+dissimilarities");
 \item a kernel matrix (a \code{"kernel_matrix"} object, see \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}),
 holding all the evaluations of a positive semi-definite kernel on pairs
 of observations: the \emph{kernel} self-organising map (Boulet et al., 2008),
@@ -164,21 +165,78 @@ measures and displays that need the observations themselves (sums of
 squares of \code{\link[=super_cluster]{super_cluster()}}, \code{\link[=trustworthiness]{trustworthiness()}}, the \code{"data"} and
 \code{"projection"} displays) use the data completed in this way.
 
-The weights of several dissimilarities are adapted with
-\code{som_batch(adaptive = TRUE)} as the weights of the variables of vector
-data (see the section "Adaptive weights of the variables" of
-\code{\link[=som_batch]{som_batch()}}), the dispersion of a dissimilarity being computed by the
-relational formula; Olteanu and Villa-Vialaneix (2015) adapt the weights
-of a convex combination during the online training instead. The fitted
-map holds the weights in its \code{dissimilarity_weights} component, and
-\code{\link[=predict]{predict()}} then needs a list of matrices, one per dissimilarity
-(in the same order, or with the same names).
-
 The online algorithm (\code{\link[=som_online]{som_online()}}) presents the observations in a
 random order: set the seed of the random number generator of R with
 \code{\link[=set.seed]{set.seed()}} to reproduce a fit. The batch algorithm is deterministic,
 except for the random initialisations (\code{\link[=som_init_random]{som_init_random()}}).
 }
+\section{Several dissimilarities}{
+
+A list of \code{"dist"} objects describing the same observations is combined
+into a single dissimilarity, to which a relational map is fitted:
+\deqn{d(x_i, x_j) = \sqrt{\sum_m \lambda_m d_m^2(x_i, x_j)}.}{d(x[i],
+x[j]) = sqrt(sum_m lambda[m] d[m](x[i], x[j])^2).}
+Olteanu and Villa-Vialaneix (2015) combine the dissimilarities in the
+same way in their multiple relational self-organising map, but adapt the
+weights differently (see below).
+
+Without adaptive weights, the weights \eqn{\lambda_m}{lambda[m]} are 1,
+with every algorithm (\code{\link[=som_batch]{som_batch()}}, \code{\link[=som_online]{som_online()}} and \code{\link[=som_median]{som_median()}}).
+The dissimilarities on the largest scales then dominate the
+combination: bring them to a common scale first, e.g. by dividing each by
+its root mean square. To give a dissimilarity the weight \eqn{w},
+multiply it by \eqn{\sqrt{w}}{sqrt(w)}.
+
+With \code{som_batch(adaptive = TRUE)}, the weights are adapted during the
+training, as the weights of the variables of vector data (de Carvalho et
+al., 2016; see the section "Adaptive weights of the variables" of
+\code{\link[=som_batch]{som_batch()}}). After each update of the prototypes, they minimise the
+energy of the map under the constraint that their product is 1:
+\deqn{\lambda_m = \frac{(\prod_l S_l)^{1/M}}{S_m},}{lambda[m] =
+prod(S)^(1/M) / S[m],}
+where \eqn{M} is the number of dissimilarities and \eqn{S_m}{S[m]} the
+dispersion of the dissimilarity \eqn{m} within the neighbourhoods of the
+map:
+\deqn{S_m = \sum_i \sum_u w_i h_{u c(i)} d_m^2(x_i, p_u).}{S[m] = sum_i
+sum_u w[i] h[u, c(i)] d[m](x[i], p[u])^2.}
+Here \eqn{w_i}{w[i]} is the weight of the observation \eqn{i},
+\eqn{h_{u c(i)}}{h[u, c(i)]} the influence of its unit \eqn{c(i)} on the
+unit \eqn{u}, and \eqn{d_m^2(x_i, p_u)}{d[m](x[i], p[u])^2} the squared
+dissimilarity between the observation and the prototype of \eqn{u},
+computed by the relational formula from the dissimilarity \eqn{m}
+alone. Every dissimilarity then contributes the same amount,
+\eqn{\lambda_m S_m}{lambda[m] S[m]}, to the energy. A dissimilarity that
+varies little within the neighbourhoods, which the map therefore
+organises well, receives a large weight. With \code{adaptive} a vector giving
+the group of each dissimilarity, in the order of the list, the
+dissimilarities of a group share their weight.
+
+With adaptive weights, the map does not depend on the scales of the
+dissimilarities: from the same initial prototypes, multiplying a
+dissimilarity by a constant changes its weight, not the map. Two things
+still depend on the scales: the weights themselves, and the
+initialisation by \code{\link[=som_init_pca]{som_init_pca()}}, computed from the combination with
+weights 1. Bring the dissimilarities to a common scale to compare their
+weights.
+
+When each dissimilarity is the Euclidean distance computed on a group of
+variables, the combination is the Euclidean distance of all the
+variables, each weighted by its group. With adaptive weights, the map is
+then the map of the vector data with the adaptive weights of these
+groups (\code{som_batch(adaptive = groups, cut = 0)}).
+
+Olteanu and Villa-Vialaneix (2015) give the weights a sum of 1 and
+update them by projected stochastic gradient steps during the online
+training. yasomi adapts them in the batch algorithm only:
+\code{\link[=som_online]{som_online()}} keeps the weights 1.
+
+The fitted map is relational. It holds the weights in its
+\code{dissimilarity_weights} component, named as the elements of the list
+(\code{dissimilarity_1}, ... when the list has no names). \code{\link[=predict]{predict()}} needs
+a list of matrices, one per dissimilarity, between the training and the
+new observations, in the same order or with the same names.
+}
+
 \section{Contingency tables}{
 
 A two-dimensional contingency table (a \code{"table"} object, given e.g. by
@@ -247,6 +305,10 @@ dissimilarity data sets, \emph{Neural Computation}, 22(9), 2229--2284.
 
 Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
 multiple relational SOM, \emph{Neurocomputing}, 147, 15--30.
+
+de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016) Batch SOM
+algorithms for interval-valued data with automatic weighting of the
+variables, \emph{Neurocomputing}, 182, 66--81.
 
 Cottrell, M. and Letrémy, P. (2005) Missing values: processing with
 the Kohonen algorithm, in: \emph{Proceedings of Applied Stochastic Models

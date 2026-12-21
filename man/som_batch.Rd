@@ -32,10 +32,11 @@ updates").}
 \item{tuning}{the tuning constant of the robust weights (2 for
 \code{"huber"} and 7 for \code{"bisquare"} by default).}
 
-\item{adaptive}{whether the weights of the variables of vector data are
-adapted during the training: \code{FALSE} (default), \code{TRUE} (one weight per
-variable, the indicators of a factor sharing one), or a vector giving
-the group of each variable (one weight per group, see the section
+\item{adaptive}{whether the weights of the variables of vector data, or
+of several dissimilarities, are adapted during the training: \code{FALSE}
+(default), \code{TRUE} (one weight per variable or dissimilarity, the
+indicators of a factor sharing one), or a vector giving the group of
+each variable or dissimilarity (one weight per group, see the section
 "Adaptive weights of the variables").}
 }
 \value{
@@ -134,11 +135,15 @@ data frame or term of the formula. The \code{variable_weights} component of
 the map still has one weight per column.
 
 The adaptive weights are implemented for vector data without missing
-values and for several dissimilarities (a list of \code{"dist"} objects, see
-\link[=fit.som_model]{fit()}, whose groups are then given in the order of
-the list), with the single assignment rule and without robust updates;
-a variable that is constant within the neighbourhoods would receive an
+values, with the single assignment rule and without robust updates. A
+variable that is constant within the neighbourhoods would receive an
 infinite weight (it is bounded): remove the constant variables.
+
+The same weights combine several dissimilarities of the same
+observations, given to \link[=fit.som_model]{fit()} as a list of \code{"dist"}
+objects: each dissimilarity takes the place of a variable, and its
+dispersion is computed by the relational formula. The section "Several
+dissimilarities" of \link[=fit.som_model]{fit()} describes them.
 }
 
 \examples{
