@@ -15,7 +15,7 @@ naive_robust <- function(model, X, weights = NULL) {
   rho <- switch(algorithm$robust,
     huber = function(u) ifelse(u <= c, 1, c / u),
     bisquare = function(u) ifelse(u < c, (1 - (u / c)^2)^2, 0),
-    absolute = function(u) 1 / pmax(u, 1e-8)
+    absolute = function(u) 1 / pmax(u, 1e-3)
   )
   prototypes <- unname(model$init$prototypes)
   reweight <- function(prototypes) {

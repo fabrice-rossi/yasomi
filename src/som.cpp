@@ -154,8 +154,11 @@ struct BatchSom {
         }
         default:
           // absolute: Weiszfeld's weights, bounded for the observations
-          // that coincide with their prototype
-          w = 1 / std::max(u, 1e-8);
+          // close to their prototype (at least a thousandth of the median
+          // distance), which would otherwise take over the update: the
+          // weights are then those of Huber with tuning 1e-3, up to a
+          // factor
+          w = 1 / std::max(u, 1e-3);
         }
       }
       robust_weight[i] = w;

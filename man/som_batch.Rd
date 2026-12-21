@@ -84,10 +84,15 @@ the weighted median of these distances over all the observations, and
 \item \code{"bisquare"} (Tukey's biweight): \eqn{\rho(u) = (1 - (u/c)^2)^2} for
 \eqn{u < c}, 0 otherwise: the observations too far from their
 prototypes are ignored (\code{tuning} 7 by default);
-\item \code{"absolute"}: \eqn{\rho(u) = 1 / u}{rho(u) = 1 / u}, so that the
-algorithm minimises the weighted sum of the distances (not squared)
-between the observations and the prototypes, whose minima are spatial
-medians, by the iterations of Weiszfeld (\code{tuning} is not used).
+\item \code{"absolute"}: \eqn{\rho(u) = 1 / \max(u, 0.001)}{rho(u) = 1 /
+  max(u, 0.001)}, so that the algorithm minimises the weighted sum of
+the distances (not squared) between the observations and the
+prototypes, whose minima are spatial medians, by the iterations of
+Weiszfeld (\code{tuning} is not used). The bound stops an observation that
+reaches its prototype from taking over the update: these weights are
+those of \code{"huber"} with \code{tuning = 0.001}, up to a factor that the
+updates cancel, and the prototypes are spatial medians up to a
+thousandth of the median distance.
 }
 
 For a single variable with Gaussian residuals, the default \code{tuning}
