@@ -30,6 +30,7 @@ reference:
   contents:
   - fit.som_model
   - as_kernel_matrix
+  - disjunctive_table
   - predict.som_numeric
   - tidiers
   - format.som_fit
@@ -77,13 +78,15 @@ reference:
   desc: >
     Describe the units and the super-clusters by the variables, measure the
     importance of the variables, test the association of other variables
-    with the map and project a graph of the observations onto it.
+    with the map, check the positions of the levels of a survey and project
+    a graph of the observations onto it.
   contents:
   - describe_units
   - autoplot.som_description
   - variable_importance
   - autoplot.som_importance
   - som_association
+  - level_deviations
   - project_graph
   - autoplot.som_graph
 - title: "Reliability of a map"

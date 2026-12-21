@@ -171,10 +171,54 @@ generics::fit
 #' its own part; [predict()] and the measures on new data are not
 #' implemented. The margins weight the table: `weights` cannot be given.
 #'
+#' @section Disjunctive tables:
+#' A survey, whose individuals are described by factors, is analysed by
+#' KDISJ (Cottrell, Ibbou and Letrémy, 2004; Cottrell and Letrémy, 2005),
+#' which maps the individuals and the levels of the factors on the same
+#' grid. The survey is given as a complete disjunctive table, built by
+#' [disjunctive_table()]: a data frame of factors is otherwise coded as
+#' vector data (see the section "Factors" of [som_model()]).
+#' With \eqn{d_{ij}}{d[i, j]} the indicator of the level \eqn{j} for the
+#' individual \eqn{i}, \eqn{K} the number of factors and \eqn{b_j}{b[j]}
+#' the number of individuals of the level \eqn{j}, the table is corrected
+#' as in multiple correspondence analysis, into
+#' \eqn{d_{ij} / \sqrt{K b_j}}{d[i, j] / sqrt(K b[j])}. An individual is
+#' described by its row of the corrected table, and a level by its column:
+#' all the levels have the same norm, and two levels are close when their
+#' individuals overlap, whatever their frequencies. Each individual is
+#' extended by the column of its rarest level, the most characteristic of
+#' it (the mean of the columns of its rarest levels when several are
+#' equally rare); the levels are not extended. A prototype has both parts,
+#' but an individual is compared with the prototypes on its own part only,
+#' and a level on the other part.
+#'
+#' The batch algorithm updates the first part of the prototypes with the
+#' individuals, and the second part with the extensions of the individuals
+#' and with the levels. The \eqn{n} individuals weigh \eqn{1 / n} each and
+#' the \eqn{m} levels \eqn{1 / m}: the individuals and the levels count as
+#' many presentations. The online algorithm ([som_online()]) presents
+#' alternately an individual and a level, drawn uniformly, as in the
+#' original KDISJ: an individual is extended by its rarest level (drawn at
+#' random among those equally rare) and updates the whole prototypes, a
+#' level updates their second part only.
+#'
+#' The fitted map has class `"som_kdisj"`, and the classes of a map of a
+#' contingency table, the individuals being its rows and the levels its
+#' columns. Its `data` hold the extended vectors of the individuals, then
+#' the vectors of the levels (whose first part is missing), and its `unit`
+#' the units of the individuals, then of the levels, named by the row
+#' names of the survey and by `<variable>_<level>`.
+#' [augment()][augment.som_fit()] gives them, the `"labels"` display of
+#' [autoplot()][autoplot.som_fit()] writes them in the cells of the map,
+#' and [level_deviations()] checks the positions of the levels against
+#' their individuals. As for contingency tables, [predict()] and the
+#' measures on new data are not implemented, and `weights` cannot be
+#' given.
+#'
 #' @param object a SOM specification, created by [som_model()].
 #' @param data the data: a numeric matrix, a data frame (whose factors are
-#'   coded), a `"dist"` object, a list of `"dist"` objects, a kernel matrix
-#'   or a contingency table (see Details).
+#'   coded), a `"dist"` object, a list of `"dist"` objects, a kernel matrix,
+#'   a contingency table or a disjunctive table (see Details).
 #' @param formula an optional one-sided formula, the variables of `data` (a
 #'   data frame) to which the map is fitted (see Details).
 #' @param ... not used.
@@ -416,6 +460,9 @@ prepare_data <- function(data, missing = FALSE, training = TRUE,
     check_contingency_table(data, call)
     return(data)
   }
+  if (multiple && inherits(data, "disjunctive_table")) {
+    return(data)
+  }
   dist_list <- multiple && is.list(data) && !is.data.frame(data) &&
     length(data) > 0L && all(vapply(data, inherits, logical(1), "dist"))
   if (dist_list) {
@@ -519,6 +566,8 @@ check_missing_values <- function(data, training, arg, call) {
 data_size <- function(data) {
   if (inherits(data, "table")) {
     sum(dim(data))
+  } else if (inherits(data, "disjunctive_table")) {
+    sum(dim(data$indicators))
   } else if (inherits(data, "dist_list")) {
     attr(data[[1]], "Size")
   } else if (inherits(data, "dist")) {
@@ -537,6 +586,8 @@ data_type <- function(data) {
     "multiple"
   } else if (inherits(data, "table")) {
     "contingency"
+  } else if (inherits(data, "disjunctive_table")) {
+    "disjunctive"
   } else if (inherits(data, "kernel_matrix")) {
     "kernel"
   } else {

@@ -98,6 +98,7 @@ selected in an interactive page.
 
 Other fitted map tools:
 \code{\link[=format.som_fit]{format.som_fit()}},
+\code{\link[=level_deviations]{level_deviations()}},
 \code{\link[=predict.som_numeric]{predict.som_numeric()}},
 \code{\link[=project_graph]{project_graph()}},
 \code{\link[=prototype_distances]{prototype_distances()}},

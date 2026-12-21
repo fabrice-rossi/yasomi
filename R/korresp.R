@@ -12,7 +12,8 @@
 #'   `rows` and `columns`, the dimensions of the table, `conditional`, the
 #'   conditional distributions of the columns given the rows (`row`, one
 #'   row per row of the table) and of the rows given the columns (`column`),
-#'   and `labels`, the names of the rows and of the columns.
+#'   `labels`, the names of the rows and of the columns, and `kind`,
+#'   `"table"`.
 #' @noRd
 korresp_data <- function(table, call) {
   check_contingency_table(table, call)
@@ -38,7 +39,7 @@ korresp_data <- function(table, call) {
   list(
     data = data, weights = c(r, c), rows = nrow(p), columns = ncol(p),
     conditional = list(row = given_row, column = given_column),
-    labels = labels
+    labels = labels, kind = "table"
   )
 }
 
@@ -122,17 +123,47 @@ fit_som.table <- function(data, model, weights, keep_data, keep_history,
       call = call
     )
   }
-  algorithm <- model$algorithm
-  if (inherits(algorithm, "som_median")) {
+  check_korresp_model(model, data, "contingency tables", call)
+  korresp_fit(korresp_data(data, call), model, keep_history, verbose,
+    type = "contingency", call = call
+  )
+}
+
+#' Refuse the settings that KORRESP and KDISJ do not implement
+#'
+#' @param model the SOM specification.
+#' @param data the data, for the message of the median algorithm.
+#' @param what the type of data, for the messages.
+#' @param call the environment of the call, for the error messages.
+#' @returns `NULL` invisibly, or stops.
+#' @noRd
+check_korresp_model <- function(model, data, what, call) {
+  if (inherits(model$algorithm, "som_median")) {
     abort_median(data, call)
   }
   if (model$assignment != "single") {
-    abort_assignment(model$assignment, "contingency tables", call = call)
+    abort_assignment(model$assignment, what, call = call)
   }
-  check_not_robust(algorithm, "contingency tables", call = call)
-  prepared <- korresp_data(data, call)
+  check_not_robust(model$algorithm, what, call = call)
+}
+
+#' Fit KORRESP or KDISJ to the extended vectors of a table
+#'
+#' @param prepared the list given by `korresp_data()` or `kdisj_data()`.
+#' @param model the SOM specification.
+#' @param keep_history whether to keep the prototypes of each assignment.
+#' @param verbose whether to report the training.
+#' @param type the type of the maps whose prototypes can start the
+#'   training (see `som_init_given()`).
+#' @param class the class of the map before `"som_korresp"`, or `NULL`.
+#' @param call the environment of the call, for the error messages.
+#' @returns A fitted map of classes `class`, `"som_korresp"`,
+#'   `"som_numeric"` and `"som_fit"`.
+#' @noRd
+korresp_fit <- function(prepared, model, keep_history, verbose, type,
+                        class = NULL, call) {
   init <- model$init
-  if (identical(init$type, "contingency")) {
+  if (identical(init$type, type)) {
     init$type <- "numerical"
   }
   prototypes <- compute_init(init, prepared$data, model$grid,
@@ -140,7 +171,7 @@ fit_som.table <- function(data, model, weights, keep_data, keep_history,
     call = call
   )$prototypes
   control <- model_control(model, keep_history)
-  result <- if (inherits(algorithm, "som_online")) {
+  result <- if (inherits(model$algorithm, "som_online")) {
     online_korresp(model$grid, prepared, prototypes, model, keep_history)
   } else {
     korresp_som(model$grid, prepared, prototypes, control)
@@ -154,11 +185,30 @@ fit_som.table <- function(data, model, weights, keep_data, keep_history,
   }
   map <- new_som_fit(model, result$prototypes, result$unit, result$trace,
     data = prepared$data, weights = prepared$weights,
-    history = result$history, class = c("som_korresp", "som_numeric")
+    history = result$history, class = c(class, "som_korresp", "som_numeric")
   )
   names(map$unit) <- rownames(prepared$data)
   map$korresp <- list(rows = prepared$rows, columns = prepared$columns)
   map
+}
+
+#' Types of the observations of a map of a table
+#'
+#' @param object a map fitted to a contingency or a disjunctive table.
+#' @returns A factor with the type of each observation: `"row"` or
+#'   `"column"` for a contingency table, `"individual"` or `"level"` for a
+#'   disjunctive table.
+#' @noRd
+korresp_types <- function(object) {
+  types <- if (inherits(object, "som_kdisj")) {
+    c("individual", "level")
+  } else {
+    c("row", "column")
+  }
+  factor(
+    rep(types, c(object$korresp$rows, object$korresp$columns)),
+    levels = types
+  )
 }
 
 #' Parts of the extended profiles of a contingency table
@@ -270,14 +320,17 @@ abort_korresp_new_data <- function(call) {
   )
 }
 
-#' Batch KORRESP
+#' Batch KORRESP and KDISJ
 #'
 #' The batch SOM of the extended profiles of the rows and the columns of a
 #' contingency table, weighted by their masses, whose rows are assigned on
-#' the coordinates of their profiles and the columns on theirs.
+#' the coordinates of their profiles and the columns on theirs. For a
+#' disjunctive table (KDISJ), the individuals are the rows and the levels
+#' the columns, and the levels update the second part of the prototypes
+#' only (`kdisj_update()`).
 #'
 #' @param grid the prior structure.
-#' @param prepared the list given by `korresp_data()`.
+#' @param prepared the list given by `korresp_data()` or `kdisj_data()`.
 #' @param prototypes the initial prototypes.
 #' @param control the training parameters given by `model_control()`.
 #' @returns A list with components `prototypes`, `unit`, `trace` and
@@ -295,6 +348,12 @@ korresp_som <- function(grid, prepared, prototypes, control) {
     nv <- neighborhood(grid, radius, control$kernel.fun,
       normalised = control$normalised
     )
+    if (identical(prepared$kind, "disjunctive")) {
+      state$prototypes <- kdisj_update(
+        state$prototypes, state$unit, nv, prepared, control$cut
+      )
+      return(state)
+    }
     sums <- nv %*% weighted_unit_sums(data, state$unit, weights, units)
     norms <- drop(nv %*% weighted_counts(state$unit, weights, units))
     updated <- norms > control$cut
@@ -312,7 +371,7 @@ korresp_som <- function(grid, prepared, prototypes, control) {
   )
 }
 
-#' Online KORRESP
+#' Online KORRESP and KDISJ
 #'
 #' Presents alternately a row and a column of the table, drawn according
 #' to their masses: a row is extended by the profile of a column drawn
@@ -323,8 +382,14 @@ korresp_som <- function(grid, prepared, prototypes, control) {
 #' the presentations of each radius, all the rows and columns are
 #' assigned.
 #'
+#' For a disjunctive table (KDISJ), the individuals and the levels are
+#' drawn uniformly. An individual is extended by the column of its rarest
+#' level, drawn at random among its rarest levels when several are equally
+#' rare. A level is not extended: it updates the second part of the
+#' prototypes only.
+#'
 #' @param grid the prior structure.
-#' @param prepared the list given by `korresp_data()`.
+#' @param prepared the list given by `korresp_data()` or `kdisj_data()`.
 #' @param prototypes the initial prototypes.
 #' @param model the SOM specification.
 #' @param keep_history whether to keep the prototypes of each assignment.
@@ -350,6 +415,7 @@ online_korresp <- function(grid, prepared, prototypes, model, keep_history) {
   draw <- function(probabilities) {
     sample.int(length(probabilities), 1L, prob = probabilities)
   }
+  disjunctive <- identical(prepared$kind, "disjunctive")
   recorder <- trace_recorder(keep_history)
   unit <- NULL
   prototypes <- as.matrix(prototypes)
@@ -359,23 +425,35 @@ online_korresp <- function(grid, prepared, prototypes, model, keep_history) {
     )
     for (t in which(schedule$block == k)) {
       i <- presented[t]
+      # the coordinates updated: all but the first part of a level
+      updated <- seq_len(ncol(prototypes))
       if (is_row[t]) {
         part <- parts$row_part
-        other <- parts$column_obs[draw(prepared$conditional$row[i, ])]
+        other <- parts$column_obs[if (disjunctive) {
+          rarest_level(prepared$rarest[[i]])
+        } else {
+          draw(prepared$conditional$row[i, ])
+        }]
         vector <- c(data[i, part], data[other, parts$column_part])
       } else {
         part <- parts$column_part
-        other <- parts$row_obs[draw(prepared$conditional$column[i, ])]
         own <- parts$column_obs[i]
-        vector <- c(data[other, parts$row_part], data[own, part])
+        if (disjunctive) {
+          vector <- data[own, ]
+          updated <- part
+        } else {
+          other <- parts$row_obs[draw(prepared$conditional$column[i, ])]
+          vector <- c(data[other, parts$row_part], data[own, part])
+        }
       }
       gaps <- prototypes[, part, drop = FALSE] -
         rep(vector[part], each = grid$size)
       winner <- which.min(rowSums(gaps^2))
       influence <- schedule$rates[t] * nv[winner, ]
       influence[nv[winner, ] <= algorithm$cut] <- 0
-      prototypes <- prototypes + influence *
-        (rep(vector, each = grid$size) - prototypes)
+      current <- prototypes[, updated, drop = FALSE]
+      prototypes[, updated] <- current +
+        influence * (rep(vector[updated], each = grid$size) - current)
     }
     assigned <- korresp_bmu(prototypes, prepared)
     recorder$add(k, model$radii[k], sum(schedule$block <= k), assigned$error,
@@ -388,4 +466,13 @@ online_korresp <- function(grid, prepared, prototypes, model, keep_history) {
     prototypes = prototypes, unit = unit, trace = recorder$get(),
     history = recorder$history()
   )
+}
+
+#' The rarest level of an individual, at random among the ties
+#'
+#' @param levels the rarest levels of the individual.
+#' @returns One of them, drawn at random when there are several.
+#' @noRd
+rarest_level <- function(levels) {
+  if (length(levels) == 1L) levels else levels[sample.int(length(levels), 1L)]
 }

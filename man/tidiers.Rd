@@ -36,7 +36,9 @@ each observation, and \code{.distance}, the distance between the
 observation and the prototype of its unit, computed as by the map,
 on the scaled and coded data; for a map of a contingency table without
 \code{data}, one row per row and per column of the table, with columns
-\code{.label}, \code{.type} (\code{"row"} or \code{"column"}), \code{.unit} and \code{.distance};
+\code{.label}, \code{.type} (\code{"row"} or \code{"column"}), \code{.unit} and \code{.distance},
+and for a map of a disjunctive table, one row per individual and per
+level, \code{.type} being \code{"individual"} or \code{"level"};
 for a GTM, also \code{.x} and \code{.y}, the posterior mean of the observation
 (see \code{\link[=posterior_means]{posterior_means()}}), and \code{.log_likelihood}, its log-likelihood;
 \item \code{tidy()}: one row per unit, with columns \code{unit} (its index), \code{grid_x}
@@ -117,6 +119,7 @@ with(augment(rmap, iris), table(.unit, Species))
 Other fitted map tools:
 \code{\link[=describe_units]{describe_units()}},
 \code{\link[=format.som_fit]{format.som_fit()}},
+\code{\link[=level_deviations]{level_deviations()}},
 \code{\link[=predict.som_numeric]{predict.som_numeric()}},
 \code{\link[=project_graph]{project_graph()}},
 \code{\link[=prototype_distances]{prototype_distances()}},

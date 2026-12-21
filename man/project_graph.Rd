@@ -88,6 +88,7 @@ Française de Statistique}, 156(3), 95--119.
 Other fitted map tools:
 \code{\link[=describe_units]{describe_units()}},
 \code{\link[=format.som_fit]{format.som_fit()}},
+\code{\link[=level_deviations]{level_deviations()}},
 \code{\link[=predict.som_numeric]{predict.som_numeric()}},
 \code{\link[=prototype_distances]{prototype_distances()}},
 \code{\link[=som_association]{som_association()}},

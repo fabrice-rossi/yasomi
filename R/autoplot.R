@@ -135,7 +135,8 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   These three displays need the training data, kept in the map
 #'   (`keep_data = TRUE` in [fit()]) except for dissimilarities (and for
 #'   the P- and U*-matrices of dissimilarities, the radius); the P- and
-#'   U*-matrices are not available for contingency tables.
+#'   U*-matrices are not available for contingency and disjunctive
+#'   tables.
 #' - `"gradient"`: the gradient field of the map (Pölzlbauer et al., 2006,
 #'   see [gradient_field()]) over the mean u-matrix in shades of grey
 #'   (light for small distances). Its kernel has the width `sigma`. With
@@ -228,11 +229,12 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   with one such column. Maps fitted to vector data and kept
 #'   (`keep_data = TRUE` in [fit()]), or any map with `values`.
 #' - `"labels"`: the labels of the observations written in the cells of
-#'   their units, the rows and the columns of a contingency table in two
-#'   colours. The labels are by default the names of the observations (the
-#'   row names of the data or the labels of the dissimilarities kept in the
-#'   map), or `values`, one per training observation; the missing and empty
-#'   ones are skipped. Available for every map.
+#'   their units, the rows and the columns of a contingency table, or the
+#'   individuals and the levels of a disjunctive table, in two colours. The
+#'   labels are by default the names of the observations (the row names of
+#'   the data or the labels of the dissimilarities kept in the map), or
+#'   `values`, one per training observation; the missing and empty ones are
+#'   skipped. Available for every map.
 #' - `"projection"`: the map in the data space, with the observations, the
 #'   prototypes, and segments joining the prototypes of neighbouring units
 #'   (see [grid_edges()]). Two-dimensional data are shown as they are; other
@@ -393,7 +395,8 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   - `"labels"`: one row per label drawn, with columns `label`,
 #'   `observation` (the index of the training observation), `unit`, `x` and
 #'   `y` (the position of the label), and `type` (`"row"` or `"column"`)
-#'   for a contingency table;
+#'   for a contingency table, `"individual"` or `"level"` for a disjunctive
+#'   table;
 #'   - `"projection"`: one row per observation and per prototype, with
 #'     columns `kind` (`"observation"` or `"prototype"`), `unit`, `x` and
 #'     `y`;
@@ -1000,12 +1003,7 @@ labels_display <- function(object, values, call) {
     )
   }
   values <- as.character(values)
-  type <- if (inherits(object, "som_korresp")) {
-    factor(
-      rep(c("row", "column"), c(object$korresp$rows, object$korresp$columns)),
-      levels = c("row", "column")
-    )
-  }
+  type <- if (inherits(object, "som_korresp")) korresp_types(object)
   # the missing and empty labels are not drawn
   drawn <- which(!is.na(values) & nzchar(values))
   unit <- unit[drawn]

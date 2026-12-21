@@ -81,10 +81,13 @@ print.summary_som_fit <- function(x, ...) {
 #' Type of data of a fitted map
 #'
 #' @param som a fitted map.
-#' @returns `"numerical"`, `"relational"` or `"kernel"`.
+#' @returns `"numerical"`, `"relational"`, `"kernel"`, `"contingency"` or
+#'   `"disjunctive"`.
 #' @noRd
 som_type <- function(som) {
-  if (inherits(som, "som_korresp")) {
+  if (inherits(som, "som_kdisj")) {
+    "disjunctive"
+  } else if (inherits(som, "som_korresp")) {
     "contingency"
   } else if (inherits(som, "som_relational")) {
     "relational"
@@ -105,7 +108,8 @@ som_title <- function(type) {
     numerical = "Self-organising map",
     relational = "Relational self-organising map (dissimilarity data)",
     kernel = "Kernel self-organising map",
-    contingency = "Self-organising map of a contingency table (KORRESP)"
+    contingency = "Self-organising map of a contingency table (KORRESP)",
+    disjunctive = "Self-organising map of a disjunctive table (KDISJ)"
   )
 }
 

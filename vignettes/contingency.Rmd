@@ -1,8 +1,8 @@
 ---
-title: "Maps of contingency tables"
+title: "Maps of contingency and disjunctive tables"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Maps of contingency tables}
+  %\VignetteIndexEntry{Maps of contingency and disjunctive tables}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -24,7 +24,9 @@ rows and the columns in the same low-dimensional space, so that the
 associated rows and columns are close. KORRESP (Cottrell et al., 2004;
 Cottrell and Letrémy, 2005) does the same on the grid of a self-organising
 map: the rows and the columns are assigned to its units, the associated
-ones to the same or to neighbouring units.
+ones to the same or to neighbouring units. KDISJ, by the same authors,
+extends it to surveys, whose individuals are described by several
+categorical variables.
 
 ```{r setup}
 library(yasomi)
@@ -157,6 +159,99 @@ map is less tidy: with a finite number of random presentations, several
 rows and columns are a unit away from those they go with: Hyundai and
 Volkswagen from the classes they share with Honda and Audi, Nissan and
 Pontiac from the mid-size cars, and the pickups from Dodge.
+
+## Individuals and levels of a survey
+
+A survey describes individuals by several categorical variables. KDISJ
+(Cottrell et al., 2004; Cottrell and Letrémy, 2005) maps the individuals
+and the levels of all the variables on the same grid, as multiple
+correspondence analysis does in a plane. We describe the 234 cars of `mpg`
+by five variables: their class, drive, number of cylinders, fuel and type
+of transmission.
+
+```{r survey}
+answers <- data.frame(
+  class = mpg$class,
+  drive = factor(mpg$drv, labels = c("4wd", "front", "rear")),
+  cyl = factor(mpg$cyl),
+  fuel = factor(mpg$fl,
+    labels = c("CNG", "diesel", "ethanol", "premium", "regular")
+  ),
+  trans = sub("\\(.*", "", mpg$trans)
+)
+survey <- disjunctive_table(answers)
+survey
+```
+
+`disjunctive_table()` builds the complete disjunctive table of the survey:
+one column per level, whose indicators tell which individuals have the
+level. KDISJ corrects it as multiple correspondence analysis does. An
+individual is described by its row, and a level by its column, so that two
+levels are close when they share their individuals, whatever their
+frequencies. Each individual is also extended by the column of its rarest
+level, its most specific feature, and each prototype has a part for the
+individuals and a part for the levels (see the section "Disjunctive
+tables" of `?fit`). `fit()` fits a map to the table:
+
+```{r kdisj}
+kdisj <- fit(som_model(som_grid(6, 5, topology = "hexagonal")), survey)
+kdisj
+```
+
+The levels written on the map show what characterises each of its regions.
+The `"labels"` display does not draw missing labels: the labels below keep
+the levels only, as the 234 cars would cover the map. The thick borders
+separate four super-clusters of the units.
+
+```{r kdisj-levels}
+#| fig.alt: >
+#|   A hexagonal grid of 5 rows of 6 cells, with the levels of the five
+#|   variables written in the cells of their units and thick borders around
+#|   four super-clusters. On the top left, class_midsize and drive_front.
+#|   On the left and the bottom left, class_compact, cyl_4, fuel_premium
+#|   and trans_manual. On the top and the right, cyl_6, class_minivan,
+#|   class_pickup, fuel_regular, trans_auto, drive_4wd, class_suv, cyl_8
+#|   and, at the bottom right, fuel_ethanol. In the middle and at the
+#|   bottom, class_subcompact, fuel_diesel, fuel_CNG, cyl_5, class_2seater
+#|   and drive_rear.
+clusters <- super_cluster(kdisj, k = 4)
+described <- augment(kdisj)
+levels <- ifelse(described$.type == "level", described$.label, NA)
+autoplot(kdisj, type = "labels", values = levels, borders = clusters$cluster) +
+  theme(legend.position = "none")
+```
+
+The map separates the large cars on the top right (the sport-utility
+vehicles, the pickups and the minivans, with four-wheel drive, six or eight
+cylinders and an automatic transmission), the mid-size cars with front
+drive on the top left, and the compact cars with four cylinders, premium
+fuel and a manual transmission on the bottom left. The subcompact and the
+two-seat cars, with rear drive, lie in the middle and at the bottom, with
+the rare engines of five cylinders and the rare fuels, diesel and
+compressed natural gas.
+
+`level_deviations()` checks the positions of the levels against their
+individuals, as Cottrell and Letrémy (2005) do. The deviation of a level is
+the number of individuals of its super-cluster that have the level, minus
+the number expected if they had it as often as all the individuals do. A
+positive deviation means that the level is over-represented among the
+individuals near it.
+
+```{r deviations}
+level_deviations(kdisj, clusters)
+```
+
+All the deviations are positive, but that of the fuel CNG, which a single
+car uses: the levels lie among the individuals that have them. The main
+classes, the three drives and the eight cylinders have the largest
+deviations: they structure the survey. The six cylinders, the automatic
+transmission and the regular fuel are frequent everywhere, and their
+super-clusters exceed their expected numbers by less than a fifth.
+
+As for KORRESP, the batch algorithm presents all the individuals and the
+levels at once, and `som_online()` gives the original online algorithm:
+it presents alternately an individual, extended by one of its rarest
+levels, and a level.
 
 ## References
 

@@ -692,6 +692,7 @@ type_description <- function(type) {
     relational = "dissimilarities",
     multiple = "several dissimilarities",
     contingency = "a contingency table",
+    disjunctive = "a disjunctive table",
     kernel = "a kernel matrix"
   )
 }

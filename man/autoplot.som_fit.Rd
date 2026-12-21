@@ -171,7 +171,8 @@ lines and stars, or \code{xmin}, \code{xmax}, \code{ymin} and \code{ymax} for ba
 \item \code{"labels"}: one row per label drawn, with columns \code{label},
 \code{observation} (the index of the training observation), \code{unit}, \code{x} and
 \code{y} (the position of the label), and \code{type} (\code{"row"} or \code{"column"})
-for a contingency table;
+for a contingency table, \code{"individual"} or \code{"level"} for a disjunctive
+table;
 \item \code{"projection"}: one row per observation and per prototype, with
 columns \code{kind} (\code{"observation"} or \code{"prototype"}), \code{unit}, \code{x} and
 \code{y};
@@ -212,7 +213,8 @@ reduces the distances inside the clusters.
 These three displays need the training data, kept in the map
 (\code{keep_data = TRUE} in \code{\link[=fit]{fit()}}) except for dissimilarities (and for
 the P- and U*-matrices of dissimilarities, the radius); the P- and
-U*-matrices are not available for contingency tables.
+U*-matrices are not available for contingency and disjunctive
+tables.
 \item \code{"gradient"}: the gradient field of the map (Pölzlbauer et al., 2006,
 see \code{\link[=gradient_field]{gradient_field()}}) over the mean u-matrix in shades of grey
 (light for small distances). Its kernel has the width \code{sigma}. With
@@ -307,11 +309,12 @@ common scale), as does a character or logical vector, or a data frame
 with one such column. Maps fitted to vector data and kept
 (\code{keep_data = TRUE} in \code{\link[=fit]{fit()}}), or any map with \code{values}.
 \item \code{"labels"}: the labels of the observations written in the cells of
-their units, the rows and the columns of a contingency table in two
-colours. The labels are by default the names of the observations (the
-row names of the data or the labels of the dissimilarities kept in the
-map), or \code{values}, one per training observation; the missing and empty
-ones are skipped. Available for every map.
+their units, the rows and the columns of a contingency table, or the
+individuals and the levels of a disjunctive table, in two colours. The
+labels are by default the names of the observations (the row names of
+the data or the labels of the dissimilarities kept in the map), or
+\code{values}, one per training observation; the missing and empty ones are
+skipped. Available for every map.
 \item \code{"projection"}: the map in the data space, with the observations, the
 prototypes, and segments joining the prototypes of neighbouring units
 (see \code{\link[=grid_edges]{grid_edges()}}). Two-dimensional data are shown as they are; other
