@@ -19,10 +19,10 @@ knitr::opts_chunk$set(
 
 yasomi implements Kohonen's self-organising map (SOM), trained by the batch
 or the online algorithm, for vector data, possibly incomplete, for data
-described by dissimilarities or by a kernel, and for contingency tables. It
-includes the classical displays of the fitted maps, measures of their
-quality and tools to choose their parameters, to cluster their units and to
-interpret them. This vignette shows the main features of the package on
+described by dissimilarities or by a kernel, for contingency tables and for
+surveys. It includes the classical displays of the fitted maps, measures of
+their quality and tools to choose their parameters, to cluster their units
+and to interpret them. This vignette shows the main features of the package on
 vector data; the other vignettes, listed [at its end](#going-further), go
 further.
 
@@ -547,8 +547,9 @@ The other vignettes of yasomi, also opened from R with `vignette()` (e.g.
 - [Maps of dissimilarity and kernel data](dissimilarities.html)
   (`"dissimilarities"`): maps of data described by dissimilarities, several
   of them, or by a kernel;
-- [Maps of contingency tables](contingency.html) (`"contingency"`): maps
-  of the rows and the columns of a contingency table;
+- [Maps of contingency and disjunctive tables](contingency.html)
+  (`"contingency"`): maps of the rows and the columns of a contingency
+  table, and of the individuals and the levels of a survey;
 - [Online training and large data](online.html) (`"online"`): the online
   training algorithm, and maps of larger data;
 - [The generative topographic mapping](gtm.html) (`"gtm"`): the

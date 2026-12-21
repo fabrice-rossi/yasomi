@@ -1188,7 +1188,8 @@ given by `fortify()` methods and by functions returning data frames.
     kernel, the corrections of dissimilarities that are not Euclidean, the
     median SOM and the maps of several dissimilarities;
   - `vignette("contingency")`, new, maps the manufacturers and the classes
-    of cars with KORRESP;
+    of cars with KORRESP, and the cars described by five factors with
+    KDISJ;
   - `vignette("online")`, new, presents the online algorithm, on larger
     data, and compares Letrémy's online algorithm with the default one,
     which organises the maps less well but quantises the data better;
