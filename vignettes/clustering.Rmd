@@ -444,7 +444,7 @@ for (stability in stabilities) {
 On the hit maps of the reference maps, each unit coloured by the mean
 Jaccard similarity of its super-cluster:
 
-```{r jaccard-k-maps, fig.height = 5, message = FALSE}
+```{r jaccard-k-maps, fig.height = 5}
 #| fig.alt: >
 #|   Four hit maps of the reference map, for 2, 3, 4 and 5 super-clusters,
 #|   with the borders of the super-clusters, each cell coloured by the mean
@@ -456,15 +456,17 @@ Jaccard similarity of its super-cluster:
 #|   green (0.76 and 0.87), the two middle ones teal (0.52 and 0.55). With
 #|   five, the left super-cluster is split, its top part dark blue (0.42),
 #|   and only the bottom right one stays light green (0.88).
-wrap_plots(lapply(seq_along(stabilities), function(i) {
+jaccard_maps <- lapply(seq_along(stabilities), function(i) {
   reference <- stabilities[[i]]$reference
   groups <- super_cluster(reference, k = i + 1)$cluster
   found <- stabilities[[i]]$clusters
   jaccard <- found$jaccard[match(groups, found$super_cluster)]
   autoplot(reference, fill = jaccard, borders = groups) +
     ggtitle(paste(i + 1, "super-clusters"))
-}), guides = "collect") &
-  scale_fill_viridis_c("Jaccard", limits = c(0, 1))
+})
+## the similarities range from 0 to 1
+jaccard_maps <- share_scales(jaccard_maps, limits = list(fill = c(0, 1)))
+wrap_plots(jaccard_maps, guides = "collect") & labs(fill = "Jaccard")
 ```
 
 The super-cluster of the poorest countries, at the bottom right, stays
