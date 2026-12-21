@@ -3,6 +3,10 @@
 ## displays and over the posterior means, checked in the data of the ggplot
 ## objects.
 
+## Skipped on CRAN, to keep its check short: CI and devtools::test() run
+## these tests, and the examples and the vignettes draw the displays there.
+skip_on_cran()
+
 ## a GTM of the helper data, with named observations
 girafe_gtm <- function(...) {
   data <- gtm_data()

@@ -1,3 +1,7 @@
+## Skipped on CRAN, to keep its check short: CI and devtools::test() run
+## these tests, and the examples and the vignettes draw the displays there.
+skip_on_cran()
+
 surface_extent <- function(map) {
   landscape_data(map, NULL, rlang::current_env())$surface
 }

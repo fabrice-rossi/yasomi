@@ -1,3 +1,7 @@
+## Skipped on CRAN, to keep its check short: CI and devtools::test() run
+## these tests, and the examples and the vignettes draw the displays there.
+skip_on_cran()
+
 test_that("the selection display embeds the observations and the variables", {
   skip_if_not_installed("plotly")
   skip_if_not_installed("crosstalk")

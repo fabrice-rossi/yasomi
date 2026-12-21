@@ -1,3 +1,7 @@
+## Skipped on CRAN, to keep its check short: CI and devtools::test() run
+## these tests, and the examples and the vignettes draw the displays there.
+skip_on_cran()
+
 ## the traces of the editor of the groups of a built figure, by their role
 editor_traces <- function(data) {
   traces <- Filter(function(trace) !is.null(trace$meta$editor), data$data)

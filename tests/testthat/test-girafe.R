@@ -2,6 +2,10 @@
 ## tooltips, checked in the data of the ggplot objects, and the glyphs of
 ## the tooltips written as SVG.
 
+## Skipped on CRAN, to keep its check short: CI and devtools::test() run
+## these tests, and the examples and the vignettes draw the displays there.
+skip_on_cran()
+
 test_that("som_girafe() adds tooltips to the displays of autoplot()", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("ggiraph")

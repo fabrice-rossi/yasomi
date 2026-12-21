@@ -2,6 +2,10 @@
 ## images. Each figure must build without warning: plotly R warns about
 ## the attributes that plotly.js does not know.
 
+## Skipped on CRAN, to keep its check short: CI and devtools::test() run
+## these tests, and the examples and the vignettes draw the displays there.
+skip_on_cran()
+
 ## the vertices of an SVG path of a shape, as a data frame
 shape_vertices <- function(shape) {
   path <- sub("^M", "", sub("Z$", "", shape$path))

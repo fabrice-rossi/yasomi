@@ -1,3 +1,7 @@
+## Skipped on CRAN, to keep its check short: CI and devtools::test() run
+## these tests, and the examples and the vignettes draw the displays there.
+skip_on_cran()
+
 ## the buttons of the menu of the variables and the arguments of each
 variable_menu <- function(data) {
   menus <- data$layout$updatemenus
