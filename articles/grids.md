@@ -21,8 +21,8 @@ library(ggplot2)
 creates the prior structure of a map: `xdim` units per row, on `ydim`
 rows. The units are placed at positions in the plane, row by row from
 the top left corner, which also gives their numbers: the units of a
-fitted map, for instance the best matching units of the observations,
-are given by these numbers. In a rectangular grid, the units are on a
+fitted map are given by these numbers, for instance the best matching
+units of the observations. In a rectangular grid, the units are on a
 square lattice with unit spacing.
 
 ``` r
@@ -52,10 +52,10 @@ shifted to the right by half a
 cell.](grids_files/figure-html/hexagonal-1.png)
 
 The positions of the units are in the `pts` component of the grid, and
-the Euclidean distances between them, \\\delta(u, v)\\ for the units
-\\u\\ and \\v\\, in its `dist` component. In a rectangular grid, the
-four direct neighbours of a unit are at distance 1 and its diagonal
-neighbours at distance \\\sqrt{2}\\.
+the Euclidean distances between them in its `dist` component,
+\\\delta(u, v)\\ being the distance between the units \\u\\ and \\v\\.
+In a rectangular grid, the four direct neighbours of a unit are at
+distance 1 and its diagonal neighbours at distance \\\sqrt{2}\\.
 
 ``` r
 
@@ -101,12 +101,12 @@ gives other distances between the units. The Manhattan distance
 to the other, on rectangular and hexagonal grids. On rectangular grids
 only, the maximum distance (`"maximum"`) puts the eight neighbours of a
 unit, diagonals included, at distance 1, so that the units within a
-distance \\r\\ form a square, and Letrémy’s distance (`"letremy"`), from
-the SAS programs of Patrick Letrémy (Letrémy, 2005), is the maximum
-distance with the four direct neighbours of a unit at distance 1/2 (see
-“Annealing” below). The size of the grid is then \\x\_{dim} + y\_{dim}\\
-for the Manhattan distance and \\\max(x\_{dim}, y\_{dim})\\ for the
-other two.
+distance \\r\\ form a square, and Letrémy’s distance (`"letremy"`) is
+the maximum distance with the four direct neighbours of a unit at
+distance 1/2 (see “Annealing” below). Letrémy’s distance comes from the
+SAS programs of Patrick Letrémy (Letrémy, 2005). The size of the grid is
+then \\x\_{dim} + y\_{dim}\\ for the Manhattan distance and
+\\\max(x\_{dim}, y\_{dim})\\ for the other two.
 
 ``` r
 
@@ -367,16 +367,16 @@ length(update(model, algorithm = som_batch("stepwise"))$radii)
 ```
 
 The `"letremy"` schedule follows the SAS programs of Letrémy (2005), as
-SOMbrero does. The radius of step \\k\\, which starts at the fraction
-\\u = (k - 1)/S\\ of the training, is \\ r_k = \left\lceil
-\frac{R\_{max}}{1 + 4 (R\_{max} - 1)\\ u} \right\rceil \\ during the
-first half of the training, from \\R\_{max}\\ down to 1, then 1/2 during
-the third quarter of the training and 0 during the last one: the radii
-repeat. Its default `max_radius` is half the largest dimension of the
-grid, rounded down, and its `min_radius` must be 0. With the zero-one
-kernel and Letrémy’s distance, the radius 1 moves a unit and its eight
-neighbours, the radius 1/2 a unit and its four direct neighbours, and
-the radius 0 the unit alone.
+SOMbrero does. Step \\k\\ starts at the fraction \\u = (k - 1)/S\\ of
+the training, and its radius is \\ r_k = \left\lceil \frac{R\_{max}}{1 +
+4 (R\_{max} - 1)\\ u} \right\rceil \\ during the first half of the
+training, from \\R\_{max}\\ down to 1, then 1/2 during the third quarter
+of the training and 0 during the last one: the radii repeat. Its default
+`max_radius` is half the largest dimension of the grid, rounded down,
+and its `min_radius` must be 0. With the zero-one kernel and Letrémy’s
+distance, the radius 1 moves a unit and its eight neighbours, the radius
+1/2 a unit and its four direct neighbours, and the radius 0 the unit
+alone.
 [`vignette("online", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/online.md)
 compares Letrémy’s online algorithm with the default one.
 
@@ -394,8 +394,8 @@ letremy$radii
 
 With the standard assignment rule (`assignment = "single"`), the best
 matching unit of an observation is the unit of its closest prototype, as
-above. Heskes’ rule (`assignment = "heskes"`, Heskes, 1999) takes the
-neighbourhood into account: the best matching unit of \\x_i\\ minimises
+above. Heskes’ rule (`assignment = "heskes"`) takes the neighbourhood
+into account (Heskes, 1999): the best matching unit of \\x_i\\ minimises
 the sum, over the units, of the influence of the unit on them times the
 squared distance between \\x_i\\ and their prototypes, \\ c(i) =
 \arg\min_u \sum_v K_r(\delta(u, v)) \\x_i - p_v\\^2. \\ The prototype of

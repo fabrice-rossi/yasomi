@@ -134,9 +134,9 @@ a kernel map.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>The energy (a single number) of the map on the data used to fit
-it if <code>new_data</code> is <code>NULL</code> (those data must have been kept in the fitted
-map, with <code>keep_data = TRUE</code> in <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>, except for a relational map),
-on <code>new_data</code> otherwise.</p>
+it if <code>new_data</code> is <code>NULL</code>, on <code>new_data</code> otherwise. Those data must
+have been kept in the fitted map, with <code>keep_data = TRUE</code> in <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>,
+except for a relational map.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -150,15 +150,15 @@ increase slightly (see the section "Neighbourhood kernels" of
 <code><a href="som_model.html">som_model()</a></code>). With unnormalised influences, the sums of the units of
 the border of the grid, which have fewer neighbours, have fewer terms:
 these units minimise the sum more often than those of the centre.
-Normalised influences (the default), whose sums are weighted means of the
-squared distances, avoid this border effect. The energy
+Normalised influences (the default) avoid this border effect: their sums
+are weighted means of the squared distances. The energy
 depends on the radius: when the neighbourhood of each unit reduces to the
 unit itself (radius 0 with the <code>"linear"</code> and <code>"zero_one"</code> kernels), it
 is the quantisation error of the best matching units (that of
 <code><a href="quantisation_error.html">quantisation_error()</a></code> with <code>new_data</code>). The distances are computed as for
-<code><a href="quantisation_error.html">quantisation_error()</a></code>; negative squared distances given by the
-relational formula (or by a kernel that is not positive semi-definite)
-are replaced by zero, with a warning.</p>
+<code><a href="quantisation_error.html">quantisation_error()</a></code>; negative squared distances are replaced by zero,
+with a warning. They are given by the relational formula or by a kernel
+that is not positive semi-definite.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

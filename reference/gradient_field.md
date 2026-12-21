@@ -64,34 +64,35 @@ as attribute `sigma`.
 The vector \\a_i\\ of unit \\i\\ is computed from the distances \\d(m_i,
 m_j)\\ between its prototype and those of the other units \\j\\,
 weighted by the kernel \\h(d\_{ij})\\ of their distance on the prior
-structure and split along the two axes of the map: with \\\alpha\_{ij}\\
-the direction from unit \\i\\ to unit \\j\\, \\\omega\_{ij} = h(d\_{ij})
-\cos \alpha\_{ij}\\ along the horizontal axis (\\\sin\\ along the
-vertical one), the weighted distances to the units on either side,
-\$\$\rho^+\_i = \sum\_{\omega\_{ij} \> 0} \omega\_{ij} d(m_i, m_j),
+structure and split along the two axes of the map. Let \\\alpha\_{ij}\\
+be the direction from unit \\i\\ to unit \\j\\, and \\\omega\_{ij} =
+h(d\_{ij}) \cos \alpha\_{ij}\\ along the horizontal axis (\\\sin\\ along
+the vertical one). The weighted distances to the units on either side
+are \$\$\rho^+\_i = \sum\_{\omega\_{ij} \> 0} \omega\_{ij} d(m_i, m_j),
 \quad \rho^-\_i = \sum\_{\omega\_{ij} \< 0} \|\omega\_{ij}\| d(m_i,
-m_j),\$\$ and the sums \\\omega^+\_i\\ and \\\omega^-\_i\\ of the
-weights \\\|\omega\_{ij}\|\\ on either side give the component \$\$a_i =
-\frac{\rho^-\_i \omega^+\_i - \rho^+\_i \omega^-\_i}{\rho^+\_i +
-\rho^-\_i},\$\$ negative when the prototypes on the positive side differ
-more (0 when the prototypes of the neighbourhood are all equal). When
-both sides hold units, \\a_i = \omega^+\_i \omega^-\_i (\rho^-\_i /
-\omega^-\_i - \rho^+\_i / \omega^+\_i) / (\rho^+\_i + \rho^-\_i)\\: the
-component compares the weighted mean distances between the prototype of
-the unit and those of the units on either side, \\\rho^+\_i /
-\omega^+\_i\\ and \\\rho^-\_i / \omega^-\_i\\. Inside a sheet, both
-sides weigh the same, \\\omega^+\_i = \omega^-\_i = \omega_i\\, and the
-component is the relative contrast between the two sides, \\(\rho^-\_i -
-\rho^+\_i) / (\rho^+\_i + \rho^-\_i)\\, between -1 and 1, times their
-weight \\\omega_i\\. Near the edges of a sheet, the side beyond the edge
-weighs less, as it holds fewer units: the means keep the vectors from
-pointing out of the map, as sums would. On the edge, the component
-across it is 0, and the vectors of the units of the edge lie along it.
-The paper prints the Gaussian kernel without its minus sign and the
-numerator of \\a_i\\ with a plus sign: both are corrected here, as in
-the SOMToolbox of TU Wien. The vectors do not change when all the
-distances between prototypes are multiplied by the same number: they
-show the contrast between the two sides of a unit, the u-matrix
+m_j),\$\$ and \\\omega^+\_i\\ and \\\omega^-\_i\\ are the sums of the
+weights \\\|\omega\_{ij}\|\\ on either side. They give the component
+\$\$a_i = \frac{\rho^-\_i \omega^+\_i - \rho^+\_i
+\omega^-\_i}{\rho^+\_i + \rho^-\_i},\$\$ negative when the prototypes on
+the positive side differ more (0 when the prototypes of the
+neighbourhood are all equal). When both sides hold units, \\a_i =
+\omega^+\_i \omega^-\_i (\rho^-\_i / \omega^-\_i - \rho^+\_i /
+\omega^+\_i) / (\rho^+\_i + \rho^-\_i)\\: the component compares the
+weighted mean distances between the prototype of the unit and those of
+the units on either side, \\\rho^+\_i / \omega^+\_i\\ and \\\rho^-\_i /
+\omega^-\_i\\. Inside a sheet, both sides weigh the same, \\\omega^+\_i
+= \omega^-\_i = \omega_i\\, and the component is the relative contrast
+between the two sides, \\(\rho^-\_i - \rho^+\_i) / (\rho^+\_i +
+\rho^-\_i)\\, between -1 and 1, times their weight \\\omega_i\\. Near
+the edges of a sheet, the side beyond the edge weighs less, as it holds
+fewer units: the means keep the vectors from pointing out of the map, as
+sums would. On the edge, the component across it is 0, and the vectors
+of the units of the edge lie along it. The paper prints the Gaussian
+kernel without its minus sign and the numerator of \\a_i\\ with a plus
+sign: both are corrected here, as in the SOMToolbox of TU Wien. The
+vectors do not change when all the distances between prototypes are
+multiplied by the same number: they show the contrast between the two
+sides of a unit, the u-matrix
 ([`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md))
 the size of the gaps.
 
@@ -119,10 +120,10 @@ that of a sheet of as many units in the ratio 3 : 2. A sphere has no
 frame defined everywhere: east and north are not defined at the poles,
 and depend on the centre of the map (see
 [`with_projection()`](https://fabrice-rossi.github.io/yasomi/reference/with_projection.md)).
-As the vector of the paper depends on the orientation of its two axes
-(turned, they split the units into other halves), by up to a fifth of
-the longest vector, the vector of a unit of a sphere averages the
-components along six axes spread over half a turn, \\(1/3)
+The vector of the paper depends on the orientation of its two axes, by
+up to a fifth of the longest vector: turned, the axes split the units
+into other halves. The vector of a unit of a sphere therefore averages
+the components along six axes spread over half a turn, \\(1/3)
 \sum\_{k=0}^{5} a_i(\theta_k) u(\theta_k)\\, where \\a_i(\theta)\\ is
 the component along the axis of angle \\\theta_k = k \pi / 6\\, computed
 as above, and \\u(\theta)\\ the unit vector of the axis (with two axes,

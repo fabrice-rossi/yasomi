@@ -276,7 +276,7 @@ borders on both.</p>
 <span>  <span class="fu"><a href="https://patchwork.data-imaginist.com/reference/plot_layout.html" class="external-link">plot_layout</a></span><span class="op">(</span>guides <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span> <span class="op">&amp;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"group"</span><span class="op">)</span> <span class="op">&amp;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="clustering_files/figure-html/kmeans-map-1.png" class="r-plt" alt="Two maps of the 48 units side by side, with the borders of the four super-clusters: on the left, the hit map coloured by super-cluster, on the right, each cell coloured by the cluster of the k-means of most of its countries, its area proportional to their share. The two maps differ by six units: four units of super-cluster 1 along its border with super-cluster 2, one at the top and three in the middle, belong to the second group of the k-means, as one unit of super-cluster 3 in the middle; one unit of super-cluster 2 at the bottom belongs to the first group." width="100%"></p>
+<p><img src="clustering_files/figure-html/kmeans-map-1.png" class="r-plt" alt="Two maps of the 48 units side by side, with the borders of the four super-clusters: on the left, the hit map coloured by super-cluster, on the right, each cell coloured by the cluster of the k-means of most of its countries, its area proportional to their share. The two maps differ by six units: four units of super-cluster 1 along its border with super-cluster 2 belong to the second group of the k-means (one at the top and three in the middle), as one unit of super-cluster 3 in the middle; one unit of super-cluster 2 at the bottom belongs to the first group." width="100%"></p>
 <p>The k-means and the super-clusters agree but for six units along
 their borders: the k-means moves the border between the richest
 countries and the next group by about one unit. The groups of the
@@ -316,8 +316,8 @@ the variance instead of 58.1%.</p>
 <p>The gradient field of Pölzlbauer, Dittenbach and Rauber (2006) shows
 the clusters of the map without cutting a tree. Each unit gets an arrow
 pointing towards the units whose prototypes are the closest to its own:
-the distances between its prototype and those of the other units,
-weighted by a Gaussian kernel of width <span class="math inline">\(\sigma\)</span> on the grid, are compared on
+the distances between its prototype and those of the other units are
+weighted by a Gaussian kernel of width <span class="math inline">\(\sigma\)</span> on the grid, and compared on
 either side of the unit, along each axis of the map. The arrows point
 towards the centres of the clusters, and are long where the prototypes
 on one side differ much more than those on the other. They are drawn
@@ -582,9 +582,9 @@ growing with the size:</p>
 <div class="section level2">
 <h2 id="a-very-large-map">A very large map<a class="anchor" aria-label="anchor" href="#a-very-large-map"></a>
 </h2>
-<p>A map with many more units than observations, an <em>emergent</em>
-SOM (Ultsch, 2003a), does not cluster the data into its units: most of
-its units are empty, and their prototypes interpolate between the
+<p>A map with many more units than observations is an <em>emergent</em>
+SOM (Ultsch, 2003a). It does not cluster the data into its units: most
+of its units are empty, and their prototypes interpolate between the
 observations, so that its u-matrix draws the structure of the data as a
 landscape, with valleys of similar observations separated by ridges. We
 fit two maps of 1000 units, about eight per country, which take about a
@@ -638,10 +638,10 @@ countries.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span>, legend.box <span class="op">=</span> <span class="st">"vertical"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="clustering_files/figure-html/large-lookup-full-1.png" class="r-plt" alt="The full u-matrix of the map with a final radius of 0: the grid redrawn with hexagons of half size, the cells of the units alternating with cells between neighbouring units, coloured by the distance between their prototypes from dark purple (0) to yellow (6.4), with the countries as points coloured by income group. Most countries lie in the middle of a dark hexagonal patch of a few units, separated from the neighbouring patches by blue cells; lines of teal and green cells, walls of larger distances, run between some patches, more of them in the right part of the map, among the lower income countries. The high income countries of the left edge have no patch. The lightest walls, yellow, are on the bottom edge left of its middle and near the right edge." width="100%"></p>
 <p>The gradient field smooths over these walls (Pölzlbauer et al.,
-2006): its kernel, of default width one sixth of the 25 rows, about 4.2
-units, compares the prototypes of many units on either side of each
-unit, so that its borderlines ignore the walls around single countries
-and draw the borders between groups of countries.</p>
+2006): its kernel has a default width of one sixth of the 25 rows, about
+4.2 units. It compares the prototypes of many units on either side of
+each unit, so that its borderlines ignore the walls around single
+countries and draw the borders between groups of countries.</p>
 <div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">lookup</span>, type <span class="op">=</span> <span class="st">"gradient"</span>, form <span class="op">=</span> <span class="st">"borderlines"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span><span class="op">)</span>,</span>

@@ -13,10 +13,11 @@ by the EM algorithm.
 
 This vignette fits a GTM to the `countries` data, shows its outputs and
 its displays, chooses its basis functions and compares it with the SOM.
-How a GTM works, its two grids and its responsibilities, is shown on
-data in the plane in [How the generative topographic mapping
+How a GTM works is shown on data in the plane in [How the generative
+topographic mapping
 works](https://fabrice-rossi.github.io/yasomi/articles/gtm-explained.md)
-([`vignette("gtm-explained", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/gtm-explained.md)).
+([`vignette("gtm-explained", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/gtm-explained.md)),
+with its two grids and its responsibilities.
 
 ``` r
 
@@ -152,8 +153,8 @@ group, over the magnification factors of the map in grey bands: the high
 income countries on the left, many along the left edge, the upper middle
 income ones in the middle, the lower middle income ones right of the
 middle and the low income ones on the right, at mid-height. The
-magnification, lightest (0.1 to 0.15) left of the centre, grows towards
-the right, up to about 1.5 in the top right
+magnification is lightest (0.1 to 0.15) left of the centre and grows
+towards the right, up to about 1.5 in the top right
 corner.](gtm_files/figure-html/posterior-means-1.png)
 
 The countries spread along the map by income. The responsibilities of
@@ -315,13 +316,13 @@ The log-likelihood of the training data increases with the number of
 basis functions, while that of the other countries is largest with 3 x 3
 basis functions of width 1, and decreases beyond: the larger bases
 overfit the 81 countries of the fit. The BIC of the fits to all the
-countries, smallest with 2 x 2 basis functions of width 1, also favours
-the small bases.
+countries also favours the small bases: it is smallest with 2 x 2 basis
+functions of width 1.
 
 The component planes show what the larger bases do. Those of GDP per
-capita and of forest for bases of 2 x 2, 3 x 3 and 4 x 4 functions of
-width 1, fitted to the same 81 countries, are drawn without fading, each
-from its minimum to its maximum, one map per row:
+capita and of forest are drawn without fading, each from its minimum to
+its maximum, one map per row, for bases of 2 x 2, 3 x 3 and 4 x 4
+functions of width 1 fitted to the same 81 countries:
 
 ``` r
 
@@ -390,8 +391,8 @@ trustworthiness and the continuity of both maps are close: they preserve
 the neighbourhoods of the countries equally well.
 
 The projections of the two maps on the first two principal components of
-the countries (`autoplot(map, type = "projection")`, side by side) show
-why:
+the countries show why (`autoplot(map, type = "projection")`, side by
+side):
 
 ``` r
 
@@ -406,9 +407,9 @@ neighbouring units by black segments. The grid of the SOM is folded
 through the cloud of the countries, its segments crossing each other,
 and reaches most countries. The grid of the GTM is a smooth curved
 sheet, its segments regular, from the dense group of countries on the
-left to the right; a few countries at the extremes, at the bottom left
-and on the far right, lie beyond
-it.](gtm_files/figure-html/comparison-projection-1.png)
+left to the right; a few countries at the extremes lie beyond it, at the
+bottom left and on the far
+right.](gtm_files/figure-html/comparison-projection-1.png)
 
 The prototypes of the SOM follow the countries wherever they are, its
 grid folding through the cloud: the price of its smaller quantisation

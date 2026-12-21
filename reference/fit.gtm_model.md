@@ -94,12 +94,11 @@ maximum.
 The latent points sample the latent space (see the section "Prior
 structures" of
 [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)):
-when the prototypes of neighbouring units are more than three standard
-deviations of the noise apart (the median over the pairs of neighbours,
-`prototype_step` in
-[glance()](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)),
 the fit warns that the grid is too coarse for the mapping, with a
-warning of class `"yasomi_warning_coarse_grid"`.
+warning of class `"yasomi_warning_coarse_grid"`, when the prototypes of
+neighbouring units are more than three standard deviations of the noise
+apart (the median over the pairs of neighbours, `prototype_step` in
+[glance()](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)).
 
 The optional `weights` of the observations act as replication counts, as
 for the self-organising map. Missing values (`NA`) are integrated out by

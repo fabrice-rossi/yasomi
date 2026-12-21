@@ -356,9 +356,9 @@ becomes a weighted sum over the variables, whose weights are adapted
 during the training (de Carvalho et al., 2016): after each update of the
 prototypes, the weight of a variable is inversely proportional to its
 dispersion within the neighbourhoods of the map, the product of the
-weights being 1. A variable that varies little within the
-neighbourhoods, which the map organises well, receives a large weight.
-The adaptive weights need complete data.</p>
+weights being 1. A variable that varies little within the neighbourhoods
+receives a large weight: the map organises it well. The adaptive weights
+need complete data.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">adaptive_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>adaptive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">adaptive</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">adaptive_model</span>, <span class="va">complete_data</span><span class="op">)</span></span>
@@ -387,17 +387,17 @@ The adaptive weights need complete data.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_vline</a></span><span class="op">(</span>xintercept <span class="op">=</span> <span class="fl">1</span>, linetype <span class="op">=</span> <span class="st">"dashed"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"adaptive weight"</span>, y <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
 <p><img src="vectors_files/figure-html/adaptive-weights-1.png" class="r-plt" alt="A horizontal bar chart of the adaptive weights of the 19 indicators, sorted, with a dashed line at 1. Internet, electricity, over 65 and GDP per capita have the largest weights, between 2 and 3; trade, female labour and forest the smallest ones, about 0.3." width="100%"></p>
-<p>The development indicators (access to the internet and to
-electricity, age of the population, income) organise the map, while the
-share of forest, the participation of women in the labour force and the
-openness to trade vary within its neighbourhoods. The fitted map lives
-in the space of the weighted variables: its prototypes and the data it
-keeps are multiplied by the square roots of the weights, which its
-scaling includes, so that <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and the quality
-measures use the weighted distances (and are not comparable with those
-of the map without weights).</p>
-<p>The component planes explain the weights: on the map without weights
-of the complete countries, as on the adaptive map, the two most weighted
+<p>The development indicators organise the map: access to the internet
+and to electricity, age of the population, income. The share of forest,
+the participation of women in the labour force and the openness to trade
+vary within its neighbourhoods. The fitted map lives in the space of the
+weighted variables: its prototypes and the data it keeps are multiplied
+by the square roots of the weights, which its scaling includes, so that
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and the quality measures use the weighted
+distances (and are not comparable with those of the map without
+weights).</p>
+<p>The component planes explain the weights, on the map without weights
+of the complete countries, as on the adaptive map: the two most weighted
 indicators vary smoothly across the map, while the two least weighted
 ones are patchier: they vary more within the neighbourhoods. The
 adaptive weights change the map little here: its planes are close to

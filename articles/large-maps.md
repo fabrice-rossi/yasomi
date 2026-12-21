@@ -263,9 +263,9 @@ The prototypes interpolate across the ridges: a large map is no longer
 read unit by unit, but region by region. Its quantisation error falls,
 and so does Kaski and Lagus’ error, which adds to it the length of the
 path along the grid to the second closest prototype; but the topographic
-error, the share of the observations whose two closest prototypes are
-not neighbours, does not fall steadily. The trustworthiness of Venna and
-Kaski (2001) measures whether the 10 closest observations of each
+error does not fall steadily. It is the share of the observations whose
+two closest prototypes are not neighbours. The trustworthiness of Venna
+and Kaski (2001) measures whether the 10 closest observations of each
 observation on the map are also among its closest in the data (1 when
 they all are): it compares observations, not units, and compares maps of
 any sizes (see
@@ -411,7 +411,7 @@ each surrounded by a dark grey ridge, and the shell the grey space
 between them.](large-maps_files/figure-html/atom-plot-1.png)
 
 The sheet lays the shell around the core, which takes a single valley.
-The torus, which cannot lay a sphere flat as a sheet does, lays the core
+The torus cannot lay a sphere flat as a sheet does: it lays the core
 twice, in two valleys whose prototypes are close in the data, but far
 apart on the grid. A cluster that appears in two places is the sign of a
 fold: a sheet suits atom better. As for small maps, the prior structure
@@ -484,11 +484,11 @@ valleys and contrast the ridges.
 The hits of a large map, the numbers of observations of its units, are
 mostly 0, 1 or 2: the map spreads its units over the data, more of them
 where the data are dense, so that the hits do not show the density. The
-smoothed data histograms of Pampalk, Rauber and Merkl (2002), in which
-each observation votes for its `smoothing` closest prototypes, smooth
-them over a few units with the default smoothing, 3, that of a small
-map: on a large one, they mostly show the empty units of the ridges,
-here those of the sheet fitted on atom.
+smoothed data histograms of Pampalk, Rauber and Merkl (2002) smooth them
+over a few units with the default smoothing, 3, that of a small map:
+each observation votes for its `smoothing` closest prototypes. On a
+large map, they mostly show the empty units of the ridges, here those of
+the sheet fitted on atom.
 
 ``` r
 
@@ -517,8 +517,8 @@ autoplot(atom_sheet, type = "p_matrix") +
 ```
 
 ![The P-matrix of the sheet fitted on atom, coloured from dark purple (0
-observations) to yellow (about 400). The region of the core, in the
-middle of the map, from its top edge to its bottom edge, is green to
+observations) to yellow (about 400). The region of the core lies in the
+middle of the map, from its top edge to its bottom edge, and is green to
 yellow, brightest in two spots; the rest of the map, where the shell
 lies, is dark purple.](large-maps_files/figure-html/atom-density-1.png)
 
@@ -582,16 +582,16 @@ table(super_cluster = ward$cluster[large$unit], shapes$chainlink$cluster)
 #>             2        500         220
 ```
 
-Single linkage, restricted to neighbouring groups of units
-(`contiguous = TRUE`), merges two neighbouring groups at the distance of
-their closest prototypes: it grows the super-clusters along the valleys,
-where neighbouring prototypes are close, and merges two valleys late.
-But its last merges join single units of the ridges, empty, whose
-prototypes are far from those of the groups around them: the tree must
-be cut into many super-clusters, most of them made of a few empty units,
-before the valleys separate. Counting the super-clusters that hold at
-least 1% of the observations, for each number of super-clusters, shows
-when they do.
+Single linkage can be restricted to neighbouring groups of units
+(`contiguous = TRUE`). It then merges two neighbouring groups at the
+distance of their closest prototypes: it grows the super-clusters along
+the valleys, where neighbouring prototypes are close, and merges two
+valleys late. But its last merges join single units of the ridges,
+empty, whose prototypes are far from those of the groups around them:
+the tree must be cut into many super-clusters, most of them made of a
+few empty units, before the valleys separate. Counting the
+super-clusters that hold at least 1% of the observations, for each
+number of super-clusters, shows when they do.
 
 ``` r
 

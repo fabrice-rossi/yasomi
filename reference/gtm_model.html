@@ -175,9 +175,9 @@ the weights \(W\) have a Gaussian prior of precision
 mapping: the prototypes of neighbouring units are close by construction,
 without the neighbourhood and its annealing of the self-organising map.</p>
 <p>The fit maximises the penalised log-likelihood by the EM algorithm (see
-<code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>). The mode of the posterior distribution of the units
-given an observation, the unit of largest <em>responsibility</em> for it, is
-its best matching unit: the measures and the displays of
+<code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>). The best matching unit of an observation is the mode
+of the posterior distribution of the units given the observation, the
+unit of largest <em>responsibility</em> for it: the measures and the displays of
 self-organising maps apply to a fitted GTM, which also gives the
 responsibilities (<code><a href="responsibilities.html">responsibilities()</a></code>), the posterior means of the
 observations in the latent space (<code><a href="responsibilities.html">posterior_means()</a></code>), its

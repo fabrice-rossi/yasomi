@@ -54,22 +54,23 @@ method writes the characteristic variables on the map.
 
 ## Details
 
-For a numerical variable \\x\\ and a group of observations (a unit or a
-super-cluster) of total weight \\n_g\\, out of \\n\\, the *test value*
-(Lebart et al., 2006) is the standardised difference between the mean of
-the group and the overall mean, \$\$t = \frac{\bar{x}\_g -
-\bar{x}}{\sqrt{\frac{s^2}{n_g} \frac{n - n_g}{n - 1}}},\$\$ where
-\\s^2\\ is the variance of \\x\\ over all the observations: if the
-observations of the group were drawn at random, without replacement, it
-would be approximately standard normal. Each level of a categorical
-variable (a factor, a character or a logical vector) is described by the
-indicator of the level: the mean of the group and the overall mean are
-then the proportions of the level, and the test value measures the over-
-or the under-representation of the level in the group. A test value
-above 2 in absolute value is usually considered as significant; the
-p-values are those of the normal approximation. Both are descriptive
-only: the groups are built from the data (at least from the training
-variables) and the comparisons are many.
+Consider a numerical variable \\x\\ and a group of observations (a unit
+or a super-cluster) of total weight \\n_g\\, out of \\n\\. The *test
+value* of \\x\\ in the group (Lebart et al., 2006) is the standardised
+difference between the mean of the group and the overall mean, \$\$t =
+\frac{\bar{x}\_g - \bar{x}}{\sqrt{\frac{s^2}{n_g} \frac{n - n_g}{n -
+1}}},\$\$ where \\s^2\\ is the variance of \\x\\ over all the
+observations: if the observations of the group were drawn at random,
+without replacement, it would be approximately standard normal. A
+categorical variable is a factor, a character or a logical vector. Each
+of its levels is described by the indicator of the level: the mean of
+the group and the overall mean are then the proportions of the level,
+and the test value measures the over- or the under-representation of the
+level in the group. A test value above 2 in absolute value is usually
+considered as significant; the p-values are those of the normal
+approximation. Both are descriptive only: the groups are built from the
+data (at least from the training variables) and the comparisons are
+many.
 
 For numerical variables, `dispersion` is the ratio of the standard
 deviation of the variable in the group to its overall standard

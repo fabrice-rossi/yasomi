@@ -109,12 +109,13 @@ The observations kept in the map and the prototypes are given in the
 units of the data given to
 [fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md),
 whereas the map keeps them scaled and coded (`map$data` and
-`map$prototypes`): the scaling of the map (the `scaling` argument of
+`map$prototypes`): the scaling of the map is undone (the `scaling`
+argument of
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
 and the adaptive weights of
-[`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md))
-is undone, and the variables of a formula are its terms, e.g. `log(x)`.
-The factors (see the section "Factors" of
+[`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)),
+and the variables of a formula are its terms, e.g. `log(x)`. The factors
+(see the section "Factors" of
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md))
 are given back as factors by
 [`augment()`](https://generics.r-lib.org/reference/augment.html). In

@@ -111,11 +111,11 @@ sum, as at radius 0 with the `"linear"` and `"zero_one"` kernels, where
 both are the quantisation error.
 
 The cell of a unit \\c\\ holds the observations of which it is the best
-matching unit. With \\W_c\\ their total weight, \\\bar{x}\_c\\ their
-weighted mean, \\H_c = \sum_j h\_{cj}\\ the sum of the influences on the
-unit and \\\bar{m}\_c = \sum_j h\_{cj} m_j / H_c\\ the mean of the
-prototypes weighted by these influences, the contribution of the cell to
-the distortion is the sum of
+matching unit. The contribution of the cell to the distortion is the sum
+of three terms, where \\W_c\\ is the total weight of the observations of
+the cell, \\\bar{x}\_c\\ their weighted mean, \\H_c = \sum_j h\_{cj}\\
+the sum of the influences on the unit and \\\bar{m}\_c = \sum_j h\_{cj}
+m_j / H_c\\ the mean of the prototypes weighted by these influences:
 
 - the local data variance, \\H_c \sum_i w_i \\x_i - \bar{x}\_c\\^2\\,
   the spread of the observations of the cell around their mean: the

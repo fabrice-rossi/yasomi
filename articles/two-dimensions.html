@@ -169,10 +169,10 @@ as the data have two variables, they are shown as they are.</p>
 <p><img src="two-dimensions_files/figure-html/projection-1.png" class="r-plt" alt="The data as grey dots, with the 225 prototypes of the map as black dots joined by segments between neighbouring units. The grid is unfolded over the three groups: it is dense in the uniform rectangle, at the top left, covers the elongated cloud and the Gaussian cloud, and has a few long segments between the groups." width="100%"></p>
 <p>The map covers the three groups, with more prototypes where the data
 are dense, and a few units between the groups. The radius of the
-neighbourhood sets how smooth the map is: a map whose training stops at
-a larger radius than the default, 0, remains a smooth sheet, which does
-not reach the extreme points of the data and quantises them less
-precisely.</p>
+neighbourhood sets how smooth the map is: a map remains a smooth sheet
+when its training stops at a larger radius than the default, 0. Such a
+sheet does not reach the extreme points of the data and quantises them
+less precisely.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">smooth</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">tuning</span><span class="op">$</span><span class="va">model</span>, max_radius <span class="op">=</span> <span class="fl">8</span>, min_radius <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">smooth</span>, type <span class="op">=</span> <span class="st">"projection"</span><span class="op">)</span></span></code></pre></div>

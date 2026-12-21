@@ -299,8 +299,8 @@ without cutting it.</p>
 longer read unit by unit, but region by region. Its quantisation error
 falls, and so does Kaski and Lagus’ error, which adds to it the length
 of the path along the grid to the second closest prototype; but the
-topographic error, the share of the observations whose two closest
-prototypes are not neighbours, does not fall steadily. The
+topographic error does not fall steadily. It is the share of the
+observations whose two closest prototypes are not neighbours. The
 trustworthiness of Venna and Kaski (2001) measures whether the 10
 closest observations of each observation on the map are also among its
 closest in the data (1 when they all are): it compares observations, not
@@ -398,10 +398,10 @@ whole, as a band that winds around it. Atom is the opposite case.</p>
 <span><span class="fu">draw_maps</span><span class="op">(</span><span class="va">atom_maps</span>, <span class="va">shapes</span><span class="op">$</span><span class="va">atom</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span></span></code></pre></div>
 <p><img src="large-maps_files/figure-html/atom-plot-1.png" class="r-plt" alt="The u-matrices of the sheet (left) and of the torus (right) of 40 by 26 units fitted on atom, in grey levels, with the observations of the core in orange and of the shell in blue. On the sheet, the core fills a single light region in the middle of the map, from its top edge to its bottom edge, surrounded by a dark grey ridge; the shell fills the rest of the map, on grey cells. On the torus, the core fills two light regions, one in the upper left part and one in the lower right part, each surrounded by a dark grey ridge, and the shell the grey space between them." width="100%"></p>
 <p>The sheet lays the shell around the core, which takes a single
-valley. The torus, which cannot lay a sphere flat as a sheet does, lays
-the core twice, in two valleys whose prototypes are close in the data,
-but far apart on the grid. A cluster that appears in two places is the
-sign of a fold: a sheet suits atom better. As for small maps, the prior
+valley. The torus cannot lay a sphere flat as a sheet does: it lays the
+core twice, in two valleys whose prototypes are close in the data, but
+far apart on the grid. A cluster that appears in two places is the sign
+of a fold: a sheet suits atom better. As for small maps, the prior
 structure must resemble that of the data: a torus suits periodic data,
 and avoids the effects of the border, but folds the others.</p>
 </div>
@@ -456,11 +456,11 @@ valleys and contrast the ridges.</p>
 <p>The hits of a large map, the numbers of observations of its units,
 are mostly 0, 1 or 2: the map spreads its units over the data, more of
 them where the data are dense, so that the hits do not show the density.
-The smoothed data histograms of Pampalk, Rauber and Merkl (2002), in
-which each observation votes for its <code>smoothing</code> closest
-prototypes, smooth them over a few units with the default smoothing, 3,
-that of a small map: on a large one, they mostly show the empty units of
-the ridges, here those of the sheet fitted on atom.</p>
+The smoothed data histograms of Pampalk, Rauber and Merkl (2002) smooth
+them over a few units with the default smoothing, 3, that of a small
+map: each observation votes for its <code>smoothing</code> closest
+prototypes. On a large map, they mostly show the empty units of the
+ridges, here those of the sheet fitted on atom.</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">atom_sheet</span> <span class="op">&lt;-</span> <span class="va">fitted</span><span class="op">$</span><span class="va">atom</span><span class="op">$</span><span class="va">sheet</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">atom_sheet</span>, type <span class="op">=</span> <span class="st">"smoothed_hits"</span><span class="op">)</span> <span class="op">+</span></span>
@@ -474,7 +474,7 @@ the data, whatever the size of the map, and needs no change.</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">atom_sheet</span>, type <span class="op">=</span> <span class="st">"p_matrix"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="large-maps_files/figure-html/atom-density-1.png" class="r-plt" alt="The P-matrix of the sheet fitted on atom, coloured from dark purple (0 observations) to yellow (about 400). The region of the core, in the middle of the map, from its top edge to its bottom edge, is green to yellow, brightest in two spots; the rest of the map, where the shell lies, is dark purple." width="100%"></p>
+<p><img src="large-maps_files/figure-html/atom-density-1.png" class="r-plt" alt="The P-matrix of the sheet fitted on atom, coloured from dark purple (0 observations) to yellow (about 400). The region of the core lies in the middle of the map, from its top edge to its bottom edge, and is green to yellow, brightest in two spots; the rest of the map, where the shell lies, is dark purple." width="100%"></p>
 <p>The core, 20 times as dense as the shell, stands out. The U*-matrix
 (<code>type = "u_star_matrix"</code>) combines the two, scaling down the
 distances of the u-matrix where the data are dense.</p>
@@ -511,11 +511,11 @@ ridges, but also crosses a valley, and cuts the second ring in two.</p>
 <span><span class="co">#&gt; super_cluster first ring second ring</span></span>
 <span><span class="co">#&gt;             1          0         280</span></span>
 <span><span class="co">#&gt;             2        500         220</span></span></code></pre></div>
-<p>Single linkage, restricted to neighbouring groups of units
-(<code>contiguous = TRUE</code>), merges two neighbouring groups at the
-distance of their closest prototypes: it grows the super-clusters along
-the valleys, where neighbouring prototypes are close, and merges two
-valleys late. But its last merges join single units of the ridges,
+<p>Single linkage can be restricted to neighbouring groups of units
+(<code>contiguous = TRUE</code>). It then merges two neighbouring groups
+at the distance of their closest prototypes: it grows the super-clusters
+along the valleys, where neighbouring prototypes are close, and merges
+two valleys late. But its last merges join single units of the ridges,
 empty, whose prototypes are far from those of the groups around them:
 the tree must be cut into many super-clusters, most of them made of a
 few empty units, before the valleys separate. Counting the

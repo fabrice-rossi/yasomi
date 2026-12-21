@@ -157,20 +157,22 @@ gives the prototypes of the units in the units of the data, as
 (the scaling of the map undone, a factor by the proportions of its
 levels), and the sums of squares of tidyclust
 ([`tidyclust::sse_within_total()`](https://tidyclust.tidymodels.org/reference/sse_within_total.html),
-...) are computed around them, in the same units. The fitted map itself,
-with all the tools of yasomi (displays, quality measures), is given by
-[`tidyclust::extract_fit_engine()`](https://hardhat.tidymodels.org/reference/hardhat-extract.html).
+...) are computed around them, in the same units.
+[`tidyclust::extract_fit_engine()`](https://hardhat.tidymodels.org/reference/hardhat-extract.html)
+gives the fitted map itself, with all the tools of yasomi (displays,
+quality measures).
 
 Only vector data are supported, since tidyclust passes the predictors as
 a data frame: the relational and kernel maps are fitted with
 [fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md)
 directly. The case weights of tidymodels are not supported. The engine
-codes the factors itself: the factors of a formula, given to
+codes the factors itself:
+[fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md)
+receives the factors of a formula (given to
 [fit()](https://tidyclust.tidymodels.org/reference/fit.html) or to a
-workflow, and those left by a recipe reach
-[fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md),
-which codes them by the indicators of all their levels, weighted by the
-engine argument `factors` (see the section "Factors" of
+workflow) and those left by a recipe, and codes them by the indicators
+of all their levels, weighted by the engine argument `factors` (see the
+section "Factors" of
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md));
 the indicators made by a recipe (e.g.
 [`recipes::step_dummy()`](https://recipes.tidymodels.org/reference/step_dummy.html))

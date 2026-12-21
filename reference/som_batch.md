@@ -102,13 +102,13 @@ of these distances over all the observations, and \\c\\ = `tuning`:
   and the prototypes, whose minima are spatial medians, by the
   iterations of Weiszfeld (`tuning` is not used).
 
-For a single variable with Gaussian residuals, whose median absolute
-value is about 0.674 standard deviations, the default `tuning` values
-are close to the classical constants 1.345 (Huber) and 4.685 (bisquare)
-in standard deviations. The fitted map holds the robust weights of the
-observations computed from the final assignment, `robust_weights`: the
-observations of low weight are the outliers of the map. The robust
-updates are implemented for vector data only.
+For a single variable with Gaussian residuals, the default `tuning`
+values are close to the classical constants 1.345 (Huber) and 4.685
+(bisquare) in standard deviations: the median absolute value of these
+residuals is about 0.674 standard deviations. The fitted map holds the
+robust weights of the observations computed from the final assignment,
+`robust_weights`: the observations of low weight are the outliers of the
+map. The robust updates are implemented for vector data only.
 
 ## Adaptive weights of the variables
 
@@ -132,12 +132,12 @@ which includes these weights, so that
 [`predict()`](https://rdrr.io/r/stats/predict.html) and the quality
 measures use the weighted distances.
 
-With `adaptive` a vector giving the group of each variable (in the order
-of the columns of the data), the variables of a group share their
-weight, adapted in the same way from the sum of their dispersions, under
-the constraint that the product of the weights of the groups is 1 (e.g.
-the indicators coming from the same source, or the dummy variables
-coding the same factor).
+`adaptive` can also be a vector giving the group of each variable, in
+the order of the columns of the data: a group holds for instance the
+indicators coming from the same source, or the dummy variables coding
+the same factor. The variables of a group share their weight, adapted in
+the same way from the sum of their dispersions, under the constraint
+that the product of the weights of the groups is 1.
 
 The variables are those of the user: with factors or a formula (see the
 section "Factors" of

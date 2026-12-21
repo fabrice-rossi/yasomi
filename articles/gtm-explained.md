@@ -151,7 +151,7 @@ stretching <- function(map, x) {
   sqrt(rowSums((basis_derivatives(map, x) %*% map$mapping)^2))
 }
 range(stretching(gtm, latent) - magnification(gtm))
-#> [1] -3.885781e-16  2.220446e-16
+#> [1] -4.440892e-16  2.220446e-16
 ```
 
 ``` r
@@ -178,9 +178,9 @@ The data are uniform along the horizontal axis: along the curve, they
 are densest at the crests and the troughs, where it is flat, and
 sparsest on the slopes, where it is steep. The latent points have equal
 masses: the GTM spreads their prototypes where the data are sparse, and
-its magnification factor is large there. Across a gap between two groups
-of observations, where there are no data at all, it is largest: as the
-u-matrix of a SOM, the magnification factors show the groups of the
+its magnification factor is large there. It is largest across a gap
+between two groups of observations, where there are no data at all: as
+the u-matrix of a SOM, the magnification factors show the groups of the
 data. The display of the map, `autoplot(gtm, type = "magnification")`,
 draws them in colour over the latent space, here a strip, dark at the
 crests and the troughs.

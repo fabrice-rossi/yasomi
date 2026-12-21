@@ -129,12 +129,12 @@ the measures assess the placement of new data among the training data.
 The penalties are normalised by their largest values with \\N\\
 candidate neighbours instead of \\N - 1\\.
 
-Any projection of the observations (a principal component analysis,
-t-SNE, UMAP, another map...) is measured as a map, from the coordinates
-of the observations or their distances in the projection, against the
-observations of `data`, as for
-[`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md):
-the ties of the distances in the projection, rare, are handled as those
+Any projection of the observations is measured as a map, from the
+coordinates of the observations or their distances in the projection,
+against the observations of `data`, as for
+[`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md).
+It can be a principal component analysis, t-SNE, UMAP, another map...
+The ties of the distances in the projection, rare, are handled as those
 of a map, and a projection has no level and no new data.
 
 ## References

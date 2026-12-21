@@ -102,10 +102,9 @@ of the self-organising map (SOM). The fit maximises the likelihood of
 the data, by the EM algorithm.</p>
 <p>This vignette fits a GTM to the <code>countries</code> data, shows
 its outputs and its displays, chooses its basis functions and compares
-it with the SOM. How a GTM works, its two grids and its
-responsibilities, is shown on data in the plane in <a href="gtm-explained.html">How the generative topographic mapping
-works</a>
-(<code><a href="../articles/gtm-explained.html">vignette("gtm-explained", package = "yasomi")</a></code>).</p>
+it with the SOM. How a GTM works is shown on data in the plane in <a href="gtm-explained.html">How the generative topographic mapping
+works</a> (<code><a href="../articles/gtm-explained.html">vignette("gtm-explained", package = "yasomi")</a></code>),
+with its two grids and its responsibilities.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://fabrice-rossi.github.io/yasomi/">yasomi</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
@@ -201,7 +200,7 @@ magnification factors (see below) in grey levels, and
 <code>colour</code> colours them, here by income.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>, colour <span class="op">=</span> <span class="va">income</span><span class="op">)</span></span></code></pre></div>
-<p><img src="gtm_files/figure-html/posterior-means-1.png" class="r-plt" alt="A point for each country at its posterior mean, coloured by its income group, over the magnification factors of the map in grey bands: the high income countries on the left, many along the left edge, the upper middle income ones in the middle, the lower middle income ones right of the middle and the low income ones on the right, at mid-height. The magnification, lightest (0.1 to 0.15) left of the centre, grows towards the right, up to about 1.5 in the top right corner." width="100%"></p>
+<p><img src="gtm_files/figure-html/posterior-means-1.png" class="r-plt" alt="A point for each country at its posterior mean, coloured by its income group, over the magnification factors of the map in grey bands: the high income countries on the left, many along the left edge, the upper middle income ones in the middle, the lower middle income ones right of the middle and the low income ones on the right, at mid-height. The magnification is lightest (0.1 to 0.15) left of the centre and grows towards the right, up to about 1.5 in the top right corner." width="100%"></p>
 <p>The countries spread along the map by income. The responsibilities of
 the units for a country show how sure its position is: those for France,
 smoothed as the posterior mass, are concentrated around its posterior
@@ -317,12 +316,12 @@ centres.</p>
 basis functions, while that of the other countries is largest with 3 x 3
 basis functions of width 1, and decreases beyond: the larger bases
 overfit the 81 countries of the fit. The BIC of the fits to all the
-countries, smallest with 2 x 2 basis functions of width 1, also favours
-the small bases.</p>
+countries also favours the small bases: it is smallest with 2 x 2 basis
+functions of width 1.</p>
 <p>The component planes show what the larger bases do. Those of GDP per
-capita and of forest for bases of 2 x 2, 3 x 3 and 4 x 4 functions of
-width 1, fitted to the same 81 countries, are drawn without fading, each
-from its minimum to its maximum, one map per row:</p>
+capita and of forest are drawn without fading, each from its minimum to
+its maximum, one map per row, for bases of 2 x 2, 3 x 3 and 4 x 4
+functions of width 1 fitted to the same 81 countries:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sides</span> <span class="op">&lt;-</span> <span class="fl">2</span><span class="op">:</span><span class="fl">4</span></span>
 <span><span class="fu"><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">wrap_plots</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">sides</span>, <span class="kw">function</span><span class="op">(</span><span class="va">side</span><span class="op">)</span> <span class="op">{</span></span>
@@ -371,12 +370,12 @@ error, its neighbouring units having close prototypes, and the
 trustworthiness and the continuity of both maps are close: they preserve
 the neighbourhoods of the countries equally well.</p>
 <p>The projections of the two maps on the first two principal components
-of the countries (<code>autoplot(map, type = "projection")</code>, side
-by side) show why:</p>
+of the countries show why
+(<code>autoplot(map, type = "projection")</code>, side by side):</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"projection"</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="st">"SOM"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>, type <span class="op">=</span> <span class="st">"projection"</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="st">"GTM"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="gtm_files/figure-html/comparison-projection-1.png" class="r-plt" alt="Two panels side by side, the SOM and the GTM, each showing the countries as grey points in the plane of their first two principal components, with the prototypes as black points joined to those of their neighbouring units by black segments. The grid of the SOM is folded through the cloud of the countries, its segments crossing each other, and reaches most countries. The grid of the GTM is a smooth curved sheet, its segments regular, from the dense group of countries on the left to the right; a few countries at the extremes, at the bottom left and on the far right, lie beyond it." width="100%"></p>
+<p><img src="gtm_files/figure-html/comparison-projection-1.png" class="r-plt" alt="Two panels side by side, the SOM and the GTM, each showing the countries as grey points in the plane of their first two principal components, with the prototypes as black points joined to those of their neighbouring units by black segments. The grid of the SOM is folded through the cloud of the countries, its segments crossing each other, and reaches most countries. The grid of the GTM is a smooth curved sheet, its segments regular, from the dense group of countries on the left to the right; a few countries at the extremes lie beyond it, at the bottom left and on the far right." width="100%"></p>
 <p>The prototypes of the SOM follow the countries wherever they are, its
 grid folding through the cloud: the price of its smaller quantisation
 error is a less regular map. Those of the GTM lie on a smooth surface,

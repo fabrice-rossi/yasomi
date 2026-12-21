@@ -112,10 +112,10 @@ groups.](two-dimensions_files/figure-html/projection-1.png)
 
 The map covers the three groups, with more prototypes where the data are
 dense, and a few units between the groups. The radius of the
-neighbourhood sets how smooth the map is: a map whose training stops at
-a larger radius than the default, 0, remains a smooth sheet, which does
-not reach the extreme points of the data and quantises them less
-precisely.
+neighbourhood sets how smooth the map is: a map remains a smooth sheet
+when its training stops at a larger radius than the default, 0. Such a
+sheet does not reach the extreme points of the data and quantises them
+less precisely.
 
 ``` r
 

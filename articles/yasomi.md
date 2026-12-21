@@ -434,11 +434,11 @@ left to the high income countries on the right, with some overlap; the
 second component spreads each group
 vertically.](yasomi_files/figure-html/pca-1.png)
 
-The first principal component, which explains 59% of the variance, is
-the axis of development found on the map, and orders the income groups
-in the same way. The second one explains only 9% of the variance: the
-principal plane is a rough summary of the 19 indicators, while the map,
-which bends to follow the data, is not restricted to a plane.
+The first principal component explains 59% of the variance. It is the
+axis of development found on the map, and orders the income groups in
+the same way. The second one explains only 9% of the variance: the
+principal plane is a rough summary of the 19 indicators, while the map
+is not restricted to a plane, as it bends to follow the data.
 Conversely, the map can be drawn in the data space: the projection
 display shows the observations (grey) and the prototypes (black) on the
 principal plane, the segments joining the prototypes of neighbouring
@@ -502,14 +502,14 @@ autoplot(som, type = "u_matrix", form = "full")
 ```
 
 ![The grid redrawn with hexagons of half size, 11 rows of 15: the cells
-of the units, coloured by their mean distance as in the previous figure,
-alternate with cells between neighbouring units, coloured by the
-distance between their prototypes, from dark purple (1) to yellow (5.8).
-Bright green and yellow cells surround the fourth unit of the fifth row
-of units, near the bottom of the map, on all its sides, and the last
-unit of the top row, in the top right corner. The other cells are dark
-purple and blue on the left of the map, blue and teal on its
-right.](yasomi_files/figure-html/u-matrix-full-1.png)
+of the units alternate with cells between neighbouring units. The former
+are coloured by their mean distance as in the previous figure, the
+latter by the distance between their prototypes, from dark purple (1) to
+yellow (5.8). Bright green and yellow cells surround the fourth unit of
+the fifth row of units, near the bottom of the map, on all its sides,
+and the last unit of the top row, in the top right corner. The other
+cells are dark purple and blue on the left of the map, blue and teal on
+its right.](yasomi_files/figure-html/u-matrix-full-1.png)
 
 The two isolated units are far from each of their neighbours: the cells
 around them are bright on every side. Elsewhere, no line of bright cells
@@ -527,8 +527,8 @@ yellow and green contours stand out, near the middle of the bottom edge
 and in the top right corner; a dark valley runs across the middle and
 the left of the map.](yasomi_files/figure-html/u-matrix-smooth-1.png)
 
-A map with many more units than countries, whose empty units interpolate
-between the countries, draws a more detailed landscape:
+A map with many more units than countries draws a more detailed
+landscape, as its empty units interpolate between the countries:
 [`vignette("clustering", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/clustering.md)
 fits one of 1000 units.
 

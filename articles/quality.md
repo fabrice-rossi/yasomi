@@ -6,11 +6,11 @@ reflects the organisation of the data: observations close in the data
 space should be mapped to close units, and close units should have
 similar prototypes. The first quality is measured by the *quantisation*
 of the data, the second by the *topology preservation* of the map. The
-two conflict: the radius of the neighbourhoods, which ties the
-prototypes of neighbouring units together, improves the organisation of
-the map at the expense of its quantisation. This vignette presents the
-measures of yasomi on the `countries` data, and how they help to choose
-the parameters of a map.
+two conflict: the radius of the neighbourhoods ties the prototypes of
+neighbouring units together, which improves the organisation of the map
+at the expense of its quantisation. This vignette presents the measures
+of yasomi on the `countries` data, and how they help to choose the
+parameters of a map.
 
 ``` r
 
@@ -259,11 +259,11 @@ unit (`units`) and the connected pairs (`edges`), from which the
 connectivity matrix `conn` can be used as a graph of the prototypes, for
 instance to cluster them.
 
-The u-matrix (see
-[`vignette("yasomi", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/yasomi.md))
-shows the boundaries between groups of units in another way: the mean
-distance between the prototype of each unit and those of its neighbours,
-whatever the observations between them.
+The u-matrix shows the boundaries between groups of units in another way
+(see
+[`vignette("yasomi", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/yasomi.md)):
+the mean distance between the prototype of each unit and those of its
+neighbours, whatever the observations between them.
 
 ``` r
 
@@ -369,16 +369,16 @@ neighbourhoods of the countries much.
 
 [`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md)
 compares the neighbourhoods of all sizes \\K\\ (Lee and Verleysen,
-2009): the ranks of the other points by their distances to each point,
-in the data space and on the map, are counted in a *co-ranking matrix*.
-Its curves measure the overlap of the \\K\\ nearest neighbours in the
-data space and on the map, \\R\_{NX}(K)\\, from 0 for a random
-projection to 1 when they are the same, and whether the map brings
-together points far apart in the data, as a fold does (\\B\_{NX}(K)\\
-positive, an *intrusive* map), or tears apart close points
-(\\B\_{NX}(K)\\ negative, an *extrusive* one). The observations of a
-unit are at the same place on the map: these ties are broken at random,
-and the curves are their expected values.
+2009): the ranks of the other points by their distances to each point
+are computed in the data space and on the map, and counted in a
+*co-ranking matrix*. Its curves measure the overlap of the \\K\\ nearest
+neighbours in the data space and on the map, \\R\_{NX}(K)\\, from 0 for
+a random projection to 1 when they are the same, and whether the map
+brings together points far apart in the data, as a fold does
+(\\B\_{NX}(K)\\ positive, an *intrusive* map), or tears apart close
+points (\\B\_{NX}(K)\\ negative, an *extrusive* one). The observations
+of a unit are at the same place on the map: these ties are broken at
+random, and the curves are their expected values.
 
 With `level = "prototypes"`, the points are the prototypes, placed at
 their units, instead of the observations: the curves then measure the
@@ -437,9 +437,9 @@ and 0.057, while that of the other map falls below 0 beyond 15
 neighbours.](quality_files/figure-html/co-ranking-curves-1.png)
 
 For the observations, the two maps have almost the same curves and
-areas, 0.43 and 0.42: the smallest neighbourhoods, in which the
-neighbours of a country mostly share its unit, measure the quantisation,
-slightly better for the map with a final radius of 0. For the
+areas, 0.43 and 0.42. The smallest neighbourhoods measure the
+quantisation, slightly better for the map with a final radius of 0: in
+them, the neighbours of a country mostly share its unit. For the
 prototypes, the map with a final radius of 1 is much better organised:
 its \\R\_{NX}(K)\\ is higher at all sizes, and its area is 0.56 against
 0.47. Its prototypes are about as intrusive as extrusive (a mean
@@ -546,9 +546,10 @@ corner, the red ones at the top right and at the bottom, in the
 middle.](quality_files/figure-html/co-ranking-pca-plot-1.png)
 
 The plane mixes the countries whatever their third component: two
-neighbours on the plane can be far apart along it. The map, whose
-prototypes leave the plane during the training, gathers them by their
-third component too, at the price of the larger distortions of a grid.
+neighbours on the plane can be far apart along it. The prototypes of the
+map leave the plane during the training: the map gathers the countries
+by their third component too, at the price of the larger distortions of
+a grid.
 
 The co-ranking and the trustworthiness apply to new data too: with
 `new_data`, each new observation, placed at its best matching unit,
@@ -637,9 +638,9 @@ sapply(shape_maps, topographic_product)
 #> -0.034319994 -0.005772405 -0.004499069 -0.003962538 -0.003240696
 ```
 
-Their projections on the first two principal components
-(`autoplot(map, type = "projection")`, put together by patchwork) show
-how the data fold the chain:
+Their projections on the first two principal components show how the
+data fold the chain (`autoplot(map, type = "projection")`, put together
+by patchwork):
 
 ``` r
 
@@ -654,9 +655,9 @@ in the plane of their first two principal components (horizontal and
 vertical axes), with the prototypes as black points joined to those of
 their neighbouring units by black segments. The chain of 48 units winds
 through the cloud of the countries, back and forth, from the left to the
-right. The four two-dimensional grids, 16 x 3, 8 x 6, 12 x 4 and the
-suggested one, cover the cloud as nets stretched from the left to the
-right, their segments crossing where they leave the
+right. The four two-dimensional grids are 16 x 3, 8 x 6, 12 x 4 and the
+suggested one: they cover the cloud as nets stretched from the left to
+the right, their segments crossing where they leave the
 plane.](quality_files/figure-html/topographic-product-plot-1.png)
 
 The chain is much too short for the data, which fold it: it winds
@@ -755,9 +756,9 @@ The measures quantify the trade-off between the quantisation and the
 organisation of a map, controlled by the final radius of the
 neighbourhoods.
 [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
-fits a map for each final radius and, besides its criterion (the
-quantisation error by default), records the measures given in
-`measures`: here the organisation of the prototypes, the area under the
+fits a map for each final radius and records its criterion (the
+quantisation error by default) and the measures given in `measures`:
+here the organisation of the prototypes, the area under the
 \\R\_{NX}(K)\\ curve of their co-ranking (see above), and the
 topographic error.
 
@@ -845,8 +846,8 @@ schedule, the radii decrease from `max_radius - 1` to `min_radius` (see
 [`vignette("grids", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/grids.md)).
 As the training of the previous section showed, the first update with a
 large radius draws the prototypes towards the centre of the data, and
-the map then unfolds. The *spread* of the prototypes, the root mean
-squared distance between the prototypes and their centre of mass,
+the map then unfolds. The *spread* of the prototypes is the root mean
+squared distance between the prototypes and their centre of mass. It
 measures this contraction along the training:
 [`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md)
 computes it on request, for a map fitted with `keep_history = TRUE`. We
@@ -972,10 +973,10 @@ aggregate(cbind(criterion, quantisation_error) ~ max_radius,
 ```
 
 The component plane of GDP per capita shows the difference. Three random
-initialisations (each fit draws its initial prototypes:
+initialisations are trained with the three initial radii (each fit draws
+its initial prototypes:
 [`set.seed()`](https://rdrr.io/r/base/Random.html) before each fit gives
-the same start to the three radii) are trained with the three initial
-radii:
+the same start to the three radii):
 
 ``` r
 
@@ -1092,14 +1093,14 @@ proposes 55 units, two countries per unit, a map that also summarises
 the countries by its units. Larger maps, emergent maps, are read through
 their u-matrix (see
 [`vignette("large-maps", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/large-maps.md)),
-and the reliability of the maps of several sizes (see
-[`vignette("clustering", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/clustering.md))
-measures how reproducible their organisation is.
+and the reliability of the maps of several sizes measures how
+reproducible their organisation is (see
+[`vignette("clustering", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/clustering.md)).
 
-The u-matrices of the five maps, each in grey levels from light (the
-smallest mean distance of the map) to dark (its largest), with the
-countries coloured by income group, drawn by `values` around the centres
-of their units, show what the measures summarise:
+The u-matrices of the five maps show what the measures summarise. Each
+is in grey levels from light (the smallest mean distance of the map) to
+dark (its largest), with the countries coloured by income group, drawn
+by `values` around the centres of their units:
 
 ``` r
 
@@ -1141,11 +1142,10 @@ of the map stays that of its initialisation. Random initialisations
 ([`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md))
 lead to other maps, other local optima of the training. The online
 algorithm
-([`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md),
-see
-[`vignette("online", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/online.md))
+([`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md))
 gives a different map at each fit, even from the same initialisation, as
-it presents the observations in a random order.
+it presents the observations in a random order (see
+[`vignette("online", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/online.md)).
 
 [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
 fits a map with each initialisation for each final radius, `n_init`

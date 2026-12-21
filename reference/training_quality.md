@@ -1,11 +1,10 @@
 # Quality of a self-organising map along its training
 
 `training_quality()` follows the training of a self-organising map: for
-each assignment of the observations to the units, recorded in the
-`trace` of the fitted map (see
-[`fit()`](https://generics.r-lib.org/reference/fit.html)), it gives the
-radius of the neighbourhood and quality measures of the prototypes used
-by the assignment.
+each assignment of the observations to the units, it gives the radius of
+the neighbourhood and quality measures of the prototypes used by the
+assignment. The assignments are recorded in the `trace` of the fitted
+map (see [`fit()`](https://generics.r-lib.org/reference/fit.html)).
 [autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_training.md)
 displays them.
 
@@ -49,29 +48,29 @@ measure.
 ## Details
 
 The quantisation error is recorded during the training, in the trace of
-every fitted map. The other measures,
+every fitted map. The other measures are
 [`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md),
 [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)
 and
-[`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md),
-are computed from the prototypes used by each assignment, which a map
-keeps when it is fitted with `keep_history = TRUE`, and from the
+[`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md).
+They are computed from the prototypes used by each assignment, which a
+map keeps when it is fitted with `keep_history = TRUE`, and from the
 training data, which it must also keep (`keep_data = TRUE`, the
 default). The energy is computed at the radius of each assignment: with
 Heskes' rule, unnormalised influences (`normalised = FALSE`) and the
 stepwise annealing, it decreases from an epoch to the next as long as
 the radius does not change (Heskes, 1999).
 
-The distortion (`"distortion"`) and its three terms (`"local_variance"`,
-`"neighbourhood_variance"` and `"neighbourhood_bias"`), computed on
-request only (see
-[`distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md)),
-separate, at the radius of each assignment, the quantisation of the data
-from the cost of the organisation of the map.
+The distortion (`"distortion"`) and its three terms separate the
+quantisation of the data from the cost of the organisation of the map,
+at the radius of each assignment. The terms are `"local_variance"`,
+`"neighbourhood_variance"` and `"neighbourhood_bias"`. The distortion
+and its terms are computed on request only (see
+[`distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md)).
 
-The spread of the prototypes (`"spread"`, computed on request only) is
-the root mean squared distance between the prototypes and their centre
-of mass, computed from the distances between the prototypes (see
+The spread of the prototypes (`"spread"`) is computed on request only.
+It is the root mean squared distance between the prototypes and their
+centre of mass, computed from the distances between the prototypes (see
 [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md)),
 for every type of data. It shows the contraction of a map in the first
 steps of its training: with the default initial radius (see the section

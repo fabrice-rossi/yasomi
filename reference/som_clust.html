@@ -210,19 +210,19 @@ factors returned by <code><a href="https://rdrr.io/r/stats/predict.html" class="
 units of the data, as <a href="tidiers.html">tidy()</a> (the scaling of the map
 undone, a factor by the proportions of its levels), and the sums of
 squares of tidyclust (<code><a href="https://tidyclust.tidymodels.org/reference/sse_within_total.html" class="external-link">tidyclust::sse_within_total()</a></code>, ...) are computed
-around them, in the same units. The fitted map itself, with all the
-tools of yasomi (displays, quality measures), is given by
-<code><a href="https://hardhat.tidymodels.org/reference/hardhat-extract.html" class="external-link">tidyclust::extract_fit_engine()</a></code>.</p>
+around them, in the same units. <code><a href="https://hardhat.tidymodels.org/reference/hardhat-extract.html" class="external-link">tidyclust::extract_fit_engine()</a></code> gives
+the fitted map itself, with all the tools of yasomi (displays, quality
+measures).</p>
 <p>Only vector data are supported, since tidyclust passes the predictors as a
 data frame: the relational and kernel maps are fitted with
 <a href="fit.som_model.html">fit()</a> directly. The case weights of tidymodels are not
-supported. The engine codes the factors itself: the factors of a formula,
-given to <a href="https://tidyclust.tidymodels.org/reference/fit.html" class="external-link">fit()</a> or to a workflow, and
-those left by a recipe reach <a href="fit.som_model.html">fit()</a>, which codes them
-by the indicators of all their levels, weighted by the engine argument
-<code>factors</code> (see the section "Factors" of <code><a href="som_model.html">som_model()</a></code>); the indicators
-made by a recipe (e.g. <code><a href="https://recipes.tidymodels.org/reference/step_dummy.html" class="external-link">recipes::step_dummy()</a></code>) are numerical variables
-used as they are.</p>
+supported. The engine codes the factors itself: <a href="fit.som_model.html">fit()</a>
+receives the factors of a formula (given to
+<a href="https://tidyclust.tidymodels.org/reference/fit.html" class="external-link">fit()</a> or to a workflow) and those left
+by a recipe, and codes them by the indicators of all their levels,
+weighted by the engine argument <code>factors</code> (see the section "Factors" of
+<code><a href="som_model.html">som_model()</a></code>); the indicators made by a recipe (e.g.
+<code><a href="https://recipes.tidymodels.org/reference/step_dummy.html" class="external-link">recipes::step_dummy()</a></code>) are numerical variables used as they are.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

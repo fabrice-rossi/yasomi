@@ -56,10 +56,10 @@ som_energy(object, new_data = NULL, weights = NULL, radius = NULL, ...)
 ## Value
 
 The energy (a single number) of the map on the data used to fit it if
-`new_data` is `NULL` (those data must have been kept in the fitted map,
-with `keep_data = TRUE` in
+`new_data` is `NULL`, on `new_data` otherwise. Those data must have been
+kept in the fitted map, with `keep_data = TRUE` in
 [`fit()`](https://generics.r-lib.org/reference/fit.html), except for a
-relational map), on `new_data` otherwise.
+relational map.
 
 ## Details
 
@@ -76,17 +76,17 @@ kernels" of
 With unnormalised influences, the sums of the units of the border of the
 grid, which have fewer neighbours, have fewer terms: these units
 minimise the sum more often than those of the centre. Normalised
-influences (the default), whose sums are weighted means of the squared
-distances, avoid this border effect. The energy depends on the radius:
-when the neighbourhood of each unit reduces to the unit itself (radius 0
-with the `"linear"` and `"zero_one"` kernels), it is the quantisation
-error of the best matching units (that of
+influences (the default) avoid this border effect: their sums are
+weighted means of the squared distances. The energy depends on the
+radius: when the neighbourhood of each unit reduces to the unit itself
+(radius 0 with the `"linear"` and `"zero_one"` kernels), it is the
+quantisation error of the best matching units (that of
 [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md)
 with `new_data`). The distances are computed as for
 [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md);
-negative squared distances given by the relational formula (or by a
-kernel that is not positive semi-definite) are replaced by zero, with a
-warning.
+negative squared distances are replaced by zero, with a warning. They
+are given by the relational formula or by a kernel that is not positive
+semi-definite.
 
 ## References
 

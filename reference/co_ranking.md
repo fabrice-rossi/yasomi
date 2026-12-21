@@ -109,14 +109,14 @@ below the diagonal of \\Q\\; a pair taken apart (\\r\_{ij} \>
 \rho\_{ij}\\) is an *extrusion*, above it. For each size \\K\\ of the
 neighbourhoods:
 
-- \\Q\_{NX}(K)\\, the sum of the first \\K\\ rows and columns of \\Q\\
-  divided by \\KN\\, is the mean proportion of the \\K\\ nearest
-  neighbours of a point in the data space that are among its \\K\\
-  nearest neighbours on the map;
+- \\Q\_{NX}(K)\\ is the mean proportion of the \\K\\ nearest neighbours
+  of a point in the data space that are among its \\K\\ nearest
+  neighbours on the map: the sum of the first \\K\\ rows and columns of
+  \\Q\\ divided by \\KN\\;
 
-- \\LCMC(K) = Q\_{NX}(K) - K / (N - 1)\\, the local continuity
-  meta-criterion of Chen and Buja (2009), subtracts the mean overlap of
-  a random projection;
+- \\LCMC(K) = Q\_{NX}(K) - K / (N - 1)\\ subtracts the mean overlap of a
+  random projection: it is the local continuity meta-criterion of Chen
+  and Buja (2009);
 
 - \\R\_{NX}(K) = ((N - 1) Q\_{NX}(K) - K) / (N - 1 - K)\\ rescales it,
   from 0 for a random projection to 1 for a perfect one (Lee,
@@ -138,10 +138,11 @@ their ties are broken by the order of the points, as in Lee and
 Verleysen (2009). The ranks on the map come from the distances between
 the units in the prior structure, which have many ties: the observations
 of a unit are at the same place, and so are the units at the same
-distance of a unit. Breaking these ties at random, all the orders being
-equally likely, the curves are their expected values, computed exactly
-(the curves are linear in \\Q\\); `keep_matrix = TRUE` keeps the
-expected co-ranking matrix. The trustworthiness and the continuity of
+distance of a unit. The curves are their expected values when these ties
+are broken at random, all the orders being equally likely. They are
+computed exactly (the curves are linear in \\Q\\); `keep_matrix = TRUE`
+keeps the expected co-ranking matrix. The trustworthiness and the
+continuity of
 [`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md)
 are weighted sums of the blocks of the same matrix outside the first
 \\K\\ rows and columns.
@@ -170,21 +171,21 @@ of \\N - 1\\, and the number of new observations instead of \\N\\ in
 completed by the prototypes of their units, as those of the training
 observations.
 
-Any projection of the observations, by a principal component analysis,
-multidimensional scaling, t-SNE, UMAP or another map, is measured the
-same way, so that a map and the projections it is compared with get the
-same measures: `object` gives the coordinates of the observations in the
-projection, or their distances there, and `data` the observations. The
-ranks in the data space come from the distances between the observations
-of `data` (Euclidean distances, dissimilarities or distances in the
-feature space of a kernel), with their ties broken by the order of the
-observations, and the ranks in the projection from the Euclidean
-distances between their coordinates, with their ties, rare in a
-continuous projection, handled as those of a map. To compare a
-projection with a map, give the data the map was fitted to, as the map
-sees them (scaled, with `som_model(scaling = )`). A projection has no
-level, and no new data: most projections have no model that places new
-points.
+Any projection of the observations is measured the same way, so that a
+map and the projections it is compared with get the same measures. The
+projection can be made by a principal component analysis,
+multidimensional scaling, t-SNE, UMAP or another map. `object` gives the
+coordinates of the observations in the projection, or their distances
+there, and `data` the observations. The ranks in the data space come
+from the distances between the observations of `data` (Euclidean
+distances, dissimilarities or distances in the feature space of a
+kernel), with their ties broken by the order of the observations, and
+the ranks in the projection from the Euclidean distances between their
+coordinates, with their ties, rare in a continuous projection, handled
+as those of a map. To compare a projection with a map, give the data the
+map was fitted to, as the map sees them (scaled, with
+`som_model(scaling = )`). A projection has no level, and no new data:
+most projections have no model that places new points.
 
 The curves are summarised (see
 [`glance.som_co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/tidy.som_co_ranking.md))

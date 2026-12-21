@@ -67,11 +67,11 @@ for a super-cluster \\c\\ of total weight \\w_c\\, \$\$W_c = \frac{1}{2
 w_c}\sum\_{i, j \in c} w_i w_j d^2(x_i, x_j),\$\$ so that they apply to
 every type of map: squared Euclidean distances for vector data, squared
 dissimilarities for a relational map, squared distances in the feature
-space for a kernel map. The pseudo-\\F\\ statistic \$\$F = \frac{B /
-(g - 1)}{W / (n - g)},\$\$ for \\g\\ super-clusters and \\n\\
-observations (the index of Caliński and Harabasz, 1974), compares the
+space for a kernel map. The pseudo-\\F\\ statistic compares the
 separation of partitions with different numbers of super-clusters: the
-larger, the better. For vector data,
+larger, the better. For \\g\\ super-clusters and \\n\\ observations, it
+is the index of Caliński and Harabasz (1974): \$\$F = \frac{B / (g -
+1)}{W / (n - g)}.\$\$ For vector data,
 [`summary()`](https://rdrr.io/r/base/summary.html) also gives the
 analysis of variance of each variable, with its \\F\\ statistic and the
 p-value of the Fisher test, which shows the variables that separate the

@@ -132,8 +132,8 @@ structure) and <code>density</code> (<code>p_matrix()</code>) or <code>distance<
     <p>The distances between the observations and the prototypes are those of
 the training (see <code><a href="predict.som_numeric.html">predict.som_numeric()</a></code>): Euclidean distances for vector
 data, the relational formula for dissimilarities, distances in the
-feature space for kernels. Maps fitted to contingency tables, whose rows
-and columns are in two different spaces, are not supported.</p>
+feature space for kernels. Maps fitted to contingency tables are not
+supported: their rows and columns are in two different spaces.</p>
 <p>The default radius is the Pareto radius of Ultsch (2005): the 18th
 percentile of the distances between pairs of distinct observations
 (each pair weighted by the product of the weights of its observations),

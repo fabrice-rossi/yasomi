@@ -53,23 +53,22 @@ method draws them.
 ## Details
 
 The two measures answer different questions. A variable that the map
-represents well, whose values vary much between the units and little
-within them, has a large error increase. But when it is correlated with
-other variables, these still locate the observations once it is
-permuted, and few of them change their units: the proportion of changed
-assignments measures the information that the variable alone brings to
-the assignment, often a distinction between neighbouring units. Use
+represents well has a large error increase: its values vary much between
+the units and little within them. But when it is correlated with other
+variables, these still locate the observations once it is permuted, and
+few of them change their units: the proportion of changed assignments
+measures the information that the variable alone brings to the
+assignment, often a distinction between neighbouring units. Use
 [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md)
 and the component planes
 ([`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md))
 to see how the variables are organised on the map.
 
-The variables are those of the user: a factor (see the section "Factors"
-of
-[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md))
-or a term of the formula of the map, such as `poly(x, 2)`, is permuted
-as a whole, all its columns together, so that each observation keeps a
-single level.
+The variables are those of the user: a factor or a term of the formula
+of the map, such as `poly(x, 2)`, is permuted as a whole, all its
+columns together, so that each observation keeps a single level (see the
+section "Factors" of
+[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)).
 
 The permutations use the random number generator of R: set its seed with
 [`set.seed()`](https://rdrr.io/r/base/Random.html) to reproduce the

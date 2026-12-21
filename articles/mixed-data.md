@@ -114,9 +114,9 @@ column_variable <- function(columns) {
 The map keeps its coding:
 [`predict()`](https://rdrr.io/r/stats/predict.html) and the measures
 computed on new data evaluate the formula and code the factors in the
-same way. A level unknown to the map, often the sign of an error in the
-data, is coded as a missing value, with a warning, and the observation
-is assigned by its other variables.
+same way. A level unknown to the map is coded as a missing value, with a
+warning, and the observation is assigned by its other variables. Such a
+level is often the sign of an error in the data.
 
 ``` r
 
@@ -159,9 +159,9 @@ offers four codings (see the section “Factors” of
   its axes: a factor weighs as \\K - 1\\ standardised variables, rare
   levels being far from the others.
 
-The total variance of the columns of each variable in the coded data,
-kept by the map (`map$data`, scaled), measures its weight in the squared
-distances:
+The total variance of the columns of each variable in the coded data
+measures its weight in the squared distances. The map keeps these coded
+data (`map$data`, scaled):
 
 ``` r
 
@@ -234,10 +234,10 @@ sapply(maps, unit_regions)
 #> empty   3        3           16    9
 ```
 
-The maps of the main region of the countries of each unit (`main()` in
-the formula of the component planes), the area of each cell proportional
-to the share of that region, with the borders of the six super-clusters
-of the balanced and FAMD maps, show it.
+The maps of the main region of the countries of each unit show it, with
+the borders of the six super-clusters of the balanced and FAMD maps. The
+main region is given by `main()` in the formula of the component planes,
+and the area of each cell is proportional to the share of that region.
 
 ``` r
 
@@ -452,9 +452,9 @@ permuted.
 
 The adaptive weights of `som_batch(adaptive = TRUE)` (de Carvalho et
 al., 2016) learn a weight for each variable, a factor sharing one weight
-between its indicators: a variable that varies little within the
-neighbourhoods of the map, which it organises well, receives a large
-weight. The map keeps them per column, named as the columns, the
+between its indicators: a variable receives a large weight when it
+varies little within the neighbourhoods of the map, which organises it
+well. The map keeps them per column, named as the columns, the
 indicators of a factor sharing its weight: one per variable is enough.
 
 ``` r

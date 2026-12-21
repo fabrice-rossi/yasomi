@@ -266,8 +266,8 @@ super-clusters: on the left, the hit map coloured by super-cluster, on
 the right, each cell coloured by the cluster of the k-means of most of
 its countries, its area proportional to their share. The two maps differ
 by six units: four units of super-cluster 1 along its border with
-super-cluster 2, one at the top and three in the middle, belong to the
-second group of the k-means, as one unit of super-cluster 3 in the
+super-cluster 2 belong to the second group of the k-means (one at the
+top and three in the middle), as one unit of super-cluster 3 in the
 middle; one unit of super-cluster 2 at the bottom belongs to the first
 group.](clustering_files/figure-html/kmeans-map-1.png)
 
@@ -318,8 +318,8 @@ the variance instead of 58.1%.
 The gradient field of Pölzlbauer, Dittenbach and Rauber (2006) shows the
 clusters of the map without cutting a tree. Each unit gets an arrow
 pointing towards the units whose prototypes are the closest to its own:
-the distances between its prototype and those of the other units,
-weighted by a Gaussian kernel of width \\\sigma\\ on the grid, are
+the distances between its prototype and those of the other units are
+weighted by a Gaussian kernel of width \\\sigma\\ on the grid, and
 compared on either side of the unit, along each axis of the map. The
 arrows point towards the centres of the clusters, and are long where the
 prototypes on one side differ much more than those on the other. They
@@ -683,15 +683,15 @@ bag around 0.1 for the other sizes; out of the bag growing from 0.1 with
 
 ## A very large map
 
-A map with many more units than observations, an *emergent* SOM (Ultsch,
-2003a), does not cluster the data into its units: most of its units are
-empty, and their prototypes interpolate between the observations, so
-that its u-matrix draws the structure of the data as a landscape, with
-valleys of similar observations separated by ridges. We fit two maps of
-1000 units, about eight per country, which take about a second each: one
-with the default final radius, 0, the other with a final radius of 3,
-about the distance between the units of neighbouring countries on such a
-grid.
+A map with many more units than observations is an *emergent* SOM
+(Ultsch, 2003a). It does not cluster the data into its units: most of
+its units are empty, and their prototypes interpolate between the
+observations, so that its u-matrix draws the structure of the data as a
+landscape, with valleys of similar observations separated by ridges. We
+fit two maps of 1000 units, about eight per country, which take about a
+second each: one with the default final radius, 0, the other with a
+final radius of 3, about the distance between the units of neighbouring
+countries on such a grid.
 
 ``` r
 
@@ -770,10 +770,10 @@ are on the bottom edge left of its middle and near the right
 edge.](clustering_files/figure-html/large-lookup-full-1.png)
 
 The gradient field smooths over these walls (Pölzlbauer et al., 2006):
-its kernel, of default width one sixth of the 25 rows, about 4.2 units,
-compares the prototypes of many units on either side of each unit, so
-that its borderlines ignore the walls around single countries and draw
-the borders between groups of countries.
+its kernel has a default width of one sixth of the 25 rows, about 4.2
+units. It compares the prototypes of many units on either side of each
+unit, so that its borderlines ignore the walls around single countries
+and draw the borders between groups of countries.
 
 ``` r
 

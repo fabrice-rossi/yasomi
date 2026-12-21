@@ -93,14 +93,14 @@ rbind(batch = glance(batch), online = glance(online))
 
 The two maps have similar qualities: the online map quantises the data
 slightly better, with a slightly larger topographic error. Their full
-u-matrices (see
-[`vignette("yasomi", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/yasomi.md)),
-drawn side by side by patchwork,
+u-matrices compare their structures (see
+[`vignette("yasomi", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/yasomi.md)):
+a small cell per unit, coloured by the mean distance between its
+prototype and those of its neighbours, and a cell between each pair of
+neighbouring units, coloured by the distance between their prototypes.
+They are drawn side by side by patchwork,
 [`share_scales()`](https://fabrice-rossi.github.io/yasomi/reference/share_scales.md)
-giving them the same scale, compare their structures: a small cell per
-unit, coloured by the mean distance between its prototype and those of
-its neighbours, and a cell between each pair of neighbouring units,
-coloured by the distance between their prototypes.
+giving them the same scale.
 
 ``` r
 
@@ -386,9 +386,9 @@ form a separate cloud on the right, with quantisation errors between 3.4
 and 3.8 and lower topographic errors, between 0.16 and
 0.28.](online_files/figure-html/letremy-trade-off-1.png)
 
-The component planes of a typical map of each algorithm, the fit whose
-topographic error is closest to the median one, show this trade-off on
-the maps.
+The component planes of a typical map of each algorithm show this
+trade-off on the maps. The typical map is the fit whose topographic
+error is closest to the median one.
 
 ``` r
 
@@ -491,9 +491,9 @@ whose prototypes are linear combinations of the observations, \\m_v =
 \sum\_{i=1}^n \beta\_{v,i} x_i\\. Moving \\m_v\\ towards the observation
 \\x_j\\ by \\\lambda = \alpha_t h_r(c, v)\\ multiplies its coefficients
 by \\1 - \lambda\\ and adds \\\lambda\\ to \\\beta\_{v,j}\\; the
-products of the dissimilarities with the coefficients, and the norms of
-the prototypes, which give the distances between the observations and
-the prototypes, are updated in the same way, in \\O(n)\\ operations per
+products of the dissimilarities with the coefficients and the norms of
+the prototypes give the distances between the observations and the
+prototypes, and are updated in the same way, in \\O(n)\\ operations per
 prototype (Olteanu and Villa-Vialaneix, 2015; Mariette et al., 2017).
 With the Euclidean distances between the countries, the relational map
 is the map of the vectors, given the same initial prototypes and the
@@ -535,7 +535,7 @@ Y <- scale(diamond_data)
 diamond_grid <- som_grid(12, 10, topology = "hexagonal")
 system.time(diamond_map <- fit(som_model(diamond_grid), Y))
 #>    user  system elapsed 
-#>   1.097   0.003   1.100
+#>   1.599   0.003   1.383
 ```
 
 Most of the time of the batch algorithm goes to the search of the best
@@ -549,7 +549,7 @@ on the number of threads.
 previous <- options(yasomi.threads = 2)
 system.time(parallel_map <- fit(som_model(diamond_grid), Y))
 #>    user  system elapsed 
-#>   1.168   0.001   0.590
+#>   1.775   0.000   0.783
 identical(parallel_map$prototypes, diamond_map$prototypes)
 #> [1] TRUE
 options(previous)
@@ -566,7 +566,7 @@ online_diamond_model <- som_model(diamond_grid, algorithm = som_online())
 set.seed(5)
 system.time(online_diamonds <- fit(online_diamond_model, Y))
 #>    user  system elapsed 
-#>   2.086   0.018   2.103
+#>   2.789   0.018   2.586
 rbind(batch = glance(diamond_map), online = glance(online_diamonds))
 #>        units observations empty_units quantisation_error topographic_error
 #> batch    120        53940           0          0.2648075         0.2301631

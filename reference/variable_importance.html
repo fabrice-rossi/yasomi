@@ -128,18 +128,18 @@ method draws them.</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The two measures answer different questions. A variable that the map
-represents well, whose values vary much between the units and little
-within them, has a large error increase. But when it is correlated with
+represents well has a large error increase: its values vary much between
+the units and little within them. But when it is correlated with
 other variables, these still locate the observations once it is
 permuted, and few of them change their units: the proportion of changed
 assignments measures the information that the variable alone brings to
 the assignment, often a distinction between neighbouring units. Use
 <code><a href="describe_units.html">describe_units()</a></code> and the component planes (<code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>) to
 see how the variables are organised on the map.</p>
-<p>The variables are those of the user: a factor (see the section
-"Factors" of <code><a href="som_model.html">som_model()</a></code>) or a term of the formula of the map, such
-as <code>poly(x, 2)</code>, is permuted as a whole, all its columns together, so
-that each observation keeps a single level.</p>
+<p>The variables are those of the user: a factor or a term of the formula
+of the map, such as <code>poly(x, 2)</code>, is permuted as a whole, all its
+columns together, so that each observation keeps a single level (see the
+section "Factors" of <code><a href="som_model.html">som_model()</a></code>).</p>
 <p>The permutations use the random number generator of R: set its seed with
 <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> to reproduce the results.</p>
     </div>

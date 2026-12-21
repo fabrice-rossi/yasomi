@@ -148,8 +148,8 @@ to the units, use <a href="predict.som_numeric.html">predict()</a>.</p>
 <p>The observations kept in the map and the prototypes are given in the
 units of the data given to <a href="fit.som_model.html">fit()</a>, whereas the map
 keeps them scaled and coded (<code>map$data</code> and <code>map$prototypes</code>): the
-scaling of the map (the <code>scaling</code> argument of <code><a href="som_model.html">som_model()</a></code>, and the
-adaptive weights of <code><a href="som_batch.html">som_batch()</a></code>) is undone, and the variables of a
+scaling of the map is undone (the <code>scaling</code> argument of <code><a href="som_model.html">som_model()</a></code>,
+and the adaptive weights of <code><a href="som_batch.html">som_batch()</a></code>), and the variables of a
 formula are its terms, e.g. <code>log(x)</code>. The factors (see the section
 "Factors" of <code><a href="som_model.html">som_model()</a></code>) are given back as factors by <code><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment()</a></code>. In
 <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>, a factor coded by indicators has one column per level, named

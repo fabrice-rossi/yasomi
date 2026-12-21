@@ -235,11 +235,11 @@ without border, spreads them over its units.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>countries <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">border</span><span class="op">)</span>, error_share <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">squared</span><span class="op">[</span><span class="va">border</span><span class="op">]</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">squared</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   countries error_share </span></span>
 <span><span class="co">#&gt;  55.0000000   0.9904723</span></span></code></pre></div>
-<p>The hit maps of the two maps, their cells coloured
-(<code>fill</code>) by the sum of the squared distances between the
-countries of each unit and its prototype, show where the error lies.
-patchwork puts them one above the other, and <code><a href="../reference/share_scales.html">share_scales()</a></code>
-gives both the same scale:</p>
+<p>The hit maps of the two maps show where the error lies. Their cells
+are coloured (<code>fill</code>) by the sum of the squared distances
+between the countries of each unit and its prototype. patchwork puts
+them one above the other, and <code><a href="../reference/share_scales.html">share_scales()</a></code> gives both the
+same scale:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">unit_errors</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">units</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">map</span><span class="op">$</span><span class="va">unit</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">map</span><span class="op">$</span><span class="va">model</span><span class="op">$</span><span class="va">grid</span><span class="op">$</span><span class="va">size</span><span class="op">)</span><span class="op">)</span></span>
@@ -269,8 +269,8 @@ below are described by two angles, as measures would be by the time of
 the day and the day of the year, each coded by its cosine and its sine:
 they lie near a torus in four dimensions. The two circles have different
 radii, as two cycles of a measure would have different amplitudes: with
-equal radii, the principal axes, on which the initialisation lays the
-grid, would mix the two angles.</p>
+equal radii, the principal axes would mix the two angles, and the
+initialisation lays the grid on these axes.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">first</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">1000</span>, <span class="fl">0</span>, <span class="fl">2</span> <span class="op">*</span> <span class="va">pi</span><span class="op">)</span></span>
@@ -421,9 +421,9 @@ formula, gives here the counts of the levels of the season
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"days"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="structures_files/figure-html/demand-seasons-1.png" class="r-plt" alt="Four copies of the hexagonal sheet of 8 by 6 units, one per season, whose cells are coloured by the number of days of the season they hold, from dark blue (none) to yellow (about 18). The summer days fill the top three rows, the winter days the bottom two rows. The autumn and spring days fill mostly the same units, in the middle rows, most of them in the same two or three units left of the centre." width="100%"></p>
-<p>The overlap of two seasons, the sum over the units of the smaller of
-their proportions of days, is 1 when they fill the units alike and 0
-when they share none.</p>
+<p>The overlap of two seasons is the sum over the units of the smaller
+of their proportions of days: it is 1 when they fill the units alike and
+0 when they share none.</p>
 <div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">hits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">day_maps</span><span class="op">$</span><span class="va">sheet</span><span class="op">$</span><span class="va">unit</span>, levels <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">48</span><span class="op">)</span>, <span class="va">season</span><span class="op">)</span></span>
 <span><span class="va">shares</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sweep.html" class="external-link">sweep</a></span><span class="op">(</span><span class="va">hits</span>, <span class="fl">2</span>, <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">hits</span><span class="op">)</span>, <span class="st">"/"</span><span class="op">)</span></span>
@@ -478,9 +478,9 @@ folds it more.</p>
 </h3>
 <p>The prototypes of the sheet are daily curves too. The parallel
 coordinates of <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>
-(<code>type = "prototypes"</code>, whose default glyph is
-<code>"lines"</code>) draw each of them in its cell, the half-hours from
-left to right. By default, each variable is rescaled to the height of
+(<code>type = "prototypes"</code>) draw each of them in its cell, the
+half-hours from left to right: <code>"lines"</code> is the default glyph
+of this display. By default, each variable is rescaled to the height of
 the glyphs separately, which suits variables in different units, such as
 the indicators of the countries, but distorts curves, each half-hour
 getting its own scale. With <code>global_scale = TRUE</code>, all the
@@ -503,9 +503,9 @@ differ most, by 0.09 to 0.13 gigawatt.</p>
 <div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">day_maps</span><span class="op">$</span><span class="va">sheet</span>, type <span class="op">=</span> <span class="st">"data"</span>, global_scale <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p><img src="structures_files/figure-html/demand-day-curves-1.png" class="r-plt" alt="The same sheet, with the daily curves of the days of each unit drawn in its cell, in translucent black. In most cells, the curves form a thin band around the shape of the prototype. In the cells of the top right corner, the curves of the hot days spread out, with peaks of different heights." width="100%"></p>
-<p>The component planes of a few half-hours, on a common scale
-(<code>common_scale = TRUE</code>), show the same organisation by time
-of the day.</p>
+<p>The component planes of a few half-hours show the same organisation
+by time of the day. They are drawn on a common scale
+(<code>common_scale = TRUE</code>).</p>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">day_maps</span><span class="op">$</span><span class="va">sheet</span>,</span>
 <span>  type <span class="op">=</span> <span class="st">"components"</span>, common_scale <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -544,8 +544,8 @@ the peak of the evening.</p>
 hours of the series, started every hour, are the vectors of past values
 from which a series is forecast; as their start goes around the clock,
 they come back to the same shape after a day, and turn around a loop.
-Their level, the mean demand, which changes with the season and the
-temperature, spreads them along another direction: they lie near the
+Their level, the mean demand, changes with the season and the
+temperature, and spreads them along another direction: they lie near the
 surface of a cylinder. The windows of the first year are mapped by a
 cylinder that wraps horizontally, a sheet and a torus.</p>
 <div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
@@ -670,8 +670,8 @@ compared with a sheet and a torus of 96 units.</p>
 <span><span class="co">#&gt; sphere         0.01781505             0.000         0.4812797</span></span></code></pre></div>
 <p>The sphere has the smallest errors, and no topographic error: the
 neighbours of each unit hold the neighbouring directions. The full
-u-matrices of the three maps, on the same scale and the same width, show
-the folds of the others (the sphere is drawn as described below):</p>
+u-matrices of the three maps show the folds of the others, on the same
+scale and the same width (the sphere is drawn as described below):</p>
 <div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">direction_maps</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>sheet <span class="op">=</span> <span class="va">on_sheet</span>, torus <span class="op">=</span> <span class="va">on_torus</span>, sphere <span class="op">=</span> <span class="va">on_sphere</span><span class="op">)</span></span>
 <span><span class="va">direction_plots</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">direction_maps</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
@@ -707,9 +707,9 @@ the sphere of the map lies on the sphere of the data.
 instance to show a region cut by the edge, or the projection, given as a
 PROJ string when the sf package is installed (<code>"+proj=moll"</code>,
 Mollweide’s projection, <code>"+proj=robin"</code>, Robinson’s, …). The
-positions of the units on the sphere, in the <code>sphere</code>
-component of the grid, give the longitude and the latitude of a unit,
-here the one whose prototype has the largest <code>z</code>.</p>
+positions of the units on the sphere are in the <code>sphere</code>
+component of the grid: they give the longitude and the latitude of a
+unit, here the one whose prototype has the largest <code>z</code>.</p>
 <div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">grid</span> <span class="op">&lt;-</span> <span class="va">on_sphere</span><span class="op">$</span><span class="va">model</span><span class="op">$</span><span class="va">grid</span></span>
 <span><span class="va">top</span> <span class="op">&lt;-</span> <span class="va">grid</span><span class="op">$</span><span class="va">sphere</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.max</a></span><span class="op">(</span><span class="va">on_sphere</span><span class="op">$</span><span class="va">prototypes</span><span class="op">[</span>, <span class="st">"z"</span><span class="op">]</span><span class="op">)</span>, <span class="op">]</span></span>
@@ -718,16 +718,15 @@ here the one whose prototype has the largest <code>z</code>.</p>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">centred</span>, type <span class="op">=</span> <span class="st">"components"</span>, variables <span class="op">=</span> <span class="st">"z"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="structures_files/figure-html/directions-centred-1.png" class="r-plt" alt="The map of the sphere centred on the unit whose prototype has the largest z, its cells coloured by z from dark blue (the minimum) to yellow (the maximum). The coordinate is highest in the middle of the map and decreases in rings around it, down to its minimum on the left and right edges, where the darkest cells are, most of them on the right." width="100%"></p>
 <p>The coordinate decreases in rings around the centre of the map, and
-its minimum, at the opposite point of the sphere, is split between the
+its minimum lies at the opposite point of the sphere, split between the
 left and right edges. The 3D displays of
 <code>som_plotly(type = "surface")</code> and <code><a href="../reference/som_rgl.html">som_rgl()</a></code>
 avoid the cut: they draw the u-matrix of a sphere on a globe, which
 turns with the mouse.</p>
 <p>The directions above are spread uniformly, without clusters. On
 directions grouped around the four vertices of a regular tetrahedron,
-the gradient field of the map (see
-<code><a href="../articles/clustering.html">vignette("clustering", package = "yasomi")</a></code>) points towards
-the centres of the clusters.</p>
+the gradient field of the map points towards the centres of the clusters
+(see <code><a href="../articles/clustering.html">vignette("clustering", package = "yasomi")</a></code>).</p>
 <div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">5</span><span class="op">)</span></span>
 <span><span class="va">vertices</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">/</span></span>
@@ -751,14 +750,14 @@ into a line.</p>
 <h2 id="large-spheres-and-tori">Large spheres and tori<a class="anchor" aria-label="anchor" href="#large-spheres-and-tori"></a>
 </h2>
 <p>The maps above have fewer units than observations: each unit stands
-for a group of observations. <em>Emergent</em> maps (see
-<code><a href="../articles/large-maps.html">vignette("large-maps", package = "yasomi")</a></code>) have as many
-units as observations or more: the empty units interpolate between their
-neighbours, and the u-matrix becomes a landscape whose valleys are the
-clusters and whose ridges, of empty units, separate them. Such maps are
-usually closed, a torus or a sphere: the units of the border of a sheet
-have fewer neighbours, which pull their prototypes less towards the
-centre of the data.</p>
+for a group of observations. <em>Emergent</em> maps have as many units
+as observations or more (see
+<code><a href="../articles/large-maps.html">vignette("large-maps", package = "yasomi")</a></code>): the empty
+units interpolate between their neighbours, and the u-matrix becomes a
+landscape whose valleys are the clusters and whose ridges, of empty
+units, separate them. Such maps are usually closed, a torus or a sphere:
+the units of the border of a sheet have fewer neighbours, which pull
+their prototypes less towards the centre of the data.</p>
 <p>On the directions grouped around the vertices of a tetrahedron, a
 sphere of 1002 units (10 subdivisions) and a torus of 40 by 26 units are
 trained down to a final radius of 1, which smooths their prototypes (see
@@ -799,7 +798,7 @@ super-clusters of Ward’s criterion (see
 <code class="sourceCode R"><span><span class="va">large_clusters</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, each <span class="op">=</span> <span class="fl">250</span><span class="op">)</span></span>
 <span><span class="va">sphere_groups</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/super_cluster.html">super_cluster</a></span><span class="op">(</span><span class="va">large_sphere</span>, k <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">sphere_groups</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span>, form <span class="op">=</span> <span class="st">"smooth"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="structures_files/figure-html/large-sphere-1.png" class="r-plt" alt="The smooth u-matrix of a sphere of 1002 units fitted to directions grouped around the four vertices of a tetrahedron, drawn with the Equal Earth projection and coloured from dark purple (low distances) to yellow (high distances), with the borders of four super-clusters in black. Four dark valleys are separated by green and yellow ridges, along which the borders run: an arc across the top of the map, from the left edge to the right edge, closes the valley of the north; a ridge goes down from the middle of the arc to the bottom, between two valleys, and two others go down from the arc near the left and right edges, the fourth valley lying between them and the edges, split by the cut of the map." width="100%"></p>
+<p><img src="structures_files/figure-html/large-sphere-1.png" class="r-plt" alt="The smooth u-matrix of a sphere of 1002 units fitted to directions grouped around the four vertices of a tetrahedron, drawn with the Equal Earth projection and coloured from dark purple (low distances) to yellow (high distances), with the borders of four super-clusters in black. Four dark valleys are separated by green and yellow ridges, along which the borders run: an arc across the top of the map closes the valley of the north, from the left edge to the right edge; a ridge goes down from the middle of the arc to the bottom, between two valleys, and two others go down from the arc near the left and right edges, the fourth valley lying between them and the edges, split by the cut of the map." width="100%"></p>
 <div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span></span>
 <span>  super_cluster <span class="op">=</span> <span class="va">sphere_groups</span><span class="op">$</span><span class="va">cluster</span><span class="op">[</span><span class="va">large_sphere</span><span class="op">$</span><span class="va">unit</span><span class="op">]</span>,</span>
@@ -831,8 +830,9 @@ borders of the super-clusters run along the ridges: each super-cluster
 gathers the directions of one vertex, but for a few of them. The errors
 of the sphere are a little lower than those of the torus. The displays
 cut a torus along two lines, and a sphere along a single meridian; the
-3D displays of a sphere, <code>som_plotly(type = "surface")</code> and
-<code><a href="../reference/som_rgl.html">som_rgl()</a></code>, show it whole, on a globe.</p>
+3D displays of a sphere show it whole, on a globe: those of
+<code>som_plotly(type = "surface")</code> and
+<code><a href="../reference/som_rgl.html">som_rgl()</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="lines">Lines<a class="anchor" aria-label="anchor" href="#lines"></a>
@@ -881,10 +881,10 @@ their principal scores shows.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>y <span class="op">=</span> <span class="st">"standardised value"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="structures_files/figure-html/line-profiles-1.png" class="r-plt" alt="Line plots of four variables of the prototypes against the 20 units of the line. The GDP per capita and the internet use, about 1 on the first units, decrease to about -2 on the last one; the fertility, between -0.9 and 0.1 on the first ten units, increases to 2.2 on the last one; the forest area oscillates between -1.3 and 1.7 without trend." width="100%"></p>
+<p><img src="structures_files/figure-html/line-profiles-1.png" class="r-plt" alt="Line plots of four variables of the prototypes against the 20 units of the line. The GDP per capita and the internet use decrease from about 1 on the first units to about -2 on the last one; the fertility is between -0.9 and 0.1 on the first ten units, and increases to 2.2 on the last one; the forest area oscillates between -1.3 and 1.7 without trend." width="100%"></p>
 <p>The GDP per capita and the internet use decrease along the line, and
-the fertility increases in its second half. The forest area, which does
-not follow the development of the countries, oscillates from unit to
+the fertility increases in its second half. The forest area does not
+follow the development of the countries, and oscillates from unit to
 unit: a line has a single direction, which follows the main direction of
 the data, and it zigzags across the other directions. Its topographic
 error is therefore large, 0.29 here: a line suits data spread along a
@@ -940,9 +940,9 @@ times of a day or of a year.</li>
 it is more regular than a torus, every unit having the same number of
 neighbours but twelve, and its displays cut it along a single line.</li>
 </ul>
-<p>The organisation of a map, measured by the topographic error and the
-error of Kaski and Lagus, shows whether its structure suits the data:
-compare the measures of maps of several structures with as many
+<p>The organisation of a map shows whether its structure suits the data.
+It is measured by the topographic error and the error of Kaski and
+Lagus: compare the measures of maps of several structures with as many
 units.</p>
 </div>
 <div class="section level2">

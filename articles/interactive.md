@@ -22,10 +22,12 @@ draws the displays of
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 with ggiraph, lighter but simpler (see the section “Displays with
 ggiraph”). Both draw the displays of a generative topographic mapping
-too (see the last section). plotly and rgl are suggested by yasomi, not
-required. Each page that holds such a figure carries plotly.js, a script
-of several megabytes: the interactive displays are therefore shown in
-this article of the website, and not in the vignettes of the package.
+too (see the last section).
+
+plotly and rgl are suggested by yasomi, not required. Each page that
+holds such a figure carries plotly.js, a script of several megabytes:
+the interactive displays are therefore shown in this article of the
+website, and not in the vignettes of the package.
 
 ``` r
 
@@ -245,9 +247,9 @@ or embedded in a page, here by
 `relief` sets the height of the ridges.
 
 In a page, rgl draws its scenes at one pixel per pixel of the page,
-while the screens of high density, as those of most laptops and phones,
-have two or more: there, the scenes below, and the labels of their
-legend, are less sharp than in a window of R. The landscape of plotly
+while the screens of high density have two or more, as those of most
+laptops and phones. There, the scenes below and the labels of their
+legend are less sharp than in a window of R. The landscape of plotly
 above is drawn at the density of the screen.
 
 ``` r
@@ -379,10 +381,10 @@ p-value:
 som_plotly(description, type = "heatmap")
 ```
 
-A graph between the countries, here from each country to the three whose
-capitals are the closest, is projected onto the super-clusters; the
-tooltips of the vertices give their edges, and those at the middle of
-the edges their weights:
+A graph between the countries is projected onto the super-clusters. Its
+edges go here from each country to the three whose capitals are the
+closest; the tooltips of the vertices give their edges, and those at the
+middle of the edges their weights:
 
 ``` r
 
@@ -428,10 +430,10 @@ selects their countries on the world map below; on a touch screen, a tap
 on a unit adds its countries to the selection, or removes them. The
 countries selected, in any view, are marked by red dots, and the box
 disappears once the selection is made. A double click (or a double tap)
-on the map, or the eraser of its toolbar (“Clear the selection”), clears
-the selection. The menu below the map selects the countries of a whole
-super-cluster, among those of the number chosen with the slider, and its
-item “no group” clears the selection too:
+on the map clears the selection, as does the eraser of its toolbar
+(“Clear the selection”). The menu below the map selects the countries of
+a whole super-cluster, among those of the number chosen with the slider,
+and its item “no group” clears the selection too:
 
 ``` r
 
@@ -501,15 +503,15 @@ htmltools::div(
 the map, which runs in the page: groups made by hand, to correct
 super-clusters or to delimit regions of the map. With super-clusters,
 the editor starts from those of the slider, and starts again from those
-of another number when the slider moves. Units selected with the box or
-the lasso, or tapped on a touch screen, make a new group (“New group”),
-join the group checked in the list (“Add to”) or leave their groups
-(“Remove”); “Merge” and “Delete” act on the groups checked, whose names
-and colours the list changes, and “Reset” goes back to the
-super-clusters. The borders, the markers of the groups, the tooltips and
-the menu of the groups follow the changes, and the menu selects the
-countries of a group on the world map and describes them in the figure
-of the selection above:
+of another number when the slider moves. Units can be selected with the
+box or the lasso, or tapped on a touch screen. The selected units make a
+new group (“New group”), join the group checked in the list (“Add to”)
+or leave their groups (“Remove”); “Merge” and “Delete” act on the groups
+checked, whose names and colours the list changes, and “Reset” goes back
+to the super-clusters. The borders, the markers of the groups, the
+tooltips and the menu of the groups follow the changes, and the menu
+selects the countries of a group on the world map and describes them in
+the figure of the selection above:
 
 ``` r
 

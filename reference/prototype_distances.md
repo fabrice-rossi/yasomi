@@ -90,13 +90,13 @@ of its prototypes:
 
 Negative squared distances are replaced by zero, with a warning. The
 displays and the measures built on the distances between the prototypes
-(the u-matrix, the distance surfaces, the projections of the prototypes
-of
+share this geometry: the u-matrix, the distance surfaces, the
+projections of the prototypes of
 [autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md),
 the super-clusters of
-[`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md),
-[`topographic_product()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_product.md))
-share this geometry.
+[`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md)
+and
+[`topographic_product()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_product.md).
 
 The result is a `"dist"` object, which also holds the prior structure of
 the map. With `path = TRUE`, its

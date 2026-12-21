@@ -144,13 +144,12 @@ assignment), <code>error</code> (the quantisation error of the assignment),
 <code>stable</code> (whether the assignment did not change) and, for
 dissimilarities, kernels and the online algorithm, <code>oscillating</code>
 (whether it came back to the previous one);</p></li>
-<li><p><code>data</code>: the data (a numeric matrix for vector data, scaled when the
-specification scales them; for a data frame with factors or a
-formula, the coded matrix, with one column per numerical variable or
-term and one per level of a factor, see the section "Factors" of
-<code><a href="som_model.html">som_model()</a></code>; for several dissimilarities, the <code>"dist"</code> object of
-their combination with the final weights), when <code>keep_data</code> is
-<code>TRUE</code>;</p></li>
+<li><p><code>data</code>: the data, when <code>keep_data</code> is <code>TRUE</code> (a numeric matrix for
+vector data, scaled when the specification scales them; for a data
+frame with factors or a formula, the coded matrix, with one column per
+numerical variable or term and one per level of a factor, see the
+section "Factors" of <code><a href="som_model.html">som_model()</a></code>; for several dissimilarities, the
+<code>"dist"</code> object of their combination with the final weights);</p></li>
 <li><p><code>weights</code>: the weights of the observations (<code>NULL</code> without weights);</p></li>
 <li><p><code>history</code>: when <code>keep_history</code> is <code>TRUE</code>, the prototypes used by each
 assignment, an array with one slice per row of <code>trace</code> (units x
@@ -234,9 +233,9 @@ batch and the online algorithms). The initialisations replace the missing
 values by the (weighted) means of their variables. <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and the
 quality measures compute the distances in the same way, and
 <code><a href="som_impute.html">som_impute()</a></code> fills the missing values from the prototypes; the
-measures and displays that need the observations themselves (sums of
-squares of <code><a href="super_cluster.html">super_cluster()</a></code>, <code><a href="trustworthiness.html">trustworthiness()</a></code>, the <code>"data"</code> and
-<code>"projection"</code> displays) use the data completed in this way.</p>
+measures and displays that need the observations themselves use the data
+completed in this way: the sums of squares of <code><a href="super_cluster.html">super_cluster()</a></code>,
+<code><a href="trustworthiness.html">trustworthiness()</a></code>, the <code>"data"</code> and <code>"projection"</code> displays.</p>
 <p>The online algorithm (<code><a href="som_online.html">som_online()</a></code>) presents the observations in a
 random order: set the seed of the random number generator of R with
 <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> to reproduce a fit. The batch algorithm is deterministic,
@@ -305,10 +304,11 @@ new observations, in the same order or with the same names.</p>
     <h2 id="contingency-tables">Contingency tables<a class="anchor" aria-label="anchor" href="#contingency-tables"></a></h2>
 
 
-<p>A two-dimensional contingency table (a <code>"table"</code> object, given e.g. by
+<p>A two-dimensional contingency table is analysed by KORRESP (Cottrell et
+al., 2004; Cottrell and Letrémy, 2005), which maps its rows and its
+columns on the same grid. The table is a <code>"table"</code> object, given e.g. by
 <code><a href="https://rdrr.io/r/base/table.html" class="external-link">table()</a></code> or <code><a href="https://rdrr.io/r/stats/xtabs.html" class="external-link">xtabs()</a></code>, or a matrix of counts turned into a table by
-<code><a href="https://rdrr.io/r/base/table.html" class="external-link">as.table()</a></code>) is analysed by KORRESP (Cottrell et al., 2004; Cottrell
-and Letrémy, 2005), which maps its rows and its columns on the same grid.
+<code><a href="https://rdrr.io/r/base/table.html" class="external-link">as.table()</a></code>.
 With \(p_{ij}\) the relative frequencies of the table and
 \(r_i\) and \(c_j\) their margins, the row \(i\) is
 described, as in correspondence analysis, by the vector
@@ -326,7 +326,7 @@ presents alternately a row and a column drawn according to their
 margins, the row being extended by the vector of a column drawn from its
 conditional distribution given the row (and the column by a row drawn in
 the same way), as in the original KORRESP.</p>
-<p>The fitted map, of class <code>"som_korresp"</code> (and <code>"som_numeric"</code>), holds
+<p>The fitted map has class <code>"som_korresp"</code> (and <code>"som_numeric"</code>). It holds
 the extended vectors of the rows, then of the columns, in <code>data</code> (always
 kept), their margins in <code>weights</code>, and their units in <code>unit</code>, named by
 the labels of the table. <a href="tidiers.html">augment()</a> gives the unit of

@@ -230,7 +230,7 @@ units.</p>
 <span><span class="va">known</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/labels.html" class="external-link">labels</a></span><span class="op">(</span><span class="va">eurodist</span><span class="op">)</span>, <span class="va">new</span><span class="op">)</span></span>
 <span><span class="va">map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist</a></span><span class="op">(</span><span class="va">distances</span><span class="op">[</span><span class="va">known</span>, <span class="va">known</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning in fit(som_model(grid), as.dist(distances[known, known])): Negative squared dissimilarities replaced by zero during the training</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> The smallest value is <span style="color: #0000BB;">-329823.808669469</span>: the dissimilarities may not be</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> The smallest value is <span style="color: #0000BB;">-329823.80866947</span>: the dissimilarities may not be</span></span>
 <span><span class="co">#&gt;   Euclidean.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="va">known</span>, <span class="va">map</span><span class="op">$</span><span class="va">unit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $`1`</span></span>
@@ -326,8 +326,8 @@ kernel matrix into the Euclidean distances that it induces.</p>
 <p>The clipped distances are very close to the road distances, and the
 map fitted to them, without negative squared distances, is almost the
 same: only Paris has moved, to the unit of Brussels and Calais. The
-labels of the two maps (the <code>"labels"</code> display, side by
-side), the cities that moved in capitals, show it:</p>
+labels of the two maps show it (the <code>"labels"</code> display, side
+by side), with the cities that moved in capitals:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">moved</span> <span class="op">&lt;-</span> <span class="va">cities</span><span class="op">$</span><span class="va">unit</span> <span class="op">!=</span> <span class="va">clipped_cities</span><span class="op">$</span><span class="va">unit</span></span>
 <span><span class="va">city_names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/labels.html" class="external-link">labels</a></span><span class="op">(</span><span class="va">eurodist</span><span class="op">)</span></span>
@@ -355,11 +355,11 @@ to interpret. <code><a href="../reference/som_median.html">som_median()</a></cod
 <code><a href="../reference/som_model.html">som_model()</a></code>.</p>
 <p>The Gower dissimilarity (Gower, 1971) compares two observations on
 the variables observed in both: it is the mean of the absolute
-differences of their values, divided by the ranges of the variables.
-Computed by <code>daisy()</code> of the cluster package on the
+differences of their values, divided by the ranges of the variables. It
+is computed by <code>daisy()</code> of the cluster package on the
 indicators of the <code>countries</code> data (the skewed ones on a
 logarithmic scale, see
-<code><a href="../articles/yasomi.html">vignette("yasomi", package = "yasomi")</a></code>), it compares all
+<code><a href="../articles/yasomi.html">vignette("yasomi", package = "yasomi")</a></code>), and compares all
 the countries, including those with missing values.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">indicators</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">countries</span><span class="op">)</span><span class="op">[</span><span class="fl">8</span><span class="op">:</span><span class="fl">26</span><span class="op">]</span></span>
@@ -420,9 +420,9 @@ observations, <span class="math inline">\(K_{ij} = K(x_i, x_j)\)</span>:
 <code><a href="../reference/as_kernel_matrix.html">as_kernel_matrix()</a></code> turns the matrix of the values of a
 kernel into a <code>"kernel_matrix"</code> object, which
 <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> uses to fit a kernel map. Here, the Gaussian kernel
-<span class="math inline">\(K(x, y) = \exp(-\|x - y\|^2 / 2)\)</span>
-(not to be confused with the Gaussian neighbourhood kernel of the grid)
-is computed on the scaled <code>iris</code> data.</p>
+<span class="math inline">\(K(x, y) = \exp(-\|x - y\|^2 / 2)\)</span> is
+computed on the scaled <code>iris</code> data. It is not to be confused
+with the Gaussian neighbourhood kernel of the grid.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">K</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_kernel_matrix.html">as_kernel_matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
@@ -480,8 +480,8 @@ neighbourhoods of the map: <span class="math inline">\(d_m^2(x_i,
 p_u)\)</span> is given by the relational formula with the squared
 dissimilarities <span class="math inline">\(d_m^2\)</span> alone. Every
 dissimilarity then contributes the same amount <span class="math inline">\(\lambda_m S_m\)</span> to the energy. A
-dissimilarity that varies little within the neighbourhoods, which the
-map therefore organises well, receives a large weight.</p>
+dissimilarity receives a large weight when it varies little within the
+neighbourhoods: the map therefore organises it well.</p>
 <p>With adaptive weights, the map does not depend on the scales of the
 dissimilarities: multiplying a dissimilarity by a constant changes the
 weights, not the map. Two things still depend on the scales: the weights
@@ -505,7 +505,7 @@ Each dissimilarity is then divided by its root mean square, so that both
 have the same total dispersion. Their adaptive weights then compare the
 shares of their dispersions left within the neighbourhoods of the map,
 and the map with weights 1 gives them the same importance. The West Bank
-and Gaza, whose capital has no coordinates in the data, is left out.</p>
+and Gaza is left out: its capital has no coordinates in the data.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">great_circle</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">longitude</span>, <span class="va">latitude</span>, <span class="va">radius</span> <span class="op">=</span> <span class="fl">6371</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">lon</span> <span class="op">&lt;-</span> <span class="va">longitude</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">/</span> <span class="fl">180</span></span>
@@ -597,11 +597,11 @@ warns about it).</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">kernel_cities</span><span class="op">$</span><span class="va">unit</span>, <span class="va">cities</span><span class="op">$</span><span class="va">unit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p>Similarly, for vector data, the relational SOM of the Euclidean
-distances and the kernel SOM of the linear kernel (the matrix of the
-inner products, <code>tcrossprod(X)</code>) give the same map as the SOM
-of the vectors (with <code>cut = 0</code>). The vector SOM is however
-much faster, as the cost of the relational and kernel SOMs grows with
-the square of the number of observations.</p>
+distances and the kernel SOM of the linear kernel give the same map as
+the SOM of the vectors (with <code>cut = 0</code>). The linear kernel is
+the matrix of the inner products, <code>tcrossprod(X)</code>. The vector
+SOM is however much faster, as the cost of the relational and kernel
+SOMs grows with the square of the number of observations.</p>
 <p>The same holds for several dissimilarities. When each is the
 Euclidean distance computed on a group of variables, the map of the list
 with adaptive weights is the map of the vectors with the adaptive
@@ -646,19 +646,17 @@ multidimensional scaling of the prototypes (<code>type = "mds"</code>),
 the labels of the observations, and the glyphs of values given for each
 unit or for each observation (the <code>values</code> argument of
 <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>). The component planes and the projection of the
-map need vector data. The quality measures
-(<code><a href="../reference/quantisation_error.html">quantisation_error()</a></code>, <code><a href="../reference/topographic_error.html">topographic_error()</a></code>,
-<code><a href="../reference/kaski_lagus_error.html">kaski_lagus_error()</a></code>, <code><a href="../reference/som_energy.html">som_energy()</a></code>, and those
-of the topology preservation, see
-<code><a href="../articles/quality.html">vignette("quality", package = "yasomi")</a></code>) are available for
-all the maps.</p>
+map need vector data. The quality measures are available for all the
+maps: <code><a href="../reference/quantisation_error.html">quantisation_error()</a></code>,
+<code><a href="../reference/topographic_error.html">topographic_error()</a></code>, <code><a href="../reference/kaski_lagus_error.html">kaski_lagus_error()</a></code>,
+<code><a href="../reference/som_energy.html">som_energy()</a></code>, and those of the topology preservation (see
+<code><a href="../articles/quality.html">vignette("quality", package = "yasomi")</a></code>).</p>
 <p>The displays built on the distances between the prototypes
-(<code><a href="../reference/prototype_distances.html">prototype_distances()</a></code>: the u-matrix, the multidimensional
-scaling, the super-clusters) use the geometry in which the map was
-trained. With the notations of the relational SOM above, the squared
-distance between the prototypes <span class="math inline">\(p_u\)</span>
-and <span class="math inline">\(p_v\)</span> of a relational map is
-given by the relational formula too (Rossi, 2014): <span class="math display">\[
+(<code><a href="../reference/prototype_distances.html">prototype_distances()</a></code>) use the geometry in which the map
+was trained. These are the u-matrix, the multidimensional scaling and
+the super-clusters. With the notations of the relational SOM above, the
+squared distance between the prototypes <span class="math inline">\(p_u\)</span> and <span class="math inline">\(p_v\)</span> of a relational map is given by the
+relational formula too (Rossi, 2014): <span class="math display">\[
 \|p_u - p_v\|^2 = -\frac{1}{2} (\alpha_u - \alpha_v)^T D (\alpha_u -
 \alpha_v).
 \]</span> It is the distance between the two combinations of the

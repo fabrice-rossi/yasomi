@@ -170,7 +170,7 @@ new <- c("Lisbon", "Stockholm", "Vienna")
 known <- setdiff(labels(eurodist), new)
 map <- fit(som_model(grid), as.dist(distances[known, known]))
 #> Warning in fit(som_model(grid), as.dist(distances[known, known])): Negative squared dissimilarities replaced by zero during the training
-#> ℹ The smallest value is -329823.808669469: the dissimilarities may not be
+#> ℹ The smallest value is -329823.80866947: the dissimilarities may not be
 #>   Euclidean.
 split(known, map$unit)
 #> $`1`
@@ -272,8 +272,8 @@ split(labels(eurodist), clipped_cities$unit)
 The clipped distances are very close to the road distances, and the map
 fitted to them, without negative squared distances, is almost the same:
 only Paris has moved, to the unit of Brussels and Calais. The labels of
-the two maps (the `"labels"` display, side by side), the cities that
-moved in capitals, show it:
+the two maps show it (the `"labels"` display, side by side), with the
+cities that moved in capitals:
 
 ``` r
 
@@ -311,11 +311,11 @@ gives this algorithm, for
 
 The Gower dissimilarity (Gower, 1971) compares two observations on the
 variables observed in both: it is the mean of the absolute differences
-of their values, divided by the ranges of the variables. Computed by
-`daisy()` of the cluster package on the indicators of the `countries`
+of their values, divided by the ranges of the variables. It is computed
+by `daisy()` of the cluster package on the indicators of the `countries`
 data (the skewed ones on a logarithmic scale, see
 [`vignette("yasomi", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/yasomi.md)),
-it compares all the countries, including those with missing values.
+and compares all the countries, including those with missing values.
 
 ``` r
 
@@ -388,8 +388,8 @@ as in the relational SOM.
 turns the matrix of the values of a kernel into a `"kernel_matrix"`
 object, which [`fit()`](https://generics.r-lib.org/reference/fit.html)
 uses to fit a kernel map. Here, the Gaussian kernel \\K(x, y) =
-\exp(-\\x - y\\^2 / 2)\\ (not to be confused with the Gaussian
-neighbourhood kernel of the grid) is computed on the scaled `iris` data.
+\exp(-\\x - y\\^2 / 2)\\ is computed on the scaled `iris` data. It is
+not to be confused with the Gaussian neighbourhood kernel of the grid.
 
 ``` r
 
@@ -458,9 +458,8 @@ the map under the constraint that their product is 1: \\ \lambda_m =
 neighbourhoods of the map: \\d_m^2(x_i, p_u)\\ is given by the
 relational formula with the squared dissimilarities \\d_m^2\\ alone.
 Every dissimilarity then contributes the same amount \\\lambda_m S_m\\
-to the energy. A dissimilarity that varies little within the
-neighbourhoods, which the map therefore organises well, receives a large
-weight.
+to the energy. A dissimilarity receives a large weight when it varies
+little within the neighbourhoods: the map therefore organises it well.
 
 With adaptive weights, the map does not depend on the scales of the
 dissimilarities: multiplying a dissimilarity by a constant changes the
@@ -488,7 +487,7 @@ Each dissimilarity is then divided by its root mean square, so that both
 have the same total dispersion. Their adaptive weights then compare the
 shares of their dispersions left within the neighbourhoods of the map,
 and the map with weights 1 gives them the same importance. The West Bank
-and Gaza, whose capital has no coordinates in the data, is left out.
+and Gaza is left out: its capital has no coordinates in the data.
 
 ``` r
 
@@ -622,11 +621,11 @@ identical(kernel_cities$unit, cities$unit)
 ```
 
 Similarly, for vector data, the relational SOM of the Euclidean
-distances and the kernel SOM of the linear kernel (the matrix of the
-inner products, `tcrossprod(X)`) give the same map as the SOM of the
-vectors (with `cut = 0`). The vector SOM is however much faster, as the
-cost of the relational and kernel SOMs grows with the square of the
-number of observations.
+distances and the kernel SOM of the linear kernel give the same map as
+the SOM of the vectors (with `cut = 0`). The linear kernel is the matrix
+of the inner products, `tcrossprod(X)`. The vector SOM is however much
+faster, as the cost of the relational and kernel SOMs grows with the
+square of the number of observations.
 
 The same holds for several dissimilarities. When each is the Euclidean
 distance computed on a group of variables, the map of the list with
@@ -675,20 +674,19 @@ of the observations, and the glyphs of values given for each unit or for
 each observation (the `values` argument of
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)).
 The component planes and the projection of the map need vector data. The
-quality measures
-([`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md),
+quality measures are available for all the maps:
+[`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md),
 [`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md),
 [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md),
 [`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md),
-and those of the topology preservation, see
-[`vignette("quality", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/quality.md))
-are available for all the maps.
+and those of the topology preservation (see
+[`vignette("quality", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/quality.md)).
 
 The displays built on the distances between the prototypes
-([`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md):
-the u-matrix, the multidimensional scaling, the super-clusters) use the
-geometry in which the map was trained. With the notations of the
-relational SOM above, the squared distance between the prototypes
+([`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md))
+use the geometry in which the map was trained. These are the u-matrix,
+the multidimensional scaling and the super-clusters. With the notations
+of the relational SOM above, the squared distance between the prototypes
 \\p_u\\ and \\p_v\\ of a relational map is given by the relational
 formula too (Rossi, 2014): \\ \\p_u - p_v\\^2 = -\frac{1}{2} (\alpha_u -
 \alpha_v)^T D (\alpha_u - \alpha_v). \\ It is the distance between the

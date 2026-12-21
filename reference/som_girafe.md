@@ -143,16 +143,16 @@ combined with other figures by patchwork, before being drawn by
 A unit is then outlined in every figure combined, such as a map and its
 projection (see the examples).
 
-Each element of the figure holds its own tooltip: the component planes,
-whose cells are as many as the units times the variables, leave the
-glyph out of their tooltips unless `tooltip` is given.
+Each element of the figure holds its own tooltip. The cells of the
+component planes are as many as the units times the variables: the
+planes leave the glyph out of their tooltips unless `tooltip` is given.
 
 ## Linked views
 
-`link`, a
+`link` is a
 [crosstalk::SharedData](https://rdrr.io/pkg/crosstalk/man/SharedData.html)
-object of the training observations, links the figure with other views
-of the observations in the same group of crosstalk (figures of
+object of the training observations. It links the figure with other
+views of the observations in the same group of crosstalk (figures of
 [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
 or of plotly, tables of DT, maps of leaflet, other figures of
 `som_girafe()`), in a page without shiny: a click or a tap on a unit (in

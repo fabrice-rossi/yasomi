@@ -339,9 +339,9 @@ weighted sum over the variables, whose weights are adapted during the
 training (de Carvalho et al., 2016): after each update of the
 prototypes, the weight of a variable is inversely proportional to its
 dispersion within the neighbourhoods of the map, the product of the
-weights being 1. A variable that varies little within the
-neighbourhoods, which the map organises well, receives a large weight.
-The adaptive weights need complete data.
+weights being 1. A variable that varies little within the neighbourhoods
+receives a large weight: the map organises it well. The adaptive weights
+need complete data.
 
 ``` r
 
@@ -382,18 +382,18 @@ per capita have the largest weights, between 2 and 3; trade, female
 labour and forest the smallest ones, about
 0.3.](vectors_files/figure-html/adaptive-weights-1.png)
 
-The development indicators (access to the internet and to electricity,
-age of the population, income) organise the map, while the share of
-forest, the participation of women in the labour force and the openness
-to trade vary within its neighbourhoods. The fitted map lives in the
-space of the weighted variables: its prototypes and the data it keeps
-are multiplied by the square roots of the weights, which its scaling
-includes, so that [`predict()`](https://rdrr.io/r/stats/predict.html)
-and the quality measures use the weighted distances (and are not
-comparable with those of the map without weights).
+The development indicators organise the map: access to the internet and
+to electricity, age of the population, income. The share of forest, the
+participation of women in the labour force and the openness to trade
+vary within its neighbourhoods. The fitted map lives in the space of the
+weighted variables: its prototypes and the data it keeps are multiplied
+by the square roots of the weights, which its scaling includes, so that
+[`predict()`](https://rdrr.io/r/stats/predict.html) and the quality
+measures use the weighted distances (and are not comparable with those
+of the map without weights).
 
-The component planes explain the weights: on the map without weights of
-the complete countries, as on the adaptive map, the two most weighted
+The component planes explain the weights, on the map without weights of
+the complete countries, as on the adaptive map: the two most weighted
 indicators vary smoothly across the map, while the two least weighted
 ones are patchier: they vary more within the neighbourhoods. The
 adaptive weights change the map little here: its planes are close to

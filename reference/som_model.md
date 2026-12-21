@@ -137,8 +137,8 @@ the prototypes towards each one (see
 [`fit()`](https://generics.r-lib.org/reference/fit.html) gives the
 variants for dissimilarities and kernels.
 
-The defaults that depend on the other arguments (the radii, the number
-of radii, the normalisation) are resolved when the specification is
+Some defaults depend on the other arguments: the radii, the number of
+radii, the normalisation. They are resolved when the specification is
 created, and again by [`update()`](https://rdrr.io/r/stats/update.html),
 so that printing a specification shows the radii that will be used.
 
@@ -155,14 +155,14 @@ through \\S\\ = `steps` values \\r_1, \ldots, r_S\\, stored in the
 spaced from \\R\_{max}\\ to \\R\_{min}\\.
 
 With `decrease = "letremy"`, the radii follow the schedule of Letrémy's
-SAS programs (Letrémy, 2005), as in SOMbrero. The radius of step \\k\\,
-which starts at the fraction \\u = (k - 1) / S\\ of the training, is
-\$\$r_k = \left\lceil \frac{R\_{max}}{1 + 4 (R\_{max} - 1) u}
-\right\rceil\$\$ in the first half of the training (\\u \< 1/2\\), from
-\\R\_{max}\\ down to 1, then 1/2 until \\u = 3/4\\, then 0: the radii
-repeat, and the last quarter of the training updates the best matching
-units only. `min_radius` must be 0. With the zero-one kernel and
-Letrémy's distance (see
+SAS programs (Letrémy, 2005), as in SOMbrero. Step \\k\\ starts at the
+fraction \\u = (k - 1) / S\\ of the training, and its radius is \$\$r_k
+= \left\lceil \frac{R\_{max}}{1 + 4 (R\_{max} - 1) u} \right\rceil\$\$
+in the first half of the training (\\u \< 1/2\\), from \\R\_{max}\\ down
+to 1, then 1/2 until \\u = 3/4\\, then 0: the radii repeat, and the last
+quarter of the training updates the best matching units only.
+`min_radius` must be 0. With the zero-one kernel and Letrémy's distance
+(see
 [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)),
 the radius 1/2 moves a unit and its four direct neighbours. Letrémy's
 online algorithm, for `n` observations, is \`som_model(som_grid(xdim,

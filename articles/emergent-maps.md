@@ -300,8 +300,8 @@ top closes progressively into 9s towards the right, then 9s turning into
 ### Clothes
 
 UMAP separates the trousers and the bags, and groups the shoes, the
-sneakers and sandals next to the ankle boots; the five kinds of tops,
-T-shirts, pullovers, coats, shirts and dresses, form one large group, in
+sneakers and sandals next to the ankle boots. The five kinds of tops
+form one large group: T-shirts, pullovers, coats, shirts and dresses, of
 which only the dresses and the T-shirts gather into parts of their own.
 t-SNE draws the same structure, its large group of tops mixing the
 pullovers, the coats and the shirts. PCA separates the shoes from the
@@ -347,10 +347,10 @@ right half is light grey with faint ridges: T-shirts at the top right
 and at the bottom, pullovers, coats and shirts mixed in
 between.](emergent-maps_files/figure-html/clothes-map-1.png)
 
-The prototypes, turned back into images by the rotation of the PCA, draw
-a catalogue of the clothes: the shoes, the bags, with handles or
-without, the trousers, the dresses, the short-sleeved and long-sleeved
-tops, each kind changing gradually.
+The prototypes are turned back into images by the rotation of the PCA.
+They draw a catalogue of the clothes: the shoes, the bags, with handles
+or without, the trousers, the dresses, the short-sleeved and
+long-sleeved tops, each kind changing gradually.
 
 ``` r
 
@@ -431,10 +431,10 @@ diagonal at the bottom left; on the right half, the segments draw large
 arcs around a point in the middle of the right
 half.](emergent-maps_files/figure-html/clothes-gradient-1.png)
 
-The density of the data, which Ultsch’s displays combine with the
-distances, does not help on the digits. The P-matrix of Ultsch (2003)
-(`type = "p_matrix"`) counts the observations within the Pareto radius
-of each prototype, the 18th percentile of the distances between
+Ultsch’s displays combine the density of the data with the distances,
+but the density does not help on the digits. The P-matrix of Ultsch
+(2003) (`type = "p_matrix"`) counts the observations within the Pareto
+radius of each prototype, the 18th percentile of the distances between
 observations. In 64 dimensions, these distances concentrate: the radius
 is larger than the mean distance of the digits to the centre of the
 data, and a sphere holds about a quarter of the digits. The P-matrix
@@ -490,8 +490,8 @@ the 2s at the top right and one on the left edge, between the 0s and the
 6s; it is lowest in the regions of the 4s, of the 7s and of the
 2s.](emergent-maps_files/figure-html/digits-density-1.png)
 
-The U\*-matrix (`type = "u_star_matrix"`), which scales the distances of
-the u-matrix down where the P-matrix is high, inherits this bias. With
+The U\*-matrix (`type = "u_star_matrix"`) scales the distances of the
+u-matrix down where the P-matrix is high: it inherits this bias. With
 their default smoothing, the smoothed data histograms
 (`type = "smoothed_hits"`) mostly show the empty units of the ridges, as
 on the large maps of
@@ -572,7 +572,7 @@ lapply(quality, function(q) round(summarise_quality(q), 3))
 #>        area trustworthiness continuity
 #> SOM   0.435           0.993      0.975
 #> UMAP  0.425           0.989      0.986
-#> t-SNE 0.511           0.994      0.987
+#> t-SNE 0.512           0.994      0.987
 #> PCA   0.320           0.924      0.979
 ```
 
@@ -761,9 +761,9 @@ super-cluster.](emergent-maps_files/figure-html/digits-ward-map-1.png)
 
 The valleys leave 12% of the digits on the ridges, mostly 8s, 9s, 7s, 3s
 and 1s, and the others agree with the digits best of all the partitions
-of the map: eight valleys hold a single digit each, one holds the 1s and
-the 8s, which meet in the middle of the map, and a small valley, between
-the 7s, the 1s and the 8s, holds 9s and 7s.
+of the map: eight valleys hold a single digit each, and one holds the 1s
+and the 8s, which meet in the middle of the map. A small valley lies
+between the 7s, the 1s and the 8s, and holds 9s and 7s.
 
 ``` r
 
@@ -776,9 +776,9 @@ the digits as coloured points around their units and black lines around
 the ten valleys: the lines follow the dark ridges, each ridge lying
 between two lines. Eight valleys hold the points of a single digit; one,
 in the middle of the bottom half, holds the 1s and the 8s, with no line
-between them; a small valley in the middle of the map, between the 7s,
-the 1s and the 8s, holds 9s and
-7s.](emergent-maps_files/figure-html/digits-valleys-1.png)
+between them; a small valley in the middle of the map holds 9s and 7s,
+and lies between the 7s, the 1s and the
+8s.](emergent-maps_files/figure-html/digits-valleys-1.png)
 
 ``` r
 
@@ -878,11 +878,11 @@ that no ridge supports: Ward’s criterion needs none.
 
 rbind(digits = digits$times, clothes = clothes$times)
 #>            SOM  UMAP t-SNE   PCA
-#> digits  26.820 5.231 6.329 0.022
-#> clothes 17.576 4.010 5.671 0.013
+#> digits  30.074 6.214 9.531 0.017
+#> clothes 21.510 4.784 7.422 0.011
 ```
 
-On four threads, the map takes 27 seconds on the digits and 18 on the
+On four threads, the map takes 30 seconds on the digits and 22 on the
 clothes, against a few seconds for UMAP and t-SNE, and a fraction of a
 second for PCA. The cost of an epoch of the map grows with the product
 of the numbers of observations, of units and of variables, while UMAP
@@ -970,19 +970,19 @@ start_quality <- list(
 start_quality
 #> $digits
 #>                  time  area trustworthiness continuity ridges valleys
-#> PCA, 157 steps 26.820 0.390           0.994      0.973  0.122   0.877
-#> PCA, 20 steps   3.704 0.391           0.994      0.966  0.097   0.535
-#> UMAP, 20 steps  9.902 0.368           0.993      0.972  0.090   0.866
+#> PCA, 157 steps 30.074 0.390           0.994      0.973  0.122   0.877
+#> PCA, 20 steps   4.351 0.391           0.994      0.966  0.097   0.535
+#> UMAP, 20 steps 11.559 0.368           0.993      0.972  0.090   0.866
 #> 
 #> $clothes
 #>                  time  area trustworthiness continuity ridges valleys
-#> PCA, 157 steps 17.576 0.435           0.993      0.975  0.363   0.273
-#> PCA, 20 steps   2.837 0.430           0.993      0.966  0.486   0.299
-#> UMAP, 20 steps  7.689 0.421           0.992      0.976  0.532   0.447
+#> PCA, 157 steps 21.510 0.435           0.993      0.975  0.363   0.273
+#> PCA, 20 steps   3.119 0.430           0.993      0.966  0.486   0.299
+#> UMAP, 20 steps  8.933 0.421           0.992      0.976  0.591   0.427
 ```
 
-Started from UMAP, the map takes 10 seconds on the digits, UMAP
-included, instead of 27, and it is organised as well as the map of the
+Started from UMAP, the map takes 12 seconds on the digits, UMAP
+included, instead of 30, and it is organised as well as the map of the
 article: as continuous, with valleys that match the digits as well. But
 it keeps the arrangement of UMAP at the small scale: its area under
 \\R\_{NX}\\ falls to about that of UMAP. The short training from PCA
@@ -990,8 +990,8 @@ keeps the small neighbourhoods, but not the large-scale organisation:
 its continuity falls, and its valleys cut the digits. On the clothes,
 the map started from UMAP is as continuous as the map of the article,
 its area again close to that of UMAP; its valleys match the kinds better
-(an adjusted Rand index of 0.45 against 0.27), but they leave more of
-the images on the ridges (53% against 36%). On the digits, each digit
+(an adjusted Rand index of 0.43 against 0.27), but they leave more of
+the images on the ridges (59% against 36%). On the digits, each digit
 takes a single region of the sheet, but for a few 8s, and the ridges lie
 where UMAP leaves empty space between its groups.
 

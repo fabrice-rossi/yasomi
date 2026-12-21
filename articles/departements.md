@@ -210,15 +210,15 @@ autoplot(map, type = "u_matrix", form = "full")
 coloured by the mean distance of their prototype to those of their
 neighbours, and cells between neighbouring units, coloured by the
 distance between their prototypes, from 3 (dark purple) to 20 (yellow).
-The cell between Paris, in the top right corner, and the Rhône, to its
-left in the second row, is yellow; those between Paris and the
-Hauts-de-Seine, below it, and between the Seine-Saint-Denis, in the
-bottom right corner, and its left neighbour are light green; the cells
-of the right column and of the bottom right corner are blue-green. The
-left and the middle of the map are dark, with slightly lighter cells
-around the Mediterranean units, in the middle of the top row, and the
-darkest cells in the middle
-row.](departements_files/figure-html/u-matrix-1.png)
+Paris is in the top right corner, the Rhône to its left in the second
+row, the Hauts-de-Seine below Paris and the Seine-Saint-Denis in the
+bottom right corner. The cell between Paris and the Rhône is yellow, and
+two cells are light green: between Paris and the Hauts-de-Seine, and
+between the Seine-Saint-Denis and its left neighbour. The cells of the
+right column and of the bottom right corner are blue-green. The left and
+the middle of the map are dark, with slightly lighter cells around the
+Mediterranean units, in the middle of the top row, and the darkest cells
+in the middle row.](departements_files/figure-html/u-matrix-1.png)
 
 ## Super-clusters and the map of France
 
@@ -477,12 +477,12 @@ six, all of France is dark teal (0.37 to 0.48), but the Paris region,
 green (0.77).](departements_files/figure-html/reliability-france-1.png)
 
 Only the first split is stable: the Paris region against the rest of
-France. The next ones (Paris, the Rhône and the Hauts-de-Seine apart
-from the rest of the Île-de-France, then the large cities) are less so,
-and the border between the south and west and the north and east moves
-from a bootstrap sample to another: the Jaccard similarities of these
-two super-clusters are below 0.5. They are a reading of a continuum
-rather than distinct groups.
+France. The next ones are less so: Paris, the Rhône and the
+Hauts-de-Seine apart from the rest of the Île-de-France, then the large
+cities. The border between the south and west and the north and east
+moves from a bootstrap sample to another: the Jaccard similarities of
+these two super-clusters are below 0.5. They are a reading of a
+continuum rather than distinct groups.
 
 ## The votes in the map
 
@@ -649,13 +649,12 @@ sum(grouped$unit == map$unit)
 #> [1] 87
 ```
 
-The share of the variance of an indicator between the units, its
-correlation ratio (see
-[`som_association()`](https://fabrice-rossi.github.io/yasomi/reference/som_association.md)),
-measures how well the map organises it. Averaged over the indicators of
-each group, it is the same with and without the weights, between the
-units and, give or take 0.07, between the six super-clusters of each
-map:
+The share of the variance of an indicator between the units measures how
+well the map organises it: this is its correlation ratio (see
+[`som_association()`](https://fabrice-rossi.github.io/yasomi/reference/som_association.md)).
+Averaged over the indicators of each group, it is the same with and
+without the weights, between the units and, give or take 0.07, between
+the six super-clusters of each map:
 
 ``` r
 
@@ -692,8 +691,8 @@ without weights they overlap most, those of the weighted map separate
 the Mediterranean départements, with the Hautes-Alpes and the Savoie
 (1), from the rest of the south and the west, which joins the north, the
 east and the centre (5), as the contiguous super-clusters did. Five
-départements around Paris and Lyon (the Ain, the Eure, the Eure-et-Loir,
-the Loiret and the Oise) join them too, and leave the large cities alone
+départements around Paris and Lyon join them too: the Ain, the Eure, the
+Eure-et-Loir, the Loiret and the Oise. They leave the large cities alone
 in super-cluster 4:
 
 ``` r
@@ -941,11 +940,11 @@ Indre-et-Loire, Loiret) and the Oise, close to Paris.
 ## The votes as a contingency table
 
 The counts of votes form a contingency table of the départements and of
-the candidates. KORRESP (Cottrell, Letrémy and Roy, 1993; see
-[`vignette("contingency")`](https://fabrice-rossi.github.io/yasomi/articles/contingency.md))
-maps its rows and its columns together, as a correspondence analysis
-does: the candidates are placed near the départements where they did
-better than elsewhere.
+the candidates. KORRESP maps its rows and its columns together
+(Cottrell, Letrémy and Roy, 1993; see
+[`vignette("contingency")`](https://fabrice-rossi.github.io/yasomi/articles/contingency.md)),
+as a correspondence analysis does: the candidates are placed near the
+départements where they did better than elsewhere.
 
 ``` r
 
@@ -994,10 +993,10 @@ Loire-Atlantique, Anne Hidalgo and Philippe Poutou with the départements
 of Toulouse, Bordeaux, Clermont-Ferrand and Limoges, Jean Lassalle and
 Fabien Roussel with the rural south, Nicolas Dupont-Aignan with the
 east. Marine Le Pen is with three départements of the east, but the
-départements where she did best (Aisne, Pas-de-Calais, Haute-Marne,
-Ardennes) are in the large unit of the north and the east, next to Éric
-Zemmour; Jean-Luc Mélenchon is next to the inner suburbs of Paris (93,
-94, 95), where he did best.
+départements where she did best are in the large unit of the north and
+the east, next to Éric Zemmour: the Aisne, the Pas-de-Calais, the
+Haute-Marne and the Ardennes. Jean-Luc Mélenchon is next to the inner
+suburbs of Paris (93, 94, 95), where he did best.
 
 ## Geography
 
@@ -1130,8 +1129,8 @@ list(
 
 The figures of
 [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
-(see the article on the interactive displays) link the map to other
-views of the départements through crosstalk. The views share the
+link the map to other views of the départements through crosstalk (see
+the article on the interactive displays). The views share the
 départements, identified by their codes:
 
 ``` r

@@ -49,10 +49,11 @@ quantisation_error(object, new_data = NULL, weights = NULL, ...)
 ## Value
 
 The quantisation error (a single number) of the map on the data used to
-fit it if `new_data` is `NULL` (with `weights`, those data must have
-been kept in the fitted map, with `keep_data = TRUE` in
+fit it if `new_data` is `NULL`, on `new_data` otherwise. With `weights`,
+those data must have been kept in the fitted map, with
+`keep_data = TRUE` in
 [`fit()`](https://generics.r-lib.org/reference/fit.html), except for a
-relational map), on `new_data` otherwise.
+relational map.
 
 ## Details
 

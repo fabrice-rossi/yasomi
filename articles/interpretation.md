@@ -81,13 +81,13 @@ edge.](interpretation_files/figure-html/income-map-1.png)
 
 [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md)
 compares the observations of each unit, or of each super-cluster, with
-all the observations, variable by variable. For a group of \\n_g\\
-observations among \\n\\, whose mean of a variable is \\\bar{x}\_g\\
-while the mean of all the observations is \\\bar{x}\\ and their variance
-\\s^2\\, the *test value* (Lebart, Piron and Morineau, 2006) is \\ t_g =
-\frac{\bar{x}\_g - \bar{x}}{\sqrt{\frac{s^2}{n_g} \frac{n - n_g}{n -
-1}}}, \\ the standardised deviation of the mean of the group from the
-mean of a group of \\n_g\\ observations drawn at random without
+all the observations, variable by variable. The *test value* (Lebart,
+Piron and Morineau, 2006) of a group of \\n_g\\ observations among \\n\\
+is \\ t_g = \frac{\bar{x}\_g - \bar{x}}{\sqrt{\frac{s^2}{n_g} \frac{n -
+n_g}{n - 1}}}, \\ where \\\bar{x}\_g\\ is the mean of a variable in the
+group, \\\bar{x}\\ the mean of all the observations and \\s^2\\ their
+variance. It is the standardised deviation of the mean of the group from
+the mean of a group of \\n_g\\ observations drawn at random without
 replacement. Its absolute value is larger than 2 for a group whose mean
 differs significantly from the overall mean, at a level of about 5%: the
 larger, the more characteristic the variable. As for the F tests of the
@@ -304,8 +304,8 @@ tail(importance[c("variable", "changed", "error_increase")], 3)
 
 The two measures do not rank the variables in the same way. The
 quantisation error increases most when the variables that vary most
-between the units, as the access to the internet or the GDP per capita,
-are permuted: the map represents them well. But these variables are
+between the units are permuted, as the access to the internet or the GDP
+per capita: the map represents them well. But these variables are
 strongly correlated with others, which still locate the observations
 once one of them is permuted: few observations change their units. The
 forest area is not correlated with the other indicators: permuting it
@@ -375,31 +375,31 @@ autoplot(clusters, type = "components", order = "correlation") +
 
 ![Nineteen hexagonal grids in four rows of five, one per indicator, with
 cells coloured from dark purple (minimum) to yellow (maximum) and the
-borders of the four super-clusters. The first five planes, the
-population growth, the fertility, the agriculture, the infant mortality
-and the adolescent fertility, are high on the right of the map. The
+borders of the four super-clusters. The first five planes are high on
+the right of the map: the population growth, the fertility, the
+agriculture, the infant mortality and the adolescent fertility. The
 renewable energy, the forest area, the female labour participation and
 the trade come next, with other patterns: the renewable energy and the
 forest area are high at the bottom of the map, the trade at its top
-left. The last ten planes, from the urban population to the health
-expenditure, through the access to the internet, the GDP per capita, the
-life expectancy and the access to electricity and drinking water, are
-high on the left of the
-map.](interpretation_files/figure-html/components-order-1.png)
+left. The last ten planes are high on the left of the map: from the
+urban population to the health expenditure, through the access to the
+internet, the GDP per capita, the life expectancy and the access to
+electricity and drinking
+water.](interpretation_files/figure-html/components-order-1.png)
 
 The indicators of poverty come first, those of development last, and the
 indicators that vary along other directions of the map in the middle.
 
 The gradient fields of groups of variables (Pölzlbauer, Dittenbach and
 Rauber, 2006) compare the structures that groups of variables give the
-map. The gradient field of a map (see
-[`vignette("clustering", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/clustering.md))
-has an arrow per unit, pointing towards the units whose prototypes are
-the closest to its own. With a list of disjoint groups of variables in
-`variables`, the field of each group is computed on the variables of the
-group only, and its arrows are multiplied by its share of the variables.
-We compare the first five planes, the indicators of poverty, with the
-next four, which vary along other directions.
+map. The gradient field of a map has an arrow per unit, pointing towards
+the units whose prototypes are the closest to its own (see
+[`vignette("clustering", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/clustering.md)).
+With a list of disjoint groups of variables in `variables`, the field of
+each group is computed on the variables of the group only, and its
+arrows are multiplied by its share of the variables. We compare the
+first five planes, the indicators of poverty, with the next four, which
+vary along other directions.
 
 ``` r
 
@@ -537,8 +537,8 @@ number of edges (or their total weight) between their observations. The
 graph can be an adjacency matrix, an edge list or an igraph object.
 
 Here the graph joins each country to the three countries whose capitals
-are the closest (great-circle distances). The map, trained on the
-development indicators only, is not geographic, but neighbouring
+are the closest (great-circle distances). The map was trained on the
+development indicators only: it is not geographic, but neighbouring
 countries often have similar indicators.
 
 ``` r
@@ -595,13 +595,13 @@ A map can also be trained on the vertices of a graph, by the kernel SOM
 (see
 [`vignette("dissimilarities", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.md))
 and a kernel between the vertices, as in Boulet et al. (2008). The
-diffusion kernel (Kondor and Lafferty, 2002) \\K = \exp(-\beta L)\\,
-with \\L = I - D^{-1/2} A D^{-1/2}\\ the normalised Laplacian of the
-graph of adjacency matrix \\A\\ and degrees \\D\\, is large for vertices
-joined by many short paths. The example is the karate club of Zachary
-(1977): 34 members, joined when they met outside the club, which split
-in two around the instructor (vertex 1) and the administrator (vertex
-34).
+diffusion kernel (Kondor and Lafferty, 2002) \\K = \exp(-\beta L)\\ is
+large for vertices joined by many short paths, where \\L = I - D^{-1/2}
+A D^{-1/2}\\ is the normalised Laplacian of the graph of adjacency
+matrix \\A\\ and degrees \\D\\. The example is the karate club of
+Zachary (1977): 34 members, joined when they met outside the club, which
+split in two around the instructor (vertex 1) and the administrator
+(vertex 34).
 
 ``` r
 

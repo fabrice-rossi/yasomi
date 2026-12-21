@@ -331,8 +331,8 @@ whose loop opens into 7s.</p>
 <h3 id="clothes-1">Clothes<a class="anchor" aria-label="anchor" href="#clothes-1"></a>
 </h3>
 <p>UMAP separates the trousers and the bags, and groups the shoes, the
-sneakers and sandals next to the ankle boots; the five kinds of tops,
-T-shirts, pullovers, coats, shirts and dresses, form one large group, in
+sneakers and sandals next to the ankle boots. The five kinds of tops
+form one large group: T-shirts, pullovers, coats, shirts and dresses, of
 which only the dresses and the T-shirts gather into parts of their own.
 t-SNE draws the same structure, its large group of tops mixing the
 pullovers, the coats and the shirts. PCA separates the shoes from the
@@ -350,10 +350,10 @@ and t-SNE.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">draw_map</span><span class="op">(</span><span class="va">clothes</span><span class="op">$</span><span class="va">map</span>, <span class="va">fashion</span><span class="op">$</span><span class="va">kind</span><span class="op">)</span></span></code></pre></div>
 <p><img src="emergent-maps_files/figure-html/clothes-map-1.png" class="r-plt" alt="The u-matrix of the torus of 80 by 50 units fitted on the clothes, in grey levels from light to dark, with the images as coloured points around the centres of their units. On the left, the ankle boots at the top, the sneakers in a very light region in the middle, the sandals around them and the bags at the bottom; a dark ridge runs from top to bottom between them and the middle of the map, where the trousers lie in a light region enclosed by dark lines, and the dresses above them. The right half is light grey with faint ridges: T-shirts at the top right and at the bottom, pullovers, coats and shirts mixed in between." width="100%"></p>
-<p>The prototypes, turned back into images by the rotation of the PCA,
-draw a catalogue of the clothes: the shoes, the bags, with handles or
-without, the trousers, the dresses, the short-sleeved and long-sleeved
-tops, each kind changing gradually.</p>
+<p>The prototypes are turned back into images by the rotation of the
+PCA. They draw a catalogue of the clothes: the shoes, the bags, with
+handles or without, the trousers, the dresses, the short-sleeved and
+long-sleeved tops, each kind changing gradually.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">clothes_images</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/prototype_images.html">prototype_images</a></span><span class="op">(</span><span class="va">clothes</span><span class="op">$</span><span class="va">map</span>, <span class="fl">28</span>, rebuild <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">p</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/sweep.html" class="external-link">sweep</a></span><span class="op">(</span><span class="va">p</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">fashion_pca</span><span class="op">$</span><span class="va">rotation</span><span class="op">)</span>, <span class="fl">2</span>, <span class="va">fashion_pca</span><span class="op">$</span><span class="va">center</span>, <span class="st">"+"</span><span class="op">)</span></span>
@@ -391,18 +391,18 @@ u-matrix leaves flat.</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">clothes</span><span class="op">$</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"gradient"</span>, form <span class="op">=</span> <span class="st">"borderlines"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="emergent-maps_files/figure-html/clothes-gradient-1.png" class="r-plt" alt="The borderlines of the gradient field of the map fitted on the clothes, over its u-matrix in light grey levels. Long orange segments run along a diagonal ridge in the middle of the map, from its top edge down to the middle, along a horizontal line below it, and along a diagonal at the bottom left; on the right half, the segments draw large arcs around a point in the middle of the right half." width="100%"></p>
-<p>The density of the data, which Ultsch’s displays combine with the
-distances, does not help on the digits. The P-matrix of Ultsch (2003)
-(<code>type = "p_matrix"</code>) counts the observations within the
-Pareto radius of each prototype, the 18th percentile of the distances
-between observations. In 64 dimensions, these distances concentrate: the
-radius is larger than the mean distance of the digits to the centre of
-the data, and a sphere holds about a quarter of the digits. The P-matrix
-then measures how close a prototype is to the centre of the data, rather
-than the density of its group: it is highest on the 8s and the 3s, the
-digits closest to the centre, lowest on the 4s and the 7s, the farthest,
-and higher on the empty units of the ridges, between two groups, than on
-the others.</p>
+<p>Ultsch’s displays combine the density of the data with the distances,
+but the density does not help on the digits. The P-matrix of Ultsch
+(2003) (<code>type = "p_matrix"</code>) counts the observations within
+the Pareto radius of each prototype, the 18th percentile of the
+distances between observations. In 64 dimensions, these distances
+concentrate: the radius is larger than the mean distance of the digits
+to the centre of the data, and a sphere holds about a quarter of the
+digits. The P-matrix then measures how close a prototype is to the
+centre of the data, rather than the density of its group: it is highest
+on the 8s and the 3s, the digits closest to the centre, lowest on the 4s
+and the 7s, the farthest, and higher on the empty units of the ridges,
+between two groups, than on the others.</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">density</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/p_matrix.html">p_matrix</a></span><span class="op">(</span><span class="va">digits</span><span class="op">$</span><span class="va">map</span><span class="op">)</span></span>
 <span><span class="va">centre</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">optdigits</span><span class="op">$</span><span class="va">pixels</span><span class="op">)</span></span>
@@ -439,9 +439,9 @@ the others.</p>
 <span><span class="co">#&gt; 1668.844 1460.205</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">digits</span><span class="op">$</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"p_matrix"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="emergent-maps_files/figure-html/digits-density-1.png" class="r-plt" alt="The P-matrix of the map fitted on the digits, coloured from dark purple (about 250 digits within the radius) to yellow (about 3750). The density is highest where the 8s and the 3s lie, in the middle of the map and below it, and on a few ridges, such as the one between the 5s and the 2s at the top right and one on the left edge, between the 0s and the 6s; it is lowest in the regions of the 4s, of the 7s and of the 2s." width="100%"></p>
-<p>The U*-matrix (<code>type = "u_star_matrix"</code>), which scales the
-distances of the u-matrix down where the P-matrix is high, inherits this
-bias. With their default smoothing, the smoothed data histograms
+<p>The U*-matrix (<code>type = "u_star_matrix"</code>) scales the
+distances of the u-matrix down where the P-matrix is high: it inherits
+this bias. With their default smoothing, the smoothed data histograms
 (<code>type = "smoothed_hits"</code>) mostly show the empty units of the
 ridges, as on the large maps of
 <code><a href="../articles/large-maps.html">vignette("large-maps", package = "yasomi")</a></code>.</p>
@@ -513,7 +513,7 @@ observations and the data.</p>
 <span><span class="co">#&gt;        area trustworthiness continuity</span></span>
 <span><span class="co">#&gt; SOM   0.435           0.993      0.975</span></span>
 <span><span class="co">#&gt; UMAP  0.425           0.989      0.986</span></span>
-<span><span class="co">#&gt; t-SNE 0.511           0.994      0.987</span></span>
+<span><span class="co">#&gt; t-SNE 0.512           0.994      0.987</span></span>
 <span><span class="co">#&gt; PCA   0.320           0.924      0.979</span></span></code></pre></div>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">curves</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">quality</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">data</span><span class="op">)</span> <span class="op">{</span></span>
@@ -666,13 +666,13 @@ into several super-clusters while merging the 3s and the 9s.</p>
 <p><img src="emergent-maps_files/figure-html/digits-ward-map-1.png" class="r-plt" alt="The u-matrix of the torus fitted on the digits, in grey levels, with the digits as coloured points around their units and black lines around Ward's ten super-clusters of the map. The lines follow most of the dark ridges; there is none between the 3s and the 9s, on the right, which share a super-cluster, while a line crosses the region of the 1s, whose upper part joins the small valley of 9s and a corner of the 4s in another super-cluster." width="100%"></p>
 <p>The valleys leave 12% of the digits on the ridges, mostly 8s, 9s, 7s,
 3s and 1s, and the others agree with the digits best of all the
-partitions of the map: eight valleys hold a single digit each, one holds
-the 1s and the 8s, which meet in the middle of the map, and a small
-valley, between the 7s, the 1s and the 8s, holds 9s and 7s.</p>
+partitions of the map: eight valleys hold a single digit each, and one
+holds the 1s and the 8s, which meet in the middle of the map. A small
+valley lies between the 7s, the 1s and the 8s, and holds 9s and 7s.</p>
 <div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">digit_valleys</span> <span class="op">&lt;-</span> <span class="fu">valleys</span><span class="op">(</span><span class="va">digits</span><span class="op">$</span><span class="va">map</span><span class="op">)</span></span>
 <span><span class="fu">draw_map</span><span class="op">(</span><span class="va">digits</span><span class="op">$</span><span class="va">map</span>, <span class="va">optdigits</span><span class="op">$</span><span class="va">digit</span>, <span class="va">digit_valleys</span><span class="op">)</span></span></code></pre></div>
-<p><img src="emergent-maps_files/figure-html/digits-valleys-1.png" class="r-plt" alt="The u-matrix of the torus fitted on the digits, in grey levels, with the digits as coloured points around their units and black lines around the ten valleys: the lines follow the dark ridges, each ridge lying between two lines. Eight valleys hold the points of a single digit; one, in the middle of the bottom half, holds the 1s and the 8s, with no line between them; a small valley in the middle of the map, between the 7s, the 1s and the 8s, holds 9s and 7s." width="100%"></p>
+<p><img src="emergent-maps_files/figure-html/digits-valleys-1.png" class="r-plt" alt="The u-matrix of the torus fitted on the digits, in grey levels, with the digits as coloured points around their units and black lines around the ten valleys: the lines follow the dark ridges, each ridge lying between two lines. Eight valleys hold the points of a single digit; one, in the middle of the bottom half, holds the 1s and the 8s, with no line between them; a small valley in the middle of the map holds 9s and 7s, and lies between the 7s, the 1s and the 8s." width="100%"></p>
 <div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>valley <span class="op">=</span> <span class="va">digit_valleys</span><span class="op">[</span><span class="va">digits</span><span class="op">$</span><span class="va">map</span><span class="op">$</span><span class="va">unit</span><span class="op">]</span>, digit <span class="op">=</span> <span class="va">optdigits</span><span class="op">$</span><span class="va">digit</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       digit</span></span>
@@ -740,9 +740,9 @@ that no ridge supports: Ward’s criterion needs none.</p>
 <div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>digits <span class="op">=</span> <span class="va">digits</span><span class="op">$</span><span class="va">times</span>, clothes <span class="op">=</span> <span class="va">clothes</span><span class="op">$</span><span class="va">times</span><span class="op">)</span></span>
 <span><span class="co">#&gt;            SOM  UMAP t-SNE   PCA</span></span>
-<span><span class="co">#&gt; digits  26.820 5.231 6.329 0.022</span></span>
-<span><span class="co">#&gt; clothes 17.576 4.010 5.671 0.013</span></span></code></pre></div>
-<p>On four threads, the map takes 27 seconds on the digits and 18 on the
+<span><span class="co">#&gt; digits  30.074 6.214 9.531 0.017</span></span>
+<span><span class="co">#&gt; clothes 21.510 4.784 7.422 0.011</span></span></code></pre></div>
+<p>On four threads, the map takes 30 seconds on the digits and 22 on the
 clothes, against a few seconds for UMAP and t-SNE, and a fraction of a
 second for PCA. The cost of an epoch of the map grows with the product
 of the numbers of observations, of units and of variables, while UMAP
@@ -823,17 +823,17 @@ out.</p>
 <span><span class="va">start_quality</span></span>
 <span><span class="co">#&gt; $digits</span></span>
 <span><span class="co">#&gt;                  time  area trustworthiness continuity ridges valleys</span></span>
-<span><span class="co">#&gt; PCA, 157 steps 26.820 0.390           0.994      0.973  0.122   0.877</span></span>
-<span><span class="co">#&gt; PCA, 20 steps   3.704 0.391           0.994      0.966  0.097   0.535</span></span>
-<span><span class="co">#&gt; UMAP, 20 steps  9.902 0.368           0.993      0.972  0.090   0.866</span></span>
+<span><span class="co">#&gt; PCA, 157 steps 30.074 0.390           0.994      0.973  0.122   0.877</span></span>
+<span><span class="co">#&gt; PCA, 20 steps   4.351 0.391           0.994      0.966  0.097   0.535</span></span>
+<span><span class="co">#&gt; UMAP, 20 steps 11.559 0.368           0.993      0.972  0.090   0.866</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $clothes</span></span>
 <span><span class="co">#&gt;                  time  area trustworthiness continuity ridges valleys</span></span>
-<span><span class="co">#&gt; PCA, 157 steps 17.576 0.435           0.993      0.975  0.363   0.273</span></span>
-<span><span class="co">#&gt; PCA, 20 steps   2.837 0.430           0.993      0.966  0.486   0.299</span></span>
-<span><span class="co">#&gt; UMAP, 20 steps  7.689 0.421           0.992      0.976  0.532   0.447</span></span></code></pre></div>
-<p>Started from UMAP, the map takes 10 seconds on the digits, UMAP
-included, instead of 27, and it is organised as well as the map of the
+<span><span class="co">#&gt; PCA, 157 steps 21.510 0.435           0.993      0.975  0.363   0.273</span></span>
+<span><span class="co">#&gt; PCA, 20 steps   3.119 0.430           0.993      0.966  0.486   0.299</span></span>
+<span><span class="co">#&gt; UMAP, 20 steps  8.933 0.421           0.992      0.976  0.591   0.427</span></span></code></pre></div>
+<p>Started from UMAP, the map takes 12 seconds on the digits, UMAP
+included, instead of 30, and it is organised as well as the map of the
 article: as continuous, with valleys that match the digits as well. But
 it keeps the arrangement of UMAP at the small scale: its area under
 <span class="math inline">\(R_{NX}\)</span> falls to about that of UMAP.
@@ -841,8 +841,8 @@ The short training from PCA keeps the small neighbourhoods, but not the
 large-scale organisation: its continuity falls, and its valleys cut the
 digits. On the clothes, the map started from UMAP is as continuous as
 the map of the article, its area again close to that of UMAP; its
-valleys match the kinds better (an adjusted Rand index of 0.45 against
-0.27), but they leave more of the images on the ridges (53% against
+valleys match the kinds better (an adjusted Rand index of 0.43 against
+0.27), but they leave more of the images on the ridges (59% against
 36%). On the digits, each digit takes a single region of the sheet, but
 for a few 8s, and the ridges lie where UMAP leaves empty space between
 its groups.</p>

@@ -29,9 +29,9 @@ For a unit \\j\\ and \\l = 1, \dots, K - 1\\ (\\K\\ units), let
 \\n^A_l(j)\\ be the \\l\\-th closest unit to \\j\\ in the prior
 structure and \\n^V_l(j)\\ the \\l\\-th closest by the distances between
 the prototypes. The ratios \\Q_1(j, l) = d^V(j, n^A_l(j)) / d^V(j,
-n^V_l(j))\\ and \\Q_2(j, l) = d^A(j, n^A_l(j)) / d^A(j, n^V_l(j))\\,
-where \\d^V\\ is the distance between the prototypes and \\d^A\\ the
-distance in the prior structure, equal 1 when the two orders agree. The
+n^V_l(j))\\ and \\Q_2(j, l) = d^A(j, n^A_l(j)) / d^A(j, n^V_l(j))\\
+equal 1 when the two orders agree, where \\d^V\\ is the distance between
+the prototypes and \\d^A\\ the distance in the prior structure. The
 topographic product is \$\$P = \frac{1}{K (K - 1)} \sum_j \sum\_{k =
 1}^{K - 1} \frac{1}{2k} \sum\_{l = 1}^k \log(Q_1(j, l) Q_2(j, l)).\$\$
 It is 0 when the orders agree, negative when the prior structure has too

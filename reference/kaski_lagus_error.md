@@ -54,10 +54,10 @@ kaski_lagus_error(
 ## Value
 
 The error measure (a single number) of the map on the data used to fit
-it if `new_data` is `NULL` (those data must have been kept in the fitted
-map, with `keep_data = TRUE` in
+it if `new_data` is `NULL`, on `new_data` otherwise. Those data must
+have been kept in the fitted map, with `keep_data = TRUE` in
 [`fit()`](https://generics.r-lib.org/reference/fit.html), except for a
-relational map), on `new_data` otherwise.
+relational map.
 
 ## Details
 

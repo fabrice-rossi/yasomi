@@ -171,13 +171,13 @@ prototypes are ignored (<code>tuning</code> 7 by default);</p></li>
 algorithm minimises the weighted sum of the distances (not squared)
 between the observations and the prototypes, whose minima are spatial
 medians, by the iterations of Weiszfeld (<code>tuning</code> is not used).</p></li>
-</ul><p>For a single variable with Gaussian residuals, whose median absolute
-value is about 0.674 standard deviations, the default <code>tuning</code> values
-are close to the classical constants 1.345 (Huber) and 4.685 (bisquare)
-in standard deviations. The fitted map holds the robust weights of the
-observations computed from the final assignment, <code>robust_weights</code>: the
-observations of low weight are the outliers of the map. The robust
-updates are implemented for vector data only.</p>
+</ul><p>For a single variable with Gaussian residuals, the default <code>tuning</code>
+values are close to the classical constants 1.345 (Huber) and 4.685
+(bisquare) in standard deviations: the median absolute value of these
+residuals is about 0.674 standard deviations. The fitted map holds the
+robust weights of the observations computed from the final assignment,
+<code>robust_weights</code>: the observations of low weight are the outliers of the
+map. The robust updates are implemented for vector data only.</p>
     </div>
     <div class="section level2">
     <h2 id="adaptive-weights-of-the-variables">Adaptive weights of the variables<a class="anchor" aria-label="anchor" href="#adaptive-weights-of-the-variables"></a></h2>
@@ -200,12 +200,12 @@ in the space of the weighted variables (each variable multiplied by the
 square root of its weight), as the scaling of the data (see the
 <code>scaling</code> argument of <code><a href="som_model.html">som_model()</a></code>), which includes these weights, so
 that <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and the quality measures use the weighted distances.</p>
-<p>With <code>adaptive</code> a vector giving the group of each variable (in the order
-of the columns of the data), the variables of a group share their
-weight, adapted in the same way from the sum of their dispersions,
-under the constraint that the product of the weights of the groups is 1
-(e.g. the indicators coming from the same source, or the dummy
-variables coding the same factor).</p>
+<p><code>adaptive</code> can also be a vector giving the group of each variable, in
+the order of the columns of the data: a group holds for instance the
+indicators coming from the same source, or the dummy variables coding
+the same factor. The variables of a group share their weight, adapted in
+the same way from the sum of their dispersions, under the constraint that
+the product of the weights of the groups is 1.</p>
 <p>The variables are those of the user: with factors or a formula (see the
 section "Factors" of <code><a href="som_model.html">som_model()</a></code>), the columns of a variable, the
 indicators of a factor or the columns of a term such as <code>poly(x, 2)</code>,

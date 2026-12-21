@@ -107,10 +107,10 @@ display a map.</p>
 <p><code><a href="../reference/som_grid.html">som_grid()</a></code> creates the prior structure of a map:
 <code>xdim</code> units per row, on <code>ydim</code> rows. The units
 are placed at positions in the plane, row by row from the top left
-corner, which also gives their numbers: the units of a fitted map, for
-instance the best matching units of the observations, are given by these
-numbers. In a rectangular grid, the units are on a square lattice with
-unit spacing.</p>
+corner, which also gives their numbers: the units of a fitted map are
+given by these numbers, for instance the best matching units of the
+observations. In a rectangular grid, the units are on a square lattice
+with unit spacing.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rect</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">rect</span>, labels <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
@@ -124,9 +124,11 @@ have fewer neighbours).</p>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">hex</span>, labels <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p><img src="grids_files/figure-html/hexagonal-1.png" class="r-plt" alt="A hexagonal grid of 4 rows of 6 hexagonal cells, numbered from 1 to 24 row by row from the top left corner; the second and fourth rows are shifted to the right by half a cell." width="100%"></p>
 <p>The positions of the units are in the <code>pts</code> component of
-the grid, and the Euclidean distances between them, <span class="math inline">\(\delta(u, v)\)</span> for the units <span class="math inline">\(u\)</span> and <span class="math inline">\(v\)</span>, in its <code>dist</code> component. In
-a rectangular grid, the four direct neighbours of a unit are at distance
-1 and its diagonal neighbours at distance <span class="math inline">\(\sqrt{2}\)</span>.</p>
+the grid, and the Euclidean distances between them in its
+<code>dist</code> component, <span class="math inline">\(\delta(u,
+v)\)</span> being the distance between the units <span class="math inline">\(u\)</span> and <span class="math inline">\(v\)</span>. In a rectangular grid, the four direct
+neighbours of a unit are at distance 1 and its diagonal neighbours at
+distance <span class="math inline">\(\sqrt{2}\)</span>.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">hex</span><span class="op">$</span><span class="va">pts</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">8</span>, <span class="op">]</span></span>
 <span><span class="co">#&gt;        x        y</span></span>
@@ -164,12 +166,12 @@ from one unit to the other, on rectangular and hexagonal grids. On
 rectangular grids only, the maximum distance (<code>"maximum"</code>)
 puts the eight neighbours of a unit, diagonals included, at distance 1,
 so that the units within a distance <span class="math inline">\(r\)</span> form a square, and Letrémy’s distance
-(<code>"letremy"</code>), from the SAS programs of Patrick Letrémy
-(Letrémy, 2005), is the maximum distance with the four direct neighbours
-of a unit at distance 1/2 (see “Annealing” below). The size of the grid
-is then <span class="math inline">\(x_{dim} + y_{dim}\)</span> for the
-Manhattan distance and <span class="math inline">\(\max(x_{dim},
-y_{dim})\)</span> for the other two.</p>
+(<code>"letremy"</code>) is the maximum distance with the four direct
+neighbours of a unit at distance 1/2 (see “Annealing” below). Letrémy’s
+distance comes from the SAS programs of Patrick Letrémy (Letrémy, 2005).
+The size of the grid is then <span class="math inline">\(x_{dim} +
+y_{dim}\)</span> for the Manhattan distance and <span class="math inline">\(\max(x_{dim}, y_{dim})\)</span> for the other
+two.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">4</span>, distance <span class="op">=</span> <span class="st">"manhattan"</span><span class="op">)</span><span class="op">$</span><span class="va">dist</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">8</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">8</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   1 2 3 4 5 6 7 8</span></span>
@@ -404,7 +406,8 @@ last radius when the last epoch changed it.</p>
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span><span class="st">"stepwise"</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">radii</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 19</span></span></code></pre></div>
 <p>The <code>"letremy"</code> schedule follows the SAS programs of
-Letrémy (2005), as SOMbrero does. The radius of step <span class="math inline">\(k\)</span>, which starts at the fraction <span class="math inline">\(u = (k - 1)/S\)</span> of the training, is <span class="math display">\[
+Letrémy (2005), as SOMbrero does. Step <span class="math inline">\(k\)</span> starts at the fraction <span class="math inline">\(u = (k - 1)/S\)</span> of the training, and its
+radius is <span class="math display">\[
 r_k = \left\lceil \frac{R_{max}}{1 + 4 (R_{max} - 1)\, u} \right\rceil
 \]</span> during the first half of the training, from <span class="math inline">\(R_{max}\)</span> down to 1, then 1/2 during the
 third quarter of the training and 0 during the last one: the radii
@@ -429,8 +432,8 @@ online algorithm with the default one.</p>
 <p>With the standard assignment rule
 (<code>assignment = "single"</code>), the best matching unit of an
 observation is the unit of its closest prototype, as above. Heskes’ rule
-(<code>assignment = "heskes"</code>, Heskes, 1999) takes the
-neighbourhood into account: the best matching unit of <span class="math inline">\(x_i\)</span> minimises the sum, over the units, of
+(<code>assignment = "heskes"</code>) takes the neighbourhood into
+account (Heskes, 1999): the best matching unit of <span class="math inline">\(x_i\)</span> minimises the sum, over the units, of
 the influence of the unit on them times the squared distance between
 <span class="math inline">\(x_i\)</span> and their prototypes, <span class="math display">\[
 c(i) = \arg\min_u \sum_v K_r(\delta(u, v)) \|x_i - p_v\|^2.

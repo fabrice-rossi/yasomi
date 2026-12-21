@@ -150,20 +150,21 @@ by the level of development of their countries.</p>
 </h3>
 <p><code><a href="../reference/describe_units.html">describe_units()</a></code> compares the observations of each unit,
 or of each super-cluster, with all the observations, variable by
-variable. For a group of <span class="math inline">\(n_g\)</span>
-observations among <span class="math inline">\(n\)</span>, whose mean of
-a variable is <span class="math inline">\(\bar{x}_g\)</span> while the
-mean of all the observations is <span class="math inline">\(\bar{x}\)</span> and their variance <span class="math inline">\(s^2\)</span>, the <em>test value</em> (Lebart,
-Piron and Morineau, 2006) is <span class="math display">\[
+variable. The <em>test value</em> (Lebart, Piron and Morineau, 2006) of
+a group of <span class="math inline">\(n_g\)</span> observations among
+<span class="math inline">\(n\)</span> is <span class="math display">\[
 t_g = \frac{\bar{x}_g - \bar{x}}{\sqrt{\frac{s^2}{n_g}
 \frac{n - n_g}{n - 1}}},
-\]</span> the standardised deviation of the mean of the group from the
-mean of a group of <span class="math inline">\(n_g\)</span> observations
-drawn at random without replacement. Its absolute value is larger than 2
-for a group whose mean differs significantly from the overall mean, at a
-level of about 5%: the larger, the more characteristic the variable. As
-for the F tests of the super-clusters, the levels are descriptive, the
-groups being built from the same data. The description also gives the
+\]</span> where <span class="math inline">\(\bar{x}_g\)</span> is the
+mean of a variable in the group, <span class="math inline">\(\bar{x}\)</span> the mean of all the observations
+and <span class="math inline">\(s^2\)</span> their variance. It is the
+standardised deviation of the mean of the group from the mean of a group
+of <span class="math inline">\(n_g\)</span> observations drawn at random
+without replacement. Its absolute value is larger than 2 for a group
+whose mean differs significantly from the overall mean, at a level of
+about 5%: the larger, the more characteristic the variable. As for the F
+tests of the super-clusters, the levels are descriptive, the groups
+being built from the same data. The description also gives the
 <em>dispersion</em> of the variable in the group relative to its overall
 dispersion: a variable with a small dispersion is shared by the
 observations of the group, as in the labels of LabelSOM (Rauber and
@@ -332,8 +333,8 @@ quantisation error (<code>error_increase</code>), averaged over
 <span><span class="co">#&gt; 19   fertility 0.03884298      0.6932716</span></span></code></pre></div>
 <p>The two measures do not rank the variables in the same way. The
 quantisation error increases most when the variables that vary most
-between the units, as the access to the internet or the GDP per capita,
-are permuted: the map represents them well. But these variables are
+between the units are permuted, as the access to the internet or the GDP
+per capita: the map represents them well. But these variables are
 strongly correlated with others, which still locate the observations
 once one of them is permuted: few observations change their units. The
 forest area is not correlated with the other indicators: permuting it
@@ -373,20 +374,20 @@ opposite patterns end up far apart.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">clusters</span>, type <span class="op">=</span> <span class="st">"components"</span>, order <span class="op">=</span> <span class="st">"correlation"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">8</span><span class="op">)</span>, legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="interpretation_files/figure-html/components-order-1.png" class="r-plt" alt="Nineteen hexagonal grids in four rows of five, one per indicator, with cells coloured from dark purple (minimum) to yellow (maximum) and the borders of the four super-clusters. The first five planes, the population growth, the fertility, the agriculture, the infant mortality and the adolescent fertility, are high on the right of the map. The renewable energy, the forest area, the female labour participation and the trade come next, with other patterns: the renewable energy and the forest area are high at the bottom of the map, the trade at its top left. The last ten planes, from the urban population to the health expenditure, through the access to the internet, the GDP per capita, the life expectancy and the access to electricity and drinking water, are high on the left of the map." width="100%"></p>
+<p><img src="interpretation_files/figure-html/components-order-1.png" class="r-plt" alt="Nineteen hexagonal grids in four rows of five, one per indicator, with cells coloured from dark purple (minimum) to yellow (maximum) and the borders of the four super-clusters. The first five planes are high on the right of the map: the population growth, the fertility, the agriculture, the infant mortality and the adolescent fertility. The renewable energy, the forest area, the female labour participation and the trade come next, with other patterns: the renewable energy and the forest area are high at the bottom of the map, the trade at its top left. The last ten planes are high on the left of the map: from the urban population to the health expenditure, through the access to the internet, the GDP per capita, the life expectancy and the access to electricity and drinking water." width="100%"></p>
 <p>The indicators of poverty come first, those of development last, and
 the indicators that vary along other directions of the map in the
 middle.</p>
 <p>The gradient fields of groups of variables (Pölzlbauer, Dittenbach
 and Rauber, 2006) compare the structures that groups of variables give
-the map. The gradient field of a map (see
-<code><a href="../articles/clustering.html">vignette("clustering", package = "yasomi")</a></code>) has an arrow
-per unit, pointing towards the units whose prototypes are the closest to
-its own. With a list of disjoint groups of variables in
-<code>variables</code>, the field of each group is computed on the
-variables of the group only, and its arrows are multiplied by its share
-of the variables. We compare the first five planes, the indicators of
-poverty, with the next four, which vary along other directions.</p>
+the map. The gradient field of a map has an arrow per unit, pointing
+towards the units whose prototypes are the closest to its own (see
+<code><a href="../articles/clustering.html">vignette("clustering", package = "yasomi")</a></code>). With a list of
+disjoint groups of variables in <code>variables</code>, the field of
+each group is computed on the variables of the group only, and its
+arrows are multiplied by its share of the variables. We compare the
+first five planes, the indicators of poverty, with the next four, which
+vary along other directions.</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">groups</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  poverty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
@@ -476,9 +477,9 @@ vertices are joined by an edge weighted by the number of edges (or their
 total weight) between their observations. The graph can be an adjacency
 matrix, an edge list or an igraph object.</p>
 <p>Here the graph joins each country to the three countries whose
-capitals are the closest (great-circle distances). The map, trained on
-the development indicators only, is not geographic, but neighbouring
-countries often have similar indicators.</p>
+capitals are the closest (great-circle distances). The map was trained
+on the development indicators only: it is not geographic, but
+neighbouring countries often have similar indicators.</p>
 <div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">radians</span> <span class="op">&lt;-</span> <span class="va">pi</span> <span class="op">/</span> <span class="fl">180</span></span>
 <span><span class="va">latitude</span> <span class="op">&lt;-</span> <span class="va">complete</span><span class="op">$</span><span class="va">latitude</span> <span class="op">*</span> <span class="va">radians</span></span>
@@ -521,13 +522,14 @@ weight and the area of the vertices with the number of observations.</p>
 <p>A map can also be trained on the vertices of a graph, by the kernel
 SOM (see <code><a href="../articles/dissimilarities.html">vignette("dissimilarities", package = "yasomi")</a></code>)
 and a kernel between the vertices, as in Boulet et al. (2008). The
-diffusion kernel (Kondor and Lafferty, 2002) <span class="math inline">\(K = \exp(-\beta L)\)</span>, with <span class="math inline">\(L = I -
-D^{-1/2} A D^{-1/2}\)</span> the normalised Laplacian of the graph of
+diffusion kernel (Kondor and Lafferty, 2002) <span class="math inline">\(K = \exp(-\beta L)\)</span> is large for vertices
+joined by many short paths, where <span class="math inline">\(L = I -
+D^{-1/2} A D^{-1/2}\)</span> is the normalised Laplacian of the graph of
 adjacency matrix <span class="math inline">\(A\)</span> and degrees
-<span class="math inline">\(D\)</span>, is large for vertices joined by
-many short paths. The example is the karate club of Zachary (1977): 34
-members, joined when they met outside the club, which split in two
-around the instructor (vertex 1) and the administrator (vertex 34).</p>
+<span class="math inline">\(D\)</span>. The example is the karate club
+of Zachary (1977): 34 members, joined when they met outside the club,
+which split in two around the instructor (vertex 1) and the
+administrator (vertex 34).</p>
 <div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">karate</span> <span class="op">&lt;-</span> <span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/make_graph.html" class="external-link">make_graph</a></span><span class="op">(</span><span class="st">"Zachary"</span><span class="op">)</span></span>
 <span><span class="va">adjacency</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/as_adjacency_matrix.html" class="external-link">as_adjacency_matrix</a></span><span class="op">(</span><span class="va">karate</span><span class="op">)</span><span class="op">)</span></span>

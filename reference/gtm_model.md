@@ -115,10 +115,11 @@ without the neighbourhood and its annealing of the self-organising map.
 
 The fit maximises the penalised log-likelihood by the EM algorithm (see
 [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)).
-The mode of the posterior distribution of the units given an
-observation, the unit of largest *responsibility* for it, is its best
-matching unit: the measures and the displays of self-organising maps
-apply to a fitted GTM, which also gives the responsibilities
+The best matching unit of an observation is the mode of the posterior
+distribution of the units given the observation, the unit of largest
+*responsibility* for it: the measures and the displays of
+self-organising maps apply to a fitted GTM, which also gives the
+responsibilities
 ([`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)),
 the posterior means of the observations in the latent space
 ([`posterior_means()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)),

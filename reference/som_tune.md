@@ -135,13 +135,12 @@ number of radii follows the initial radius unless `steps` is set in
 `model`). Without `...`, `model` is fitted alone, which is useful with a
 random initialisation and `n_init > 1`.
 
-The configurations whose fit is random, those with a random
-initialisation
+The configurations whose fit is random are fitted `n_init` times: those
+with a random initialisation
 ([`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md))
 or trained by the online algorithm
-([`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md)),
-are fitted `n_init` times; the other ones once, as their fit is
-deterministic.
+([`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md)).
+The other ones are fitted once, as their fit is deterministic.
 
 The criterion is a function that takes a fitted map and returns a
 number: `som_tune()` selects the map with the lowest value. It must not

@@ -191,10 +191,10 @@ structure between the unit of the prototype and the unit of the observation
 (see <code><a href="som_batch.html">som_batch()</a></code>). The online algorithm presents the observations one at
 a time and moves the prototypes towards each one (see <code><a href="som_online.html">som_online()</a></code>).
 <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> gives the variants for dissimilarities and kernels.</p>
-<p>The defaults that depend on the other arguments (the radii, the number of
-radii, the normalisation) are resolved when the specification is created,
-and again by <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code>, so that printing a specification shows the radii
-that will be used.</p>
+<p>Some defaults depend on the other arguments: the radii, the number of
+radii, the normalisation. They are resolved when the specification is
+created, and again by <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code>, so that printing a specification shows
+the radii that will be used.</p>
     </div>
     <div class="section level2">
     <h2 id="annealing-and-radii">Annealing and radii<a class="anchor" aria-label="anchor" href="#annealing-and-radii"></a></h2>
@@ -212,9 +212,8 @@ which decreases geometrically from \(R_{max} - 1\) to
 <code>max_radius - 1</code>; with <code>decrease = "linear"</code>, the radii are evenly
 spaced from \(R_{max}\) to \(R_{min}\).</p>
 <p>With <code>decrease = "letremy"</code>, the radii follow the schedule of Letrémy's
-SAS programs (Letrémy, 2005), as in SOMbrero. The radius of step
-\(k\), which starts at the fraction \(u = (k - 1) / S\) of the
-training, is
+SAS programs (Letrémy, 2005), as in SOMbrero. Step \(k\) starts at
+the fraction \(u = (k - 1) / S\) of the training, and its radius is
 $$r_k = \left\lceil \frac{R_{max}}{1 + 4 (R_{max} - 1) u}
   \right\rceil$$
 in the first half of the training (\(u &lt; 1/2\)), from

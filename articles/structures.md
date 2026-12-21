@@ -195,10 +195,10 @@ c(countries = sum(border), error_share = sum(squared[border]) / sum(squared))
 #>  55.0000000   0.9904723
 ```
 
-The hit maps of the two maps, their cells coloured (`fill`) by the sum
-of the squared distances between the countries of each unit and its
-prototype, show where the error lies. patchwork puts them one above the
-other, and
+The hit maps of the two maps show where the error lies. Their cells are
+coloured (`fill`) by the sum of the squared distances between the
+countries of each unit and its prototype. patchwork puts them one above
+the other, and
 [`share_scales()`](https://fabrice-rossi.github.io/yasomi/reference/share_scales.md)
 gives both the same scale:
 
@@ -242,8 +242,8 @@ are described by two angles, as measures would be by the time of the day
 and the day of the year, each coded by its cosine and its sine: they lie
 near a torus in four dimensions. The two circles have different radii,
 as two cycles of a measure would have different amplitudes: with equal
-radii, the principal axes, on which the initialisation lays the grid,
-would mix the two angles.
+radii, the principal axes would mix the two angles, and the
+initialisation lays the grid on these axes.
 
 ``` r
 
@@ -450,8 +450,8 @@ days fill mostly the same units, in the middle rows, most of them in the
 same two or three units left of the
 centre.](structures_files/figure-html/demand-seasons-1.png)
 
-The overlap of two seasons, the sum over the units of the smaller of
-their proportions of days, is 1 when they fill the units alike and 0
+The overlap of two seasons is the sum over the units of the smaller of
+their proportions of days: it is 1 when they fill the units alike and 0
 when they share none.
 
 ``` r
@@ -529,13 +529,14 @@ folds it more.
 The prototypes of the sheet are daily curves too. The parallel
 coordinates of
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
-(`type = "prototypes"`, whose default glyph is `"lines"`) draw each of
-them in its cell, the half-hours from left to right. By default, each
-variable is rescaled to the height of the glyphs separately, which suits
-variables in different units, such as the indicators of the countries,
-but distorts curves, each half-hour getting its own scale. With
-`global_scale = TRUE`, all the half-hours share one scale, and the
-glyphs are the curves themselves, comparable in level and in shape.
+(`type = "prototypes"`) draw each of them in its cell, the half-hours
+from left to right: `"lines"` is the default glyph of this display. By
+default, each variable is rescaled to the height of the glyphs
+separately, which suits variables in different units, such as the
+indicators of the countries, but distorts curves, each half-hour getting
+its own scale. With `global_scale = TRUE`, all the half-hours share one
+scale, and the glyphs are the curves themselves, comparable in level and
+in shape.
 
 ``` r
 
@@ -575,8 +576,9 @@ band around the shape of the prototype. In the cells of the top right
 corner, the curves of the hot days spread out, with peaks of different
 heights.](structures_files/figure-html/demand-day-curves-1.png)
 
-The component planes of a few half-hours, on a common scale
-(`common_scale = TRUE`), show the same organisation by time of the day.
+The component planes of a few half-hours show the same organisation by
+time of the day. They are drawn on a common scale
+(`common_scale = TRUE`).
 
 ``` r
 
@@ -637,8 +639,8 @@ The time of the day is a true cycle of the demand. The windows of 24
 hours of the series, started every hour, are the vectors of past values
 from which a series is forecast; as their start goes around the clock,
 they come back to the same shape after a day, and turn around a loop.
-Their level, the mean demand, which changes with the season and the
-temperature, spreads them along another direction: they lie near the
+Their level, the mean demand, changes with the season and the
+temperature, and spreads them along another direction: they lie near the
 surface of a cylinder. The windows of the first year are mapped by a
 cylinder that wraps horizontally, a sheet and a torus.
 
@@ -815,8 +817,8 @@ rbind(
 
 The sphere has the smallest errors, and no topographic error: the
 neighbours of each unit hold the neighbouring directions. The full
-u-matrices of the three maps, on the same scale and the same width, show
-the folds of the others (the sphere is drawn as described below):
+u-matrices of the three maps show the folds of the others, on the same
+scale and the same width (the sphere is drawn as described below):
 
 ``` r
 
@@ -875,9 +877,9 @@ sphere of the map lies on the sphere of the data.
 changes the centre of the map, for instance to show a region cut by the
 edge, or the projection, given as a PROJ string when the sf package is
 installed (`"+proj=moll"`, Mollweide’s projection, `"+proj=robin"`,
-Robinson’s, …). The positions of the units on the sphere, in the
-`sphere` component of the grid, give the longitude and the latitude of a
-unit, here the one whose prototype has the largest `z`.
+Robinson’s, …). The positions of the units on the sphere are in the
+`sphere` component of the grid: they give the longitude and the latitude
+of a unit, here the one whose prototype has the largest `z`.
 
 ``` r
 
@@ -896,7 +898,7 @@ right edges, where the darkest cells are, most of them on the
 right.](structures_files/figure-html/directions-centred-1.png)
 
 The coordinate decreases in rings around the centre of the map, and its
-minimum, at the opposite point of the sphere, is split between the left
+minimum lies at the opposite point of the sphere, split between the left
 and right edges. The 3D displays of `som_plotly(type = "surface")` and
 [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
 avoid the cut: they draw the u-matrix of a sphere on a globe, which
@@ -904,9 +906,9 @@ turns with the mouse.
 
 The directions above are spread uniformly, without clusters. On
 directions grouped around the four vertices of a regular tetrahedron,
-the gradient field of the map (see
-[`vignette("clustering", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/clustering.md))
-points towards the centres of the clusters.
+the gradient field of the map points towards the centres of the clusters
+(see
+[`vignette("clustering", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/clustering.md)).
 
 ``` r
 
@@ -943,14 +945,14 @@ the pole stretches into a line.
 ## Large spheres and tori
 
 The maps above have fewer units than observations: each unit stands for
-a group of observations. *Emergent* maps (see
-[`vignette("large-maps", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/large-maps.md))
-have as many units as observations or more: the empty units interpolate
-between their neighbours, and the u-matrix becomes a landscape whose
-valleys are the clusters and whose ridges, of empty units, separate
-them. Such maps are usually closed, a torus or a sphere: the units of
-the border of a sheet have fewer neighbours, which pull their prototypes
-less towards the centre of the data.
+a group of observations. *Emergent* maps have as many units as
+observations or more (see
+[`vignette("large-maps", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/large-maps.md)):
+the empty units interpolate between their neighbours, and the u-matrix
+becomes a landscape whose valleys are the clusters and whose ridges, of
+empty units, separate them. Such maps are usually closed, a torus or a
+sphere: the units of the border of a sheet have fewer neighbours, which
+pull their prototypes less towards the centre of the data.
 
 On the directions grouped around the vertices of a tetrahedron, a sphere
 of 1002 units (10 subdivisions) and a torus of 40 by 26 units are
@@ -1006,8 +1008,8 @@ grouped around the four vertices of a tetrahedron, drawn with the Equal
 Earth projection and coloured from dark purple (low distances) to yellow
 (high distances), with the borders of four super-clusters in black. Four
 dark valleys are separated by green and yellow ridges, along which the
-borders run: an arc across the top of the map, from the left edge to the
-right edge, closes the valley of the north; a ridge goes down from the
+borders run: an arc across the top of the map closes the valley of the
+north, from the left edge to the right edge; a ridge goes down from the
 middle of the arc to the bottom, between two valleys, and two others go
 down from the arc near the left and right edges, the fourth valley lying
 between them and the edges, split by the cut of the
@@ -1060,9 +1062,9 @@ borders of the super-clusters run along the ridges: each super-cluster
 gathers the directions of one vertex, but for a few of them. The errors
 of the sphere are a little lower than those of the torus. The displays
 cut a torus along two lines, and a sphere along a single meridian; the
-3D displays of a sphere, `som_plotly(type = "surface")` and
-[`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md),
-show it whole, on a globe.
+3D displays of a sphere show it whole, on a globe: those of
+`som_plotly(type = "surface")` and
+[`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md).
 
 ## Lines
 
@@ -1123,15 +1125,15 @@ ggplot(
 ```
 
 ![Line plots of four variables of the prototypes against the 20 units of
-the line. The GDP per capita and the internet use, about 1 on the first
-units, decrease to about -2 on the last one; the fertility, between -0.9
-and 0.1 on the first ten units, increases to 2.2 on the last one; the
-forest area oscillates between -1.3 and 1.7 without
+the line. The GDP per capita and the internet use decrease from about 1
+on the first units to about -2 on the last one; the fertility is between
+-0.9 and 0.1 on the first ten units, and increases to 2.2 on the last
+one; the forest area oscillates between -1.3 and 1.7 without
 trend.](structures_files/figure-html/line-profiles-1.png)
 
 The GDP per capita and the internet use decrease along the line, and the
-fertility increases in its second half. The forest area, which does not
-follow the development of the countries, oscillates from unit to unit: a
+fertility increases in its second half. The forest area does not follow
+the development of the countries, and oscillates from unit to unit: a
 line has a single direction, which follows the main direction of the
 data, and it zigzags across the other directions. Its topographic error
 is therefore large, 0.29 here: a line suits data spread along a single
@@ -1198,8 +1200,8 @@ of organisation, whereas the ring has no topographic error.
   is more regular than a torus, every unit having the same number of
   neighbours but twelve, and its displays cut it along a single line.
 
-The organisation of a map, measured by the topographic error and the
-error of Kaski and Lagus, shows whether its structure suits the data:
+The organisation of a map shows whether its structure suits the data. It
+is measured by the topographic error and the error of Kaski and Lagus:
 compare the measures of maps of several structures with as many units.
 
 ## References

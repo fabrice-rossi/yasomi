@@ -93,13 +93,14 @@ with components
   dissimilarities, kernels and the online algorithm, `oscillating`
   (whether it came back to the previous one);
 
-- `data`: the data (a numeric matrix for vector data, scaled when the
-  specification scales them; for a data frame with factors or a formula,
-  the coded matrix, with one column per numerical variable or term and
-  one per level of a factor, see the section "Factors" of
+- `data`: the data, when `keep_data` is `TRUE` (a numeric matrix for
+  vector data, scaled when the specification scales them; for a data
+  frame with factors or a formula, the coded matrix, with one column per
+  numerical variable or term and one per level of a factor, see the
+  section "Factors" of
   [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md);
   for several dissimilarities, the `"dist"` object of their combination
-  with the final weights), when `keep_data` is `TRUE`;
+  with the final weights);
 
 - `weights`: the weights of the observations (`NULL` without weights);
 
@@ -212,11 +213,11 @@ missing values by the (weighted) means of their variables.
 measures compute the distances in the same way, and
 [`som_impute()`](https://fabrice-rossi.github.io/yasomi/reference/som_impute.md)
 fills the missing values from the prototypes; the measures and displays
-that need the observations themselves (sums of squares of
+that need the observations themselves use the data completed in this
+way: the sums of squares of
 [`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md),
 [`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md),
-the `"data"` and `"projection"` displays) use the data completed in this
-way.
+the `"data"` and `"projection"` displays.
 
 The online algorithm
 ([`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md))
@@ -297,15 +298,15 @@ observations, in the same order or with the same names.
 
 ## Contingency tables
 
-A two-dimensional contingency table (a `"table"` object, given e.g. by
+A two-dimensional contingency table is analysed by KORRESP (Cottrell et
+al., 2004; Cottrell and Letrémy, 2005), which maps its rows and its
+columns on the same grid. The table is a `"table"` object, given e.g. by
 [`table()`](https://rdrr.io/r/base/table.html) or
 [`xtabs()`](https://rdrr.io/r/stats/xtabs.html), or a matrix of counts
 turned into a table by
-[`as.table()`](https://rdrr.io/r/base/table.html)) is analysed by
-KORRESP (Cottrell et al., 2004; Cottrell and Letrémy, 2005), which maps
-its rows and its columns on the same grid. With \\p\_{ij}\\ the relative
-frequencies of the table and \\r_i\\ and \\c_j\\ their margins, the row
-\\i\\ is described, as in correspondence analysis, by the vector
+[`as.table()`](https://rdrr.io/r/base/table.html). With \\p\_{ij}\\ the
+relative frequencies of the table and \\r_i\\ and \\c_j\\ their margins,
+the row \\i\\ is described, as in correspondence analysis, by the vector
 \\p\_{ij} / (r_i \sqrt{c_j})\\, whose Euclidean distances are the
 chi-squared distances between the profiles of the rows, and the columns
 symmetrically. Each row is extended by the mean of the vectors of the
@@ -321,7 +322,7 @@ margins, the row being extended by the vector of a column drawn from its
 conditional distribution given the row (and the column by a row drawn in
 the same way), as in the original KORRESP.
 
-The fitted map, of class `"som_korresp"` (and `"som_numeric"`), holds
+The fitted map has class `"som_korresp"` (and `"som_numeric"`). It holds
 the extended vectors of the rows, then of the columns, in `data` (always
 kept), their margins in `weights`, and their units in `unit`, named by
 the labels of the table.

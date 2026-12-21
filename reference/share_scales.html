@@ -114,9 +114,10 @@ identical, and patchwork collects them into one (<code>guides = "collect"</code>
 <code><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">patchwork::wrap_plots()</a></code> or <code><a href="https://patchwork.data-imaginist.com/reference/plot_layout.html" class="external-link">patchwork::plot_layout()</a></code>). Their titles
 can then be changed by <code>&amp; labs()</code>.</p>
 <p>A plot without a scale for an aesthetic is left as it is. The bands of
-filled contours, such as those of the smooth u-matrix (<code>form = "smooth"</code>), are computed plot by plot from the range of each one: unless
-they are the same in every plot, they cannot be shared, and these plots
-are left as they are, with a warning.
+filled contours are computed plot by plot from the range of each one, as
+in the smooth u-matrix (<code>form = "smooth"</code>): unless they are the same in
+every plot, they cannot be shared, and these plots are left as they are,
+with a warning.
 The component planes rescaled plane by plane (<code>common_scale = FALSE</code>)
 all have the limits 0 and 1: give <code>common_scale = TRUE</code> to compare the
 values.</p>
