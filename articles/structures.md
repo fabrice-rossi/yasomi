@@ -128,16 +128,14 @@ why.
 ``` r
 
 shown <- c("gdp_per_capita", "fertility")
-shown_values <- unlist(lapply(list(sheet, torus), function(map) {
-  fortify(map, type = "components", variables = shown)$value
-}))
-shown_planes <- function(map, name) {
-  autoplot(map, type = "components", variables = shown, common_scale = TRUE) +
-    ggtitle(name)
-}
-shown_planes(sheet, "sheet") / shown_planes(torus, "torus") +
+shown_planes <- lapply(list(sheet = sheet, torus = torus), function(map) {
+  autoplot(map, type = "components", variables = shown, common_scale = TRUE)
+})
+shown_planes <- share_scales(shown_planes)
+(shown_planes$sheet + ggtitle("sheet")) /
+  (shown_planes$torus + ggtitle("torus")) +
   plot_layout(guides = "collect") &
-  scale_fill_viridis_c("standardised\nvalue", limits = range(shown_values))
+  labs(fill = "standardised\nvalue")
 ```
 
 ![Component planes of the GDP per capita (left) and of the fertility
@@ -199,7 +197,9 @@ c(countries = sum(border), error_share = sum(squared[border]) / sum(squared))
 The hit maps of the two maps, their cells coloured (`fill`) by the sum
 of the squared distances between the countries of each unit and its
 prototype, show where the error lies. patchwork puts them one above the
-other, and `&` gives both the same scale:
+other, and
+[`share_scales()`](https://fabrice-rossi.github.io/yasomi/reference/share_scales.md)
+gives both the same scale:
 
 ``` r
 
@@ -210,12 +210,12 @@ unit_errors <- function(map) {
 border_errors <- list(
   sheet = unit_errors(large_sheet), torus = unit_errors(large_torus)
 )
-(autoplot(large_sheet, fill = border_errors$sheet) + ggtitle("sheet")) /
-  (autoplot(large_torus, fill = border_errors$torus) + ggtitle("torus")) +
-  plot_layout(guides = "collect") &
-  scale_fill_viridis_c("squared\ndistances",
-    limits = range(unlist(border_errors), na.rm = TRUE)
-  )
+error_maps <- share_scales(list(
+  autoplot(large_sheet, fill = border_errors$sheet) + ggtitle("sheet"),
+  autoplot(large_torus, fill = border_errors$torus) + ggtitle("torus")
+))
+wrap_plots(error_maps, ncol = 1, guides = "collect") &
+  labs(fill = "squared\ndistances")
 ```
 
 ![The hit maps of the hexagonal sheet (top) and torus (bottom) of 20 by
@@ -361,13 +361,13 @@ direction.
 
 ``` r
 
-heights <- unlist(lapply(tube_maps, function(map) map$prototypes[, 3]))
-wrap_plots(lapply(names(tube_maps), function(name) {
+height_planes <- lapply(names(tube_maps), function(name) {
   autoplot(tube_maps[[name]],
     type = "components", variables = 3, common_scale = TRUE
   ) + ggtitle(name)
-}), ncol = 1, guides = "collect") &
-  scale_fill_viridis_c("height", limits = range(heights)) &
+})
+wrap_plots(share_scales(height_planes), ncol = 1, guides = "collect") &
+  labs(fill = "height") &
   theme(strip.text = element_blank())
 ```
 
@@ -431,10 +431,11 @@ month <- as.integer(format(unique(adelaide_demand$date), "%m"))
 seasons <- c("summer", "autumn", "winter", "spring")
 season <- factor(seasons[(month %/% 3) %% 4 + 1], levels = seasons)
 hits <- table(factor(day_maps$sheet$unit, levels = 1:48), season)
-wrap_plots(lapply(seasons, function(name) {
+season_maps <- lapply(seasons, function(name) {
   autoplot(day_maps$sheet$model$grid, fill = hits[, name]) + ggtitle(name)
-}), guides = "collect") &
-  scale_fill_viridis_c("days", limits = range(hits))
+})
+wrap_plots(share_scales(season_maps), guides = "collect") &
+  labs(fill = "days")
 ```
 
 ![Four copies of the hexagonal sheet of 8 by 6 units, one per season,
@@ -685,11 +686,12 @@ windows.
 ``` r
 
 demands <- lapply(window_maps, function(map) rowMeans(map$prototypes))
-wrap_plots(lapply(names(window_maps), function(name) {
+demand_maps <- lapply(names(window_maps), function(name) {
   autoplot(window_maps[[name]]$model$grid, fill = demands[[name]]) +
     ggtitle(name)
-}), ncol = 1, guides = "collect") &
-  scale_fill_viridis_c("mean demand\n(GW)", limits = range(unlist(demands)))
+})
+wrap_plots(share_scales(demand_maps), ncol = 1, guides = "collect") &
+  labs(fill = "mean demand\n(GW)")
 ```
 
 ![The same three grids, whose cells are coloured by the mean demand of
@@ -803,14 +805,11 @@ the folds of the others (the sphere is drawn as described below):
 ``` r
 
 direction_maps <- list(sheet = on_sheet, torus = on_torus, sphere = on_sphere)
-direction_distances <- unlist(lapply(direction_maps, function(map) {
-  fortify(map, type = "u_matrix", form = "full")$distance
-}))
-wrap_plots(lapply(names(direction_maps), function(name) {
+direction_plots <- lapply(names(direction_maps), function(name) {
   autoplot(direction_maps[[name]], type = "u_matrix", form = "full") +
     ggtitle(name)
-}), nrow = 1, guides = "collect") &
-  scale_fill_viridis_c("distance", limits = range(direction_distances))
+})
+wrap_plots(share_scales(direction_plots), nrow = 1, guides = "collect")
 ```
 
 ![The full u-matrices of the sheet, the torus and the sphere fitted to

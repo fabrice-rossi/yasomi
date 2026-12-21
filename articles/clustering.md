@@ -552,15 +552,17 @@ Jaccard similarity of its super-cluster:
 
 ``` r
 
-wrap_plots(lapply(seq_along(stabilities), function(i) {
+jaccard_maps <- lapply(seq_along(stabilities), function(i) {
   reference <- stabilities[[i]]$reference
   groups <- super_cluster(reference, k = i + 1)$cluster
   found <- stabilities[[i]]$clusters
   jaccard <- found$jaccard[match(groups, found$super_cluster)]
   autoplot(reference, fill = jaccard, borders = groups) +
     ggtitle(paste(i + 1, "super-clusters"))
-}), guides = "collect") &
-  scale_fill_viridis_c("Jaccard", limits = c(0, 1))
+})
+## the similarities range from 0 to 1
+jaccard_maps <- share_scales(jaccard_maps, limits = list(fill = c(0, 1)))
+wrap_plots(jaccard_maps, guides = "collect") & labs(fill = "Jaccard")
 ```
 
 ![Four hit maps of the reference map, for 2, 3, 4 and 5 super-clusters,

@@ -170,17 +170,17 @@ is more than twice that of the second map: its neighbouring units have
 more distant prototypes.
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 draws the three terms of a map on its grid, here those of the two maps
-on a common scale.
+on a common scale
+([`share_scales()`](https://fabrice-rossi.github.io/yasomi/reference/share_scales.md)
+gives the plots the same limits, and patchwork collects their identical
+legends into one).
 
 ``` r
 
-contributions <- unlist(lapply(decompositions, function(decomposition) {
-  fortify(decomposition)$value
-}))
-wrap_plots(lapply(names(decompositions), function(name) {
+terms <- lapply(names(decompositions), function(name) {
   autoplot(decompositions[[name]]) + ggtitle(name)
-}), ncol = 1, guides = "collect") &
-  scale_fill_viridis_c("contribution", limits = range(contributions))
+})
+wrap_plots(share_scales(terms), ncol = 1, guides = "collect")
 ```
 
 ![The three terms of the distortion of the two maps at radius 1, the map
@@ -454,13 +454,10 @@ topographic error and Kaski and Lagus’ error mix.
 ``` r
 
 prototypes <- which(cases$level == "prototypes")
-pairs <- unlist(lapply(ranks[prototypes], function(ranking) {
-  fortify(ranking, type = "matrix")$pairs
-}))
-wrap_plots(lapply(prototypes, function(i) {
+matrices <- lapply(prototypes, function(i) {
   autoplot(ranks[[i]], type = "matrix") + ggtitle(cases$map[i])
-}), guides = "collect") &
-  scale_fill_viridis_c("pairs", transform = "log1p", limits = range(pairs))
+})
+wrap_plots(share_scales(matrices), guides = "collect")
 ```
 
 ![The expected co-ranking matrices of the prototypes of the two maps,
@@ -993,17 +990,13 @@ radius_maps <- unlist(lapply(1:3, function(start) {
 names(radius_maps) <- paste0(
   "random start ", rep(1:3, each = 3), ", max_radius ", round(initial_radii, 1)
 )
-gdp <- unlist(lapply(radius_maps, function(map) {
-  fortify(map, type = "components", variables = "gdp_per_capita")$value
-}))
-wrap_plots(lapply(names(radius_maps), function(name) {
+gdp_planes <- lapply(names(radius_maps), function(name) {
   autoplot(radius_maps[[name]],
     type = "components", variables = "gdp_per_capita", common_scale = TRUE
   ) + ggtitle(name)
-}), ncol = 3, guides = "collect") &
-  scale_fill_viridis_c("GDP per capita\n(standardised\nlogarithm)",
-    limits = range(gdp)
-  ) &
+})
+wrap_plots(share_scales(gdp_planes), ncol = 3, guides = "collect") &
+  labs(fill = "GDP per capita\n(standardised\nlogarithm)") &
   theme(strip.text = element_blank(), plot.title = element_text(size = 9))
 ```
 

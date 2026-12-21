@@ -216,8 +216,8 @@ Methods of the
 generic of ggplot2 that display a fitted map (hit map, u-matrix,
 component planes, glyphs, projection), its prior structure and the
 distances between its prototypes, their interactive versions with plotly
-and ggiraph, with the u-matrix as a landscape, and colour coding of the
-data with a map.
+and ggiraph, with the u-matrix as a landscape, colour coding of the data
+with a map, and the scales shared by several displays.
 
 - [`autoplot(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)
   [`fortify(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)
@@ -247,6 +247,8 @@ data with a map.
   : 3D displays of a self-organising map with rgl
 - [`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md)
   : Colour coding of data with a self-organising map
+- [`share_scales()`](https://fabrice-rossi.github.io/yasomi/reference/share_scales.md)
+  : Share the scales of several plots
 
 ## Data of the displays
 

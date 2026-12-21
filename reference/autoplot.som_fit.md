@@ -375,9 +375,10 @@ e.g. different super-clusters (see
 [`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md)
 and
 [`autoplot.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_super_cluster.md)),
-over the displays drawn on the grid: `"hits"`, `"u_matrix"`,
-`"smoothed_hits"`, `"p_matrix"`, `"u_star_matrix"`, `"gradient"`,
-`"components"`, `"prototypes"`, `"data"` and `"labels"`.
+thinner on maps more than 15 units wide, over the displays drawn on the
+grid: `"hits"`, `"u_matrix"`, `"smoothed_hits"`, `"p_matrix"`,
+`"u_star_matrix"`, `"gradient"`, `"components"`, `"prototypes"`,
+`"data"` and `"labels"`.
 
 `values`, given for each training observation, draws the observations
 over the displays on the grid that colour the cells, `"hits"`,

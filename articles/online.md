@@ -95,22 +95,20 @@ The two maps have similar qualities: the online map quantises the data
 slightly better, with a slightly larger topographic error. Their full
 u-matrices (see
 [`vignette("yasomi", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/yasomi.md)),
-drawn side by side by patchwork, `&` giving them the same scale, compare
-their structures: a small cell per unit, coloured by the mean distance
-between its prototype and those of its neighbours, and a cell between
-each pair of neighbouring units, coloured by the distance between their
-prototypes.
+drawn side by side by patchwork,
+[`share_scales()`](https://fabrice-rossi.github.io/yasomi/reference/share_scales.md)
+giving them the same scale, compare their structures: a small cell per
+unit, coloured by the mean distance between its prototype and those of
+its neighbours, and a cell between each pair of neighbouring units,
+coloured by the distance between their prototypes.
 
 ``` r
 
 u_matrices <- function(maps, nrow = 1) {
-  distances <- unlist(lapply(maps, function(map) {
-    fortify(map, type = "u_matrix", form = "full")$distance
-  }))
-  wrap_plots(lapply(names(maps), function(name) {
+  plots <- lapply(names(maps), function(name) {
     autoplot(maps[[name]], type = "u_matrix", form = "full") + ggtitle(name)
-  }), nrow = nrow, guides = "collect") &
-    scale_fill_viridis_c("distance", limits = range(distances))
+  })
+  wrap_plots(share_scales(plots), nrow = nrow, guides = "collect")
 }
 u_matrices(list(batch = batch, online = online))
 ```
@@ -183,17 +181,13 @@ they differ:
 
 gdp_maps <- c(list(batch = batch), online_maps)
 names(gdp_maps)[-1] <- paste("online", 1:10)
-gdp <- unlist(lapply(gdp_maps, function(map) {
-  fortify(map, type = "components", variables = "gdp_per_capita")$value
-}))
-wrap_plots(lapply(names(gdp_maps), function(name) {
+gdp_planes <- lapply(names(gdp_maps), function(name) {
   autoplot(gdp_maps[[name]],
     type = "components", variables = "gdp_per_capita", common_scale = TRUE
   ) + ggtitle(name)
-}), ncol = 4, guides = "collect") &
-  scale_fill_viridis_c("GDP per capita\n(standardised\nlogarithm)",
-    limits = range(gdp)
-  ) &
+})
+wrap_plots(share_scales(gdp_planes), ncol = 4, guides = "collect") &
+  labs(fill = "GDP per capita\n(standardised\nlogarithm)") &
   theme(strip.text = element_blank())
 ```
 
@@ -402,15 +396,13 @@ typical <- sapply(c("default", "Letrémy"), function(name) {
   errors <- runs$topographic_error[runs$algorithm == name]
   fits[[name]][[which.min(abs(errors - median(errors)))]]
 }, simplify = FALSE)
-plane_values <- unlist(lapply(typical, function(map) {
-  fortify(map, type = "components", variables = variables)$value
-}))
-wrap_plots(lapply(names(typical), function(name) {
+typical_planes <- lapply(names(typical), function(name) {
   autoplot(typical[[name]],
     type = "components", variables = variables, common_scale = TRUE
   ) + ggtitle(name)
-}), ncol = 1, guides = "collect") &
-  scale_fill_viridis_c("standardised\nvalue", limits = range(plane_values))
+})
+wrap_plots(share_scales(typical_planes), ncol = 1, guides = "collect") &
+  labs(fill = "standardised\nvalue")
 ```
 
 ![Component planes of three variables in columns, the GDP per capita,
@@ -541,7 +533,7 @@ Y <- scale(diamond_data)
 diamond_grid <- som_grid(12, 10, topology = "hexagonal")
 system.time(diamond_map <- fit(som_model(diamond_grid), Y))
 #>    user  system elapsed 
-#>   1.082   0.002   1.084
+#>   1.061   0.003   1.065
 ```
 
 Most of the time of the batch algorithm goes to the search of the best
@@ -555,7 +547,7 @@ on the number of threads.
 previous <- options(yasomi.threads = 2)
 system.time(parallel_map <- fit(som_model(diamond_grid), Y))
 #>    user  system elapsed 
-#>   1.130   0.000   0.568
+#>   1.125   0.001   0.567
 identical(parallel_map$prototypes, diamond_map$prototypes)
 #> [1] TRUE
 options(previous)
@@ -572,7 +564,7 @@ online_diamond_model <- som_model(diamond_grid, algorithm = som_online())
 set.seed(5)
 system.time(online_diamonds <- fit(online_diamond_model, Y))
 #>    user  system elapsed 
-#>   1.843   0.004   1.847
+#>   1.833   0.008   1.840
 rbind(batch = glance(diamond_map), online = glance(online_diamonds))
 #>        units observations empty_units quantisation_error topographic_error
 #> batch    120        53940           0          0.2648075         0.2301631

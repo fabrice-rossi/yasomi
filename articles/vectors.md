@@ -315,13 +315,10 @@ u-matrices is alike.
 ``` r
 
 robust_maps <- list(standard = map, robust = robust)
-distances <- unlist(lapply(robust_maps, function(map) {
-  fortify(map, type = "u_matrix")$distance
-}))
-wrap_plots(lapply(names(robust_maps), function(name) {
+robust_plots <- lapply(names(robust_maps), function(name) {
   autoplot(robust_maps[[name]], type = "u_matrix") + ggtitle(name)
-}), guides = "collect") &
-  scale_fill_viridis_c("distance", limits = range(distances))
+})
+wrap_plots(share_scales(robust_plots), guides = "collect")
 ```
 
 ![Two u-matrices side by side, the map without robust updates on the
