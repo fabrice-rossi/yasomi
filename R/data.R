@@ -1,3 +1,4 @@
+# nolint start: line_length_linter. The URL of the World Bank data.
 #' Development indicators of countries
 #'
 #' Countries described by 19 development indicators of the World Bank
@@ -54,16 +55,17 @@
 #' - `forest`: forest area (% of the land area).
 #'
 #' @source World Bank, World Development Indicators,
-#'   <https://datacatalog.worldbank.org/search/dataset/0037712>, licence
-#'   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), retrieved
-#'   through the API of the World Bank by the script `data-raw/countries.R`
-#'   of the source repository of yasomi.
+#'   <https://datacatalog.worldbank.org/search/dataset/0037712/world-development-indicators>,
+#'   licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+#'   retrieved through the API of the World Bank by the script
+#'   `data-raw/countries.R` of the source repository of yasomi.
 #' @references Kohonen, T. (2001). *Self-Organizing Maps* (3rd ed.).
 #'   Springer.
 #' @examples
 #' summary(countries$life_expectancy)
 #' table(countries$income)
 "countries"
+# nolint end
 
 #' Half-hourly electricity demand of Adelaide
 #'

@@ -47,10 +47,10 @@ consumption);
 }
 \source{
 World Bank, World Development Indicators,
-\url{https://datacatalog.worldbank.org/search/dataset/0037712}, licence
-\href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}, retrieved
-through the API of the World Bank by the script \code{data-raw/countries.R}
-of the source repository of yasomi.
+\url{https://datacatalog.worldbank.org/search/dataset/0037712/world-development-indicators},
+licence \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0},
+retrieved through the API of the World Bank by the script
+\code{data-raw/countries.R} of the source repository of yasomi.
 }
 \usage{
 countries
