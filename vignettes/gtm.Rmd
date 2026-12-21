@@ -30,10 +30,9 @@ by the EM algorithm.
 
 This vignette fits a GTM to the `countries` data, shows its outputs and
 its displays, chooses its basis functions and compares it with the SOM.
-How a GTM works, its two grids and its responsibilities, is shown on
-data in the plane in [How the generative topographic mapping
-works](gtm-explained.html) (`vignette("gtm-explained", package =
-"yasomi")`).
+How a GTM works is shown on data in the plane in [How the generative
+topographic mapping works](gtm-explained.html) (`vignette("gtm-explained",
+package = "yasomi")`), with its two grids and its responsibilities.
 
 ```{r setup}
 library(yasomi)
@@ -131,8 +130,8 @@ GTM, over its magnification factors (see below) in grey levels, and
 #|   bands: the high income countries on the left, many along the left
 #|   edge, the upper middle income ones in the middle, the lower middle
 #|   income ones right of the middle and the low income ones on the right,
-#|   at mid-height. The magnification, lightest (0.1 to 0.15) left of the
-#|   centre, grows towards the right, up to about 1.5 in the top right
+#|   at mid-height. The magnification is lightest (0.1 to 0.15) left of the
+#|   centre and grows towards the right, up to about 1.5 in the top right
 #|   corner.
 autoplot(gtm, colour = income)
 ```
@@ -287,15 +286,14 @@ basis functions, while that of the other countries is largest with
 `r candidates$side[best]` x `r candidates$side[best]` basis functions of
 width `r candidates$width[best]`, and decreases beyond: the larger bases
 overfit the `r length(train)` countries of the fit. The BIC of the fits
-to all the countries, smallest with
+to all the countries also favours the small bases: it is smallest with
 `r candidates$side[smallest]` x `r candidates$side[smallest]` basis
-functions of width `r candidates$width[smallest]`, also favours the small
-bases.
+functions of width `r candidates$width[smallest]`.
 
 The component planes show what the larger bases do. Those of GDP per
-capita and of forest for bases of 2 x 2, 3 x 3 and 4 x 4 functions of
-width 1, fitted to the same `r length(train)` countries, are drawn
-without fading, each from its minimum to its maximum, one map per row:
+capita and of forest are drawn without fading, each from its minimum to
+its maximum, one map per row, for bases of 2 x 2, 3 x 3 and 4 x 4
+functions of width 1 fitted to the same `r length(train)` countries:
 
 ```{r basis-planes, fig.height = 6}
 #| fig.alt: >
@@ -360,8 +358,8 @@ are close: they preserve the neighbourhoods of the countries equally
 well.
 
 The projections of the two maps on the first two principal components of
-the countries (`autoplot(map, type = "projection")`, side by side) show
-why:
+the countries show why (`autoplot(map, type = "projection")`, side by
+side):
 
 ```{r comparison-projection, fig.height = 3.4}
 #| fig.alt: >
@@ -372,8 +370,8 @@ why:
 #|   folded through the cloud of the countries, its segments crossing each
 #|   other, and reaches most countries. The grid of the GTM is a smooth
 #|   curved sheet, its segments regular, from the dense group of countries
-#|   on the left to the right; a few countries at the extremes, at the
-#|   bottom left and on the far right, lie beyond it.
+#|   on the left to the right; a few countries at the extremes lie beyond
+#|   it, at the bottom left and on the far right.
 (autoplot(som, type = "projection") + ggtitle("SOM")) +
   (autoplot(gtm, type = "projection") + ggtitle("GTM"))
 ```

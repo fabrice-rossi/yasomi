@@ -34,8 +34,8 @@ library(ggplot2)
 `som_grid()` creates the prior structure of a map: `xdim` units per row, on
 `ydim` rows. The units are placed at positions in the plane, row by row from
 the top left corner, which also gives their numbers: the units of a fitted
-map, for instance the best matching units of the observations, are given by
-these numbers. In a rectangular grid, the units are on a square lattice with
+map are given by these numbers, for instance the best matching units of the
+observations. In a rectangular grid, the units are on a square lattice with
 unit spacing.
 
 ```{r rectangular}
@@ -62,9 +62,10 @@ autoplot(hex, labels = TRUE)
 ```
 
 The positions of the units are in the `pts` component of the grid, and the
-Euclidean distances between them, $\delta(u, v)$ for the units $u$ and $v$,
-in its `dist` component. In a rectangular grid, the four direct neighbours of
-a unit are at distance 1 and its diagonal neighbours at distance $\sqrt{2}$.
+Euclidean distances between them in its `dist` component, $\delta(u, v)$ being
+the distance between the units $u$ and $v$. In a rectangular grid, the four
+direct neighbours of a unit are at distance 1 and its diagonal neighbours at
+distance $\sqrt{2}$.
 
 ```{r}
 hex$pts[1:8, ]
@@ -87,10 +88,10 @@ direct neighbours from one unit to the other, on rectangular and hexagonal
 grids. On rectangular grids only, the maximum distance (`"maximum"`) puts
 the eight neighbours of a unit, diagonals included, at distance 1, so that
 the units within a distance $r$ form a square, and Letrémy's distance
-(`"letremy"`), from the SAS programs of Patrick Letrémy (Letrémy, 2005),
-is the maximum distance with the four direct neighbours of a unit at
-distance 1/2 (see "Annealing" below). The size of the grid is then
-$x_{dim} + y_{dim}$ for the Manhattan distance and
+(`"letremy"`) is the maximum distance with the four direct neighbours of a
+unit at distance 1/2 (see "Annealing" below). Letrémy's distance comes from
+the SAS programs of Patrick Letrémy (Letrémy, 2005). The size of the grid is
+then $x_{dim} + y_{dim}$ for the Manhattan distance and
 $\max(x_{dim}, y_{dim})$ for the other two.
 
 ```{r}
@@ -310,8 +311,8 @@ length(update(model, algorithm = som_batch("stepwise"))$radii)
 ```
 
 The `"letremy"` schedule follows the SAS programs of Letrémy (2005), as
-SOMbrero does. The radius of step $k$, which starts at the fraction
-$u = (k - 1)/S$ of the training, is
+SOMbrero does. Step $k$ starts at the fraction $u = (k - 1)/S$ of the
+training, and its radius is
 $$
 r_k = \left\lceil \frac{R_{max}}{1 + 4 (R_{max} - 1)\, u} \right\rceil
 $$
@@ -335,8 +336,8 @@ letremy$radii
 
 With the standard assignment rule (`assignment = "single"`), the best
 matching unit of an observation is the unit of its closest prototype, as
-above. Heskes' rule (`assignment = "heskes"`, Heskes, 1999) takes the
-neighbourhood into account: the best matching unit of $x_i$ minimises the
+above. Heskes' rule (`assignment = "heskes"`) takes the neighbourhood into
+account (Heskes, 1999): the best matching unit of $x_i$ minimises the
 sum, over the units, of the influence of the unit on them times the squared
 distance between $x_i$ and their prototypes,
 $$

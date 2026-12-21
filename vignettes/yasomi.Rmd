@@ -379,11 +379,11 @@ ggplot(
   coord_equal()
 ```
 
-The first principal component, which explains 59% of the variance, is
-the axis of development found on the map, and orders the income groups
-in the same way. The second one explains only 9% of the variance: the
-principal plane is a rough summary of the 19 indicators, while the map,
-which bends to follow the data, is not restricted to a plane.
+The first principal component explains 59% of the variance. It is the
+axis of development found on the map, and orders the income groups in
+the same way. The second one explains only 9% of the variance: the
+principal plane is a rough summary of the 19 indicators, while the map
+is not restricted to a plane, as it bends to follow the data.
 Conversely, the map can be drawn in the data space: the projection
 display shows the observations (grey) and the prototypes (black) on the
 principal plane, the segments joining the prototypes of neighbouring
@@ -440,14 +440,14 @@ and shrinks the cells of the units to the same size.
 ```{r u-matrix-full}
 #| fig.alt: >
 #|   The grid redrawn with hexagons of half size, 11 rows of 15: the cells
-#|   of the units, coloured by their mean distance as in the previous
-#|   figure, alternate with cells between neighbouring units, coloured by
-#|   the distance between their prototypes, from dark purple (1) to yellow
-#|   (5.8). Bright green and yellow cells surround the fourth unit of the
-#|   fifth row of units, near the bottom of the map, on all its sides, and
-#|   the last unit of the top row, in the top right corner. The other cells
-#|   are dark purple and blue on the left of the map, blue and teal on its
-#|   right.
+#|   of the units alternate with cells between neighbouring units. The
+#|   former are coloured by their mean distance as in the previous figure,
+#|   the latter by the distance between their prototypes, from dark purple
+#|   (1) to yellow (5.8). Bright green and yellow cells surround the fourth
+#|   unit of the fifth row of units, near the bottom of the map, on all its
+#|   sides, and the last unit of the top row, in the top right corner. The
+#|   other cells are dark purple and blue on the left of the map, blue and
+#|   teal on its right.
 autoplot(som, type = "u_matrix", form = "full")
 ```
 
@@ -466,8 +466,8 @@ u-matrix interpolates the mean distances over the whole grid.
 autoplot(som, type = "u_matrix", form = "smooth")
 ```
 
-A map with many more units than countries, whose empty units interpolate
-between the countries, draws a more detailed landscape:
+A map with many more units than countries draws a more detailed
+landscape, as its empty units interpolate between the countries:
 `vignette("clustering", package = "yasomi")` fits one of 1000 units.
 
 ## Colour coding

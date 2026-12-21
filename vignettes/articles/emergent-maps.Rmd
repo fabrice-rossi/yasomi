@@ -280,9 +280,9 @@ autoplot(digit_images, columns = 1:40, rows = 1:25, range = c(0, 16))
 ### Clothes
 
 UMAP separates the trousers and the bags, and groups the shoes, the
-sneakers and sandals next to the ankle boots; the five kinds of tops,
-T-shirts, pullovers, coats, shirts and dresses, form one large group, in
-which only the dresses and the T-shirts gather into parts of their own.
+sneakers and sandals next to the ankle boots. The five kinds of tops form
+one large group: T-shirts, pullovers, coats, shirts and dresses, of which
+only the dresses and the T-shirts gather into parts of their own.
 t-SNE draws the same structure, its large group of tops mixing the
 pullovers, the coats and the shirts. PCA separates the shoes from the
 clothes, and the trousers at the bottom.
@@ -322,10 +322,10 @@ pullovers, the coats and the shirts mix, as in UMAP and t-SNE.
 draw_map(clothes$map, fashion$kind)
 ```
 
-The prototypes, turned back into images by the rotation of the PCA, draw a
-catalogue of the clothes: the shoes, the bags, with handles or without,
-the trousers, the dresses, the short-sleeved and long-sleeved tops, each
-kind changing gradually.
+The prototypes are turned back into images by the rotation of the PCA.
+They draw a catalogue of the clothes: the shoes, the bags, with handles or
+without, the trousers, the dresses, the short-sleeved and long-sleeved
+tops, each kind changing gradually.
 
 ```{r clothes-images, fig.height = 4.4, dpi = 150, fig.retina = 1}
 #| fig.alt: >
@@ -397,8 +397,8 @@ flat.
 autoplot(clothes$map, type = "gradient", form = "borderlines")
 ```
 
-The density of the data, which Ultsch's displays combine with the
-distances, does not help on the digits. The P-matrix of Ultsch (2003)
+Ultsch's displays combine the density of the data with the distances, but
+the density does not help on the digits. The P-matrix of Ultsch (2003)
 (`type = "p_matrix"`) counts the observations within the Pareto radius of
 each prototype, the 18th percentile of the distances between observations.
 In 64 dimensions, these distances concentrate: the radius is larger than
@@ -446,8 +446,8 @@ tapply(density$density, ifelse(hits == 0, "empty", "occupied"), mean)
 autoplot(digits$map, type = "p_matrix")
 ```
 
-The U*-matrix (`type = "u_star_matrix"`), which scales the distances of
-the u-matrix down where the P-matrix is high, inherits this bias. With
+The U*-matrix (`type = "u_star_matrix"`) scales the distances of the
+u-matrix down where the P-matrix is high: it inherits this bias. With
 their default smoothing, the smoothed data histograms (`type =
 "smoothed_hits"`) mostly show the empty units of the ridges, as on the
 large maps of `vignette("large-maps", package = "yasomi")`.
@@ -659,9 +659,9 @@ draw_map(digits$map, optdigits$digit, super_cluster(digits$map, k = 10)$cluster)
 
 The valleys leave 12% of the digits on the ridges, mostly 8s, 9s, 7s, 3s
 and 1s, and the others agree with the digits best of all the partitions of
-the map: eight valleys hold a single digit each, one holds the 1s and the
-8s, which meet in the middle of the map, and a small valley, between the
-7s, the 1s and the 8s, holds 9s and 7s.
+the map: eight valleys hold a single digit each, and one holds the 1s and
+the 8s, which meet in the middle of the map. A small valley lies between
+the 7s, the 1s and the 8s, and holds 9s and 7s.
 
 ```{r digits-valleys, fig.height = 4.6}
 #| fig.alt: >
@@ -670,8 +670,8 @@ the map: eight valleys hold a single digit each, one holds the 1s and the
 #|   around the ten valleys: the lines follow the dark ridges, each ridge
 #|   lying between two lines. Eight valleys hold the points of a single
 #|   digit; one, in the middle of the bottom half, holds the 1s and the 8s,
-#|   with no line between them; a small valley in the middle of the map,
-#|   between the 7s, the 1s and the 8s, holds 9s and 7s.
+#|   with no line between them; a small valley in the middle of the map
+#|   holds 9s and 7s, and lies between the 7s, the 1s and the 8s.
 digit_valleys <- valleys(digits$map)
 draw_map(digits$map, optdigits$digit, digit_valleys)
 table(valley = digit_valleys[digits$map$unit], digit = optdigits$digit)
@@ -770,11 +770,12 @@ radius decreases from 30 to 1 in 157 steps. A map can instead start from
 a layout of the observations that is already organised, such as that of
 UMAP. `som_init_layout()` turns the coordinates of UMAP onto their
 principal axes, stretches them onto the grid, and starts each unit from
-the mean of the ten observations nearest to it in that plane. A sheet of 80 by 50 units suits such a layout better than
-a torus, whose opposite edges are glued. The training then starts from a
-radius of 10, in 20 steps; the same short training from the initialisation
-by PCA, on the torus, separates the effect of the initialisation from that
-of the shorter training.
+the mean of the ten observations nearest to it in that plane. A sheet of
+80 by 50 units suits such a layout better than a torus, whose opposite
+edges are glued. The training then starts from a radius of 10, in 20
+steps; the same short training from the initialisation by PCA, on the
+torus, separates the effect of the initialisation from that of the
+shorter training.
 
 ```{r layout-functions}
 ## the map of the article, and two maps trained from a radius of 10 in 20
