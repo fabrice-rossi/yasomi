@@ -29,6 +29,7 @@ map with a relational map of Gower's dissimilarity.
 ```{r setup}
 library(yasomi)
 library(ggplot2)
+library(patchwork)
 ```
 
 ## A formula with factors
@@ -438,53 +439,33 @@ small cell per unit, coloured by the mean distance between its prototype
 and those of its neighbours, and a cell between each pair of
 neighbouring units, coloured by the distance between their prototypes.
 The distances of the maps cannot be compared, those of Gower's
-coefficient lying between 0 and 1: each cell is coloured by the rank of
-its distance among the cells of its map, with the borders of the
-super-clusters.
+coefficient lying between 0 and 1: each map keeps its own scale, with the
+borders of its super-clusters.
 
 ```{r u-matrices, fig.height = 3.4}
 #| fig.alt: >
 #|   Three full u-matrices side by side, of the balanced coding, of the
 #|   FAMD coding and of Gower's dissimilarity, small hexagonal cells for
-#|   the units and between them, coloured from dark purple (the smallest
-#|   distance of its map) to yellow (the largest), with white borders
-#|   between the super-clusters. The three are darkest in their left half.
-#|   The balanced map has its yellow cells around its small super-cluster
-#|   at the bottom right of the middle, next to Sub-Saharan Africa, and
-#|   inside its large middle super-cluster; the FAMD map at the bottom left corner, around the
-#|   cell of North America, along the top and on the right, between its
-#|   super-clusters; the map of Gower's dissimilarity at the bottom, around
-#|   the cell of Afghanistan, and on the right.
+#|   the units and between them, coloured from dark purple (small
+#|   distances) to yellow (large distances), each map on its own scale (up
+#|   to about 5, 8 and 0.35), with black borders between the
+#|   super-clusters. The three are darkest in their left half. The
+#|   balanced map has its lightest cells, yellow and green, around its
+#|   small super-cluster at the bottom right of the middle, next to
+#|   Sub-Saharan Africa, and inside its large middle super-cluster; the
+#|   FAMD map has yellow cells in the bottom left corner, around the cell
+#|   of North America, and green ones along the top and on the right; the
+#|   map of Gower's dissimilarity has a yellow cell at the bottom, around
+#|   the cell of Afghanistan, and green ones on the right.
 compared <- list(balanced = maps$balanced, FAMD = maps$famd, Gower = gower_map)
-u_ranks <- do.call(rbind, lapply(names(compared), function(name) {
-  cells <- fortify(compared[[name]], type = "u_matrix", form = "full")
-  values <- unique(cells[c("cell", "distance")])
-  cells$rank <- ecdf(values$distance)(cells$distance)
-  cells$map <- factor(name, levels = names(compared))
-  cells
-}))
-u_borders <- do.call(rbind, lapply(names(compared), function(name) {
+wrap_plots(lapply(names(compared), function(name) {
   map <- compared[[name]]
-  lines <- grid_borders(map$model$grid, super_cluster(map, k = 6)$cluster)
-  lines$map <- factor(name, levels = names(compared))
-  lines
-}))
-ggplot(u_ranks, aes(x, y)) +
-  geom_polygon(aes(group = cell, fill = rank)) +
-  geom_segment(aes(xend = xend, yend = yend),
-    data = u_borders, colour = "white", linewidth = 0.8
-  ) +
-  facet_wrap(vars(map)) +
-  scale_fill_viridis_c("Rank of the distance in its map",
-    limits = c(0, 1), breaks = c(0, 0.5, 1),
-    labels = c("smallest", "median", "largest")
-  ) +
-  coord_equal() +
-  theme_void() +
-  theme(
-    legend.position = "bottom",
-    strip.text = element_text(margin = margin(4, 4, 4, 4))
-  )
+  autoplot(map,
+    type = "u_matrix", form = "full",
+    borders = super_cluster(map, k = 6)$cluster
+  ) + ggtitle(name)
+}), nrow = 1) &
+  theme(legend.position = "bottom")
 ```
 
 In the three maps, Europe and Central Asia form a valley of small

@@ -69,7 +69,7 @@
     Condition
       Warning in `ggplot2::autoplot()`:
       The argument `sigma` is ignored by the "p_matrix" display.
-      i The "p_matrix" display uses `radius` and `borders`.
+      i The "p_matrix" display uses `radius`, `values`, and `borders`.
     Code
       ggplot2::autoplot(map, type = "gradient", form = "mean")
     Condition

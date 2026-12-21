@@ -592,6 +592,127 @@ test_that("the displays on the grid draw borders between groups of units", {
   expect_snapshot(ggplot2::autoplot(map, borders = 1:3), error = TRUE)
 })
 
+test_that("the displays on the grid draw the observations (#153)", {
+  skip_if_not_installed("ggplot2")
+  map <- fit_reference_map("numeric")
+  grid <- map$model$grid
+  n <- length(map$unit)
+  classes <- factor(rep(c("a", "b", "c"), length.out = n))
+  # the fills of the cells, in shades of grey
+  is_grey <- function(plot) {
+    fills <- unlist(lapply(seq_along(plot$layers), function(i) {
+      ggplot2::layer_data(plot, i)$fill
+    }))
+    rgb <- grDevices::col2rgb(fills[!is.na(fills)])
+    length(rgb) > 0 && all(rgb[1, ] == rgb[2, ] & rgb[2, ] == rgb[3, ])
+  }
+  cases <- list(
+    list(type = "hits"),
+    list(type = "hits", fill = seq_len(grid$size)),
+    list(type = "u_matrix"),
+    list(type = "u_matrix", form = "full"),
+    list(type = "u_matrix", form = "polygon"),
+    list(type = "u_matrix", form = "smooth"),
+    list(type = "components"),
+    list(type = "components", common_scale = TRUE),
+    list(type = "smoothed_hits"),
+    list(type = "p_matrix"),
+    list(type = "u_star_matrix")
+  )
+  for (case in cases) {
+    draw <- function(...) do.call(ggplot2::autoplot, c(list(map), case, ...))
+    # the cells of the plain hit map are grey already
+    if (!identical(case, list(type = "hits"))) {
+      expect_false(is_grey(draw()))
+    }
+    plot <- draw(list(values = classes))
+    expect_true(is_grey(plot))
+    # an outline and a point per observation, spread around its unit
+    last <- length(plot$layers)
+    outline <- ggplot2::layer_data(plot, last - 1)
+    points <- ggplot2::layer_data(plot, last)
+    outline <- outline[outline$PANEL == 1, ]
+    points <- points[points$PANEL == 1, ]
+    radius <- if (identical(case$form, "full")) 0.2 else 0.35
+    spread <- spread_positions(unname(map$unit), grid$pts, radius)
+    expect_equal(points$x, spread[, 1])
+    expect_equal(points$y, spread[, 2])
+    expect_equal(outline[c("x", "y")], points[c("x", "y")])
+    expect_true(all(outline$colour == "black"))
+    expect_true(all(outline$size > points$size))
+    # one colour per level
+    expect_length(unique(points$colour), 3)
+    expect_true(all(tapply(points$colour, classes, function(colours) {
+      length(unique(colours)) == 1
+    })))
+    # the data of the display do not change
+    expect_identical(
+      do.call(ggplot2::fortify, c(list(map), case, list(values = classes))),
+      do.call(ggplot2::fortify, c(list(map), case))
+    )
+  }
+  # numbers on the viridis scale, the missing ones not drawn
+  numbers <- seq_len(n) / n
+  numbers[2] <- NA
+  plot <- ggplot2::autoplot(map, type = "u_matrix", values = numbers)
+  points <- ggplot2::layer_data(plot, length(plot$layers))
+  expect_identical(nrow(points), n - 1L)
+  expect_identical(toupper(substr(points$colour[n - 1], 1, 7)), "#FDE725")
+  expect_identical(plot$labels$colour, "numbers")
+  # the points are smaller on wider maps and in crowded units
+  wide <- som_grid(40, 30)
+  expect_lt(
+    observation_size(wide, rep(1:10, 10), 0.35),
+    observation_size(grid, rep(1:10, 10), 0.35)
+  )
+  expect_lt(
+    observation_size(grid, rep(1:2, 10), 0.35),
+    observation_size(grid, 1:2, 0.35)
+  )
+  expect_identical(observation_size(grid, 1, 0.35), 2)
+  expect_identical(observation_size(wide, rep(1, 100), 0.2), 0.4)
+  # the smooth u-matrix of a sphere
+  # the data of test-sphere.R
+  data <- withr::with_seed(2, matrix(rnorm(300), 100, 3) %*% diag(3:1))
+  sphere <- fit(som_model(som_sphere(3)), data)
+  plot <- ggplot2::autoplot(sphere,
+    type = "u_matrix", form = "smooth",
+    values = rep(c("a", "b"), length.out = nrow(data))
+  )
+  expect_true(is_grey(plot))
+  # over the borders, also those of the super-clusters
+  plot <- ggplot2::autoplot(map, values = classes, borders = rep(1:3, 4))
+  geoms <- vapply(plot$layers, function(layer) class(layer$geom)[1], "")
+  expect_identical(
+    unname(utils::tail(geoms, 3)), c("GeomSegment", "GeomPoint", "GeomPoint")
+  )
+  clusters <- super_cluster(map, k = 3)
+  plot <- ggplot2::autoplot(clusters, type = "u_matrix", values = classes)
+  expect_s3_class(plot$layers[[length(plot$layers)]]$geom, "GeomPoint")
+  # the other displays ignore the values
+  expect_warning(
+    ggplot2::autoplot(map, type = "gradient", values = classes),
+    class = "yasomi_warning_unused_argument"
+  )
+  expect_snapshot(
+    {
+      ggplot2::autoplot(map, type = "u_matrix", values = 1:3)
+      ggplot2::autoplot(map, type = "u_matrix", values = cbind(1:n, 1:n))
+    },
+    error = TRUE
+  )
+  # som_girafe() draws them under its interactive layer, som_plotly() not
+  skip_if_not_installed("ggiraph")
+  plot <- som_girafe(map, type = "u_matrix", values = classes, ggplot = TRUE)
+  geoms <- vapply(plot$layers, function(layer) class(layer$geom)[1], "")
+  expect_identical(sum(geoms == "GeomPoint"), 2L)
+  skip_if_not_installed("plotly")
+  expect_warning(
+    som_plotly(map, type = "u_matrix", values = classes),
+    class = "yasomi_warning_unused_argument"
+  )
+})
+
 test_that("fortify() describes the Pareto front (#110)", {
   skip_if_not_installed("ggplot2")
   data <- reference_data()
@@ -825,6 +946,14 @@ test_that("the displays are drawn", {
       plot(map, type = "prototypes", glyph = "stars", clock = TRUE)
     )
     classes <- factor(rep(c("a", "b", "c"), length.out = length(map$unit)))
+    vdiffr::expect_doppelganger(
+      paste("u-matrix", grid, "observations"),
+      plot(map, type = "u_matrix", values = classes)
+    )
+    vdiffr::expect_doppelganger(
+      paste("hits", grid, "observations"),
+      plot(map, values = seq_along(map$unit))
+    )
     vdiffr::expect_doppelganger(
       paste("data", grid, "factor"),
       plot(map, type = "data", values = classes)

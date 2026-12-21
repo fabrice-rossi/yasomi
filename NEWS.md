@@ -120,6 +120,13 @@ given by `fortify()` methods and by functions returning data frames.
   (`values`), a factor being shown by its counts in each unit. The legend
   of a column of a data frame, `data$name` or `data[["name"]]`, is titled
   by its name.
+* `values`, one per training observation, draws the observations over the
+  hit map, the u-matrix, the component planes and the density displays of
+  `autoplot()` and `som_girafe()` (#153): each observation is a point
+  spread around the centre of the cell of its unit, coloured by its value,
+  over the cells in shades of grey. It shows where the groups or the values
+  of a variable lie with respect to the valleys and the ridges of the map,
+  also on large maps, whose units hold few observations each.
 * Star glyphs can be drawn as clocks (`clock = TRUE` in `autoplot()`),
   starting at the top and turning clockwise, for cyclic variables such as
   the hours of a day; bar glyphs of more than 12 variables, whose colours

@@ -241,8 +241,10 @@
 #'   colour the observations, one per training observation. For
 #'   `"selection"`: `NULL` (default) for the training variables of a map of
 #'   vector data, in their original units, or the variables described, as
-#'   the `data` of [describe_units()]. For the other displays, see
-#'   [autoplot.som_fit()].
+#'   the `data` of [describe_units()]. For `"prototypes"`, `"data"` and
+#'   `"labels"`, see [autoplot.som_fit()]. The other displays do not use
+#'   it: they do not draw the observations over their cells, as those of
+#'   [autoplot.som_fit()] do; `"surface"` draws them on the landscape.
 #' @param link `NULL` (default) or a [crosstalk::SharedData] object, with
 #'   one row per training observation, that links the map with other views
 #'   of the observations (see the section "Linked views").
@@ -419,7 +421,9 @@ plotly_display <- function(object, type, options, given,
     options <- chosen$options
     given <- chosen$given
   }
-  display <- som_fit_display(object, type, options, given, call, extra)
+  display <- som_fit_display(object, type, options, given, call, extra,
+    overlay = FALSE
+  )
   if (converted) {
     rlang::check_installed("ggplot2",
       reason = "to convert the displays drawn by `autoplot()`."

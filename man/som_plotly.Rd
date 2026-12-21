@@ -50,8 +50,10 @@ maps.}
 colour the observations, one per training observation. For
 \code{"selection"}: \code{NULL} (default) for the training variables of a map of
 vector data, in their original units, or the variables described, as
-the \code{data} of \code{\link[=describe_units]{describe_units()}}. For the other displays, see
-\code{\link[=autoplot.som_fit]{autoplot.som_fit()}}.}
+the \code{data} of \code{\link[=describe_units]{describe_units()}}. For \code{"prototypes"}, \code{"data"} and
+\code{"labels"}, see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}. The other displays do not use
+it: they do not draw the observations over their cells, as those of
+\code{\link[=autoplot.som_fit]{autoplot.som_fit()}} do; \code{"surface"} draws them on the landscape.}
 
 \item{glyph, global_scale, clock}{the glyphs of the displays (see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}), and of the tooltips, stars by default on the

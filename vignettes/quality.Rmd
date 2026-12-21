@@ -31,6 +31,7 @@ how they help to choose the parameters of a map.
 ```{r setup}
 library(yasomi)
 library(ggplot2)
+library(patchwork)
 ```
 
 ## Development indicators of countries
@@ -151,39 +152,37 @@ At radius 1, the first map has the lower local variance, as its
 prototypes follow the data more closely, but its neighbourhood variance
 is more than twice that of the second map: its neighbouring units have
 more distant prototypes. `autoplot()` draws the three terms of a map on
-its grid, and `fortify()` gives their values: here, the neighbourhood
-variances of the two maps on a common scale.
+its grid, here those of the two maps on a common scale.
 
-```{r distortion-map}
-#| fig.height: 3
+```{r distortion-map, message = FALSE}
+#| fig.height: 5
 #| fig.alt: >
-#|   The neighbourhood variance of the units of the two maps at radius 1,
-#|   on their hexagonal grids of 6 rows of 8 units, on a common scale from
-#|   0 (dark purple) to 0.2 (yellow). The cells of the map with a final
-#|   radius of 0 are mostly blue and teal; the brightest ones, light green
-#|   and yellow, are the second, fourth, seventh and eighth cells of its
-#|   bottom row, and the top left cell, the sixth cell of the top row and
-#|   the seventh cell of the third row are teal to green. Those of the map
-#|   with a final radius of 1 are dark purple to blue, with a single teal
-#|   cell in the bottom row, second from the right.
-cells <- do.call(rbind, lapply(names(decompositions), function(name) {
-  data.frame(fortify(decompositions[[name]]), map = name)
+#|   The three terms of the distortion of the two maps at radius 1, the
+#|   map with a final radius of 0 (sharp, top row) and the map with a
+#|   final radius of 1 (smooth, bottom row), from left to right the local
+#|   variance, the neighbourhood variance and the neighbourhood bias, each
+#|   on the hexagonal grid of 6 rows of 8 units, coloured by the
+#|   contribution of each unit on a common scale from 0 (dark purple) to
+#|   0.43 (yellow). The local variances of both maps are dark but for a few
+#|   cells of the border: the bottom right one, yellow on the first map
+#|   and light green on the second, and the top left one, teal on both.
+#|   The neighbourhood variance of the first map is blue, with teal cells
+#|   in its bottom row and on its right; that of the second map is dark
+#|   purple everywhere. The neighbourhood biases of both maps are dark
+#|   purple, with a few blue cells.
+contributions <- unlist(lapply(decompositions, function(decomposition) {
+  fortify(decomposition)$value
 }))
-ggplot(
-  subset(cells, term == "neighbourhood variance"),
-  aes(x, y, group = unit, fill = value)
-) +
-  geom_polygon() +
-  facet_wrap(vars(map)) +
-  scale_fill_viridis_c("neighbourhood\nvariance") +
-  coord_equal() +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+wrap_plots(lapply(names(decompositions), function(name) {
+  autoplot(decompositions[[name]]) + ggtitle(name)
+}), ncol = 1, guides = "collect") &
+  scale_fill_viridis_c("contribution", limits = range(contributions))
 ```
 
 The first map pays for its organisation all over the grid, most along its
-bottom edge; the second one pays much less everywhere, most near its
-bottom right corner.
+bottom edge; the second one pays much less everywhere. Both quantise the
+countries of the corners of the grid least well, as their local
+variances show.
 
 ## Topology preservation
 
@@ -400,7 +399,7 @@ in the data space being neighbours on the map. The co-ranking of the
 prototypes thus measures the organisation of a map apart from its
 quantisation, which the topographic error and Kaski and Lagus' error mix.
 
-```{r co-ranking-matrix, fig.height = 4}
+```{r co-ranking-matrix, fig.height = 4, message = FALSE}
 #| fig.alt: >
 #|   The expected co-ranking matrices of the prototypes of the two maps,
 #|   side by side, as heat maps of the numbers of pairs of prototypes, from
@@ -411,17 +410,13 @@ quantisation, which the topographic error and Kaski and Lagus' error mix.
 #|   many of them far below the diagonal on the left: prototypes ranked
 #|   beyond 20 in the data space but among the 10 nearest on the map.
 prototypes <- which(cases$level == "prototypes")
-cells <- do.call(rbind, lapply(prototypes, function(i) {
-  cbind(fortify(ranks[[i]], type = "matrix"), map = cases$map[i])
+pairs <- unlist(lapply(ranks[prototypes], function(ranking) {
+  fortify(ranking, type = "matrix")$pairs
 }))
-ggplot(cells, aes(map_rank, data_rank, fill = pairs)) +
-  geom_raster() +
-  scale_x_continuous(expand = c(0, 0)) +
-  scale_y_reverse(expand = c(0, 0)) +
-  scale_fill_viridis_c(transform = "log1p") +
-  coord_equal() +
-  facet_wrap(vars(map)) +
-  labs(x = "rank on the map", y = "rank in the data space")
+wrap_plots(lapply(prototypes, function(i) {
+  autoplot(ranks[[i]], type = "matrix") + ggtitle(cases$map[i])
+}), guides = "collect") &
+  scale_fill_viridis_c("pairs", transform = "log1p", limits = range(pairs))
 ```
 
 Any other projection of the countries is measured the same way, from
@@ -453,6 +448,40 @@ them, as its mean $B_{NX}(K)$ of 0.14 shows, an intrusive projection.
 The map is a projection on a grid of 48 units, about 2.5 countries per
 unit, which also summarises the countries by its prototypes.
 
+The countries coloured by their third principal component show what the
+plane crushes. On the map, `values` draws them around the centres of
+their units, over its u-matrix in grey, and the same colour scale is
+given to both plots (`&`):
+
+```{r co-ranking-pca-plot, fig.height = 3.4, message = FALSE}
+#| fig.alt: >
+#|   Two plots of the 121 countries coloured by their third principal
+#|   component, from dark red (about -4) through white (0) to dark blue
+#|   (about 3): on the left a scatter plot in the plane of the first two
+#|   principal components, on the right the map, each country a point
+#|   around the centre of its unit over the u-matrix in grey. On the plane,
+#|   red, white and blue countries lie side by side everywhere. On the map,
+#|   the blue countries gather along the left edge and in the bottom right
+#|   corner, the red ones at the top right and at the bottom, in the
+#|   middle.
+third <- prcomp(X)$x[, 3]
+in_plane <- data.frame(x = components[, 1], y = components[, 2], third = third)
+plane <- ggplot(in_plane, aes(x, y, colour = third)) +
+  geom_point(size = 2) +
+  labs(x = "first principal component", y = "second principal component") +
+  ggtitle("principal components")
+on_map <- autoplot(smooth, type = "u_matrix", values = third) +
+  guides(fill = "none") +
+  ggtitle("map")
+plane + on_map + plot_layout(guides = "collect") &
+  scale_colour_gradient2("third\nprincipal\ncomponent")
+```
+
+The plane mixes the countries whatever their third component: two
+neighbours on the plane can be far apart along it. The map, whose
+prototypes leave the plane during the training, gathers them by their
+third component too, at the price of the larger distortions of a grid.
+
 The co-ranking and the trustworthiness apply to new data too: with
 `new_data`, each new observation, placed at its best matching unit, ranks
 the training observations in the data space and on the map. We fit the
@@ -472,6 +501,24 @@ c(
   training = quantisation_error(held),
   new = quantisation_error(held, new_data = X[-train, ])
 )
+```
+
+```{r co-ranking-new-plot, fig.height = 3}
+#| fig.alt: >
+#|   R_NX against the size of the neighbourhoods, on a logarithmic scale,
+#|   for the 81 training countries and the 40 new ones. The two curves rise
+#|   from about 0.2 to a maximum around 40 neighbours, about 0.7 for the
+#|   training countries and 0.64 for the new ones, then fall; the curve of
+#|   the new countries is slightly above the other for 2 to 5 neighbours,
+#|   and below it beyond 6.
+curves <- rbind(
+  cbind(fortify(co_ranking(held)), data = "training"),
+  cbind(fortify(co_ranking(held, new_data = X[-train, ])), data = "new")
+)
+ggplot(curves[curves$measure == "R_NX", ], aes(k, value, colour = data)) +
+  geom_line() +
+  scale_x_log10() +
+  labs(x = "size of the neighbourhoods", y = "R_NX", colour = NULL)
 ```
 
 The quantisation error of the new countries is much larger than that of
@@ -503,13 +550,36 @@ shapes <- list(
   "suggested" = suggest_grid(X, units = 48, topology = "hexagonal")
 )
 shapes$suggested
-sapply(shapes, function(shape) {
-  topographic_product(fit(som_model(shape, min_radius = 1), X))
+shape_maps <- lapply(shapes, function(shape) {
+  fit(som_model(shape, min_radius = 1), X)
 })
+sapply(shape_maps, topographic_product)
 ```
 
-The chain is much too short for the data, which fold it. The
-two-dimensional grids are much closer to 0, the elongated 16 x 3 grid being
+Their projections on the first two principal components
+(`autoplot(map, type = "projection")`, put together by patchwork) show
+how the data fold the chain:
+
+```{r topographic-product-plot, fig.height = 4.6}
+#| fig.alt: >
+#|   Five panels, one per grid, each showing the countries as grey points
+#|   in the plane of their first two principal components (horizontal and
+#|   vertical axes), with the prototypes as black points joined to those
+#|   of their neighbouring units by black segments. The chain of 48 units
+#|   winds through the cloud of the countries, back and forth, from the
+#|   left to the right. The four
+#|   two-dimensional grids, 16 x 3, 8 x 6, 12 x 4 and the suggested one,
+#|   cover the cloud as nets stretched from the left to the right, their
+#|   segments crossing where they leave the plane.
+wrap_plots(lapply(names(shape_maps), function(name) {
+  autoplot(shape_maps[[name]], type = "projection") + ggtitle(name)
+}), ncol = 3) &
+  labs(x = NULL, y = NULL)
+```
+
+The chain is much too short for the data, which fold it: it winds
+through the cloud to cover it. The two-dimensional grids are much closer
+to 0, the elongated 16 x 3 grid being
 the farthest and the suggested grid the closest, although the differences
 between them are small. The indicators are strongly correlated: their first two
 principal components explain about two thirds of their variance, which a
@@ -767,6 +837,54 @@ aggregate(cbind(criterion, quantisation_error) ~ max_radius,
 )
 ```
 
+The component plane of GDP per capita shows the difference. Three random
+initialisations (each fit draws its initial prototypes: `set.seed()`
+before each fit gives the same start to the three radii) are trained
+with the three initial radii:
+
+```{r random-radii-plot, fig.height = 4.6, message = FALSE}
+#| fig.alt: >
+#|   Nine component planes of GDP per capita, from dark purple (the
+#|   lowest) to yellow (the highest), in three rows, one per random
+#|   initialisation, and three columns, max_radius 2, 4 and 6.8, the
+#|   default. With max_radius 2, the highest values are split in the first
+#|   and third rows: at the top right and along the left edge of the first
+#|   map, along the left and bottom edges of the third one, around its
+#|   lowest values; with max_radius 4, the first map is split too. With the
+#|   default max_radius, GDP per capita varies from one side or corner of
+#|   the map to the opposite one in all three rows.
+initial_radii <- c(2, 4, 2 / 3 * grid$diam + 1)
+radius_maps <- unlist(lapply(1:3, function(start) {
+  lapply(initial_radii, function(radius) {
+    model <- som_model(grid,
+      init = som_init_random(), min_radius = 1, max_radius = radius
+    )
+    set.seed(start)
+    fit(model, X)
+  })
+}), recursive = FALSE)
+names(radius_maps) <- paste0(
+  "random start ", rep(1:3, each = 3), ", max_radius ", round(initial_radii, 1)
+)
+gdp <- unlist(lapply(radius_maps, function(map) {
+  fortify(map, type = "components", variables = "gdp_per_capita")$value
+}))
+wrap_plots(lapply(names(radius_maps), function(name) {
+  autoplot(radius_maps[[name]],
+    type = "components", variables = "gdp_per_capita", common_scale = TRUE
+  ) + ggtitle(name)
+}), ncol = 3, guides = "collect") &
+  scale_fill_viridis_c("GDP per capita\n(standardised\nlogarithm)",
+    limits = range(gdp)
+  ) &
+  theme(strip.text = element_blank(), plot.title = element_text(size = 9))
+```
+
+With the small initial radius, the map keeps the disorder of its random
+start: the richest countries can take two regions, a fold that no later
+step undoes. The default radius first gathers all the prototypes, then
+unfolds the map with a single gradient of GDP per capita.
+
 The default `max_radius` thus suits both initialisations. After the PCA
 initialisation, a smaller initial radius shortens the training, lowers
 the quantisation error a little and raises the topographic error, without
@@ -785,9 +903,13 @@ section on the co-ranking.
 
 ```{r sizes}
 sizes <- list(c(4, 3), c(8, 6), c(12, 9), c(20, 15), c(40, 30))
-by_size <- do.call(rbind, lapply(sizes, function(dims) {
+size_maps <- lapply(sizes, function(dims) {
   grid <- som_grid(dims[1], dims[2], topology = "hexagonal")
-  map <- fit(som_model(grid, min_radius = 1), X)
+  fit(som_model(grid, min_radius = 1), X)
+})
+names(size_maps) <- paste(sapply(sizes, prod), "units")
+by_size <- do.call(rbind, lapply(size_maps, function(map) {
+  grid <- map$model$grid
   held <- fit(som_model(grid, min_radius = 1), X[train, ])
   projection <- trustworthiness(map, k = 10)
   data.frame(
@@ -822,6 +944,39 @@ by its units. Larger maps, emergent maps, are read through their u-matrix (see
 `vignette("large-maps", package = "yasomi")`), and the reliability of
 the maps of several sizes (see `vignette("clustering", package =
 "yasomi")`) measures how reproducible their organisation is.
+
+The u-matrices of the five maps, each in grey levels from light (the
+smallest mean distance of the map) to dark (its largest), with the
+countries coloured by income group, drawn by `values` around the
+centres of their units, show what the measures summarise:
+
+```{r sizes-plot, fig.height = 5}
+#| fig.alt: >
+#|   The u-matrices of five hexagonal maps, of 12, 48, 108, 300 and 1200
+#|   units, drawn at the same width, in grey levels, with the countries
+#|   as points coloured by income group around the centres of their units.
+#|   With 12 units, each cell holds about ten countries, the high income
+#|   ones in the left cells and the low income ones in the dark cell on
+#|   the right. With 48 and 108 units, the countries are ordered by income
+#|   from the left to the right, in cells of medium grey, a few dark cells
+#|   isolating single countries. With 300 units, most cells are empty,
+#|   light on the left, where the high income countries lie, with darker
+#|   patches between the others. With 1200 units, each country lies in a
+#|   light cell ringed by darker empty units, the left of the map, where
+#|   the high income countries lie, being the lightest.
+wrap_plots(lapply(names(size_maps), function(name) {
+  autoplot(size_maps[[name]], type = "u_matrix", values = complete$income) +
+    ggtitle(name)
+}), ncol = 3, guides = "collect") &
+  guides(fill = "none") &
+  labs(colour = "income")
+```
+
+A small map summarises the countries by a few groups ordered by income;
+as it grows, the units separate the countries. On the largest map, each
+country has a unit of its own, and the u-matrix draws the distances
+between them: light where the countries are close to one another, as the
+high income ones, darker around the others.
 
 ## The initialisation
 

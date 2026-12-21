@@ -28,6 +28,7 @@ and fits maps to a larger data set.
 ```{r setup}
 library(yasomi)
 library(ggplot2)
+library(patchwork)
 ```
 
 ## The online algorithm
@@ -91,7 +92,42 @@ rbind(batch = glance(batch), online = glance(online))
 ```
 
 The two maps have similar qualities: the online map quantises the data
-slightly better, with a slightly larger topographic error. After the
+slightly better, with a slightly larger topographic error. Their full
+u-matrices (see `vignette("yasomi", package = "yasomi")`), drawn side by
+side by patchwork, `&` giving them the same scale, compare their
+structures: a small cell per unit, coloured by the mean distance
+between its prototype and those of its neighbours, and a cell between
+each pair of neighbouring units, coloured by the distance between their
+prototypes.
+
+```{r u-matrices, fig.height = 3.6, message = FALSE}
+#| fig.alt: >
+#|   The full u-matrices of the batch and online maps side by side, small
+#|   hexagonal cells from dark purple (small distances) to yellow (large
+#|   distances) on a common scale. Both have a valley of small distances
+#|   on the left and larger distances on the right. The largest distances
+#|   of the batch map, in yellow and green, are at the bottom, left of the
+#|   middle; those of the online map, in green, left of the middle and at
+#|   the bottom right.
+u_matrices <- function(maps, nrow = 1) {
+  distances <- unlist(lapply(maps, function(map) {
+    fortify(map, type = "u_matrix", form = "full")$distance
+  }))
+  wrap_plots(lapply(names(maps), function(name) {
+    autoplot(maps[[name]], type = "u_matrix", form = "full") + ggtitle(name)
+  }), nrow = nrow, guides = "collect") &
+    scale_fill_viridis_c("distance", limits = range(distances))
+}
+u_matrices(list(batch = batch, online = online))
+```
+
+Both maps have a valley of small distances on the left, where the rich
+countries lie, and larger distances on the right; they place their
+largest distances differently, the batch map at the bottom, the online
+map in the middle: the two algorithms find the same organisation, not the
+same borders.
+
+After the
 presentations of each radius, all the observations are assigned to the
 units: these assignments form the training trace of the map, and, with
 `keep_history = TRUE`, the quality measures can be computed along the
@@ -122,20 +158,53 @@ same map.
 
 ```{r variability}
 set.seed(2)
-fits <- lapply(1:10, function(i) glance(fit(online_model, X)))
-fits <- do.call(rbind, fits)
+online_maps <- lapply(1:10, function(i) fit(online_model, X))
+fits <- do.call(rbind, lapply(online_maps, glance))
 summary(fits[c("quantisation_error", "topographic_error", "kaski_lagus_error")])
 ```
+
+The ten online maps quantise the data better than the batch map, with
+quantisation errors between 2.20 and 2.44 against 2.55, and have
+topographic errors between 0.13 and 0.22, against 0.13. Their component
+planes of GDP per capita, beside that of the batch map, show how much
+they differ:
+
+```{r variability-planes, fig.height = 5, message = FALSE}
+#| fig.alt: >
+#|   Eleven component planes of GDP per capita, the batch map and ten
+#|   online maps, in rows of four, each hexagonal cell coloured from dark
+#|   purple (the lowest GDP) to yellow (the highest) on a common scale. In
+#|   all of them GDP per capita decreases from the left to the bottom right
+#|   corner; the highest values are in the top left corner of the batch
+#|   map and of several online maps, on the left side or at the bottom left
+#|   corner of the others.
+gdp_maps <- c(list(batch = batch), online_maps)
+names(gdp_maps)[-1] <- paste("online", 1:10)
+gdp <- unlist(lapply(gdp_maps, function(map) {
+  fortify(map, type = "components", variables = "gdp_per_capita")$value
+}))
+wrap_plots(lapply(names(gdp_maps), function(name) {
+  autoplot(gdp_maps[[name]],
+    type = "components", variables = "gdp_per_capita", common_scale = TRUE
+  ) + ggtitle(name)
+}), ncol = 4, guides = "collect") &
+  scale_fill_viridis_c("GDP per capita\n(standardised\nlogarithm)",
+    limits = range(gdp)
+  ) &
+  theme(strip.text = element_blank())
+```
+
+All the maps start from the same principal plane of the data (the
+default initialisation, `som_init_pca()`), and keep its orientation: the
+richest countries on the left, the poorest at the bottom right. The
+random order of the presentations only moves the details, such as the
+corner of the richest countries.
 
 The learning rate controls the size of the steps. With a short half-life,
 the rate is small when the radius becomes small: the prototypes hardly move
 during the last radii, and the map stays close to the smooth map of the
 large radii, with a lower topographic error and a higher quantisation
 error. A larger initial rate has the opposite effect.
-
-The ten online maps quantise the data better than the batch map, with
-quantisation errors between 2.20 and 2.44 against 2.55, and have
-topographic errors between 0.13 and 0.22, against 0.13.
 
 ```{r learning-rate}
 schedules <- list(
@@ -145,13 +214,34 @@ schedules <- list(
   "rate 0.6" = som_online(learning_rate = 0.6)
 )
 set.seed(3)
-comparison <- lapply(schedules, function(algorithm) {
-  glance(fit(update(online_model, algorithm = algorithm), X))
+schedule_maps <- lapply(schedules, function(algorithm) {
+  fit(update(online_model, algorithm = algorithm), X)
 })
-do.call(rbind, comparison)[c(
+do.call(rbind, lapply(schedule_maps, glance))[c(
   "quantisation_error", "topographic_error", "kaski_lagus_error"
 )]
 ```
+
+Their full u-matrices, on the same scale, show the effect of the
+schedule on the map:
+
+```{r learning-rate-u-matrices, fig.height = 5.2, message = FALSE}
+#| fig.alt: >
+#|   The full u-matrices of four online maps, in two rows of two, small
+#|   hexagonal cells from dark purple (small distances) to yellow (large
+#|   distances) on a common scale. The map of the half-life 1/100 is dark
+#|   everywhere. The map of the default half-life 1/10 and that of the
+#|   linear decay have a valley on the left and lighter cells in the
+#|   middle and on the right, a yellow cell at the bottom right for the
+#|   former. The map of the rate 0.6 is the lightest, with green and
+#|   yellow cells across its top right half.
+u_matrices(schedule_maps, nrow = 2)
+```
+
+With the short half-life, the prototypes stay close to one another, as
+in the smooth map of the large radii: the distances are small everywhere,
+and the map shows no group. The large rate moves them further, towards
+the groups of countries, and draws the most contrasted map.
 
 ## Letrémy's algorithm
 
@@ -258,36 +348,32 @@ The component planes of a typical map of each algorithm, the fit whose
 topographic error is closest to the median one, show this trade-off on
 the maps.
 
-```{r letremy-components, fig.height = 6}
+```{r letremy-components, fig.height = 6, message = FALSE}
 #| fig.alt: >
-#|   Component planes of three variables in rows, the GDP per capita, the
-#|   life expectancy and the fertility, for a typical default map and a
-#|   typical map of Letrémy's algorithm in columns, on rectangular grids
-#|   of 8 by 6 units coloured from dark blue (low standardised values) to
+#|   Component planes of three variables in columns, the GDP per capita, the
+#|   life expectancy and the fertility, for a typical default map (top) and
+#|   a typical map of Letrémy's algorithm (bottom), on rectangular grids of
+#|   8 by 6 units coloured from dark blue (low standardised values) to
 #|   yellow (high values). On both maps, the GDP per capita and the life
 #|   expectancy are high on the left and low in the bottom right corner,
 #|   where the fertility is high. The default planes reach more extreme
 #|   values, such as the yellow fertility of the bottom right unit, with
-#|   abrupt changes between some neighbouring units; the planes of
-#|   Letrémy's map vary more gradually, within a narrower range.
+#|   abrupt changes between some neighbouring units; the planes of Letrémy's
+#|   map vary more gradually, within a narrower range.
 variables <- c("gdp_per_capita", "life_expectancy", "fertility")
 typical <- sapply(c("default", "Letrémy"), function(name) {
   errors <- runs$topographic_error[runs$algorithm == name]
   fits[[name]][[which.min(abs(errors - median(errors)))]]
 }, simplify = FALSE)
-planes <- do.call(rbind, lapply(names(typical), function(name) {
-  cbind(
-    fortify(typical[[name]], type = "components", variables = variables),
-    algorithm = name
-  )
+plane_values <- unlist(lapply(typical, function(map) {
+  fortify(map, type = "components", variables = variables)$value
 }))
-ggplot(planes, aes(x, y, group = unit, fill = value)) +
-  geom_polygon() +
-  facet_grid(rows = vars(variable), cols = vars(algorithm)) +
-  scale_fill_viridis_c("standardised\nvalue") +
-  coord_equal() +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+wrap_plots(lapply(names(typical), function(name) {
+  autoplot(typical[[name]],
+    type = "components", variables = variables, common_scale = TRUE
+  ) + ggtitle(name)
+}), ncol = 1, guides = "collect") &
+  scale_fill_viridis_c("standardised\nvalue", limits = range(plane_values))
 ```
 
 Both maps place the rich countries, with long lives and few children, on
@@ -422,19 +508,32 @@ system.time(online_diamonds <- fit(online_diamond_model, Y))
 rbind(batch = glance(diamond_map), online = glance(online_diamonds))
 ```
 
-The component planes of the batch map show the strong relation between
-the price and the weight of the diamonds; the depth and the table of
-their cut vary across the map independently of them.
+The component planes of the two maps, each rescaled within its map, show
+the strong relation between the price and the weight of the
+diamonds; the depth and the table of their cut vary across the maps
+independently of them.
 
-```{r components, fig.height = 6}
+```{r components, fig.height = 3.6}
 #| fig.alt: >
-#|   Four component planes of a hexagonal map of 12 by 10 units, for the
-#|   logarithms of the price and of the weight, the depth and the table of
-#|   the diamonds. The price and the weight vary together, from high values
-#|   on the right of the map to low values on its left; the depth is
-#|   largest at the bottom of the map and the table at its top.
-autoplot(diamond_map, type = "components")
+#|   The component planes of the batch map (top row) and of the online map
+#|   (bottom row), hexagonal maps of 12 by 10 units, for the logarithms of
+#|   the price and of the weight, the depth and the table of the diamonds,
+#|   each from its minimum (dark purple) to its maximum (yellow) within
+#|   its map. In both maps the price and the weight vary together, from low
+#|   values on the left to high values on the right of the batch map and
+#|   at the top right of the online map; the depth is largest at the bottom
+#|   of both maps, in the middle for the batch map and at the bottom right
+#|   corner for the online map; the table is largest at the top of both.
+(autoplot(diamond_map, type = "components") + ggtitle("batch")) /
+  (autoplot(online_diamonds, type = "components") + ggtitle("online")) +
+  plot_layout(guides = "collect") &
+  facet_wrap(vars(variable), nrow = 1)
 ```
+
+The two algorithms organise the diamonds alike, the price and the weight
+growing towards the top right of the online map rather than towards the
+right: the random order of the presentations does not change the
+structure that a map of this size shows.
 
 ## References
 

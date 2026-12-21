@@ -82,7 +82,7 @@
     Condition
       Warning in `ggplot2::autoplot()`:
       The argument `smoothing` is ignored by the "p_matrix" display.
-      i The "p_matrix" display uses `radius` and `borders`.
+      i The "p_matrix" display uses `radius`, `values`, and `borders`.
     Code
       ggplot2::autoplot(fit(som_model(som_grid(3, 2)), margin.table(HairEyeColor, c(1,
         2))), type = "u_star_matrix")
