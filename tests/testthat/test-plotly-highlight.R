@@ -33,6 +33,9 @@ test_that("som_plotly() highlights a variable on the profiles of the prototypes"
   cells <- grid_cells(grid)
   expect_equal(unlist(data$layout$xaxis$range), range(cells$x))
   expect_equal(unlist(data$layout$yaxis$range), range(cells$y))
+  ## kept by plotly, which narrows the domains instead (#179)
+  expect_identical(data$layout$xaxis$constrain, "domain")
+  expect_identical(data$layout$yaxis$constrain, "domain")
   ## the traces changed by the script
   traces <- highlight_traces(data)
   expect_named(traces, c("glyphs", "tips", "vertices"), ignore.order = TRUE)
@@ -184,15 +187,16 @@ glyph_menu <- function(data) {
   )
 }
 
-## the glyph and the visibility of the traces of the glyphs
+## the glyph and the visibility of the traces of the glyphs (`"TRUE"`,
+## `"FALSE"` or `"legendonly"`)
 glyph_states <- function(data) {
   traces <- highlight_traces(data)
   traces <- c(traces$glyphs, traces$bars)
   data.frame(
     glyph = vapply(traces, function(trace) trace$meta$glyph, ""),
     visible = vapply(traces, function(trace) {
-      !isFALSE(trace$visible)
-    }, NA)
+      as.character(trace$visible %||% TRUE)
+    }, "")
   )
 }
 
@@ -213,7 +217,15 @@ test_that("som_plotly() switches the glyphs of the prototypes", {
   ## the traces of each glyph, those of the lines only shown
   states <- glyph_states(data)
   expect_identical(states$glyph, c("lines", "stars", rep("bars", 4)))
-  expect_identical(states$visible, c(TRUE, rep(FALSE, 5)))
+  ## the legend of the bars below the map: on the right, it narrowed the
+  ## plot and moved the buttons (#179)
+  expect_identical(data$layout$legend$orientation, "h")
+  expect_identical(data$layout$legend$yanchor, "top")
+  ## the bars hidden keep their legend: shown and hidden with them, it
+  ## changed the size of the map (#179)
+  expect_identical(
+    states$visible, c("TRUE", "FALSE", rep("legendonly", 4))
+  )
   ## the same traces as with a single glyph
   single <- function(glyph) {
     plotly_built(som_plotly(map, type = "prototypes", glyph = glyph))
@@ -237,7 +249,7 @@ test_that("som_plotly() switches the glyphs of the prototypes", {
     unlist(tips$meta$colours),
     vapply(traces$bars, `[[`, "", "fillcolor")
   )
-  ## the legend of the bars, hidden with them
+  ## the legend of the bars, kept with every glyph
   expect_identical(data$layout$legend$title$text, "variable")
   ## the vertices of the lines and of the stars
   args <- variable_menu(data)$args[[2]]
@@ -253,7 +265,7 @@ test_that("som_plotly() switches the glyphs of the prototypes", {
   expect_identical(highlight_traces(data)$tips[[1]]$meta$glyph, "stars")
   expect_named(variable_menu(data)$args[[1]]$x, "stars")
   expect_identical(
-    glyph_states(data)$visible, c(TRUE, rep(FALSE, 4))
+    glyph_states(data)$visible, c("TRUE", rep("legendonly", 4))
   )
   ## a single glyph has no buttons, and no colours without bars
   data <- plotly_built(som_plotly(map, type = "prototypes", glyph = "stars"))
@@ -280,7 +292,7 @@ test_that("som_plotly() switches the glyphs of the data", {
   expect_identical(glyph_menu(data)$glyphs, c("bars", "lines", "stars"))
   states <- glyph_states(data)
   expect_identical(states$glyph, c("lines", "stars", rep("bars", 3)))
-  expect_identical(states$visible, c(FALSE, FALSE, rep(TRUE, 3)))
+  expect_identical(states$visible, c("FALSE", "FALSE", rep("TRUE", 3)))
   tips <- highlight_traces(data)$tips[[1]]
   expect_identical(tips$meta$glyph, "bars")
   expect_named(variable_menu(data)$args[[1]], c("variable", "x", "y"))

@@ -152,9 +152,11 @@ At radius 1, the first map has the lower local variance, as its
 prototypes follow the data more closely, but its neighbourhood variance
 is more than twice that of the second map: its neighbouring units have
 more distant prototypes. `autoplot()` draws the three terms of a map on
-its grid, here those of the two maps on a common scale.
+its grid, here those of the two maps on a common scale (`share_scales()`
+gives the plots the same limits, and patchwork collects their identical
+legends into one).
 
-```{r distortion-map, message = FALSE}
+```{r distortion-map}
 #| fig.height: 5
 #| fig.alt: >
 #|   The three terms of the distortion of the two maps at radius 1, the
@@ -170,13 +172,10 @@ its grid, here those of the two maps on a common scale.
 #|   in its bottom row and on its right; that of the second map is dark
 #|   purple everywhere. The neighbourhood biases of both maps are dark
 #|   purple, with a few blue cells.
-contributions <- unlist(lapply(decompositions, function(decomposition) {
-  fortify(decomposition)$value
-}))
-wrap_plots(lapply(names(decompositions), function(name) {
+terms <- lapply(names(decompositions), function(name) {
   autoplot(decompositions[[name]]) + ggtitle(name)
-}), ncol = 1, guides = "collect") &
-  scale_fill_viridis_c("contribution", limits = range(contributions))
+})
+wrap_plots(share_scales(terms), ncol = 1, guides = "collect")
 ```
 
 The first map pays for its organisation all over the grid, most along its
@@ -399,7 +398,7 @@ in the data space being neighbours on the map. The co-ranking of the
 prototypes thus measures the organisation of a map apart from its
 quantisation, which the topographic error and Kaski and Lagus' error mix.
 
-```{r co-ranking-matrix, fig.height = 4, message = FALSE}
+```{r co-ranking-matrix, fig.height = 4}
 #| fig.alt: >
 #|   The expected co-ranking matrices of the prototypes of the two maps,
 #|   side by side, as heat maps of the numbers of pairs of prototypes, from
@@ -410,13 +409,10 @@ quantisation, which the topographic error and Kaski and Lagus' error mix.
 #|   many of them far below the diagonal on the left: prototypes ranked
 #|   beyond 20 in the data space but among the 10 nearest on the map.
 prototypes <- which(cases$level == "prototypes")
-pairs <- unlist(lapply(ranks[prototypes], function(ranking) {
-  fortify(ranking, type = "matrix")$pairs
-}))
-wrap_plots(lapply(prototypes, function(i) {
+matrices <- lapply(prototypes, function(i) {
   autoplot(ranks[[i]], type = "matrix") + ggtitle(cases$map[i])
-}), guides = "collect") &
-  scale_fill_viridis_c("pairs", transform = "log1p", limits = range(pairs))
+})
+wrap_plots(share_scales(matrices), guides = "collect")
 ```
 
 Any other projection of the countries is measured the same way, from
@@ -842,7 +838,7 @@ initialisations (each fit draws its initial prototypes: `set.seed()`
 before each fit gives the same start to the three radii) are trained
 with the three initial radii:
 
-```{r random-radii-plot, fig.height = 4.6, message = FALSE}
+```{r random-radii-plot, fig.height = 4.6}
 #| fig.alt: >
 #|   Nine component planes of GDP per capita, from dark purple (the
 #|   lowest) to yellow (the highest), in three rows, one per random
@@ -866,17 +862,13 @@ radius_maps <- unlist(lapply(1:3, function(start) {
 names(radius_maps) <- paste0(
   "random start ", rep(1:3, each = 3), ", max_radius ", round(initial_radii, 1)
 )
-gdp <- unlist(lapply(radius_maps, function(map) {
-  fortify(map, type = "components", variables = "gdp_per_capita")$value
-}))
-wrap_plots(lapply(names(radius_maps), function(name) {
+gdp_planes <- lapply(names(radius_maps), function(name) {
   autoplot(radius_maps[[name]],
     type = "components", variables = "gdp_per_capita", common_scale = TRUE
   ) + ggtitle(name)
-}), ncol = 3, guides = "collect") &
-  scale_fill_viridis_c("GDP per capita\n(standardised\nlogarithm)",
-    limits = range(gdp)
-  ) &
+})
+wrap_plots(share_scales(gdp_planes), ncol = 3, guides = "collect") &
+  labs(fill = "GDP per capita\n(standardised\nlogarithm)") &
   theme(strip.text = element_blank(), plot.title = element_text(size = 9))
 ```
 

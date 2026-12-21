@@ -10,10 +10,13 @@
 #' @param object a fitted map.
 #' @param animate whether to animate the training.
 #' @param call the environment of the call, for the error messages.
-#' @returns `animate`; an error when the map has no history.
+#' @param duration the argument `frame_duration` of `som_plotly()`.
+#' @returns `animate`; an error when the map has no history, or when
+#'   `duration` is not a positive number.
 #' @noRd
-check_animation <- function(object, animate, call) {
+check_animation <- function(object, animate, call, duration = 100) {
   check_flag(animate, arg = "animate", call = call)
+  check_number(duration, positive = TRUE, arg = "frame_duration", call = call)
   if (animate && is.null(object$history)) {
     cli::cli_abort(
       c("The animation of the training needs the prototypes of each
@@ -34,6 +37,9 @@ check_animation <- function(object, animate, call) {
 #' @param display the projection (see `projection_display()`).
 #' @param edges,prototypes the indices (from 1) of the traces of the edges
 #'   between neighbouring units (`NA` without edges) and of the prototypes.
+#' @param duration the time for which the animation shows each assignment,
+#'   in milliseconds, the transition to the next one taking 60% of it
+#'   (300 and 200 milliseconds before #179: too slow).
 #' @returns The figure, with the data of a frame per assignment of the
 #'   training (see `animation_frames()`), built in the page by the script
 #'   of `animation_script()`, the range of the axes covering every frame, a
@@ -42,7 +48,8 @@ check_animation <- function(object, animate, call) {
 #'   buttons below it that play the training from its start and pause it
 #'   (beside the slider, they would cover it on a narrow figure).
 #' @noRd
-with_animation <- function(figure, object, display, edges, prototypes) {
+with_animation <- function(figure, object, display, edges, prototypes,
+                           duration = 100) {
   history <- object$history
   steps <- dim(history)[3]
   units <- dim(history)[1]
@@ -76,6 +83,7 @@ with_animation <- function(figure, object, display, edges, prototypes) {
   layout <- figure$x$layout
   layout$xaxis$range <- ranges[, 1]
   layout$yaxis$range <- ranges[, 2]
+  layout <- fixed_ranges(layout)
   ## the radius of each assignment, from the trace of the training
   radius <- if (nrow(object$trace) == steps) object$trace$radius
   labels <- paste0(
@@ -111,8 +119,8 @@ with_animation <- function(figure, object, display, edges, prototypes) {
         label = "Play", method = "animate",
         args = list(I(as.character(seq_len(steps))), list(
           mode = "immediate", fromcurrent = FALSE,
-          frame = list(duration = 300, redraw = FALSE),
-          transition = list(duration = 200)
+          frame = list(duration = duration, redraw = FALSE),
+          transition = list(duration = round(0.6 * duration))
         ))
       ),
       list(label = "Pause", method = "animate", args = list(list(NULL), still))

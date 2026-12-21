@@ -974,10 +974,10 @@ smooth_components_display <- function(object, options, call) {
   draw <- function() {
     column <- if (common_scale) "value" else "relative"
     scale <- if (common_scale) {
-      ggplot2::scale_fill_viridis_c("value", na.value = NA)
+      ggplot2::scale_fill_viridis_c(na.value = NA)
     } else {
       ## the limits keep the breaks when every value is 0.5
-      ggplot2::scale_fill_viridis_c("value",
+      ggplot2::scale_fill_viridis_c(
         limits = c(0, 1), breaks = c(0, 1), labels = c("min", "max"),
         na.value = NA
       )
@@ -1000,6 +1000,7 @@ smooth_components_display <- function(object, options, call) {
       layer +
       ggplot2::facet_wrap(ggplot2::vars(.data$variable)) +
       scale +
+      ggplot2::labs(fill = "value") +
       map_layers()
   }
   list(

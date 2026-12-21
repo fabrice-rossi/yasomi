@@ -275,10 +275,11 @@ apart (\code{ggplot2::guides(fill = "legend")} restores it).
 
 \code{borders} draws thick lines between the cells of neighbouring units of
 different groups (see \code{\link[=grid_borders]{grid_borders()}}), e.g. different super-clusters
-(see \code{\link[=super_cluster]{super_cluster()}} and \code{\link[=autoplot.som_super_cluster]{autoplot.som_super_cluster()}}), over the
-displays drawn on the grid: \code{"hits"}, \code{"u_matrix"}, \code{"smoothed_hits"},
-\code{"p_matrix"}, \code{"u_star_matrix"}, \code{"gradient"}, \code{"components"},
-\code{"prototypes"}, \code{"data"} and \code{"labels"}.
+(see \code{\link[=super_cluster]{super_cluster()}} and \code{\link[=autoplot.som_super_cluster]{autoplot.som_super_cluster()}}), thinner on
+maps more than 15 units wide, over the displays drawn on the grid:
+\code{"hits"}, \code{"u_matrix"}, \code{"smoothed_hits"}, \code{"p_matrix"},
+\code{"u_star_matrix"}, \code{"gradient"}, \code{"components"}, \code{"prototypes"},
+\code{"data"} and \code{"labels"}.
 
 \code{values}, given for each training observation, draws the observations
 over the displays on the grid that colour the cells, \code{"hits"},

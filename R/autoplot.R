@@ -218,10 +218,11 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'
 #' `borders` draws thick lines between the cells of neighbouring units of
 #' different groups (see [grid_borders()]), e.g. different super-clusters
-#' (see [super_cluster()] and [autoplot.som_super_cluster()]), over the
-#' displays drawn on the grid: `"hits"`, `"u_matrix"`, `"smoothed_hits"`,
-#' `"p_matrix"`, `"u_star_matrix"`, `"gradient"`, `"components"`,
-#' `"prototypes"`, `"data"` and `"labels"`.
+#' (see [super_cluster()] and [autoplot.som_super_cluster()]), thinner on
+#' maps more than 15 units wide, over the displays drawn on the grid:
+#' `"hits"`, `"u_matrix"`, `"smoothed_hits"`, `"p_matrix"`,
+#' `"u_star_matrix"`, `"gradient"`, `"components"`, `"prototypes"`,
+#' `"data"` and `"labels"`.
 #'
 #' `values`, given for each training observation, draws the observations
 #' over the displays on the grid that colour the cells, `"hits"`,
@@ -697,10 +698,9 @@ with_observations <- function(display, object, values, label, radius, call) {
 #' @noRd
 observation_size <- function(grid, units, radius) {
   crowding <- max(tabulate(units, grid$size))
-  span <- diff(range(grid$pts[, 1])) + 1
   ## the spacing of n points spread over a disc of radius r
   spacing <- sqrt(pi) * radius / sqrt(crowding)
-  min(2, max(0.4, 30 * spacing / span))
+  min(2, max(0.4, 30 * spacing / grid_span(grid)))
 }
 
 #' Arguments used by a display of a fitted map
@@ -778,7 +778,8 @@ warn_unused_arguments <- function(type, given, call, extra = character(),
 #' @param borders the group of each unit.
 #' @param call the environment of the call, for the error messages.
 #' @returns The display, whose `draw()` adds the borders, with the
-#'   segments of the borders in `borders` (see `grid_borders()`).
+#'   segments of the borders in `borders` (see `grid_borders()`), thinner
+#'   on wider maps (`border_width()`).
 #' @noRd
 with_borders <- function(display, grid, borders, call) {
   borders <- check_unit_values(borders, grid$size, arg = "borders", call = call)
@@ -791,11 +792,36 @@ with_borders <- function(display, grid, borders, call) {
   display$draw <- function() {
     draw() + ggplot2::geom_segment(
       ggplot2::aes(.data$x, .data$y, xend = .data$xend, yend = .data$yend),
-      data = segments, inherit.aes = FALSE, linewidth = 1,
+      data = segments, inherit.aes = FALSE, linewidth = border_width(grid),
       lineend = "round"
     )
   }
   display
+}
+
+#' Width of the borders between groups of units
+#'
+#' The widths of ggplot2 are absolute, whereas the cells shrink with the
+#' panel: as the observations (`observation_size()`), the borders are sized
+#' for a panel of about 5 cm wide, 1 on maps up to 15 units wide, thinner
+#' on wider maps, down to 0.4.
+#'
+#' @param grid the prior structure of the map.
+#' @returns The width of the borders (see [ggplot2::geom_segment()]).
+#' @noRd
+border_width <- function(grid) {
+  min(1, max(0.4, 15 / grid_span(grid)))
+}
+
+#' Width of a map
+#'
+#' @param grid the prior structure of the map.
+#' @returns The width of the map drawn by the displays on the grid, in
+#'   units of the distance between neighbouring units: the range of the
+#'   abscissae of the units, plus one cell.
+#' @noRd
+grid_span <- function(grid) {
+  diff(range(grid$pts[, 1])) + 1
 }
 
 #' Hit map
@@ -983,20 +1009,22 @@ components_display <- function(object, variables, common_scale, order,
   draw <- function() {
     if (common_scale) {
       aesthetic <- ggplot2::aes(fill = .data$value)
-      scale <- continuous_fill(grey, "value")
+      scale <- continuous_fill(grey)
     } else {
       aesthetic <- ggplot2::aes(fill = .data$relative)
       ## the limits keep the breaks when every value is 0.5 (a single unit)
-      scale <- continuous_fill(grey, "value",
+      scale <- continuous_fill(grey,
         limits = c(0, 1), breaks = c(0, 1), labels = c("min", "max")
       )
     }
+    ## the title by labs(), which labs() and share_scales() can replace
     ggplot2::ggplot(data, ggplot2::aes(.data$x, .data$y,
       group = .data$unit
     )) +
       ggplot2::geom_polygon(aesthetic) +
       ggplot2::facet_wrap(ggplot2::vars(.data$variable)) +
       scale +
+      ggplot2::labs(fill = "value") +
       map_layers()
   }
   list(data = data, draw = draw)
@@ -1611,7 +1639,9 @@ glyph_scale <- function(values, global_scale) {
 #' half-width 0.4 and half-height 0.45 (rectangular grid) or 0.33 (hexagonal
 #' grid), star plots of radius at most 0.5, whose rays start on the right
 #' and turn anticlockwise, or start at the top and turn clockwise (a
-#' clock).
+#' clock). A single variable is a horizontal dash across the box at the
+#' height of its value (lines), or a ray from the centre (stars): one point
+#' would draw nothing.
 #'
 #' @param values a numerical matrix with one row per glyph and named
 #'   columns.
@@ -1623,7 +1653,8 @@ glyph_scale <- function(values, global_scale) {
 #' @param clock whether the stars start at the top and turn clockwise.
 #' @returns A data frame with one row per point (lines, stars) or per bar,
 #'   with columns `group` (the index of the glyph), `unit`, `variable`, and
-#'   `x` and `y`, or `xmin`, `xmax`, `ymin` and `ymax`.
+#'   `x` and `y`, or `xmin`, `xmax`, `ymin` and `ymax`; with a single
+#'   variable, two points per line or star.
 #' @noRd
 glyph_data <- function(values, centres, units, topology, glyph,
                        global_scale, clock = FALSE) {
@@ -1671,7 +1702,38 @@ glyph_data <- function(values, centres, units, topology, glyph,
     base$ymin <- centre_y - height
     base$ymax <- base$ymin + 2 * height * scaled
   }
+  if (p == 1L && glyph != "bars") {
+    base <- single_variable_glyphs(base, centres, glyph, width)
+  }
   base
+}
+
+#' Glyphs of a single variable
+#'
+#' A glyph of a single point draws nothing: the point of each glyph is
+#' doubled into a dash across the box (lines) or a ray from the centre of
+#' the glyph (stars).
+#'
+#' @param base the data of the glyphs, one point per glyph (see
+#'   `glyph_data()`).
+#' @param centres a two-column matrix of the centres of the glyphs.
+#' @param glyph `"lines"` or `"stars"`.
+#' @param width the half-width of the box of the lines.
+#' @returns `base` with two rows per glyph, in the order of the glyphs.
+#' @noRd
+single_variable_glyphs <- function(base, centres, glyph, width) {
+  start <- base
+  if (glyph == "lines") {
+    start$x <- base$x - width
+    base$x <- base$x + width
+  } else {
+    start$x <- centres[, 1]
+    start$y <- centres[, 2]
+  }
+  both <- rbind(start, base)
+  both <- both[order(both$group, rep(1:2, each = nrow(base))), , drop = FALSE]
+  rownames(both) <- NULL
+  both
 }
 
 #' Half-height of the box of a glyph

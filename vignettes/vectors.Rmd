@@ -273,7 +273,7 @@ Sudan, of the Syrian Arab Republic and of Mauritania, which pull the
 prototypes of their units away from those of their neighbours; the robust
 updates lower them markedly. The rest of the two u-matrices is alike.
 
-```{r robust-u-matrix, message = FALSE}
+```{r robust-u-matrix}
 #| fig.height: 3.5
 #| fig.alt: >
 #|   Two u-matrices side by side, the map without robust updates on the
@@ -283,13 +283,10 @@ updates lower them markedly. The rest of the two u-matrices is alike.
 #|   cell from the right of the top row and the last cell of the second row
 #|   are yellow on the first map, green on the second one.
 robust_maps <- list(standard = map, robust = robust)
-distances <- unlist(lapply(robust_maps, function(map) {
-  fortify(map, type = "u_matrix")$distance
-}))
-wrap_plots(lapply(names(robust_maps), function(name) {
+robust_plots <- lapply(names(robust_maps), function(name) {
   autoplot(robust_maps[[name]], type = "u_matrix") + ggtitle(name)
-}), guides = "collect") &
-  scale_fill_viridis_c("distance", limits = range(distances))
+})
+wrap_plots(share_scales(robust_plots), guides = "collect")
 ```
 
 ## Adaptive weights of the variables

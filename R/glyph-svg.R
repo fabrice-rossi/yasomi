@@ -88,6 +88,10 @@ svg_stars <- function(series, setting, clock) {
   dx <- if (clock) sin(angles) else cos(angles)
   dy <- -(if (clock) cos(angles) else sin(angles))
   points <- function(values) {
+    if (n == 1L) {
+      ## a single variable: a ray from the centre
+      return(svg_points(c(0, radius * values * dx), c(0, radius * values * dy)))
+    }
     svg_points(radius * values * dx, radius * values * dy)
   }
   chosen <- seq_len(n) == setting$highlight
@@ -161,7 +165,15 @@ svg_lines <- function(series, setting) {
   height <- round(0.6 * setting$size)
   slots <- svg_slots(setting, height)
   x <- slots$x
-  points <- function(values) svg_points(x, height * (1 - values))
+  points <- function(values) {
+    if (setting$n == 1L) {
+      ## a single variable: a dash across its slot
+      return(svg_points(
+        x + c(-0.4, 0.4) * slots$slot, rep(height * (1 - values), 2)
+      ))
+    }
+    svg_points(x, height * (1 - values))
+  }
   chosen <- seq_len(setting$n) == setting$highlight
   elements <- c(
     slots$elements,

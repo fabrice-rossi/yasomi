@@ -29,6 +29,7 @@ som_plotly(object, ...)
   link = NULL,
   edit_groups = FALSE,
   animate = FALSE,
+  frame_duration = 100,
   tooltip = c("observations", "group", "value", "glyph"),
   glyph_size = 120,
   ...
@@ -74,6 +75,10 @@ displays on the grid (see the section "Groups defined by hand").}
 \item{animate}{whether the \code{"projection"} display replays the training
 of a map fitted with \code{keep_history = TRUE} (see the section "Animation
 of the training"); \code{FALSE} by default.}
+
+\item{frame_duration}{the time for which the animation shows each
+assignment, in milliseconds, 100 by default, the movement from one to
+the next taking 60\% of it.}
 
 \item{tooltip}{the parts of the tooltips of the units, among
 \code{"observations"}, \code{"group"}, \code{"value"}, \code{"glyph"}, \code{"data"} and
@@ -282,10 +287,12 @@ of a map fitted with \code{keep_history = TRUE} (see \code{\link[=fit]{fit()}}):
 of each assignment and the edges between neighbouring units, projected
 onto the same plane as the map fitted, the observations staying in
 place. A slider below the plot chooses the assignment, whose radius it
-writes, and two buttons play the training from its start and pause it.
-The figure opens on the map fitted. A large initial radius shows the
-map contracting towards the centre of the data, then unfolding as the
-radius decreases (see the measure \code{"spread"} of \code{\link[=training_quality]{training_quality()}}).
+writes, and two buttons play the training from its start and pause it,
+each assignment shown for \code{frame_duration} milliseconds (100 by
+default). The figure opens on the map fitted. A large initial radius
+shows the map contracting towards the centre of the data, then
+unfolding as the radius decreases (see the measure \code{"spread"} of
+\code{\link[=training_quality]{training_quality()}}).
 }
 
 \section{Touch screens}{

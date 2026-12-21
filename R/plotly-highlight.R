@@ -63,6 +63,7 @@ with_variable_highlight <- function(figure, displays, grid, tips) {
   cells <- grid_cells(grid)
   layout$xaxis$range <- range(cells$x)
   layout$yaxis$range <- range(cells$y)
+  layout <- fixed_ranges(layout)
   layout$updatemenus <- c(layout$updatemenus, list(list(
     name = "yasomi-variables", type = "dropdown", active = 0L,
     buttons = buttons, x = 0, xanchor = "left", y = 1, yanchor = "bottom",

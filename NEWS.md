@@ -127,6 +127,22 @@ given by `fortify()` methods and by functions returning data frames.
   over the cells in shades of grey. It shows where the groups or the values
   of a variable lie with respect to the valleys and the ridges of the map,
   also on large maps, whose units hold few observations each.
+* `share_scales()` gives several plots, such as the displays of several
+  maps, the same limits for the scales of their fills and colours (the
+  range of their limits, or the union of the levels of factors), each
+  keeping its own palette: the legends are then identical, and patchwork
+  collects them into one (`guides = "collect"`). It replaces the scale of
+  each plot without the message of ggplot2; the bands of filled contours,
+  computed plot by plot, are left as they are, with a warning. The
+  component planes title their legend by `labs()`, which `labs(fill = )`
+  now replaces, also in a figure (`& labs(fill = )`).
+* The glyphs of a single variable, such as one number per observation
+  in the `"data"` display, are a horizontal dash at the height of the
+  value (lines), the observations of a unit piling up as a strip plot,
+  or a ray from the centre (stars), in `autoplot()` and in the tooltips
+  of `som_plotly()` and `som_girafe()`: a single point drew nothing.
+* The borders between groups of units (`borders`) are thinner on maps
+  more than 15 units wide, whose cells are smaller.
 * Star glyphs can be drawn as clocks (`clock = TRUE` in `autoplot()`),
   starting at the top and turning clockwise, for cyclic variables such as
   the hours of a day; bar glyphs of more than 12 variables, whose colours
@@ -271,7 +287,11 @@ given by `fortify()` methods and by functions returning data frames.
   first), lines and stars for numerical observations; `glyph` chooses the
   glyphs and their order, a single one leaving the buttons out. The
   tooltips draw the glyph shown, and the highlight of a variable follows
-  it. The prototypes of a GTM have the same buttons.
+  it. The prototypes of a GTM have the same buttons. The legend of the
+  bars lies below the map and stays, dimmed, with the other glyphs, and
+  the axes keep their ranges, plotly narrowing the plot instead: the
+  buttons jumped aside when the legend appeared on the right, and the map
+  changed its size at each switch (#179).
 * The displays on the grid of `som_plotly()` rotate a ring, a cylinder or
   a torus: in the rotation mode, turned on by a button of the toolbar,
   dragging the map with the mouse or a finger moves its units around the
@@ -344,7 +364,8 @@ given by `fortify()` methods and by functions returning data frames.
   of a map fitted with `keep_history = TRUE`: the prototypes of each
   assignment and the edges between neighbouring units on the plane of the
   projection, chosen by a slider that writes the radius, with buttons to
-  play and pause (#92).
+  play and pause (#92), each assignment shown for `frame_duration`
+  milliseconds, 100 by default (#179).
 * `prototype_images()` gives the prototypes of a map of images as images
   (their pixels row by row or column by column, or rebuilt from principal
   components or from the observations of a relational map by `rebuild`),

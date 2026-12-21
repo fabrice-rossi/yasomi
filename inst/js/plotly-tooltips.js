@@ -154,10 +154,12 @@ function(el, x) {
       return [length * dx, -length * dy];
     }
     function points(v) {
-      return v.map(function(value, i) {
+      var all = v.map(function(value, i) {
         var p = vertex(i, radius * s.value(value));
         return p[0].toFixed(1) + "," + p[1].toFixed(1);
-      }).join(" ");
+      });
+      // a single variable: a ray from the centre
+      return (all.length === 1 ? ["0.0,0.0"].concat(all) : all).join(" ");
     }
     for (var i = 0; i < s.n; i++) {
       var chosen = i === s.highlight;
@@ -227,6 +229,12 @@ function(el, x) {
     var svg = element("svg", {});
     var slot = slots(s, svg, height);
     function points(v) {
+      if (v.length === 1) {
+        // a single variable: a dash across its slot
+        var y = (height * (1 - s.value(v[0]))).toFixed(1);
+        return (0.1 * slot).toFixed(1) + "," + y + " " +
+          (0.9 * slot).toFixed(1) + "," + y;
+      }
       return v.map(function(value, i) {
         return ((i + 0.5) * slot).toFixed(1) + "," +
           (height * (1 - s.value(value))).toFixed(1);

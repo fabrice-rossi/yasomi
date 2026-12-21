@@ -86,6 +86,18 @@ test_that("som_plotly() animates the training on the projection (#92)", {
     as.vector(buttons[[1]]$args[[1]]), as.character(seq_len(steps))
   )
   expect_false(buttons[[1]]$args[[2]]$fromcurrent)
+  ## 100 milliseconds per assignment by default (#179), or as given
+  expect_identical(buttons[[1]]$args[[2]]$frame$duration, 100)
+  expect_identical(buttons[[1]]$args[[2]]$transition$duration, 60)
+  slow <- som_plotly(map,
+    type = "projection", animate = TRUE, frame_duration = 400
+  )
+  play <- slow$x$layout$updatemenus[[1]]$buttons[[1]]$args[[2]]
+  expect_identical(play$frame$duration, 400)
+  expect_identical(play$transition$duration, 240)
+  ## the ranges of the axes stay those given (#179)
+  expect_identical(slow$x$layout$xaxis$constrain, "domain")
+  expect_identical(slow$x$layout$yaxis$constrain, "domain")
   ## without the data, no trace of the observations; without a trace of
   ## the radii of the assignments, no radius
   map$data <- NULL
@@ -128,6 +140,7 @@ test_that("the animation needs the history of the training (#92)", {
   expect_snapshot(error = TRUE, {
     som_plotly(map, type = "projection", animate = TRUE)
     som_plotly(map, type = "projection", animate = NA)
+    som_plotly(map, type = "projection", frame_duration = 0)
   })
   expect_error(
     som_plotly(map, type = "projection", animate = TRUE),
@@ -136,6 +149,10 @@ test_that("the animation needs the history of the training (#92)", {
   ## only the projection is animated
   expect_warning(
     figure <- som_plotly(map, animate = TRUE),
+    class = "yasomi_warning_unused_argument"
+  )
+  expect_warning(
+    som_plotly(map, frame_duration = 50),
     class = "yasomi_warning_unused_argument"
   )
   expect_identical(figure_scripts(figure), tooltip_script())

@@ -94,13 +94,13 @@ rbind(batch = glance(batch), online = glance(online))
 The two maps have similar qualities: the online map quantises the data
 slightly better, with a slightly larger topographic error. Their full
 u-matrices (see `vignette("yasomi", package = "yasomi")`), drawn side by
-side by patchwork, `&` giving them the same scale, compare their
-structures: a small cell per unit, coloured by the mean distance
+side by patchwork, `share_scales()` giving them the same scale, compare
+their structures: a small cell per unit, coloured by the mean distance
 between its prototype and those of its neighbours, and a cell between
 each pair of neighbouring units, coloured by the distance between their
 prototypes.
 
-```{r u-matrices, fig.height = 3.6, message = FALSE}
+```{r u-matrices, fig.height = 3.6}
 #| fig.alt: >
 #|   The full u-matrices of the batch and online maps side by side, small
 #|   hexagonal cells from dark purple (small distances) to yellow (large
@@ -110,13 +110,10 @@ prototypes.
 #|   middle; those of the online map, in green, left of the middle and at
 #|   the bottom right.
 u_matrices <- function(maps, nrow = 1) {
-  distances <- unlist(lapply(maps, function(map) {
-    fortify(map, type = "u_matrix", form = "full")$distance
-  }))
-  wrap_plots(lapply(names(maps), function(name) {
+  plots <- lapply(names(maps), function(name) {
     autoplot(maps[[name]], type = "u_matrix", form = "full") + ggtitle(name)
-  }), nrow = nrow, guides = "collect") &
-    scale_fill_viridis_c("distance", limits = range(distances))
+  })
+  wrap_plots(share_scales(plots), nrow = nrow, guides = "collect")
 }
 u_matrices(list(batch = batch, online = online))
 ```
@@ -169,7 +166,7 @@ topographic errors between 0.13 and 0.22, against 0.13. Their component
 planes of GDP per capita, beside that of the batch map, show how much
 they differ:
 
-```{r variability-planes, fig.height = 5, message = FALSE}
+```{r variability-planes, fig.height = 5}
 #| fig.alt: >
 #|   Eleven component planes of GDP per capita, the batch map and ten
 #|   online maps, in rows of four, each hexagonal cell coloured from dark
@@ -180,17 +177,13 @@ they differ:
 #|   corner of the others.
 gdp_maps <- c(list(batch = batch), online_maps)
 names(gdp_maps)[-1] <- paste("online", 1:10)
-gdp <- unlist(lapply(gdp_maps, function(map) {
-  fortify(map, type = "components", variables = "gdp_per_capita")$value
-}))
-wrap_plots(lapply(names(gdp_maps), function(name) {
+gdp_planes <- lapply(names(gdp_maps), function(name) {
   autoplot(gdp_maps[[name]],
     type = "components", variables = "gdp_per_capita", common_scale = TRUE
   ) + ggtitle(name)
-}), ncol = 4, guides = "collect") &
-  scale_fill_viridis_c("GDP per capita\n(standardised\nlogarithm)",
-    limits = range(gdp)
-  ) &
+})
+wrap_plots(share_scales(gdp_planes), ncol = 4, guides = "collect") &
+  labs(fill = "GDP per capita\n(standardised\nlogarithm)") &
   theme(strip.text = element_blank())
 ```
 
@@ -225,7 +218,7 @@ do.call(rbind, lapply(schedule_maps, glance))[c(
 Their full u-matrices, on the same scale, show the effect of the
 schedule on the map:
 
-```{r learning-rate-u-matrices, fig.height = 5.2, message = FALSE}
+```{r learning-rate-u-matrices, fig.height = 5.2}
 #| fig.alt: >
 #|   The full u-matrices of four online maps, in two rows of two, small
 #|   hexagonal cells from dark purple (small distances) to yellow (large
@@ -348,7 +341,7 @@ The component planes of a typical map of each algorithm, the fit whose
 topographic error is closest to the median one, show this trade-off on
 the maps.
 
-```{r letremy-components, fig.height = 6, message = FALSE}
+```{r letremy-components, fig.height = 6}
 #| fig.alt: >
 #|   Component planes of three variables in columns, the GDP per capita, the
 #|   life expectancy and the fertility, for a typical default map (top) and
@@ -365,15 +358,13 @@ typical <- sapply(c("default", "Letrémy"), function(name) {
   errors <- runs$topographic_error[runs$algorithm == name]
   fits[[name]][[which.min(abs(errors - median(errors)))]]
 }, simplify = FALSE)
-plane_values <- unlist(lapply(typical, function(map) {
-  fortify(map, type = "components", variables = variables)$value
-}))
-wrap_plots(lapply(names(typical), function(name) {
+typical_planes <- lapply(names(typical), function(name) {
   autoplot(typical[[name]],
     type = "components", variables = variables, common_scale = TRUE
   ) + ggtitle(name)
-}), ncol = 1, guides = "collect") &
-  scale_fill_viridis_c("standardised\nvalue", limits = range(plane_values))
+})
+wrap_plots(share_scales(typical_planes), ncol = 1, guides = "collect") &
+  labs(fill = "standardised\nvalue")
 ```
 
 Both maps place the rich countries, with long lives and few children, on

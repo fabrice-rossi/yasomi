@@ -198,10 +198,12 @@
 #' of each assignment and the edges between neighbouring units, projected
 #' onto the same plane as the map fitted, the observations staying in
 #' place. A slider below the plot chooses the assignment, whose radius it
-#' writes, and two buttons play the training from its start and pause it.
-#' The figure opens on the map fitted. A large initial radius shows the
-#' map contracting towards the centre of the data, then unfolding as the
-#' radius decreases (see the measure `"spread"` of [training_quality()]).
+#' writes, and two buttons play the training from its start and pause it,
+#' each assignment shown for `frame_duration` milliseconds (100 by
+#' default). The figure opens on the map fitted. A large initial radius
+#' shows the map contracting towards the centre of the data, then
+#' unfolding as the radius decreases (see the measure `"spread"` of
+#' [training_quality()]).
 #'
 #' @section Touch screens:
 #' plotly is designed for a mouse. On a touch screen, a tap shows the
@@ -253,6 +255,9 @@
 #' @param animate whether the `"projection"` display replays the training
 #'   of a map fitted with `keep_history = TRUE` (see the section "Animation
 #'   of the training"); `FALSE` by default.
+#' @param frame_duration the time for which the animation shows each
+#'   assignment, in milliseconds, 100 by default, the movement from one to
+#'   the next taking 60% of it.
 #' @param tooltip the parts of the tooltips of the units, among
 #'   `"observations"`, `"group"`, `"value"`, `"glyph"`, `"data"` and
 #'   `"prototype"` (see Details); `NULL` or `character()` for the index and
@@ -332,6 +337,7 @@ som_plotly.som_fit <- function(object,
                                link = NULL,
                                edit_groups = FALSE,
                                animate = FALSE,
+                               frame_duration = 100,
                                tooltip = c(
                                  "observations", "group", "value", "glyph"
                                ),
@@ -343,8 +349,8 @@ som_plotly.som_fit <- function(object,
   values_label <- argument_label(rlang::enquo(values))
   type <- match.arg(type)
   given <- given_arguments(c(
-    display_arguments(), "link", "edit_groups", "animate", "tooltip",
-    "glyph_size"
+    display_arguments(), "link", "edit_groups", "animate",
+    "frame_duration", "tooltip", "glyph_size"
   ))
   tooltip <- tooltip_parts(tooltip)
   rlang::check_installed("plotly", reason = "to draw interactive displays.")
@@ -354,7 +360,8 @@ som_plotly.som_fit <- function(object,
     glyph = glyph, global_scale = global_scale, clock = clock,
     smoothing = smoothing, radius = radius, sigma = sigma,
     neighbourhood = neighbourhood, borders = borders, link = link,
-    edit_groups = edit_groups, animate = animate, tooltip = tooltip,
+    edit_groups = edit_groups, animate = animate,
+    frame_duration = frame_duration, tooltip = tooltip,
     glyph_size = glyph_size, fill_label = fill_label,
     values_label = values_label
   )
@@ -397,7 +404,7 @@ plotly_display <- function(object, type, options, given,
   }
   ## the projection, which animates the training
   if (type == "projection") {
-    extra <- c(extra, "animate")
+    extra <- c(extra, "animate", "frame_duration")
   }
   if (type == "selection") {
     check_som_fit(object, arg = "object", call = call)
@@ -478,7 +485,11 @@ plotly_display <- function(object, type, options, given,
     data = glyphs_plotly(object, displays, tips),
     labels = labels_plotly(object, display, tips),
     projection = projection_plotly(object, display, tips, link,
-      animate = check_animation(object, options$animate %||% FALSE, call)
+      animate = check_animation(
+        object, options$animate %||% FALSE, call,
+        options$frame_duration %||% 100
+      ),
+      duration = options$frame_duration %||% 100
     ),
     mds = mds_plotly(object, display, fill, options$fill_label, tips)
   )
@@ -814,6 +825,9 @@ components_plotly <- function(object, data, common_scale, tips) {
 #' glyphs (see `with_variable_highlight()`). With several glyphs, buttons
 #' switch between them (see `with_glyph_buttons()`): the traces of each
 #' glyph carry it in `meta$glyph`, those of the first one only are shown.
+#' The bars of another glyph keep their legend, dimmed (`visible =
+#' "legendonly"`): shown and hidden with them, it changed the height of the
+#' plot, and the map changed its size at each switch (#179).
 #'
 #' @param object a fitted map.
 #' @param displays the displays of the glyphs, a list of one display per
@@ -831,7 +845,7 @@ glyphs_plotly <- function(object, displays, tips) {
     lapply(glyph_traces(displays[[k]]), function(trace) {
       trace$meta$glyph <- glyphs[k]
       if (k > 1L) {
-        trace$visible <- FALSE
+        trace$visible <- if (isTRUE(trace$showlegend)) "legendonly" else FALSE
       }
       trace
     })
@@ -847,7 +861,7 @@ glyphs_plotly <- function(object, displays, tips) {
   traces <- c(cells, unlist(traces, recursive = FALSE), list(
     hover_trace(grid$pts, hover)
   ))
-  ## the legend of the bars, hidden with them
+  ## the legend of the bars, kept with every glyph
   bars <- displays[glyphs == "bars"]
   legend <- if (length(bars) && !bars[[1]]$crowded) bars[[1]]$legend
   figure <- plotly_figure(traces, map_layout(legend = legend))
@@ -967,7 +981,10 @@ glyph_alternatives <- function(object, type, display, options, given,
 #' @returns The figure, with buttons above the map, on the right (a menu of
 #'   type `"buttons"` named `"yasomi-glyphs"`, whose buttons carry their
 #'   glyph), below the toolbar of plotly, and the script of
-#'   `glyph_script()`.
+#'   `glyph_script()`. The legend of the bars, when there is one, is
+#'   horizontal below the map: on the right, it narrowed the plot when it
+#'   appeared and the buttons, placed in the plot, jumped aside (#179). It
+#'   stays with the other glyphs (see `glyphs_plotly()`).
 #' @noRd
 with_glyph_buttons <- function(figure, glyphs) {
   labels <- c(lines = "Lines", stars = "Stars", bars = "Bars")
@@ -982,6 +999,15 @@ with_glyph_buttons <- function(figure, glyphs) {
   )))
   ## the toolbar is above the menus
   layout$margin$t <- 64
+  legend <- !vapply(figure$x$data, function(trace) {
+    isFALSE(trace$showlegend)
+  }, logical(1))
+  if (any(legend)) {
+    layout$legend <- utils::modifyList(layout$legend %||% list(), list(
+      orientation = "h", x = 0, xanchor = "left", y = -0.02,
+      yanchor = "top"
+    ))
+  }
   figure$x$layout <- layout
   htmlwidgets::onRender(figure, glyph_script())
 }
@@ -1043,10 +1069,12 @@ labels_plotly <- function(object, display, tips) {
 #' @param link `NULL` or the keys and the group of the observations (see
 #'   `linked_observations()`).
 #' @param animate whether to animate the training (see `with_animation()`).
+#' @param duration the time for which the animation shows each assignment,
+#'   in milliseconds.
 #' @returns A plotly figure.
 #' @noRd
 projection_plotly <- function(object, display, tips, link = NULL,
-                              animate = FALSE) {
+                              animate = FALSE, duration = 100) {
   data <- display$data
   observations <- data[data$kind == "observation", ]
   prototypes <- data[data$kind == "prototype", ]
@@ -1095,7 +1123,7 @@ projection_plotly <- function(object, display, tips, link = NULL,
   edges <- if (nrow(display$edges) > 0L) first else NA
   with_animation(
     figure, object, display, edges,
-    if (is.na(edges)) first else first + 1L
+    if (is.na(edges)) first else first + 1L, duration
   )
 }
 
@@ -2225,6 +2253,24 @@ borders_trace <- function(grid, groups) {
     return(NULL)
   }
   segments_trace(grid_borders(grid, groups), "#000000", width = 3)
+}
+
+#' Keep the ranges given to the axes of a plotly figure
+#'
+#' With equal scales (`scaleanchor`), plotly widens the range of an axis to
+#' fill the plot and writes the widened range back into the layout: each
+#' change of the size of the plot (a legend shown or hidden by the switch
+#' of the glyphs, a narrower window) then widened it again, and the map
+#' shrank at each change (#179). With `constrain = "domain"`, plotly
+#' narrows the domain of the axis instead, and the ranges stay those given.
+#'
+#' @param layout a plotly layout whose axes have their ranges given.
+#' @returns `layout`, both axes constrained by their domain.
+#' @noRd
+fixed_ranges <- function(layout) {
+  layout$xaxis$constrain <- "domain"
+  layout$yaxis$constrain <- "domain"
+  layout
 }
 
 #' Layout of the displays on the grid
