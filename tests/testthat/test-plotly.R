@@ -325,6 +325,146 @@ test_that("som_plotly() shows the components one at a time", {
   )
 })
 
+test_that("som_plotly() draws the planes of factors and formulas (#153)", {
+  skip_if_not_installed("plotly")
+  map <- factor_map()
+  size <- map$model$grid$size
+  species <- levels(datasets::iris$Species)
+  ## a plane per variable, the species drawn whole
+  figure <- plotly_built(som_plotly(map, type = "components"))
+  menu <- figure$layout$updatemenus[[1]]
+  expect_identical(
+    vapply(menu$buttons, `[[`, "", "label"),
+    c("Petal.Length", "Petal.Width", "Species")
+  )
+  ## its bars: the outlines of the cells, then one shape per bar, in the
+  ## colour of its level
+  bars <- ggplot2::fortify(map, type = "components", variables = "Species")
+  corners <- bars[!duplicated(bars$group), ]
+  args <- menu$buttons[[3]]$args
+  shapes <- args[[2]]$shapes
+  expect_length(shapes, size + nrow(corners))
+  outlines <- shapes[seq_len(size)]
+  expect_identical(
+    vapply(outlines, `[[`, "", "fillcolor"), rep("rgba(0,0,0,0)", size)
+  )
+  expect_identical(outlines[[1]]$line$color, "#D9D9D9")
+  expect_identical(
+    vapply(shapes[-seq_len(size)], `[[`, "", "fillcolor"),
+    three_hues()[match(corners$level, species)]
+  )
+  ## a colour bar of one band per level, the first one at the top
+  restyle <- args[[1]]
+  expect_identical(restyle[["marker.colorbar.tickmode"]], "array")
+  expect_identical(
+    unlist(restyle[["marker.colorbar.ticktext"]]), rev(species)
+  )
+  expect_equal(unlist(restyle[["marker.colorbar.tickvals"]]), 1:3)
+  expect_equal(
+    c(restyle[["marker.cmin"]], restyle[["marker.cmax"]]), c(0.5, 3.5)
+  )
+  expect_identical(restyle[["marker.colorbar.title.text"]], "Species")
+  scale <- restyle[["marker.colorscale"]][[1]]
+  expect_equal(
+    vapply(scale, function(stop) stop[[1]], 0), c(0, 1, 1, 2, 2, 3) / 3
+  )
+  expect_identical(
+    vapply(scale, function(stop) stop[[2]], ""), rep(rev(three_hues()), each = 2)
+  )
+  ## each unit coloured by its largest bar, its proportions in the tooltip
+  proportions <- species_proportions(map)
+  largest <- max.col(proportions, ties.method = "first")
+  expect_equal(unlist(restyle[["marker.color"]]), 4 - largest)
+  tooltips <- unlist(restyle$hovertext)
+  for (unit in c(1, 7, size)) {
+    expect_match(
+      tooltips[unit],
+      paste0("<br>", species_text(proportions, unit), "$")
+    )
+  }
+  ## the numerical planes keep their scale, without the ticks of the levels
+  restyle <- menu$buttons[[1]]$args[[1]]
+  expect_identical(restyle[["marker.colorbar.tickmode"]], "auto")
+  expect_length(restyle[["marker.colorscale"]][[1]], 33L)
+  expect_null(restyle[["marker.colorbar.ticktext"]])
+  ## and the figure of numerical planes alone is unchanged
+  figure <- plotly_built(som_plotly(map, type = "components", variables = 1:2))
+  restyle <- figure$layout$updatemenus[[1]]$buttons[[1]]$args[[1]]
+  expect_null(restyle[["marker.colorscale"]])
+  expect_null(restyle[["marker.colorbar.tickmode"]])
+  ## the main level of the units, as the other forms of the factors
+  figure <- plotly_built(som_plotly(map,
+    type = "components", variables = "Species", form = "main"
+  ))
+  shapes <- figure$layout$shapes
+  expect_length(shapes, 2L * size)
+  expect_identical(shapes[[1]]$line$color, "#B3B3B3")
+  hover <- figure$data[[1]]
+  expect_equal(unlist(hover$marker$color), 4 - largest)
+  expect_identical(hover$marker$colorbar$tickmode, "array")
+  expect_identical(unlist(hover$marker$colorbar$ticktext), rev(species))
+  figure <- plotly_built(som_plotly(map,
+    type = "components", variables = "Species", form = "props"
+  ))
+  expect_identical(
+    vapply(figure$layout$updatemenus[[1]]$buttons, `[[`, "", "label"),
+    paste0("Species: ", species)
+  )
+  ## a formula of summaries of other data
+  flowers <- datasets::iris
+  figure <- plotly_built(som_plotly(map,
+    type = "components", data = flowers,
+    planes = ~ main(Species) + mean(Sepal.Width) + Petal.Width
+  ))
+  menu <- figure$layout$updatemenus[[1]]
+  expect_identical(
+    vapply(menu$buttons, `[[`, "", "label"),
+    c("main(Species)", "mean(Sepal.Width)", "Petal.Width")
+  )
+  units <- factor(map$unit, levels = seq_len(size))
+  means <- vapply(split(flowers$Sepal.Width, units), function(x) {
+    if (length(x) == 0L) NA_real_ else mean(x)
+  }, 0)
+  restyle <- menu$buttons[[2]]$args[[1]]
+  expect_equal(unlist(restyle[["marker.color"]]), unname(means))
+  counts <- table(units, flowers$Species)
+  hit <- which(rowSums(counts) > 0)[1]
+  main <- which.max(counts[hit, ])
+  share <- round(100 * max(counts[hit, ]) / sum(counts[hit, ]))
+  expect_match(
+    unlist(menu$buttons[[1]]$args[[1]]$hovertext)[hit],
+    paste0(
+      "<br><b>main\\(Species\\): ", species[main], "</b> \\(", share,
+      "%\\)$"
+    )
+  )
+  ## the empty units have no main level
+  empty <- which(rowSums(counts) == 0)
+  if (length(empty) > 0L) {
+    expect_true(is.na(unlist(
+      menu$buttons[[1]]$args[[1]][["marker.color"]]
+    )[empty[1]]))
+  }
+  ## the counts of the observations in the tooltips of their bars
+  figure <- plotly_built(som_plotly(map,
+    type = "components", data = flowers, planes = ~ bars(Species)
+  ))
+  tooltips <- unlist(figure$data[[1]]$hovertext)
+  shown <- counts[hit, ] > 0
+  expect_match(tooltips[hit], paste0(
+    "<br><b>bars\\(Species\\):</b> ",
+    paste(species[shown], counts[hit, shown], collapse = ", "), "$"
+  ))
+  ## with the borders of super-clusters
+  clusters <- super_cluster(map, k = 2)
+  figure <- plotly_built(som_plotly(clusters,
+    type = "components", data = flowers, planes = ~ main(Species)
+  ))
+  expect_identical(
+    figure$layout$updatemenus[[1]]$buttons[[1]]$label, "main(Species)"
+  )
+})
+
 test_that("som_plotly() writes the labels of the observations", {
   skip_if_not_installed("plotly")
   map <- plotly_map()

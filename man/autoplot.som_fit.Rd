@@ -275,7 +275,11 @@ out;
 \item a term giving a single value, such as \code{median(gdp)} or \code{sum(error)},
 is evaluated on the observations of each unit: \code{n()} gives the sum
 of their weights (their number without weights) and \code{.weights} their
-weights, e.g. \code{weighted.mean(gdp, .weights)};
+weights, e.g. \code{weighted.mean(gdp, .weights)}. Such a term can
+summarise a subset of the observations of the unit, such as
+\code{mean(price[cut == "Ideal"])}: the observations of a unit have
+similar profiles, so that the planes of several subsets compare them
+at an equal profile (see \code{vignette("interpretation", package = "yasomi")});
 \item \code{main(x)} colours each unit by the level of \code{x} that weighs most in
 it, its cell sized as in the hit map, its area proportional to the
 proportion of that level; \code{props(x)} gives one plane per level, its
@@ -290,7 +294,7 @@ plane is a plot, the plots being combined by patchwork (in Suggests),
 their identical legends collected, and the numerical planes sharing
 their scale with \code{common_scale = TRUE} (see \code{\link[=share_scales]{share_scales()}}). With
 \code{order = "correlation"}, the numerical planes are reordered in their
-places. Not yet in \code{\link[=som_plotly]{som_plotly()}} and \code{\link[=som_girafe]{som_girafe()}}.
+places.
 \item \code{"prototypes"}: one glyph per unit, representing its prototype, or the
 row of \code{values} given for the unit. Maps fitted to vector data, or any
 map with \code{values}.

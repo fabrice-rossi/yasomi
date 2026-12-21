@@ -135,13 +135,20 @@ given by `fortify()` methods and by functions returning data frames.
   one value (`median(gdp)`, `sum(error)`, `n()`), the main level of a
   factor (`main()`, its cell sized by its share, as in the hit map), the
   proportions or the counts of its levels (`props()`, `counts()`) or bars
-  of the counts (`bars()`). Planes of several kinds are combined by
+  of the counts (`bars()`). A summary can take a subset of the
+  observations of each unit (`mean(price[cut == "Ideal"])`), to compare
+  subsets at an equal profile. Planes of several kinds are combined by
   patchwork (#153).
 * The component planes of a map fitted with factors show one plane per
   variable. A factor is drawn from the proportions of its levels in the
   prototypes: as bars up to six levels, as its main level beyond, or as
-  `form` chooses (`"bars"`, `"main"` or `"props"`). `som_plotly()` and
-  `som_girafe()` still show the planes of the indicators (#153).
+  `form` chooses (`"bars"`, `"main"` or `"props"`) (#153).
+* `som_plotly()` and `som_girafe()` draw the same component planes as
+  `autoplot()`: one plane per variable of a map fitted with factors, and
+  the planes of `planes` evaluated in `data`. In `som_plotly()`, the menu
+  shows the bars or the main level of a factor, with a colour bar of one
+  band per level. The displays of super-clusters take `planes` and `data`
+  too (#153).
 * `share_scales()` gives several plots, such as the displays of several
   maps, the same limits for the scales of their fills and colours (the
   range of their limits, or the union of the levels of factors), each

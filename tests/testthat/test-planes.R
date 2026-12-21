@@ -461,25 +461,25 @@ test_that("the planes of a factor clip the prototypes to [0, 1] (#153)", {
   expect_equal(first$value, 1)
 })
 
-test_that("the interactive displays keep the planes of the columns (#153)", {
+test_that("the displays of super-clusters take the planes (#153)", {
   skip_if_not_installed("ggplot2")
-  map <- withr::with_seed(1, fit(
-    som_model(som_grid(3, 2)), datasets::iris,
-    formula = ~ Petal.Length + Species
-  ))
-  display <- som_fit_display(
-    map, "components", list(
-      variables = NULL, common_scale = FALSE,
-      order = "data"
-    ), character(),
-    by_variable = FALSE
+  map <- planes_map()
+  clusters <- super_cluster(map, k = 3)
+  iris <- datasets::iris
+  # the planes of the map, `data` being the second argument of fortify()
+  data <- ggplot2::fortify(clusters,
+    type = "components", planes = ~ mean(Sepal.Width), data = iris
   )
   expect_identical(
-    levels(display$data$variable), colnames(map$prototypes)
+    data,
+    ggplot2::fortify(map,
+      type = "components", planes = ~ mean(Sepal.Width), data = iris
+    )
   )
-  skip_if_not_installed("plotly")
-  expect_warning(
-    som_plotly(map, type = "components", form = "main"),
-    class = "yasomi_warning_unused_argument"
+  # with the borders of the super-clusters
+  plot <- ggplot2::autoplot(clusters,
+    type = "components", planes = ~ mean(Sepal.Width), data = iris
   )
+  expect_s3_class(plot, "ggplot")
+  expect_length(plot$layers, 2L)
 })

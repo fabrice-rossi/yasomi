@@ -25,9 +25,11 @@
 #' tooltips are those of [som_plotly()]: the index of a unit, its number of
 #' observations and the parts chosen by `tooltip`. A unit hovered is
 #' outlined, together with its other elements: its cells in all the
-#' component planes, which are drawn side by side (each tooltip highlights
-#' the variable of its plane on the glyph), and its prototype and its
-#' observations on the projection. The full u-matrix also gives the
+#' component planes, which are drawn side by side (each tooltip gives the
+#' value of its plane and highlights its variable on the glyph), and its
+#' prototype and its observations on the projection. The component planes
+#' of a factor, or of `planes` of several kinds, are plots combined by
+#' patchwork, as in [autoplot.som_fit()]. The full u-matrix also gives the
 #' distances between neighbouring units in the cells between them.
 #'
 #' With `ggplot = TRUE`, `som_girafe()` returns the ggplot object, with the
@@ -72,8 +74,10 @@
 #'
 #' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
 #' @param type the display: one of the displays of [autoplot.som_fit()].
-#' @param fill,form,variables,common_scale,order,values,smoothing,radius
+#' @param fill,form,variables,planes,data,common_scale,order,values
 #'   the options of the displays (see [autoplot.som_fit()]).
+#' @param smoothing,radius the options of the density displays (see
+#'   [autoplot.som_fit()]).
 #' @param sigma,neighbourhood the options of the gradient fields (see
 #'   [autoplot.som_fit()]).
 #' @param borders the borders between groups of units (see
@@ -137,6 +141,8 @@ som_girafe.som_fit <- function(object,
                                fill = NULL,
                                form = NULL,
                                variables = NULL,
+                               planes = NULL,
+                               data = NULL,
                                common_scale = FALSE,
                                order = c("data", "correlation"),
                                values = NULL,
@@ -179,8 +185,8 @@ som_girafe.som_fit <- function(object,
   link <- girafe_link(object, link, ggplot, call)
   check_girafe_editor(edit_groups, ggplot, call)
   options <- list(
-    fill = fill, form = form, variables = variables,
-    common_scale = common_scale, order = order, values = values,
+    fill = fill, form = form, variables = variables, planes = planes,
+    data = data, common_scale = common_scale, order = order, values = values,
     glyph = glyph, global_scale = global_scale, clock = clock,
     smoothing = smoothing, radius = radius, sigma = sigma,
     neighbourhood = neighbourhood, borders = borders,
@@ -258,10 +264,10 @@ som_girafe.som_super_cluster <- function(object,
   link <- girafe_link(object$map, dots$link, ggplot, call)
   check_girafe_editor(dots$edit_groups %||% FALSE, ggplot, call)
   defaults <- list(
-    fill = NULL, form = NULL, variables = NULL, common_scale = FALSE,
-    order = "data", values = NULL, glyph = "lines", global_scale = FALSE,
-    clock = FALSE, smoothing = 3, radius = NULL, sigma = NULL,
-    neighbourhood = "gaussian", edit_groups = FALSE,
+    fill = NULL, form = NULL, variables = NULL, planes = NULL, data = NULL,
+    common_scale = FALSE, order = "data", values = NULL, glyph = "lines",
+    global_scale = FALSE, clock = FALSE, smoothing = 3, radius = NULL,
+    sigma = NULL, neighbourhood = "gaussian", edit_groups = FALSE,
     tooltip = c("observations", "group", "value", "glyph"), glyph_size = 120
   )
   options <- utils::modifyList(defaults, dots, keep.null = TRUE)
@@ -490,9 +496,7 @@ girafe_display <- function(object, type, options, given,
   if (edit) {
     shown$borders <- NULL
   }
-  display <- som_fit_display(object, type, shown, given, call, extra,
-    by_variable = FALSE
-  )
+  display <- som_fit_display(object, type, shown, given, call, extra)
   plot <- display$draw()
   if (type == "training") {
     return(list(plot = plot))
@@ -530,7 +534,9 @@ girafe_display <- function(object, type, options, given,
     gradient = unit_hover(grid, girafe_tooltips(
       tips, units, tip_text(tips, units, gradient_value(display))
     )),
-    components = components_hover(object, display$data, tips),
+    components = components_hover(
+      object, display, tips, inherits(plot, "patchwork")
+    ),
     prototypes = ,
     data = unit_hover(grid, girafe_tooltips(
       tips, units, tip_text(tips, units, counts_value(display, size))
@@ -547,7 +553,15 @@ girafe_display <- function(object, type, options, given,
   editor <- if (edit) {
     girafe_editor(grid, groups, display$outline, "group" %in% tips$parts)
   }
-  list(plot = plot + editor$layers + hover, editor = editor$data)
+  if (inherits(plot, "patchwork")) {
+    ## the planes of several kinds, a plot each (see `planes_display()`)
+    for (k in seq_along(hover)) {
+      plot[[k]] <- plot[[k]] + editor$layers + hover[[k]]
+    }
+  } else {
+    plot <- plot + editor$layers + hover
+  }
+  list(plot = plot, editor = editor$data)
 }
 
 #' Tooltips of the figures of ggiraph
@@ -644,31 +658,43 @@ u_matrix_hover <- function(object, display, form, tips) {
 #' Interactive component planes
 #'
 #' @param object a fitted map.
-#' @param data the data of the component planes (see `components_display()`).
+#' @param display the display of the component planes (see
+#'   `components_display()`).
 #' @param tips the tooltips of the units (see `unit_tips()`).
-#' @returns A layer of ggiraph: the cells of the units in each plane, whose
-#'   tooltips give the value of the variable, highlighted on the glyphs.
+#' @param split whether the planes are plots combined by patchwork (see
+#'   `planes_display()`), rather than the facets of one plot.
+#' @returns A layer of ggiraph, or a list of layers, one per plot, when
+#'   `split` is `TRUE`: the cells of the units in each plane, whose tooltips
+#'   give the value of the plane (see `plane_tips()`), highlighted on the
+#'   glyphs.
 #' @noRd
-components_hover <- function(object, data, tips) {
-  variables <- levels(data$variable)
-  axes <- match(variables, prototype_variable_names(object$prototypes))
-  tooltips <- character(nrow(data))
-  for (k in seq_along(variables)) {
-    rows <- which(data$variable == variables[k])
-    first <- rows[!duplicated(data$unit[rows])]
-    value <- paste0(
-      "<b>", html_escape(variables[k]), ": ",
-      format_values(data$value[first]), "</b>"
+components_hover <- function(object, display, tips, split = FALSE) {
+  grid <- object$model$grid
+  units <- seq_len(grid$size)
+  planes <- plane_tips(display, grid$size)
+  labels <- vapply(planes, `[[`, "", "label")
+  axes <- match(labels, prototype_variable_names(object$prototypes))
+  cells <- grid_cells(grid)
+  pieces <- Map(function(plane, axis) {
+    tooltips <- girafe_tooltips(
+      tips, units, tip_text(tips, units, plane$value),
+      highlight = axis
     )
-    text <- girafe_tooltips(
-      tips, data$unit[first], tip_text(tips, data$unit[first], value),
-      highlight = axes[k]
+    data.frame(
+      x = cells$x, y = cells$y,
+      variable = factor(plane$label, levels = labels), unit = cells$unit,
+      .tooltip = tooltips[cells$unit]
     )
-    tooltips[rows] <- text[match(data$unit[rows], data$unit[first])]
+  }, planes, axes)
+  layer <- function(data) {
+    hover_polygons(
+      data[c("x", "y", "variable")], data$unit, data$.tooltip, data$unit
+    )
   }
-  hover_polygons(
-    data[c("x", "y", "variable")], data$unit, tooltips, data$unit
-  )
+  if (split) {
+    return(unname(lapply(pieces, layer)))
+  }
+  layer(do.call(rbind, pieces))
 }
 
 #' Interactive points of the projection of a map

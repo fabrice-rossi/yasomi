@@ -247,6 +247,61 @@ variables than the four super-clusters, as they would by chance: the
 p-values, not the values of the measures, compare variables between
 groupings.
 
+### Comparing subsets of the observations
+
+The component planes of `autoplot()` can be chosen by a formula,
+`planes`, whose terms are evaluated on the observations of each unit
+(see `?autoplot.som_fit`). A term can therefore summarise a subset of
+them: `mean(price[cut == "Ideal"])` is the mean price of the diamonds of
+an ideal cut in the unit. The observations of a unit have similar
+profiles, so the planes of several subsets compare them at an equal
+profile. Each unit then needs many observations of each subset, more than
+the countries give. The example takes 5000 diamonds of
+`ggplot2::diamonds`. On average, those of an ideal cut, the best one, are
+the cheapest: 14% cheaper than those of a good cut. They are also the
+smallest:
+
+```{r diamonds}
+set.seed(1)
+gems <- ggplot2::diamonds[sample(nrow(ggplot2::diamonds), 5000), ]
+gems <- as.data.frame(gems)
+aggregate(cbind(price, carat) ~ cut, gems, function(x) round(mean(x), 2))
+```
+
+The map is fitted on the logarithm of the weight of the diamonds and on
+their colour and clarity, which are ordered factors, coded by their ranks
+(`ordered = "integer"`). Their cut and their price are left out. Every
+unit holds diamonds of the three cuts compared below. The two planes are
+the ratios of the mean price of the ideal diamonds of the unit to those
+of the good and of the premium diamonds:
+
+```{r diamonds-map, fig.height = 3.6}
+#| fig.alt: >
+#|   Two maps of 48 units on a common scale, from 0.6 to 1.6. On the
+#|   left, the ratio of the mean prices of the ideal and the good diamonds
+#|   of each unit is above 1 in most units, up to 1.6, and as low as 0.64
+#|   in the unit at the top left corner. On the right, the ratio of the
+#|   mean prices of the ideal and the premium diamonds stays between 0.8
+#|   and 1.2, around 1.
+gem_model <- som_model(som_grid(8, 6, topology = "hexagonal"),
+  scaling = "unit_variance", ordered = "integer"
+)
+gem_map <- fit(gem_model, ~ log(carat) + color + clarity, gems)
+autoplot(gem_map,
+  type = "components", data = gems, common_scale = TRUE,
+  planes = ~ mean(price[cut == "Ideal"]) / mean(price[cut == "Good"]) +
+    mean(price[cut == "Ideal"]) / mean(price[cut == "Premium"])
+) +
+  theme(legend.position = "bottom")
+```
+
+Among diamonds of similar weight, colour and clarity, the ideal ones cost
+more than the good ones in 38 units of 48 (the median ratio is 1.14), and
+about as much as the premium ones (the median ratio is 1.00). They were
+cheaper on average because they are smaller, not because of their cut. A ratio is noisy where a
+unit holds few diamonds of a cut: the unit at the top left corner, the
+lowest ratio, holds a single good diamond.
+
 ## Importance of the variables
 
 `variable_importance()` permutes each variable of the training data at

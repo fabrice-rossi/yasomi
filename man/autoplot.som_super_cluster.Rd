@@ -29,7 +29,9 @@
 \item{...}{for the displays of the map, arguments of
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}; nothing otherwise.}
 
-\item{data}{not used (an argument of the generic).}
+\item{data}{for \code{"components"} with \code{planes} (in \code{...}): \code{NULL}
+(default) or the data in which the planes are evaluated (see
+\code{\link[=fortify.som_fit]{fortify.som_fit()}}).}
 }
 \value{
 \code{autoplot()} returns a ggplot object. \code{fortify()} returns a data

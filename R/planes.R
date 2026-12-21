@@ -21,14 +21,18 @@
 #'   grey, under the observations (see `with_observations()`).
 #' @param form `NULL` or the planes of a factor that is not summarised by
 #'   a function: `"bars"`, `"main"` or `"props"` (see `factor_form()`).
-#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`):
-#'   the polygons of every plane, with columns `x`, `y`, `group`, `unit`,
-#'   `variable` (the plane), `kind` (`"value"`, `"main"` or `"bars"`),
-#'   `value`, `relative` and `level`. `draw()` returns one ggplot, a facet
-#'   per plane, when the planes are all numerical or when there is only
-#'   one; otherwise one ggplot per plane, in the order of the formula,
-#'   combined by patchwork, the numerical ones sharing their scale (see
-#'   `share_scales()`).
+#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`),
+#'   and `planes`. `data` holds the polygons of every plane, with columns
+#'   `x`, `y`, `group`, `unit`, `variable` (the plane), `kind` (`"value"`,
+#'   `"main"` or `"bars"`), `value`, `relative` and `level`. `draw()`
+#'   returns one ggplot, a facet per plane, when the planes are all
+#'   numerical or when there is only one; otherwise one ggplot per plane,
+#'   in the order of the formula, combined by patchwork, the numerical ones
+#'   sharing their scale (see `share_scales()`). `planes` describes each
+#'   plane for the interactive displays, named by its label: its `kind`,
+#'   the title of the `legend` and the `levels` of a factor (`NULL` for a
+#'   numerical plane), and whether its bars are `proportions` (those of the
+#'   prototypes) rather than counts.
 #' @noRd
 planes_display <- function(object, terms, env, data, common_scale, order,
                            call, grey = FALSE, form = NULL) {
@@ -92,7 +96,14 @@ planes_display <- function(object, terms, env, data, common_scale, order,
     )
     patchwork::wrap_plots(plots, guides = "collect")
   }
-  list(data = data, draw = draw)
+  planes <- lapply(specs, function(spec) {
+    list(
+      kind = spec$kind, legend = spec$legend, levels = spec$levels,
+      proportions = isTRUE(spec$proportions)
+    )
+  })
+  names(planes) <- vapply(specs, `[[`, "", "label")
+  list(data = data, draw = draw, planes = planes)
 }
 
 #' Terms of the formula of the planes
@@ -175,8 +186,10 @@ plane_context <- function(object, terms, data, env, call) {
 #'   or `"bars"`), `label` (the title of its facet) and, for a numerical
 #'   plane, `value` (one per unit, `NA` for an empty unit); for the main
 #'   level, `level` and `proportion` (one per unit); for bars, `counts` (a
-#'   matrix of the units by the levels) and `limits` (the values of the
-#'   bottom and of the top of the bars); for both, `legend` and `levels`.
+#'   matrix of the units by the levels), `limits` (the values of the
+#'   bottom and of the top of the bars) and `proportions` (`TRUE` for the
+#'   proportions of the levels in the prototypes, absent for counts); for
+#'   both, `legend` and `levels`.
 #' @noRd
 plane_spec <- function(term, context, call) {
   label <- if (rlang::is_symbol(term)) {
@@ -298,7 +311,7 @@ prototype_level_planes <- function(variable, columns, context) {
   if (form == "bars") {
     return(list(list(
       kind = "bars", label = name, legend = name, counts = clipped,
-      limits = c(0, 1), levels = levels
+      limits = c(0, 1), levels = levels, proportions = TRUE
     )))
   }
   if (form == "main") {
