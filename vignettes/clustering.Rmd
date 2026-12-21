@@ -198,33 +198,35 @@ kmeans_fit <- fit(kmeans_model(4), X)
 ```
 
 Its clusters can be placed on the map: each unit is coloured by the
-cluster of most of its countries, each cluster being numbered as the
-super-cluster with which it shares the most countries, beside the hit
-map of the super-clusters, with their borders on both.
+cluster of most of its countries (`main()` in the formula of `planes`),
+the area of its cell proportional to their share, each cluster being
+numbered as the super-cluster with which it shares the most countries,
+beside the hit map of the super-clusters, with their borders on both.
 
 ```{r kmeans-map, fig.height = 3}
 #| fig.alt: >
-#|   Two hit maps of the 48 units side by side, with the borders of the
-#|   four super-clusters: on the left, the cells coloured by super-cluster,
-#|   on the right, by the cluster of the k-means of most of their
-#|   countries. The two maps differ by six units: four units of
-#|   super-cluster 1 along its border with super-cluster 2, one at the top
-#|   and three in the middle, belong to the second group of the k-means,
-#|   as one unit of super-cluster 3 in the middle; one unit of
-#|   super-cluster 2 at the bottom belongs to the first group.
+#|   Two maps of the 48 units side by side, with the borders of the four
+#|   super-clusters: on the left, the hit map coloured by super-cluster, on
+#|   the right, each cell coloured by the cluster of the k-means of most of
+#|   its countries, its area proportional to their share. The two maps
+#|   differ by six units: four units of super-cluster 1 along its border
+#|   with super-cluster 2, one at the top and three in the middle, belong
+#|   to the second group of the k-means, as one unit of super-cluster 3 in
+#|   the middle; one unit of super-cluster 2 at the bottom belongs to the
+#|   first group.
 shared <- table(kmeans = kmeans_fit$cluster, super = clusters$cluster[som$unit])
 matched <- apply(shared, 1, which.max)
-counts <- table(factor(som$unit, levels = 1:48), matched[kmeans_fit$cluster])
-partitions <- list(
-  "super-clusters" = clusters$cluster,
-  "k-means" = as.integer(colnames(counts))[max.col(counts, "first")]
+group <- factor(matched[kmeans_fit$cluster], levels = 1:4)
+super_map <- autoplot(som,
+  fill = factor(clusters$cluster, levels = 1:4), borders = clusters$cluster
 )
-wrap_plots(lapply(names(partitions), function(name) {
-  autoplot(som,
-    fill = factor(partitions[[name]], levels = 1:4),
-    borders = clusters$cluster
-  ) + ggtitle(name)
-}), guides = "collect") &
+kmeans_map <- autoplot(som,
+  type = "components", planes = ~ main(group), data = data.frame(group),
+  borders = clusters$cluster
+)
+(super_map + ggtitle("super-clusters")) +
+  (kmeans_map + ggtitle("k-means") + theme(strip.text = element_blank())) +
+  plot_layout(guides = "collect") &
   labs(fill = "group")
 ```
 

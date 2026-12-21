@@ -346,30 +346,27 @@ mixed <- fit(
 mixed$dissimilarity_weights
 ```
 
-The geography weighs more than the indicators. The hit map, with each unit
-coloured by the main region of its countries, shows that the regions of the
+The geography weighs more than the indicators. The map of the main region
+of the countries of each unit (`main()` in the formula of the component
+planes) shows that the regions of the
 world occupy contiguous areas of the map, which the indicators order from
 the richest countries, on the left, to the poorest ones, on the right.
 
 ```{r multiple-map}
 #| fig.alt: >
-#|   A hexagonal grid of 6 rows of 8 cells, each cell drawn with an area
-#|   proportional to the number of countries of its unit and coloured by
-#|   the main region of its countries. Europe and Central Asia fill the top
-#|   left corner; North America one unit and Latin America and the
-#|   Caribbean four units of the top two rows, in the middle; sub-Saharan
-#|   Africa the right side. The Middle East and North Africa are in the
-#|   centre and at the left end of the fifth row, South Asia in two units
-#|   of the fifth row, and East Asia and the Pacific in most of the bottom
-#|   row.
-units <- factor(mixed$unit, levels = seq_len(mixed$model$grid$size))
-main_region <- tapply(located$region, units, function(region) {
-  names(which.max(table(region)))
-})
-autoplot(mixed, fill = factor(main_region, levels(located$region))) +
+#|   A hexagonal grid of 6 rows of 8 cells, each cell coloured by the main
+#|   region of the countries of its unit, its area proportional to the
+#|   share of that region, within the grey outline of the cell. Europe and
+#|   Central Asia fill the top left corner; North America one unit and
+#|   Latin America and the Caribbean four units of the top two rows, in
+#|   the middle; sub-Saharan Africa the right side. The Middle East and
+#|   North Africa are in the centre and at the left end of the fifth row,
+#|   South Asia in two units of the fifth row, and East Asia and the
+#|   Pacific in most of the bottom row.
+autoplot(mixed, type = "components", planes = ~ main(region), data = located) +
   labs(fill = "main region") +
   guides(fill = guide_legend(ncol = 2)) +
-  theme(legend.position = "bottom")
+  theme(legend.position = "bottom", strip.text = element_blank())
 ```
 
 ## Relations between the variants

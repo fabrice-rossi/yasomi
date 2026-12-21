@@ -187,32 +187,30 @@ unit_regions <- function(map) {
 sapply(maps, unit_regions)
 ```
 
-The hit maps of the balanced and FAMD maps, each cell coloured by the
-main region of its countries, with the borders of their six
-super-clusters, show it.
+The maps of the main region of the countries of each unit (`main()` in
+the formula of the component planes), the area of each cell
+proportional to the share of that region, with the borders of the six
+super-clusters of the balanced and FAMD maps, show it.
 
 ```{r main-region}
-main_region <- function(map) {
-  units <- factor(map$unit, levels = seq_len(map$model$grid$size))
-  counts <- table(units, complete$region)
-  main <- colnames(counts)[max.col(counts, ties.method = "first")]
-  main[rowSums(counts) == 0] <- NA
-  factor(main, levels = levels(complete$region))
-}
 region_map <- function(map, title) {
   borders <- super_cluster(map, k = 6)$cluster
-  autoplot(map, fill = main_region(map), borders = borders) +
-    scale_fill_discrete("Main region", drop = FALSE) +
+  autoplot(map,
+    type = "components", planes = ~ main(region), data = complete,
+    borders = borders
+  ) +
+    labs(fill = "Main region") +
     ggtitle(title) +
-    theme(legend.position = "bottom")
+    theme(legend.position = "bottom", strip.text = element_blank())
 }
 ```
 
 ```{r regions-balanced, fig.height = 5.5}
 #| fig.alt: >
-#|   The hit map of the balanced coding, a hexagonal grid of 6 rows of 8
-#|   cells, each filled by a hexagon of size proportional to its number of
-#|   countries and coloured by their main region; three cells are empty.
+#|   The map of the balanced coding, a hexagonal grid of 6 rows of 8
+#|   cells, each coloured by the main region of its countries, its area
+#|   proportional to the share of that region, within the grey outline of
+#|   the cell; three cells are empty.
 #|   Europe and Central Asia fill most of the left half, Sub-Saharan Africa
 #|   the right side, Latin America five cells at the bottom middle, the
 #|   Middle East the top left corner and three cells at the top right,
@@ -229,7 +227,7 @@ region_map(maps$balanced, "Balanced coding")
 
 ```{r regions-famd, fig.height = 5.5}
 #| fig.alt: >
-#|   The hit map of the FAMD coding, coloured in the same way, with nine
+#|   The map of the FAMD coding, drawn in the same way, with nine
 #|   empty cells. The same layout, Europe and Central Asia on the left,
 #|   Sub-Saharan Africa on the right, Latin America at the bottom middle,
 #|   with the Middle East and South Asia at the top, East Asia and the
@@ -359,7 +357,7 @@ unit_regions(adaptive_map)
 
 ```{r regions-adaptive, fig.height = 5.5}
 #| fig.alt: >
-#|   The hit map of the map with adaptive weights, coloured by the main
+#|   The map with adaptive weights, coloured by the main
 #|   region of the units as the previous ones, with four empty cells and
 #|   the borders of six super-clusters. Europe and Central Asia fill the
 #|   left half, Sub-Saharan Africa the right and the bottom right corner,
@@ -418,7 +416,7 @@ unit_regions(gower_map)
 
 ```{r regions-gower, fig.height = 5.5}
 #| fig.alt: >
-#|   The hit map of the map of Gower's dissimilarity, coloured by the main
+#|   The map of Gower's dissimilarity, coloured by the main
 #|   region of the units as the previous ones, with ten empty cells and the
 #|   borders of six super-clusters. Europe and Central Asia fill the left
 #|   third, Latin America the middle, Sub-Saharan Africa the bottom right,
