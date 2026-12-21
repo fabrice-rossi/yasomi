@@ -127,6 +127,11 @@ given by `fortify()` methods and by functions returning data frames.
   over the cells in shades of grey. It shows where the groups or the values
   of a variable lie with respect to the valleys and the ridges of the map,
   also on large maps, whose units hold few observations each.
+* The glyphs of a single variable, such as one number per observation
+  in the `"data"` display, are a horizontal dash at the height of the
+  value (lines), the observations of a unit piling up as a strip plot,
+  or a ray from the centre (stars), in `autoplot()` and in the tooltips
+  of `som_plotly()` and `som_girafe()`: a single point drew nothing.
 * Star glyphs can be drawn as clocks (`clock = TRUE` in `autoplot()`),
   starting at the top and turning clockwise, for cyclic variables such as
   the hours of a day; bar glyphs of more than 12 variables, whose colours

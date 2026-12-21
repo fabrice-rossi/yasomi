@@ -328,7 +328,8 @@ test_that("the data display gives one glyph per observation", {
   expect_equal(data$unit[!duplicated(data$group)], map$unit)
   values <- rnorm(length(map$unit))
   one <- ggplot2::fortify(map, type = "data", values = values)
-  expect_equal(nrow(one), length(map$unit))
+  # a dash per observation
+  expect_equal(nrow(one), 2 * length(map$unit))
 })
 
 test_that("a factor gives the counts of its levels on a common scale", {
@@ -590,6 +591,37 @@ test_that("the displays on the grid draw borders between groups of units", {
     class = "yasomi_warning_unused_argument"
   )
   expect_snapshot(ggplot2::autoplot(map, borders = 1:3), error = TRUE)
+})
+
+test_that("the glyphs of a single variable are dashes and rays", {
+  skip_if_not_installed("ggplot2")
+  map <- fit_reference_map("numeric")
+  grid <- map$model$grid
+  values <- seq_along(map$unit)
+  lines <- ggplot2::fortify(map, type = "data", values = values)
+  expect_identical(nrow(lines), 2L * length(values))
+  # two points per observation, at the same height, across the box
+  first <- lines[c(TRUE, FALSE), ]
+  second <- lines[c(FALSE, TRUE), ]
+  expect_identical(first$group, seq_along(values))
+  expect_identical(second$group, seq_along(values))
+  expect_equal(first$y, second$y)
+  expect_equal(second$x - first$x, rep(0.8, length(values)))
+  expect_equal((first$x + second$x) / 2, grid$pts[map$unit, 1])
+  # a ray from the centre of the unit
+  stars <- ggplot2::fortify(map, type = "data", values = values, glyph = "stars")
+  first <- stars[c(TRUE, FALSE), ]
+  expect_equal(first$x, grid$pts[map$unit, 1])
+  expect_equal(first$y, grid$pts[map$unit, 2])
+  # the prototypes of a map of a single variable
+  single <- fit(som_model(grid), reference_data()$train[, 1, drop = FALSE])
+  prototypes <- ggplot2::fortify(single, type = "prototypes")
+  expect_equal(nrow(prototypes), 2 * grid$size)
+  skip_if_not_installed("vdiffr")
+  vdiffr::expect_doppelganger(
+    "data single variable",
+    ggplot2::autoplot(map, type = "data", values = values)
+  )
 })
 
 test_that("the displays on the grid draw the observations (#153)", {

@@ -402,6 +402,13 @@ test_that("glyph_svg() draws the glyphs of the script of the tooltips", {
   expect_identical(glyph_svg(list(numeric(0)), meta), list(svg = "", width = 0))
 })
 
+test_that("glyph_svg() draws a single variable as a dash or a ray", {
+  lines <- glyph_svg(list(1000), list(glyph = "lines", size = 90))
+  expect_match(lines$svg, "points=\"9,0 81,0\"", fixed = TRUE)
+  stars <- glyph_svg(list(1000), list(glyph = "stars", size = 100))
+  expect_match(stars$svg, "points=\"0,0 50,0\"", fixed = TRUE)
+})
+
 test_that("glyph_svg() draws profiles and bars", {
   meta <- list(
     glyph = "lines", size = 90, mean = c(500, 500, 500),

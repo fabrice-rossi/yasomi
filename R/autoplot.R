@@ -1611,7 +1611,9 @@ glyph_scale <- function(values, global_scale) {
 #' half-width 0.4 and half-height 0.45 (rectangular grid) or 0.33 (hexagonal
 #' grid), star plots of radius at most 0.5, whose rays start on the right
 #' and turn anticlockwise, or start at the top and turn clockwise (a
-#' clock).
+#' clock). A single variable is a horizontal dash across the box at the
+#' height of its value (lines), or a ray from the centre (stars): one point
+#' would draw nothing.
 #'
 #' @param values a numerical matrix with one row per glyph and named
 #'   columns.
@@ -1623,7 +1625,8 @@ glyph_scale <- function(values, global_scale) {
 #' @param clock whether the stars start at the top and turn clockwise.
 #' @returns A data frame with one row per point (lines, stars) or per bar,
 #'   with columns `group` (the index of the glyph), `unit`, `variable`, and
-#'   `x` and `y`, or `xmin`, `xmax`, `ymin` and `ymax`.
+#'   `x` and `y`, or `xmin`, `xmax`, `ymin` and `ymax`; with a single
+#'   variable, two points per line or star.
 #' @noRd
 glyph_data <- function(values, centres, units, topology, glyph,
                        global_scale, clock = FALSE) {
@@ -1671,7 +1674,38 @@ glyph_data <- function(values, centres, units, topology, glyph,
     base$ymin <- centre_y - height
     base$ymax <- base$ymin + 2 * height * scaled
   }
+  if (p == 1L && glyph != "bars") {
+    base <- single_variable_glyphs(base, centres, glyph, width)
+  }
   base
+}
+
+#' Glyphs of a single variable
+#'
+#' A glyph of a single point draws nothing: the point of each glyph is
+#' doubled into a dash across the box (lines) or a ray from the centre of
+#' the glyph (stars).
+#'
+#' @param base the data of the glyphs, one point per glyph (see
+#'   `glyph_data()`).
+#' @param centres a two-column matrix of the centres of the glyphs.
+#' @param glyph `"lines"` or `"stars"`.
+#' @param width the half-width of the box of the lines.
+#' @returns `base` with two rows per glyph, in the order of the glyphs.
+#' @noRd
+single_variable_glyphs <- function(base, centres, glyph, width) {
+  start <- base
+  if (glyph == "lines") {
+    start$x <- base$x - width
+    base$x <- base$x + width
+  } else {
+    start$x <- centres[, 1]
+    start$y <- centres[, 2]
+  }
+  both <- rbind(start, base)
+  both <- both[order(both$group, rep(1:2, each = nrow(base))), , drop = FALSE]
+  rownames(both) <- NULL
+  both
 }
 
 #' Half-height of the box of a glyph
