@@ -22,7 +22,7 @@
   factors](https://fabrice-rossi.github.io/yasomi/articles/mixed-data.md):
 - [Maps of dissimilarity and kernel
   data](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.md):
-- [Maps of contingency
+- [Maps of contingency and disjunctive
   tables](https://fabrice-rossi.github.io/yasomi/articles/contingency.md):
 - [Online training and large
   data](https://fabrice-rossi.github.io/yasomi/articles/online.md):

@@ -105,6 +105,7 @@ for the test values of the observations selected in an interactive page.
 
 Other fitted map tools:
 [`format.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/format.som_fit.md),
+[`level_deviations()`](https://fabrice-rossi.github.io/yasomi/reference/level_deviations.md),
 [`predict.som_numeric()`](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md),
 [`project_graph()`](https://fabrice-rossi.github.io/yasomi/reference/project_graph.md),
 [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md),

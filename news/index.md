@@ -602,7 +602,7 @@ methods and by functions returning data frames.
   [`wrap()`](https://fabrice-rossi.github.io/yasomi/reference/xdim.md)
   ([\#105](https://github.com/fabrice-rossi/yasomi/issues/105)).
 
-### Contingency tables
+### Contingency and disjunctive tables
 
 - [`fit()`](https://generics.r-lib.org/reference/fit.html) maps the rows
   and the columns of a contingency table (a `"table"` object) on the
@@ -617,6 +617,23 @@ methods and by functions returning data frames.
   on their own part of the profiles, for the quality measures too: Kaski
   and Lagus’ error measures the paths between their units on that part
   ([\#83](https://github.com/fabrice-rossi/yasomi/issues/83)).
+- [`fit()`](https://generics.r-lib.org/reference/fit.html) maps the
+  individuals of a survey and the levels of its factors on the same grid
+  with KDISJ (Cottrell et al., 2004), given the complete disjunctive
+  table built by the new
+  [`disjunctive_table()`](https://fabrice-rossi.github.io/yasomi/reference/disjunctive_table.md)
+  ([\#180](https://github.com/fabrice-rossi/yasomi/issues/180)). As in
+  multiple correspondence analysis, every level has the same norm, and
+  each individual is extended by its rarest level. The batch and the
+  online algorithms are available. The `"labels"` display of
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  writes the individuals and the levels in two colours, and
+  [`augment()`](https://generics.r-lib.org/reference/augment.html) gives
+  their units. The new
+  [`level_deviations()`](https://fabrice-rossi.github.io/yasomi/reference/level_deviations.md)
+  checks that the levels lie among their individuals: it compares the
+  number of individuals of each level in its unit or super-cluster with
+  the number expected from its frequency.
 
 ### Online training
 
@@ -1707,7 +1724,8 @@ methods and by functions returning data frames.
     dissimilarities that are not Euclidean, the median SOM and the maps
     of several dissimilarities;
   - [`vignette("contingency")`](https://fabrice-rossi.github.io/yasomi/articles/contingency.md),
-    new, maps the manufacturers and the classes of cars with KORRESP;
+    new, maps the manufacturers and the classes of cars with KORRESP,
+    and the cars described by five factors with KDISJ;
   - [`vignette("online")`](https://fabrice-rossi.github.io/yasomi/articles/online.md),
     new, presents the online algorithm, on larger data, and compares
     Letrémy’s online algorithm with the default one, which organises the

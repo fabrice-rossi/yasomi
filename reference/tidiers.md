@@ -49,8 +49,10 @@ A data frame:
   prototype of its unit, computed as by the map, on the scaled and coded
   data; for a map of a contingency table without `data`, one row per row
   and per column of the table, with columns `.label`, `.type` (`"row"`
-  or `"column"`), `.unit` and `.distance`; for a GTM, also `.x` and
-  `.y`, the posterior mean of the observation (see
+  or `"column"`), `.unit` and `.distance`, and for a map of a
+  disjunctive table, one row per individual and per level, `.type` being
+  `"individual"` or `"level"`; for a GTM, also `.x` and `.y`, the
+  posterior mean of the observation (see
   [`posterior_means()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)),
   and `.log_likelihood`, its log-likelihood;
 
@@ -144,6 +146,7 @@ energy, which needs a neighbourhood.
 Other fitted map tools:
 [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md),
 [`format.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/format.som_fit.md),
+[`level_deviations()`](https://fabrice-rossi.github.io/yasomi/reference/level_deviations.md),
 [`predict.som_numeric()`](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md),
 [`project_graph()`](https://fabrice-rossi.github.io/yasomi/reference/project_graph.md),
 [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md),

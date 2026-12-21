@@ -239,7 +239,8 @@ observations drawn over the displays on the grid):
 - `"labels"`: one row per label drawn, with columns `label`,
   `observation` (the index of the training observation), `unit`, `x` and
   `y` (the position of the label), and `type` (`"row"` or `"column"`)
-  for a contingency table;
+  for a contingency table, `"individual"` or `"level"` for a disjunctive
+  table;
 
 - `"projection"`: one row per observation and per prototype, with
   columns `kind` (`"observation"` or `"prototype"`), `unit`, `x` and
@@ -289,7 +290,7 @@ The display is chosen by `type`:
   [`fit()`](https://generics.r-lib.org/reference/fit.html)) except for
   dissimilarities (and for the P- and U\*-matrices of dissimilarities,
   the radius); the P- and U\*-matrices are not available for contingency
-  tables.
+  and disjunctive tables.
 
 - `"gradient"`: the gradient field of the map (Pölzlbauer et al., 2006,
   see
@@ -400,11 +401,12 @@ The display is chosen by `type`:
   with `values`.
 
 - `"labels"`: the labels of the observations written in the cells of
-  their units, the rows and the columns of a contingency table in two
-  colours. The labels are by default the names of the observations (the
-  row names of the data or the labels of the dissimilarities kept in the
-  map), or `values`, one per training observation; the missing and empty
-  ones are skipped. Available for every map.
+  their units, the rows and the columns of a contingency table, or the
+  individuals and the levels of a disjunctive table, in two colours. The
+  labels are by default the names of the observations (the row names of
+  the data or the labels of the dissimilarities kept in the map), or
+  `values`, one per training observation; the missing and empty ones are
+  skipped. Available for every map.
 
 - `"projection"`: the map in the data space, with the observations, the
   prototypes, and segments joining the prototypes of neighbouring units

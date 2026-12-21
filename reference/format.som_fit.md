@@ -60,6 +60,7 @@ class `"summary_som_fit"`, a list with components:
 
 Other fitted map tools:
 [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md),
+[`level_deviations()`](https://fabrice-rossi.github.io/yasomi/reference/level_deviations.md),
 [`predict.som_numeric()`](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md),
 [`project_graph()`](https://fabrice-rossi.github.io/yasomi/reference/project_graph.md),
 [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md),

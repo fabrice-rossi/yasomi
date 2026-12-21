@@ -2,12 +2,12 @@
 
 yasomi implements Kohonen’s self-organising map (SOM), trained by the
 batch or the online algorithm, for vector data, possibly incomplete, for
-data described by dissimilarities or by a kernel, and for contingency
-tables. It includes the classical displays of the fitted maps, measures
-of their quality and tools to choose their parameters, to cluster their
-units and to interpret them. This vignette shows the main features of
-the package on vector data; the other vignettes, listed [at its
-end](#going-further), go further.
+data described by dissimilarities or by a kernel, for contingency tables
+and for surveys. It includes the classical displays of the fitted maps,
+measures of their quality and tools to choose their parameters, to
+cluster their units and to interpret them. This vignette shows the main
+features of the package on vector data; the other vignettes, listed [at
+its end](#going-further), go further.
 
 ``` r
 
@@ -665,10 +665,10 @@ present:
   data](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.md)
   (`"dissimilarities"`): maps of data described by dissimilarities,
   several of them, or by a kernel;
-- [Maps of contingency
+- [Maps of contingency and disjunctive
   tables](https://fabrice-rossi.github.io/yasomi/articles/contingency.md)
   (`"contingency"`): maps of the rows and the columns of a contingency
-  table;
+  table, and of the individuals and the levels of a survey;
 - [Online training and large
   data](https://fabrice-rossi.github.io/yasomi/articles/online.md)
   (`"online"`): the online training algorithm, and maps of larger data;

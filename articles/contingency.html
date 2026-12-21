@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Maps of contingency tables • yasomi</title>
+<title>Maps of contingency and disjunctive tables • yasomi</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -21,7 +21,7 @@
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
-<meta property="og:title" content="Maps of contingency tables">
+<meta property="og:title" content="Maps of contingency and disjunctive tables">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -54,7 +54,7 @@
     <li><a class="dropdown-item" href="../articles/vectors.html">Incomplete data, outliers and the weights of the variables</a></li>
     <li><a class="dropdown-item" href="../articles/mixed-data.html">Mixed data: numerical variables and factors</a></li>
     <li><a class="dropdown-item" href="../articles/dissimilarities.html">Maps of dissimilarity and kernel data</a></li>
-    <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency tables</a></li>
+    <li><a class="dropdown-item" href="../articles/contingency.html">Maps of contingency and disjunctive tables</a></li>
     <li><a class="dropdown-item" href="../articles/online.html">Online training and large data</a></li>
     <li><a class="dropdown-item" href="../articles/gtm.html">The generative topographic mapping</a></li>
     <li><a class="dropdown-item" href="../articles/gtm-explained.html">How the generative topographic mapping works</a></li>
@@ -81,7 +81,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.svg" class="logo" alt=""><h1>Maps of contingency tables</h1>
+      <img src="../logo.svg" class="logo" alt=""><h1>Maps of contingency and disjunctive tables</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/fabrice-rossi/yasomi/blob/master/vignettes/contingency.Rmd" class="external-link"><code>vignettes/contingency.Rmd</code></a></small>
@@ -97,7 +97,9 @@ the rows and the columns in the same low-dimensional space, so that the
 associated rows and columns are close. KORRESP (Cottrell et al., 2004;
 Cottrell and Letrémy, 2005) does the same on the grid of a
 self-organising map: the rows and the columns are assigned to its units,
-the associated ones to the same or to neighbouring units.</p>
+the associated ones to the same or to neighbouring units. KDISJ, by the
+same authors, extends it to surveys, whose individuals are described by
+several categorical variables.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://fabrice-rossi.github.io/yasomi/">yasomi</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span></code></pre></div>
@@ -250,6 +252,113 @@ several rows and columns are a unit away from those they go with:
 Hyundai and Volkswagen from the classes they share with Honda and Audi,
 Nissan and Pontiac from the mid-size cars, and the pickups from
 Dodge.</p>
+</div>
+<div class="section level2">
+<h2 id="individuals-and-levels-of-a-survey">Individuals and levels of a survey<a class="anchor" aria-label="anchor" href="#individuals-and-levels-of-a-survey"></a>
+</h2>
+<p>A survey describes individuals by several categorical variables.
+KDISJ (Cottrell et al., 2004; Cottrell and Letrémy, 2005) maps the
+individuals and the levels of all the variables on the same grid, as
+multiple correspondence analysis does in a plane. We describe the 234
+cars of <code>mpg</code> by five variables: their class, drive, number
+of cylinders, fuel and type of transmission.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">answers</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  class <span class="op">=</span> <span class="va">mpg</span><span class="op">$</span><span class="va">class</span>,</span>
+<span>  drive <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">mpg</span><span class="op">$</span><span class="va">drv</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"4wd"</span>, <span class="st">"front"</span>, <span class="st">"rear"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  cyl <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">mpg</span><span class="op">$</span><span class="va">cyl</span><span class="op">)</span>,</span>
+<span>  fuel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">mpg</span><span class="op">$</span><span class="va">fl</span>,</span>
+<span>    labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CNG"</span>, <span class="st">"diesel"</span>, <span class="st">"ethanol"</span>, <span class="st">"premium"</span>, <span class="st">"regular"</span><span class="op">)</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  trans <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"\\(.*"</span>, <span class="st">""</span>, <span class="va">mpg</span><span class="op">$</span><span class="va">trans</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">survey</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/disjunctive_table.html">disjunctive_table</a></span><span class="op">(</span><span class="va">answers</span><span class="op">)</span></span>
+<span><span class="va">survey</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; ── <span style="font-weight: bold;">Disjunctive table</span> ──</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; • 234 individuals, 5 variables, 21 levels.</span></span>
+<span><span class="co">#&gt; • Variables: <span style="color: #00BB00;">class</span>, <span style="color: #00BB00;">drive</span>, <span style="color: #00BB00;">cyl</span>, <span style="color: #00BB00;">fuel</span>, and <span style="color: #00BB00;">trans</span>.</span></span></code></pre></div>
+<p><code><a href="../reference/disjunctive_table.html">disjunctive_table()</a></code> builds the complete disjunctive
+table of the survey: one column per level, whose indicators tell which
+individuals have the level. KDISJ corrects it as multiple correspondence
+analysis does. An individual is described by its row, and a level by its
+column, so that two levels are close when they share their individuals,
+whatever their frequencies. Each individual is also extended by the
+column of its rarest level, its most specific feature, and each
+prototype has a part for the individuals and a part for the levels (see
+the section “Disjunctive tables” of <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">?fit</a></code>).
+<code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> fits a map to the table:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">kdisj</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">5</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span>, <span class="va">survey</span><span class="op">)</span></span>
+<span><span class="va">kdisj</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; ── <span style="font-weight: bold;">Self-organising map of a disjunctive table (KDISJ)</span> ──</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; • Grid: hexagonal grid of 6 x 5 units, diameter 6.083.</span></span>
+<span><span class="co">#&gt; • Training: batch algorithm, continuous annealing with 26 radii from <span style="color: #0000BB;">4.055</span> down</span></span>
+<span><span class="co">#&gt; to <span style="color: #0000BB;">0</span>.</span></span>
+<span><span class="co">#&gt; • Neighbourhood: gaussian kernel, normalised, single assignment rule.</span></span></code></pre></div>
+<p>The levels written on the map show what characterises each of its
+regions. The <code>"labels"</code> display does not draw missing labels:
+the labels below keep the levels only, as the 234 cars would cover the
+map. The thick borders separate four super-clusters of the units.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">clusters</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/super_cluster.html">super_cluster</a></span><span class="op">(</span><span class="va">kdisj</span>, k <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="va">described</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment</a></span><span class="op">(</span><span class="va">kdisj</span><span class="op">)</span></span>
+<span><span class="va">levels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">described</span><span class="op">$</span><span class="va">.type</span> <span class="op">==</span> <span class="st">"level"</span>, <span class="va">described</span><span class="op">$</span><span class="va">.label</span>, <span class="cn">NA</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">kdisj</span>, type <span class="op">=</span> <span class="st">"labels"</span>, values <span class="op">=</span> <span class="va">levels</span>, borders <span class="op">=</span> <span class="va">clusters</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="contingency_files/figure-html/kdisj-levels-1.png" class="r-plt" alt="A hexagonal grid of 5 rows of 6 cells, with the levels of the five variables written in the cells of their units and thick borders around four super-clusters. On the top left, class_midsize and drive_front. On the left and the bottom left, class_compact, cyl_4, fuel_premium and trans_manual. On the top and the right, cyl_6, class_minivan, class_pickup, fuel_regular, trans_auto, drive_4wd, class_suv, cyl_8 and, at the bottom right, fuel_ethanol. In the middle and at the bottom, class_subcompact, fuel_diesel, fuel_CNG, cyl_5, class_2seater and drive_rear." width="100%"></p>
+<p>The map separates the large cars on the top right (the sport-utility
+vehicles, the pickups and the minivans, with four-wheel drive, six or
+eight cylinders and an automatic transmission), the mid-size cars with
+front drive on the top left, and the compact cars with four cylinders,
+premium fuel and a manual transmission on the bottom left. The
+subcompact and the two-seat cars, with rear drive, lie in the middle and
+at the bottom, with the rare engines of five cylinders and the rare
+fuels, diesel and compressed natural gas.</p>
+<p><code><a href="../reference/level_deviations.html">level_deviations()</a></code> checks the positions of the levels
+against their individuals, as Cottrell and Letrémy (2005) do. The
+deviation of a level is the number of individuals of its super-cluster
+that have the level, minus the number expected if they had it as often
+as all the individuals do. A positive deviation means that the level is
+over-represented among the individuals near it.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/level_deviations.html">level_deviations</a></span><span class="op">(</span><span class="va">kdisj</span>, <span class="va">clusters</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    variable      level group size observed   expected  deviation</span></span>
+<span><span class="co">#&gt; 1     class    2seater     3   52        5  1.1111111  3.8888889</span></span>
+<span><span class="co">#&gt; 2     class    compact     4   47       46  9.4401709 36.5598291</span></span>
+<span><span class="co">#&gt; 3     class    midsize     1   41       41  7.1837607 33.8162393</span></span>
+<span><span class="co">#&gt; 4     class    minivan     2   94       11  4.4188034  6.5811966</span></span>
+<span><span class="co">#&gt; 5     class     pickup     2   94       33 13.2564103 19.7435897</span></span>
+<span><span class="co">#&gt; 6     class subcompact     3   52       34  7.7777778 26.2222222</span></span>
+<span><span class="co">#&gt; 7     class        suv     2   94       50 24.9059829 25.0940171</span></span>
+<span><span class="co">#&gt; 8     drive        4wd     2   94       82 41.3760684 40.6239316</span></span>
+<span><span class="co">#&gt; 9     drive      front     1   41       38 18.5726496 19.4273504</span></span>
+<span><span class="co">#&gt; 10    drive       rear     3   52       24  5.5555556 18.4444444</span></span>
+<span><span class="co">#&gt; 11      cyl          4     4   47       32 16.2692308 15.7307692</span></span>
+<span><span class="co">#&gt; 12      cyl          5     3   52        2  0.8888889  1.1111111</span></span>
+<span><span class="co">#&gt; 13      cyl          6     2   94       35 31.7350427  3.2649573</span></span>
+<span><span class="co">#&gt; 14      cyl          8     2   94       47 28.1196581 18.8803419</span></span>
+<span><span class="co">#&gt; 15     fuel        CNG     3   52        0  0.2222222 -0.2222222</span></span>
+<span><span class="co">#&gt; 16     fuel     diesel     3   52        5  1.1111111  3.8888889</span></span>
+<span><span class="co">#&gt; 17     fuel    ethanol     2   94        8  3.2136752  4.7863248</span></span>
+<span><span class="co">#&gt; 18     fuel    premium     4   47       21 10.4444444 10.5555556</span></span>
+<span><span class="co">#&gt; 19     fuel    regular     2   94       79 67.4871795 11.5128205</span></span>
+<span><span class="co">#&gt; 20    trans       auto     2   94       74 63.0683761 10.9316239</span></span>
+<span><span class="co">#&gt; 21    trans     manual     4   47       22 15.4658120  6.5341880</span></span></code></pre></div>
+<p>All the deviations are positive, but that of the fuel CNG, which a
+single car uses: the levels lie among the individuals that have them.
+The main classes, the three drives and the eight cylinders have the
+largest deviations: they structure the survey. The six cylinders, the
+automatic transmission and the regular fuel are frequent everywhere, and
+their super-clusters exceed their expected numbers by less than a
+fifth.</p>
+<p>As for KORRESP, the batch algorithm presents all the individuals and
+the levels at once, and <code><a href="../reference/som_online.html">som_online()</a></code> gives the original
+online algorithm: it presents alternately an individual, extended by one
+of its rarest levels, and a level.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

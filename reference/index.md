@@ -50,6 +50,10 @@ matrix, assigning new data to its units and describing it.
 - [`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md)
   [`as.dist(`*`<kernel_matrix>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md)
   : Turn a matrix or a dissimilarity matrix into a kernel matrix
+- [`disjunctive_table()`](https://fabrice-rossi.github.io/yasomi/reference/disjunctive_table.md)
+  [`format(`*`<disjunctive_table>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/disjunctive_table.md)
+  [`print(`*`<disjunctive_table>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/disjunctive_table.md)
+  : Complete disjunctive table of a survey
 - [`predict(`*`<som_numeric>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)
   [`predict(`*`<som_relational>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)
   [`predict(`*`<som_kernel>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)
@@ -163,7 +167,8 @@ them and display them.
 
 Describe the units and the super-clusters by the variables, measure the
 importance of the variables, test the association of other variables
-with the map and project a graph of the observations onto it.
+with the map, check the positions of the levels of a survey and project
+a graph of the observations onto it.
 
 - [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md)
   : Describe the units or the super-clusters of a map
@@ -177,6 +182,8 @@ with the map and project a graph of the observations onto it.
   : Display the importance of the variables of a map
 - [`som_association()`](https://fabrice-rossi.github.io/yasomi/reference/som_association.md)
   : Association of variables with the units of a map
+- [`level_deviations()`](https://fabrice-rossi.github.io/yasomi/reference/level_deviations.md)
+  : Deviations of the levels of a survey on its map
 - [`project_graph()`](https://fabrice-rossi.github.io/yasomi/reference/project_graph.md)
   : Project a graph onto a self-organising map
 - [`autoplot(`*`<som_graph>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_graph.md)
