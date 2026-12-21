@@ -21,6 +21,7 @@ and
 
 library(yasomi)
 library(ggplot2)
+library(patchwork)
 ```
 
 ## The relational SOM
@@ -169,7 +170,7 @@ new <- c("Lisbon", "Stockholm", "Vienna")
 known <- setdiff(labels(eurodist), new)
 map <- fit(som_model(grid), as.dist(distances[known, known]))
 #> Warning in fit(som_model(grid), as.dist(distances[known, known])): Negative squared dissimilarities replaced by zero during the training
-#> ℹ The smallest value is -329823.80866947: the dissimilarities may not be
+#> ℹ The smallest value is -329823.808669469: the dissimilarities may not be
 #>   Euclidean.
 split(known, map$unit)
 #> $`1`
@@ -270,7 +271,28 @@ split(labels(eurodist), clipped_cities$unit)
 
 The clipped distances are very close to the road distances, and the map
 fitted to them, without negative squared distances, is almost the same:
-only Paris has moved, to the unit of Brussels and Calais.
+only Paris has moved, to the unit of Brussels and Calais. The labels of
+the two maps (the `"labels"` display, side by side), the cities that
+moved in capitals, show it:
+
+``` r
+
+moved <- cities$unit != clipped_cities$unit
+city_names <- labels(eurodist)
+city_names[moved] <- toupper(city_names[moved])
+city_labels <- function(map, title) {
+  autoplot(map, type = "labels", values = city_names) + ggtitle(title)
+}
+city_labels(cities, "road distances") +
+  city_labels(clipped_cities, "clipped distances")
+```
+
+![Two hexagonal grids of 3 rows of 4 cells side by side, the maps fitted
+to the road distances and to the clipped distances, with the names of
+the cities in the cells of their units. The two maps are the same but
+for Paris, written in capitals: in the top left cell with Cherbourg on
+the first map, in the next cell with Brussels and Calais on the
+second.](dissimilarities_files/figure-html/spectrum-maps-1.png)
 
 ## The median SOM
 

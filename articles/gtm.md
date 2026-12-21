@@ -22,6 +22,7 @@ works](https://fabrice-rossi.github.io/yasomi/articles/gtm-explained.md)
 
 library(yasomi)
 library(ggplot2)
+library(patchwork)
 ```
 
 ## A first GTM
@@ -316,6 +317,43 @@ overfit the 81 countries of the fit. The BIC of the fits to all the
 countries, smallest with 2 x 2 basis functions of width 1, also favours
 the small bases.
 
+The component planes show what the larger bases do. Those of GDP per
+capita and of forest for bases of 2 x 2, 3 x 3 and 4 x 4 functions of
+width 1, fitted to the same 81 countries, are drawn without fading, each
+from its minimum to its maximum, one map per row:
+
+``` r
+
+sides <- 2:4
+wrap_plots(lapply(sides, function(side) {
+  model <- gtm_model(grid,
+    basis = som_grid(side, side, topology = "hexagonal"), width = 1
+  )
+  part <- fit(model, X[train, ])
+  autoplot(part,
+    type = "components", variables = c("gdp_per_capita", "forest"),
+    fade = FALSE
+  ) + ggtitle(paste(side, "x", side, "basis functions"))
+}), ncol = 1, guides = "collect")
+```
+
+![Six smooth component planes in two columns, GDP per capita on the left
+and forest on the right, of GTMs with bases of 2 x 2, 3 x 3 and 4 x 4
+functions in three rows, each from its minimum in dark blue to its
+maximum in yellow, and titled by its variable and its R squared. GDP per
+capita decreases from the left to the right in the three maps, in
+straight bands with 2 x 2 functions, slightly curved ones with 3 x 3 and
+4 x 4; its R squared stays near 0.95. Forest has a single broad maximum
+at the bottom with 2 x 2 functions, a maximum in the bottom right corner
+with 3 x 3, and several small maxima along the bottom edge and bumps
+elsewhere with 4 x 4; its R squared grows from 0.48 to
+0.83.](gtm_files/figure-html/basis-planes-1.png)
+
+With 2 x 2 functions, the planes are simple: a gradient, a single broad
+maximum. With 4 x 4 functions, it bends to follow the countries of the
+fit, and its planes have bumps of their own, which the other countries
+do not share: the overfitting seen in their likelihood.
+
 ## Comparison with the SOM
 
 The measures of the quality of a map (see
@@ -349,6 +387,34 @@ are not tied to a smooth surface. The GTM has a much smaller topographic
 error, its neighbouring units having close prototypes, and the
 trustworthiness and the continuity of both maps are close: they preserve
 the neighbourhoods of the countries equally well.
+
+The projections of the two maps on the first two principal components of
+the countries (`autoplot(map, type = "projection")`, side by side) show
+why:
+
+``` r
+
+(autoplot(som, type = "projection") + ggtitle("SOM")) +
+  (autoplot(gtm, type = "projection") + ggtitle("GTM"))
+```
+
+![Two panels side by side, the SOM and the GTM, each showing the
+countries as grey points in the plane of their first two principal
+components, with the prototypes as black points joined to those of their
+neighbouring units by black segments. The grid of the SOM is folded
+through the cloud of the countries, its segments crossing each other,
+and reaches most countries. The grid of the GTM is a smooth curved
+sheet, its segments regular, from the dense group of countries on the
+left to the right; a few countries at the extremes, at the bottom left
+and on the far right, lie beyond
+it.](gtm_files/figure-html/comparison-projection-1.png)
+
+The prototypes of the SOM follow the countries wherever they are, its
+grid folding through the cloud: the price of its smaller quantisation
+error is a less regular map. Those of the GTM lie on a smooth surface,
+which leaves the most extreme countries away from it: its prototypes are
+an image of the latent grid by a smooth mapping, and its neighbouring
+units stay close in the data space.
 
 ## Missing values
 

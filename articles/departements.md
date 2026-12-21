@@ -424,13 +424,15 @@ Verleysen, 2002; Hennig, 2007; see
 ``` r
 
 set.seed(42)
-for (k in 2:6) {
-  reliability <- som_reliability(model, X,
+reliabilities <- lapply(2:6, function(k) {
+  som_reliability(model, X,
     n_boot = 50, weights = weights,
     clusters = function(map) super_cluster(map, k = k)
   )
+})
+for (reliability in reliabilities) {
   jaccard <- format(reliability$clusters$jaccard, digits = 2)
-  cat(k, "super-clusters:", jaccard, "\n")
+  cat(nrow(reliability$clusters), "super-clusters:", jaccard, "\n")
 }
 #> 2 super-clusters: 0.94 0.61 
 #> 3 super-clusters: 0.87 0.54 0.64 
@@ -438,6 +440,41 @@ for (k in 2:6) {
 #> 5 super-clusters: 0.68 0.37 0.50 0.44 0.81 
 #> 6 super-clusters: 0.48 0.37 0.65 0.42 0.45 0.77
 ```
+
+On maps of France, each département is coloured by the mean Jaccard
+similarity of its super-cluster on the reference map:
+
+``` r
+
+partitions <- paste(2:6, "super-clusters")
+stability <- do.call(rbind, lapply(reliabilities, function(reliability) {
+  found <- reliability$clusters
+  reference <- reliability$reference
+  groups <- super_cluster(reference, k = nrow(found))$cluster[reference$unit]
+  jaccard <- found$jaccard[match(groups, found$super_cluster)]
+  data.frame(outlines,
+    partition = factor(partitions[nrow(found) - 1], partitions),
+    jaccard = jaccard[departement]
+  )
+}))
+ggplot(stability, aes(long, lat, group = group, fill = jaccard)) +
+  geom_polygon(colour = "white", linewidth = 0.1) +
+  facet_wrap(vars(partition), nrow = 2) +
+  scale_fill_viridis_c("Jaccard", limits = c(0, 1)) +
+  coord_quickmap() +
+  theme_void() +
+  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+```
+
+![Five maps of France, for 2 to 6 super-clusters, the départements
+coloured by the mean Jaccard similarity of their super-cluster, from
+dark purple (0) to yellow (1). With two super-clusters, most of France
+is yellow (0.94), the Paris region and the Rhône teal (0.61); with
+three, the rest of France stays light green (0.87). With four and five,
+the départements of the large cities and those around Paris and Lyon are
+darker (0.37 to 0.50), the rest of France green (0.68 to 0.76). With
+six, all of France is dark teal (0.37 to 0.48), but the Paris region,
+green (0.77).](departements_files/figure-html/reliability-france-1.png)
 
 Only the first split is stable: the Paris region against the rest of
 France. The next ones (Paris, the Rhône and the Hauts-de-Seine apart
@@ -708,11 +745,12 @@ better:
 vote_ratios <- function(fitted, clusters) {
   som_association(fitted, votes, clusters, n_perm = 1)$association
 }
-round(data.frame(
+vote_comparison <- data.frame(
   without = vote_ratios(map, clusters),
   adaptive = vote_ratios(grouped, grouped_clusters),
   row.names = names(votes)
-), 2)
+)
+round(vote_comparison, 2)
 #>               without adaptive
 #> abstention       0.21     0.23
 #> arthaud          0.63     0.69
@@ -728,6 +766,35 @@ round(data.frame(
 #> poutou           0.32     0.47
 #> dupont_aignan    0.32     0.31
 ```
+
+``` r
+
+vote_order <- rownames(vote_comparison)[order(vote_comparison$without)]
+ratios_long <- data.frame(
+  vote = factor(rep(rownames(vote_comparison), 2), vote_order),
+  map = rep(c("without weights", "adaptive weights"),
+    each = nrow(vote_comparison)
+  ),
+  ratio = c(vote_comparison$without, vote_comparison$adaptive)
+)
+ggplot(ratios_long, aes(ratio, vote)) +
+  geom_line(aes(group = vote), colour = "grey60") +
+  geom_point(aes(colour = map), size = 2.5) +
+  labs(
+    x = "correlation ratio between the six super-clusters", y = NULL,
+    colour = NULL
+  ) +
+  theme(legend.position = "bottom")
+```
+
+![A dot plot of the correlation ratios of the votes for the twelve
+candidates and of the abstention between the six super-clusters, without
+weights (blue) and with the adaptive weights (red), joined by grey
+lines, the votes ordered by their ratio without weights. The largest
+change is for Zemmour, from 0.26 to 0.63; Macron, Poutou, Jadot and
+Hidalgo rise by 0.09 to 0.15; Lassalle falls from 0.34 to 0.18; the
+others change by 0.06 at
+most.](departements_files/figure-html/adaptive-votes-plot-1.png)
 
 The super-clusters of the weighted map explain much more of the variance
 of the votes for Éric Zemmour, whose best results were on the
@@ -779,6 +846,40 @@ c(
 #>       som     means 
 #> 0.6835833 1.0150368
 ```
+
+``` r
+
+centres <- colMeans(complete)
+standard <- function(values) (values - centres[columns]) / scales[columns]
+imputations <- data.frame(
+  hidden = standard(complete[cells]),
+  imputed = c(
+    standard(imputed[cells]),
+    standard(colMeans(hidden, na.rm = TRUE)[columns])
+  ),
+  method = rep(c("map", "means"), each = length(cells))
+)
+ggplot(imputations, aes(hidden, imputed)) +
+  geom_abline(colour = "grey50", linetype = "dashed") +
+  geom_point(alpha = 0.2, size = 0.6) +
+  facet_wrap(vars(method)) +
+  coord_equal() +
+  labs(
+    x = "hidden value (standard deviations from the mean)",
+    y = "imputed value"
+  )
+```
+
+![Two scatter plots of the imputed values against the hidden ones, in
+standard deviations from the means of the indicators, with the diagonal
+dashed. With the map, the points follow the diagonal, the largest hidden
+values, beyond 2.5, being imputed lower; with the means, all the points
+lie on a horizontal line at
+0.](departements_files/figure-html/impute-plot-1.png)
+
+The map imputes each value from the prototype of its unit: it follows
+the hidden values, but draws the most extreme ones towards the
+prototypes.
 
 ## One dissimilarity per group
 

@@ -179,10 +179,10 @@ clothes <- project(fashion_pca$x)
 ```
 
 Two functions draw the results: the three projections side by side, and
-the u-matrix of the map in grey levels, from white (the closest
-neighbouring prototypes) to black (the most distant), with the
-observations spread over their units and, optionally, the borders of
-groups of units.
+the u-matrix of the map, over which `values` draws the observations
+around the centres of their units, its cells in grey levels from light
+(the closest neighbouring prototypes) to dark (the most distant), with,
+optionally, the borders of groups of units (`borders`).
 
 ``` r
 
@@ -206,26 +206,8 @@ draw_projections <- function(coordinates, label) {
 }
 ## groups: the group of each unit, whose borders are drawn
 draw_map <- function(map, label, groups = NULL) {
-  cells <- fortify(map, type = "u_matrix")
-  grid <- map$model$grid
-  positions <- grid$pts[map$unit, ] + runif(2 * length(label), -0.3, 0.3)
-  points <- data.frame(
-    x = positions[, 1], y = positions[, 2], label = label
-  )
-  borders <- if (!is.null(groups)) {
-    geom_segment(
-      aes(xend = .data$xend, yend = .data$yend),
-      data = grid_borders(grid, groups), linewidth = 0.4
-    )
-  }
-  ggplot(cells, aes(.data$x, .data$y)) +
-    geom_polygon(aes(group = .data$cell, fill = .data$distance)) +
-    geom_point(aes(colour = .data$label), data = points, size = 0.3) +
-    borders +
-    scale_fill_gradient("distance", low = "white", high = "black") +
-    guides(colour = guide_legend(NULL, override.aes = list(size = 2))) +
-    coord_equal() +
-    theme_void()
+  autoplot(map, type = "u_matrix", values = label, borders = groups) +
+    labs(colour = NULL)
 }
 ```
 
@@ -266,14 +248,14 @@ draw_map(digits$map, optdigits$digit)
 ```
 
 ![The u-matrix of the torus of 80 by 50 units fitted on the digits, in
-grey levels from white to black, with the digits as coloured points
-spread over their units. The map is divided into about ten light regions
-of points of a single colour, separated by dark grey to black lines: the
-0s at the top left, continued on the right edge, the 4s next to them,
-the 7s at the top, continued at the bottom, the 5s and the 2s at the top
-right, the 9s and the 3s on the right, the 6s at the bottom left, the 1s
-and the 8s at the bottom in the middle, and the 2s again at the bottom
-right.](emergent-maps_files/figure-html/digits-map-1.png)
+grey levels from light to dark, with the digits as coloured points
+around the centres of their units. The map is divided into about ten
+light regions of points of a single colour, separated by dark grey
+lines: the 0s at the top left, continued on the right edge, the 4s next
+to them, the 7s at the top, continued at the bottom, the 5s and the 2s
+at the top right, the 9s and the 3s on the right, the 6s at the bottom
+left, the 1s and the 8s at the bottom in the middle, and the 2s again at
+the bottom right.](emergent-maps_files/figure-html/digits-map-1.png)
 
 UMAP and t-SNE place the observations; the map also has prototypes,
 which here are images.
@@ -355,14 +337,14 @@ draw_map(clothes$map, fashion$kind)
 ```
 
 ![The u-matrix of the torus of 80 by 50 units fitted on the clothes, in
-grey levels from white to black, with the images as coloured points
-spread over their units. On the left, the ankle boots at the top, the
-sneakers in a very light region in the middle, the sandals around them
-and the bags at the bottom; a dark ridge runs from top to bottom between
-them and the middle of the map, where the trousers lie in a light region
-enclosed by dark lines, and the dresses above them. The right half is
-light grey with faint ridges: T-shirts at the top right and at the
-bottom, pullovers, coats and shirts mixed in
+grey levels from light to dark, with the images as coloured points
+around the centres of their units. On the left, the ankle boots at the
+top, the sneakers in a very light region in the middle, the sandals
+around them and the bags at the bottom; a dark ridge runs from top to
+bottom between them and the middle of the map, where the trousers lie in
+a light region enclosed by dark lines, and the dresses above them. The
+right half is light grey with faint ridges: T-shirts at the top right
+and at the bottom, pullovers, coats and shirts mixed in
 between.](emergent-maps_files/figure-html/clothes-map-1.png)
 
 The prototypes, turned back into images by the rotation of the PCA, draw
@@ -497,13 +479,7 @@ hits <- tabulate(digits$map$unit, nrow(digits$map$prototypes))
 tapply(density$density, ifelse(hits == 0, "empty", "occupied"), mean)
 #>    empty occupied 
 #> 1668.844 1460.205
-cells <- grid_cells(digits$map$model$grid)
-cells$density <- density$density[cells$unit]
-ggplot(cells, aes(.data$x, .data$y)) +
-  geom_polygon(aes(group = .data$unit, fill = .data$density)) +
-  scale_fill_viridis_c("density") +
-  coord_equal() +
-  theme_void()
+autoplot(digits$map, type = "p_matrix")
 ```
 
 ![The P-matrix of the map fitted on the digits, coloured from dark
@@ -596,7 +572,7 @@ lapply(quality, function(q) round(summarise_quality(q), 3))
 #>        area trustworthiness continuity
 #> SOM   0.435           0.993      0.975
 #> UMAP  0.425           0.989      0.986
-#> t-SNE 0.512           0.994      0.987
+#> t-SNE 0.511           0.994      0.987
 #> PCA   0.320           0.924      0.979
 ```
 
@@ -769,6 +745,20 @@ table(
 #>            10   0 189   0   2  57   3   0  19   4 140
 ```
 
+``` r
+
+draw_map(digits$map, optdigits$digit, super_cluster(digits$map, k = 10)$cluster)
+```
+
+![The u-matrix of the torus fitted on the digits, in grey levels, with
+the digits as coloured points around their units and black lines around
+Ward's ten super-clusters of the map. The lines follow most of the dark
+ridges; there is none between the 3s and the 9s, on the right, which
+share a super-cluster, while a line crosses the region of the 1s, whose
+upper part joins the small valley of 9s and a corner of the 4s in
+another
+super-cluster.](emergent-maps_files/figure-html/digits-ward-map-1.png)
+
 The valleys leave 12% of the digits on the ridges, mostly 8s, 9s, 7s, 3s
 and 1s, and the others agree with the digits best of all the partitions
 of the map: eight valleys hold a single digit each, one holds the 1s and
@@ -782,12 +772,12 @@ draw_map(digits$map, optdigits$digit, digit_valleys)
 ```
 
 ![The u-matrix of the torus fitted on the digits, in grey levels, with
-the digits as coloured points spread over their units and black lines
-around the ten valleys: the lines follow the dark ridges, each ridge
-lying between two lines. Eight valleys hold the points of a single
-digit; one, in the middle of the bottom half, holds the 1s and the 8s,
-with no line between them; a small valley in the middle of the map,
-between the 7s, the 1s and the 8s, holds 9s and
+the digits as coloured points around their units and black lines around
+the ten valleys: the lines follow the dark ridges, each ridge lying
+between two lines. Eight valleys hold the points of a single digit; one,
+in the middle of the bottom half, holds the 1s and the 8s, with no line
+between them; a small valley in the middle of the map, between the 7s,
+the 1s and the 8s, holds 9s and
 7s.](emergent-maps_files/figure-html/digits-valleys-1.png)
 
 ``` r
@@ -816,6 +806,41 @@ others, which suits a clustering by density; the map lays the digits
 next to each other, with passages between them, such as the 1s and the
 8s.
 
+The groups of HDBSCAN on the coordinates of UMAP, for the digits and the
+clothes, the observations left apart in grey:
+
+``` r
+
+umap_sets <- list(digits = digits, clothes = clothes)
+hdbscan_points <- do.call(rbind, lapply(names(umap_sets), function(name) {
+  coordinates <- umap_sets[[name]]$coordinates$UMAP
+  group <- groups[[name]]$`UMAP, HDBSCAN`
+  data.frame(
+    data = factor(name, names(umap_sets)), x = coordinates[, 1],
+    y = coordinates[, 2],
+    group = factor(ifelse(group == 0, NA, group))
+  )
+}))
+ggplot(hdbscan_points, aes(x, y, colour = group)) +
+  geom_point(size = 0.3) +
+  facet_wrap(vars(data), scales = "free") +
+  scale_colour_discrete(na.value = "grey80") +
+  theme_void() +
+  theme(
+    aspect.ratio = 1, legend.position = "none",
+    strip.text = element_text(margin = margin(4, 4, 4, 4))
+  )
+```
+
+![Two scatter plots of the coordinates of UMAP, for the digits and the
+clothes, the observations coloured by their group of HDBSCAN, those left
+apart in grey. Digits: compact groups far apart, each of a single
+colour, and a few small groups next to each other on the left, with grey
+points between them. Clothes: six groups, a large elongated one in the
+middle, two smaller ones on its left and below it, and three on the
+right, two of them touching, with grey points between
+them.](emergent-maps_files/figure-html/hdbscan-1.png)
+
 On the clothes, no method recovers the ten kinds, which overlap. Ward’s
 super-clusters of the map are again close to Ward’s clustering of the
 data, and better than HDBSCAN on UMAP, which finds six groups: the
@@ -823,6 +848,29 @@ trousers, the bags, the tops with the dresses, and three groups of
 shoes. The ridges of the map are too faint for its valleys: there are at
 most seven of them, more than a third of the images lie on the ridges,
 and the largest valley mixes the tops with the trousers and the dresses.
+Ward’s ten super-clusters on the map of the clothes:
+
+``` r
+
+draw_map(clothes$map, fashion$kind, super_cluster(clothes$map, k = 10)$cluster)
+```
+
+![The u-matrix of the torus fitted on the clothes, in grey levels, with
+the images as points coloured by kind and black lines around Ward's ten
+super-clusters. The ridges are faint, but for dark lines around the
+trousers, in the middle, and on the left, between the ankle boots and
+the bags. The ankle boots, the sneakers, the dresses and the bags (in
+two super-clusters) have super-clusters of their own; the trousers share
+theirs with a few dresses, and the sandals theirs with T-shirts, shirts
+and sneakers; the T-shirts, the pullovers, the coats and the shirts are
+spread over three super-clusters of the right half, whose lines cut
+across their mixed
+regions.](emergent-maps_files/figure-html/clothes-ward-map-1.png)
+
+The super-clusters follow the kinds where ridges separate them, the
+ankle boots, the sneakers, the bags and the trousers, but the sandals
+share theirs with tops, and the mixed tops are cut into compact groups
+that no ridge supports: Ward’s criterion needs none.
 
 ## Computing times
 
@@ -830,11 +878,11 @@ and the largest valley mixes the tops with the trousers and the dresses.
 
 rbind(digits = digits$times, clothes = clothes$times)
 #>            SOM  UMAP t-SNE   PCA
-#> digits  30.238 6.929 8.900 0.020
-#> clothes 22.731 5.476 7.535 0.014
+#> digits  25.036 5.545 6.959 0.016
+#> clothes 17.578 4.353 6.068 0.011
 ```
 
-On four threads, the map takes 30 seconds on the digits and 23 on the
+On four threads, the map takes 25 seconds on the digits and 18 on the
 clothes, against a few seconds for UMAP and t-SNE, and a fraction of a
 second for PCA. The cost of an epoch of the map grows with the product
 of the numbers of observations, of units and of variables, while UMAP
@@ -922,19 +970,19 @@ start_quality <- list(
 start_quality
 #> $digits
 #>                  time  area trustworthiness continuity ridges valleys
-#> PCA, 157 steps 30.238 0.390           0.994      0.973  0.122   0.877
-#> PCA, 20 steps   4.069 0.391           0.994      0.966  0.097   0.535
-#> UMAP, 20 steps 12.351 0.368           0.993      0.972  0.090   0.866
+#> PCA, 157 steps 25.036 0.390           0.994      0.973  0.122   0.877
+#> PCA, 20 steps   3.356 0.391           0.994      0.966  0.097   0.535
+#> UMAP, 20 steps  9.786 0.368           0.993      0.972  0.090   0.866
 #> 
 #> $clothes
 #>                  time  area trustworthiness continuity ridges valleys
-#> PCA, 157 steps 22.731 0.435           0.993      0.975  0.363   0.273
-#> PCA, 20 steps   3.134 0.430           0.993      0.966  0.486   0.299
-#> UMAP, 20 steps  9.586 0.421           0.992      0.976  0.591   0.427
+#> PCA, 157 steps 17.578 0.435           0.993      0.975  0.363   0.273
+#> PCA, 20 steps   2.420 0.430           0.993      0.966  0.486   0.299
+#> UMAP, 20 steps  7.603 0.421           0.992      0.976  0.532   0.447
 ```
 
-Started from UMAP, the map takes 12 seconds on the digits, UMAP
-included, instead of 30, and it is organised as well as the map of the
+Started from UMAP, the map takes 10 seconds on the digits, UMAP
+included, instead of 25, and it is organised as well as the map of the
 article: as continuous, with valleys that match the digits as well. But
 it keeps the arrangement of UMAP at the small scale: its area under
 \\R\_{NX}\\ falls to about that of UMAP. The short training from PCA
@@ -942,8 +990,8 @@ keeps the small neighbourhoods, but not the large-scale organisation:
 its continuity falls, and its valleys cut the digits. On the clothes,
 the map started from UMAP is as continuous as the map of the article,
 its area again close to that of UMAP; its valleys match the kinds better
-(an adjusted Rand index of 0.43 against 0.27), but they leave more of
-the images on the ridges (59% against 36%). On the digits, each digit
+(an adjusted Rand index of 0.45 against 0.27), but they leave more of
+the images on the ridges (53% against 36%). On the digits, each digit
 takes a single region of the sheet, but for a few 8s, and the ridges lie
 where UMAP leaves empty space between its groups.
 
@@ -958,6 +1006,28 @@ coloured points spread over their units. Each digit occupies one light
 region, apart from small groups of 8s next to the 0s and the 4s; dark
 grey ridges separate the regions, and a short ridge crosses the region
 of the 1s.](emergent-maps_files/figure-html/digits-umap-start-1.png)
+
+The short training from PCA, on the torus, shows what the large radii
+bring:
+
+``` r
+
+draw_map(starts$digits$maps$`PCA, 20 steps`, optdigits$digit)
+```
+
+![The u-matrix of the torus of 80 by 50 units trained on the digits from
+the initialisation by PCA and a radius of 10 in 20 steps, in grey
+levels, with the digits as coloured points. Most digits fill a light
+region bounded by dark ridges, but the 1s fill a large region on the
+right and a small one left of the 6s, beyond a ridge; the 5s a region at
+the top left and small ones between the 9s and the 0s and at the bottom;
+the 8s several small regions, at the top, on the right edge and at the
+bottom.](emergent-maps_files/figure-html/digits-short-pca-1.png)
+
+In twenty steps from a radius of 10, the map has no time to gather the
+digits: pieces of the 1s, the 5s and the 8s stay apart from their main
+regions, beyond ridges, which the long training from a radius of 30
+gathers, and which the layout of UMAP gathers from the start.
 
 ## In short
 

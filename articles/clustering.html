@@ -101,7 +101,8 @@ sample of observations, by fitting the map to bootstrap samples (de
 Bodt, Cottrell and Verleysen, 2002).</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://fabrice-rossi.github.io/yasomi/">yasomi</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span></code></pre></div>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://patchwork.data-imaginist.com" class="external-link">patchwork</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
 <h2 id="data-and-map">Data and map<a class="anchor" aria-label="anchor" href="#data-and-map"></a>
 </h2>
@@ -194,13 +195,19 @@ the component planes.</p>
 <span><span class="co">#&gt;             2          0                   6                  21           3</span></span>
 <span><span class="co">#&gt;             3          2                  14                   4           0</span></span>
 <span><span class="co">#&gt;             4          9                   7                   0           0</span></span></code></pre></div>
+<p>On the map, the <code>"data"</code> display draws in each unit the
+numbers of its countries of each income group, here with the borders of
+the super-clusters:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">clusters</span>, type <span class="op">=</span> <span class="st">"data"</span>, values <span class="op">=</span> <span class="va">income</span><span class="op">)</span></span></code></pre></div>
+<p><img src="clustering_files/figure-html/income-map-1.png" class="r-plt" alt="The map of the 48 units with the borders of the four super-clusters, each cell holding bars of the numbers of its countries in each income group: low in red, lower middle in green, upper middle in blue, high in purple. The high income countries fill the units of super-cluster 1, on the left; the upper middle income ones those of super-cluster 2, the band in the middle, with a few high income ones; the lower middle income ones those of super-cluster 3, on the right, with some upper middle income ones; the low income countries lie in super-cluster 4, at the bottom right, with lower middle income ones, and in two units of super-cluster 3 above it, near the right edge." width="100%"></p>
 <p><code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> measures how well the super-clusters separate
 the observations: their explained variance, compared with that of the
 units, the pseudo-F statistic of Caliński and Harabasz (1974), <span class="math inline">\(F = \frac{R^2_k /
 (k - 1)}{(1 - R^2_k) / (n - k)}\)</span> for <span class="math inline">\(n\)</span> observations, which compares
 clusterings with different numbers of clusters (the larger, the better),
 and, for vector data, an analysis of variance of each variable.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cluster_summary</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">clusters</span><span class="op">)</span></span>
 <span><span class="va">cluster_summary</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -242,11 +249,36 @@ p-values of the tests are too small.</p>
 <p>A k-means clustering of the data into four clusters explains a
 similar proportion of their variance, 60%, but its clusters are not
 organised on a map.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">kmeans_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/kmeans_model.html">kmeans_model</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="fl">1</span> <span class="op">-</span> <span class="fu"><a href="../reference/quantisation_error.html">quantisation_error</a></span><span class="op">(</span><span class="va">kmeans_fit</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">X</span>, scale <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 0.5972515</span></span></code></pre></div>
+<p>Its clusters can be placed on the map: each unit is coloured by the
+cluster of most of its countries, each cluster being numbered as the
+super-cluster with which it shares the most countries, beside the hit
+map of the super-clusters, with their borders on both.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">shared</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>kmeans <span class="op">=</span> <span class="va">kmeans_fit</span><span class="op">$</span><span class="va">cluster</span>, super <span class="op">=</span> <span class="va">clusters</span><span class="op">$</span><span class="va">cluster</span><span class="op">[</span><span class="va">som</span><span class="op">$</span><span class="va">unit</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">matched</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">shared</span>, <span class="fl">1</span>, <span class="va">which.max</span><span class="op">)</span></span>
+<span><span class="va">counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">som</span><span class="op">$</span><span class="va">unit</span>, levels <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">48</span><span class="op">)</span>, <span class="va">matched</span><span class="op">[</span><span class="va">kmeans_fit</span><span class="op">$</span><span class="va">cluster</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">partitions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  <span class="st">"super-clusters"</span> <span class="op">=</span> <span class="va">clusters</span><span class="op">$</span><span class="va">cluster</span>,</span>
+<span>  <span class="st">"k-means"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/maxCol.html" class="external-link">max.col</a></span><span class="op">(</span><span class="va">counts</span>, <span class="st">"first"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">wrap_plots</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">partitions</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>,</span>
+<span>    fill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">partitions</span><span class="op">[[</span><span class="va">name</span><span class="op">]</span><span class="op">]</span>, levels <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">)</span>,</span>
+<span>    borders <span class="op">=</span> <span class="va">clusters</span><span class="op">$</span><span class="va">cluster</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="va">name</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span>, guides <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span> <span class="op">&amp;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"group"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="clustering_files/figure-html/kmeans-map-1.png" class="r-plt" alt="Two hit maps of the 48 units side by side, with the borders of the four super-clusters: on the left, the cells coloured by super-cluster, on the right, by the cluster of the k-means of most of their countries. The two maps differ by six units: four units of super-cluster 1 along its border with super-cluster 2, one at the top and three in the middle, belong to the second group of the k-means, as one unit of super-cluster 3 in the middle; one unit of super-cluster 2 at the bottom belongs to the first group." width="100%"></p>
+<p>The k-means and the super-clusters agree but for six units along
+their borders: the k-means moves the border between the richest
+countries and the next group by about one unit. The groups of the
+k-means are not ordered, however: placed on the map of the SOM, they
+borrow its order.</p>
 </div>
 <div class="section level3">
 <h3 id="contiguous-super-clusters">Contiguous super-clusters<a class="anchor" aria-label="anchor" href="#contiguous-super-clusters"></a>
@@ -256,11 +288,11 @@ if the organisation of the map makes it likely. With
 <code>contiguous = TRUE</code>, the hierarchical clustering only merges
 super-clusters that have neighbouring units (Murtagh, 1985): each
 super-cluster is then a connected region of the map.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">contiguous</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/super_cluster.html">super_cluster</a></span><span class="op">(</span><span class="va">som</span>, k <span class="op">=</span> <span class="fl">4</span>, contiguous <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">contiguous</span><span class="op">)</span></span></code></pre></div>
 <p><img src="clustering_files/figure-html/contiguous-1.png" class="r-plt" alt="The hit map coloured by four contiguous super-clusters. Super-cluster 1 covers the left part of the map, super-cluster 2 a band in its middle, super-cluster 3 its top right part, and super-cluster 4 five cells of the bottom right corner." width="100%"></p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>ward <span class="op">=</span> <span class="va">clusters</span><span class="op">$</span><span class="va">cluster</span>, contiguous <span class="op">=</span> <span class="va">contiguous</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     contiguous</span></span>
 <span><span class="co">#&gt; ward  1  2  3  4</span></span>
@@ -290,7 +322,7 @@ over the u-matrix, in shades of grey, light for small distances; the
 default width, here <span class="math inline">\(\sigma = 1\)</span>, is
 one sixth of the number of units along the shorter side of the map, as
 the authors recommend.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">clusters</span>, type <span class="op">=</span> <span class="st">"gradient"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="clustering_files/figure-html/gradient-1.png" class="r-plt" alt="The hexagonal grid of 48 units, the cells in shades of grey from light (mean distance 1.5) to dark (5), with one black arrow per unit and the borders of the four super-clusters. The longest arrows are in the left part of the map, in super-cluster 1, and point towards the light cells left of the middle; the arrows around the darkest cell, below the middle, point away from it. The arrows of the units of the edges lie along the edges, and many arrows of the right part of the map are short." width="100%"></p>
 <p>The arrows of super-cluster 1 converge on the valley of the richer
@@ -302,7 +334,7 @@ arrow lies along the edge.</p>
 which draw the borders between the clusters: the longer and wider the
 line, the sharper the border. A larger width smooths the field over more
 units and keeps the main borders.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">clusters</span>, type <span class="op">=</span> <span class="st">"gradient"</span>, form <span class="op">=</span> <span class="st">"borderlines"</span>, sigma <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
 <p><img src="clustering_files/figure-html/borderlines-1.png" class="r-plt" alt="The same grid with orange lines instead of the arrows, centred on the units and wider when longer, for a kernel of width 2. The longest lines run down the middle left of the map, vertical, near the border between super-clusters 1 and 2, and obliquely across the left part of super-cluster 1; shorter lines run along the border between super-clusters 2 and 3 and next to super-cluster 4, in the bottom right corner." width="100%"></p>
 <p>With <span class="math inline">\(\sigma = 2\)</span>, the sharpest
@@ -349,7 +381,7 @@ its largest Jaccard similarity <span class="math inline">\(|C \cap D| /
 observations of the sample, averaged over the samples (Hennig,
 2007).</li>
 </ul>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
 <span><span class="va">reliability</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_reliability.html">som_reliability</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">X</span>,</span>
 <span>  clusters <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span><span class="op">)</span> <span class="fu"><a href="../reference/super_cluster.html">super_cluster</a></span><span class="op">(</span><span class="va">map</span>, k <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
@@ -378,10 +410,10 @@ neighbours on the reference map: the neighbourhoods are far from
 perfectly stable, as expected from a map of 48 units for 121 countries.
 The stability of each country is on the hit map of the reference map:
 the cells are coloured by the mean stability of their countries.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">reliability</span><span class="op">)</span></span></code></pre></div>
 <p><img src="clustering_files/figure-html/stability-1.png" class="r-plt" alt="The hit map of the reference map, the cells coloured by the mean stability of their countries on a scale from 0 to 1, between 0.41 and 0.80: the most stable units are in the top left and bottom right corners, the least stable ones in the middle of the map and in the bottom row." width="100%"></p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">observations</span> <span class="op">&lt;-</span> <span class="va">reliability</span><span class="op">$</span><span class="va">observations</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">observations</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">observations</span><span class="op">$</span><span class="va">stability</span><span class="op">)</span>, <span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                    observation unit stability</span></span>
@@ -405,7 +437,7 @@ their sample less well: the two best matching units of a third of them
 are not adjacent (a mean topographic error of 0.33 out of the bag,
 against 0.14 in the bag), and the mean error of Kaski and Lagus grows
 from 3.4 to 5.4.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">reliability</span>, type <span class="op">=</span> <span class="st">"errors"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="clustering_files/figure-html/errors-1.png" class="r-plt" alt="Three panels of box plots of the errors of the bootstrap maps, in the bag and out of the bag, each with a dashed line at the error of the reference map on the whole data. Quantisation error: in the bag between about 1 and 2.2, around 1.5; out of the bag between about 4.5 and 6.8, around 5.7; dashed line at 2.5. Topographic error: in the bag between about 0.04 and 0.27, around 0.14; out of the bag between about 0.15 and 0.51, around 0.33; dashed line at 0.12. Error of Kaski and Lagus: in the bag between about 2.9 and 3.9, around 3.4; out of the bag between about 4.4 and 6.2, around 5.4; dashed line at 3.7." width="100%"></p>
 <p>The super-clusters at both ends of the map are stable: those of the
@@ -415,10 +447,10 @@ almost every bootstrap map, with mean Jaccard similarities of 0.78 and
 about 0.55, and they are dissolved (a similarity below 0.5) on more than
 30% of the samples. Their border is not well defined by the data, which
 change gradually from one to the other.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">reliability</span>, type <span class="op">=</span> <span class="st">"clusters"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="clustering_files/figure-html/jaccard-1.png" class="r-plt" alt="Box plots of the Jaccard similarities of the four super-clusters with those of the bootstrap maps, with dashed lines at 0.5 and 0.75. Those of super-clusters 1 and 4 lie mostly above 0.7, with medians of about 0.80 and 0.90; those of super-clusters 2 and 3 spread between 0.2 and 1, with medians of about 0.55." width="100%"></p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">reliability</span><span class="op">$</span><span class="va">clusters</span></span>
 <span><span class="co">#&gt;   super_cluster   jaccard dissolved</span></span>
 <span><span class="co">#&gt; 1             1 0.7767963      0.01</span></span>
@@ -429,20 +461,39 @@ change gradually from one to the other.</p>
 with two super-clusters, both are stable; with three or four, only the
 super-clusters at the ends of the map are, and with five, only that of
 the poorest countries.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
-<span><span class="kw">for</span> <span class="op">(</span><span class="va">k</span> <span class="kw">in</span> <span class="fl">2</span><span class="op">:</span><span class="fl">5</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">stability</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_reliability.html">som_reliability</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">X</span>,</span>
+<span><span class="va">stabilities</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fl">2</span><span class="op">:</span><span class="fl">5</span>, <span class="kw">function</span><span class="op">(</span><span class="va">k</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/som_reliability.html">som_reliability</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">X</span>,</span>
 <span>    n_boot <span class="op">=</span> <span class="fl">50</span>,</span>
 <span>    clusters <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span><span class="op">)</span> <span class="fu"><a href="../reference/super_cluster.html">super_cluster</a></span><span class="op">(</span><span class="va">map</span>, k <span class="op">=</span> <span class="va">k</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">stability</span> <span class="kw">in</span> <span class="va">stabilities</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">jaccard</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">stability</span><span class="op">$</span><span class="va">clusters</span><span class="op">$</span><span class="va">jaccard</span>, digits <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="va">k</span>, <span class="st">"super-clusters:"</span>, <span class="va">jaccard</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">stability</span><span class="op">$</span><span class="va">clusters</span><span class="op">)</span>, <span class="st">"super-clusters:"</span>, <span class="va">jaccard</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="co">#&gt; 2 super-clusters: 0.88 0.74 </span></span>
 <span><span class="co">#&gt; 3 super-clusters: 0.72 0.46 0.73 </span></span>
 <span><span class="co">#&gt; 4 super-clusters: 0.76 0.52 0.55 0.87 </span></span>
 <span><span class="co">#&gt; 5 super-clusters: 0.42 0.55 0.58 0.64 0.88</span></span></code></pre></div>
+<p>On the hit maps of the reference maps, each unit coloured by the mean
+Jaccard similarity of its super-cluster:</p>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">wrap_plots</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">stabilities</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">reference</span> <span class="op">&lt;-</span> <span class="va">stabilities</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">reference</span></span>
+<span>  <span class="va">groups</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/super_cluster.html">super_cluster</a></span><span class="op">(</span><span class="va">reference</span>, k <span class="op">=</span> <span class="va">i</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span><span class="op">$</span><span class="va">cluster</span></span>
+<span>  <span class="va">found</span> <span class="op">&lt;-</span> <span class="va">stabilities</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">clusters</span></span>
+<span>  <span class="va">jaccard</span> <span class="op">&lt;-</span> <span class="va">found</span><span class="op">$</span><span class="va">jaccard</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">groups</span>, <span class="va">found</span><span class="op">$</span><span class="va">super_cluster</span><span class="op">)</span><span class="op">]</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">reference</span>, fill <span class="op">=</span> <span class="va">jaccard</span>, borders <span class="op">=</span> <span class="va">groups</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">i</span> <span class="op">+</span> <span class="fl">1</span>, <span class="st">"super-clusters"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span>, guides <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span> <span class="op">&amp;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_c</a></span><span class="op">(</span><span class="st">"Jaccard"</span>, limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="clustering_files/figure-html/jaccard-k-maps-1.png" class="r-plt" alt="Four hit maps of the reference map, for 2, 3, 4 and 5 super-clusters, with the borders of the super-clusters, each cell coloured by the mean Jaccard similarity of its super-cluster, from dark purple (0) to yellow (1). With two super-clusters, the left one is light green (0.88), the right one green (0.74). With three, the left and right super-clusters are green (0.72 and 0.73), the middle one dark teal (0.46). With four, the left and bottom right super-clusters are light green (0.76 and 0.87), the two middle ones teal (0.52 and 0.55). With five, the left super-cluster is split, its top part dark blue (0.42), and only the bottom right one stays light green (0.88)." width="100%"></p>
+<p>The super-cluster of the poorest countries, at the bottom right,
+stays stable whatever their number; the others lose their stability as
+they are split, the borders between them moving from one bootstrap map
+to another.</p>
 </div>
 <div class="section level2">
 <h2 id="the-size-of-the-map">The size of the map<a class="anchor" aria-label="anchor" href="#the-size-of-the-map"></a>
@@ -451,16 +502,19 @@ the poorest countries.</p>
 number of its units. <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> summarises the reliability in
 one row; we compare hexagonal maps of 6 to 80 units, with their default
 radii.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
 <span><span class="va">sizes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">2</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">3</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">4</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">6</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">8</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">comparison</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">sizes</span>, <span class="kw">function</span><span class="op">(</span><span class="va">dims</span><span class="op">)</span> <span class="op">{</span></span>
+<span><span class="va">size_reliability</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">sizes</span>, <span class="kw">function</span><span class="op">(</span><span class="va">dims</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="va">dims</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="va">dims</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span></span>
-<span>  <span class="va">reliability</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_reliability.html">som_reliability</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="va">X</span>,</span>
+<span>  <span class="fu"><a href="../reference/som_reliability.html">som_reliability</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="va">X</span>,</span>
 <span>    clusters <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span><span class="op">)</span> <span class="fu"><a href="../reference/super_cluster.html">super_cluster</a></span><span class="op">(</span><span class="va">map</span>, k <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>units <span class="op">=</span> <span class="va">grid</span><span class="op">$</span><span class="va">size</span>, <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">reliability</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="va">units</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">sizes</span>, <span class="va">prod</span><span class="op">)</span></span>
+<span><span class="va">comparison</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/funprog.html" class="external-link">Map</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">reliability</span>, <span class="va">units</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>units <span class="op">=</span> <span class="va">units</span>, <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">reliability</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span>, <span class="va">size_reliability</span>, <span class="va">units</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">summary</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">comparison</span><span class="op">[</span><span class="op">-</span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">summary</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">comparison</span><span class="op">$</span><span class="va">units</span>, <span class="st">"units"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">summary</span>, digits <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
@@ -495,6 +549,28 @@ units, and the least stable with 80 units. No size is the best by all
 these measures: a small map gives a reliable but coarse summary of the
 data, a large one a precise but less reproducible one. Maps of 12 to 48
 units are a reasonable compromise here, 121 countries.</p>
+<p>The errors of the bootstrap maps, in and out of the bag, show the gap
+growing with the size:</p>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">size_errors</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/funprog.html" class="external-link">Map</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">reliability</span>, <span class="va">units</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">errors</span> <span class="op">&lt;-</span> <span class="va">reliability</span><span class="op">$</span><span class="va">errors</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>      units <span class="op">=</span> <span class="va">units</span>, measure <span class="op">=</span> <span class="va">errors</span><span class="op">$</span><span class="va">measure</span>, sample <span class="op">=</span> <span class="st">"in the bag"</span>,</span>
+<span>      error <span class="op">=</span> <span class="va">errors</span><span class="op">$</span><span class="va">in_bag</span></span>
+<span>    <span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>      units <span class="op">=</span> <span class="va">units</span>, measure <span class="op">=</span> <span class="va">errors</span><span class="op">$</span><span class="va">measure</span>, sample <span class="op">=</span> <span class="st">"out of the bag"</span>,</span>
+<span>      error <span class="op">=</span> <span class="va">errors</span><span class="op">$</span><span class="va">out_of_bag</span></span>
+<span>    <span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span>, <span class="va">size_reliability</span>, <span class="va">units</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">size_errors</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">units</span><span class="op">)</span>, <span class="va">error</span>, fill <span class="op">=</span> <span class="va">sample</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_boxplot.html" class="external-link">geom_boxplot</a></span><span class="op">(</span>outlier.size <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="va">measure</span><span class="op">)</span>, scales <span class="op">=</span> <span class="st">"free_y"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"units"</span>, y <span class="op">=</span> <span class="cn">NULL</span>, fill <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="clustering_files/figure-html/sizes-errors-1.png" class="r-plt" alt="Three panels of box plots of the errors of the bootstrap maps against the number of units, 6, 12, 24, 48 and 80, in the bag in red and out of the bag in blue. Kaski and Lagus' error: in the bag from about 5.5 with 6 units to 2.6 with 80, out of the bag from 5.9 to 4.9. Quantisation error: in the bag from about 6 to 0.9, out of the bag from 8.1 to 5.3. Topographic error: almost 0 in and out of the bag with 6 units; in the bag around 0.1 for the other sizes; out of the bag growing from 0.1 with 12 units to 0.31 with 80." width="100%"></p>
 </div>
 <div class="section level2">
 <h2 id="a-very-large-map">A very large map<a class="anchor" aria-label="anchor" href="#a-very-large-map"></a>
@@ -508,7 +584,7 @@ fit two maps of 1000 units, about eight per country, which take about a
 second each: one with the default final radius, 0, the other with a
 final radius of 3, about the distance between the units of neighbouring
 countries on such a grid.</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">large</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">40</span>, <span class="fl">25</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span></span>
 <span><span class="va">lookup</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">large</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="va">landscape</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">large</span>, min_radius <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
@@ -529,7 +605,7 @@ neighbourhood decreases so fast that the closest country dominates the
 updates of the other units. The map is a lookup table of the countries,
 and its u-matrix shows a well at each country, with jumps between
 them.</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">on_units</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">large</span><span class="op">$</span><span class="va">pts</span><span class="op">[</span><span class="va">map</span><span class="op">$</span><span class="va">unit</span>, <span class="op">]</span>, income <span class="op">=</span> <span class="va">income</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
@@ -545,7 +621,7 @@ how far the copies reach: around each country, a dark patch of units
 whose prototypes copy it, bounded by the jumps to the copies of the
 neighbouring countries, which draw walls between dissimilar
 countries.</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">lookup</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span>, form <span class="op">=</span> <span class="st">"full"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, colour <span class="op">=</span> <span class="va">income</span><span class="op">)</span>,</span>
 <span>    data <span class="op">=</span> <span class="fu">on_units</span><span class="op">(</span><span class="va">lookup</span><span class="op">)</span>, inherit.aes <span class="op">=</span> <span class="cn">FALSE</span></span>
@@ -557,7 +633,7 @@ countries.</p>
 units, compares the prototypes of many units on either side of each
 unit, so that its borderlines ignore the walls around single countries
 and draw the borders between groups of countries.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">lookup</span>, type <span class="op">=</span> <span class="st">"gradient"</span>, form <span class="op">=</span> <span class="st">"borderlines"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span><span class="op">)</span>,</span>
 <span>    data <span class="op">=</span> <span class="fu">on_units</span><span class="op">(</span><span class="va">lookup</span><span class="op">)</span>, inherit.aes <span class="op">=</span> <span class="cn">FALSE</span>, size <span class="op">=</span> <span class="fl">0.6</span></span>
@@ -574,7 +650,7 @@ is 0.42, against 2.55 for the map of 48 units above), and the u-matrix
 becomes a landscape. The high income countries, similar to each other,
 lie in a dark valley on the left of the map; the distances are larger
 among the poorer countries, on its right.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">landscape</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, colour <span class="op">=</span> <span class="va">income</span><span class="op">)</span>,</span>
 <span>    data <span class="op">=</span> <span class="fu">on_units</span><span class="op">(</span><span class="va">landscape</span><span class="op">)</span>, inherit.aes <span class="op">=</span> <span class="cn">FALSE</span></span>
@@ -587,7 +663,7 @@ indicators differ most from those of their neighbours on the map.
 Ukraine is isolated in the middle of the map, as on the map of 48 units,
 and the Democratic Republic of the Congo, Gabon, Tajikistan and
 Afghanistan stand on the border.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">isolated</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"Ukraine"</span>, <span class="st">"Gabon"</span>, <span class="st">"Congo, Dem. Rep."</span>, <span class="st">"Tajikistan"</span>, <span class="st">"Afghanistan"</span></span>
 <span><span class="op">)</span></span>
@@ -612,7 +688,7 @@ where the countries are. The smoothed data histogram (Pampalk et al.,
 most votes. On a map of 1000 units, a country must vote for many units,
 here 150, for the votes of neighbouring countries to merge into islands,
 the regions of the map where the countries are dense.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">landscape</span>, type <span class="op">=</span> <span class="st">"smoothed_hits"</span>, smoothing <span class="op">=</span> <span class="fl">150</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, colour <span class="op">=</span> <span class="va">income</span><span class="op">)</span>,</span>
 <span>    data <span class="op">=</span> <span class="fu">on_units</span><span class="op">(</span><span class="va">landscape</span><span class="op">)</span>, inherit.aes <span class="op">=</span> <span class="cn">FALSE</span></span>
@@ -627,7 +703,7 @@ spread out: their votes do not merge.</p>
 prototype: the number of countries within a radius of the prototype, by
 default the <em>Pareto radius</em> (Ultsch, 2005), the 18th percentile
 of the distances between countries, here 3.5.</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="fu"><a href="../reference/p_matrix.html">p_matrix</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">)</span>, <span class="st">"radius"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 3.46461</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">landscape</span>, type <span class="op">=</span> <span class="st">"p_matrix"</span><span class="op">)</span> <span class="op">+</span></span>
@@ -644,7 +720,7 @@ around it, not only those for which it is among the closest.</p>
 u-matrix by a factor that is 1 at the mean density, 0 at the largest one
 and larger than 1 where the density is low, so that the distances inside
 the dense regions shrink and the borders between them stand out.</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">landscape</span>, type <span class="op">=</span> <span class="st">"u_star_matrix"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, colour <span class="op">=</span> <span class="va">income</span><span class="op">)</span>,</span>
 <span>    data <span class="op">=</span> <span class="fu">on_units</span><span class="op">(</span><span class="va">landscape</span><span class="op">)</span>, inherit.aes <span class="op">=</span> <span class="cn">FALSE</span></span>
@@ -665,7 +741,7 @@ unit has the same neighbourhood, and the edges of its display are an
 arbitrary cut. A hexagonal torus needs an even number of rows: we fit a
 torus of 40 by 24 units, with the same final radius of 3, and count the
 countries on the units of the edges of the display.</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">torus</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">40</span>, <span class="fl">24</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span>, wrap <span class="op">=</span> <span class="st">"both"</span><span class="op">)</span></span>
 <span><span class="va">round_map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">torus</span>, min_radius <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="st">"sheet"</span> <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">)</span>, <span class="st">"torus"</span> <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">round_map</span><span class="op">)</span><span class="op">)</span></span>
@@ -693,7 +769,7 @@ countries lie in a valley in the middle of the display; the poorer
 countries are on both sides, which meet across the left and right edges,
 with the highest ridges near the Democratic Republic of the Congo, on
 the right, and near Afghanistan and Tajikistan, on the left.</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">round_map</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, colour <span class="op">=</span> <span class="va">income</span><span class="op">)</span>,</span>
 <span>    data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">torus</span><span class="op">$</span><span class="va">pts</span><span class="op">[</span><span class="va">round_map</span><span class="op">$</span><span class="va">unit</span>, <span class="op">]</span>, income <span class="op">=</span> <span class="va">income</span><span class="op">)</span>,</span>
@@ -709,7 +785,7 @@ cut between two columns, and the cut between two rows, whose
 neighbouring prototypes are the most distant on average. The map itself
 is unchanged, only its drawing moves; the positions of the units are
 those of the shifted grid.</p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">shifted</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/with_shift.html">with_shift</a></span><span class="op">(</span><span class="va">round_map</span><span class="op">)</span></span>
 <span><span class="va">shifted</span><span class="op">$</span><span class="va">model</span><span class="op">$</span><span class="va">grid</span><span class="op">$</span><span class="va">shift</span></span>
 <span><span class="co">#&gt; [1] 7 8</span></span>

@@ -57,6 +57,23 @@ table(super_cluster = clusters$cluster[som$unit], income = complete$income)
 #>             4          9                   7                   0           0
 ```
 
+``` r
+
+autoplot(clusters, type = "data", values = complete$income)
+```
+
+![The map of the 48 units with the borders of the four super-clusters,
+each cell holding bars of the numbers of its countries in each income
+group: low in red, lower middle in green, upper middle in blue, high in
+purple. The high income countries fill the units of super-cluster 1, on
+the left; the upper middle income ones those of super-cluster 2, the
+band in the middle, with a few high income ones; the lower middle income
+ones those of super-cluster 3, on the right, with some upper middle
+income ones; the low income countries lie in super-cluster 4, at the
+bottom right, with lower middle income ones, and in two units of
+super-cluster 3 above it, near the right
+edge.](interpretation_files/figure-html/income-map-1.png)
+
 ## Describing the units and the super-clusters
 
 ### Test values
@@ -307,6 +324,40 @@ forest area comes first, at 0.22, followed by the trade, the female
 labour participation and the health expenditure, at about 0.15; the GDP
 per capita, the agriculture, the internet and the fertility come last,
 at about 0.05.](interpretation_files/figure-html/importance-plot-1.png)
+
+Drawn against each other, the two measures separate the variables that
+the map represents well from those that place the observations on it:
+
+``` r
+
+measures <- as.data.frame(importance)
+ggplot(measures, aes(changed, error_increase, label = variable)) +
+  geom_point() +
+  geom_text(hjust = -0.08, size = 3) +
+  scale_x_continuous(expand = expansion(mult = c(0.05, 0.35))) +
+  labs(
+    x = "proportion of the observations assigned to another unit",
+    y = "relative increase of the quantisation error"
+  )
+```
+
+![A scatter plot of the 19 indicators, the relative increase of the
+quantisation error (vertically, from 0.40 to 0.76) against the
+proportion of the observations assigned to another unit (horizontally,
+from 0.04 to 0.22), each point labelled by its indicator. The points
+fall from the top left to the bottom right: the internet, the GDP per
+capita and the infant mortality at the top left, with the largest
+increases of the error, about 0.75, and few changed observations, 0.05
+to 0.09; the forest area, the trade and the female labour participation
+at the bottom right, with the smallest increases, 0.40 to 0.44, and the
+most changed observations, 0.17 to
+0.22.](interpretation_files/figure-html/importance-measures-1.png)
+
+The two measures are opposed: the variables at the top left, which the
+map represents best, place few observations when permuted alone, as
+their correlated variables still place them; those at the bottom right
+are represented less closely, but each of them places the observations
+between neighbouring units.
 
 The component planes show these correlations. With
 `order = "correlation"`, the planes that look alike are placed side by

@@ -108,7 +108,8 @@ works</a>
 (<code><a href="../articles/gtm-explained.html">vignette("gtm-explained", package = "yasomi")</a></code>).</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://fabrice-rossi.github.io/yasomi/">yasomi</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span></code></pre></div>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://patchwork.data-imaginist.com" class="external-link">patchwork</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
 <h2 id="a-first-gtm">A first GTM<a class="anchor" aria-label="anchor" href="#a-first-gtm"></a>
 </h2>
@@ -317,6 +318,27 @@ basis functions of width 1, and decreases beyond: the larger bases
 overfit the 81 countries of the fit. The BIC of the fits to all the
 countries, smallest with 2 x 2 basis functions of width 1, also favours
 the small bases.</p>
+<p>The component planes show what the larger bases do. Those of GDP per
+capita and of forest for bases of 2 x 2, 3 x 3 and 4 x 4 functions of
+width 1, fitted to the same 81 countries, are drawn without fading, each
+from its minimum to its maximum, one map per row:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">sides</span> <span class="op">&lt;-</span> <span class="fl">2</span><span class="op">:</span><span class="fl">4</span></span>
+<span><span class="fu"><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">wrap_plots</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">sides</span>, <span class="kw">function</span><span class="op">(</span><span class="va">side</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="va">grid</span>,</span>
+<span>    basis <span class="op">=</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="va">side</span>, <span class="va">side</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span>, width <span class="op">=</span> <span class="fl">1</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="va">part</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">X</span><span class="op">[</span><span class="va">train</span>, <span class="op">]</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">part</span>,</span>
+<span>    type <span class="op">=</span> <span class="st">"components"</span>, variables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gdp_per_capita"</span>, <span class="st">"forest"</span><span class="op">)</span>,</span>
+<span>    fade <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">side</span>, <span class="st">"x"</span>, <span class="va">side</span>, <span class="st">"basis functions"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">1</span>, guides <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="gtm_files/figure-html/basis-planes-1.png" class="r-plt" alt="Six smooth component planes in two columns, GDP per capita on the left and forest on the right, of GTMs with bases of 2 x 2, 3 x 3 and 4 x 4 functions in three rows, each from its minimum in dark blue to its maximum in yellow, and titled by its variable and its R squared. GDP per capita decreases from the left to the right in the three maps, in straight bands with 2 x 2 functions, slightly curved ones with 3 x 3 and 4 x 4; its R squared stays near 0.95. Forest has a single broad maximum at the bottom with 2 x 2 functions, a maximum in the bottom right corner with 3 x 3, and several small maxima along the bottom edge and bumps elsewhere with 4 x 4; its R squared grows from 0.48 to 0.83." width="100%"></p>
+<p>With 2 x 2 functions, the planes are simple: a gradient, a single
+broad maximum. With 4 x 4 functions, it bends to follow the countries of
+the fit, and its planes have bumps of their own, which the other
+countries do not share: the overfitting seen in their likelihood.</p>
 </div>
 <div class="section level2">
 <h2 id="comparison-with-the-som">Comparison with the SOM<a class="anchor" aria-label="anchor" href="#comparison-with-the-som"></a>
@@ -325,7 +347,7 @@ the small bases.</p>
 <code><a href="../articles/quality.html">vignette("quality")</a></code>) compare the GTM with a SOM of 12 x 9
 units, a usual size for 121 countries: on the grid of the GTM, the SOM
 would leave most units empty and almost interpolate the countries.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">som</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">12</span>, <span class="fl">9</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="va">measures</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">neighbours</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trustworthiness.html">trustworthiness</a></span><span class="op">(</span><span class="va">map</span>, k <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
@@ -347,6 +369,19 @@ are not tied to a smooth surface. The GTM has a much smaller topographic
 error, its neighbouring units having close prototypes, and the
 trustworthiness and the continuity of both maps are close: they preserve
 the neighbourhoods of the countries equally well.</p>
+<p>The projections of the two maps on the first two principal components
+of the countries (<code>autoplot(map, type = "projection")</code>, side
+by side) show why:</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"projection"</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="st">"SOM"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>, type <span class="op">=</span> <span class="st">"projection"</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="st">"GTM"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="gtm_files/figure-html/comparison-projection-1.png" class="r-plt" alt="Two panels side by side, the SOM and the GTM, each showing the countries as grey points in the plane of their first two principal components, with the prototypes as black points joined to those of their neighbouring units by black segments. The grid of the SOM is folded through the cloud of the countries, its segments crossing each other, and reaches most countries. The grid of the GTM is a smooth curved sheet, its segments regular, from the dense group of countries on the left to the right; a few countries at the extremes, at the bottom left and on the far right, lie beyond it." width="100%"></p>
+<p>The prototypes of the SOM follow the countries wherever they are, its
+grid folding through the cloud: the price of its smaller quantisation
+error is a less regular map. Those of the GTM lie on a smooth surface,
+which leaves the most extreme countries away from it: its prototypes are
+an image of the latent grid by a smooth mapping, and its neighbouring
+units stay close in the data space.</p>
 </div>
 <div class="section level2">
 <h2 id="missing-values">Missing values<a class="anchor" aria-label="anchor" href="#missing-values"></a>
@@ -356,7 +391,7 @@ responsibilities use the observed variables of each observation, and the
 fit the expected values of the missing ones. The GTM is fitted to all
 the countries, the incomplete ones included: they spread among the
 others, by income as the complete ones.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">all_countries</span> <span class="op">&lt;-</span> <span class="va">countries</span></span>
 <span><span class="va">all_countries</span><span class="op">[</span><span class="va">skewed</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">all_countries</span><span class="op">[</span><span class="va">skewed</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">Y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">all_countries</span><span class="op">[</span><span class="va">indicators</span><span class="op">]</span><span class="op">)</span></span>
@@ -379,7 +414,7 @@ others, by income as the complete ones.</p>
 (a cylinder, a torus, a ring), the basis functions are periodic, and on
 a sphere they are centred on a coarser sphere. The posterior means are
 then circular means, or means on the sphere.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sphere</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_sphere.html">som_sphere</a></span><span class="op">(</span><span class="fl">8</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="va">sphere</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -394,7 +429,7 @@ then circular means, or means on the sphere.</p>
 <p>The projection of the sphere cuts it along a meridian, here across
 the high income countries: <code><a href="../reference/with_projection.html">with_projection()</a></code> centres the
 map on the opposite meridian.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/with_projection.html">with_projection</a></span><span class="op">(</span><span class="va">sphere</span>, centre <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">180</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span>, colour <span class="op">=</span> <span class="va">income</span><span class="op">)</span></span></code></pre></div>
 <p><img src="gtm_files/figure-html/sphere-means-1.png" class="r-plt" alt="The posterior means of the countries on a spherical GTM, drawn with the Equal Earth projection, coloured by their income group, over its magnification factors in grey bands: the high income countries in light regions, of small magnification, in the middle of the map, surrounded by the upper middle income ones, which also line the top and bottom edges, the lower middle and low income ones towards the left and right edges, which meet on the sphere, in darker regions." width="100%"></p>
 </div>

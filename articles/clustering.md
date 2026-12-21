@@ -14,6 +14,7 @@ Bodt, Cottrell and Verleysen, 2002).
 
 library(yasomi)
 library(ggplot2)
+library(patchwork)
 ```
 
 ## Data and map
@@ -151,6 +152,27 @@ table(super_cluster = clusters$cluster[som$unit], income = income)
 #>             4          9                   7                   0           0
 ```
 
+On the map, the `"data"` display draws in each unit the numbers of its
+countries of each income group, here with the borders of the
+super-clusters:
+
+``` r
+
+autoplot(clusters, type = "data", values = income)
+```
+
+![The map of the 48 units with the borders of the four super-clusters,
+each cell holding bars of the numbers of its countries in each income
+group: low in red, lower middle in green, upper middle in blue, high in
+purple. The high income countries fill the units of super-cluster 1, on
+the left; the upper middle income ones those of super-cluster 2, the
+band in the middle, with a few high income ones; the lower middle income
+ones those of super-cluster 3, on the right, with some upper middle
+income ones; the low income countries lie in super-cluster 4, at the
+bottom right, with lower middle income ones, and in two units of
+super-cluster 3 above it, near the right
+edge.](clustering_files/figure-html/income-map-1.png)
+
 [`summary()`](https://rdrr.io/r/base/summary.html) measures how well the
 super-clusters separate the observations: their explained variance,
 compared with that of the units, the pseudo-F statistic of Caliński and
@@ -213,6 +235,43 @@ kmeans_fit <- fit(kmeans_model(4), X)
 1 - quantisation_error(kmeans_fit) / mean(rowSums(scale(X, scale = FALSE)^2))
 #> [1] 0.5972515
 ```
+
+Its clusters can be placed on the map: each unit is coloured by the
+cluster of most of its countries, each cluster being numbered as the
+super-cluster with which it shares the most countries, beside the hit
+map of the super-clusters, with their borders on both.
+
+``` r
+
+shared <- table(kmeans = kmeans_fit$cluster, super = clusters$cluster[som$unit])
+matched <- apply(shared, 1, which.max)
+counts <- table(factor(som$unit, levels = 1:48), matched[kmeans_fit$cluster])
+partitions <- list(
+  "super-clusters" = clusters$cluster,
+  "k-means" = as.integer(colnames(counts))[max.col(counts, "first")]
+)
+wrap_plots(lapply(names(partitions), function(name) {
+  autoplot(som,
+    fill = factor(partitions[[name]], levels = 1:4),
+    borders = clusters$cluster
+  ) + ggtitle(name)
+}), guides = "collect") &
+  labs(fill = "group")
+```
+
+![Two hit maps of the 48 units side by side, with the borders of the
+four super-clusters: on the left, the cells coloured by super-cluster,
+on the right, by the cluster of the k-means of most of their countries.
+The two maps differ by six units: four units of super-cluster 1 along
+its border with super-cluster 2, one at the top and three in the middle,
+belong to the second group of the k-means, as one unit of super-cluster
+3 in the middle; one unit of super-cluster 2 at the bottom belongs to
+the first group.](clustering_files/figure-html/kmeans-map-1.png)
+
+The k-means and the super-clusters agree but for six units along their
+borders: the k-means moves the border between the richest countries and
+the next group by about one unit. The groups of the k-means are not
+ordered, however: placed on the map of the SOM, they borrow its order.
 
 ### Contiguous super-clusters
 
@@ -472,19 +531,54 @@ the poorest countries.
 ``` r
 
 set.seed(42)
-for (k in 2:5) {
-  stability <- som_reliability(model, X,
+stabilities <- lapply(2:5, function(k) {
+  som_reliability(model, X,
     n_boot = 50,
     clusters = function(map) super_cluster(map, k = k)
   )
+})
+for (stability in stabilities) {
   jaccard <- format(stability$clusters$jaccard, digits = 2)
-  cat(k, "super-clusters:", jaccard, "\n")
+  cat(nrow(stability$clusters), "super-clusters:", jaccard, "\n")
 }
 #> 2 super-clusters: 0.88 0.74 
 #> 3 super-clusters: 0.72 0.46 0.73 
 #> 4 super-clusters: 0.76 0.52 0.55 0.87 
 #> 5 super-clusters: 0.42 0.55 0.58 0.64 0.88
 ```
+
+On the hit maps of the reference maps, each unit coloured by the mean
+Jaccard similarity of its super-cluster:
+
+``` r
+
+wrap_plots(lapply(seq_along(stabilities), function(i) {
+  reference <- stabilities[[i]]$reference
+  groups <- super_cluster(reference, k = i + 1)$cluster
+  found <- stabilities[[i]]$clusters
+  jaccard <- found$jaccard[match(groups, found$super_cluster)]
+  autoplot(reference, fill = jaccard, borders = groups) +
+    ggtitle(paste(i + 1, "super-clusters"))
+}), guides = "collect") &
+  scale_fill_viridis_c("Jaccard", limits = c(0, 1))
+```
+
+![Four hit maps of the reference map, for 2, 3, 4 and 5 super-clusters,
+with the borders of the super-clusters, each cell coloured by the mean
+Jaccard similarity of its super-cluster, from dark purple (0) to yellow
+(1). With two super-clusters, the left one is light green (0.88), the
+right one green (0.74). With three, the left and right super-clusters
+are green (0.72 and 0.73), the middle one dark teal (0.46). With four,
+the left and bottom right super-clusters are light green (0.76 and
+0.87), the two middle ones teal (0.52 and 0.55). With five, the left
+super-cluster is split, its top part dark blue (0.42), and only the
+bottom right one stays light green
+(0.88).](clustering_files/figure-html/jaccard-k-maps-1.png)
+
+The super-cluster of the poorest countries, at the bottom right, stays
+stable whatever their number; the others lose their stability as they
+are split, the borders between them moving from one bootstrap map to
+another.
 
 ## The size of the map
 
@@ -498,13 +592,16 @@ summarises the reliability in one row; we compare hexagonal maps of 6 to
 
 set.seed(42)
 sizes <- list(c(3, 2), c(4, 3), c(6, 4), c(8, 6), c(10, 8))
-comparison <- do.call(rbind, lapply(sizes, function(dims) {
+size_reliability <- lapply(sizes, function(dims) {
   grid <- som_grid(dims[1], dims[2], topology = "hexagonal")
-  reliability <- som_reliability(som_model(grid), X,
+  som_reliability(som_model(grid), X,
     clusters = function(map) super_cluster(map, k = 4)
   )
-  cbind(units = grid$size, glance(reliability))
-}))
+})
+units <- sapply(sizes, prod)
+comparison <- do.call(rbind, Map(function(reliability, units) {
+  cbind(units = units, glance(reliability))
+}, size_reliability, units))
 summary <- t(comparison[-(1:3)])
 colnames(summary) <- paste(comparison$units, "units")
 print(summary, digits = 3)
@@ -541,6 +638,41 @@ units, and the least stable with 80 units. No size is the best by all
 these measures: a small map gives a reliable but coarse summary of the
 data, a large one a precise but less reproducible one. Maps of 12 to 48
 units are a reasonable compromise here, 121 countries.
+
+The errors of the bootstrap maps, in and out of the bag, show the gap
+growing with the size:
+
+``` r
+
+size_errors <- do.call(rbind, Map(function(reliability, units) {
+  errors <- reliability$errors
+  rbind(
+    data.frame(
+      units = units, measure = errors$measure, sample = "in the bag",
+      error = errors$in_bag
+    ),
+    data.frame(
+      units = units, measure = errors$measure, sample = "out of the bag",
+      error = errors$out_of_bag
+    )
+  )
+}, size_reliability, units))
+ggplot(size_errors, aes(factor(units), error, fill = sample)) +
+  geom_boxplot(outlier.size = 0.5) +
+  facet_wrap(vars(measure), scales = "free_y") +
+  labs(x = "units", y = NULL, fill = NULL) +
+  theme(legend.position = "bottom")
+```
+
+![Three panels of box plots of the errors of the bootstrap maps against
+the number of units, 6, 12, 24, 48 and 80, in the bag in red and out of
+the bag in blue. Kaski and Lagus' error: in the bag from about 5.5 with
+6 units to 2.6 with 80, out of the bag from 5.9 to 4.9. Quantisation
+error: in the bag from about 6 to 0.9, out of the bag from 8.1 to 5.3.
+Topographic error: almost 0 in and out of the bag with 6 units; in the
+bag around 0.1 for the other sizes; out of the bag growing from 0.1 with
+12 units to 0.31 with
+80.](clustering_files/figure-html/sizes-errors-1.png)
 
 ## A very large map
 

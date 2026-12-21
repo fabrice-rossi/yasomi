@@ -254,10 +254,11 @@ keeps the first two principal components.</p>
 <span><span class="va">digits</span> <span class="op">&lt;-</span> <span class="fu">project</span><span class="op">(</span><span class="va">optdigits</span><span class="op">$</span><span class="va">pixels</span><span class="op">)</span></span>
 <span><span class="va">clothes</span> <span class="op">&lt;-</span> <span class="fu">project</span><span class="op">(</span><span class="va">fashion_pca</span><span class="op">$</span><span class="va">x</span><span class="op">)</span></span></code></pre></div>
 <p>Two functions draw the results: the three projections side by side,
-and the u-matrix of the map in grey levels, from white (the closest
-neighbouring prototypes) to black (the most distant), with the
-observations spread over their units and, optionally, the borders of
-groups of units.</p>
+and the u-matrix of the map, over which <code>values</code> draws the
+observations around the centres of their units, its cells in grey levels
+from light (the closest neighbouring prototypes) to dark (the most
+distant), with, optionally, the borders of groups of units
+(<code>borders</code>).</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">draw_projections</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">coordinates</span>, <span class="va">label</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">points</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">coordinates</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">method</span><span class="op">)</span> <span class="op">{</span></span>
@@ -279,26 +280,8 @@ groups of units.</p>
 <span><span class="op">}</span></span>
 <span><span class="co">## groups: the group of each unit, whose borders are drawn</span></span>
 <span><span class="va">draw_map</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span>, <span class="va">label</span>, <span class="va">groups</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">cells</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span></span>
-<span>  <span class="va">grid</span> <span class="op">&lt;-</span> <span class="va">map</span><span class="op">$</span><span class="va">model</span><span class="op">$</span><span class="va">grid</span></span>
-<span>  <span class="va">positions</span> <span class="op">&lt;-</span> <span class="va">grid</span><span class="op">$</span><span class="va">pts</span><span class="op">[</span><span class="va">map</span><span class="op">$</span><span class="va">unit</span>, <span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">label</span><span class="op">)</span>, <span class="op">-</span><span class="fl">0.3</span>, <span class="fl">0.3</span><span class="op">)</span></span>
-<span>  <span class="va">points</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>    x <span class="op">=</span> <span class="va">positions</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, y <span class="op">=</span> <span class="va">positions</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span>, label <span class="op">=</span> <span class="va">label</span></span>
-<span>  <span class="op">)</span></span>
-<span>  <span class="va">borders</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">groups</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_segment.html" class="external-link">geom_segment</a></span><span class="op">(</span></span>
-<span>      <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>xend <span class="op">=</span> <span class="va">.data</span><span class="op">$</span><span class="va">xend</span>, yend <span class="op">=</span> <span class="va">.data</span><span class="op">$</span><span class="va">yend</span><span class="op">)</span>,</span>
-<span>      data <span class="op">=</span> <span class="fu"><a href="../reference/grid_borders.html">grid_borders</a></span><span class="op">(</span><span class="va">grid</span>, <span class="va">groups</span><span class="op">)</span>, linewidth <span class="op">=</span> <span class="fl">0.4</span></span>
-<span>    <span class="op">)</span></span>
-<span>  <span class="op">}</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">cells</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">.data</span><span class="op">$</span><span class="va">x</span>, <span class="va">.data</span><span class="op">$</span><span class="va">y</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_polygon.html" class="external-link">geom_polygon</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>group <span class="op">=</span> <span class="va">.data</span><span class="op">$</span><span class="va">cell</span>, fill <span class="op">=</span> <span class="va">.data</span><span class="op">$</span><span class="va">distance</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="va">.data</span><span class="op">$</span><span class="va">label</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">points</span>, size <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="va">borders</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_gradient.html" class="external-link">scale_fill_gradient</a></span><span class="op">(</span><span class="st">"distance"</span>, low <span class="op">=</span> <span class="st">"white"</span>, high <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guides.html" class="external-link">guides</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guide_legend.html" class="external-link">guide_legend</a></span><span class="op">(</span><span class="cn">NULL</span>, override.aes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span>, values <span class="op">=</span> <span class="va">label</span>, borders <span class="op">=</span> <span class="va">groups</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -324,7 +307,7 @@ the top and bottom ones. A few digits have a second, small region, such
 as the 9s between the 7s, the 1s and the 8s.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">draw_map</span><span class="op">(</span><span class="va">digits</span><span class="op">$</span><span class="va">map</span>, <span class="va">optdigits</span><span class="op">$</span><span class="va">digit</span><span class="op">)</span></span></code></pre></div>
-<p><img src="emergent-maps_files/figure-html/digits-map-1.png" class="r-plt" alt="The u-matrix of the torus of 80 by 50 units fitted on the digits, in grey levels from white to black, with the digits as coloured points spread over their units. The map is divided into about ten light regions of points of a single colour, separated by dark grey to black lines: the 0s at the top left, continued on the right edge, the 4s next to them, the 7s at the top, continued at the bottom, the 5s and the 2s at the top right, the 9s and the 3s on the right, the 6s at the bottom left, the 1s and the 8s at the bottom in the middle, and the 2s again at the bottom right." width="100%"></p>
+<p><img src="emergent-maps_files/figure-html/digits-map-1.png" class="r-plt" alt="The u-matrix of the torus of 80 by 50 units fitted on the digits, in grey levels from light to dark, with the digits as coloured points around the centres of their units. The map is divided into about ten light regions of points of a single colour, separated by dark grey lines: the 0s at the top left, continued on the right edge, the 4s next to them, the 7s at the top, continued at the bottom, the 5s and the 2s at the top right, the 9s and the 3s on the right, the 6s at the bottom left, the 1s and the 8s at the bottom in the middle, and the 2s again at the bottom right." width="100%"></p>
 <p>UMAP and t-SNE place the observations; the map also has prototypes,
 which here are images. <code><a href="../reference/prototype_images.html">prototype_images()</a></code> gives them, and
 <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws them at their units: they show what the
@@ -366,7 +349,7 @@ the bottom, but the pullovers, the coats and the shirts mix, as in UMAP
 and t-SNE.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">draw_map</span><span class="op">(</span><span class="va">clothes</span><span class="op">$</span><span class="va">map</span>, <span class="va">fashion</span><span class="op">$</span><span class="va">kind</span><span class="op">)</span></span></code></pre></div>
-<p><img src="emergent-maps_files/figure-html/clothes-map-1.png" class="r-plt" alt="The u-matrix of the torus of 80 by 50 units fitted on the clothes, in grey levels from white to black, with the images as coloured points spread over their units. On the left, the ankle boots at the top, the sneakers in a very light region in the middle, the sandals around them and the bags at the bottom; a dark ridge runs from top to bottom between them and the middle of the map, where the trousers lie in a light region enclosed by dark lines, and the dresses above them. The right half is light grey with faint ridges: T-shirts at the top right and at the bottom, pullovers, coats and shirts mixed in between." width="100%"></p>
+<p><img src="emergent-maps_files/figure-html/clothes-map-1.png" class="r-plt" alt="The u-matrix of the torus of 80 by 50 units fitted on the clothes, in grey levels from light to dark, with the images as coloured points around the centres of their units. On the left, the ankle boots at the top, the sneakers in a very light region in the middle, the sandals around them and the bags at the bottom; a dark ridge runs from top to bottom between them and the middle of the map, where the trousers lie in a light region enclosed by dark lines, and the dresses above them. The right half is light grey with faint ridges: T-shirts at the top right and at the bottom, pullovers, coats and shirts mixed in between." width="100%"></p>
 <p>The prototypes, turned back into images by the rotation of the PCA,
 draw a catalogue of the clothes: the shoes, the bags, with handles or
 without, the trousers, the dresses, the short-sleeved and long-sleeved
@@ -454,13 +437,7 @@ the others.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">density</span><span class="op">$</span><span class="va">density</span>, <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">hits</span> <span class="op">==</span> <span class="fl">0</span>, <span class="st">"empty"</span>, <span class="st">"occupied"</span><span class="op">)</span>, <span class="va">mean</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    empty occupied </span></span>
 <span><span class="co">#&gt; 1668.844 1460.205</span></span>
-<span><span class="va">cells</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/grid_cells.html">grid_cells</a></span><span class="op">(</span><span class="va">digits</span><span class="op">$</span><span class="va">map</span><span class="op">$</span><span class="va">model</span><span class="op">$</span><span class="va">grid</span><span class="op">)</span></span>
-<span><span class="va">cells</span><span class="op">$</span><span class="va">density</span> <span class="op">&lt;-</span> <span class="va">density</span><span class="op">$</span><span class="va">density</span><span class="op">[</span><span class="va">cells</span><span class="op">$</span><span class="va">unit</span><span class="op">]</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">cells</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">.data</span><span class="op">$</span><span class="va">x</span>, <span class="va">.data</span><span class="op">$</span><span class="va">y</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_polygon.html" class="external-link">geom_polygon</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>group <span class="op">=</span> <span class="va">.data</span><span class="op">$</span><span class="va">unit</span>, fill <span class="op">=</span> <span class="va">.data</span><span class="op">$</span><span class="va">density</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_c</a></span><span class="op">(</span><span class="st">"density"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">digits</span><span class="op">$</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"p_matrix"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="emergent-maps_files/figure-html/digits-density-1.png" class="r-plt" alt="The P-matrix of the map fitted on the digits, coloured from dark purple (about 250 digits within the radius) to yellow (about 3750). The density is highest where the 8s and the 3s lie, in the middle of the map and below it, and on a few ridges, such as the one between the 5s and the 2s at the top right and one on the left edge, between the 0s and the 6s; it is lowest in the regions of the 4s, of the 7s and of the 2s." width="100%"></p>
 <p>The U*-matrix (<code>type = "u_star_matrix"</code>), which scales the
 distances of the u-matrix down where the P-matrix is high, inherits this
@@ -536,7 +513,7 @@ observations and the data.</p>
 <span><span class="co">#&gt;        area trustworthiness continuity</span></span>
 <span><span class="co">#&gt; SOM   0.435           0.993      0.975</span></span>
 <span><span class="co">#&gt; UMAP  0.425           0.989      0.986</span></span>
-<span><span class="co">#&gt; t-SNE 0.512           0.994      0.987</span></span>
+<span><span class="co">#&gt; t-SNE 0.511           0.994      0.987</span></span>
 <span><span class="co">#&gt; PCA   0.320           0.924      0.979</span></span></code></pre></div>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">curves</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">quality</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">data</span><span class="op">)</span> <span class="op">{</span></span>
@@ -684,16 +661,19 @@ into several super-clusters while merging the 3s and the 9s.</p>
 <span><span class="co">#&gt;            8  553   0   0   0   3   0   2   0   0   0</span></span>
 <span><span class="co">#&gt;            9    0   0   0   0 485   1   0   1   1   0</span></span>
 <span><span class="co">#&gt;            10   0 189   0   2  57   3   0  19   4 140</span></span></code></pre></div>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">draw_map</span><span class="op">(</span><span class="va">digits</span><span class="op">$</span><span class="va">map</span>, <span class="va">optdigits</span><span class="op">$</span><span class="va">digit</span>, <span class="fu"><a href="../reference/super_cluster.html">super_cluster</a></span><span class="op">(</span><span class="va">digits</span><span class="op">$</span><span class="va">map</span>, k <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span></span></code></pre></div>
+<p><img src="emergent-maps_files/figure-html/digits-ward-map-1.png" class="r-plt" alt="The u-matrix of the torus fitted on the digits, in grey levels, with the digits as coloured points around their units and black lines around Ward's ten super-clusters of the map. The lines follow most of the dark ridges; there is none between the 3s and the 9s, on the right, which share a super-cluster, while a line crosses the region of the 1s, whose upper part joins the small valley of 9s and a corner of the 4s in another super-cluster." width="100%"></p>
 <p>The valleys leave 12% of the digits on the ridges, mostly 8s, 9s, 7s,
 3s and 1s, and the others agree with the digits best of all the
 partitions of the map: eight valleys hold a single digit each, one holds
 the 1s and the 8s, which meet in the middle of the map, and a small
 valley, between the 7s, the 1s and the 8s, holds 9s and 7s.</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">digit_valleys</span> <span class="op">&lt;-</span> <span class="fu">valleys</span><span class="op">(</span><span class="va">digits</span><span class="op">$</span><span class="va">map</span><span class="op">)</span></span>
 <span><span class="fu">draw_map</span><span class="op">(</span><span class="va">digits</span><span class="op">$</span><span class="va">map</span>, <span class="va">optdigits</span><span class="op">$</span><span class="va">digit</span>, <span class="va">digit_valleys</span><span class="op">)</span></span></code></pre></div>
-<p><img src="emergent-maps_files/figure-html/digits-valleys-1.png" class="r-plt" alt="The u-matrix of the torus fitted on the digits, in grey levels, with the digits as coloured points spread over their units and black lines around the ten valleys: the lines follow the dark ridges, each ridge lying between two lines. Eight valleys hold the points of a single digit; one, in the middle of the bottom half, holds the 1s and the 8s, with no line between them; a small valley in the middle of the map, between the 7s, the 1s and the 8s, holds 9s and 7s." width="100%"></p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<p><img src="emergent-maps_files/figure-html/digits-valleys-1.png" class="r-plt" alt="The u-matrix of the torus fitted on the digits, in grey levels, with the digits as coloured points around their units and black lines around the ten valleys: the lines follow the dark ridges, each ridge lying between two lines. Eight valleys hold the points of a single digit; one, in the middle of the bottom half, holds the 1s and the 8s, with no line between them; a small valley in the middle of the map, between the 7s, the 1s and the 8s, holds 9s and 7s." width="100%"></p>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>valley <span class="op">=</span> <span class="va">digit_valleys</span><span class="op">[</span><span class="va">digits</span><span class="op">$</span><span class="va">map</span><span class="op">$</span><span class="va">unit</span><span class="op">]</span>, digit <span class="op">=</span> <span class="va">optdigits</span><span class="op">$</span><span class="va">digit</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       digit</span></span>
 <span><span class="co">#&gt; valley   0   1   2   3   4   5   6   7   8   9</span></span>
@@ -715,24 +695,54 @@ digits aside. UMAP gathers each digit into a dense group, far from the
 others, which suits a clustering by density; the map lays the digits
 next to each other, with passages between them, such as the 1s and the
 8s.</p>
+<p>The groups of HDBSCAN on the coordinates of UMAP, for the digits and
+the clothes, the observations left apart in grey:</p>
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">umap_sets</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>digits <span class="op">=</span> <span class="va">digits</span>, clothes <span class="op">=</span> <span class="va">clothes</span><span class="op">)</span></span>
+<span><span class="va">hdbscan_points</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">umap_sets</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">coordinates</span> <span class="op">&lt;-</span> <span class="va">umap_sets</span><span class="op">[[</span><span class="va">name</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">coordinates</span><span class="op">$</span><span class="va">UMAP</span></span>
+<span>  <span class="va">group</span> <span class="op">&lt;-</span> <span class="va">groups</span><span class="op">[[</span><span class="va">name</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">`UMAP, HDBSCAN`</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>    data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">name</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">umap_sets</span><span class="op">)</span><span class="op">)</span>, x <span class="op">=</span> <span class="va">coordinates</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>,</span>
+<span>    y <span class="op">=</span> <span class="va">coordinates</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span>,</span>
+<span>    group <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">group</span> <span class="op">==</span> <span class="fl">0</span>, <span class="cn">NA</span>, <span class="va">group</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">hdbscan_points</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, colour <span class="op">=</span> <span class="va">group</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span>, scales <span class="op">=</span> <span class="st">"free"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_colour_discrete.html" class="external-link">scale_colour_discrete</a></span><span class="op">(</span>na.value <span class="op">=</span> <span class="st">"grey80"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span></span>
+<span>    aspect.ratio <span class="op">=</span> <span class="fl">1</span>, legend.position <span class="op">=</span> <span class="st">"none"</span>,</span>
+<span>    strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>margin <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">margin</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span></code></pre></div>
+<p><img src="emergent-maps_files/figure-html/hdbscan-1.png" class="r-plt" alt="Two scatter plots of the coordinates of UMAP, for the digits and the clothes, the observations coloured by their group of HDBSCAN, those left apart in grey. Digits: compact groups far apart, each of a single colour, and a few small groups next to each other on the left, with grey points between them. Clothes: six groups, a large elongated one in the middle, two smaller ones on its left and below it, and three on the right, two of them touching, with grey points between them." width="100%"></p>
 <p>On the clothes, no method recovers the ten kinds, which overlap.
 Ward’s super-clusters of the map are again close to Ward’s clustering of
 the data, and better than HDBSCAN on UMAP, which finds six groups: the
 trousers, the bags, the tops with the dresses, and three groups of
 shoes. The ridges of the map are too faint for its valleys: there are at
 most seven of them, more than a third of the images lie on the ridges,
-and the largest valley mixes the tops with the trousers and the
-dresses.</p>
+and the largest valley mixes the tops with the trousers and the dresses.
+Ward’s ten super-clusters on the map of the clothes:</p>
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">draw_map</span><span class="op">(</span><span class="va">clothes</span><span class="op">$</span><span class="va">map</span>, <span class="va">fashion</span><span class="op">$</span><span class="va">kind</span>, <span class="fu"><a href="../reference/super_cluster.html">super_cluster</a></span><span class="op">(</span><span class="va">clothes</span><span class="op">$</span><span class="va">map</span>, k <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span></span></code></pre></div>
+<p><img src="emergent-maps_files/figure-html/clothes-ward-map-1.png" class="r-plt" alt="The u-matrix of the torus fitted on the clothes, in grey levels, with the images as points coloured by kind and black lines around Ward's ten super-clusters. The ridges are faint, but for dark lines around the trousers, in the middle, and on the left, between the ankle boots and the bags. The ankle boots, the sneakers, the dresses and the bags (in two super-clusters) have super-clusters of their own; the trousers share theirs with a few dresses, and the sandals theirs with T-shirts, shirts and sneakers; the T-shirts, the pullovers, the coats and the shirts are spread over three super-clusters of the right half, whose lines cut across their mixed regions." width="100%"></p>
+<p>The super-clusters follow the kinds where ridges separate them, the
+ankle boots, the sneakers, the bags and the trousers, but the sandals
+share theirs with tops, and the mixed tops are cut into compact groups
+that no ridge supports: Ward’s criterion needs none.</p>
 </div>
 <div class="section level2">
 <h2 id="computing-times">Computing times<a class="anchor" aria-label="anchor" href="#computing-times"></a>
 </h2>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>digits <span class="op">=</span> <span class="va">digits</span><span class="op">$</span><span class="va">times</span>, clothes <span class="op">=</span> <span class="va">clothes</span><span class="op">$</span><span class="va">times</span><span class="op">)</span></span>
 <span><span class="co">#&gt;            SOM  UMAP t-SNE   PCA</span></span>
-<span><span class="co">#&gt; digits  30.238 6.929 8.900 0.020</span></span>
-<span><span class="co">#&gt; clothes 22.731 5.476 7.535 0.014</span></span></code></pre></div>
-<p>On four threads, the map takes 30 seconds on the digits and 23 on the
+<span><span class="co">#&gt; digits  25.036 5.545 6.959 0.016</span></span>
+<span><span class="co">#&gt; clothes 17.578 4.353 6.068 0.011</span></span></code></pre></div>
+<p>On four threads, the map takes 25 seconds on the digits and 18 on the
 clothes, against a few seconds for UMAP and t-SNE, and a fraction of a
 second for PCA. The cost of an epoch of the map grows with the product
 of the numbers of observations, of units and of variables, while UMAP
@@ -757,7 +767,7 @@ opposite edges are glued. The training then starts from a radius of 10,
 in 20 steps; the same short training from the initialisation by PCA, on
 the torus, separates the effect of the initialisation from that of the
 shorter training.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co">## the map of the article, and two maps trained from a radius of 10 in 20</span></span>
 <span><span class="co">## steps, from PCA on the torus and from UMAP on a sheet, with their</span></span>
 <span><span class="co">## computing times in seconds, UMAP included</span></span>
@@ -801,7 +811,7 @@ shorter training.</p>
 neighbourhoods, the share of the observations on the ridges and the
 adjusted Rand index of the valleys with the classes, the ridges left
 out.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">starts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  digits <span class="op">=</span> <span class="fu">short_trainings</span><span class="op">(</span><span class="va">digits</span>, <span class="va">optdigits</span><span class="op">$</span><span class="va">pixels</span><span class="op">)</span>,</span>
 <span>  clothes <span class="op">=</span> <span class="fu">short_trainings</span><span class="op">(</span><span class="va">clothes</span>, <span class="va">fashion_pca</span><span class="op">$</span><span class="va">x</span><span class="op">)</span></span>
@@ -813,17 +823,17 @@ out.</p>
 <span><span class="va">start_quality</span></span>
 <span><span class="co">#&gt; $digits</span></span>
 <span><span class="co">#&gt;                  time  area trustworthiness continuity ridges valleys</span></span>
-<span><span class="co">#&gt; PCA, 157 steps 30.238 0.390           0.994      0.973  0.122   0.877</span></span>
-<span><span class="co">#&gt; PCA, 20 steps   4.069 0.391           0.994      0.966  0.097   0.535</span></span>
-<span><span class="co">#&gt; UMAP, 20 steps 12.351 0.368           0.993      0.972  0.090   0.866</span></span>
+<span><span class="co">#&gt; PCA, 157 steps 25.036 0.390           0.994      0.973  0.122   0.877</span></span>
+<span><span class="co">#&gt; PCA, 20 steps   3.356 0.391           0.994      0.966  0.097   0.535</span></span>
+<span><span class="co">#&gt; UMAP, 20 steps  9.786 0.368           0.993      0.972  0.090   0.866</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $clothes</span></span>
 <span><span class="co">#&gt;                  time  area trustworthiness continuity ridges valleys</span></span>
-<span><span class="co">#&gt; PCA, 157 steps 22.731 0.435           0.993      0.975  0.363   0.273</span></span>
-<span><span class="co">#&gt; PCA, 20 steps   3.134 0.430           0.993      0.966  0.486   0.299</span></span>
-<span><span class="co">#&gt; UMAP, 20 steps  9.586 0.421           0.992      0.976  0.591   0.427</span></span></code></pre></div>
-<p>Started from UMAP, the map takes 12 seconds on the digits, UMAP
-included, instead of 30, and it is organised as well as the map of the
+<span><span class="co">#&gt; PCA, 157 steps 17.578 0.435           0.993      0.975  0.363   0.273</span></span>
+<span><span class="co">#&gt; PCA, 20 steps   2.420 0.430           0.993      0.966  0.486   0.299</span></span>
+<span><span class="co">#&gt; UMAP, 20 steps  7.603 0.421           0.992      0.976  0.532   0.447</span></span></code></pre></div>
+<p>Started from UMAP, the map takes 10 seconds on the digits, UMAP
+included, instead of 25, and it is organised as well as the map of the
 article: as continuous, with valleys that match the digits as well. But
 it keeps the arrangement of UMAP at the small scale: its area under
 <span class="math inline">\(R_{NX}\)</span> falls to about that of UMAP.
@@ -831,14 +841,23 @@ The short training from PCA keeps the small neighbourhoods, but not the
 large-scale organisation: its continuity falls, and its valleys cut the
 digits. On the clothes, the map started from UMAP is as continuous as
 the map of the article, its area again close to that of UMAP; its
-valleys match the kinds better (an adjusted Rand index of 0.43 against
-0.27), but they leave more of the images on the ridges (59% against
+valleys match the kinds better (an adjusted Rand index of 0.45 against
+0.27), but they leave more of the images on the ridges (53% against
 36%). On the digits, each digit takes a single region of the sheet, but
 for a few 8s, and the ridges lie where UMAP leaves empty space between
 its groups.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">draw_map</span><span class="op">(</span><span class="va">starts</span><span class="op">$</span><span class="va">digits</span><span class="op">$</span><span class="va">maps</span><span class="op">$</span><span class="va">`UMAP, 20 steps`</span>, <span class="va">optdigits</span><span class="op">$</span><span class="va">digit</span><span class="op">)</span></span></code></pre></div>
 <p><img src="emergent-maps_files/figure-html/digits-umap-start-1.png" class="r-plt" alt="The u-matrix of the sheet of 80 by 50 units started from the layout of UMAP and fitted on the digits, in grey levels, with the digits as coloured points spread over their units. Each digit occupies one light region, apart from small groups of 8s next to the 0s and the 4s; dark grey ridges separate the regions, and a short ridge crosses the region of the 1s." width="100%"></p>
+<p>The short training from PCA, on the torus, shows what the large radii
+bring:</p>
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">draw_map</span><span class="op">(</span><span class="va">starts</span><span class="op">$</span><span class="va">digits</span><span class="op">$</span><span class="va">maps</span><span class="op">$</span><span class="va">`PCA, 20 steps`</span>, <span class="va">optdigits</span><span class="op">$</span><span class="va">digit</span><span class="op">)</span></span></code></pre></div>
+<p><img src="emergent-maps_files/figure-html/digits-short-pca-1.png" class="r-plt" alt="The u-matrix of the torus of 80 by 50 units trained on the digits from the initialisation by PCA and a radius of 10 in 20 steps, in grey levels, with the digits as coloured points. Most digits fill a light region bounded by dark ridges, but the 1s fill a large region on the right and a small one left of the 6s, beyond a ridge; the 5s a region at the top left and small ones between the 9s and the 0s and at the bottom; the 8s several small regions, at the top, on the right edge and at the bottom." width="100%"></p>
+<p>In twenty steps from a radius of 10, the map has no time to gather
+the digits: pieces of the 1s, the 5s and the 8s stay apart from their
+main regions, beyond ridges, which the long training from a radius of 30
+gathers, and which the layout of UMAP gathers from the start.</p>
 </div>
 <div class="section level2">
 <h2 id="in-short">In short<a class="anchor" aria-label="anchor" href="#in-short"></a>

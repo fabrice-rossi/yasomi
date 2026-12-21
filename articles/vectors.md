@@ -19,6 +19,7 @@ assumptions, on the `countries` data (see
 
 library(yasomi)
 library(ggplot2)
+library(patchwork)
 ```
 
 ## Data and scaling
@@ -114,29 +115,17 @@ three.](vectors_files/figure-html/missing-hits-1.png)
 The incomplete countries do not disorganise the map. Its component
 planes are close to those of the map of the 121 complete countries. The
 next display shows the planes of four indicators, each rescaled from its
-minimum to its maximum on its map. To compare maps, we gather their
-planes, given by
-[`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html), in
-a single display.
+minimum to its maximum on its map. To compare maps, patchwork puts their
+planes one above the other.
 
 ``` r
 
 compare_components <- function(maps, variables) {
-  planes <- do.call(rbind, lapply(names(maps), function(name) {
-    data <- fortify(maps[[name]], type = "components", variables = variables)
-    data$map <- factor(name, levels = names(maps))
-    data
-  }))
-  ggplot(planes, aes(.data$x, .data$y, group = .data$unit)) +
-    geom_polygon(aes(fill = .data$relative)) +
-    facet_grid(map ~ variable) +
-    scale_fill_viridis_c("value", breaks = c(0, 1), labels = c("min", "max")) +
-    coord_equal() +
-    theme_void() +
-    theme(
-      legend.position = "bottom",
-      strip.text = element_text(margin = margin(4, 4, 4, 4))
-    )
+  wrap_plots(lapply(names(maps), function(name) {
+    autoplot(maps[[name]], type = "components", variables = variables) +
+      ggtitle(name)
+  }), ncol = 1, guides = "collect") &
+    facet_wrap(vars(.data$variable), nrow = 1)
 }
 complete_data <- X[complete.cases(X), ]
 standard <- fit(model, complete_data)
@@ -185,9 +174,10 @@ the variables is the reference.
 ``` r
 
 complete <- which(complete.cases(X))
+centres <- colMeans(X, na.rm = TRUE)
 scales <- apply(X, 2, sd, na.rm = TRUE)
 set.seed(1)
-accuracy <- replicate(5, {
+trials <- lapply(1:5, function(trial) {
   cells <- cbind(
     sample(complete, 0.1 * length(complete) * ncol(X), replace = TRUE),
     sample(ncol(X), 0.1 * length(complete) * ncol(X), replace = TRUE)
@@ -197,17 +187,55 @@ accuracy <- replicate(5, {
   hidden[cells] <- NA
   som <- som_impute(fit(model, hidden))[cells]
   means <- colMeans(hidden, na.rm = TRUE)[cells[, 2]]
-  error <- function(values) {
-    sqrt(mean(((values - X[cells]) / scales[cells[, 2]])^2))
+  ## in standard deviations of the variables, from their means
+  standard <- function(values) {
+    (values - centres[cells[, 2]]) / scales[cells[, 2]]
   }
-  c(som = error(som), means = error(means))
+  error <- function(values) {
+    sqrt(mean((standard(values) - standard(X[cells]))^2))
+  }
+  list(
+    errors = c(som = error(som), means = error(means)),
+    values = data.frame(
+      hidden = standard(X[cells]),
+      imputed = c(standard(som), standard(means)),
+      method = rep(c("map", "means"), each = nrow(cells))
+    )
+  )
 })
+accuracy <- sapply(trials, `[[`, "errors")
 rowMeans(accuracy)
 #>       som     means 
 #> 0.6885601 0.9630348
 ```
 
 The map divides the error of the imputation by the means by about 1.4.
+The imputed values of the five trials against the hidden ones show it:
+
+``` r
+
+imputations <- do.call(rbind, lapply(trials, `[[`, "values"))
+ggplot(imputations, aes(hidden, imputed)) +
+  geom_abline(colour = "grey50", linetype = "dashed") +
+  geom_point(alpha = 0.3, size = 0.8) +
+  facet_wrap(vars(method)) +
+  coord_equal() +
+  labs(
+    x = "hidden value (standard deviations from the mean)",
+    y = "imputed value"
+  )
+```
+
+![Two scatter plots of the imputed values against the hidden ones, in
+standard deviations from the means of their variables, for the five
+trials, with the diagonal dashed. With the map, the points follow the
+diagonal, spread around it by about half a standard deviation, a few of
+them far below it (imputed values down to -5). With the means, all the
+points lie on a horizontal line at
+0.](vectors_files/figure-html/imputation-plot-1.png)
+
+The imputations of the map follow the hidden values, although a few of
+them are far off; the means impute the same value to every country.
 
 ## Outliers and robust updates
 
@@ -286,20 +314,14 @@ u-matrices is alike.
 
 ``` r
 
-u_matrices <- do.call(rbind, lapply(c("standard", "robust"), function(name) {
-  data <- fortify(list(standard = map, robust = robust)[[name]],
-    type = "u_matrix"
-  )
-  data$map <- factor(name, levels = c("standard", "robust"))
-  data
+robust_maps <- list(standard = map, robust = robust)
+distances <- unlist(lapply(robust_maps, function(map) {
+  fortify(map, type = "u_matrix")$distance
 }))
-ggplot(u_matrices, aes(x, y, group = unit, fill = distance)) +
-  geom_polygon() +
-  facet_wrap(vars(map)) +
-  scale_fill_viridis_c() +
-  coord_equal() +
-  theme_void() +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+wrap_plots(lapply(names(robust_maps), function(name) {
+  autoplot(robust_maps[[name]], type = "u_matrix") + ggtitle(name)
+}), guides = "collect") &
+  scale_fill_viridis_c("distance", limits = range(distances))
 ```
 
 ![Two u-matrices side by side, the map without robust updates on the

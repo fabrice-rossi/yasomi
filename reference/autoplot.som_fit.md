@@ -109,11 +109,15 @@ fortify(
 - values:
 
   for `"prototypes"`: `NULL` (default, the prototypes) or a matrix or a
-  data frame of numbers with one row per unit. For `"data"`: `NULL`
-  (default, the observations kept in the map) or values with one element
-  or row per training observation (see Details). For `"labels"`: `NULL`
-  (default, the names of the observations) or the labels, one per
-  training observation.
+  data frame of numbers with one row per unit. For `"hits"`,
+  `"u_matrix"`, `"components"`, `"smoothed_hits"`, `"p_matrix"` and
+  `"u_star_matrix"`: `NULL` (default) or the values of the observations
+  drawn over the display (see Details), one per training observation (a
+  numerical vector, a factor, or a character or logical vector turned
+  into a factor). For `"data"`: `NULL` (default, the observations kept
+  in the map) or values with one element or row per training observation
+  (see Details). For `"labels"`: `NULL` (default, the names of the
+  observations) or the labels, one per training observation.
 
 - glyph:
 
@@ -175,7 +179,8 @@ fortify(
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 returns a ggplot object.
 [`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
-returns a data frame (which does not depend on `borders`):
+returns a data frame (which depends neither on `borders` nor on the
+observations drawn over the displays on the grid):
 
 - `"hits"`: the cells of
   [`grid_cells()`](https://fabrice-rossi.github.io/yasomi/reference/grid_cells.md)
@@ -374,6 +379,21 @@ over the displays drawn on the grid: `"hits"`, `"u_matrix"`,
 `"smoothed_hits"`, `"p_matrix"`, `"u_star_matrix"`, `"gradient"`,
 `"components"`, `"prototypes"`, `"data"` and `"labels"`.
 
+`values`, given for each training observation, draws the observations
+over the displays on the grid that colour the cells, `"hits"`,
+`"u_matrix"`, `"components"`, `"smoothed_hits"`, `"p_matrix"` and
+`"u_star_matrix"`, to show where the groups or the values of a variable
+lie with respect to the structure of the map, its valleys and its
+ridges, e.g. on a large map, whose units hold few observations each,
+whereas the `"data"` display shows the values in each unit. Each
+observation is a point with a black outline, coloured by its value (a
+level, or a number on the viridis scale), spread with the others of its
+unit on a spiral around the centre of its cell; the missing values are
+not drawn. The points are smaller on wider maps and in crowded units,
+sized for panels of about 5 cm, as in a figure combining several
+displays with patchwork. The numerical fills of the cells then turn to
+shades of grey, from light to dark grey.
+
 The maps are drawn with equal scales on both axes and without axes.
 Numerical fills use the viridis scale
 ([`ggplot2::scale_fill_viridis_c()`](https://ggplot2.tidyverse.org/reference/scale_viridis.html)),
@@ -458,6 +478,9 @@ autoplot(map, type = "components", order = "correlation")
 autoplot(map, type = "prototypes", glyph = "stars")
 
 autoplot(map, type = "data", values = iris$Species)
+
+# the flowers over the u-matrix
+autoplot(map, type = "u_matrix", values = iris$Species)
 
 
 # daily curves of electricity demand, drawn as curves and as clocks

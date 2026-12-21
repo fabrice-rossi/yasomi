@@ -303,6 +303,12 @@ super-clusters, with thick lines between them.</p>
 <span><span class="co">#&gt;             2          0                   6                  21           3</span></span>
 <span><span class="co">#&gt;             3          2                  14                   4           0</span></span>
 <span><span class="co">#&gt;             4          9                   7                   0           0</span></span></code></pre></div>
+<p>The <code>"data"</code> display draws in each unit the numbers of its
+countries of each income group, here with the borders of the
+super-clusters:</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">clusters</span>, type <span class="op">=</span> <span class="st">"data"</span>, values <span class="op">=</span> <span class="va">income</span><span class="op">)</span></span></code></pre></div>
+<p><img src="yasomi_files/figure-html/income-map-1.png" class="r-plt" alt="The map of the 48 units with the borders of the four super-clusters, each cell holding bars of the numbers of its countries in each income group: low in red, lower middle in green, upper middle in blue, high in purple. The high income countries fill the units of super-cluster 1, on the left; the upper middle income ones those of super-cluster 2, the band in the middle, with a few high income ones; the lower middle income ones those of super-cluster 3, on the right, with some upper middle income ones; the low income countries lie in super-cluster 4, at the bottom right, with lower middle income ones, and in two units of super-cluster 3 above it, near the right edge." width="100%"></p>
 <p>The super-clusters are contiguous regions of the map, and follow the
 income groups closely: the first one gathers mostly high income
 countries, the second one mostly upper middle income countries, the
@@ -319,7 +325,7 @@ and located by the ISO codes of <code>countries</code>
 <code><a href="https://rdrr.io/pkg/maps/man/iso3166.html" class="external-link">maps::iso3166</a></code>. The super-clusters have the colours of the
 hit map; the countries in grey have missing values, or are not in the
 data.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">world</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/map_data.html" class="external-link">map_data</a></span><span class="op">(</span><span class="st">"world"</span><span class="op">)</span></span>
 <span><span class="va">world</span><span class="op">$</span><span class="va">iso3</span> <span class="op">&lt;-</span> <span class="fu">maps</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/maps/man/iso3166.html" class="external-link">iso3166</a></span><span class="op">$</span><span class="va">a3</span><span class="op">[</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">world</span><span class="op">$</span><span class="va">region</span>, <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"\\(\\?!.*"</span>, <span class="st">""</span>, <span class="fu">maps</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/maps/man/iso3166.html" class="external-link">iso3166</a></span><span class="op">$</span><span class="va">mapname</span><span class="op">)</span><span class="op">)</span></span>
@@ -354,7 +360,7 @@ Africa.</p>
 <p>A principal component analysis (PCA) of the same data gives a related
 view: the observations are projected on the plane of the first two
 principal components, the income groups being used to colour them.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pca</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">prcomp</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">pca</span><span class="op">$</span><span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, income <span class="op">=</span> <span class="va">income</span><span class="op">)</span>,</span>
@@ -372,7 +378,7 @@ Conversely, the map can be drawn in the data space: the projection
 display shows the observations (grey) and the prototypes (black) on the
 principal plane, the segments joining the prototypes of neighbouring
 units.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"projection"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="yasomi_files/figure-html/projection-1.png" class="r-plt" alt="A scatter plot on the first two principal components of the data, which explain 58.8% and 9.4% of the variance, with the countries as grey dots and the prototypes as black dots, joined by segments between neighbouring units. The map stretches along the first component, denser on the left where the countries are many, and many of its segments cross." width="100%"></p>
 <p>The map stretches along the first component, and its segments cross:
@@ -391,7 +397,7 @@ between the prototypes in the data space, which carry information on the
 relations between the clusters. The u-matrix shows, for each unit, the
 mean distance between its prototype and those of its neighbours on the
 grid.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="yasomi_files/figure-html/u-matrix-1.png" class="r-plt" alt="The hexagonal grid with cells coloured from dark purple, for a mean distance of 1.5 between neighbouring prototypes, to yellow, for 5. Two isolated cells are yellow: the fourth cell of the fifth row and the last cell of the top row. The right part of the map is lighter than its left part, which is dark, especially at the bottom left." width="100%"></p>
 <p>The u-matrix shows no clear border between clusters: the countries
@@ -404,14 +410,14 @@ the map, where the high income countries are many and similar.</p>
 far. The full form of the u-matrix adds a cell between each pair of
 neighbouring units, coloured by the distance between their prototypes,
 and shrinks the cells of the units to the same size.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span>, form <span class="op">=</span> <span class="st">"full"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="yasomi_files/figure-html/u-matrix-full-1.png" class="r-plt" alt="The grid redrawn with hexagons of half size, 11 rows of 15: the cells of the units, coloured by their mean distance as in the previous figure, alternate with cells between neighbouring units, coloured by the distance between their prototypes, from dark purple (1) to yellow (5.8). Bright green and yellow cells surround the fourth unit of the fifth row of units, near the bottom of the map, on all its sides, and the last unit of the top row, in the top right corner. The other cells are dark purple and blue on the left of the map, blue and teal on its right." width="100%"></p>
 <p>The two isolated units are far from each of their neighbours: the
 cells around them are bright on every side. Elsewhere, no line of bright
 cells crosses the map to separate clusters of units. The smooth form of
 the u-matrix interpolates the mean distances over the whole grid.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span>, form <span class="op">=</span> <span class="st">"smooth"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="yasomi_files/figure-html/u-matrix-smooth-1.png" class="r-plt" alt="Filled contours of the distances between neighbouring prototypes over the grid, from dark purple (1 to 1.5) to yellow (5 to 5.5). Two peaks of yellow and green contours stand out, near the middle of the bottom edge and in the top right corner; a dark valley runs across the middle and the left of the map." width="100%"></p>
 <p>A map with many more units than countries, whose empty units
@@ -427,7 +433,7 @@ data, by fitting a one-dimensional map to them: close observations
 receive close colours. The colours link different views of the data, for
 instance a map of the world, on which each country is drawn at the
 position of its capital.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">code</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/colour_code.html">colour_code</a></span><span class="op">(</span><span class="va">X</span>, <span class="fl">50</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">complete</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">longitude</span>, <span class="va">latitude</span>, colour <span class="op">=</span> <span class="va">code</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
@@ -450,7 +456,7 @@ variable by unit, here the names of the countries of the four corners of
 the map. The tidiers of the broom family describe the units
 (<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>), the map as a whole (<code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>) and
 the observations (<code><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment()</a></code>).</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">som</span>, <span class="va">X</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"France"</span>, <span class="st">"Brazil"</span>, <span class="st">"India"</span><span class="op">)</span>, <span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   .unit .distance</span></span>
 <span><span class="co">#&gt; 1    25 0.7748354</span></span>
