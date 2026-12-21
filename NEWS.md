@@ -409,7 +409,7 @@ given by `fortify()` methods and by functions returning data frames.
 * `som_clust()` glues the edges of the grid with `wrap` (cylinders and tori,
   see `som_grid()`), tuned with the dials parameter `wrap()` (#105).
 
-## Contingency tables
+## Contingency and disjunctive tables
 
 * `fit()` maps the rows and the columns of a contingency table (a
   `"table"` object) on the same grid with KORRESP (Cottrell et al., 2004),
@@ -419,6 +419,17 @@ given by `fortify()` methods and by functions returning data frames.
   their units. The rows and the columns are compared with the prototypes on
   their own part of the profiles, for the quality measures too: Kaski and
   Lagus' error measures the paths between their units on that part (#83).
+* `fit()` maps the individuals of a survey and the levels of its factors on
+  the same grid with KDISJ (Cottrell et al., 2004), given the complete
+  disjunctive table built by the new `disjunctive_table()` (#180). As in
+  multiple correspondence analysis, every level has the same norm, and each
+  individual is extended by its rarest level. The batch and the online
+  algorithms are available. The `"labels"` display of `autoplot()` writes
+  the individuals and the levels in two colours, and `augment()` gives
+  their units. The new `level_deviations()` checks that the levels lie
+  among their individuals: it compares the number of individuals of each
+  level in its unit or super-cluster with the number expected from its
+  frequency.
 
 ## Online training
 

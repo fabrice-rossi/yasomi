@@ -19,8 +19,8 @@
 \item{object}{a SOM specification, created by \code{\link[=som_model]{som_model()}}.}
 
 \item{data}{the data: a numeric matrix, a data frame (whose factors are
-coded), a \code{"dist"} object, a list of \code{"dist"} objects, a kernel matrix
-or a contingency table (see Details).}
+coded), a \code{"dist"} object, a list of \code{"dist"} objects, a kernel matrix,
+a contingency table or a disjunctive table (see Details).}
 
 \item{formula}{an optional one-sided formula, the variables of \code{data} (a
 data frame) to which the map is fitted (see Details).}
@@ -270,6 +270,52 @@ each row and column, and the \code{"labels"} display of
 The quality measures compare each row and column with the prototypes on
 its own part; \code{\link[=predict]{predict()}} and the measures on new data are not
 implemented. The margins weight the table: \code{weights} cannot be given.
+}
+
+\section{Disjunctive tables}{
+
+A survey, whose individuals are described by factors, is analysed by
+KDISJ (Cottrell, Ibbou and Letrémy, 2004; Cottrell and Letrémy, 2005),
+which maps the individuals and the levels of the factors on the same
+grid. The survey is given as a complete disjunctive table, built by
+\code{\link[=disjunctive_table]{disjunctive_table()}}: a data frame of factors is otherwise coded as
+vector data (see the section "Factors" of \code{\link[=som_model]{som_model()}}).
+With \eqn{d_{ij}}{d[i, j]} the indicator of the level \eqn{j} for the
+individual \eqn{i}, \eqn{K} the number of factors and \eqn{b_j}{b[j]}
+the number of individuals of the level \eqn{j}, the table is corrected
+as in multiple correspondence analysis, into
+\eqn{d_{ij} / \sqrt{K b_j}}{d[i, j] / sqrt(K b[j])}. An individual is
+described by its row of the corrected table, and a level by its column:
+all the levels have the same norm, and two levels are close when their
+individuals overlap, whatever their frequencies. Each individual is
+extended by the column of its rarest level, the most characteristic of
+it (the mean of the columns of its rarest levels when several are
+equally rare); the levels are not extended. A prototype has both parts,
+but an individual is compared with the prototypes on its own part only,
+and a level on the other part.
+
+The batch algorithm updates the first part of the prototypes with the
+individuals, and the second part with the extensions of the individuals
+and with the levels. The \eqn{n} individuals weigh \eqn{1 / n} each and
+the \eqn{m} levels \eqn{1 / m}: the individuals and the levels count as
+many presentations. The online algorithm (\code{\link[=som_online]{som_online()}}) presents
+alternately an individual and a level, drawn uniformly, as in the
+original KDISJ: an individual is extended by its rarest level (drawn at
+random among those equally rare) and updates the whole prototypes, a
+level updates their second part only.
+
+The fitted map has class \code{"som_kdisj"}, and the classes of a map of a
+contingency table, the individuals being its rows and the levels its
+columns. Its \code{data} hold the extended vectors of the individuals, then
+the vectors of the levels (whose first part is missing), and its \code{unit}
+the units of the individuals, then of the levels, named by the row
+names of the survey and by \verb{<variable>_<level>}.
+\link[=augment.som_fit]{augment()} gives them, the \code{"labels"} display of
+\link[=autoplot.som_fit]{autoplot()} writes them in the cells of the map,
+and \code{\link[=level_deviations]{level_deviations()}} checks the positions of the levels against
+their individuals. As for contingency tables, \code{\link[=predict]{predict()}} and the
+measures on new data are not implemented, and \code{weights} cannot be
+given.
 }
 
 \examples{

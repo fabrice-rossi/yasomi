@@ -62,7 +62,9 @@ generics::glance
 #'     observation and the prototype of its unit, computed as by the map,
 #'     on the scaled and coded data; for a map of a contingency table without
 #'     `data`, one row per row and per column of the table, with columns
-#'     `.label`, `.type` (`"row"` or `"column"`), `.unit` and `.distance`;
+#'     `.label`, `.type` (`"row"` or `"column"`), `.unit` and `.distance`,
+#'     and for a map of a disjunctive table, one row per individual and per
+#'     level, `.type` being `"individual"` or `"level"`;
 #'     for a GTM, also `.x` and `.y`, the posterior mean of the observation
 #'     (see [posterior_means()]), and `.log_likelihood`, its log-likelihood;
 #'   - `tidy()`: one row per unit, with columns `unit` (its index), `grid_x`
@@ -103,12 +105,9 @@ NULL
 augment.som_fit <- function(x, data = NULL, ...) {
   rlang::check_dots_empty()
   if (inherits(x, "som_korresp") && is.null(data)) {
-    sizes <- c(x$korresp$rows, x$korresp$columns)
     return(data.frame(
       .label = names(x$unit),
-      .type = factor(rep(c("row", "column"), sizes),
-        levels = c("row", "column")
-      ),
+      .type = korresp_types(x),
       .unit = unname(x$unit), .distance = training_distances(x),
       row.names = NULL
     ))
