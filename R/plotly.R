@@ -429,7 +429,7 @@ plotly_display <- function(object, type, options, given,
     given <- chosen$given
   }
   display <- som_fit_display(object, type, options, given, call, extra,
-    overlay = FALSE
+    overlay = FALSE, by_variable = FALSE
   )
   if (converted) {
     rlang::check_installed("ggplot2",

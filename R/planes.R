@@ -1,12 +1,16 @@
 ## Component planes chosen by a formula (#153): `planes = ~ ...` of the
 ## "components" display of autoplot(), each term a plane of the
 ## prototypes (a training variable) or a summary per unit of the
-## observations (`data`, by default the training data).
+## observations (`data`, by default the training data). Also the default
+## component planes of a map fitted with factors, one per variable.
 
-#' Component planes chosen by a formula
+#' Component planes of terms
 #'
 #' @param object a fitted map.
-#' @param planes a one-sided formula (see `autoplot.som_fit()`).
+#' @param terms the terms of the planes (see `plane_terms()`), or the
+#'   names of training variables as symbols.
+#' @param env the environment in which the terms are evaluated (that of
+#'   the formula).
 #' @param data `NULL` or a data frame with one row per training
 #'   observation.
 #' @param common_scale whether the numerical planes share their scale.
@@ -15,6 +19,8 @@
 #' @param call the environment of the call, for the error messages.
 #' @param grey whether the cells of the numerical planes are in shades of
 #'   grey, under the observations (see `with_observations()`).
+#' @param form `NULL` or the planes of a factor that is not summarised by
+#'   a function: `"bars"`, `"main"` or `"props"` (see `factor_form()`).
 #' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`):
 #'   the polygons of every plane, with columns `x`, `y`, `group`, `unit`,
 #'   `variable` (the plane), `kind` (`"value"`, `"main"` or `"bars"`),
@@ -24,15 +30,20 @@
 #'   combined by patchwork, the numerical ones sharing their scale (see
 #'   `share_scales()`).
 #' @noRd
-planes_display <- function(object, planes, data, common_scale, order, call,
-                           grey = FALSE) {
+planes_display <- function(object, terms, env, data, common_scale, order,
+                           call, grey = FALSE, form = NULL) {
   check_flag(common_scale, call = call)
   order <- rlang::arg_match(order, c("data", "correlation"),
     error_call = call
   )
-  terms <- plane_terms(planes, call)
+  if (!is.null(form)) {
+    form <- rlang::arg_match(form, c("bars", "main", "props"),
+      error_call = call
+    )
+  }
   grid <- object$model$grid
-  context <- plane_context(object, terms, data, rlang::f_env(planes), call)
+  context <- plane_context(object, terms, data, env, call)
+  context$form <- form
   specs <- unlist(lapply(terms, function(term) {
     plane_spec(term, context, call)
   }), recursive = FALSE)
@@ -122,15 +133,21 @@ plane_terms <- function(planes, call) {
 #' @param call the environment of the call, for the error messages.
 #' @returns A list with the map (`object`), its `prototypes` and the
 #'   columns of its variables (`columns`, see `variable_columns()`) for a
-#'   map of vector data, the `data` (a data frame, or `NULL` when every
-#'   term is a training variable), the `weights` of the observations, the
-#'   observations of each unit (`members`, a list over the units) and
-#'   `env`.
+#'   map of vector data, the factors of its coding (`factors`, the
+#'   variables of the coding by name), the `data` (a data frame, or `NULL`
+#'   when every term is a training variable), the `weights` of the
+#'   observations, the observations of each unit (`members`, a list over
+#'   the units) and `env`.
 #' @noRd
 plane_context <- function(object, terms, data, env, call) {
   numeric <- inherits(object, "som_numeric")
   names <- if (numeric) prototype_variable_names(object$prototypes)
   columns <- if (numeric) variable_columns(object)
+  factors <- Filter(
+    function(variable) variable$kind == "factor",
+    object$coding$variables %||% list()
+  )
+  factors <- stats::setNames(factors, vapply(factors, `[[`, "", "name"))
   training <- vapply(terms, function(term) {
     rlang::is_symbol(term) &&
       rlang::as_string(term) %in% c(names, names(columns))
@@ -142,7 +159,7 @@ plane_context <- function(object, terms, data, env, call) {
   size <- object$model$grid$size
   list(
     object = object, prototypes = object$prototypes, names = names,
-    columns = columns, data = data,
+    columns = columns, factors = factors, data = data,
     weights = object$weights %||% rep(1, n),
     members = split(seq_len(n), factor(object$unit, levels = seq_len(size))),
     env = env
@@ -158,15 +175,24 @@ plane_context <- function(object, terms, data, env, call) {
 #'   or `"bars"`), `label` (the title of its facet) and, for a numerical
 #'   plane, `value` (one per unit, `NA` for an empty unit); for the main
 #'   level, `level` and `proportion` (one per unit); for bars, `counts` (a
-#'   matrix of the units by the levels); for both, `legend` and `levels`.
+#'   matrix of the units by the levels) and `limits` (the values of the
+#'   bottom and of the top of the bars); for both, `legend` and `levels`.
 #' @noRd
 plane_spec <- function(term, context, call) {
-  label <- rlang::expr_deparse(term, width = Inf)
-  label <- paste(label, collapse = " ")
+  label <- if (rlang::is_symbol(term)) {
+    rlang::as_string(term)
+  } else {
+    paste(rlang::expr_deparse(term, width = Inf), collapse = " ")
+  }
   if (rlang::is_symbol(term)) {
-    name <- rlang::as_string(term)
+    name <- label
     if (name %in% context$names) {
       return(list(prototype_plane(match(name, context$names), context)))
+    }
+    if (name %in% names(context$factors)) {
+      return(prototype_level_planes(
+        context$factors[[name]], context$columns[[name]], context
+      ))
     }
     if (name %in% names(context$columns)) {
       return(lapply(context$columns[[name]], prototype_plane,
@@ -195,7 +221,8 @@ plane_spec <- function(term, context, call) {
       )))
     }
     values <- plane_levels(values, label, context, call)
-    return(level_planes("main", values, label, label, context))
+    form <- factor_form(context$form, nlevels(values))
+    return(level_planes(form, values, label, label, context))
   }
   if (length(values) != 1L) {
     cli::cli_abort(
@@ -225,6 +252,69 @@ prototype_plane <- function(column, context) {
     kind = "value", label = context$names[column],
     value = unname(context$prototypes[, column])
   )
+}
+
+#' The form of the planes of a factor
+#'
+#' @param form `NULL`, or the form chosen: `"bars"`, `"main"` or
+#'   `"props"`.
+#' @param n_levels the number of levels of the factor.
+#' @returns `form`, or by default `"bars"` up to six levels and `"main"`
+#'   beyond: the bars of seven levels, a tenth of the width of a cell each,
+#'   are hard to read on a figure of several planes.
+#' @noRd
+factor_form <- function(form, n_levels) {
+  form %||% if (n_levels <= 6L) "bars" else "main"
+}
+
+#' The planes of a factor of the training data
+#'
+#' The prototype of a factor, its scaling undone, gives the proportions of
+#' its levels around the unit (the indicators averaged over the
+#' neighbourhood): they are drawn as bars on a common scale from 0 to 1,
+#' as the main level, its cell sized by its proportion, or as one plane per
+#' level. Prototypes that left the simplex (an initialisation that the
+#' training did not erase) are clipped to \[0, 1\] in the bars and the
+#' main level.
+#'
+#' @param variable the variable of the coding (see `new_coding()`).
+#' @param columns the indices of its columns in the prototypes.
+#' @param context the context of the terms (see `plane_context()`), with
+#'   its `form` (see `factor_form()`).
+#' @returns A list of planes (see `plane_spec()`).
+#' @noRd
+prototype_level_planes <- function(variable, columns, context) {
+  object <- context$object
+  name <- variable$name
+  levels <- variable$levels
+  proportions <- undo_scaling(object$prototypes, object$scaling)[,
+    columns,
+    drop = FALSE
+  ]
+  proportions <- unname(proportions)
+  colnames(proportions) <- levels
+  clipped <- pmin(pmax(proportions, 0), 1)
+  form <- factor_form(context$form, length(levels))
+  if (form == "bars") {
+    return(list(list(
+      kind = "bars", label = name, legend = name, counts = clipped,
+      limits = c(0, 1), levels = levels
+    )))
+  }
+  if (form == "main") {
+    main <- max.col(proportions, ties.method = "first")
+    return(list(list(
+      kind = "main", label = name, legend = name,
+      level = factor(levels[main], levels = levels),
+      proportion = clipped[cbind(seq_along(main), main)], levels = levels
+    )))
+  }
+  lapply(seq_along(levels), function(k) {
+    list(
+      kind = "value", label = paste0(name, ": ", levels[k]),
+      value = proportions[, k]
+    )
+  })
 }
 
 #' Evaluate a term of the planes on observations
@@ -331,7 +421,7 @@ level_planes <- function(fun, values, label, legend, context) {
   if (fun == "bars") {
     return(list(list(
       kind = "bars", label = label, legend = legend, counts = counts,
-      levels = levels(values)
+      limits = c(0, max(counts)), levels = levels(values)
     )))
   }
   if (fun == "props") {
@@ -454,17 +544,18 @@ main_plane <- function(spec, grid) {
 #'
 #' @param spec the plane (see `plane_spec()`).
 #' @param grid the prior structure of the map.
-#' @returns The bars of the levels in the units that hold observations, on
-#'   a scale common to all the units (as the bars of the `"data"` display),
-#'   four corners per bar.
+#' @returns The bars of the levels in the units that hold observations (or
+#'   whose prototype has a level), on a scale common to all the units, from
+#'   `spec$limits[1]` to `spec$limits[2]`, four corners per bar.
 #' @noRd
 bars_plane <- function(spec, grid) {
-  units <- which(rowSums(spec$counts) > 0)
+  units <- which(rowSums(spec$counts, na.rm = TRUE) > 0)
   bars <- glyph_data(
     spec$counts[units, , drop = FALSE], grid$pts[units, , drop = FALSE],
-    units, grid$topology, "bars", TRUE, FALSE
+    units, grid$topology, "bars", TRUE, FALSE,
+    limits = spec$limits
   )
-  bars <- bars[bars$ymax > bars$ymin, , drop = FALSE]
+  bars <- bars[which(bars$ymax > bars$ymin), , drop = FALSE]
   k <- seq_len(nrow(bars))
   data.frame(
     x = c(rbind(bars$xmin, bars$xmax, bars$xmax, bars$xmin)),

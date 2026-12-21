@@ -71,3 +71,13 @@
       ! `data` must have one row per training observation
       x It has 10 rows, expected 150.
 
+# maps fitted with factors have a plane per variable (#153)
+
+    Code
+      ggplot2::fortify(map, type = "components", variables = "Species_setosa")
+    Condition
+      Error in `ggplot2::fortify()`:
+      ! `variables` must select variables of the prototypes
+      x Unknown: "Species_setosa".
+      i The variables are "Petal.Length", "Petal.Width", "Species", and "length".
+

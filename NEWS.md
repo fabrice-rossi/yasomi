@@ -137,6 +137,11 @@ given by `fortify()` methods and by functions returning data frames.
   proportions or the counts of its levels (`props()`, `counts()`) or bars
   of the counts (`bars()`). Planes of several kinds are combined by
   patchwork (#153).
+* The component planes of a map fitted with factors show one plane per
+  variable. A factor is drawn from the proportions of its levels in the
+  prototypes: as bars up to six levels, as its main level beyond, or as
+  `form` chooses (`"bars"`, `"main"` or `"props"`). `som_plotly()` and
+  `som_girafe()` still show the planes of the indicators (#153).
 * `share_scales()` gives several plots, such as the displays of several
   maps, the same limits for the scales of their fills and colours (the
   range of their limits, or the union of the levels of factors), each

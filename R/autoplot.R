@@ -166,17 +166,33 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   two variables over the prototypes. Maps fitted to vector data only,
 #'   but with `planes`.
 #'
+#'   A map fitted with factors (see [fit()]) has one plane per variable of
+#'   the data, and `variables` names these variables. The prototypes give
+#'   the proportions of the levels of a factor around each unit, once their
+#'   scaling is undone: its indicators averaged over the neighbourhood.
+#'   `form` chooses how a factor is drawn:
+#'   - `"bars"`: bars of the proportions, on a common scale from 0 to 1.
+#'     The default up to six levels: the bars of more levels are too thin.
+#'   - `"main"`: the level of the largest proportion, with the area of its
+#'     cell proportional to this proportion. The default beyond six levels.
+#'   - `"props"`: one plane per level, coloured by its proportion.
+#'
+#'   The planes of the factors are plots of their own, combined with those
+#'   of the numerical variables as below.
+#'
 #'   `planes`, a one-sided formula, chooses the planes, in its order: each
 #'   term separated by `+` gives one plane or more. A training variable
 #'   (a column of the prototypes, or a variable of the formula of [fit()],
-#'   whose indicators give one plane each) shows its prototypes. Any other
+#'   a factor being drawn by `form` as above) shows its prototypes. Any other
 #'   term is evaluated in `data`, one row per training observation (by
 #'   default the training data, in their units and with their factors,
 #'   for a map that kept them), and summarised in each unit with the
 #'   weights of the map:
 #'   - a term giving one value per observation, such as `log(population)`,
-#'     gives its weighted mean in each unit, or the main level of a factor
-#'     (as `main()`); missing values are left out;
+#'     gives its weighted mean in each unit, or for a factor the bars of
+#'     its counts (as `bars()`) or its main level (as `main()`), as `form`
+#'     chooses (by default bars up to six levels); missing values are left
+#'     out;
 #'   - a term giving a single value, such as `median(gdp)` or `sum(error)`,
 #'     is evaluated on the observations of each unit: `n()` gives the sum
 #'     of their weights (their number without weights) and `.weights` their
@@ -290,9 +306,12 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' @param form for `"u_matrix"`: `NULL` or `"mean"` (default), `"full"`,
 #'   `"smooth"` or `"polygon"` (see [autoplot.som_prototype_dist()]). For
 #'   `"gradient"`: `NULL` or `"arrows"` (default), `"borderlines"`,
-#'   `"both"` or `"difference"` (see Details).
+#'   `"both"` or `"difference"` (see Details). For `"components"`: `NULL`
+#'   (default) or the planes of the factors, `"bars"`, `"main"` or
+#'   `"props"` (see Details).
 #' @param variables for `"components"`: `NULL` (default, all the variables)
-#'   or the names or indices of the variables to display. For
+#'   or the names or indices of the variables to display (the variables of
+#'   the data for a map fitted with factors). For
 #'   `"gradient"`: `NULL` (default, the distances between the prototypes),
 #'   the names or indices of the variables of the field, or a list of
 #'   disjoint groups of them, one field per group (see [gradient_field()]).
@@ -357,11 +376,13 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'     `difference`;
 #'   - `"components"`: the cells of [grid_cells()] for each variable, with
 #'     columns `variable`, `value` and `relative` (the value rescaled to
-#'     \[0, 1\] for the variable); with `planes`, the polygons of each
-#'     plane (`variable`, the term), with columns `group` (the polygon),
+#'     \[0, 1\] for the variable); with `planes`, or for a map fitted with
+#'     factors, the polygons of each plane (`variable`, the term or the
+#'     variable), with columns `group` (the polygon),
 #'     `kind` (`"value"`, `"main"` or `"bars"`) and `level` (the level of
 #'     the main level or of the bar), `value` being the proportion of the
-#'     main level or the count of the bar;
+#'     main level or the count (or the proportion in the prototype) of the
+#'     bar;
 #'   - `"prototypes"` and `"data"`: one row per point of each glyph, with
 #'     columns `group` (the glyph), `unit`, `variable` and `x` and `y` for
 #'     lines and stars, or `xmin`, `xmax`, `ymin` and `ymax` for bars;
@@ -627,15 +648,22 @@ given_arguments <- function(names, env = rlang::caller_env()) {
 #' @param overlay whether the displays on the grid draw the observations
 #'   coloured by `values` (see `with_observations()`): not those of
 #'   `som_plotly()`, for which `values` is not used.
+#' @param by_variable whether the component planes of a map fitted with
+#'   factors are drawn variable by variable (see `components_display()`):
+#'   not yet those of `som_plotly()` and `som_girafe()`, for which `form`
+#'   is not used.
 #' @returns A list with `data` and `draw` (see the top of the file).
 #' @noRd
 som_fit_display <- function(object, type, options, given,
                             call = rlang::caller_env(), extra = character(),
-                            overlay = TRUE) {
+                            overlay = TRUE, by_variable = TRUE) {
   check_som_fit(object, arg = "object", call = call)
   used <- display_used(type)
   if (!overlay && type %in% observation_displays()) {
     used <- setdiff(used, "values")
+  }
+  if (!by_variable && type == "components") {
+    used <- setdiff(used, "form")
   }
   used <- warn_unused_arguments(type, given, call, extra, used = used)
   ## the observations drawn over the display, its cells in shades of grey
@@ -651,7 +679,7 @@ som_fit_display <- function(object, type, options, given,
     u_matrix = distances_display(prototype_distances(object), form, grey),
     components = components_display(
       object, options$variables, options$common_scale, options$order, call,
-      grey, options$planes, options$data
+      grey, options$planes, options$data, options$form, by_variable
     ),
     prototypes = ,
     data = glyph_display(object, type, options, given, call),
@@ -793,7 +821,7 @@ display_used <- function(type) {
     hits = c("fill", "values", "borders"),
     u_matrix = c("form", "values", "borders"),
     components = c(
-      "variables", "common_scale", "order", "values", "borders"
+      "variables", "common_scale", "order", "form", "values", "borders"
     ),
     prototypes = ,
     data = c("values", "glyph", "global_scale", "clock", "borders"),
@@ -1069,11 +1097,17 @@ stacked_labels <- function(unit, labels, grid, room = 1) {
 #'   observations (see `with_observations()`).
 #' @param planes,data `NULL`, or the planes chosen by a formula and the data
 #'   of their summaries (see `planes_display()`).
+#' @param form `NULL`, or the planes of the factors (see `planes_display()`).
+#' @param by_variable whether a map fitted with factors has one plane per
+#'   variable, each factor drawn as a whole (`autoplot()`), or one plane per
+#'   column of its prototypes, each indicator of a level on its own (the
+#'   interactive displays, which do not draw the planes of `planes` yet).
 #' @returns A list with `data` and `draw` (see the top of the file).
 #' @noRd
 components_display <- function(object, variables, common_scale, order,
                                call, grey = FALSE, planes = NULL,
-                               data = NULL) {
+                               data = NULL, form = NULL,
+                               by_variable = TRUE) {
   if (!is.null(planes)) {
     if (!is.null(variables)) {
       cli::cli_abort(
@@ -1083,8 +1117,10 @@ components_display <- function(object, variables, common_scale, order,
         call = call
       )
     }
+    terms <- plane_terms(planes, call)
     return(planes_display(
-      object, planes, data, common_scale, order, call, grey
+      object, terms, rlang::f_env(planes), data, common_scale, order, call,
+      grey, form
     ))
   }
   if (!is.null(data)) {
@@ -1102,6 +1138,15 @@ components_display <- function(object, variables, common_scale, order,
   )
   if (!inherits(object, "som_numeric")) {
     abort_not_numerical(object, arg = "object", call = call)
+  }
+  if (by_variable && has_factors(object)) {
+    ## the planes of the variables, each factor as a whole
+    names <- names(variable_columns(object))
+    selected <- select_variables(variables, names, call)
+    return(planes_display(
+      object, rlang::syms(names[selected]), rlang::empty_env(), NULL,
+      common_scale, order, call, grey, form
+    ))
   }
   prototypes <- object$prototypes
   names <- prototype_variable_names(prototypes)
@@ -1143,6 +1188,19 @@ components_display <- function(object, variables, common_scale, order,
       map_layers()
   }
   list(data = data, draw = draw)
+}
+
+#' Whether a map was fitted with factors coded by indicators
+#'
+#' @param object a fitted map.
+#' @returns `TRUE` when its coding has a factor coded by the indicators of
+#'   its levels (not an ordered factor coded by integers).
+#' @noRd
+has_factors <- function(object) {
+  any(vapply(
+    object$coding$variables, function(variable) variable$kind == "factor",
+    logical(1)
+  ))
 }
 
 #' Order of the component planes by their correlations
@@ -1738,10 +1796,15 @@ glyph_display <- function(object, type, options, given, call,
 #' @param values a numerical matrix with one row per glyph.
 #' @param global_scale whether the values are rescaled together, or each
 #'   column on its own.
+#' @param limits `NULL`, or the values mapped to 0 and 1, the values
+#'   beyond them being clipped (for counts, from 0).
 #' @returns The matrix of the rescaled values.
 #' @noRd
-glyph_scale <- function(values, global_scale) {
-  if (global_scale) {
+glyph_scale <- function(values, global_scale, limits = NULL) {
+  if (!is.null(limits)) {
+    scaled <- (values - limits[1]) / (limits[2] - limits[1])
+    scaled <- pmin(pmax(scaled, 0), 1)
+  } else if (global_scale) {
     scaled <- rescale_unit(values)
   } else {
     scaled <- apply(values, 2, rescale_unit)
@@ -1767,18 +1830,20 @@ glyph_scale <- function(values, global_scale) {
 #' @param glyph `"lines"`, `"stars"` or `"bars"`.
 #' @param global_scale whether the values are rescaled together.
 #' @param clock whether the stars start at the top and turn clockwise.
+#' @param limits `NULL`, or the values at the bottom and the top of the
+#'   glyphs (see `glyph_scale()`).
 #' @returns A data frame with one row per point (lines, stars) or per bar,
 #'   with columns `group` (the index of the glyph), `unit`, `variable`, and
 #'   `x` and `y`, or `xmin`, `xmax`, `ymin` and `ymax`; with a single
 #'   variable, two points per line or star.
 #' @noRd
 glyph_data <- function(values, centres, units, topology, glyph,
-                       global_scale, clock = FALSE) {
+                       global_scale, clock = FALSE, limits = NULL) {
   n <- nrow(values)
   p <- ncol(values)
   width <- 0.4
   height <- glyph_half_height(topology)
-  scaled <- as.vector(t(glyph_scale(values, global_scale)))
+  scaled <- as.vector(t(glyph_scale(values, global_scale, limits)))
   base <- data.frame(
     group = rep(seq_len(n), each = p),
     unit = rep(units, each = p),

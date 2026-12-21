@@ -16,6 +16,11 @@ plane_of <- function(data, label) {
   stats::setNames(rows$value, rows$unit)
 }
 
+## the heights of the bars of a plane, one per bar
+bar_heights <- function(bars) {
+  as.vector(tapply(bars$y, bars$group, function(y) max(y) - min(y)))
+}
+
 ## a naive summary per unit, NA for the empty units
 naive_units <- function(map, values, summary) {
   units <- factor(map$unit, levels = seq_len(map$model$grid$size))
@@ -160,6 +165,11 @@ test_that("planes summarise the levels of factors (#153)", {
   expect_identical(nrow(corners), sum(table > 0))
   cells <- cbind(corners$unit, match(corners$level, colnames(table)))
   expect_equal(corners$value, as.numeric(table[cells]))
+  # the heights of the bars proportional to the counts, from 0
+  heights <- bar_heights(bars)
+  expect_equal(
+    unname(heights) / max(heights), corners$value / max(corners$value)
+  )
   # every level keeps its key, even when no unit has it as main level
   rare <- factor(rep("a", 150), levels = c("a", "b"))
   plot <- ggplot2::autoplot(map,
@@ -168,9 +178,19 @@ test_that("planes summarise the levels of factors (#153)", {
   expect_identical(ggplot2::get_guide_data(plot, "fill")$.label, c("a", "b"))
   # a single plane is a plot, whose legend a figure can collect
   expect_false(inherits(plot, "patchwork"))
-  # a factor given by itself: its main level
+  # a factor given by itself: its bars up to six levels, or as form says
   data <- ggplot2::fortify(map,
     type = "components", data = frame, planes = ~species
+  )
+  expect_true(all(data$kind == "bars"))
+  data <- ggplot2::fortify(map,
+    type = "components", data = frame, planes = ~species, form = "main"
+  )
+  expect_true(all(data$kind == "main"))
+  # its main level beyond six levels
+  frame$length <- cut(datasets::iris$Sepal.Length, 7)
+  data <- ggplot2::fortify(map,
+    type = "components", data = frame, planes = ~length
   )
   expect_true(all(data$kind == "main"))
   # characters and logicals are levels
@@ -261,11 +281,19 @@ test_that("planes take the variables of the training data (#153)", {
     mean(datasets::iris$Sepal.Length[r])
   })
   expect_equal(unname(values), expected[as.integer(names(values))])
-  # a factor of the formula: the planes of its indicators
-  indicators <- grep("^Species_", colnames(map$prototypes), value = TRUE)
+  # a factor of the formula: the bars of its prototypes
   expect_identical(
-    levels(data$variable),
-    c("mean(Sepal.Length)", indicators, "main(Species)")
+    levels(data$variable), c("mean(Sepal.Length)", "Species", "main(Species)")
+  )
+  expect_true(all(data$kind[data$variable == "Species"] == "bars"))
+  # an indicator of a level: its column of the prototypes
+  data <- ggplot2::fortify(map,
+    type = "components", planes = ~Species_setosa
+  )
+  expect_equal(
+    plane_of(data, "Species_setosa")[as.character(1:20)],
+    map$prototypes[, "Species_setosa"],
+    ignore_attr = TRUE
   )
   # a relational map, with the variables given
   relational <- withr::with_seed(1, fit(
@@ -327,6 +355,131 @@ test_that("planes check their formula and their data (#153)", {
   )
   expect_warning(
     ggplot2::fortify(map, type = "u_matrix", planes = ~Petal.Length),
+    class = "yasomi_warning_unused_argument"
+  )
+})
+
+test_that("maps fitted with factors have a plane per variable (#153)", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("patchwork")
+  iris <- datasets::iris
+  iris$length <- cut(iris$Sepal.Length, 7)
+  map <- withr::with_seed(1, fit(
+    som_model(som_grid(5, 4), scaling = "unit_variance"),
+    iris,
+    formula = ~ Petal.Length + Petal.Width + Species + length
+  ))
+  proportions <- tidy(map)
+  data <- ggplot2::fortify(map, type = "components")
+  expect_identical(
+    levels(data$variable),
+    c("Petal.Length", "Petal.Width", "Species", "length")
+  )
+  # numerical variables: their prototypes, as without factors
+  expect_equal(
+    plane_of(data, "Petal.Width")[as.character(1:20)],
+    map$prototypes[, "Petal.Width"],
+    ignore_attr = TRUE
+  )
+  # a factor of three levels: bars of the proportions of its levels in the
+  # prototypes, on a scale from 0 to 1
+  species <- paste0("Species_", levels(iris$Species))
+  bars <- data[data$variable == "Species", ]
+  expect_true(all(bars$kind == "bars"))
+  corners <- bars[!duplicated(bars$group), ]
+  expected <- as.matrix(proportions[species])
+  cells <- cbind(corners$unit, match(corners$level, levels(iris$Species)))
+  expect_equal(corners$value, unname(expected[cells]))
+  heights <- bar_heights(bars)
+  top <- 2 * glyph_half_height(map$model$grid$topology)
+  expect_equal(unname(heights), corners$value * top)
+  # a factor of seven levels: its main level, the cell sized by its share
+  main <- data[data$variable == "length", ]
+  expect_true(all(main$kind == "main"))
+  first <- main[!duplicated(main$unit), ]
+  expected <- as.matrix(proportions[paste0("length_", levels(iris$length))])
+  largest <- max.col(expected, ties.method = "first")
+  expect_identical(first$level, levels(iris$length)[largest][first$unit])
+  expect_equal(first$value, unname(apply(expected, 1, max))[first$unit])
+  expect_setequal(first$unit, 1:20)
+  # the planes of the levels
+  data <- ggplot2::fortify(map,
+    type = "components", variables = "Species", form = "props"
+  )
+  expect_identical(
+    levels(data$variable), paste0("Species: ", levels(iris$Species))
+  )
+  values <- plane_of(data, "Species: virginica")[as.character(1:20)]
+  expect_equal(unname(values), proportions$Species_virginica)
+  # the variables by name or index, the numerical ones in a facet plot
+  data <- ggplot2::fortify(map, type = "components", variables = c(4, 1))
+  expect_identical(levels(data$variable), c("length", "Petal.Length"))
+  plot <- ggplot2::autoplot(map, type = "components", variables = 1:2)
+  expect_false(inherits(plot, "patchwork"))
+  expect_snapshot(
+    ggplot2::fortify(map, type = "components", variables = "Species_setosa"),
+    error = TRUE
+  )
+  # a variable of several columns: one plane per column
+  poly_map <- withr::with_seed(1, fit(
+    som_model(som_grid(3, 2)), datasets::iris,
+    formula = ~ poly(Petal.Length, 2) + Species
+  ))
+  data <- ggplot2::fortify(poly_map, type = "components", variables = 1)
+  expect_identical(
+    levels(data$variable), colnames(poly_map$prototypes)[1:2]
+  )
+  # one plot per plane otherwise, with the borders
+  groups <- super_cluster(map, k = 3)$cluster
+  plot <- ggplot2::autoplot(map, type = "components", borders = groups)
+  expect_s3_class(plot, "patchwork")
+  expect_length(plot, 4L)
+  skip_if_not_installed("vdiffr")
+  vdiffr::expect_doppelganger("planes of a map fitted with factors", plot)
+})
+
+test_that("the planes of a factor clip the prototypes to [0, 1] (#153)", {
+  skip_if_not_installed("ggplot2")
+  map <- withr::with_seed(1, fit(
+    som_model(som_grid(3, 2), factors = "raw"),
+    datasets::iris,
+    formula = ~ Petal.Length + Species
+  ))
+  # a prototype out of the simplex
+  species <- paste0("Species_", levels(datasets::iris$Species))
+  map$prototypes[1, species] <- c(1.2, -0.1, -0.1)
+  data <- ggplot2::fortify(map, type = "components", variables = "Species")
+  bars <- data[data$unit == 1, ]
+  heights <- bar_heights(bars)
+  top <- 2 * glyph_half_height(map$model$grid$topology)
+  expect_equal(unname(heights), top)
+  data <- ggplot2::fortify(map,
+    type = "components", variables = "Species", form = "main"
+  )
+  first <- data[data$unit == 1, ][1, ]
+  expect_identical(first$level, "setosa")
+  expect_equal(first$value, 1)
+})
+
+test_that("the interactive displays keep the planes of the columns (#153)", {
+  skip_if_not_installed("ggplot2")
+  map <- withr::with_seed(1, fit(
+    som_model(som_grid(3, 2)), datasets::iris,
+    formula = ~ Petal.Length + Species
+  ))
+  display <- som_fit_display(
+    map, "components", list(
+      variables = NULL, common_scale = FALSE,
+      order = "data"
+    ), character(),
+    by_variable = FALSE
+  )
+  expect_identical(
+    levels(display$data$variable), colnames(map$prototypes)
+  )
+  skip_if_not_installed("plotly")
+  expect_warning(
+    som_plotly(map, type = "components", form = "main"),
     class = "yasomi_warning_unused_argument"
   )
 })

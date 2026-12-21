@@ -67,10 +67,13 @@ factor).}
 \item{form}{for \code{"u_matrix"}: \code{NULL} or \code{"mean"} (default), \code{"full"},
 \code{"smooth"} or \code{"polygon"} (see \code{\link[=autoplot.som_prototype_dist]{autoplot.som_prototype_dist()}}). For
 \code{"gradient"}: \code{NULL} or \code{"arrows"} (default), \code{"borderlines"},
-\code{"both"} or \code{"difference"} (see Details).}
+\code{"both"} or \code{"difference"} (see Details). For \code{"components"}: \code{NULL}
+(default) or the planes of the factors, \code{"bars"}, \code{"main"} or
+\code{"props"} (see Details).}
 
 \item{variables}{for \code{"components"}: \code{NULL} (default, all the variables)
-or the names or indices of the variables to display. For
+or the names or indices of the variables to display (the variables of
+the data for a map fitted with factors). For
 \code{"gradient"}: \code{NULL} (default, the distances between the prototypes),
 the names or indices of the variables of the field, or a list of
 disjoint groups of them, one field per group (see \code{\link[=gradient_field]{gradient_field()}}).}
@@ -155,11 +158,13 @@ with the length of the difference of their unit in a column
 \code{difference};
 \item \code{"components"}: the cells of \code{\link[=grid_cells]{grid_cells()}} for each variable, with
 columns \code{variable}, \code{value} and \code{relative} (the value rescaled to
-[0, 1] for the variable); with \code{planes}, the polygons of each
-plane (\code{variable}, the term), with columns \code{group} (the polygon),
+[0, 1] for the variable); with \code{planes}, or for a map fitted with
+factors, the polygons of each plane (\code{variable}, the term or the
+variable), with columns \code{group} (the polygon),
 \code{kind} (\code{"value"}, \code{"main"} or \code{"bars"}) and \code{level} (the level of
 the main level or of the bar), \code{value} being the proportion of the
-main level or the count of the bar;
+main level or the count (or the proportion in the prototype) of the
+bar;
 \item \code{"prototypes"} and \code{"data"}: one row per point of each glyph, with
 columns \code{group} (the glyph), \code{unit}, \code{variable} and \code{x} and \code{y} for
 lines and stars, or \code{xmin}, \code{xmax}, \code{ymin} and \code{ymax} for bars;
@@ -237,18 +242,36 @@ distances \eqn{1 - r} between them, \eqn{r} being the correlation of
 two variables over the prototypes. Maps fitted to vector data only,
 but with \code{planes}.
 
+A map fitted with factors (see \code{\link[=fit]{fit()}}) has one plane per variable of
+the data, and \code{variables} names these variables. The prototypes give
+the proportions of the levels of a factor around each unit, once their
+scaling is undone: its indicators averaged over the neighbourhood.
+\code{form} chooses how a factor is drawn:
+\itemize{
+\item \code{"bars"}: bars of the proportions, on a common scale from 0 to 1.
+The default up to six levels: the bars of more levels are too thin.
+\item \code{"main"}: the level of the largest proportion, with the area of its
+cell proportional to this proportion. The default beyond six levels.
+\item \code{"props"}: one plane per level, coloured by its proportion.
+}
+
+The planes of the factors are plots of their own, combined with those
+of the numerical variables as below.
+
 \code{planes}, a one-sided formula, chooses the planes, in its order: each
 term separated by \code{+} gives one plane or more. A training variable
 (a column of the prototypes, or a variable of the formula of \code{\link[=fit]{fit()}},
-whose indicators give one plane each) shows its prototypes. Any other
+a factor being drawn by \code{form} as above) shows its prototypes. Any other
 term is evaluated in \code{data}, one row per training observation (by
 default the training data, in their units and with their factors,
 for a map that kept them), and summarised in each unit with the
 weights of the map:
 \itemize{
 \item a term giving one value per observation, such as \code{log(population)},
-gives its weighted mean in each unit, or the main level of a factor
-(as \code{main()}); missing values are left out;
+gives its weighted mean in each unit, or for a factor the bars of
+its counts (as \code{bars()}) or its main level (as \code{main()}), as \code{form}
+chooses (by default bars up to six levels); missing values are left
+out;
 \item a term giving a single value, such as \code{median(gdp)} or \code{sum(error)},
 is evaluated on the observations of each unit: \code{n()} gives the sum
 of their weights (their number without weights) and \code{.weights} their
