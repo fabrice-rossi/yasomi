@@ -1,3 +1,7 @@
+## Skipped on CRAN, to keep its check short: CI and devtools::test() run
+## these tests, and the examples and the vignettes draw the displays there.
+skip_on_cran()
+
 globe_map <- function(...) {
   X <- withr::with_seed(2, matrix(rnorm(300), 100, 3) %*% diag(c(3, 2, 1)))
   rownames(X) <- paste0("point ", seq_len(nrow(X)))

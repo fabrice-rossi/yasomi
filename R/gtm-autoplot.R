@@ -162,7 +162,7 @@
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' library(ggplot2)
 #' X <- scale(iris[1:4])
-#' gtm <- fit(gtm_model(som_grid(20, 16, topology = "hexagonal")), X)
+#' gtm <- fit(gtm_model(som_grid(14, 10, topology = "hexagonal")), X)
 #'
 #' autoplot(gtm, colour = iris$Species)
 #' autoplot(gtm, colour = iris$Species, background = "none")

@@ -1,3 +1,7 @@
+## Skipped on CRAN, to keep its check short: CI and devtools::test() run
+## these tests, and the examples and the vignettes draw the displays there.
+skip_on_cran()
+
 test_that("the contour lines follow the levels on a mesh of triangles", {
   xs <- seq(-1, 1, length.out = 21)
   nodes <- expand.grid(x = xs, y = xs)

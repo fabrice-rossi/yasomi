@@ -4,6 +4,10 @@
 ## latent_smooth()); its port in R here checks that the figure holds what
 ## it needs.
 
+## Skipped on CRAN, to keep its check short: CI and devtools::test() run
+## these tests, and the examples and the vignettes draw the displays there.
+skip_on_cran()
+
 ## a GTM of the helper data, with named observations
 plotly_gtm <- function(grid = som_grid(8, 6, topology = "hexagonal"), ...) {
   data <- gtm_data()

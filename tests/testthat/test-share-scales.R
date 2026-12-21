@@ -1,5 +1,9 @@
 ## Sharing the scales of several plots.
 
+## Skipped on CRAN, to keep its check short: CI and devtools::test() run
+## these tests, and the examples and the vignettes draw the displays there.
+skip_on_cran()
+
 ## the trained limits of the scale of an aesthetic of a plot
 trained_limits <- function(plot, aesthetic = "fill") {
   built <- ggplot2::ggplot_build(plot)

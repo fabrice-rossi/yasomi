@@ -2,6 +2,10 @@
 ## projected graphs and importance of the variables (helpers in
 ## helper-plotly.R).
 
+## Skipped on CRAN, to keep its check short: CI and devtools::test() run
+## these tests, and the examples and the vignettes draw the displays there.
+skip_on_cran()
+
 ## a map, its super-clusters and their description
 explain_description <- function() {
   map <- plotly_map()

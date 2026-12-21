@@ -2,6 +2,10 @@
 # layer against naive versions, the data of each display, and vdiffr
 # snapshots.
 
+## Skipped on CRAN, to keep its check short: CI and devtools::test() run
+## these tests, and the examples and the vignettes draw the displays there.
+skip_on_cran()
+
 #' The values of the units of a GTM smoothed at points of its latent space,
 #' point by point over all the units, on the distances of its basis
 #' functions (chords along the axes that wrap, of the sphere)

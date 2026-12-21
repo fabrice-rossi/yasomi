@@ -2,6 +2,10 @@
 ## (plotly_built()) rotated as the page does, to be compared with the figure
 ## of the map shifted by with_shift().
 
+## Skipped on CRAN, to keep its check short: CI and devtools::test() run
+## these tests, and the examples and the vignettes draw the displays there.
+skip_on_cran()
+
 ## the positions of the units under a shift of the page
 rotation_positions <- function(spec, shift) {
   by <- unlist(spec$start) + shift

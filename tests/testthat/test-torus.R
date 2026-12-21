@@ -1079,6 +1079,8 @@ test_that("som_plotly() draws the tube of a cylinder or a torus (#92)", {
 })
 
 test_that("som_rgl() draws the tube of a cylinder or a torus (#92)", {
+  ## a display: skipped on CRAN as the tests of test-rgl.R
+  skip_on_cran()
   skip_if_not_installed("rgl")
   skip_if_not_installed("viridisLite")
   local_rgl()

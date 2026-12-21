@@ -1,6 +1,10 @@
 ## The ggplot2 displays: their data (fortify(), no images), their argument
 ## checks, and vdiffr snapshots of the plots.
 
+## Skipped on CRAN, to keep its check short: CI and devtools::test() run
+## these tests, and the examples and the vignettes draw the displays there.
+skip_on_cran()
+
 ## areas of the polygons of a data frame, one per group
 polygon_areas <- function(data, group) {
   vapply(split(data, data[[group]]), function(polygon) {
