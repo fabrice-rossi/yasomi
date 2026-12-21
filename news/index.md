@@ -839,8 +839,8 @@ methods and by functions returning data frames.
   [`predict()`](https://rdrr.io/r/stats/predict.html),
   [`augment()`](https://generics.r-lib.org/reference/augment.html) and
   the measures on new data code them in the same way, evaluating the
-  formula; a level unknown to the map becomes a missing value, with a
-  warning of class `yasomi_warning_novel_level`
+  formula; a level absent from the training data becomes a missing
+  value, with a warning of class `yasomi_warning_novel_level`
   ([\#152](https://github.com/fabrice-rossi/yasomi/issues/152)).
 - `som_model(factors = )` weighs the indicators of the factors:
   `"balanced"` (default), so that every factor has the total variance of
@@ -893,6 +893,25 @@ methods and by functions returning data frames.
   `scaling`, the metrics of tidyclust on new data compared them with
   scaled prototypes
   ([\#152](https://github.com/fabrice-rossi/yasomi/issues/152)).
+- The k-means takes factors and formulas too:
+  [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md)
+  gains the arguments `scaling`, `factors` and `ordered` of
+  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
+  and [`fit()`](https://generics.r-lib.org/reference/fit.html) of a
+  k-means takes a formula. The prototype of a factor holds the
+  frequencies of its levels in the cluster
+  ([\#181](https://github.com/fabrice-rossi/yasomi/issues/181)).
+- New [`predict()`](https://rdrr.io/r/stats/predict.html),
+  [`augment()`](https://generics.r-lib.org/reference/augment.html),
+  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
+  [`glance()`](https://generics.r-lib.org/reference/glance.html) methods
+  for the k-means. [`predict()`](https://rdrr.io/r/stats/predict.html)
+  assigns new observations to the clusters, coding and scaling them as
+  the training data.
+  [`augment()`](https://generics.r-lib.org/reference/augment.html) and
+  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) give the
+  observations and the prototypes in the units of the data, as for a map
+  ([\#181](https://github.com/fabrice-rossi/yasomi/issues/181)).
 
 ### Missing values
 
@@ -909,6 +928,10 @@ methods and by functions returning data frames.
   fills the missing values of the training data or of new data with the
   corresponding values of the prototypes of their best matching units
   ([\#18](https://github.com/fabrice-rossi/yasomi/issues/18)).
+- The error on missing values, raised by the k-means and by the measures
+  of a projection, counts the observations that have some. It counted
+  the missing values, and a missing factor gives one per level
+  ([\#181](https://github.com/fabrice-rossi/yasomi/issues/181)).
 
 ### Robust maps
 

@@ -417,12 +417,12 @@ summary(map)
 rmap <- fit(update(model, init = som_init_random("partition")), dist(X))
 head(u_matrix(rmap))
 #>   unit x        y  distance
-#> 1    1 1 6.196152 1.3688070
-#> 2    2 2 6.196152 1.7461726
-#> 3    3 3 6.196152 0.9636360
-#> 4    4 4 6.196152 0.5581687
-#> 5    5 5 6.196152 0.7672415
-#> 6    6 6 6.196152 1.6563412
+#> 1    1 1 6.196152 0.8294062
+#> 2    2 2 6.196152 0.5885763
+#> 3    3 3 6.196152 0.4666776
+#> 4    4 4 6.196152 0.4028500
+#> 5    5 5 6.196152 0.3932646
+#> 6    6 6 6.196152 0.6077297
 
 # a formula, with a factor coded by the indicators of its levels
 fmap <- fit(

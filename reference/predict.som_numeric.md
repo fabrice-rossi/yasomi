@@ -115,24 +115,24 @@ model <- som_model(som_grid(5, 5, topology = "hexagonal"))
 map <- fit(model, X[train, ])
 head(predict(map, X[-train, ]))
 #>   .unit .distance
-#> 1     6 0.2465394
-#> 2    21 0.2646012
-#> 3    21 0.5493449
-#> 4    21 0.3022104
-#> 5    21 0.5489269
-#> 6     1 0.7076388
+#> 1    21 0.2903625
+#> 2    21 0.6292581
+#> 3    21 0.6397934
+#> 4    12 0.3300989
+#> 5    16 0.2663013
+#> 6    21 0.0990369
 
 # dissimilarities: between the training and the new observations
 rmap <- fit(model, dist(X[train, ]))
 cross <- as.matrix(dist(X))[train, -train]
 head(predict(rmap, cross, second_unit = TRUE))
 #>   .unit .distance .second_unit
-#> 1     6 0.2465394           11
-#> 2    21 0.2646012           16
-#> 3    21 0.5493449           22
-#> 4    21 0.3022104           16
-#> 5    21 0.5489269           16
-#> 6     1 0.7076388            2
+#> 1    21 0.2903625           16
+#> 2    21 0.6292581           16
+#> 3    21 0.6397934           16
+#> 4    12 0.3300989           16
+#> 5    16 0.2663013           11
+#> 6    21 0.0990369           16
 
 # linear kernel
 kmap <- fit(model, as_kernel_matrix(tcrossprod(X[train, ])))
@@ -140,10 +140,10 @@ head(predict(kmap, tcrossprod(X[train, ], X[-train, ]),
   new_data_norms = rowSums(X[-train, ]^2)
 ))
 #>   .unit .distance
-#> 1     6 0.2465394
-#> 2    21 0.2646012
-#> 3    21 0.5493449
-#> 4    21 0.3022104
-#> 5    21 0.5489269
-#> 6     1 0.7076388
+#> 1    21 0.2903625
+#> 2    21 0.6292581
+#> 3    21 0.6397934
+#> 4    12 0.3300989
+#> 5    16 0.2663013
+#> 6    21 0.0990369
 ```

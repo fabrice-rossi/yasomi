@@ -124,7 +124,7 @@ new_countries <- complete[c("France", "Japan"), ]
 new_countries$region <- as.character(new_countries$region)
 new_countries$region[2] <- "Asia"
 predict(map, new_countries)
-#> Warning in predict(map, new_countries): `new_data` has levels unknown to the map, coded as missing values
+#> Warning in predict(map, new_countries): `new_data` has levels absent from the training data, coded as missing values
 #> ✖ region: "Asia".
 #> ℹ The observations are assigned by their other variables.
 #>   .unit .distance

@@ -5,7 +5,8 @@ Print methods for the specifications created by
 and the clusterings returned by
 [fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.kmeans_model.md):
 the number of clusters and, for a clustering, of observations, the
-number of iterations and the final quantisation error.
+number of iterations and the final quantisation error, then the scaling
+of the data and the coding of their factors.
 
 ## Usage
 
@@ -43,7 +44,9 @@ print(x, ...)
 
 Other k-means:
 [`fit.kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.kmeans_model.md),
-[`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md)
+[`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md),
+[`kmeans_tidiers`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_tidiers.md),
+[`predict.kmeans_numeric()`](https://fabrice-rossi.github.io/yasomi/reference/predict.kmeans_numeric.md)
 
 ## Examples
 
@@ -60,5 +63,5 @@ fit(model, scale(iris[1:4]))
 #> ── Batch k-means clustering ──
 #> 
 #> • 3 clusters of 150 observations.
-#> • Quantisation error: 0.927654, after 3 iterations.
+#> • Quantisation error: 0.927328, after 8 iterations.
 ```

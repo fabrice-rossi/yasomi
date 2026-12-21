@@ -562,6 +562,13 @@ Functions for the batch k-means and the kernel k-means.
   : Specify a batch k-means clustering
 - [`fit(`*`<kmeans_model>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/fit.kmeans_model.md)
   : Fit a batch k-means clustering to data
+- [`predict(`*`<kmeans_numeric>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/predict.kmeans_numeric.md)
+  [`predict(`*`<kmeans_kernel>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/predict.kmeans_numeric.md)
+  : Assign new observations to the clusters of a k-means
+- [`augment(`*`<kmeans_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_tidiers.md)
+  [`tidy(`*`<kmeans_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_tidiers.md)
+  [`glance(`*`<kmeans_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_tidiers.md)
+  : Tidy summaries of a k-means clustering
 - [`format(`*`<kmeans_model>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.kmeans_model.md)
   [`print(`*`<kmeans_model>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.kmeans_model.md)
   [`format(`*`<kmeans_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.kmeans_model.md)

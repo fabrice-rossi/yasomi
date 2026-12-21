@@ -67,9 +67,11 @@
 <url><loc>https://fabrice-rossi.github.io/yasomi/reference/index.html</loc></url>
 <url><loc>https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.html</loc></url>
 <url><loc>https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.html</loc></url>
+<url><loc>https://fabrice-rossi.github.io/yasomi/reference/kmeans_tidiers.html</loc></url>
 <url><loc>https://fabrice-rossi.github.io/yasomi/reference/logLik.gtm_fit.html</loc></url>
 <url><loc>https://fabrice-rossi.github.io/yasomi/reference/magnification.html</loc></url>
 <url><loc>https://fabrice-rossi.github.io/yasomi/reference/p_matrix.html</loc></url>
+<url><loc>https://fabrice-rossi.github.io/yasomi/reference/predict.kmeans_numeric.html</loc></url>
 <url><loc>https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.html</loc></url>
 <url><loc>https://fabrice-rossi.github.io/yasomi/reference/predict.som_super_cluster.html</loc></url>
 <url><loc>https://fabrice-rossi.github.io/yasomi/reference/project_graph.html</loc></url>

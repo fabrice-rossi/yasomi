@@ -75,7 +75,14 @@ the partition is stable.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">kmeans_model</span><span class="op">(</span><span class="va">k</span>, init <span class="op">=</span> <span class="fu"><a href="som_init_pca.html">som_init_random</a></span><span class="op">(</span><span class="op">)</span>, max_iter <span class="op">=</span> <span class="fl">75</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">kmeans_model</span><span class="op">(</span></span>
+<span>  <span class="va">k</span>,</span>
+<span>  init <span class="op">=</span> <span class="fu"><a href="som_init_pca.html">som_init_random</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  max_iter <span class="op">=</span> <span class="fl">75</span>,</span>
+<span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"centre"</span>, <span class="st">"unit_variance"</span><span class="op">)</span>,</span>
+<span>  factors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"balanced"</span>, <span class="st">"raw"</span>, <span class="st">"standardised"</span>, <span class="st">"famd"</span><span class="op">)</span>,</span>
+<span>  ordered <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"indicators"</span>, <span class="st">"integer"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -89,17 +96,35 @@ the partition is stable.</p>
 <dt id="arg-init">init<a class="anchor" aria-label="anchor" href="#arg-init"></a></dt>
 <dd><p>the initialisation of the prototypes: an object created by
 <code><a href="som_init_pca.html">som_init_random()</a></code> or <code><a href="som_init_pca.html">som_init_given()</a></code>, or a matrix of initial
-prototypes (see Details).</p></dd>
+prototypes (see Details), in the space of the scaled data.</p></dd>
 
 
 <dt id="arg-max-iter">max_iter<a class="anchor" aria-label="anchor" href="#arg-max-iter"></a></dt>
 <dd><p>the maximum number of iterations.</p></dd>
 
+
+<dt id="arg-scaling">scaling<a class="anchor" aria-label="anchor" href="#arg-scaling"></a></dt>
+<dd><p>the scaling of vector data before the clustering:
+<code>"none"</code> (default), <code>"centre"</code> or <code>"unit_variance"</code> (see the section
+"Scaling" of <code><a href="som_model.html">som_model()</a></code>).</p></dd>
+
+
+<dt id="arg-factors">factors<a class="anchor" aria-label="anchor" href="#arg-factors"></a></dt>
+<dd><p>the coding of the factors of the data: their indicators
+<code>"balanced"</code> (default), <code>"raw"</code>, <code>"standardised"</code> or <code>"famd"</code> (see the
+section "Factors" of <code><a href="som_model.html">som_model()</a></code>).</p></dd>
+
+
+<dt id="arg-ordered">ordered<a class="anchor" aria-label="anchor" href="#arg-ordered"></a></dt>
+<dd><p>the coding of the ordered factors: the indicators of
+their levels (<code>"indicators"</code>, default) or their integer codes
+(<code>"integer"</code>).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>"kmeans_model"</code>, a list with components <code>k</code>,
-<code>init</code> and <code>max_iter</code>.</p>
+<code>init</code>, <code>max_iter</code>, <code>scaling</code>, <code>factors</code> and <code>ordered</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -113,6 +138,12 @@ their coefficients over the observations.</p></li>
 row per cluster) or with <code><a href="som_init_pca.html">som_init_given()</a></code>. The <code>"partition"</code> and
 <code>"uniform"</code> random methods of <code><a href="som_init_pca.html">som_init_random()</a></code> are also available; the
 PCA initialisation, which needs a prior structure, is not.</p>
+<p>Vector data are scaled and their factors coded as by a map: <code>scaling</code>,
+<code>factors</code> and <code>ordered</code> are those of <code><a href="som_model.html">som_model()</a></code> (see its sections
+"Scaling" and "Factors"), and <a href="fit.kmeans_model.html">fit()</a> takes a
+formula. The prototype of a factor coded by indicators holds the
+(weighted, coded) frequencies of its levels in the cluster, which
+<a href="kmeans_tidiers.html">tidy()</a> gives as proportions.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -121,7 +152,9 @@ clustering and a visualisation; <code><a href="https://rdrr.io/r/stats/kmeans.ht
 implementations of the stats package.</p>
 <p>Other k-means:
 <code><a href="fit.kmeans_model.html">fit.kmeans_model()</a></code>,
-<code><a href="format.kmeans_model.html">format.kmeans_model()</a></code></p></div>
+<code><a href="format.kmeans_model.html">format.kmeans_model()</a></code>,
+<code><a href="kmeans_tidiers.html">kmeans_tidiers</a></code>,
+<code><a href="predict.kmeans_numeric.html">predict.kmeans_numeric()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -148,7 +181,7 @@ implementations of the stats package.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Batch k-means clustering</span> ──</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">3</span> clusters of <span style="color: #0000BB;">600</span> observations.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Quantisation error: <span style="color: #0000BB;">0.3119</span>, after <span style="color: #0000BB;">6</span> iterations.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Quantisation error: <span style="color: #0000BB;">0.310413</span>, after <span style="color: #0000BB;">9</span> iterations.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">U</span>, col <span class="op">=</span> <span class="va">km</span><span class="op">$</span><span class="va">cluster</span>, cex <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">km</span><span class="op">$</span><span class="va">prototypes</span>, col <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, pch <span class="op">=</span> <span class="fl">20</span>, cex <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="kmeans_model-1.png" alt="" width="700" height="433"></span>
@@ -159,6 +192,31 @@ implementations of the stats package.</p>
 <span class="r-in"><span><span class="co"># the prototypes in the original space</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">kkm</span><span class="op">$</span><span class="va">prototypes</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="va">U</span>, col <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, pch <span class="op">=</span> <span class="fl">20</span>, cex <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="kmeans_model-2.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># numerical variables and a factor, scaled and coded as by a map</span></span></span>
+<span class="r-in"><span><span class="va">fkm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="fu">kmeans_model</span><span class="op">(</span><span class="fl">3</span>, scaling <span class="op">=</span> <span class="st">"unit_variance"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">Sepal.Length</span><span class="op">)</span> <span class="op">+</span> <span class="va">Petal.Width</span> <span class="op">+</span> <span class="va">Species</span>,</span></span>
+<span class="r-in"><span>  data <span class="op">=</span> <span class="va">iris</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fkm</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Batch k-means clustering</span> ──</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">3</span> clusters of <span style="color: #0000BB;">150</span> observations.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Quantisation error: <span style="color: #0000BB;">0.43131</span>, after <span style="color: #0000BB;">3</span> iterations.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Scaling: centred variables of unit variance.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Formula: `~log(Sepal.Length) + Petal.Width + Species`.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Factors coded by balanced indicators: <span style="color: #00BB00;">Species</span>.</span>
+<span class="r-in"><span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">fkm</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   cluster size log(Sepal.Length) Petal.Width Species_setosa Species_versicolor</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       1   50          1.880654       2.026              0                  0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2       2   50          1.777319       1.326              0                  1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3       3   50          1.608205       0.246              1                  0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Species_virginica</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1                 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2                 0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3                 0</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -10,7 +10,14 @@ stable.
 ## Usage
 
 ``` r
-kmeans_model(k, init = som_init_random(), max_iter = 75)
+kmeans_model(
+  k,
+  init = som_init_random(),
+  max_iter = 75,
+  scaling = c("none", "centre", "unit_variance"),
+  factors = c("balanced", "raw", "standardised", "famd"),
+  ordered = c("indicators", "integer")
+)
 ```
 
 ## Arguments
@@ -25,16 +32,35 @@ kmeans_model(k, init = som_init_random(), max_iter = 75)
   [`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
   or
   [`som_init_given()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
-  or a matrix of initial prototypes (see Details).
+  or a matrix of initial prototypes (see Details), in the space of the
+  scaled data.
 
 - max_iter:
 
   the maximum number of iterations.
 
+- scaling:
+
+  the scaling of vector data before the clustering: `"none"` (default),
+  `"centre"` or `"unit_variance"` (see the section "Scaling" of
+  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)).
+
+- factors:
+
+  the coding of the factors of the data: their indicators `"balanced"`
+  (default), `"raw"`, `"standardised"` or `"famd"` (see the section
+  "Factors" of
+  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)).
+
+- ordered:
+
+  the coding of the ordered factors: the indicators of their levels
+  (`"indicators"`, default) or their integer codes (`"integer"`).
+
 ## Value
 
-An object of class `"kmeans_model"`, a list with components `k`, `init`
-and `max_iter`.
+An object of class `"kmeans_model"`, a list with components `k`, `init`,
+`max_iter`, `scaling`, `factors` and `ordered`.
 
 ## Details
 
@@ -58,6 +84,16 @@ The `"partition"` and `"uniform"` random methods of
 are also available; the PCA initialisation, which needs a prior
 structure, is not.
 
+Vector data are scaled and their factors coded as by a map: `scaling`,
+`factors` and `ordered` are those of
+[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
+(see its sections "Scaling" and "Factors"), and
+[fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.kmeans_model.md)
+takes a formula. The prototype of a factor coded by indicators holds the
+(weighted, coded) frequencies of its levels in the cluster, which
+[tidy()](https://fabrice-rossi.github.io/yasomi/reference/kmeans_tidiers.md)
+gives as proportions.
+
 ## See also
 
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
@@ -67,7 +103,9 @@ for the implementations of the stats package.
 
 Other k-means:
 [`fit.kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.kmeans_model.md),
-[`format.kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/format.kmeans_model.md)
+[`format.kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/format.kmeans_model.md),
+[`kmeans_tidiers`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_tidiers.md),
+[`predict.kmeans_numeric()`](https://fabrice-rossi.github.io/yasomi/reference/predict.kmeans_numeric.md)
 
 ## Examples
 
@@ -94,7 +132,7 @@ km
 #> ── Batch k-means clustering ──
 #> 
 #> • 3 clusters of 600 observations.
-#> • Quantisation error: 0.3119, after 6 iterations.
+#> • Quantisation error: 0.310413, after 9 iterations.
 plot(U, col = km$cluster, cex = 0.5)
 points(km$prototypes, col = 1:3, pch = 20, cex = 2)
 
@@ -104,4 +142,30 @@ kkm <- fit(model, as_kernel_matrix(tcrossprod(U)))
 plot(U, col = kkm$cluster, cex = 0.5)
 # the prototypes in the original space
 points(kkm$prototypes %*% U, col = 1:3, pch = 20, cex = 2)
+
+
+# numerical variables and a factor, scaled and coded as by a map
+fkm <- fit(
+  kmeans_model(3, scaling = "unit_variance"),
+  ~ log(Sepal.Length) + Petal.Width + Species,
+  data = iris
+)
+fkm
+#> 
+#> ── Batch k-means clustering ──
+#> 
+#> • 3 clusters of 150 observations.
+#> • Quantisation error: 0.43131, after 3 iterations.
+#> • Scaling: centred variables of unit variance.
+#> • Formula: `~log(Sepal.Length) + Petal.Width + Species`.
+#> • Factors coded by balanced indicators: Species.
+tidy(fkm)
+#>   cluster size log(Sepal.Length) Petal.Width Species_setosa Species_versicolor
+#> 1       1   50          1.880654       2.026              0                  0
+#> 2       2   50          1.777319       1.326              0                  1
+#> 3       3   50          1.608205       0.246              1                  0
+#>   Species_virginica
+#> 1                 1
+#> 2                 0
+#> 3                 0
 ```

@@ -189,7 +189,7 @@ level is often the sign of an error in the data.</p>
 <span><span class="va">new_countries</span><span class="op">$</span><span class="va">region</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">new_countries</span><span class="op">$</span><span class="va">region</span><span class="op">)</span></span>
 <span><span class="va">new_countries</span><span class="op">$</span><span class="va">region</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="st">"Asia"</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">map</span>, <span class="va">new_countries</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning in predict(map, new_countries): `new_data` has levels unknown to the map, coded as missing values</span></span>
+<span><span class="co">#&gt; Warning in predict(map, new_countries): `new_data` has levels absent from the training data, coded as missing values</span></span>
 <span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> <span style="color: #00BB00;">region</span>: <span style="color: #0000BB;">"Asia"</span>.</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> The observations are assigned by their other variables.</span></span>
 <span><span class="co">#&gt;   .unit .distance</span></span>

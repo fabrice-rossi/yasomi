@@ -117,9 +117,9 @@ grid <- som_grid(8, 8, topology = "hexagonal")
 # random initialisation (generally of medium quality)
 map <- fit(som_model(grid, init = som_init_random()), X)
 quantisation_error(map)
-#> [1] 0.06187269
+#> [1] 0.06681567
 kaski_lagus_error(map)
-#> [1] 0.8276255
+#> [1] 0.8895575
 
 # PCA initialisation (generally better)
 map <- fit(som_model(grid), X)
