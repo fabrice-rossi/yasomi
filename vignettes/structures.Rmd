@@ -124,7 +124,7 @@ rbind(sheet = glance(sheet)[errors], torus = glance(torus)[errors])
 The component planes of the GDP per capita and of the fertility show
 why.
 
-```{r countries-planes}
+```{r countries-planes, fig.height = 5.8}
 #| fig.alt: >
 #|   Component planes of the GDP per capita (left) and of the fertility
 #|   (right) on the hexagonal sheet (top) and torus (bottom) of 8 by 6
@@ -142,7 +142,8 @@ shown_planes <- share_scales(shown_planes)
 (shown_planes$sheet + ggtitle("sheet")) /
   (shown_planes$torus + ggtitle("torus")) +
   plot_layout(guides = "collect") &
-  labs(fill = "standardised\nvalue")
+  labs(fill = "standardised value") &
+  theme(legend.position = "bottom")
 ```
 
 The sheet orders the countries from the richest, on its left, to the
@@ -277,7 +278,8 @@ wrap_plots(do.call(c, lapply(names(cycle_maps), function(name) {
       ggtitle(paste(name, "(second angle)"))
   )
 })), ncol = 2, guides = "collect") &
-  cyclic_scale("degrees", c(-180, 180))
+  cyclic_scale("degrees", c(-180, 180)) &
+  theme(legend.position = "bottom")
 ```
 
 The torus lays each cycle along one of its directions, a full turn of
@@ -409,7 +411,8 @@ autoplot(day_maps$sheet,
   type = "components", planes = ~ counts(season),
   data = data.frame(season), common_scale = TRUE
 ) +
-  labs(fill = "days")
+  labs(fill = "days") +
+  theme(legend.position = "bottom")
 ```
 
 The overlap of two seasons, the sum over the units of the smaller of
@@ -434,7 +437,7 @@ folds them. The main season of the days of each unit (`main()`), on the
 four maps, shows the fold; the area of each cell is proportional to the
 share of its days in that season:
 
-```{r demand-main-season, fig.height = 4.6}
+```{r demand-main-season, fig.height = 5.6}
 #| fig.alt: >
 #|   The four maps of 8 by 6 units fitted on the daily curves, the sheet,
 #|   the horizontal and vertical cylinders and the torus, each cell
@@ -461,7 +464,7 @@ wrap_plots(lapply(names(day_maps), function(name) {
     ggtitle(name)
 }), guides = "collect") &
   scale_fill_manual("main season", values = season_colours, drop = FALSE) &
-  theme(strip.text = element_blank())
+  theme(strip.text = element_blank(), legend.position = "bottom")
 ```
 
 The sheet lays the path of the year once, from the summer to the winter,
@@ -533,7 +536,8 @@ The component planes of a few half-hours, on a common scale
 autoplot(day_maps$sheet,
   type = "components", common_scale = TRUE,
   variables = c("04:00", "08:00", "14:00", "19:00")
-)
+) +
+  theme(legend.position = "bottom")
 ```
 
 The demand is low everywhere at night. In the morning, it rises less on
@@ -751,7 +755,8 @@ direction_plots <- lapply(names(direction_maps), function(name) {
   autoplot(direction_maps[[name]], type = "u_matrix", form = "full") +
     ggtitle(name)
 })
-wrap_plots(share_scales(direction_plots), nrow = 1, guides = "collect")
+wrap_plots(share_scales(direction_plots), nrow = 1, guides = "collect") &
+  theme(legend.position = "bottom")
 ```
 
 The torus folds the sphere along lines of larger distances, where
@@ -777,7 +782,10 @@ cut jut out of the map, and their neighbours are on the other edge.
 #|   in the middle and highest on the left and right edges, z highest at
 #|   the top left and lowest below the centre, on the right.
 autoplot(on_sphere, type = "components") +
-  theme(strip.text = element_text(margin = margin(4, 4, 4, 4)))
+  theme(
+    strip.text = element_text(margin = margin(4, 4, 4, 4)),
+    legend.position = "bottom"
+  )
 ```
 
 Each coordinate has a single maximum and a single minimum, at opposite

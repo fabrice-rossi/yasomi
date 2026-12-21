@@ -203,7 +203,7 @@ the area of its cell proportional to their share, each cluster being
 numbered as the super-cluster with which it shares the most countries,
 beside the hit map of the super-clusters, with their borders on both.
 
-```{r kmeans-map, fig.height = 3}
+```{r kmeans-map, fig.height = 3.4}
 #| fig.alt: >
 #|   Two maps of the 48 units side by side, with the borders of the four
 #|   super-clusters: on the left, the hit map coloured by super-cluster, on
@@ -227,7 +227,8 @@ kmeans_map <- autoplot(som,
 (super_map + ggtitle("super-clusters")) +
   (kmeans_map + ggtitle("k-means") + theme(strip.text = element_blank())) +
   plot_layout(guides = "collect") &
-  labs(fill = "group")
+  labs(fill = "group") &
+  theme(legend.position = "bottom")
 ```
 
 The k-means and the super-clusters agree but for six units along their
@@ -446,7 +447,7 @@ for (stability in stabilities) {
 On the hit maps of the reference maps, each unit coloured by the mean
 Jaccard similarity of its super-cluster:
 
-```{r jaccard-k-maps, fig.height = 5}
+```{r jaccard-k-maps, fig.height = 5.8}
 #| fig.alt: >
 #|   Four hit maps of the reference map, for 2, 3, 4 and 5 super-clusters,
 #|   with the borders of the super-clusters, each cell coloured by the mean
@@ -468,7 +469,9 @@ jaccard_maps <- lapply(seq_along(stabilities), function(i) {
 })
 ## the similarities range from 0 to 1
 jaccard_maps <- share_scales(jaccard_maps, limits = list(fill = c(0, 1)))
-wrap_plots(jaccard_maps, guides = "collect") & labs(fill = "Jaccard")
+wrap_plots(jaccard_maps, guides = "collect") &
+  labs(fill = "Jaccard") &
+  theme(legend.position = "bottom")
 ```
 
 The super-cluster of the poorest countries, at the bottom right, stays
@@ -548,7 +551,7 @@ ggplot(size_errors, aes(factor(units), error, fill = sample)) +
   geom_boxplot(outlier.size = 0.5) +
   facet_wrap(vars(measure), scales = "free_y") +
   labs(x = "units", y = NULL, fill = NULL) +
-  theme(legend.position = "bottom")
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
 ## A very large map
@@ -596,7 +599,8 @@ autoplot(lookup, type = "u_matrix") +
   geom_point(aes(x, y, colour = income),
     data = on_units(lookup), inherit.aes = FALSE
   ) +
-  scale_colour_brewer(palette = "Reds")
+  scale_colour_brewer(palette = "Reds") +
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
 The full form of the u-matrix draws the distance between each pair of
@@ -623,7 +627,8 @@ autoplot(lookup, type = "u_matrix", form = "full") +
   geom_point(aes(x, y, colour = income),
     data = on_units(lookup), inherit.aes = FALSE
   ) +
-  scale_colour_brewer(palette = "Reds")
+  scale_colour_brewer(palette = "Reds") +
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
 The gradient field smooths over these walls (Pölzlbauer et al., 2006):
@@ -642,7 +647,8 @@ the borders between groups of countries.
 autoplot(lookup, type = "gradient", form = "borderlines") +
   geom_point(aes(x, y),
     data = on_units(lookup), inherit.aes = FALSE, size = 0.6
-  )
+  ) +
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
 The longest borderlines draw arcs among the high income countries, in
@@ -671,7 +677,8 @@ autoplot(landscape, type = "u_matrix") +
   geom_point(aes(x, y, colour = income),
     data = on_units(landscape), inherit.aes = FALSE
   ) +
-  scale_colour_brewer(palette = "Reds")
+  scale_colour_brewer(palette = "Reds") +
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
 The smooth form of the u-matrix interpolates this landscape further: its
@@ -705,7 +712,8 @@ autoplot(landscape, type = "u_matrix", form = "smooth") +
   geom_label(aes(x, y, label = country),
     data = countries_units[countries_units$country %in% isolated, ],
     inherit.aes = FALSE, size = 3, hjust = "inward", vjust = "inward"
-  )
+  ) +
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
 The u-matrix shows the distances between neighbouring prototypes, not
@@ -730,7 +738,11 @@ autoplot(landscape, type = "smoothed_hits", smoothing = 150) +
   geom_point(aes(x, y, colour = income),
     data = on_units(landscape), inherit.aes = FALSE
   ) +
-  scale_colour_brewer(palette = "Reds")
+  scale_colour_brewer(palette = "Reds") +
+  theme(
+    legend.position = "bottom", legend.box = "vertical",
+    legend.key.width = unit(2, "lines")
+  )
 ```
 
 The high income countries form the largest island, on the left; two
@@ -758,7 +770,8 @@ autoplot(landscape, type = "p_matrix") +
   geom_point(aes(x, y, colour = income),
     data = on_units(landscape), inherit.aes = FALSE
   ) +
-  scale_colour_brewer(palette = "Reds")
+  scale_colour_brewer(palette = "Reds") +
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
 The density is high where the high and upper middle income countries
@@ -784,7 +797,8 @@ autoplot(landscape, type = "u_star_matrix") +
   geom_point(aes(x, y, colour = income),
     data = on_units(landscape), inherit.aes = FALSE
   ) +
-  scale_colour_brewer(palette = "Reds")
+  scale_colour_brewer(palette = "Reds") +
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
 Compared with the u-matrix, the valley of the richer countries is darker
@@ -841,7 +855,8 @@ autoplot(round_map, type = "u_matrix") +
     data = data.frame(torus$pts[round_map$unit, ], income = income),
     inherit.aes = FALSE
   ) +
-  scale_colour_brewer(palette = "Reds")
+  scale_colour_brewer(palette = "Reds") +
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
 The edges of this display are those of the layout of `som_grid()`, and
@@ -871,7 +886,8 @@ autoplot(shifted, type = "u_matrix") +
     ),
     inherit.aes = FALSE
   ) +
-  scale_colour_brewer(palette = "Reds")
+  scale_colour_brewer(palette = "Reds") +
+  theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
 The display now reads from left to right, from the low income countries

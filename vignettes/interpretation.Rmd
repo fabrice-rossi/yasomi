@@ -337,7 +337,7 @@ apart.
 #|   internet, the GDP per capita, the life expectancy and the access to
 #|   electricity and drinking water, are high on the left of the map.
 autoplot(clusters, type = "components", order = "correlation") +
-  theme(strip.text = element_text(size = 8))
+  theme(strip.text = element_text(size = 8), legend.position = "bottom")
 ```
 
 The indicators of poverty come first, those of development last, and the

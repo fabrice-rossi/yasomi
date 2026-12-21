@@ -231,7 +231,8 @@ autoplot(gtm,
     "gdp_per_capita", "infant_mortality", "trade", "forest",
     "female_labour", "urban"
   )
-)
+) +
+  theme(legend.position = "bottom")
 ```
 
 Income orders the map: GDP per capita and infant mortality, whose

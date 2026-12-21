@@ -111,7 +111,7 @@ minimum to its maximum on its map. To compare maps, patchwork puts their
 planes one above the other.
 
 ```{r missing-components}
-#| fig.height: 3.6
+#| fig.height: 4.3
 #| fig.alt: >
 #|   Two rows of four component planes, of GDP per capita, life
 #|   expectancy, fertility and forest, coloured from dark purple (minimum)
@@ -126,7 +126,8 @@ compare_components <- function(maps, variables) {
     autoplot(maps[[name]], type = "components", variables = variables) +
       ggtitle(name)
   }), ncol = 1, guides = "collect") &
-    facet_wrap(vars(.data$variable), nrow = 1)
+    facet_wrap(vars(.data$variable), nrow = 1) &
+    theme(legend.position = "bottom")
 }
 complete_data <- X[complete.cases(X), ]
 standard <- fit(model, complete_data)
@@ -286,7 +287,8 @@ robust_maps <- list(standard = map, robust = robust)
 robust_plots <- lapply(names(robust_maps), function(name) {
   autoplot(robust_maps[[name]], type = "u_matrix") + ggtitle(name)
 })
-wrap_plots(share_scales(robust_plots), guides = "collect")
+wrap_plots(share_scales(robust_plots), guides = "collect") &
+  theme(legend.position = "bottom")
 ```
 
 ## Adaptive weights of the variables
@@ -339,7 +341,7 @@ change the map little here: its planes are close to those of the map
 without weights, those of the most weighted indicators slightly smoother.
 
 ```{r adaptive-components}
-#| fig.height: 3.6
+#| fig.height: 4.3
 #| fig.alt: >
 #|   Two rows of four component planes, of internet, electricity, female
 #|   labour and forest, coloured from dark purple (minimum) to yellow
