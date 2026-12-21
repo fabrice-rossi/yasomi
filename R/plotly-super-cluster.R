@@ -94,10 +94,10 @@ som_plotly.som_super_cluster <- function(object,
   rlang::check_installed("plotly", reason = "to draw interactive displays.")
   partitions <- super_cluster_partitions(object, k, call)
   defaults <- list(
-    fill = NULL, form = NULL, variables = NULL, common_scale = FALSE,
-    order = "data", values = NULL, glyph = "lines", global_scale = FALSE,
-    clock = FALSE, smoothing = 3, radius = NULL, sigma = NULL,
-    neighbourhood = "gaussian", link = NULL,
+    fill = NULL, form = NULL, variables = NULL, planes = NULL, data = NULL,
+    common_scale = FALSE, order = "data", values = NULL, glyph = "lines",
+    global_scale = FALSE, clock = FALSE, smoothing = 3, radius = NULL,
+    sigma = NULL, neighbourhood = "gaussian", link = NULL,
     edit_groups = FALSE,
     tooltip = c("observations", "group", "value", "glyph"), glyph_size = 120
   )

@@ -133,6 +133,78 @@ test_that("the component planes give the value of their variable", {
   expect_match(tooltips[5], "font-weight=\"bold\"", fixed = TRUE)
 })
 
+test_that("som_girafe() draws the planes of factors and formulas (#153)", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("ggiraph")
+  skip_if_not_installed("patchwork")
+  map <- factor_map()
+  grid <- map$model$grid
+  size <- grid$size
+  species <- levels(datasets::iris$Species)
+  ## a plot per plane, each with the cells of its plane, which carry the
+  ## value of the plane and the unit
+  plot <- som_girafe(map, type = "components", ggplot = TRUE)
+  expect_s3_class(plot, "patchwork")
+  expect_length(plot, 3L)
+  for (k in 1:3) {
+    data <- hover_data(plot[[k]])
+    expect_identical(nrow(data), nrow(grid_cells(grid)))
+    expect_identical(length(unique(data$PANEL)), 1L)
+  }
+  tooltips <- unit_tooltips(hover_data(plot[[1]]), size)
+  expect_match(
+    tooltips[3],
+    paste0(
+      "<b>Petal.Length: ",
+      format_values(map$prototypes[3, "Petal.Length"]), "</b>"
+    ),
+    fixed = TRUE
+  )
+  proportions <- species_proportions(map)
+  tooltips <- unit_tooltips(hover_data(plot[[3]]), size)
+  for (unit in c(1, 7, size)) {
+    expect_match(tooltips[unit], species_text(proportions, unit), fixed = TRUE)
+  }
+  ## a formula of summaries of other data, with the observations
+  flowers <- datasets::iris
+  plot <- som_girafe(map,
+    type = "components", data = flowers,
+    planes = ~ main(Species) + mean(Sepal.Width), values = flowers$Species,
+    ggplot = TRUE
+  )
+  units <- factor(map$unit, levels = seq_len(size))
+  counts <- table(units, flowers$Species)
+  hit <- which(rowSums(counts) > 0)[1]
+  main <- which.max(counts[hit, ])
+  tooltips <- unit_tooltips(hover_data(plot[[1]]), size)
+  expect_match(
+    tooltips[hit],
+    paste0("<b>main(Species): ", species[main], "</b> ("),
+    fixed = TRUE
+  )
+  expect_s3_class(
+    som_girafe(map,
+      type = "components", data = flowers, planes = ~ main(Species)
+    ),
+    "girafe"
+  )
+  ## numerical planes stay the facets of one plot
+  plot <- som_girafe(map, type = "components", variables = 1:2, ggplot = TRUE)
+  expect_false(inherits(plot, "patchwork"))
+  expect_identical(length(unique(hover_data(plot)$PANEL)), 2L)
+  ## the editor of the groups goes in every plot
+  figure <- som_girafe(map, type = "components", edit_groups = TRUE)
+  expect_s3_class(figure, "girafe")
+  ## with the borders of super-clusters
+  clusters <- super_cluster(map, k = 2)
+  plot <- som_girafe(clusters,
+    type = "components", data = flowers, planes = ~ main(Species),
+    ggplot = TRUE
+  )
+  tooltips <- unit_tooltips(hover_data(plot), size)
+  expect_match(tooltips[hit], "group", fixed = TRUE)
+})
+
 test_that("the glyph displays draw the glyphs of the units in their tooltips", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("ggiraph")

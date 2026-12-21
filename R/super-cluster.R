@@ -710,7 +710,9 @@ explained_variance <- function(object, max_k, call) {
 #'
 #' @param object,model an object of class `"som_super_cluster"` (see
 #'   [super_cluster()]).
-#' @param data not used (an argument of the generic).
+#' @param data for `"components"` with `planes` (in `...`): `NULL`
+#'   (default) or the data in which the planes are evaluated (see
+#'   [fortify.som_fit()]).
 #' @param type the display (see Details).
 #' @param ... for the displays of the map, arguments of
 #'   [autoplot.som_fit()]; nothing otherwise.
@@ -759,7 +761,12 @@ fortify.som_super_cluster <- function(model, data,
                                       ...) {
   type <- match.arg(type)
   labels <- vapply(rlang::enquos(...), argument_label, character(1))
-  super_cluster_display(model, type, list(...), labels)$data
+  dots <- list(...)
+  ## the data of the planes, the second argument of the generic
+  if (!missing(data)) {
+    dots$data <- data
+  }
+  super_cluster_display(model, type, dots, labels)$data
 }
 
 #' Display of super-clusters
@@ -802,10 +809,10 @@ super_cluster_display <- function(object, type, dots, labels,
     given, setdiff(display_arguments(), "borders"), "autoplot.som_fit", call
   )
   defaults <- list(
-    fill = NULL, form = NULL, variables = NULL, common_scale = FALSE,
-    order = "data", values = NULL, glyph = "lines", global_scale = FALSE,
-    clock = FALSE, smoothing = 3, radius = NULL, sigma = NULL,
-    neighbourhood = "gaussian"
+    fill = NULL, form = NULL, variables = NULL, planes = NULL, data = NULL,
+    common_scale = FALSE, order = "data", values = NULL, glyph = "lines",
+    global_scale = FALSE, clock = FALSE, smoothing = 3, radius = NULL,
+    sigma = NULL, neighbourhood = "gaussian"
   )
   options <- utils::modifyList(defaults, dots, keep.null = TRUE)
   options$borders <- object$cluster

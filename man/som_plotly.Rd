@@ -15,6 +15,8 @@ som_plotly(object, ...)
   fill = NULL,
   form = NULL,
   variables = NULL,
+  planes = NULL,
+  data = NULL,
   common_scale = FALSE,
   order = c("data", "correlation"),
   values = NULL,
@@ -45,7 +47,7 @@ maps.}
 \code{"surface"} (see Details) or \code{"selection"} (see the section
 "Description of the selected observations").}
 
-\item{fill, form, variables, common_scale, order, smoothing, radius, borders}{the options of the displays (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
+\item{fill, form, variables, planes, data, common_scale, order, smoothing}{the options of the displays (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
 
 \item{values}{for \code{"surface"}: \code{NULL} (default) or the values used to
 colour the observations, one per training observation. For
@@ -61,6 +63,9 @@ it: they do not draw the observations over their cells, as those of
 displays without glyphs (see Details). The \code{"prototypes"} and \code{"data"}
 displays take several glyphs, switched by buttons (see Details), every
 glyph available by default.}
+
+\item{radius, borders}{the options of the displays (see
+\code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
 
 \item{sigma, neighbourhood}{the options of the gradient fields (see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
@@ -112,9 +117,12 @@ stars of the glyphs a single trace. The \code{"training"} display is
 converted from \code{\link[=autoplot.som_fit]{autoplot.som_fit()}} by \code{\link[plotly:ggplotly]{plotly::ggplotly()}}, which needs
 ggplot2.
 
-The \code{"components"} display shows one variable at a time, chosen in a
-menu, with its own colour scale in the units of the prototypes, or with
-a scale common to all the variables when \code{common_scale} is \code{TRUE}.
+The \code{"components"} display shows one plane at a time, chosen in a menu.
+The planes are those of \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}: the variables, or the
+planes of \code{planes} evaluated in \code{data}. A numerical plane has its own
+colour scale, or a scale common to all the numerical planes when
+\code{common_scale} is \code{TRUE}. A factor is drawn as its bars or its main
+level, as \code{form} chooses, with a colour bar of one band per level.
 
 The \code{"prototypes"} and \code{"data"} displays highlight a variable (or a
 level of a factor) across their glyphs, to compare it between the units.

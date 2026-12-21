@@ -290,7 +290,7 @@ plane is a plot, the plots being combined by patchwork (in Suggests),
 their identical legends collected, and the numerical planes sharing
 their scale with \code{common_scale = TRUE} (see \code{\link[=share_scales]{share_scales()}}). With
 \code{order = "correlation"}, the numerical planes are reordered in their
-places. Not yet in \code{\link[=som_plotly]{som_plotly()}} and \code{\link[=som_girafe]{som_girafe()}}.
+places.
 \item \code{"prototypes"}: one glyph per unit, representing its prototype, or the
 row of \code{values} given for the unit. Maps fitted to vector data, or any
 map with \code{values}.

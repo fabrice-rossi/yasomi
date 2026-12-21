@@ -15,6 +15,8 @@ som_girafe(object, ...)
   fill = NULL,
   form = NULL,
   variables = NULL,
+  planes = NULL,
+  data = NULL,
   common_scale = FALSE,
   order = c("data", "correlation"),
   values = NULL,
@@ -42,11 +44,14 @@ maps.}
 
 \item{type}{the display: one of the displays of \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}.}
 
-\item{fill, form, variables, common_scale, order, values, smoothing, radius}{the options of the displays (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
+\item{fill, form, variables, planes, data, common_scale, order, values}{the options of the displays (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
 
 \item{glyph, global_scale, clock}{the glyphs of the displays (see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}), and of the tooltips, stars by default on the
 displays without glyphs (see \code{\link[=som_plotly]{som_plotly()}}).}
+
+\item{smoothing, radius}{the options of the density displays (see
+\code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
 
 \item{sigma, neighbourhood}{the options of the gradient fields (see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
@@ -93,9 +98,11 @@ The displays and their arguments are those of \code{\link[=autoplot.som_fit]{aut
 tooltips are those of \code{\link[=som_plotly]{som_plotly()}}: the index of a unit, its number of
 observations and the parts chosen by \code{tooltip}. A unit hovered is
 outlined, together with its other elements: its cells in all the
-component planes, which are drawn side by side (each tooltip highlights
-the variable of its plane on the glyph), and its prototype and its
-observations on the projection. The full u-matrix also gives the
+component planes, which are drawn side by side (each tooltip gives the
+value of its plane and highlights its variable on the glyph), and its
+prototype and its observations on the projection. The component planes
+of a factor, or of \code{planes} of several kinds, are plots combined by
+patchwork, as in \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}. The full u-matrix also gives the
 distances between neighbouring units in the cells between them.
 
 With \code{ggplot = TRUE}, \code{som_girafe()} returns the ggplot object, with the

@@ -204,7 +204,7 @@ gtm_girafe_display <- function(object, type, options, given,
       gtm_mass(object, options$new_data, call), "posterior mass"
     )), cells),
     components = if (cells) {
-      components_hover(object, display$data, tips)
+      components_hover(object, display, tips)
     } else {
       gtm_components_hover(object, display$data, tips)
     },

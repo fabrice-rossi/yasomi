@@ -32,9 +32,12 @@
 #' converted from [autoplot.som_fit()] by [plotly::ggplotly()], which needs
 #' ggplot2.
 #'
-#' The `"components"` display shows one variable at a time, chosen in a
-#' menu, with its own colour scale in the units of the prototypes, or with
-#' a scale common to all the variables when `common_scale` is `TRUE`.
+#' The `"components"` display shows one plane at a time, chosen in a menu.
+#' The planes are those of [autoplot.som_fit()]: the variables, or the
+#' planes of `planes` evaluated in `data`. A numerical plane has its own
+#' colour scale, or a scale common to all the numerical planes when
+#' `common_scale` is `TRUE`. A factor is drawn as its bars or its main
+#' level, as `form` chooses, with a colour bar of one band per level.
 #'
 #' The `"prototypes"` and `"data"` displays highlight a variable (or a
 #' level of a factor) across their glyphs, to compare it between the units.
@@ -231,8 +234,10 @@
 #' @param type the display: one of the displays of [autoplot.som_fit()],
 #'   `"surface"` (see Details) or `"selection"` (see the section
 #'   "Description of the selected observations").
-#' @param fill,form,variables,common_scale,order,smoothing,radius,borders
+#' @param fill,form,variables,planes,data,common_scale,order,smoothing
 #'   the options of the displays (see [autoplot.som_fit()]).
+#' @param radius,borders the options of the displays (see
+#'   [autoplot.som_fit()]).
 #' @param sigma,neighbourhood the options of the gradient fields (see
 #'   [autoplot.som_fit()]).
 #' @param glyph,global_scale,clock the glyphs of the displays (see
@@ -322,6 +327,8 @@ som_plotly.som_fit <- function(object,
                                fill = NULL,
                                form = NULL,
                                variables = NULL,
+                               planes = NULL,
+                               data = NULL,
                                common_scale = FALSE,
                                order = c("data", "correlation"),
                                values = NULL,
@@ -356,10 +363,10 @@ som_plotly.som_fit <- function(object,
   tooltip <- tooltip_parts(tooltip)
   rlang::check_installed("plotly", reason = "to draw interactive displays.")
   options <- list(
-    fill = fill, form = form, variables = variables,
-    common_scale = common_scale, order = order, values = values,
-    glyph = glyph, global_scale = global_scale, clock = clock,
-    smoothing = smoothing, radius = radius, sigma = sigma,
+    fill = fill, form = form, variables = variables, planes = planes,
+    data = data, common_scale = common_scale, order = order,
+    values = values, glyph = glyph, global_scale = global_scale,
+    clock = clock, smoothing = smoothing, radius = radius, sigma = sigma,
     neighbourhood = neighbourhood, borders = borders, link = link,
     edit_groups = edit_groups, animate = animate,
     frame_duration = frame_duration, tooltip = tooltip,
@@ -430,7 +437,7 @@ plotly_display <- function(object, type, options, given,
     given <- chosen$given
   }
   display <- som_fit_display(object, type, options, given, call, extra,
-    overlay = FALSE, by_variable = FALSE
+    overlay = FALSE
   )
   if (converted) {
     rlang::check_installed("ggplot2",
@@ -480,7 +487,7 @@ plotly_display <- function(object, type, options, given,
     u_star_matrix = density_plotly(object, display, tips),
     gradient = gradient_plotly(object, display, tips),
     components = components_plotly(
-      object, display$data, options$common_scale, tips
+      object, display, options$common_scale, tips
     ),
     prototypes = ,
     data = glyphs_plotly(object, displays, tips),
@@ -753,64 +760,94 @@ outline_mask <- function(outline) {
 
 #' Interactive component planes
 #'
-#' The variables are shown one at a time, chosen in a menu whose buttons
-#' change the shapes of the layout and the values of the points of the
-#' tooltips, the first trace.
+#' The planes are shown one at a time, chosen in a menu whose buttons
+#' change the shapes of the layout and the values, the colour bar and the
+#' tooltips of the points of the tooltips, the first trace. The cells of a
+#' numerical plane are filled with the colours of its scale; a factor is
+#' drawn as `autoplot()` draws it, by the outlines of all the cells and its
+#' main level in each unit or its bars, filled with the colours of its
+#' levels, which a colour bar of one band per level names. All of them are
+#' shapes, one polygon each, so that the rotation moves them (see
+#' `with_rotation()`).
 #'
 #' @param object a fitted map.
-#' @param data the data of the component planes (see `components_display()`).
-#' @param common_scale whether the variables share a scale.
+#' @param display the display of the component planes (see
+#'   `components_display()`).
+#' @param common_scale whether the numerical planes share a scale.
 #' @param tips the tooltips of the units (see `unit_tips()`).
 #' @returns A plotly figure, without the borders of the groups.
 #' @noRd
-components_plotly <- function(object, data, common_scale, tips) {
+components_plotly <- function(object, display, common_scale, tips) {
+  data <- display$data
   grid <- object$model$grid
   units <- seq_len(grid$size)
-  variables <- levels(data$variable)
+  planes <- plane_tips(display, grid$size)
+  labels <- vapply(planes, `[[`, "", "label")
+  kinds <- vapply(planes, `[[`, "", "kind")
   ## the variables highlighted on the glyphs of the tooltips
-  axes <- match(variables, prototype_variable_names(object$prototypes))
-  common <- if (common_scale) scale_limits(data$value)
-  views <- lapply(variables, function(variable) {
-    cells <- data[data$variable == variable, ]
-    first <- !duplicated(cells$unit)
-    values <- numeric(grid$size)
-    values[cells$unit[first]] <- cells$value[first]
-    limits <- if (common_scale) common else scale_limits(values)
-    list(
-      shapes = polygon_shapes(
-        cells, cells$unit, scale_colours(cells$value[first], limits)
-      ),
-      values = values,
-      limits = limits,
-      hover = tip_attributes(tips, units,
-        tip_text(tips, units, paste0(
-          "<b>", html_escape(variable), ": ", format_values(values), "</b>"
-        )),
-        highlight = axes[variables == variable]
-      ),
-      title = if (common_scale) "value" else variable
+  axes <- match(labels, prototype_variable_names(object$prototypes))
+  numerical <- data$variable %in% labels[kinds == "value"]
+  common <- if (common_scale) scale_limits(data$value[numerical])
+  cells <- grid_cells(grid)
+  views <- Map(function(plane, axis) {
+    pieces <- data[data$variable == plane$label, ]
+    view <- if (plane$kind == "value") {
+      first <- !duplicated(pieces$unit)
+      values <- rep(NA_real_, grid$size)
+      values[pieces$unit[first]] <- pieces$value[first]
+      limits <- if (common_scale) common else scale_limits(values)
+      list(
+        shapes = polygon_shapes(
+          pieces, pieces$unit, scale_colours(pieces$value[first], limits)
+        ),
+        scale = list(
+          values = values, limits = limits,
+          label = if (common_scale) "value" else plane$label
+        )
+      )
+    } else {
+      level_view(pieces, plane, cells, grid$size)
+    }
+    view$hover <- tip_attributes(tips, units,
+      tip_text(tips, units, plane$value),
+      highlight = axis
     )
-  })
-  buttons <- Map(function(view, variable) {
+    view
+  }, planes, axes)
+  ## the colour scales and their ticks change only with factors
+  factors <- any(kinds != "value")
+  buttons <- Map(function(view, label) {
+    scale <- view$scale
     restyle <- list(
       hovertext = list(view$hover$hovertext),
-      marker.color = list(view$values),
-      marker.cmin = view$limits[1],
-      marker.cmax = view$limits[2],
-      marker.colorbar.title.text = view$title
+      marker.color = list(scale$values),
+      marker.cmin = scale$limits[1],
+      marker.cmax = scale$limits[2],
+      marker.colorbar.title.text = scale$label
     )
+    if (factors) {
+      restyle$marker.colorscale <- list(scale$colours %||% colour_scale())
+      restyle$marker.colorbar.tickmode <- if (is.null(scale$ticks)) {
+        "auto"
+      } else {
+        "array"
+      }
+      if (!is.null(scale$ticks)) {
+        restyle$marker.colorbar.tickvals <- list(I(seq_along(scale$ticks)))
+        restyle$marker.colorbar.ticktext <- list(I(scale$ticks))
+      }
+    }
     ## the glyphs of the tooltips of the variable
     if (!is.null(tips$glyphs)) {
       restyle$meta <- list(view$hover$meta)
     }
     list(
-      method = "update", label = variable,
+      method = "update", label = label,
       args = list(restyle, list(shapes = view$shapes), list(0L))
     )
-  }, views, variables)
+  }, views, labels)
   view <- views[[1]]
-  scale <- list(values = view$values, limits = view$limits, label = view$title)
-  traces <- list(hover_trace(grid$pts, view$hover, scale))
+  traces <- list(hover_trace(grid$pts, view$hover, view$scale))
   layout <- map_layout(view$shapes)
   layout$updatemenus <- list(list(
     name = "yasomi-components", type = "dropdown", active = 0L,
@@ -818,6 +855,130 @@ components_plotly <- function(object, data, common_scale, tips) {
     yanchor = "bottom"
   ))
   plotly_figure(traces, layout)
+}
+
+#' Interactive plane of a factor
+#'
+#' @param pieces the polygons of the plane: the cells of its main levels or
+#'   its bars (see `main_plane()` and `bars_plane()`).
+#' @param plane the plane (see `plane_tips()`).
+#' @param cells the cells of the units (see [grid_cells()]).
+#' @param size the number of units.
+#' @returns A list with the `shapes` of the plane, the outlines of the cells
+#'   under the polygons coloured by level (grey70 under the main levels,
+#'   grey85 under the bars, as `autoplot()`), and the `scale` of its colour
+#'   bar (see `hover_trace()`): one band per level, the first level at the
+#'   top as in a legend, the value of a unit being its main level or its
+#'   largest bar, missing for a unit without any.
+#' @noRd
+level_view <- function(pieces, plane, cells, size) {
+  levels <- plane$levels
+  colours <- hue_colours(length(levels))
+  first <- !duplicated(pieces$group)
+  outline <- if (plane$kind == "main") "#B3B3B3" else "#D9D9D9"
+  shapes <- c(
+    outline_shapes(cells, outline),
+    polygon_shapes(
+      pieces, pieces$group, colours[match(pieces$level[first], levels)]
+    )
+  )
+  polygons <- pieces[first, ]
+  polygons <- polygons[order(-polygons$value), ]
+  largest <- polygons[!duplicated(polygons$unit), ]
+  ## the first level at the top, as in the legends
+  n <- length(levels)
+  values <- rep(NA_real_, size)
+  values[largest$unit] <- n + 1 - match(largest$level, levels)
+  list(
+    shapes = shapes,
+    scale = list(
+      values = values, limits = c(0.5, n + 0.5), label = plane$legend,
+      colours = level_scale(rev(colours)), ticks = rev(levels)
+    )
+  )
+}
+
+#' Outlines of cells as plotly shapes
+#'
+#' @param cells the cells (see [grid_cells()]).
+#' @param colour the colour of the outlines.
+#' @returns A list of plotly shapes, one per cell, not filled.
+#' @noRd
+outline_shapes <- function(cells, colour) {
+  n <- length(unique(cells$unit))
+  lapply(
+    polygon_shapes(cells, cells$unit, rep("rgba(0,0,0,0)", n)),
+    function(shape) {
+      shape$line <- list(color = colour, width = 1)
+      shape
+    }
+  )
+}
+
+#' Colour scale of the levels of a factor
+#'
+#' @param colours the colours of the levels.
+#' @returns A plotly colour scale of one band per level, of equal widths, in
+#'   the order of the levels: on a colour bar from 0.5 to the number of
+#'   levels plus 0.5, level k fills the band around k.
+#' @noRd
+level_scale <- function(colours) {
+  n <- length(colours)
+  unlist(lapply(seq_len(n), function(k) {
+    list(list((k - 1) / n, colours[k]), list(k / n, colours[k]))
+  }), recursive = FALSE)
+}
+
+#' Values of the component planes in the tooltips of the units
+#'
+#' @param display the display of the component planes (see
+#'   `components_display()`).
+#' @param size the number of units.
+#' @returns A list with one element per plane, in the order of the levels
+#'   of `display$data$variable`: its `label`, its `kind` (`"value"`,
+#'   `"main"` or `"bars"`), the title of its `legend` and its `levels`
+#'   (`NULL` for a numerical plane), and `value`, the HTML text of its value
+#'   in each unit, for `tip_text()`: the number, the main level and its
+#'   proportion, or the value of each bar in the order of the levels (as a
+#'   percentage for the proportions of the prototypes, those that round to
+#'   0% left out); empty for a unit without a main level or bars.
+#' @noRd
+plane_tips <- function(display, size) {
+  data <- display$data
+  lapply(levels(data$variable), function(label) {
+    pieces <- data[data$variable == label, ]
+    plane <- display$planes[[label]] %||% list(kind = "value")
+    name <- html_escape(label)
+    value <- character(size)
+    if (plane$kind == "value") {
+      first <- !duplicated(pieces$unit)
+      values <- rep(NA_real_, size)
+      values[pieces$unit[first]] <- pieces$value[first]
+      value <- paste0("<b>", name, ": ", format_values(values), "</b>")
+    } else if (plane$kind == "main") {
+      first <- pieces[!duplicated(pieces$unit), ]
+      value[first$unit] <- paste0(
+        "<b>", name, ": ", html_escape(first$level), "</b> (",
+        round(100 * first$value), "%)"
+      )
+    } else {
+      bars <- pieces[!duplicated(pieces$group), ]
+      bars <- bars[order(bars$unit, match(bars$level, plane$levels)), ]
+      shown <- if (isTRUE(plane$proportions)) {
+        ## the proportions of the prototypes, those that round to 0% left out
+        percent <- round(100 * bars$value)
+        bars <- bars[percent > 0, ]
+        paste0(percent[percent > 0], "%")
+      } else {
+        format_values(bars$value)
+      }
+      text <- vapply(split(
+        paste(html_escape(bars$level), shown), bars$unit
+      ), paste, "", collapse = ", ")
+      value[as.integer(names(text))] <- paste0("<b>", name, ":</b> ", text)
+    }
+    c(list(label = label, value = value), plane)
+  })
 }
 
 #' Interactive glyphs of the prototypes or of the data
@@ -2202,7 +2363,9 @@ level_traces <- function(cells, values, colours = NULL) {
 #' @param positions a two-column matrix of the positions of the tooltips.
 #' @param tooltips the attributes of the tooltips (see `tip_attributes()`).
 #' @param scale `NULL` or a list with the `values` of the units, the
-#'   `limits` of their scale and its `label`, for the colour bar.
+#'   `limits` of their scale and its `label`, for the colour bar, and
+#'   optionally its `colours` (a plotly colour scale, viridis by default)
+#'   and the labels of its `ticks` at 1, 2, ... (the levels of a factor).
 #' @returns A plotly trace: invisible points carrying the tooltips (and the
 #'   colour bar).
 #' @noRd
@@ -2212,7 +2375,15 @@ hover_trace <- function(positions, tooltips, scale = NULL) {
     marker <- c(marker, list(
       color = scale$values, colorscale = scale$colours %||% colour_scale(),
       cmin = scale$limits[1], cmax = scale$limits[2], showscale = TRUE,
-      colorbar = list(title = list(text = scale$label))
+      colorbar = c(
+        list(title = list(text = scale$label)),
+        if (!is.null(scale$ticks)) {
+          list(
+            tickmode = "array", tickvals = I(seq_along(scale$ticks)),
+            ticktext = I(scale$ticks)
+          )
+        }
+      )
     ))
   }
   c(

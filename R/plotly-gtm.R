@@ -510,7 +510,7 @@ mean_marker <- function() {
 gtm_components_plotly <- function(object, display, options, tips) {
   data <- display$data
   if (is.null(display$outline)) {
-    figure <- components_plotly(object, data, options$common_scale, tips)
+    figure <- components_plotly(object, display, options$common_scale, tips)
     return(fade_cells(figure, object, data))
   }
   grid <- object$model$grid

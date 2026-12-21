@@ -107,3 +107,39 @@ tip_options <- function(tooltip = c("observations", "group", "value", "glyph"),
     global_scale = global_scale, clock = clock
   )
 }
+
+## a map of iris fitted with the species, on a small grid, named flowers
+factor_map <- function() {
+  flowers <- datasets::iris
+  rownames(flowers) <- paste0("flower ", seq_len(nrow(flowers)))
+  withr::with_seed(1, fit(
+    som_model(
+      som_grid(5, 4, topology = "hexagonal"),
+      scaling = "unit_variance"
+    ),
+    flowers,
+    formula = ~ Petal.Length + Petal.Width + Species
+  ))
+}
+
+## the colours of three levels in ggplot2
+three_hues <- function() c("#F8766D", "#00BA38", "#619CFF")
+
+## the proportions of the species in the prototypes, clipped to [0, 1]
+species_proportions <- function(map) {
+  columns <- paste0("Species_", levels(datasets::iris$Species))
+  proportions <- as.matrix(tidy(map)[columns])
+  pmin(pmax(proportions, 0), 1)
+}
+
+## the text of the proportions of the species in a unit, in percent
+species_text <- function(proportions, unit) {
+  percent <- round(100 * proportions[unit, ])
+  shown <- percent > 0
+  paste0(
+    "<b>Species:</b> ",
+    paste(levels(datasets::iris$Species)[shown], paste0(percent[shown], "%"),
+      collapse = ", "
+    )
+  )
+}

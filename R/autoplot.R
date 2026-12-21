@@ -210,7 +210,7 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   their identical legends collected, and the numerical planes sharing
 #'   their scale with `common_scale = TRUE` (see [share_scales()]). With
 #'   `order = "correlation"`, the numerical planes are reordered in their
-#'   places. Not yet in [som_plotly()] and [som_girafe()].
+#'   places.
 #' - `"prototypes"`: one glyph per unit, representing its prototype, or the
 #'   row of `values` given for the unit. Maps fitted to vector data, or any
 #'   map with `values`.
@@ -494,7 +494,7 @@ autoplot.som_fit <- function(object,
   fill_label <- argument_label(rlang::enquo(fill))
   values_label <- argument_label(rlang::enquo(values))
   type <- match.arg(type)
-  given <- given_arguments(c(display_arguments(), "planes", "data"))
+  given <- given_arguments(display_arguments())
   options <- list(
     fill = fill, form = form, variables = variables, planes = planes,
     data = data, common_scale = common_scale, order = order,
@@ -503,9 +503,7 @@ autoplot.som_fit <- function(object,
     neighbourhood = neighbourhood, borders = borders,
     fill_label = fill_label, values_label = values_label
   )
-  som_fit_display(object, type, options, given,
-    extra = plane_arguments(type)
-  )$draw()
+  som_fit_display(object, type, options, given)$draw()
 }
 
 #' @rdname autoplot.som_fit
@@ -538,7 +536,7 @@ fortify.som_fit <- function(model, data,
                             ...) {
   rlang::check_dots_empty()
   type <- match.arg(type)
-  given <- given_arguments(c(display_arguments(), "planes", "data"))
+  given <- given_arguments(display_arguments())
   options <- list(
     fill = fill, form = form, variables = variables, planes = planes,
     data = if (!missing(data)) data, common_scale = common_scale,
@@ -547,22 +545,7 @@ fortify.som_fit <- function(model, data,
     radius = radius, sigma = sigma, neighbourhood = neighbourhood,
     borders = borders, fill_label = "fill", values_label = "values"
   )
-  som_fit_display(model, type, options, given,
-    extra = plane_arguments(type)
-  )$data
-}
-
-#' Arguments of the planes chosen by a formula
-#'
-#' `planes` and `data` belong to `autoplot.som_fit()` and
-#' `fortify.som_fit()` only, not yet to `som_plotly()` and `som_girafe()`
-#' (#153): they are not in `display_arguments()`.
-#'
-#' @param type the display.
-#' @returns The names of the arguments of the planes that `type` uses.
-#' @noRd
-plane_arguments <- function(type) {
-  if (type == "components") c("planes", "data") else character()
+  som_fit_display(model, type, options, given)$data
 }
 
 #' Arguments of the displays of fitted maps
@@ -572,9 +555,9 @@ plane_arguments <- function(type) {
 #' @noRd
 display_arguments <- function() {
   c(
-    "fill", "form", "variables", "common_scale", "order", "values", "glyph",
-    "global_scale", "clock", "smoothing", "radius", "sigma",
-    "neighbourhood", "borders"
+    "fill", "form", "variables", "planes", "data", "common_scale", "order",
+    "values", "glyph", "global_scale", "clock", "smoothing", "radius",
+    "sigma", "neighbourhood", "borders"
   )
 }
 
@@ -647,22 +630,15 @@ given_arguments <- function(names, env = rlang::caller_env()) {
 #' @param overlay whether the displays on the grid draw the observations
 #'   coloured by `values` (see `with_observations()`): not those of
 #'   `som_plotly()`, for which `values` is not used.
-#' @param by_variable whether the component planes of a map fitted with
-#'   factors are drawn variable by variable (see `components_display()`):
-#'   not yet those of `som_plotly()` and `som_girafe()`, for which `form`
-#'   is not used.
 #' @returns A list with `data` and `draw` (see the top of the file).
 #' @noRd
 som_fit_display <- function(object, type, options, given,
                             call = rlang::caller_env(), extra = character(),
-                            overlay = TRUE, by_variable = TRUE) {
+                            overlay = TRUE) {
   check_som_fit(object, arg = "object", call = call)
   used <- display_used(type)
   if (!overlay && type %in% observation_displays()) {
     used <- setdiff(used, "values")
-  }
-  if (!by_variable && type == "components") {
-    used <- setdiff(used, "form")
   }
   used <- warn_unused_arguments(type, given, call, extra, used = used)
   ## the observations drawn over the display, its cells in shades of grey
@@ -678,7 +654,7 @@ som_fit_display <- function(object, type, options, given,
     u_matrix = distances_display(prototype_distances(object), form, grey),
     components = components_display(
       object, options$variables, options$common_scale, options$order, call,
-      grey, options$planes, options$data, options$form, by_variable
+      grey, options$planes, options$data, options$form
     ),
     prototypes = ,
     data = glyph_display(object, type, options, given, call),
@@ -820,7 +796,8 @@ display_used <- function(type) {
     hits = c("fill", "values", "borders"),
     u_matrix = c("form", "values", "borders"),
     components = c(
-      "variables", "common_scale", "order", "form", "values", "borders"
+      "variables", "planes", "data", "common_scale", "order", "form",
+      "values", "borders"
     ),
     prototypes = ,
     data = c("values", "glyph", "global_scale", "clock", "borders"),
@@ -1097,16 +1074,11 @@ stacked_labels <- function(unit, labels, grid, room = 1) {
 #' @param planes,data `NULL`, or the planes chosen by a formula and the data
 #'   of their summaries (see `planes_display()`).
 #' @param form `NULL`, or the planes of the factors (see `planes_display()`).
-#' @param by_variable whether a map fitted with factors has one plane per
-#'   variable, each factor drawn as a whole (`autoplot()`), or one plane per
-#'   column of its prototypes, each indicator of a level on its own (the
-#'   interactive displays, which do not draw the planes of `planes` yet).
 #' @returns A list with `data` and `draw` (see the top of the file).
 #' @noRd
 components_display <- function(object, variables, common_scale, order,
                                call, grey = FALSE, planes = NULL,
-                               data = NULL, form = NULL,
-                               by_variable = TRUE) {
+                               data = NULL, form = NULL) {
   if (!is.null(planes)) {
     if (!is.null(variables)) {
       cli::cli_abort(
@@ -1138,7 +1110,7 @@ components_display <- function(object, variables, common_scale, order,
   if (!inherits(object, "som_numeric")) {
     abort_not_numerical(object, arg = "object", call = call)
   }
-  if (by_variable && has_factors(object)) {
+  if (has_factors(object)) {
     ## the planes of the variables, each factor as a whole
     names <- names(variable_columns(object))
     selected <- select_variables(variables, names, call)
