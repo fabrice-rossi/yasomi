@@ -275,7 +275,11 @@ out;
 \item a term giving a single value, such as \code{median(gdp)} or \code{sum(error)},
 is evaluated on the observations of each unit: \code{n()} gives the sum
 of their weights (their number without weights) and \code{.weights} their
-weights, e.g. \code{weighted.mean(gdp, .weights)};
+weights, e.g. \code{weighted.mean(gdp, .weights)}. Such a term can
+summarise a subset of the observations of the unit, such as
+\code{mean(price[cut == "Ideal"])}: the observations of a unit have
+similar profiles, so that the planes of several subsets compare them
+at an equal profile (see \code{vignette("interpretation", package = "yasomi")});
 \item \code{main(x)} colours each unit by the level of \code{x} that weighs most in
 it, its cell sized as in the hit map, its area proportional to the
 proportion of that level; \code{props(x)} gives one plane per level, its

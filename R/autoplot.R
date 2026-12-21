@@ -196,7 +196,12 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   - a term giving a single value, such as `median(gdp)` or `sum(error)`,
 #'     is evaluated on the observations of each unit: `n()` gives the sum
 #'     of their weights (their number without weights) and `.weights` their
-#'     weights, e.g. `weighted.mean(gdp, .weights)`;
+#'     weights, e.g. `weighted.mean(gdp, .weights)`. Such a term can
+#'     summarise a subset of the observations of the unit, such as
+#'     `mean(price[cut == "Ideal"])`: the observations of a unit have
+#'     similar profiles, so that the planes of several subsets compare them
+#'     at an equal profile (see `vignette("interpretation", package =
+#'     "yasomi")`);
 #'   - `main(x)` colours each unit by the level of `x` that weighs most in
 #'     it, its cell sized as in the hit map, its area proportional to the
 #'     proportion of that level; `props(x)` gives one plane per level, its

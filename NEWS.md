@@ -135,7 +135,9 @@ given by `fortify()` methods and by functions returning data frames.
   one value (`median(gdp)`, `sum(error)`, `n()`), the main level of a
   factor (`main()`, its cell sized by its share, as in the hit map), the
   proportions or the counts of its levels (`props()`, `counts()`) or bars
-  of the counts (`bars()`). Planes of several kinds are combined by
+  of the counts (`bars()`). A summary can take a subset of the
+  observations of each unit (`mean(price[cut == "Ideal"])`), to compare
+  subsets at an equal profile. Planes of several kinds are combined by
   patchwork (#153).
 * The component planes of a map fitted with factors show one plane per
   variable. A factor is drawn from the proportions of its levels in the
