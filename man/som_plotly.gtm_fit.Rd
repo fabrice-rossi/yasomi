@@ -103,7 +103,7 @@ at least a thousandth of its largest one, and smoothed in the page.
 \examples{
 \dontshow{if (rlang::is_installed(c("plotly", "htmlwidgets"))) withAutoprint(\{ # examplesIf}
 X <- scale(iris[1:4])
-gtm <- fit(gtm_model(som_grid(20, 16, topology = "hexagonal")), X)
+gtm <- fit(gtm_model(som_grid(14, 10, topology = "hexagonal")), X)
 
 # click on a flower to draw its responsibilities
 som_plotly(gtm, colour = iris$Species)

@@ -99,7 +99,7 @@ projection are its prototypes.
 \examples{
 \dontshow{if (rlang::is_installed(c("ggplot2", "ggiraph"))) withAutoprint(\{ # examplesIf}
 X <- scale(iris[1:4])
-gtm <- fit(gtm_model(som_grid(20, 16, topology = "hexagonal")), X)
+gtm <- fit(gtm_model(som_grid(14, 10, topology = "hexagonal")), X)
 
 som_girafe(gtm, colour = iris$Species)
 som_girafe(gtm, type = "magnification")
