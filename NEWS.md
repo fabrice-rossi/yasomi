@@ -288,9 +288,10 @@ given by `fortify()` methods and by functions returning data frames.
   glyphs and their order, a single one leaving the buttons out. The
   tooltips draw the glyph shown, and the highlight of a variable follows
   it. The prototypes of a GTM have the same buttons. The legend of the
-  bars lies below the map, and the axes keep their ranges, plotly
-  narrowing the plot instead: the buttons jumped aside when the legend
-  appeared on the right, and the map shrank at each switch (#179).
+  bars lies below the map and stays, dimmed, with the other glyphs, and
+  the axes keep their ranges, plotly narrowing the plot instead: the
+  buttons jumped aside when the legend appeared on the right, and the map
+  changed its size at each switch (#179).
 * The displays on the grid of `som_plotly()` rotate a ring, a cylinder or
   a torus: in the rotation mode, turned on by a button of the toolbar,
   dragging the map with the mouse or a finger moves its units around the

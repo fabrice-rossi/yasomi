@@ -825,6 +825,9 @@ components_plotly <- function(object, data, common_scale, tips) {
 #' glyphs (see `with_variable_highlight()`). With several glyphs, buttons
 #' switch between them (see `with_glyph_buttons()`): the traces of each
 #' glyph carry it in `meta$glyph`, those of the first one only are shown.
+#' The bars of another glyph keep their legend, dimmed (`visible =
+#' "legendonly"`): shown and hidden with them, it changed the height of the
+#' plot, and the map changed its size at each switch (#179).
 #'
 #' @param object a fitted map.
 #' @param displays the displays of the glyphs, a list of one display per
@@ -842,7 +845,7 @@ glyphs_plotly <- function(object, displays, tips) {
     lapply(glyph_traces(displays[[k]]), function(trace) {
       trace$meta$glyph <- glyphs[k]
       if (k > 1L) {
-        trace$visible <- FALSE
+        trace$visible <- if (isTRUE(trace$showlegend)) "legendonly" else FALSE
       }
       trace
     })
@@ -858,7 +861,7 @@ glyphs_plotly <- function(object, displays, tips) {
   traces <- c(cells, unlist(traces, recursive = FALSE), list(
     hover_trace(grid$pts, hover)
   ))
-  ## the legend of the bars, hidden with them
+  ## the legend of the bars, kept with every glyph
   bars <- displays[glyphs == "bars"]
   legend <- if (length(bars) && !bars[[1]]$crowded) bars[[1]]$legend
   figure <- plotly_figure(traces, map_layout(legend = legend))
@@ -980,7 +983,8 @@ glyph_alternatives <- function(object, type, display, options, given,
 #'   glyph), below the toolbar of plotly, and the script of
 #'   `glyph_script()`. The legend of the bars, when there is one, is
 #'   horizontal below the map: on the right, it narrowed the plot when it
-#'   appeared and the buttons, placed in the plot, jumped aside (#179).
+#'   appeared and the buttons, placed in the plot, jumped aside (#179). It
+#'   stays with the other glyphs (see `glyphs_plotly()`).
 #' @noRd
 with_glyph_buttons <- function(figure, glyphs) {
   labels <- c(lines = "Lines", stars = "Stars", bars = "Bars")

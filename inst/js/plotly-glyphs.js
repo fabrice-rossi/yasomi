@@ -4,8 +4,12 @@
 // (meta.highlight_role "glyphs" for the lines and the stars, "bars" for
 // the bars) carry theirs in meta.glyph: those of the glyph chosen are
 // shown, the others hidden, and the tooltips that draw glyphs
-// (meta.tooltip "glyph") draw the glyph chosen. The highlight of a
-// variable (plotly-highlight.js) then marks the vertices of that glyph.
+// (meta.tooltip "glyph") draw the glyph chosen. Hidden bars keep their
+// legend, dimmed (visible "legendonly"): shown and hidden with them, it
+// changed the height of the plot, and the map changed its size at each
+// switch (#179). The script of the highlight handles the clicks on the
+// legend, which never show the bars. The highlight of a variable
+// (plotly-highlight.js) then marks the vertices of the glyph chosen.
 //
 // This function is called by htmlwidgets::onRender() when the figure is
 // drawn; el.yasomiGlyphs serves the script of the highlight and the checks
@@ -38,6 +42,12 @@ function(el, x) {
     current = glyphOf(menu.buttons[menu.active || 0]);
   }
 
+  // the visibility of a trace of a glyph not chosen
+  function hidden(trace) {
+    var bars = trace.meta.highlight_role === "bars";
+    return bars && trace.showlegend === true ? "legendonly" : false;
+  }
+
   function choose(glyph) {
     if (glyph === null || glyph === current) {
       return;
@@ -55,7 +65,7 @@ function(el, x) {
       var role = meta.highlight_role;
       if (role === "glyphs" || role === "bars") {
         indices.push(i);
-        visible.push(meta.glyph === glyph);
+        visible.push(meta.glyph === glyph ? true : hidden(trace));
         metas.push(undefined);
       } else if (meta.tooltip === "glyph") {
         indices.push(i);
