@@ -127,6 +127,16 @@ given by `fortify()` methods and by functions returning data frames.
   over the cells in shades of grey. It shows where the groups or the values
   of a variable lie with respect to the valleys and the ridges of the map,
   also on large maps, whose units hold few observations each.
+* The component planes of `autoplot(type = "components")` are chosen by a
+  formula, `planes`, whose terms are training variables, drawn from the
+  prototypes, or summaries per unit of the observations, evaluated in
+  `data` (by default the training data, in their units) with the weights
+  of the map: the mean of a variable (`log(population)`), any summary of
+  one value (`median(gdp)`, `sum(error)`, `n()`), the main level of a
+  factor (`main()`, its cell sized by its share, as in the hit map), the
+  proportions or the counts of its levels (`props()`, `counts()`) or bars
+  of the counts (`bars()`). Planes of several kinds are combined by
+  patchwork (#153).
 * `share_scales()` gives several plots, such as the displays of several
   maps, the same limits for the scales of their fills and colours (the
   range of their limits, or the union of the levels of factors), each

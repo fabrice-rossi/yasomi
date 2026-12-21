@@ -163,7 +163,38 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   (Vesanto, 1999): the planes follow the optimal order of the leaves
 #'   (Bar-Joseph et al., 2001) of the average-linkage tree of the
 #'   distances \eqn{1 - r} between them, \eqn{r} being the correlation of
-#'   two variables over the prototypes. Maps fitted to vector data only.
+#'   two variables over the prototypes. Maps fitted to vector data only,
+#'   but with `planes`.
+#'
+#'   `planes`, a one-sided formula, chooses the planes, in its order: each
+#'   term separated by `+` gives one plane or more. A training variable
+#'   (a column of the prototypes, or a variable of the formula of [fit()],
+#'   whose indicators give one plane each) shows its prototypes. Any other
+#'   term is evaluated in `data`, one row per training observation (by
+#'   default the training data, in their units and with their factors,
+#'   for a map that kept them), and summarised in each unit with the
+#'   weights of the map:
+#'   - a term giving one value per observation, such as `log(population)`,
+#'     gives its weighted mean in each unit, or the main level of a factor
+#'     (as `main()`); missing values are left out;
+#'   - a term giving a single value, such as `median(gdp)` or `sum(error)`,
+#'     is evaluated on the observations of each unit: `n()` gives the sum
+#'     of their weights (their number without weights) and `.weights` their
+#'     weights, e.g. `weighted.mean(gdp, .weights)`;
+#'   - `main(x)` colours each unit by the level of `x` that weighs most in
+#'     it, its cell sized as in the hit map, its area proportional to the
+#'     proportion of that level; `props(x)` gives one plane per level, its
+#'     proportion in each unit, and `counts(x)` its weighted count; `bars(x)`
+#'     draws the counts of the levels in each unit as bars, on a scale
+#'     common to the units (as the `"data"` display).
+#'
+#'   The empty units have no value. When all the planes are numerical, they
+#'   are facets of one plot, as above, as is a single plane; otherwise each
+#'   plane is a plot, the plots being combined by patchwork (in Suggests),
+#'   their identical legends collected, and the numerical planes sharing
+#'   their scale with `common_scale = TRUE` (see [share_scales()]). With
+#'   `order = "correlation"`, the numerical planes are reordered in their
+#'   places. Not yet in [som_plotly()] and [som_girafe()].
 #' - `"prototypes"`: one glyph per unit, representing its prototype, or the
 #'   row of `values` given for the unit. Maps fitted to vector data, or any
 #'   map with `values`.
@@ -247,7 +278,10 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'
 #' @param object,model a fitted map, an object of class `"som_fit"` (see
 #'   [fit()]).
-#' @param data not used (an argument of the generic).
+#' @param data for `"components"` with `planes`: `NULL` (default, the
+#'   training data kept in a map of vector data) or a data frame with one
+#'   row per training observation, in which the terms of `planes` are
+#'   evaluated.
 #' @param type the display (see Details).
 #' @param fill for `"hits"` and `"mds"`: `NULL` (default) or the values
 #'   used to colour the cells or the points, one per unit (a numerical
@@ -262,6 +296,10 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   `"gradient"`: `NULL` (default, the distances between the prototypes),
 #'   the names or indices of the variables of the field, or a list of
 #'   disjoint groups of them, one field per group (see [gradient_field()]).
+#' @param planes for `"components"`: `NULL` (default) or a one-sided
+#'   formula of the planes to draw, training variables or summaries per
+#'   unit of the variables of `data` (see Details), instead of
+#'   `variables`, e.g. `~ gdp + mean(log(population)) + main(region)`.
 #' @param common_scale for `"components"`: whether the values are shown on a
 #'   common scale rather than rescaled variable by variable (default).
 #' @param order for `"components"`: the order of the planes, `"data"`
@@ -319,7 +357,11 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'     `difference`;
 #'   - `"components"`: the cells of [grid_cells()] for each variable, with
 #'     columns `variable`, `value` and `relative` (the value rescaled to
-#'     \[0, 1\] for the variable);
+#'     \[0, 1\] for the variable); with `planes`, the polygons of each
+#'     plane (`variable`, the term), with columns `group` (the polygon),
+#'     `kind` (`"value"`, `"main"` or `"bars"`) and `level` (the level of
+#'     the main level or of the bar), `value` being the proportion of the
+#'     main level or the count of the bar;
 #'   - `"prototypes"` and `"data"`: one row per point of each glyph, with
 #'     columns `group` (the glyph), `unit`, `variable` and `x` and `y` for
 #'     lines and stars, or `xmin`, `xmax`, `ymin` and `ymax` for bars;
@@ -368,6 +410,17 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' autoplot(map, type = "data", values = iris$Species)
 #' # the flowers over the u-matrix
 #' autoplot(map, type = "u_matrix", values = iris$Species)
+#' # planes of a training variable and of summaries of the flowers
+#' autoplot(map,
+#'   type = "components", data = iris,
+#'   planes = ~ Petal.Length + median(Sepal.Width) + n()
+#' )
+#' if (requireNamespace("patchwork", quietly = TRUE)) {
+#'   autoplot(map,
+#'     type = "components", data = iris,
+#'     planes = ~ Petal.Length + main(Species) + bars(Species)
+#'   )
+#' }
 #'
 #' # daily curves of electricity demand, drawn as curves and as clocks
 #' days <- matrix(adelaide_demand$demand, ncol = 48, byrow = TRUE)
@@ -400,6 +453,8 @@ autoplot.som_fit <- function(object,
                              fill = NULL,
                              form = NULL,
                              variables = NULL,
+                             planes = NULL,
+                             data = NULL,
                              common_scale = FALSE,
                              order = c("data", "correlation"),
                              values = NULL,
@@ -419,16 +474,18 @@ autoplot.som_fit <- function(object,
   fill_label <- argument_label(rlang::enquo(fill))
   values_label <- argument_label(rlang::enquo(values))
   type <- match.arg(type)
-  given <- given_arguments(display_arguments())
+  given <- given_arguments(c(display_arguments(), "planes", "data"))
   options <- list(
-    fill = fill, form = form, variables = variables,
-    common_scale = common_scale, order = order, values = values,
-    glyph = glyph, global_scale = global_scale, clock = clock,
-    smoothing = smoothing, radius = radius, sigma = sigma,
+    fill = fill, form = form, variables = variables, planes = planes,
+    data = data, common_scale = common_scale, order = order,
+    values = values, glyph = glyph, global_scale = global_scale,
+    clock = clock, smoothing = smoothing, radius = radius, sigma = sigma,
     neighbourhood = neighbourhood, borders = borders,
     fill_label = fill_label, values_label = values_label
   )
-  som_fit_display(object, type, options, given)$draw()
+  som_fit_display(object, type, options, given,
+    extra = plane_arguments(type)
+  )$draw()
 }
 
 #' @rdname autoplot.som_fit
@@ -444,6 +501,7 @@ fortify.som_fit <- function(model, data,
                             fill = NULL,
                             form = NULL,
                             variables = NULL,
+                            planes = NULL,
                             common_scale = FALSE,
                             order = c("data", "correlation"),
                             values = NULL,
@@ -460,16 +518,31 @@ fortify.som_fit <- function(model, data,
                             ...) {
   rlang::check_dots_empty()
   type <- match.arg(type)
-  given <- given_arguments(display_arguments())
+  given <- given_arguments(c(display_arguments(), "planes", "data"))
   options <- list(
-    fill = fill, form = form, variables = variables,
-    common_scale = common_scale, order = order, values = values,
-    glyph = glyph, global_scale = global_scale, clock = clock,
-    smoothing = smoothing, radius = radius, sigma = sigma,
-    neighbourhood = neighbourhood, borders = borders,
-    fill_label = "fill", values_label = "values"
+    fill = fill, form = form, variables = variables, planes = planes,
+    data = if (!missing(data)) data, common_scale = common_scale,
+    order = order, values = values, glyph = glyph,
+    global_scale = global_scale, clock = clock, smoothing = smoothing,
+    radius = radius, sigma = sigma, neighbourhood = neighbourhood,
+    borders = borders, fill_label = "fill", values_label = "values"
   )
-  som_fit_display(model, type, options, given)$data
+  som_fit_display(model, type, options, given,
+    extra = plane_arguments(type)
+  )$data
+}
+
+#' Arguments of the planes chosen by a formula
+#'
+#' `planes` and `data` belong to `autoplot.som_fit()` and
+#' `fortify.som_fit()` only, not yet to `som_plotly()` and `som_girafe()`
+#' (#153): they are not in `display_arguments()`.
+#'
+#' @param type the display.
+#' @returns The names of the arguments of the planes that `type` uses.
+#' @noRd
+plane_arguments <- function(type) {
+  if (type == "components") c("planes", "data") else character()
 }
 
 #' Arguments of the displays of fitted maps
@@ -578,7 +651,7 @@ som_fit_display <- function(object, type, options, given,
     u_matrix = distances_display(prototype_distances(object), form, grey),
     components = components_display(
       object, options$variables, options$common_scale, options$order, call,
-      grey
+      grey, options$planes, options$data
     ),
     prototypes = ,
     data = glyph_display(object, type, options, given, call),
@@ -656,27 +729,33 @@ with_observations <- function(display, object, values, label, radius, call) {
   display$observations <- points
   draw <- display$draw
   display$draw <- function() {
-    plot <- draw() +
-      ggplot2::geom_point(ggplot2::aes(.data$x, .data$y),
-        data = points, inherit.aes = FALSE, colour = "black",
-        size = 1.3 * size + 0.1
-      ) +
-      ggplot2::geom_point(
-        ggplot2::aes(.data$x, .data$y, colour = .data$value),
-        data = points, inherit.aes = FALSE, size = size
-      ) +
-      ggplot2::labs(colour = label)
     ## the legend of the observations first: without an order, ggplot2
     ## orders the legends by a hash, which differs between platforms
-    if (is.numeric(values)) {
-      plot + ggplot2::scale_colour_viridis_c() +
+    colour <- if (is.numeric(values)) {
+      list(
+        ggplot2::scale_colour_viridis_c(),
         ggplot2::guides(colour = ggplot2::guide_colourbar(order = 1))
+      )
     } else {
       ## the keys of the levels, whatever the size of the points
-      plot + ggplot2::guides(colour = ggplot2::guide_legend(
+      list(ggplot2::guides(colour = ggplot2::guide_legend(
         override.aes = list(size = 2), order = 1
-      ))
+      )))
     }
+    add_layers(draw(), c(
+      list(
+        ggplot2::geom_point(ggplot2::aes(.data$x, .data$y),
+          data = points, inherit.aes = FALSE, colour = "black",
+          size = 1.3 * size + 0.1
+        ),
+        ggplot2::geom_point(
+          ggplot2::aes(.data$x, .data$y, colour = .data$value),
+          data = points, inherit.aes = FALSE, size = size
+        ),
+        ggplot2::labs(colour = label)
+      ),
+      colour
+    ))
   }
   display
 }
@@ -790,13 +869,24 @@ with_borders <- function(display, grid, borders, call) {
   display$borders <- segments
   draw <- display$draw
   display$draw <- function() {
-    draw() + ggplot2::geom_segment(
+    add_layers(draw(), ggplot2::geom_segment(
       ggplot2::aes(.data$x, .data$y, xend = .data$xend, yend = .data$yend),
       data = segments, inherit.aes = FALSE, linewidth = border_width(grid),
       lineend = "round"
-    )
+    ))
   }
   display
+}
+
+#' Add layers to a plot or to every plot of a patchwork
+#'
+#' @param plot a ggplot, or plots combined by patchwork (the planes of
+#'   several kinds, see `planes_display()`).
+#' @param layers a layer, or a list of layers, scales and labels.
+#' @returns `plot` with `layers`, added to each of its plots.
+#' @noRd
+add_layers <- function(plot, layers) {
+  if (inherits(plot, "patchwork")) plot & layers else plot + layers
 }
 
 #' Width of the borders between groups of units
@@ -977,10 +1067,35 @@ stacked_labels <- function(unit, labels, grid, room = 1) {
 #' @param call the environment of the call, for the error messages.
 #' @param grey whether the cells are in shades of grey, under the
 #'   observations (see `with_observations()`).
+#' @param planes,data `NULL`, or the planes chosen by a formula and the data
+#'   of their summaries (see `planes_display()`).
 #' @returns A list with `data` and `draw` (see the top of the file).
 #' @noRd
 components_display <- function(object, variables, common_scale, order,
-                               call, grey = FALSE) {
+                               call, grey = FALSE, planes = NULL,
+                               data = NULL) {
+  if (!is.null(planes)) {
+    if (!is.null(variables)) {
+      cli::cli_abort(
+        c("{.arg variables} and {.arg planes} cannot be given together",
+          "i" = "Name the variables in the formula of {.arg planes}."
+        ),
+        call = call
+      )
+    }
+    return(planes_display(
+      object, planes, data, common_scale, order, call, grey
+    ))
+  }
+  if (!is.null(data)) {
+    cli::cli_abort(
+      c("{.arg data} needs {.arg planes}",
+        "i" = "Choose the planes of {.arg data} by a formula, e.g.
+               {.code planes = ~ mean(gdp)}."
+      ),
+      call = call
+    )
+  }
   check_flag(common_scale, call = call)
   order <- rlang::arg_match(order, c("data", "correlation"),
     error_call = call
@@ -1047,8 +1162,9 @@ correlation_order <- function(values) {
   if (n < 3L) {
     return(seq_len(n))
   }
-  ## a constant plane has no correlation (a warning of cor())
-  r <- suppressWarnings(stats::cor(values))
+  ## a constant plane has no correlation (a warning of cor()); the empty
+  ## units of the summaries of observations are left out
+  r <- suppressWarnings(stats::cor(values, use = "pairwise.complete.obs"))
   r[is.na(r)] <- 0
   diag(r) <- 1
   distances <- 1 - r

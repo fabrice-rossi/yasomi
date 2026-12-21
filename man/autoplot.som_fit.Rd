@@ -13,6 +13,8 @@
   fill = NULL,
   form = NULL,
   variables = NULL,
+  planes = NULL,
+  data = NULL,
   common_scale = FALSE,
   order = c("data", "correlation"),
   values = NULL,
@@ -36,6 +38,7 @@
   fill = NULL,
   form = NULL,
   variables = NULL,
+  planes = NULL,
   common_scale = FALSE,
   order = c("data", "correlation"),
   values = NULL,
@@ -71,6 +74,16 @@ or the names or indices of the variables to display. For
 \code{"gradient"}: \code{NULL} (default, the distances between the prototypes),
 the names or indices of the variables of the field, or a list of
 disjoint groups of them, one field per group (see \code{\link[=gradient_field]{gradient_field()}}).}
+
+\item{planes}{for \code{"components"}: \code{NULL} (default) or a one-sided
+formula of the planes to draw, training variables or summaries per
+unit of the variables of \code{data} (see Details), instead of
+\code{variables}, e.g. \code{~ gdp + mean(log(population)) + main(region)}.}
+
+\item{data}{for \code{"components"} with \code{planes}: \code{NULL} (default, the
+training data kept in a map of vector data) or a data frame with one
+row per training observation, in which the terms of \code{planes} are
+evaluated.}
 
 \item{common_scale}{for \code{"components"}: whether the values are shown on a
 common scale rather than rescaled variable by variable (default).}
@@ -121,8 +134,6 @@ sphere) or the width of the kernel (see \code{\link[=gradient_field]{gradient_fi
 for each unit, a vector with one value per unit (see Details).}
 
 \item{...}{not used.}
-
-\item{data}{not used (an argument of the generic).}
 }
 \value{
 \code{autoplot()} returns a ggplot object. \code{fortify()} returns a data
@@ -144,7 +155,11 @@ with the length of the difference of their unit in a column
 \code{difference};
 \item \code{"components"}: the cells of \code{\link[=grid_cells]{grid_cells()}} for each variable, with
 columns \code{variable}, \code{value} and \code{relative} (the value rescaled to
-[0, 1] for the variable);
+[0, 1] for the variable); with \code{planes}, the polygons of each
+plane (\code{variable}, the term), with columns \code{group} (the polygon),
+\code{kind} (\code{"value"}, \code{"main"} or \code{"bars"}) and \code{level} (the level of
+the main level or of the bar), \code{value} being the proportion of the
+main level or the count of the bar;
 \item \code{"prototypes"} and \code{"data"}: one row per point of each glyph, with
 columns \code{group} (the glyph), \code{unit}, \code{variable} and \code{x} and \code{y} for
 lines and stars, or \code{xmin}, \code{xmax}, \code{ymin} and \code{ymax} for bars;
@@ -219,7 +234,40 @@ scale, the values are rescaled to [0, 1] variable by variable, unless
 (Vesanto, 1999): the planes follow the optimal order of the leaves
 (Bar-Joseph et al., 2001) of the average-linkage tree of the
 distances \eqn{1 - r} between them, \eqn{r} being the correlation of
-two variables over the prototypes. Maps fitted to vector data only.
+two variables over the prototypes. Maps fitted to vector data only,
+but with \code{planes}.
+
+\code{planes}, a one-sided formula, chooses the planes, in its order: each
+term separated by \code{+} gives one plane or more. A training variable
+(a column of the prototypes, or a variable of the formula of \code{\link[=fit]{fit()}},
+whose indicators give one plane each) shows its prototypes. Any other
+term is evaluated in \code{data}, one row per training observation (by
+default the training data, in their units and with their factors,
+for a map that kept them), and summarised in each unit with the
+weights of the map:
+\itemize{
+\item a term giving one value per observation, such as \code{log(population)},
+gives its weighted mean in each unit, or the main level of a factor
+(as \code{main()}); missing values are left out;
+\item a term giving a single value, such as \code{median(gdp)} or \code{sum(error)},
+is evaluated on the observations of each unit: \code{n()} gives the sum
+of their weights (their number without weights) and \code{.weights} their
+weights, e.g. \code{weighted.mean(gdp, .weights)};
+\item \code{main(x)} colours each unit by the level of \code{x} that weighs most in
+it, its cell sized as in the hit map, its area proportional to the
+proportion of that level; \code{props(x)} gives one plane per level, its
+proportion in each unit, and \code{counts(x)} its weighted count; \code{bars(x)}
+draws the counts of the levels in each unit as bars, on a scale
+common to the units (as the \code{"data"} display).
+}
+
+The empty units have no value. When all the planes are numerical, they
+are facets of one plot, as above, as is a single plane; otherwise each
+plane is a plot, the plots being combined by patchwork (in Suggests),
+their identical legends collected, and the numerical planes sharing
+their scale with \code{common_scale = TRUE} (see \code{\link[=share_scales]{share_scales()}}). With
+\code{order = "correlation"}, the numerical planes are reordered in their
+places. Not yet in \code{\link[=som_plotly]{som_plotly()}} and \code{\link[=som_girafe]{som_girafe()}}.
 \item \code{"prototypes"}: one glyph per unit, representing its prototype, or the
 row of \code{values} given for the unit. Maps fitted to vector data, or any
 map with \code{values}.
@@ -320,6 +368,17 @@ autoplot(map, type = "prototypes", glyph = "stars")
 autoplot(map, type = "data", values = iris$Species)
 # the flowers over the u-matrix
 autoplot(map, type = "u_matrix", values = iris$Species)
+# planes of a training variable and of summaries of the flowers
+autoplot(map,
+  type = "components", data = iris,
+  planes = ~ Petal.Length + median(Sepal.Width) + n()
+)
+if (requireNamespace("patchwork", quietly = TRUE)) {
+  autoplot(map,
+    type = "components", data = iris,
+    planes = ~ Petal.Length + main(Species) + bars(Species)
+  )
+}
 
 # daily curves of electricity demand, drawn as curves and as clocks
 days <- matrix(adelaide_demand$demand, ncol = 48, byrow = TRUE)
