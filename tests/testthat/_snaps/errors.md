@@ -312,10 +312,8 @@
       fit(model, data$train, 3)
     Condition
       Error in `fit()`:
-      ! `...` must be empty.
-      x Problematic argument:
-      * ..1 = 3
-      i Did you forget to name an argument?
+      ! `formula` must be a formula
+      x `formula` is a number.
     Code
       fit.kmeans_model(som_model(reference_grids()$hex), data$train)
     Condition

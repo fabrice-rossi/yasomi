@@ -1,0 +1,233 @@
+#' Cluster means of the columns of a data frame, computed naively
+#'
+#' @param data a data frame of numerical columns.
+#' @param cluster the cluster of each row.
+#' @param k the number of clusters.
+#' @returns A matrix with one row per cluster and one column per column of
+#'   `data`.
+#' @noRd
+naive_cluster_means <- function(data, cluster, k) {
+  t(vapply(seq_len(k), function(j) {
+    colMeans(data[cluster == j, , drop = FALSE])
+  }, numeric(ncol(data))))
+}
+
+test_that("a k-means with factors is the k-means of its coded matrix", {
+  data <- mixed_data()
+  for (scaling in c("none", "centre", "unit_variance")) {
+    set.seed(3)
+    model <- kmeans_model(3, scaling = scaling)
+    km <- fit(model, data)
+    raw <- fit(kmeans_model(3, factors = "raw"), data)
+    scaled <- sweep(sweep(raw$data, 2, km$scaling$centre), 2,
+      km$scaling$scale,
+      FUN = "/"
+    )
+    expect_equal(km$data, scaled)
+    # the same clustering from the same initial prototypes
+    set.seed(3)
+    direct <- fit(kmeans_model(3), scaled)
+    expect_equal(km$prototypes, direct$prototypes)
+    expect_equal(km$cluster, direct$cluster)
+    expect_equal(km$trace, direct$trace)
+  }
+  # the numerical variables are scaled, the indicators keep their weights
+  expect_equal(
+    unname(km$scaling$scale[1:2]),
+    c(stats::sd(data$x), stats::sd(data$y))
+  )
+  expect_equal(km$scaling, fit(som_model(som_grid(2, 2),
+    scaling = "unit_variance"
+  ), data)$scaling)
+  # the coded variables, as for a map
+  expect_equal(km$coding, fit(som_model(som_grid(2, 2)), data)$coding)
+  # the k-means of the coded matrix is that of Lloyd's algorithm
+  initial <- scaled[c(1, 7, 20), ]
+  km <- fit(kmeans_model(3, init = initial, scaling = "unit_variance"), data)
+  expected <- reference_lloyd(scaled, initial)
+  expect_equal(km$cluster, expected$cluster)
+  expect_equal(km$prototypes, expected$centres, ignore_attr = TRUE)
+})
+
+test_that("a weighted k-means scales and codes with the weights", {
+  data <- mixed_data()
+  weights <- rep(c(1, 3, 0.5), length.out = nrow(data))
+  model <- kmeans_model(3,
+    init = som_init_given(diag(1, 3, 12)),
+    scaling = "unit_variance"
+  )
+  km <- fit(model, data, weights = weights)
+  map <- fit(som_model(som_grid(2, 2), scaling = "unit_variance"), data,
+    weights = weights
+  )
+  expect_equal(km$scaling, map$scaling)
+  expect_equal(km$weights, weights)
+})
+
+test_that("the k-means takes a formula", {
+  data <- mixed_data()
+  model <- kmeans_model(2,
+    init = matrix(c(-1, 1, 1, 3, 1, 0, 0, 1, 0, 0), 2),
+    ordered = "integer"
+  )
+  km <- fit(model, ~ log(2 + x) + size + colour, data = data)
+  expect_equal(colnames(km$prototypes), c(
+    "log(2 + x)", "size", "colour_red", "colour_blue", "colour_green"
+  ))
+  expect_equal(unname(km$data[, 1]), log(2 + data$x))
+  expect_equal(unname(km$data[, 2]), as.double(as.integer(data$size)))
+  # the formula can come first
+  expect_equal(fit(model, ~ log(2 + x) + size + colour, data), km)
+  expect_s3_class(km$coding$terms, "terms")
+  expect_snapshot(
+    fit(model, y ~ x, data),
+    error = TRUE
+  )
+})
+
+test_that("the k-means refuses missing values and scaled kernels", {
+  data <- mixed_data()
+  data$colour[3] <- NA
+  expect_snapshot(fit(kmeans_model(2), data), error = TRUE)
+  kernel <- as_kernel_matrix(tcrossprod(as.matrix(data[1:2])))
+  expect_error(
+    fit(kmeans_model(2, scaling = "centre"), kernel),
+    class = "yasomi_error_unsupported"
+  )
+})
+
+test_that("predict() assigns new data to the clusters", {
+  data <- mixed_data()
+  set.seed(5)
+  km <- fit(kmeans_model(3, scaling = "unit_variance"), data)
+  predicted <- predict(km, data)
+  expect_named(predicted, c(".cluster", ".distance"))
+  # the partition is stable: the prototypes keep their observations
+  expect_true(km$trace$stable[nrow(km$trace)])
+  expect_equal(predicted$.cluster, km$cluster)
+  expect_equal(
+    predicted$.distance,
+    sqrt(rowSums((km$data - km$prototypes[km$cluster, ])^2))
+  )
+  # the variables are matched by name
+  expect_equal(
+    predict(km, data[c(6:1, 7:60), rev(names(data))])$.cluster[6:1],
+    km$cluster[1:6]
+  )
+  # an unknown level is coded as a missing value, with a warning
+  new_data <- data[1:3, ]
+  new_data$shape <- c("square", "triangle", "circle")
+  expect_warning(
+    unknown <- predict(km, new_data),
+    class = "yasomi_warning_novel_level"
+  )
+  missing <- new_data
+  missing$shape[2] <- NA
+  expect_equal(unknown, predict(km, missing))
+  expect_error(predict(km, data, 1), class = "rlib_error_dots_nonempty")
+})
+
+test_that("the kernel k-means predicts from the kernel values", {
+  X <- scale(as.matrix(iris[1:4]))
+  set.seed(4)
+  km <- fit(kmeans_model(3), X)
+  set.seed(4)
+  kkm <- fit(kmeans_model(3), as_kernel_matrix(tcrossprod(X)))
+  expect_equal(kkm$cluster, km$cluster)
+  new_data <- X[c(3, 60, 140), ] + 0.1
+  expected <- predict(km, new_data)
+  predicted <- predict(kkm, tcrossprod(X, new_data),
+    new_data_norms = rowSums(new_data^2)
+  )
+  expect_equal(predicted, expected)
+  expect_error(predict(kkm, tcrossprod(X, new_data)), "new_data_norms")
+})
+
+test_that("tidy() and augment() give the clusters in the units of the data", {
+  data <- mixed_data()
+  rownames(data) <- paste0("o", seq_len(nrow(data)))
+  set.seed(6)
+  km <- fit(kmeans_model(3, scaling = "unit_variance"),
+    ~ log(2 + x) + y + colour + size,
+    data = data
+  )
+  augmented <- augment(km)
+  expect_named(augmented, c(
+    "log(2 + x)", "y", "colour", "size", ".cluster", ".distance"
+  ))
+  expect_equal(augmented[["log(2 + x)"]], log(2 + data$x))
+  expect_equal(augmented$colour, droplevels(data$colour))
+  expect_equal(augmented$size, data$size)
+  expect_equal(rownames(augmented), rownames(data))
+  expect_equal(augmented$.cluster, km$cluster)
+  expect_equal(augmented$.distance, predict(km, data)$.distance)
+  # the prototypes are the means of the clusters, in the units of the data
+  tidied <- tidy(km)
+  expect_equal(tidied$cluster, 1:3)
+  expect_equal(tidied$size, tabulate(km$cluster, 3))
+  values <- data.frame(
+    log(2 + data$x), data$y,
+    naive_indicators(data$colour, c("red", "blue", "green")),
+    naive_indicators(data$size, c("small", "medium", "large"))
+  )
+  expect_equal(
+    as.matrix(tidied[colnames(km$prototypes)]),
+    naive_cluster_means(values, km$cluster, 3),
+    ignore_attr = TRUE
+  )
+  # given data
+  expect_equal(augment(km, data[1:2])[1:2], data[1:2])
+  expect_error(augment(km, data[1:5, ]), class = "yasomi_error_dimension")
+  expect_error(augment(km, "a"), class = "yasomi_error_unsupported")
+  expect_error(augment(km, data, 1), class = "rlib_error_dots_nonempty")
+  expect_error(tidy(km, 1), class = "rlib_error_dots_nonempty")
+  # without the data
+  lean <- fit(kmeans_model(3), data[1:2], keep_data = FALSE)
+  expect_error(augment(lean), class = "yasomi_error_missing_data")
+  expect_named(tidy(lean), c("cluster", "size", "x", "y"))
+  # unnamed variables
+  unnamed <- fit(kmeans_model(2), unname(as.matrix(data[1:2])))
+  expect_named(tidy(unnamed), c("cluster", "size", "V1", "V2"))
+})
+
+test_that("the tidiers describe the kernel k-means", {
+  X <- scale(as.matrix(iris[1:4]))
+  set.seed(4)
+  kkm <- fit(kmeans_model(3), as_kernel_matrix(tcrossprod(X)))
+  expect_error(augment(kkm), class = "yasomi_error_missing_data")
+  augmented <- augment(kkm, iris)
+  expect_equal(augmented$Species, iris$Species)
+  set.seed(4)
+  km <- fit(kmeans_model(3), X)
+  expect_equal(augmented$.distance, augment(km)$.distance)
+  expect_equal(tidy(kkm), tidy(km)[c("cluster", "size")])
+  expect_error(
+    augment(kkm, as_kernel_matrix(tcrossprod(X))),
+    class = "yasomi_error_unsupported"
+  )
+})
+
+test_that("glance() summarises the k-means", {
+  set.seed(7)
+  km <- fit(kmeans_model(3, scaling = "unit_variance"), iris)
+  glanced <- glance(km)
+  expect_equal(glanced, data.frame(
+    clusters = 3L, observations = 150L,
+    quantisation_error = quantisation_error(km),
+    iterations = nrow(km$trace), stable = TRUE
+  ))
+  expect_error(glance(km, 1), class = "rlib_error_dots_nonempty")
+})
+
+test_that("the scaling and the coding of the k-means are described", {
+  data <- mixed_data()
+  model <- kmeans_model(2,
+    init = som_init_given(diag(1, 2, 5)), scaling = "centre",
+    ordered = "integer"
+  )
+  expect_snapshot({
+    model
+    kmeans_model(2, factors = "famd")
+    fit(model, ~ x + colour + size, data = data)
+  })
+})

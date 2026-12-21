@@ -601,10 +601,10 @@ reference_kmeans <- function() {
   coefs <- matrix(0, nrow = ncenters, ncol = nrow(data$train))
   coefs[cbind(seq_len(ncenters), rows)] <- 1
   # yasomi 0.3 gave the clusters in `classif` (doubles for vector data) and
-  # the error of each iteration in `errors`
+  # the error of each iteration in `errors`, and named no prototypes
   outputs <- function(km) {
     list(
-      prototypes = km$prototypes,
+      prototypes = unname(km$prototypes),
       classif = if (inherits(km, "kmeans_numeric")) {
         as.double(km$cluster)
       } else {

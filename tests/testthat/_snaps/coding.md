@@ -4,7 +4,7 @@
       predicted <- predict(map, new_data)
     Condition
       Warning in `predict()`:
-      `new_data` has levels unknown to the map, coded as missing values
+      `new_data` has levels absent from the training data, coded as missing values
       x colour: "purple".
       x shape: "triangle".
       i The observations are assigned by their other variables.
@@ -99,7 +99,7 @@
     Condition
       Error in `fit()`:
       ! `formula` must be one-sided
-      x A map has no response: `y ~ x`.
+      x The formula has a response: `y ~ x`.
       i Use `~ x + y`.
     Code
       fit(model, ~ x * y, data = data)
