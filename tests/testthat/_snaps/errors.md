@@ -91,7 +91,7 @@
       som_init_random("cluster")
     Condition
       Error in `som_init_random()`:
-      ! `method` must be one of "observations", "partition", or "uniform", not "cluster".
+      ! `method` must be one of "observations", "partition", "uniform", or "kmeans++", not "cluster".
     Code
       som_init_given(list())
     Condition

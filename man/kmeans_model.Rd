@@ -6,7 +6,7 @@
 \usage{
 kmeans_model(
   k,
-  init = som_init_random(),
+  init = som_init_random("kmeans++"),
   max_iter = 75,
   scaling = c("none", "centre", "unit_variance"),
   factors = c("balanced", "raw", "standardised", "famd"),
@@ -55,11 +55,14 @@ space induced by the kernel. The prototypes are then represented by
 their coefficients over the observations.
 }
 
-The initial prototypes are chosen at random by default
-(\code{\link[=som_init_random]{som_init_random()}}, random observations), or given as a matrix (one
-row per cluster) or with \code{\link[=som_init_given]{som_init_given()}}. The \code{"partition"} and
-\code{"uniform"} random methods of \code{\link[=som_init_random]{som_init_random()}} are also available; the
-PCA initialisation, which needs a prior structure, is not.
+The initial prototypes are drawn at random by default, by the seeding
+of k-means++ (\code{som_init_random("kmeans++")}, see \code{\link[=som_init_random]{som_init_random()}}):
+observations spread over the data, each drawn with a probability
+proportional to its squared distance to the closest one already drawn.
+They can also be given as a matrix (one row per cluster) or with
+\code{\link[=som_init_given]{som_init_given()}}. The other random methods of \code{\link[=som_init_random]{som_init_random()}} are
+available; the PCA initialisation, which needs a prior structure, is
+not.
 
 Vector data are scaled and their factors coded as by a map: \code{scaling},
 \code{factors} and \code{ordered} are those of \code{\link[=som_model]{som_model()}} (see its sections
@@ -99,6 +102,11 @@ fkm <- fit(
 )
 fkm
 tidy(fkm)
+}
+\references{
+Arthur, D. and Vassilvitskii, S. (2007) k-means++: the
+advantages of careful seeding, in: \emph{Proceedings of the 18th Annual
+ACM-SIAM Symposium on Discrete Algorithms (SODA 2007)}, pp. 1027--1035.
 }
 \seealso{
 \code{\link[=som_model]{som_model()}} for self-organising maps, which provide both a

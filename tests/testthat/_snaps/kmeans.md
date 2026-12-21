@@ -36,7 +36,7 @@
       -- Batch k-means specification --
       
       * 2 clusters, at most 75 iterations.
-      * Initialisation: random (observations).
+      * Initialisation: random (kmeans++).
       * Factors: indicators weighted as in FAMD.
     Code
       fit(model, ~ x + colour + size, data = data)
@@ -50,4 +50,24 @@
       * Formula: `~x + colour + size`.
       * Factors coded by balanced indicators: colour.
       * Ordered factors coded by their integer codes: size.
+
+# k-means++ is the default initialisation of the k-means
+
+    Code
+      som_init_random("kmeans++")
+    Output
+      Initialisation of the prototypes: random (kmeans++).
+    Code
+      som_init_random("kmeans++", candidates = 3)
+    Output
+      Initialisation of the prototypes: random (kmeans++, 3 candidates).
+
+---
+
+    Code
+      som_init_random("partition", candidates = 2)
+    Condition
+      Error in `som_init_random()`:
+      ! `candidates` is only used by the "kmeans++" method
+      x `method` is "partition".
 

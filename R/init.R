@@ -47,7 +47,7 @@
 #' its poles on the third axis; a missing axis (in data of one or two
 #' variables) flattens the ellipsoid.
 #'
-#' `som_init_random()` draws the prototypes at random, with one of three
+#' `som_init_random()` draws the prototypes at random, with one of four
 #' methods:
 #'
 #' - `"observations"` (default): a random subset of the observations
@@ -64,6 +64,19 @@
 #'   observations: if the first observation has weight 2 and the second
 #'   weight 1, the coefficient of the first observation is on average twice
 #'   that of the second.
+#' - `"kmeans++"`: the seeding of k-means++ (Arthur and Vassilvitskii,
+#'   2007), spread over the data. The first prototype is an observation
+#'   drawn at random. Each next one is an observation drawn with a
+#'   probability proportional to its squared distance to the closest
+#'   prototype already drawn (times its weight, when there are weights).
+#'   With `candidates` greater than 1, each step draws that many
+#'   observations and keeps the one that lowers most the sum of the squared
+#'   distances of the observations to their closest prototypes: the greedy
+#'   variant of scikit-learn, whose default is \eqn{2 + \lfloor \log k
+#'   \rfloor}{2 + floor(log(k))} candidates for \eqn{k} prototypes. It is
+#'   the default initialisation of [kmeans_model()]. Its prototypes are
+#'   observations placed on the grid in a random order: a map is better
+#'   started by the PCA.
 #'
 #' `som_init_given()` uses given prototypes: a matrix with one row per unit
 #' of the prior structure, or the prototypes of a fitted map (for instance to
@@ -96,7 +109,10 @@
 #' the grid, with fewer steps (`max_radius` and `steps` of [som_model()]).
 #'
 #' @param method the random initialisation method, `"observations"`
-#'   (default), `"partition"` or `"uniform"` (see Details).
+#'   (default), `"partition"`, `"uniform"` or `"kmeans++"` (see Details).
+#' @param candidates for `"kmeans++"`, the number of observations drawn at
+#'   each step: 1 (default) for the original algorithm, more for the greedy
+#'   variant (see Details).
 #' @param prototypes a matrix of prototypes, one per row, or a fitted map,
 #'   whose prototypes are used.
 #' @param layout the coordinates of the observations in the plane, a
@@ -107,6 +123,9 @@
 #' @returns `som_init_pca()`, `som_init_random()`, `som_init_given()` and
 #'   `som_init_layout()` return an initialisation, an object of class
 #'   `"som_init"`.
+#' @references Arthur, D. and Vassilvitskii, S. (2007) k-means++: the
+#'   advantages of careful seeding, in: *Proceedings of the 18th Annual
+#'   ACM-SIAM Symposium on Discrete Algorithms (SODA 2007)*, pp. 1027--1035.
 #' @family SOM fitting
 #' @examples
 #' X <- cbind(rnorm(500), rnorm(500))
@@ -142,10 +161,20 @@ som_init_pca <- function() {
 #' @rdname som_init_pca
 #' @export
 som_init_random <- function(
-  method = c("observations", "partition", "uniform")
+  method = c("observations", "partition", "uniform", "kmeans++"),
+  candidates = 1
 ) {
   method <- rlang::arg_match(method)
-  structure(list(method = method),
+  check_count(candidates)
+  if (candidates != 1 && method != "kmeans++") {
+    cli::cli_abort(
+      c("{.arg candidates} is only used by the {.val kmeans++} method",
+        "x" = "{.arg method} is {.val {method}}."
+      ),
+      class = "yasomi_error_unsupported"
+    )
+  }
+  structure(list(method = method, candidates = as.integer(candidates)),
     class = c("som_init_random", "som_init")
   )
 }
@@ -273,12 +302,9 @@ compute_init <- function(init, data, grid, weights,
   if (inherits(init, "som_init_pca")) {
     init_pca(data, grid, weights, call = call)
   } else if (inherits(init, "som_init_random")) {
-    method <- switch(init$method,
-      observations = "prototypes",
-      partition = "cluster",
-      uniform = "random"
-    )
-    list(prototypes = init_random(data, grid, method, weights))
+    list(prototypes = init_random(
+      data, grid, random_method(init), weights, init$candidates %||% 1L
+    ))
   } else if (inherits(init, "som_init_layout")) {
     list(prototypes = layout_prototypes(init, data, grid, weights, call))
   } else {
@@ -314,7 +340,12 @@ init_description <- function(init) {
   if (inherits(init, "som_init_pca")) {
     "principal component analysis"
   } else if (inherits(init, "som_init_random")) {
-    paste0("random (", init$method, ")")
+    candidates <- init$candidates %||% 1L
+    if (candidates > 1L) {
+      paste0("random (", init$method, ", ", candidates, " candidates)")
+    } else {
+      paste0("random (", init$method, ")")
+    }
   } else if (inherits(init, "som_init_layout")) {
     paste0(
       "layout of the observations in the plane (", init$neighbours,
@@ -461,7 +492,9 @@ print.som_init <- function(x, ...) {
 #' @param grid the prior structure.
 #' @param weights the weights of the observations, or `NULL`.
 #' @param method the random method, in the names of yasomi 0.3:
-#'   `"prototypes"`, `"random"` or `"cluster"`.
+#'   `"prototypes"`, `"random"` or `"cluster"`, or `"plus"` for k-means++
+#'   (see `random_method()`).
+#' @param candidates the number of candidates of each step of k-means++.
 #' @param call the environment of the call, for the error messages of
 #'   `init_pca()`.
 #' @returns `init_pca()` returns a list with a component `prototypes` (and,
@@ -474,8 +507,24 @@ init_pca <- function(data, grid, weights, call = rlang::caller_env()) {
 
 #' @rdname init_pca
 #' @noRd
-init_random <- function(data, grid, method, weights) {
+init_random <- function(data, grid, method, weights, candidates = 1L) {
   UseMethod("init_random")
+}
+
+#' Internal name of a random initialisation
+#'
+#' @param init an object created by `som_init_random()`.
+#' @returns The name of its method in the internal functions, those of
+#'   yasomi 0.3: `"prototypes"`, `"cluster"` or `"random"`, or `"plus"`
+#'   for k-means++.
+#' @noRd
+random_method <- function(init) {
+  switch(init$method,
+    observations = "prototypes",
+    partition = "cluster",
+    uniform = "random",
+    "kmeans++" = "plus"
+  )
 }
 
 #' Replace the missing values of vector data by the means of their variables
@@ -818,8 +867,9 @@ gram_pca <- function(gram, weights) {
 #' @rdname init_pca.default
 #' @noRd
 #' @export
-init_random.default <- function(data, grid, method, weights) {
-  prototypes_random(data, grid$size, method, weights)
+init_random.default <- function(data, grid, method, weights,
+                                candidates = 1L) {
+  prototypes_random(data, grid$size, method, weights, candidates)
 }
 
 #' Classical MDS initialisation of dissimilarity data
@@ -860,8 +910,9 @@ init_pca.dist <- function(data, grid, weights,
 #' @rdname init_pca.dist
 #' @noRd
 #' @export
-init_random.dist <- function(data, grid, method, weights) {
-  convex_prototypes_random(data, grid$size, method, weights)
+init_random.dist <- function(data, grid, method, weights,
+                             candidates = 1L) {
+  convex_prototypes_random(data, grid$size, method, weights, candidates)
 }
 
 #' Kernel PCA initialisation of kernel data
@@ -909,8 +960,9 @@ init_pca.kernel_matrix <- function(data, grid, weights,
 #' @rdname init_pca.kernel_matrix
 #' @noRd
 #' @export
-init_random.kernel_matrix <- function(data, grid, method, weights) {
-  convex_prototypes_random(data, grid$size, method, weights)
+init_random.kernel_matrix <- function(data, grid, method, weights,
+                                      candidates = 1L) {
+  convex_prototypes_random(data, grid$size, method, weights, candidates)
 }
 
 #' Random initial prototypes for vector data
@@ -920,18 +972,29 @@ init_random.kernel_matrix <- function(data, grid, method, weights) {
 #'
 #' @param data a matrix or data frame of observations.
 #' @param nb the number of prototypes.
-#' @param method the initialisation method, `"prototypes"`, `"random"` or
-#'   `"cluster"` (see `compute_init()`).
+#' @param method the initialisation method, `"prototypes"`, `"random"`,
+#'   `"cluster"` or `"plus"` (see `random_method()`).
 #' @param weights optional weights of the observations.
+#' @param candidates the number of candidates of each step of k-means++
+#'   (see `plus_plus_seeds()`).
 #' @returns A matrix of `nb` prototypes, one per row.
 #' @noRd
 prototypes_random <- function(data, nb,
-                              method = c("prototypes", "random", "cluster"),
-                              weights) {
+                              method = c(
+                                "prototypes", "random", "cluster", "plus"
+                              ),
+                              weights = NULL, candidates = 1L) {
   method <- match.arg(method)
   data <- as.matrix(data)
   nb_data <- nrow(data)
-  if (method == "prototypes" || (method == "cluster" && nb >= nb_data)) {
+  drawn <- method == "prototypes" || (method == "cluster" && nb >= nb_data)
+  if (method == "plus") {
+    seeds <- plus_plus_seeds(
+      function(j) cross_distances(data, data[j, , drop = FALSE])[, 1L]^2,
+      nb_data, nb, weights, candidates
+    )
+    data[seeds, , drop = FALSE]
+  } else if (drawn) {
     if (missing(weights) || is.null(weights)) {
       chosen <- sample(nb_data, size = nb, replace = nb > nb_data)
     } else {
@@ -999,12 +1062,20 @@ random_partition <- function(nb_data, nb) {
 #' @noRd
 convex_prototypes_random <- function(data, nb,
                                      method = c(
-                                       "prototypes", "random", "cluster"
+                                       "prototypes", "random", "cluster",
+                                       "plus"
                                      ),
-                                     weights) {
+                                     weights = NULL, candidates = 1L) {
   method <- match.arg(method)
   nb_data <- data_size(data)
-  if (method == "prototypes" || (method == "cluster" && nb >= nb_data)) {
+  drawn <- method == "prototypes" || (method == "cluster" && nb >= nb_data)
+  if (method == "plus") {
+    seeds <- plus_plus_seeds(
+      observation_squared_distances(data), nb_data, nb, weights, candidates
+    )
+    protos <- matrix(0, ncol = nb_data, nrow = nb)
+    protos[cbind(seq_len(nb), seeds)] <- 1
+  } else if (drawn) {
     protos <- matrix(0, ncol = nb_data, nrow = nb)
     if (missing(weights) || is.null(weights)) {
       chosen <- sample(nb_data, size = nb, replace = nb > nb_data)
@@ -1043,4 +1114,71 @@ convex_prototypes_random <- function(data, nb,
     }
   }
   protos
+}
+
+#' Seeds of k-means++
+#'
+#' Draws `nb` observations by the seeding of k-means++ (Arthur and
+#' Vassilvitskii, 2007). The first one is drawn with a probability
+#' proportional to its weight, and each next one with a probability
+#' proportional to its weight times its squared distance to the closest
+#' seed already drawn. With several `candidates`, each step draws that many
+#' observations (with replacement) and keeps the one that lowers most the
+#' weighted sum of the squared distances to the closest seeds, the first
+#' one drawn on ties. When every observation of positive weight is a seed
+#' already, the next seeds are drawn with probabilities proportional to the
+#' weights.
+#'
+#' @param distances a function of the index `j` of an observation,
+#'   returning the squared distances of all the observations to it.
+#' @param size the number of observations.
+#' @param nb the number of seeds.
+#' @param weights the weights of the observations, or `NULL`.
+#' @param candidates the number of candidates drawn at each step.
+#' @returns The indices of the seeds, an integer vector of length `nb`.
+#' @noRd
+plus_plus_seeds <- function(distances, size, nb, weights, candidates = 1L) {
+  weights <- weights %||% rep(1, size)
+  seeds <- integer(nb)
+  seeds[1L] <- sample.int(size, 1L, prob = weights)
+  closest <- distances(seeds[1L])
+  for (s in seq_len(nb)[-1L]) {
+    probabilities <- weights * closest
+    if (!any(probabilities > 0)) {
+      probabilities <- weights
+    }
+    drawn <- sample.int(size, candidates, replace = TRUE, prob = probabilities)
+    best <- Inf
+    for (j in drawn) {
+      updated <- pmin(closest, distances(j))
+      potential <- sum(weights * updated)
+      if (potential < best) {
+        best <- potential
+        seeds[s] <- j
+        nearest <- updated
+      }
+    }
+    closest <- nearest
+  }
+  seeds
+}
+
+#' Squared distances to an observation of dissimilarity or kernel data
+#'
+#' @param data a `"dist"` object or a kernel matrix.
+#' @returns A function of the index `j` of an observation, returning the
+#'   squared dissimilarities of all the observations to it, or their squared
+#'   distances in the feature space of the kernel (\eqn{K_{ii} - 2 K_{ij} +
+#'   K_{jj}}, negative values, which a kernel that is not positive
+#'   semi-definite can give, replaced by zero).
+#' @noRd
+observation_squared_distances <- function(data) {
+  if (inherits(data, "dist")) {
+    squared <- as.matrix(data)^2
+    function(j) unname(squared[, j])
+  } else {
+    gram <- unclass(data)
+    norms <- diag(gram)
+    function(j) unname(pmax(norms - 2 * gram[, j] + norms[j], 0))
+  }
 }

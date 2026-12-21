@@ -49,8 +49,9 @@ interpret. As in the batch algorithm (\code{\link[=som_batch]{som_batch()}}), th
 \code{"continuous"} (one epoch per radius) or \code{"stepwise"}, and the training
 ends with an assignment. The initial prototypes are the observations
 closest to those of the initialisation of the specification (by the
-relational formula, see \code{\link[=fit]{fit()}}); with \code{som_init_random("observations")},
-they are observations drawn at random.
+relational formula, see \code{\link[=fit]{fit()}}); with \code{som_init_random("observations")}
+or \code{som_init_random("kmeans++")}, they are observations drawn at
+random.
 
 A fitted median map is a relational map (class \code{"som_relational"})
 whose prototypes have a single coefficient equal to one, that of their

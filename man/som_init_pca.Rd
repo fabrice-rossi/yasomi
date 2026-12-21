@@ -10,7 +10,10 @@
 \usage{
 som_init_pca()
 
-som_init_random(method = c("observations", "partition", "uniform"))
+som_init_random(
+  method = c("observations", "partition", "uniform", "kmeans++"),
+  candidates = 1
+)
 
 som_init_given(prototypes)
 
@@ -20,7 +23,11 @@ initial_prototypes(init, data, grid, weights = NULL)
 }
 \arguments{
 \item{method}{the random initialisation method, \code{"observations"}
-(default), \code{"partition"} or \code{"uniform"} (see Details).}
+(default), \code{"partition"}, \code{"uniform"} or \code{"kmeans++"} (see Details).}
+
+\item{candidates}{for \code{"kmeans++"}, the number of observations drawn at
+each step: 1 (default) for the original algorithm, more for the greedy
+variant (see Details).}
 
 \item{prototypes}{a matrix of prototypes, one per row, or a fitted map,
 whose prototypes are used.}
@@ -100,7 +107,7 @@ axes, within two standard deviations of the centre along each of them,
 its poles on the third axis; a missing axis (in data of one or two
 variables) flattens the ellipsoid.
 
-\code{som_init_random()} draws the prototypes at random, with one of three
+\code{som_init_random()} draws the prototypes at random, with one of four
 methods:
 \itemize{
 \item \code{"observations"} (default): a random subset of the observations
@@ -117,6 +124,19 @@ observations, in which the weights give the prior importance of the
 observations: if the first observation has weight 2 and the second
 weight 1, the coefficient of the first observation is on average twice
 that of the second.
+\item \code{"kmeans++"}: the seeding of k-means++ (Arthur and Vassilvitskii,
+2007), spread over the data. The first prototype is an observation
+drawn at random. Each next one is an observation drawn with a
+probability proportional to its squared distance to the closest
+prototype already drawn (times its weight, when there are weights).
+With \code{candidates} greater than 1, each step draws that many
+observations and keeps the one that lowers most the sum of the squared
+distances of the observations to their closest prototypes: the greedy
+variant of scikit-learn, whose default is \eqn{2 + \lfloor \log k
+  \rfloor}{2 + floor(log(k))} candidates for \eqn{k} prototypes. It is
+the default initialisation of \code{\link[=kmeans_model]{kmeans_model()}}. Its prototypes are
+observations placed on the grid in a random order: a map is better
+started by the PCA.
 }
 
 \code{som_init_given()} uses given prototypes: a matrix with one row per unit
@@ -175,6 +195,11 @@ started <- som_model(large,
   init = som_init_layout(layout), max_radius = 3, min_radius = 1
 )
 fit(started, X)
+}
+\references{
+Arthur, D. and Vassilvitskii, S. (2007) k-means++: the
+advantages of careful seeding, in: \emph{Proceedings of the 18th Annual
+ACM-SIAM Symposium on Discrete Algorithms (SODA 2007)}, pp. 1027--1035.
 }
 \seealso{
 Other SOM fitting:
