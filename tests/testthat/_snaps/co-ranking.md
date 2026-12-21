@@ -81,7 +81,7 @@
     Condition
       Error in `co_ranking()`:
       ! `object` must not contain missing values
-      x `object` contains 1 missing value.
+      x `object` has missing values in 1 observation.
 
 ---
 

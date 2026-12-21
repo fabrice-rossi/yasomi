@@ -32,7 +32,7 @@
     Condition
       Error in `fit()`:
       ! `data` must not contain missing values
-      x `data` contains 5 missing values.
+      x `data` has missing values in 5 observations.
 
 ---
 

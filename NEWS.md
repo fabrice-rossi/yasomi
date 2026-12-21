@@ -626,6 +626,9 @@ given by `fortify()` methods and by functions returning data frames.
 * `som_impute()` fills the missing values of the training data or of new
   data with the corresponding values of the prototypes of their best
   matching units (#18).
+* The error on missing values, raised by the k-means and by the measures
+  of a projection, counts the observations that have some. It counted the
+  missing values, and a missing factor gives one per level (#181).
 
 ## Robust maps
 
