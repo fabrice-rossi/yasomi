@@ -20,7 +20,8 @@
 
 \item{data}{the data: a numeric matrix, a data frame (whose factors are
 coded), a \code{"dist"} object, a list of \code{"dist"} objects, a kernel matrix,
-a contingency table or a disjunctive table (see Details).}
+a Nyström approximation, a contingency table or a disjunctive table
+(see Details).}
 
 \item{formula}{an optional one-sided formula, the variables of \code{data} (a
 data frame) to which the map is fitted (see Details).}
@@ -125,6 +126,12 @@ holding all the evaluations of a positive semi-definite kernel on pairs
 of observations: the \emph{kernel} self-organising map (Boulet et al., 2008),
 which (implicitly) fits a map in the feature space of the kernel, whose
 prototypes are also linear combinations of the observations;
+\item a Nyström approximation of dissimilarities or of a kernel (a
+\code{"nystrom_data"} object, see \code{\link[=nystrom_data]{nystrom_data()}}), computed from a subset
+of the observations, the landmarks: the map of vector data fitted to
+the coordinates of the approximation, for data too large for the
+relational and kernel maps, whose cost grows as the square of the
+number of observations;
 \item a two-dimensional contingency table (a \code{"table"} object): KORRESP,
 which maps the rows and the columns of the table on the same grid (see
 the section "Contingency tables").
@@ -378,6 +385,7 @@ and related Laplacian methods for social network analysis,
 
 Other SOM fitting:
 \code{\link[=as_kernel_matrix]{as_kernel_matrix()}},
+\code{\link[=nystrom_data]{nystrom_data()}},
 \code{\link[=som_batch]{som_batch()}},
 \code{\link[=som_grid]{som_grid()}},
 \code{\link[=som_init_pca]{som_init_pca()}},

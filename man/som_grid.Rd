@@ -189,6 +189,7 @@ and relational outputs, R package,
 Other SOM fitting:
 \code{\link[=as_kernel_matrix]{as_kernel_matrix()}},
 \code{\link[=fit.som_model]{fit.som_model()}},
+\code{\link[=nystrom_data]{nystrom_data()}},
 \code{\link[=som_batch]{som_batch()}},
 \code{\link[=som_init_pca]{som_init_pca()}},
 \code{\link[=som_median]{som_median()}},

@@ -700,6 +700,18 @@ given by `fortify()` methods and by functions returning data frames.
   eigenvalues of the kernel matrix of non-Euclidean dissimilarities or of
   an indefinite kernel by clipping, flipping or shifting them (Schleif and
   Tino, 2015) (#65).
+* `nystrom_data()` approximates dissimilarities or a kernel from a subset
+  of the observations, the landmarks, by the Nyström method: landmark
+  multidimensional scaling for dissimilarities (de Silva and Tenenbaum,
+  2004; Platt, 2005), the Nyström features for a kernel (Williams and
+  Seeger, 2001). `fit()` fits the map of vector data to the coordinates
+  of the observations, whose cost is linear in the number of
+  observations, where the relational and kernel maps cost its square at
+  each iteration. The landmarks are drawn by k-means++ (Oglic and
+  Gärtner, 2017) or at random, or given; for large data, only the
+  dissimilarities between the landmarks and the observations are needed.
+  `predict()` and the measures take the dissimilarities of new
+  observations to the landmarks (#89).
 
 ## Speed
 
