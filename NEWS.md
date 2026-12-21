@@ -25,11 +25,12 @@ removed without deprecated aliases.
   (was `"cluster"`) and `"uniform"` (was `"random"`). The `with.princomp`
   argument of the PCA initialisation is removed. A fitted map can be given
   as initialisation, for instance to resume a training.
-* `fit()` (the generic of the generics package, re-exported) replaces
-  `batchsom()` and `batchsom_control()`: `fit(som_model(grid, ...), data)`.
-  The type of `data` selects the variant, as before; the factors of data
-  frames are coded (see "Factors and formulas" below), and data with
-  missing values are refused before the training. `keepdata` becomes `keep_data`.
+* `fit()` replaces `batchsom()` and `batchsom_control()`:
+  `fit(som_model(grid, ...), data)`. It is the generic of the generics
+  package, re-exported. The type of `data` selects the variant, as before;
+  the factors of data frames are coded (see "Factors and formulas" below),
+  and data with missing values are refused before the training. `keepdata`
+  becomes `keep_data`.
 * The fitted maps have classes `"som_numeric"`, `"som_relational"` or
   `"som_kernel"`, and `"som_fit"` (were `"somnum"`, `"relationalsom"`,
   `"kernelsom"` and `"som"`). Their components are `model` (the
@@ -51,38 +52,37 @@ removed without deprecated aliases.
   between the training and the new observations (not only a `"crossdist"`
   object), and maps fitted to vector data select the variables of the new
   data by name.
-* `augment()`, `tidy()` and `glance()` (the generics of the generics
-  package, re-exported) describe a fitted map with data frames: the
-  training observations with their units and distances, one row per unit
-  with its position, its size and its prototype, and one row of quality
-  measures.
+* `augment()`, `tidy()` and `glance()` describe a fitted map with data
+  frames: the training observations with their units and distances, one
+  row per unit with its position, its size and its prototype, and one row
+  of quality measures. They are the generics of the generics package,
+  re-exported.
 * `quantisation_error()` and `kaski_lagus_error()` replace
   `error.quantisation()` and `error.kaskilagus()`, with the new data given
   as for `predict()`.
 * `prototype_distances()` replaces `prototype.distances()` and the
   `as.dist()` and `as.matrix()` methods for fitted maps: it returns the
-  distances between all the prototypes (its documentation, and that of the
-  displays built on it, describes their geometry for each type of map,
-  #83), a `"dist"` object of class
+  distances between all the prototypes, a `"dist"` object of class
   `"som_prototype_dist"` that also holds the prior structure (was the
   distances between neighbouring units, an object of class `"sompdist"`).
+  Its documentation and that of the displays built on it describe the
+  geometry of these distances for each type of map (#83).
   `as.matrix(x, path = TRUE)` gives the lengths of the shortest paths along
   the prior structure (was `as.matrix()` with its `extended` argument), and
   the u-matrix is built on the new object (see "Graphics with ggplot2"
-  below). The `check` argument
-  is removed: negative squared distances are replaced by zero with a
-  warning.
+  below). The `check` argument is removed: negative squared distances are
+  replaced by zero with a warning.
 * `som_tune(model, data, ...)` replaces `som.tune()` and
   `som.tunecontrol()`: `...` gives the candidate values of any argument of
   `som_model()` (e.g. `max_radius = c(2, 3, 4)`, `neighbourhood =
   c("gaussian", "linear")` or `init = list(som_init_pca(),
   som_init_random())`), every combination is fitted (`n_init` times with a
   random initialisation or the online algorithm, #84) and the best map
-  according to `criterion` is kept. The result, of class `"som_tune"`, holds the best map in `best`
-  (was `best.som`) and one row per fitted map in the data frame `results`
-  (was separate vectors). It uses the assignment rule (`som.tune()` ignored
-  it) (#30) and tunes several initialisation methods together (`som.tune()`
-  failed) (#39).
+  according to `criterion` is kept. The result, of class `"som_tune"`,
+  holds the best map in `best` (was `best.som`) and one row per fitted map
+  in the data frame `results` (was separate vectors). It uses the
+  assignment rule (`som.tune()` ignored it) (#30) and tunes several
+  initialisation methods together (`som.tune()` failed) (#39).
 * `kmeans_model(k, init, max_iter)` and `fit()` replace `batchkmeans()`:
   `fit(kmeans_model(3), data)` clusters vector data, or a kernel matrix with
   the kernel k-means. `k` was `ncenters`, `max_iter` was `max.iter`, and
@@ -151,17 +151,18 @@ given by `fortify()` methods and by functions returning data frames.
   computed plot by plot, are left as they are, with a warning. The
   component planes title their legend by `labs()`, which `labs(fill = )`
   now replaces, also in a figure (`& labs(fill = )`).
-* The glyphs of a single variable, such as one number per observation
-  in the `"data"` display, are a horizontal dash at the height of the
-  value (lines), the observations of a unit piling up as a strip plot,
-  or a ray from the centre (stars), in `autoplot()` and in the tooltips
-  of `som_plotly()` and `som_girafe()`: a single point drew nothing.
+* The glyphs of a single variable are a horizontal dash at the height of
+  the value (lines), the observations of a unit piling up as a strip plot,
+  or a ray from the centre (stars), in `autoplot()` and in the tooltips of
+  `som_plotly()` and `som_girafe()`: a single point drew nothing. Such
+  glyphs show, for instance, one number per observation in the `"data"`
+  display.
 * The borders between groups of units (`borders`) are thinner on maps
   more than 15 units wide, whose cells are smaller.
 * Star glyphs can be drawn as clocks (`clock = TRUE` in `autoplot()`),
   starting at the top and turning clockwise, for cyclic variables such as
-  the hours of a day; bar glyphs of more than 12 variables, whose colours
-  could not be told apart, have no legend (#101).
+  the hours of a day; bar glyphs of more than 12 variables have no legend,
+  as their colours could not be told apart (#101).
 * The `"labels"` display of `autoplot()` writes the names of the
   observations (or any labels, the empty ones being skipped) in the cells
   of their units (#23).
@@ -184,22 +185,23 @@ given by `fortify()` methods and by functions returning data frames.
   and `type = "u_star_matrix"`, the u-matrix corrected by the density. They
   are displays of `autoplot()`, `som_plotly()` and `som_girafe()`, for
   fitted maps and super-clusters.
-* The gradient fields of Pölzlbauer, Dittenbach and Rauber (2006),
-  `gradient_field()` and `type = "gradient"` in `autoplot()`,
-  `som_plotly()` and `som_girafe()`, show the clusters of any map (#23):
-  one arrow per unit points towards the units whose prototypes are the
-  closest, at the scale set by the width `sigma` of the kernel (one sixth
-  of the shorter side of the map by default, with the kernels of
-  `som_model()`), over the u-matrix in shades of grey. `form = "borderlines"` turns the arrows into the borders
-  between the clusters, `form = "both"` draws both. With a list of groups
-  of variables in `variables`, the fields of the groups are drawn in
-  different colours, and `form = "difference"` maps the differences
-  between the fields of two groups. Cylinders and tori have no edge
-  effect. On a sphere, the vectors are tangent to the sphere, averaged
-  over six axes so that they do not depend on a frame, which a sphere
-  lacks, and drawn by their chords on the map (`sigma` is one sixth of the
-  diameter of the sphere by default). The `form` argument of these functions is now `NULL` by default,
-  each display choosing its own (`"mean"` for the u-matrix, as before).
+* The gradient fields of Pölzlbauer, Dittenbach and Rauber (2006) show the
+  clusters of any map (#23). They are computed by `gradient_field()` and
+  drawn by `type = "gradient"` in `autoplot()`, `som_plotly()` and
+  `som_girafe()`: one arrow per unit points towards the units whose
+  prototypes are the closest, at the scale set by the width `sigma` of the
+  kernel (one sixth of the shorter side of the map by default, with the
+  kernels of `som_model()`), over the u-matrix in shades of grey.
+  `form = "borderlines"` turns the arrows into the borders between the
+  clusters, `form = "both"` draws both. With a list of groups of variables
+  in `variables`, the fields of the groups are drawn in different colours,
+  and `form = "difference"` maps the differences between the fields of two
+  groups. Cylinders and tori have no edge effect. On a sphere, the vectors
+  are tangent to the sphere, averaged over six axes so that they do not
+  depend on a frame, which a sphere lacks, and drawn by their chords on the
+  map (`sigma` is one sixth of the diameter of the sphere by default). The
+  `form` argument of these functions is now `NULL` by default, each display
+  choosing its own (`"mean"` for the u-matrix, as before).
 * `autoplot()` on a prior structure draws its cells, optionally filled by
   values per unit and labelled by the numbers of the units. It replaces
   `plot()` and `identify()` on prior structures.
@@ -464,8 +466,8 @@ given by `fortify()` methods and by functions returning data frames.
   independent implementation (#157).
 * A fitted GTM is a map of vector data: its best matching units are the
   modes of its responsibilities, so that `predict()`, the quality and
-  topology measures (except the energy and the distortion, which need a
-  neighbourhood), the super-clusters and the descriptions apply.
+  topology measures, the super-clusters and the descriptions apply, except
+  the energy and the distortion, which need a neighbourhood.
   `responsibilities()` gives the posterior probabilities of the units,
   `posterior_means()` the positions of the observations on the map,
   `logLik()` the log-likelihood (on new data too, with `AIC()` and
@@ -518,10 +520,10 @@ given by `fortify()` methods and by functions returning data frames.
   (`wrap = "vertical"`) make a cylinder, both (`wrap = "both"`) a torus
   (#85, #97). Along the directions in which the grid wraps, every unit
   has the same neighbourhood; a single row that wraps is a ring. The
-  distances between the units, the neighbours of the u-matrix, of the
-  connectivity, of the topographic function and of the contiguous
-  super-clusters, and the shortest paths of Kaski and Lagus' error wrap
-  around the glued edges. The displays draw the grid cut along these
+  distances between the units wrap around the glued edges, and so do the
+  neighbours of the u-matrix, of the connectivity, of the topographic
+  function and of the contiguous super-clusters, and the shortest paths of
+  Kaski and Lagus' error. The displays draw the grid cut along these
   edges: the borders, connections and values of the full u-matrix between
   neighbours across the edges are drawn on the edges, and the smooth
   u-matrix continues across them. The PCA initialisation lays a torus on
@@ -678,19 +680,19 @@ given by `fortify()` methods and by functions returning data frames.
   1000 observations, 2.6 s on four threads); the neighbouring units are
   found in linear time, and the shortest paths along the grid by Dijkstra's
   algorithm instead of Floyd and Warshall's: `connectivity()` takes 1.8 s
-  instead of 4 minutes, `kaski_lagus_error()`, which needs only the paths
-  from the best matching units, 0.7 s instead of several minutes, the
+  instead of 4 minutes, `kaski_lagus_error()` 0.7 s instead of several
+  minutes (it needs only the paths from the best matching units), the
   u-matrix 0.4 s instead of 7 s, the smooth u-matrix 1.9 s instead of
   8 s, and `gradient_field()`, computed by blocks of units, 4.9 s and
-  0.7 GB instead of 13 s and 6.8 GB. The search of the best matching units of vector data starts from
-  the previous winner of each observation and abandons the distance of a
-  unit as soon as it exceeds the best one (partial distance search), on
-  copies of the data and the prototypes stored by rows: on 10000
-  observations of 50 variables, the same torus is fitted in 97 s instead
-  of 199 s, 29 s on four threads. The contiguous super-clusters
-  (`super_cluster(contiguous = TRUE)`) keep the closest neighbour of each
-  group instead of scanning all the pairs of groups at each merge: 0.24 s
-  instead of 9 s on 1040 units, 1.5 s on 4000 units.
+  0.7 GB instead of 13 s and 6.8 GB. The search of the best matching units
+  of vector data starts from the previous winner of each observation and
+  abandons the distance of a unit as soon as it exceeds the best one
+  (partial distance search), on copies of the data and the prototypes
+  stored by rows: on 10000 observations of 50 variables, the same torus is
+  fitted in 97 s instead of 199 s, 29 s on four threads. The contiguous
+  super-clusters (`super_cluster(contiguous = TRUE)`) keep the closest
+  neighbour of each group instead of scanning all the pairs of groups at
+  each merge: 0.24 s instead of 9 s on 1040 units, 1.5 s on 4000 units.
 * The distances between the observations and the prototypes of vector data
   are computed in compiled code, in parallel with the option
   `yasomi.threads`, with the same values (#169). They serve `predict()`,
@@ -807,11 +809,11 @@ given by `fortify()` methods and by functions returning data frames.
   every fit: by name (`"quantisation_error"`, `"topographic_error"`,
   `"kaski_lagus_error"`, `"organisation"`, the area under `R_NX(K)` of the
   co-ranking of the prototypes, and `"size"`, the number of units) or as
-  functions. The fits that no other fit beats for the criterion and every
-  measure form the Pareto front of the tuning, the best compromises between
-  the quantisation and the organisation of the map: the results give the
-  rank of the front of each fit, and the maps of the first front are kept
-  in `front_maps`. `autoplot()` draws the measures against the tuned
+  functions. The Pareto front of the tuning holds the best compromises
+  between the quantisation and the organisation of the map: the fits that
+  no other fit beats for the criterion and every measure. The results give
+  the rank of the front of each fit, and the maps of the first front are
+  kept in `front_maps`. `autoplot()` draws the measures against the tuned
   parameters, or the front in the plane of two objectives (`type =
   "pareto"`) (#110).
 
@@ -845,16 +847,16 @@ given by `fortify()` methods and by functions returning data frames.
 * Fitted maps and k-means clusterings keep the weights of the observations
   even with `keep_data = FALSE`: the quality measures of a relational map
   computed without the data ignored them (#13).
-* The measures that depend on the neighbours of the units on the grid,
-  `topographic_error()`, `kaski_lagus_error()`, `connectivity()`,
+* The measures that depend on the neighbours of the units on the grid agree
+  on them: `topographic_error()`, `kaski_lagus_error()`, `connectivity()`,
   `topographic_function()` and the distances along the grid of
-  `as.matrix(<som_prototype_dist>, path = TRUE)`, agree on them: the four
-  direct neighbours of a unit on a rectangular grid, whatever the distance
-  of the grid, or eight with `diagonals = TRUE`, and six on a hexagonal
-  grid. `training_quality()` and `som_reliability()` take `diagonals` too.
-  The topographic error counted eight neighbours on the grids with the
-  maximum distance or Letrémy's, which made it incomparable with that of
-  maps trained with the Euclidean distance (#114).
+  `as.matrix(<som_prototype_dist>, path = TRUE)`. The neighbours of a unit
+  are its four direct neighbours on a rectangular grid, whatever the
+  distance of the grid, or eight with `diagonals = TRUE`, and six on a
+  hexagonal grid. `training_quality()` and `som_reliability()` take
+  `diagonals` too. The topographic error counted eight neighbours on the
+  grids with the maximum distance or Letrémy's, which made it incomparable
+  with that of maps trained with the Euclidean distance (#114).
 * The documentation of `som_model()` and `som_energy()` states that the
   normalisation of the influences (`normalised = TRUE`) applies to Heskes'
   assignment rule and to the energy only: the batch and online updates use
@@ -941,12 +943,11 @@ given by `fortify()` methods and by functions returning data frames.
 * The hit map shows the number of observations of each unit by the area of
   its cell, as documented: `hitMap()` made the side of the cell
   proportional to it (#24).
-* The surface of the distances between neighbouring units
-  (`distance_surface(form = "full")`, was `distance.grid(mode = "full")`)
-  is computed on hexagonal grids with an even number of rows, where
-  `distance.grid()` duplicated points and failed on a singular
-  interpolation system, and on hexagonal grids of one row, where it failed
-  (#24).
+* `distance_surface(form = "full")` (was `distance.grid(mode = "full")`)
+  computes the surface of the distances between neighbouring units on
+  hexagonal grids with an even number of rows, where `distance.grid()`
+  duplicated points and failed on a singular interpolation system, and on
+  hexagonal grids of one row, where it failed (#24).
 * The interpolation of the surfaces of rectangular grids adapts its depth
   to the number of interpolated points, as on hexagonal grids:
   `distance.grid()` used the number of columns of the grid (#24).
@@ -1011,11 +1012,11 @@ given by `fortify()` methods and by functions returning data frames.
   mirror image of the same map fitted on Linux. The vector, relational and
   kernel initialisations of equivalent data orient the axes in the same
   way, and give the same map (they could be mirror images).
-* In relational and kernel SOMs, a unit whose neighbourhood holds no
-  observation (with a compactly supported neighbourhood, linear or
-  zero-one) keeps its prototype, as in the numerical SOM, and can attract
-  observations again later: it got `NaN` coefficients and was never used
-  again, and its prototype distances were missing (#26).
+* In relational and kernel SOMs, a unit keeps its prototype when its
+  neighbourhood holds no observation (with a compactly supported
+  neighbourhood, linear or zero-one), as in the numerical SOM, and can
+  attract observations again later: it got `NaN` coefficients and was
+  never used again, and its prototype distances were missing (#26).
 * Maps with a single unit work: their random initialisations
   (`som_init_random()`) returned a vector instead of a one-row matrix, or
   failed, and the compiled training loop read this vector as a matrix of
@@ -1024,10 +1025,10 @@ given by `fortify()` methods and by functions returning data frames.
   Lagus' error of a single unit is the mean distance between the
   observations and the prototype (it was missing). The compiled routines
   now check the shapes of their arguments.
-* The smooth u-matrix of a line or a ring (a grid of one row or one
-  column) repeats the distances interpolated along the row over the height
-  of a unit: `distance_surface()` gave several copies of the same row,
-  which `geom_contour_filled()` dropped with a warning. A map with a single
+* The smooth u-matrix of a grid of one row or one column (a line or a ring)
+  repeats the distances interpolated along the row over the height of a
+  unit: `distance_surface()` gave several copies of the same row, which
+  `geom_contour_filled()` dropped with a warning. A map with a single
   unit has no surface: `distance_surface()` says so.
 * The component planes on separate scales (`common_scale = FALSE`) of a
   map with a single unit failed; the displays of the connectivity and of
@@ -1102,9 +1103,9 @@ given by `fortify()` methods and by functions returning data frames.
 * R (>= 4.1.0) is required (#5).
 * The compiled code is now written in C++ with Rcpp, with registered native
   routines; the training algorithms and their results are unchanged (#6).
-* e1071 is no longer needed: the shortest paths between units used by
-  `kaski_lagus_error()` and `as.matrix()` on prototype distances are
-  computed by yasomi (#6).
+* e1071 is no longer needed: yasomi computes the shortest paths between
+  units used by `kaski_lagus_error()` and `as.matrix()` on prototype
+  distances (#6).
 * proxy is no longer needed: yasomi uses `dist()` and `as.dist()` from stats
   (#8).
 * The vignettes have moved to `vignettes/`, as required since R 3.1.0 (#4).
