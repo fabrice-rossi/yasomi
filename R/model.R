@@ -694,7 +694,7 @@ type_description <- function(type) {
     contingency = "a contingency table",
     disjunctive = "a disjunctive table",
     kernel = "a kernel matrix",
-    nystrom = "a Nyström approximation"
+    nystrom = "a Nystr\u00f6m approximation"
   )
 }
 

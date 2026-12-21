@@ -425,7 +425,7 @@ format.nystrom_data <- function(x, ...) {
   what <- if (x$type == "kernel") "a kernel" else "dissimilarities"
   # nolint end
   cli::cli_format_method({
-    cli::cli_h2("Nyström approximation of {what}")
+    cli::cli_h2("Nystr\u00f6m approximation of {what}")
     cli::cli_ul()
     cli::cli_li("{.val {n}} observation{?s}, {.val {m}} landmark{?s}.")
     cli::cli_li("{.val {r}} coordinate{?s}.")
@@ -460,7 +460,7 @@ fit_som.nystrom_data <- function(data, model, weights, keep_data,
   }
   if (is_adaptive(model$algorithm$adaptive)) {
     cli::cli_abort(
-      c("The adaptive weights are not implemented for a Nyström
+      c("The adaptive weights are not implemented for a Nystr\u00f6m
         approximation",
         "i" = "Its coordinates are principal coordinates, not variables."
       ),

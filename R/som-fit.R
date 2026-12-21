@@ -47,7 +47,7 @@ nystrom_cli_item <- function(nystrom) {
     m <- length(nystrom$landmarks)
     r <- ncol(nystrom$projection)
     # nolint end
-    cli::cli_li("Nyström approximation of {nystrom$type}: {.val {m}}
+    cli::cli_li("Nystr\u00f6m approximation of {nystrom$type}: {.val {m}}
       landmarks, {.val {r}} coordinate{?s}.")
   }
 }
