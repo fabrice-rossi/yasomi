@@ -103,8 +103,9 @@ reference:
     Methods of the `autoplot()` generic of ggplot2 that display a fitted map
     (hit map, u-matrix, component planes, glyphs, projection), its prior
     structure and the distances between its prototypes, their interactive
-    versions with plotly and ggiraph, with the u-matrix as a landscape, and
-    colour coding of the data with a map.
+    versions with plotly and ggiraph, with the u-matrix as a landscape,
+    colour coding of the data with a map, and the scales shared by several
+    displays.
   contents:
   - autoplot.som_fit
   - autoplot.som_grid
@@ -117,6 +118,7 @@ reference:
   - som_girafe_options
   - som_rgl
   - colour_code
+  - share_scales
 - title: "Data of the displays"
   desc: "Functions that give the data of the displays as data frames, for custom displays."
   contents:

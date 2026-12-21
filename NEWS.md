@@ -127,6 +127,15 @@ given by `fortify()` methods and by functions returning data frames.
   over the cells in shades of grey. It shows where the groups or the values
   of a variable lie with respect to the valleys and the ridges of the map,
   also on large maps, whose units hold few observations each.
+* `share_scales()` gives several plots, such as the displays of several
+  maps, the same limits for the scales of their fills and colours (the
+  range of their limits, or the union of the levels of factors), each
+  keeping its own palette: the legends are then identical, and patchwork
+  collects them into one (`guides = "collect"`). It replaces the scale of
+  each plot without the message of ggplot2; the bands of filled contours,
+  computed plot by plot, are left as they are, with a warning. The
+  component planes title their legend by `labs()`, which `labs(fill = )`
+  now replaces, also in a figure (`& labs(fill = )`).
 * The glyphs of a single variable, such as one number per observation
   in the `"data"` display, are a horizontal dash at the height of the
   value (lines), the observations of a unit piling up as a strip plot,
