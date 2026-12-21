@@ -305,6 +305,58 @@ indicators. The 48 units explain more of the variables than the four
 super-clusters, as they would by chance: the p-values, not the values of
 the measures, compare variables between groupings.</p>
 </div>
+<div class="section level3">
+<h3 id="comparing-subsets-of-the-observations">Comparing subsets of the observations<a class="anchor" aria-label="anchor" href="#comparing-subsets-of-the-observations"></a>
+</h3>
+<p>The component planes of <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> can be chosen by a
+formula, <code>planes</code>, whose terms are evaluated on the
+observations of each unit (see <code><a href="../reference/autoplot.som_fit.html">?autoplot.som_fit</a></code>). A term
+can therefore summarise a subset of them:
+<code>mean(price[cut == "Ideal"])</code> is the mean price of the
+diamonds of an ideal cut in the unit. The observations of a unit have
+similar profiles, so the planes of several subsets compare them at an
+equal profile. Each unit then needs many observations of each subset,
+more than the countries give. The example takes 5000 diamonds of
+<code><a href="https://ggplot2.tidyverse.org/reference/diamonds.html" class="external-link">ggplot2::diamonds</a></code>. On average, those of an ideal cut, the
+best one, are the cheapest: 14% cheaper than those of a good cut. They
+are also the smallest:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">gems</span> <span class="op">&lt;-</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="va"><a href="https://ggplot2.tidyverse.org/reference/diamonds.html" class="external-link">diamonds</a></span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu">ggplot2</span><span class="fu">::</span><span class="va"><a href="https://ggplot2.tidyverse.org/reference/diamonds.html" class="external-link">diamonds</a></span><span class="op">)</span>, <span class="fl">5000</span><span class="op">)</span>, <span class="op">]</span></span>
+<span><span class="va">gems</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">gems</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">price</span>, <span class="va">carat</span><span class="op">)</span> <span class="op">~</span> <span class="va">cut</span>, <span class="va">gems</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;         cut   price carat</span></span>
+<span><span class="co">#&gt; 1      Fair 3945.19  1.01</span></span>
+<span><span class="co">#&gt; 2      Good 3956.38  0.87</span></span>
+<span><span class="co">#&gt; 3 Very Good 3814.04  0.79</span></span>
+<span><span class="co">#&gt; 4   Premium 4668.06  0.90</span></span>
+<span><span class="co">#&gt; 5     Ideal 3384.73  0.69</span></span></code></pre></div>
+<p>The map is fitted on the logarithm of the weight of the diamonds and
+on their colour and clarity, which are ordered factors, coded by their
+ranks (<code>ordered = "integer"</code>). Their cut and their price are
+left out. Every unit holds diamonds of the three cuts compared below.
+The two planes are the ratios of the mean price of the ideal diamonds of
+the unit to those of the good and of the premium diamonds:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">gem_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">6</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span>,</span>
+<span>  scaling <span class="op">=</span> <span class="st">"unit_variance"</span>, ordered <span class="op">=</span> <span class="st">"integer"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">gem_map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">gem_model</span>, <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">carat</span><span class="op">)</span> <span class="op">+</span> <span class="va">color</span> <span class="op">+</span> <span class="va">clarity</span>, <span class="va">gems</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gem_map</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"components"</span>, data <span class="op">=</span> <span class="va">gems</span>, common_scale <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  planes <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">price</span><span class="op">[</span><span class="va">cut</span> <span class="op">==</span> <span class="st">"Ideal"</span><span class="op">]</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">price</span><span class="op">[</span><span class="va">cut</span> <span class="op">==</span> <span class="st">"Good"</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">price</span><span class="op">[</span><span class="va">cut</span> <span class="op">==</span> <span class="st">"Ideal"</span><span class="op">]</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">price</span><span class="op">[</span><span class="va">cut</span> <span class="op">==</span> <span class="st">"Premium"</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="interpretation_files/figure-html/diamonds-map-1.png" class="r-plt" alt="Two maps of 48 units on a common scale, from 0.6 to 1.6. On the left, the ratio of the mean prices of the ideal and the good diamonds of each unit is above 1 in most units, up to 1.6, and as low as 0.64 in the unit at the top left corner. On the right, the ratio of the mean prices of the ideal and the premium diamonds stays between 0.8 and 1.2, around 1." width="100%"></p>
+<p>Among diamonds of similar weight, colour and clarity, the ideal ones
+cost more than the good ones in 38 units of 48 (the median ratio is
+1.14), and about as much as the premium ones (the median ratio is 1.00).
+They were cheaper on average because they are smaller, not because of
+their cut. A ratio is noisy where a unit holds few diamonds of a cut:
+the unit at the top left corner, the lowest ratio, holds a single good
+diamond.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="importance-of-the-variables">Importance of the variables<a class="anchor" aria-label="anchor" href="#importance-of-the-variables"></a>
@@ -316,7 +368,7 @@ et al., 2023): by the proportion of the observations assigned to another
 unit (<code>changed</code>) and by the relative increase of the
 quantisation error (<code>error_increase</code>), averaged over
 <code>n_perm</code> permutations (10 by default).</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">importance</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/variable_importance.html">variable_importance</a></span><span class="op">(</span><span class="va">som</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">importance</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"variable"</span>, <span class="st">"changed"</span>, <span class="st">"error_increase"</span><span class="op">)</span><span class="op">]</span>, <span class="fl">5</span><span class="op">)</span></span>
@@ -342,13 +394,13 @@ moves 22% of the observations to another unit, as it distinguishes
 neighbouring units of the map (see the labels of the units above),
 though the quantisation error increases less than for any other
 variable.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">importance</span><span class="op">)</span></span></code></pre></div>
 <p><img src="interpretation_files/figure-html/importance-plot-1.png" class="r-plt" alt="A horizontal bar plot of the proportion of the observations assigned to another unit when each indicator is permuted, with error bars. The forest area comes first, at 0.22, followed by the trade, the female labour participation and the health expenditure, at about 0.15; the GDP per capita, the agriculture, the internet and the fertility come last, at about 0.05." width="100%"></p>
 <p>Drawn against each other, the two measures separate the variables
 that the map represents well from those that place the observations on
 it:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">measures</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">importance</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">measures</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">changed</span>, <span class="va">error_increase</span>, label <span class="op">=</span> <span class="va">variable</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
@@ -371,7 +423,7 @@ average-linkage tree of the distances <span class="math inline">\(1 -
 r\)</span> between the planes, <span class="math inline">\(r\)</span>
 being the correlation of two variables over the prototypes: planes of
 opposite patterns end up far apart.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">clusters</span>, type <span class="op">=</span> <span class="st">"components"</span>, order <span class="op">=</span> <span class="st">"correlation"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">8</span><span class="op">)</span>, legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="interpretation_files/figure-html/components-order-1.png" class="r-plt" alt="Nineteen hexagonal grids in four rows of five, one per indicator, with cells coloured from dark purple (minimum) to yellow (maximum) and the borders of the four super-clusters. The first five planes are high on the right of the map: the population growth, the fertility, the agriculture, the infant mortality and the adolescent fertility. The renewable energy, the forest area, the female labour participation and the trade come next, with other patterns: the renewable energy and the forest area are high at the bottom of the map, the trade at its top left. The last ten planes are high on the left of the map: from the urban population to the health expenditure, through the access to the internet, the GDP per capita, the life expectancy and the access to electricity and drinking water." width="100%"></p>
@@ -388,7 +440,7 @@ each group is computed on the variables of the group only, and its
 arrows are multiplied by its share of the variables. We compare the
 first five planes, the indicators of poverty, with the next four, which
 vary along other directions.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">groups</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  poverty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>    <span class="st">"population_growth"</span>, <span class="st">"fertility"</span>, <span class="st">"agriculture"</span>, <span class="st">"infant_mortality"</span>,</span>
@@ -403,7 +455,7 @@ arrows in different directions, groups that explain different parts of
 the structure. The <code>"difference"</code> form colours each unit by
 the length of the difference between the vectors of the two groups (not
 weighted by their shares of the variables).</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">clusters</span>, type <span class="op">=</span> <span class="st">"gradient"</span>, form <span class="op">=</span> <span class="st">"difference"</span>, variables <span class="op">=</span> <span class="va">groups</span><span class="op">)</span></span></code></pre></div>
 <p><img src="interpretation_files/figure-html/gradient-difference-1.png" class="r-plt" alt="The hexagonal grid of 48 units coloured from dark purple (difference 0) to yellow (1.06), with the borders of the four super-clusters. The lightest cells are on the right of the map, near the border between super-clusters 3 and 4, at the top of the border between super-clusters 2 and 3, and left of the middle; the four corners are dark purple, and many cells of the edges are dark." width="100%"></p>
 <p>The two groups differ most near the border between super-clusters 3
@@ -422,7 +474,7 @@ which works for every type of map: for vector data, it is the principal
 component analysis of the prototypes. The segments join neighbouring
 units, the points are sized by the numbers of observations and filled by
 <code>fill</code>, here the super-clusters.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"mds"</span>, fill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">clusters</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="interpretation_files/figure-html/mds-1.png" class="r-plt" alt="A scatter plot of the 48 prototypes on the first two dimensions of the scaling, which carry 63% and 10% of the variance, joined by segments between neighbouring units, the points sized by the number of countries and coloured by super-cluster. The prototypes of super-cluster 1 are packed on the left, those of super-clusters 2, 3 and 4 follow from left to right and are more and more spread; the grid is stretched on the right." width="100%"></p>
 <p>The prototypes of the rich countries of super-cluster 1 are close to
@@ -446,7 +498,7 @@ neighbours and far from others has an average colour, but its polygon
 touches the first ones and is pulled away from the others. The mean,
 full and polygon forms share their scale, the smooth form has its own
 bands:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">forms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mean"</span>, <span class="st">"full"</span>, <span class="st">"smooth"</span>, <span class="st">"polygon"</span><span class="op">)</span></span>
 <span><span class="va">u_forms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">forms</span>, <span class="kw">function</span><span class="op">(</span><span class="va">form</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span>, form <span class="op">=</span> <span class="va">form</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="va">form</span><span class="op">)</span></span>
@@ -480,7 +532,7 @@ matrix, an edge list or an igraph object.</p>
 capitals are the closest (great-circle distances). The map was trained
 on the development indicators only: it is not geographic, but
 neighbouring countries often have similar indicators.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">radians</span> <span class="op">&lt;-</span> <span class="va">pi</span> <span class="op">/</span> <span class="fl">180</span></span>
 <span><span class="va">latitude</span> <span class="op">&lt;-</span> <span class="va">complete</span><span class="op">$</span><span class="va">latitude</span> <span class="op">*</span> <span class="va">radians</span></span>
 <span><span class="va">longitude</span> <span class="op">&lt;-</span> <span class="va">complete</span><span class="op">$</span><span class="va">longitude</span> <span class="op">*</span> <span class="va">radians</span></span>
@@ -512,7 +564,7 @@ join consecutive super-clusters in the order of development (1 and 2, 2
 and 3, 3 and 4): geographic neighbours have similar levels of
 development. On the display, the width of the edges grows with their
 weight and the area of the vertices with the number of observations.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">by_cluster</span><span class="op">)</span></span></code></pre></div>
 <p><img src="interpretation_files/figure-html/geography-plot-1.png" class="r-plt" alt="The hexagonal grid with the borders of the four super-clusters, a point at the central unit of each super-cluster, sized by its number of countries, and segments between them. The thickest segments join super-clusters 1 and 2, and 2 and 3, thinner ones 3 and 4, and 1 and 3; the segments from super-cluster 4 to super-clusters 1 and 2 are very thin." width="100%"></p>
 </div>
@@ -530,7 +582,7 @@ adjacency matrix <span class="math inline">\(A\)</span> and degrees
 of Zachary (1977): 34 members, joined when they met outside the club,
 which split in two around the instructor (vertex 1) and the
 administrator (vertex 34).</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">karate</span> <span class="op">&lt;-</span> <span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/make_graph.html" class="external-link">make_graph</a></span><span class="op">(</span><span class="st">"Zachary"</span><span class="op">)</span></span>
 <span><span class="va">adjacency</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/as_adjacency_matrix.html" class="external-link">as_adjacency_matrix</a></span><span class="op">(</span><span class="va">karate</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">degrees</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">adjacency</span><span class="op">)</span></span>
@@ -554,7 +606,7 @@ administrator (vertex 34).</p>
 The projection of the graph shows that the members of each super-cluster
 are densely connected, and the two super-clusters joined by few
 edges.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/project_graph.html">project_graph</a></span><span class="op">(</span><span class="va">karate_map</span>, <span class="va">karate</span>, <span class="va">karate_clusters</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Graph projected on a self-organising map</span> ──</span></span>
@@ -562,7 +614,7 @@ edges.</p>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> 2 vertices, one per non-empty super-cluster.</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> 1 edge between them, of total weight 10; total weight of the edges within the</span></span>
 <span><span class="co">#&gt;   super-clusters: 68.</span></span></code></pre></div>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/project_graph.html">project_graph</a></span><span class="op">(</span><span class="va">karate_map</span>, <span class="va">karate</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="interpretation_files/figure-html/karate-plot-1.png" class="r-plt" alt="The hexagonal grid of 16 units with a point per non-empty unit, sized by its number of members, and segments between the units whose members are joined in the graph, their width growing with the number of edges. The points form a web over the whole grid, with the thickest segments between a few units of the left part of the map." width="100%"></p>
 </div>

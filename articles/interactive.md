@@ -623,6 +623,62 @@ ggiraph::girafe(
 )
 ```
 
+The planes can also summarise other variables of the countries, unit by
+unit: `planes` chooses them by a formula, evaluated on the countries of
+each unit in `data` (see
+[`?autoplot.som_fit`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)).
+Here are the main region of each unit, the income groups of its
+countries and the logarithm of its total population, from a copy of the
+data whose levels are shortened. A cell of the main region is sized by
+the share of that region, and the tooltips give it; those of the bars
+give the counts of each income group. Planes of several kinds are plots
+combined by patchwork: `ggplot = TRUE` returns the combination, and `&`
+puts their legends below them.
+
+``` r
+
+short <- countries[complete.cases(countries[indicators]), ]
+levels(short$region) <- c(
+  "East Asia & Pacific", "Europe & Central Asia", "Latin America",
+  "Middle East", "North America", "South Asia", "Sub-Saharan Africa"
+)
+levels(short$income) <- c("low", "lower middle", "upper middle", "high")
+planes <- som_girafe(map,
+  type = "components",
+  planes = ~ main(region) + bars(income) + log10(sum(population)),
+  data = short, ggplot = TRUE
+)
+below <- ggplot2::theme(legend.position = "bottom", legend.box = "vertical")
+ggiraph::girafe(
+  ggobj = planes & below, options = som_girafe_options(),
+  width_svg = 10, height_svg = 4.5
+)
+```
+
+A map fitted with factors, by the formula interface of
+[`fit()`](https://generics.r-lib.org/reference/fit.html) (see
+[`vignette("mixed-data")`](https://fabrice-rossi.github.io/yasomi/articles/mixed-data.md)),
+has one plane per variable. A factor is drawn from the proportions of
+its levels in the prototypes: by bars up to six levels, by its main
+level beyond, and the tooltips give these proportions. The map below is
+fitted to two indicators, the region and the income group. The planes of
+the indicators show the prototypes as the map holds them, standardised
+by `scaling = "unit_variance"`.
+
+``` r
+
+mixed <- fit(
+  som_model(grid, min_radius = 1, scaling = "unit_variance"),
+  ~ log(gdp_per_capita) + fertility + region + income,
+  data = short
+)
+components <- som_girafe(mixed, type = "components", ggplot = TRUE)
+ggiraph::girafe(
+  ggobj = components & below, options = som_girafe_options(),
+  width_svg = 8, height_svg = 8.5
+)
+```
+
 The descriptions of the super-clusters have the tooltips of
 [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md);
 the units of the super-cluster hovered are outlined:

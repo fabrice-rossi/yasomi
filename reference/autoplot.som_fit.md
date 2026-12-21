@@ -361,7 +361,12 @@ The display is chosen by `type`:
   - a term giving a single value, such as `median(gdp)` or `sum(error)`,
     is evaluated on the observations of each unit: `n()` gives the sum
     of their weights (their number without weights) and `.weights` their
-    weights, e.g. `weighted.mean(gdp, .weights)`;
+    weights, e.g. `weighted.mean(gdp, .weights)`. Such a term can
+    summarise a subset of the observations of the unit, such as
+    `mean(price[cut == "Ideal"])`: the observations of a unit have
+    similar profiles, so that the planes of several subsets compare them
+    at an equal profile (see
+    [`vignette("interpretation", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/interpretation.md));
 
   - `main(x)` colours each unit by the level of `x` that weighs most in
     it, its cell sized as in the hit map, its area proportional to the
@@ -377,10 +382,7 @@ The display is chosen by `type`:
   their scale with `common_scale = TRUE` (see
   [`share_scales()`](https://fabrice-rossi.github.io/yasomi/reference/share_scales.md)).
   With `order = "correlation"`, the numerical planes are reordered in
-  their places. Not yet in
-  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
-  and
-  [`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md).
+  their places.
 
 - `"prototypes"`: one glyph per unit, representing its prototype, or the
   row of `values` given for the unit. Maps fitted to vector data, or any

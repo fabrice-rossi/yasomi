@@ -47,7 +47,9 @@ fortify(
 
 - data:
 
-  not used (an argument of the generic).
+  for `"components"` with `planes` (in `...`): `NULL` (default) or the
+  data in which the planes are evaluated (see
+  [`fortify.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)).
 
 ## Value
 

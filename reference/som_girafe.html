@@ -101,6 +101,8 @@ the magnifier turns it off; the second magnifier resets the view.</p>
 <span>  fill <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  form <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  variables <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  planes <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  common_scale <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  order <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data"</span>, <span class="st">"correlation"</span><span class="op">)</span>,</span>
 <span>  values <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -138,7 +140,7 @@ maps.</p></dd>
 <dd><p>the display: one of the displays of <code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>.</p></dd>
 
 
-<dt id="arg-fill-form-variables-common-scale-order-values-smoothing-radius">fill, form, variables, common_scale, order, values, smoothing, radius<a class="anchor" aria-label="anchor" href="#arg-fill-form-variables-common-scale-order-values-smoothing-radius"></a></dt>
+<dt id="arg-fill-form-variables-planes-data-common-scale-order-values">fill, form, variables, planes, data, common_scale, order, values<a class="anchor" aria-label="anchor" href="#arg-fill-form-variables-planes-data-common-scale-order-values"></a></dt>
 <dd><p>the options of the displays (see <code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>).</p></dd>
 
 
@@ -146,6 +148,11 @@ maps.</p></dd>
 <dd><p>the glyphs of the displays (see
 <code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>), and of the tooltips, stars by default on the
 displays without glyphs (see <code><a href="som_plotly.html">som_plotly()</a></code>).</p></dd>
+
+
+<dt id="arg-smoothing-radius">smoothing, radius<a class="anchor" aria-label="anchor" href="#arg-smoothing-radius"></a></dt>
+<dd><p>the options of the density displays (see
+<code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>).</p></dd>
 
 
 <dt id="arg-sigma-neighbourhood">sigma, neighbourhood<a class="anchor" aria-label="anchor" href="#arg-sigma-neighbourhood"></a></dt>
@@ -197,9 +204,11 @@ with <code>ggplot = TRUE</code> a ggplot object.</p>
 tooltips are those of <code><a href="som_plotly.html">som_plotly()</a></code>: the index of a unit, its number of
 observations and the parts chosen by <code>tooltip</code>. A unit hovered is
 outlined, together with its other elements: its cells in all the
-component planes, which are drawn side by side (each tooltip highlights
-the variable of its plane on the glyph), and its prototype and its
-observations on the projection. The full u-matrix also gives the
+component planes, which are drawn side by side (each tooltip gives the
+value of its plane and highlights its variable on the glyph), and its
+prototype and its observations on the projection. The component planes
+of a factor, or of <code>planes</code> of several kinds, are plots combined by
+patchwork, as in <code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>. The full u-matrix also gives the
 distances between neighbouring units in the cells between them.</p>
 <p>With <code>ggplot = TRUE</code>, <code>som_girafe()</code> returns the ggplot object, with the
 interactive layer of ggiraph: it can take other scales or themes, or be

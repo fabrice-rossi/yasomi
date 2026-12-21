@@ -27,6 +27,8 @@ som_girafe(
   fill = NULL,
   form = NULL,
   variables = NULL,
+  planes = NULL,
+  data = NULL,
   common_scale = FALSE,
   order = c("data", "correlation"),
   values = NULL,
@@ -63,7 +65,7 @@ som_girafe(
   the display: one of the displays of
   [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md).
 
-- fill, form, variables, common_scale, order, values, smoothing, radius:
+- fill, form, variables, planes, data, common_scale, order, values:
 
   the options of the displays (see
   [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)).
@@ -75,6 +77,11 @@ som_girafe(
   and of the tooltips, stars by default on the displays without glyphs
   (see
   [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)).
+
+- smoothing, radius:
+
+  the options of the density displays (see
+  [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)).
 
 - sigma, neighbourhood:
 
@@ -131,10 +138,13 @@ The tooltips are those of
 the index of a unit, its number of observations and the parts chosen by
 `tooltip`. A unit hovered is outlined, together with its other elements:
 its cells in all the component planes, which are drawn side by side
-(each tooltip highlights the variable of its plane on the glyph), and
-its prototype and its observations on the projection. The full u-matrix
-also gives the distances between neighbouring units in the cells between
-them.
+(each tooltip gives the value of its plane and highlights its variable
+on the glyph), and its prototype and its observations on the projection.
+The component planes of a factor, or of `planes` of several kinds, are
+plots combined by patchwork, as in
+[`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md).
+The full u-matrix also gives the distances between neighbouring units in
+the cells between them.
 
 With `ggplot = TRUE`, `som_girafe()` returns the ggplot object, with the
 interactive layer of ggiraph: it can take other scales or themes, or be

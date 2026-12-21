@@ -180,17 +180,27 @@ methods and by functions returning data frames.
   summary of one value (`median(gdp)`, `sum(error)`, `n()`), the main
   level of a factor (`main()`, its cell sized by its share, as in the
   hit map), the proportions or the counts of its levels (`props()`,
-  `counts()`) or bars of the counts (`bars()`). Planes of several kinds
-  are combined by patchwork
+  `counts()`) or bars of the counts (`bars()`). A summary can take a
+  subset of the observations of each unit
+  (`mean(price[cut == "Ideal"])`), to compare subsets at an equal
+  profile. Planes of several kinds are combined by patchwork
   ([\#153](https://github.com/fabrice-rossi/yasomi/issues/153)).
 - The component planes of a map fitted with factors show one plane per
   variable. A factor is drawn from the proportions of its levels in the
   prototypes: as bars up to six levels, as its main level beyond, or as
-  `form` chooses (`"bars"`, `"main"` or `"props"`).
-  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  `form` chooses (`"bars"`, `"main"` or `"props"`)
+  ([\#153](https://github.com/fabrice-rossi/yasomi/issues/153)).
+- [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
   and
   [`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md)
-  still show the planes of the indicators
+  draw the same component planes as
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html):
+  one plane per variable of a map fitted with factors, and the planes of
+  `planes` evaluated in `data`. In
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md),
+  the menu shows the bars or the main level of a factor, with a colour
+  bar of one band per level. The displays of super-clusters take
+  `planes` and `data` too
   ([\#153](https://github.com/fabrice-rossi/yasomi/issues/153)).
 - [`share_scales()`](https://fabrice-rossi.github.io/yasomi/reference/share_scales.md)
   gives several plots, such as the displays of several maps, the same
