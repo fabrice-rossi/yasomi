@@ -61,9 +61,9 @@ prototypes on their own part only, but the prototypes describe both.
 
 Negative squared distances are replaced by zero, with a warning. The
 displays and the measures built on the distances between the prototypes
-(the u-matrix, the distance surfaces, the projections of the prototypes
-of \link[=autoplot.som_fit]{autoplot()}, the super-clusters of
-\code{\link[=super_cluster]{super_cluster()}}, \code{\link[=topographic_product]{topographic_product()}}) share this geometry.
+share this geometry: the u-matrix, the distance surfaces, the projections
+of the prototypes of \link[=autoplot.som_fit]{autoplot()}, the super-clusters
+of \code{\link[=super_cluster]{super_cluster()}} and \code{\link[=topographic_product]{topographic_product()}}.
 
 The result is a \code{"dist"} object, which also holds the prior structure of
 the map. With \code{path = TRUE}, its \code{as.matrix()} method gives instead the

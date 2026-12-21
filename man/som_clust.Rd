@@ -112,20 +112,20 @@ factors returned by \code{predict()} and
 units of the data, as \link[=tidy.som_fit]{tidy()} (the scaling of the map
 undone, a factor by the proportions of its levels), and the sums of
 squares of tidyclust (\code{\link[tidyclust:sse_within_total]{tidyclust::sse_within_total()}}, ...) are computed
-around them, in the same units. The fitted map itself, with all the
-tools of yasomi (displays, quality measures), is given by
-\code{\link[tidyclust:extract_fit_engine]{tidyclust::extract_fit_engine()}}.
+around them, in the same units. \code{\link[tidyclust:extract_fit_engine]{tidyclust::extract_fit_engine()}} gives
+the fitted map itself, with all the tools of yasomi (displays, quality
+measures).
 
 Only vector data are supported, since tidyclust passes the predictors as a
 data frame: the relational and kernel maps are fitted with
 \link[=fit.som_model]{fit()} directly. The case weights of tidymodels are not
-supported. The engine codes the factors itself: the factors of a formula,
-given to \link[tidyclust:fit.cluster_spec]{fit()} or to a workflow, and
-those left by a recipe reach \link[=fit.som_model]{fit()}, which codes them
-by the indicators of all their levels, weighted by the engine argument
-\code{factors} (see the section "Factors" of \code{\link[=som_model]{som_model()}}); the indicators
-made by a recipe (e.g. \code{recipes::step_dummy()}) are numerical variables
-used as they are.
+supported. The engine codes the factors itself: \link[=fit.som_model]{fit()}
+receives the factors of a formula (given to
+\link[tidyclust:fit.cluster_spec]{fit()} or to a workflow) and those left
+by a recipe, and codes them by the indicators of all their levels,
+weighted by the engine argument \code{factors} (see the section "Factors" of
+\code{\link[=som_model]{som_model()}}); the indicators made by a recipe (e.g.
+\code{recipes::step_dummy()}) are numerical variables used as they are.
 }
 
 \examples{

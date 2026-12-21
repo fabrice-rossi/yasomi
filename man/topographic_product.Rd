@@ -26,10 +26,11 @@ unit to \eqn{j} in the prior structure and \eqn{n^V_l(j)}{nV_l(j)} the
 \eqn{l}-th closest by the distances between the prototypes. The ratios
 \eqn{Q_1(j, l) = d^V(j, n^A_l(j)) / d^V(j, n^V_l(j))}{Q1(j, l) = dV(j,
 nA_l(j)) / dV(j, nV_l(j))} and \eqn{Q_2(j, l) = d^A(j, n^A_l(j)) / d^A(j,
-n^V_l(j))}{Q2(j, l) = dA(j, nA_l(j)) / dA(j, nV_l(j))}, where \eqn{d^V}{dV}
-is the distance between the prototypes and \eqn{d^A}{dA} the distance in
-the prior structure, equal 1 when the two orders agree. The topographic
-product is \deqn{P = \frac{1}{K (K - 1)} \sum_j \sum_{k = 1}^{K - 1}
+n^V_l(j))}{Q2(j, l) = dA(j, nA_l(j)) / dA(j, nV_l(j))} equal 1 when the
+two orders agree, where \eqn{d^V}{dV} is the distance between the
+prototypes and \eqn{d^A}{dA} the distance in the prior structure. The
+topographic product is
+\deqn{P = \frac{1}{K (K - 1)} \sum_j \sum_{k = 1}^{K - 1}
 \frac{1}{2k} \sum_{l = 1}^k \log(Q_1(j, l) Q_2(j, l)).}{P = 1 / (K (K -
 1)) sum_j sum_k (1 / (2k)) sum_{l <= k} log(Q1(j, l) Q2(j, l)).} It is 0
 when the orders agree, negative when the prior structure has too few

@@ -47,11 +47,11 @@ globe_data <- function(object, values, call) {
 
 #' Smoother of the u-matrix of a map on a sphere
 #'
-#' The values of the u-matrix at the units (see [u_matrix()]), as for the
-#' landscape of a flat grid, are smoothed by a Gaussian kernel on the
-#' sphere (Nadaraya-Watson), whose standard deviation is `bandwidth` times
-#' the mean distance between neighbouring units: close to an
-#' interpolation at the units, smooth between them.
+#' As for the landscape of a flat grid, the values of the u-matrix at the
+#' units (see [u_matrix()]) are smoothed by a Gaussian kernel on the sphere
+#' (Nadaraya-Watson), whose standard deviation is `bandwidth` times the
+#' mean distance between neighbouring units: close to an interpolation at
+#' the units, smooth between them.
 #'
 #' @param object a fitted map on a sphere.
 #' @param bandwidth the standard deviation of the kernel, as a fraction of

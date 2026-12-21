@@ -63,9 +63,9 @@ generics::fit
 #' values by the (weighted) means of their variables. [predict()] and the
 #' quality measures compute the distances in the same way, and
 #' [som_impute()] fills the missing values from the prototypes; the
-#' measures and displays that need the observations themselves (sums of
-#' squares of [super_cluster()], [trustworthiness()], the `"data"` and
-#' `"projection"` displays) use the data completed in this way.
+#' measures and displays that need the observations themselves use the data
+#' completed in this way: the sums of squares of [super_cluster()],
+#' [trustworthiness()], the `"data"` and `"projection"` displays.
 #'
 #' The online algorithm ([som_online()]) presents the observations in a
 #' random order: set the seed of the random number generator of R with
@@ -138,10 +138,11 @@ generics::fit
 #' new observations, in the same order or with the same names.
 #'
 #' @section Contingency tables:
-#' A two-dimensional contingency table (a `"table"` object, given e.g. by
+#' A two-dimensional contingency table is analysed by KORRESP (Cottrell et
+#' al., 2004; Cottrell and Letrémy, 2005), which maps its rows and its
+#' columns on the same grid. The table is a `"table"` object, given e.g. by
 #' [table()] or [xtabs()], or a matrix of counts turned into a table by
-#' [as.table()]) is analysed by KORRESP (Cottrell et al., 2004; Cottrell
-#' and Letrémy, 2005), which maps its rows and its columns on the same grid.
+#' [as.table()].
 #' With \eqn{p_{ij}}{p[i, j]} the relative frequencies of the table and
 #' \eqn{r_i}{r[i]} and \eqn{c_j}{c[j]} their margins, the row \eqn{i} is
 #' described, as in correspondence analysis, by the vector
@@ -160,7 +161,7 @@ generics::fit
 #' conditional distribution given the row (and the column by a row drawn in
 #' the same way), as in the original KORRESP.
 #'
-#' The fitted map, of class `"som_korresp"` (and `"som_numeric"`), holds
+#' The fitted map has class `"som_korresp"` (and `"som_numeric"`). It holds
 #' the extended vectors of the rows, then of the columns, in `data` (always
 #' kept), their margins in `weights`, and their units in `unit`, named by
 #' the labels of the table. [augment()][augment.som_fit()] gives the unit of
@@ -207,13 +208,12 @@ generics::fit
 #'     `stable` (whether the assignment did not change) and, for
 #'     dissimilarities, kernels and the online algorithm, `oscillating`
 #'     (whether it came back to the previous one);
-#'   - `data`: the data (a numeric matrix for vector data, scaled when the
-#'     specification scales them; for a data frame with factors or a
-#'     formula, the coded matrix, with one column per numerical variable or
-#'     term and one per level of a factor, see the section "Factors" of
-#'     [som_model()]; for several dissimilarities, the `"dist"` object of
-#'     their combination with the final weights), when `keep_data` is
-#'     `TRUE`;
+#'   - `data`: the data, when `keep_data` is `TRUE` (a numeric matrix for
+#'     vector data, scaled when the specification scales them; for a data
+#'     frame with factors or a formula, the coded matrix, with one column per
+#'     numerical variable or term and one per level of a factor, see the
+#'     section "Factors" of [som_model()]; for several dissimilarities, the
+#'     `"dist"` object of their combination with the final weights);
 #'   - `weights`: the weights of the observations (`NULL` without weights);
 #'   - `history`: when `keep_history` is `TRUE`, the prototypes used by each
 #'     assignment, an array with one slice per row of `trace` (units x

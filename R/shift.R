@@ -3,10 +3,11 @@
 #' `with_shift()` moves the units of a prior structure that wraps (a ring, a
 #' cylinder or a torus, see the argument `wrap` of [som_grid()]), or of the
 #' map fitted on it, around the directions in which it wraps: the displays
-#' draw the units at their new positions, so that the edges of the drawing,
-#' where the structure is cut open to be laid flat, go elsewhere. The map
-#' itself is unchanged: its units keep their numbers, their prototypes and
-#' the distances between them, which the translations of a torus preserve.
+#' draw the units at their new positions, so that the edges of the drawing
+#' go elsewhere. The structure is cut open along these edges to be laid
+#' flat. The map itself is unchanged: its units keep their numbers, their
+#' prototypes and the distances between them, which the translations of a
+#' torus preserve.
 #'
 #' Without `by`, the edges of the drawing of a fitted map go along the
 #' highest ridges of its u-matrix: the cut between two columns, and the cut
@@ -208,12 +209,12 @@ shifted_columns <- function(grid, column, row, rows) {
 #' Shift of a map along the ridges of its u-matrix
 #'
 #' The cut between two rows is placed at the top of the drawing, the cut
-#' between two columns (after the rows are shifted, which moves the columns
-#' of a hexagonal grid) at its left edge: the cuts crossed by the most
-#' distant neighbouring prototypes on average. Two neighbouring units are
-#' on either side of the cut between two columns when their columns follow
-#' each other (around the grid); the same for the rows. Ties go to the
-#' first cut.
+#' between two columns at its left edge: the cuts crossed by the most
+#' distant neighbouring prototypes on average. The cut between two columns
+#' is chosen after the rows are shifted, which moves the columns of a
+#' hexagonal grid. Two neighbouring units are on either side of the cut
+#' between two columns when their columns follow each other (around the
+#' grid); the same for the rows. Ties go to the first cut.
 #'
 #' @param map a map fitted on a prior structure that wraps.
 #' @returns The numbers of columns and rows of the shift (see

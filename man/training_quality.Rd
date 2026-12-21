@@ -30,15 +30,15 @@ one column per measure.
 }
 \description{
 \code{training_quality()} follows the training of a self-organising map: for
-each assignment of the observations to the units, recorded in the \code{trace}
-of the fitted map (see \code{\link[=fit]{fit()}}), it gives the radius of the neighbourhood
-and quality measures of the prototypes used by the assignment.
-\link[=autoplot.som_training]{autoplot()} displays them.
+each assignment of the observations to the units, it gives the radius of
+the neighbourhood and quality measures of the prototypes used by the
+assignment. The assignments are recorded in the \code{trace} of the fitted map
+(see \code{\link[=fit]{fit()}}). \link[=autoplot.som_training]{autoplot()} displays them.
 }
 \details{
 The quantisation error is recorded during the training, in the trace of
-every fitted map. The other measures, \code{\link[=topographic_error]{topographic_error()}},
-\code{\link[=kaski_lagus_error]{kaski_lagus_error()}} and \code{\link[=som_energy]{som_energy()}}, are computed from the
+every fitted map. The other measures are \code{\link[=topographic_error]{topographic_error()}},
+\code{\link[=kaski_lagus_error]{kaski_lagus_error()}} and \code{\link[=som_energy]{som_energy()}}. They are computed from the
 prototypes used by each assignment, which a map keeps when it is fitted
 with \code{keep_history = TRUE}, and from the training data, which it must also
 keep (\code{keep_data = TRUE}, the default). The energy is computed at the
@@ -46,14 +46,14 @@ radius of each assignment: with Heskes' rule, unnormalised influences
 (\code{normalised = FALSE}) and the stepwise annealing, it decreases from an
 epoch to the next as long as the radius does not change (Heskes, 1999).
 
-The distortion (\code{"distortion"}) and its three terms (\code{"local_variance"},
-\code{"neighbourhood_variance"} and \code{"neighbourhood_bias"}), computed on
-request only (see \code{\link[=distortion_decomposition]{distortion_decomposition()}}), separate, at the radius
-of each assignment, the quantisation of the data from the cost of the
-organisation of the map.
+The distortion (\code{"distortion"}) and its three terms separate the
+quantisation of the data from the cost of the organisation of the map, at
+the radius of each assignment. The terms are \code{"local_variance"},
+\code{"neighbourhood_variance"} and \code{"neighbourhood_bias"}. The distortion and
+its terms are computed on request only (see \code{\link[=distortion_decomposition]{distortion_decomposition()}}).
 
-The spread of the prototypes (\code{"spread"}, computed on request only) is
-the root mean squared distance between the prototypes and their centre
+The spread of the prototypes (\code{"spread"}) is computed on request only. It
+is the root mean squared distance between the prototypes and their centre
 of mass, computed from the distances between the prototypes (see
 \code{\link[=prototype_distances]{prototype_distances()}}), for every type of data. It shows the
 contraction of a map in the first steps of its training: with the

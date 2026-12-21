@@ -16,9 +16,9 @@
 #' `model`). Without `...`, `model` is fitted alone, which is useful with a
 #' random initialisation and `n_init > 1`.
 #'
-#' The configurations whose fit is random, those with a random
-#' initialisation ([som_init_random()]) or trained by the online algorithm
-#' ([som_online()]), are fitted `n_init` times; the other ones once, as
+#' The configurations whose fit is random are fitted `n_init` times: those
+#' with a random initialisation ([som_init_random()]) or trained by the
+#' online algorithm ([som_online()]). The other ones are fitted once, as
 #' their fit is deterministic.
 #'
 #' The criterion is a function that takes a fitted map and returns a number:
@@ -488,8 +488,8 @@ random_fit <- function(model) {
 #' @param call the environment of the call, for the error messages.
 #' @returns A named list with, for each argument, the list of its candidate
 #'   values: a vector is split into its elements, a list kept as is, and any
-#'   other object (an initialisation, an algorithm, a grid, a matrix of
-#'   prototypes) is a single value.
+#'   other object is a single value (an initialisation, an algorithm, a
+#'   grid, a matrix of prototypes).
 #' @noRd
 tune_values <- function(values, call = rlang::caller_env()) {
   if (length(values) == 0L) {

@@ -42,8 +42,8 @@ al. (2023), and the relative increase of the quantisation error
 }
 \details{
 The two measures answer different questions. A variable that the map
-represents well, whose values vary much between the units and little
-within them, has a large error increase. But when it is correlated with
+represents well has a large error increase: its values vary much between
+the units and little within them. But when it is correlated with
 other variables, these still locate the observations once it is
 permuted, and few of them change their units: the proportion of changed
 assignments measures the information that the variable alone brings to
@@ -51,10 +51,10 @@ the assignment, often a distinction between neighbouring units. Use
 \code{\link[=describe_units]{describe_units()}} and the component planes (\code{\link[=autoplot.som_fit]{autoplot.som_fit()}}) to
 see how the variables are organised on the map.
 
-The variables are those of the user: a factor (see the section
-"Factors" of \code{\link[=som_model]{som_model()}}) or a term of the formula of the map, such
-as \code{poly(x, 2)}, is permuted as a whole, all its columns together, so
-that each observation keeps a single level.
+The variables are those of the user: a factor or a term of the formula
+of the map, such as \code{poly(x, 2)}, is permuted as a whole, all its
+columns together, so that each observation keeps a single level (see the
+section "Factors" of \code{\link[=som_model]{som_model()}}).
 
 The permutations use the random number generator of R: set its seed with
 \code{\link[=set.seed]{set.seed()}} to reproduce the results.

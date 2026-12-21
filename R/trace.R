@@ -7,8 +7,8 @@
 #'   assignment.
 #' @returns A list of three functions: `add(step, radius, iteration, error,
 #'   stable, oscillating = FALSE, prototypes = NULL)` records one assignment
-#'   of the observations (`iteration` is `NA` for the final assignment) to
-#'   `prototypes`, `get()` returns the trace, a data frame with one row per
+#'   of the observations to `prototypes` (`iteration` is `NA` for the final
+#'   assignment), `get()` returns the trace, a data frame with one row per
 #'   assignment, and `history()` the prototypes used by the assignments, an
 #'   array (units x columns x assignments), or `NULL` when they are not
 #'   kept.

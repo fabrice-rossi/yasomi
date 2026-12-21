@@ -93,8 +93,8 @@ in the plane of the first two principal axes or of the second and third
 ones, whichever have the closest standard deviations, and the segment
 along the remaining one of the first three axes. A ring is laid on the
 ellipse of the first two axes. Data without enough principal axes of
-positive variance (four for a torus, three for a cylinder, two for a
-ring) get the layout of the sheet. The units of a sphere (see
+positive variance get the layout of the sheet: a torus needs four, a
+cylinder three and a ring two. The units of a sphere (see
 \code{\link[=som_sphere]{som_sphere()}}) are laid on the ellipsoid of the first three principal
 axes, within two standard deviations of the centre along each of them,
 its poles on the third axis; a missing axis (in data of one or two

@@ -6,22 +6,22 @@
 #' training variables of a map of vector data, or any variables given in
 #' `data`, numerical or categorical (not used to fit the map).
 #'
-#' For a numerical variable \eqn{x} and a group of observations (a unit or
-#' a super-cluster) of total weight \eqn{n_g}, out of \eqn{n}, the *test
-#' value* (Lebart et al., 2006) is the standardised difference between the
-#' mean of the group and the overall mean,
+#' Consider a numerical variable \eqn{x} and a group of observations (a
+#' unit or a super-cluster) of total weight \eqn{n_g}, out of \eqn{n}. The
+#' *test value* of \eqn{x} in the group (Lebart et al., 2006) is the
+#' standardised difference between the mean of the group and the overall mean,
 #' \deqn{t = \frac{\bar{x}_g - \bar{x}}{\sqrt{\frac{s^2}{n_g}
 #' \frac{n - n_g}{n - 1}}},}{t = (mean_g - mean) / sqrt(s^2 / n_g * (n -
 #' n_g) / (n - 1)),}
 #' where \eqn{s^2} is the variance of \eqn{x} over all the observations: if
 #' the observations of the group were drawn at random, without replacement,
-#' it would be approximately standard normal. Each level of a categorical
-#' variable (a factor, a character or a logical vector) is described by the
-#' indicator of the level: the mean of the group and the overall mean are
-#' then the proportions of the level, and the test value measures the over-
-#' or the under-representation of the level in the group. A test value
-#' above 2 in absolute value is usually considered as significant; the
-#' p-values are those of the normal approximation. Both are descriptive
+#' it would be approximately standard normal. A categorical variable is a
+#' factor, a character or a logical vector. Each of its levels is described
+#' by the indicator of the level: the mean of the group and the overall
+#' mean are then the proportions of the level, and the test value measures
+#' the over- or the under-representation of the level in the group. A test
+#' value above 2 in absolute value is usually considered as significant;
+#' the p-values are those of the normal approximation. Both are descriptive
 #' only: the groups are built from the data (at least from the training
 #' variables) and the comparisons are many.
 #'
@@ -293,8 +293,8 @@ describe_variable <- function(x, group, weights) {
 #' ([quantisation_error()]).
 #'
 #' The two measures answer different questions. A variable that the map
-#' represents well, whose values vary much between the units and little
-#' within them, has a large error increase. But when it is correlated with
+#' represents well has a large error increase: its values vary much between
+#' the units and little within them. But when it is correlated with
 #' other variables, these still locate the observations once it is
 #' permuted, and few of them change their units: the proportion of changed
 #' assignments measures the information that the variable alone brings to
@@ -302,10 +302,10 @@ describe_variable <- function(x, group, weights) {
 #' [describe_units()] and the component planes ([autoplot.som_fit()]) to
 #' see how the variables are organised on the map.
 #'
-#' The variables are those of the user: a factor (see the section
-#' "Factors" of [som_model()]) or a term of the formula of the map, such
-#' as `poly(x, 2)`, is permuted as a whole, all its columns together, so
-#' that each observation keeps a single level.
+#' The variables are those of the user: a factor or a term of the formula
+#' of the map, such as `poly(x, 2)`, is permuted as a whole, all its
+#' columns together, so that each observation keeps a single level (see the
+#' section "Factors" of [som_model()]).
 #'
 #' The permutations use the random number generator of R: set its seed with
 #' [set.seed()] to reproduce the results.

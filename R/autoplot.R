@@ -137,13 +137,13 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   the P- and U*-matrices of dissimilarities, the radius); the P- and
 #'   U*-matrices are not available for contingency tables.
 #' - `"gradient"`: the gradient field of the map (Pölzlbauer et al., 2006,
-#'   see [gradient_field()]), whose kernel has the width `sigma`, over the
-#'   mean u-matrix in shades of grey (light for small distances). With
+#'   see [gradient_field()]) over the mean u-matrix in shades of grey
+#'   (light for small distances). Its kernel has the width `sigma`. With
 #'   `form = "arrows"` (default), one arrow per unit points towards the
 #'   centre of its cluster, the longest arrow being 0.8 units long; with
-#'   `form = "borderlines"`, the arrows turned by a right angle and
-#'   centred on their units, wider when longer, draw the borders between
-#'   the clusters; `form = "both"` draws both. With a list of groups of
+#'   `form = "borderlines"`, the arrows draw the borders between the
+#'   clusters: they are turned by a right angle and centred on their units,
+#'   wider when longer; `form = "both"` draws both. With a list of groups of
 #'   variables in `variables`, the fields of the groups are drawn in
 #'   different colours, on the same scale; `form = "difference"` then
 #'   colours each unit by the length of the difference between the vectors
@@ -182,8 +182,8 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'
 #'   `planes`, a one-sided formula, chooses the planes, in its order: each
 #'   term separated by `+` gives one plane or more. A training variable
-#'   (a column of the prototypes, or a variable of the formula of [fit()],
-#'   a factor being drawn by `form` as above) shows its prototypes. Any other
+#'   shows its prototypes: a column of the prototypes, or a variable of the
+#'   formula of [fit()], a factor being drawn by `form` as above. Any other
 #'   term is evaluated in `data`, one row per training observation (by
 #'   default the training data, in their units and with their factors,
 #'   for a map that kept them), and summarised in each unit with the
@@ -216,19 +216,18 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   map with `values`.
 #' - `"data"`: glyphs inside each unit for the observations assigned to it,
 #'   or for `values` given for each training observation. A numerical
-#'   `values` (a vector, a matrix or a data frame of numbers) gives one glyph
-#'   per observation; a factor (or a character or logical vector, or a data
-#'   frame with one such column) gives one glyph per unit, from the numbers
-#'   of observations of each level (bars by default, on a common scale). Maps
-#'   fitted to vector data and kept (`keep_data = TRUE` in [fit()]), or any
-#'   map with `values`.
-#' - `"labels"`: the labels of the observations (by default their names,
-#'   the row names of the data or the labels of the dissimilarities kept in
-#'   the map, or `values`, one per training observation, the missing and
-#'   empty ones
-#'   being skipped) written in the cells of their units, the rows and the
-#'   columns of a contingency table in two colours.
-#'   Available for every map.
+#'   `values` gives one glyph per observation, whether it is a vector, a
+#'   matrix or a data frame of numbers. A factor gives one glyph per unit,
+#'   from the numbers of observations of each level (bars by default, on a
+#'   common scale), as does a character or logical vector, or a data frame
+#'   with one such column. Maps fitted to vector data and kept
+#'   (`keep_data = TRUE` in [fit()]), or any map with `values`.
+#' - `"labels"`: the labels of the observations written in the cells of
+#'   their units, the rows and the columns of a contingency table in two
+#'   colours. The labels are by default the names of the observations (the
+#'   row names of the data or the labels of the dissimilarities kept in the
+#'   map), or `values`, one per training observation; the missing and empty
+#'   ones are skipped. Available for every map.
 #' - `"projection"`: the map in the data space, with the observations, the
 #'   prototypes, and segments joining the prototypes of neighbouring units
 #'   (see [grid_edges()]). Two-dimensional data are shown as they are; other
@@ -1384,10 +1383,10 @@ field_lengths <- function(data) {
 #'
 #' @param grid the prior structure of the map.
 #' @param data the vectors of the fields (see `gradient_field()`).
-#' @returns For each row of `data`, `""` or, at the units whose cells are
-#'   the bands of the poles of the map of a sphere, drawn without arrow,
-#'   the longitude on the map of the meridian along which their vector
-#'   leaves the pole, a text for the tooltips.
+#' @returns For each row of `data`, a text for the tooltips. It is `""`,
+#'   except at the units whose cells are the bands of the poles of the map
+#'   of a sphere, drawn without arrow: there, it is the longitude on the map
+#'   of the meridian along which their vector leaves the pole.
 #' @noRd
 field_meridians <- function(grid, data) {
   text <- character(nrow(data))
@@ -2339,10 +2338,10 @@ distance_polygons <- function(pd) {
 #'
 #' `fortify()` gives the data drawn by `autoplot()`.
 #'
-#' The values of the tuned parameters, on the horizontal axis of the
-#' measures and in the colours of the front, are the values of the
-#' parameter that varies, the combinations of the parameters when several
-#' vary, or the runs of a random initialisation when no parameter varies.
+#' The horizontal axis of the measures and the colours of the front give
+#' the values of the tuned parameters: the values of the parameter that
+#' varies, the combinations of the parameters when several vary, or the
+#' runs of a random initialisation when no parameter varies.
 #'
 #' @param object,model an object of class `"som_tune"` returned by
 #'   [som_tune()].

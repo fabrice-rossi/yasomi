@@ -93,12 +93,12 @@ rbind(batch = glance(batch), online = glance(online))
 
 The two maps have similar qualities: the online map quantises the data
 slightly better, with a slightly larger topographic error. Their full
-u-matrices (see `vignette("yasomi", package = "yasomi")`), drawn side by
-side by patchwork, `share_scales()` giving them the same scale, compare
-their structures: a small cell per unit, coloured by the mean distance
-between its prototype and those of its neighbours, and a cell between
-each pair of neighbouring units, coloured by the distance between their
-prototypes.
+u-matrices compare their structures (see `vignette("yasomi", package =
+"yasomi")`): a small cell per unit, coloured by the mean distance between
+its prototype and those of its neighbours, and a cell between each pair
+of neighbouring units, coloured by the distance between their prototypes.
+They are drawn side by side by patchwork, `share_scales()` giving them
+the same scale.
 
 ```{r u-matrices, fig.height = 3.6}
 #| fig.alt: >
@@ -338,9 +338,9 @@ ggplot(runs, aes(quantisation_error, topographic_error,
   labs(x = "quantisation error", y = "topographic error")
 ```
 
-The component planes of a typical map of each algorithm, the fit whose
-topographic error is closest to the median one, show this trade-off on
-the maps.
+The component planes of a typical map of each algorithm show this
+trade-off on the maps. The typical map is the fit whose topographic error
+is closest to the median one.
 
 ```{r letremy-components, fig.height = 6}
 #| fig.alt: >
@@ -435,8 +435,8 @@ prototypes are linear combinations of the observations, $m_v =
 \sum_{i=1}^n \beta_{v,i} x_i$. Moving $m_v$ towards the observation $x_j$
 by $\lambda = \alpha_t h_r(c, v)$ multiplies its coefficients by $1 -
 \lambda$ and adds $\lambda$ to $\beta_{v,j}$; the products of the
-dissimilarities with the coefficients, and the norms of the prototypes,
-which give the distances between the observations and the prototypes, are
+dissimilarities with the coefficients and the norms of the prototypes give
+the distances between the observations and the prototypes, and are
 updated in the same way, in $O(n)$ operations per prototype (Olteanu and
 Villa-Vialaneix, 2015; Mariette et al., 2017). With the Euclidean distances
 between the countries, the relational map is the map of the vectors, given

@@ -214,13 +214,13 @@ These three displays need the training data, kept in the map
 the P- and U*-matrices of dissimilarities, the radius); the P- and
 U*-matrices are not available for contingency tables.
 \item \code{"gradient"}: the gradient field of the map (Pölzlbauer et al., 2006,
-see \code{\link[=gradient_field]{gradient_field()}}), whose kernel has the width \code{sigma}, over the
-mean u-matrix in shades of grey (light for small distances). With
+see \code{\link[=gradient_field]{gradient_field()}}) over the mean u-matrix in shades of grey
+(light for small distances). Its kernel has the width \code{sigma}. With
 \code{form = "arrows"} (default), one arrow per unit points towards the
 centre of its cluster, the longest arrow being 0.8 units long; with
-\code{form = "borderlines"}, the arrows turned by a right angle and
-centred on their units, wider when longer, draw the borders between
-the clusters; \code{form = "both"} draws both. With a list of groups of
+\code{form = "borderlines"}, the arrows draw the borders between the
+clusters: they are turned by a right angle and centred on their units,
+wider when longer; \code{form = "both"} draws both. With a list of groups of
 variables in \code{variables}, the fields of the groups are drawn in
 different colours, on the same scale; \code{form = "difference"} then
 colours each unit by the length of the difference between the vectors
@@ -260,8 +260,8 @@ of the numerical variables as below.
 
 \code{planes}, a one-sided formula, chooses the planes, in its order: each
 term separated by \code{+} gives one plane or more. A training variable
-(a column of the prototypes, or a variable of the formula of \code{\link[=fit]{fit()}},
-a factor being drawn by \code{form} as above) shows its prototypes. Any other
+shows its prototypes: a column of the prototypes, or a variable of the
+formula of \code{\link[=fit]{fit()}}, a factor being drawn by \code{form} as above. Any other
 term is evaluated in \code{data}, one row per training observation (by
 default the training data, in their units and with their factors,
 for a map that kept them), and summarised in each unit with the
@@ -296,19 +296,18 @@ row of \code{values} given for the unit. Maps fitted to vector data, or any
 map with \code{values}.
 \item \code{"data"}: glyphs inside each unit for the observations assigned to it,
 or for \code{values} given for each training observation. A numerical
-\code{values} (a vector, a matrix or a data frame of numbers) gives one glyph
-per observation; a factor (or a character or logical vector, or a data
-frame with one such column) gives one glyph per unit, from the numbers
-of observations of each level (bars by default, on a common scale). Maps
-fitted to vector data and kept (\code{keep_data = TRUE} in \code{\link[=fit]{fit()}}), or any
-map with \code{values}.
-\item \code{"labels"}: the labels of the observations (by default their names,
-the row names of the data or the labels of the dissimilarities kept in
-the map, or \code{values}, one per training observation, the missing and
-empty ones
-being skipped) written in the cells of their units, the rows and the
-columns of a contingency table in two colours.
-Available for every map.
+\code{values} gives one glyph per observation, whether it is a vector, a
+matrix or a data frame of numbers. A factor gives one glyph per unit,
+from the numbers of observations of each level (bars by default, on a
+common scale), as does a character or logical vector, or a data frame
+with one such column. Maps fitted to vector data and kept
+(\code{keep_data = TRUE} in \code{\link[=fit]{fit()}}), or any map with \code{values}.
+\item \code{"labels"}: the labels of the observations written in the cells of
+their units, the rows and the columns of a contingency table in two
+colours. The labels are by default the names of the observations (the
+row names of the data or the labels of the dissimilarities kept in the
+map), or \code{values}, one per training observation; the missing and empty
+ones are skipped. Available for every map.
 \item \code{"projection"}: the map in the data space, with the observations, the
 prototypes, and segments joining the prototypes of neighbouring units
 (see \code{\link[=grid_edges]{grid_edges()}}). Two-dimensional data are shown as they are; other

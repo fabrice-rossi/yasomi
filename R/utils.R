@@ -113,9 +113,9 @@ weighted_average <- function(x, weights) {
 #' influence of their units on its unit (and by the weights of the
 #' observations).
 #'
-#' A unit whose neighbourhood holds no observation (zero total influence,
-#' with a neighbourhood kernel of compact support) keeps its previous
-#' prototype, as in the numerical SOM (#26).
+#' A unit whose neighbourhood holds no observation keeps its previous
+#' prototype, as in the numerical SOM (#26). Its total influence is then
+#' zero, with a neighbourhood kernel of compact support.
 #'
 #' @param nv the matrix of the influences between the units.
 #' @param unit the unit of each observation.
@@ -142,9 +142,9 @@ assignment_prototypes <- function(nv, unit, weights, previous) {
 #'
 #' The prototypes used by an assignment, with the quantities from which the
 #' assignment computed the distances: `prototype_state()` builds it,
-#' `keep_empty_prototypes()` gives the units whose neighbourhood holds no
-#' observation, which keep their previous prototype (see
-#' `assignment_prototypes()`), their previous quantities. They are kept as
+#' `keep_empty_prototypes()` gives their previous quantities to the units
+#' whose neighbourhood holds no observation, which keep their previous
+#' prototype (see `assignment_prototypes()`). These quantities are kept as
 #' they are, not recomputed from the coefficients, so that a kept prototype
 #' is at exactly the same distances from the observations as before, as in
 #' the numerical SOM: this matters when units collapse and their distances

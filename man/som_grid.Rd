@@ -88,22 +88,22 @@ hexagonal grid, where each unit has six. With \code{distance = "maximum"}
 coordinates: the units at distance 1 from a unit are its eight neighbours,
 diagonals included, and the units within a distance \eqn{r}{r} form a
 square. Letrémy's distance (\code{distance = "letremy"}, rectangular grids
-only), from his SAS programs (Letrémy, 2005) and SOMbrero, is the maximum
-distance, except between direct neighbours (in the same row or column),
-at distance 1/2: with the zero-one kernel, the radius 1/2 selects a unit
-and its four direct neighbours, between the unit alone (radius 0) and
-the square of its eight neighbours (radius 1). Meant for the zero-one
-kernel and Letrémy's annealing (\code{decrease = "letremy"} in \code{\link[=som_model]{som_model()}}),
-it is not a metric: two steps along a row are at distance 2, not 1. The
-neighbourhood kernels of the training (see \code{\link[=som_model]{som_model()}}) and the
-measures based on the distances of the grid (\code{\link[=trustworthiness]{trustworthiness()}},
-\code{\link[=topographic_product]{topographic_product()}}, the neighbourhood frequencies of
-\code{\link[=som_reliability]{som_reliability()}}) use these distances; the displays and the measures
-based on the neighbours of the units (topographic error, error of Kaski
-and Lagus, connectivity, topographic function, u-matrix, contiguous
-super-clusters) use the direct neighbours of the lattice, whatever the
-distance (and the diagonal units with \code{diagonals = TRUE}, see
-\code{\link[=topographic_error]{topographic_error()}}).
+only) comes from his SAS programs (Letrémy, 2005) and SOMbrero. It is the
+maximum distance, except between direct neighbours (in the same row or
+column), at distance 1/2: with the zero-one kernel, the radius 1/2
+selects a unit and its four direct neighbours, between the unit alone
+(radius 0) and the square of its eight neighbours (radius 1). Meant for
+the zero-one kernel and Letrémy's annealing (\code{decrease = "letremy"} in
+\code{\link[=som_model]{som_model()}}), it is not a metric: two steps along a row are at distance
+2, not 1. The neighbourhood kernels of the training (see \code{\link[=som_model]{som_model()}})
+use these distances, as do the measures based on the distances of the
+grid (\code{\link[=trustworthiness]{trustworthiness()}}, \code{\link[=topographic_product]{topographic_product()}}, the neighbourhood
+frequencies of \code{\link[=som_reliability]{som_reliability()}}). The displays and the measures based
+on the neighbours of the units use the direct neighbours of the lattice,
+whatever the distance (and the diagonal units with \code{diagonals = TRUE},
+see \code{\link[=topographic_error]{topographic_error()}}). These displays and measures are the
+topographic error, the error of Kaski and Lagus, the connectivity, the
+topographic function, the u-matrix and the contiguous super-clusters.
 
 By default, the grid is a sheet, with edges. \code{wrap} glues opposite edges
 of the map. With \code{wrap = "horizontal"}, the left and right edges are
@@ -125,10 +125,10 @@ rectangular grid that wraps vertically has at least three rows, a
 hexagonal one an even number of rows, at least four (its rows are
 shifted alternately): the neighbours across the edges of the map are
 then not direct neighbours too. A cylinder or a torus is drawn as the
-sheet obtained by cutting it along the edges that are glued: what lies
-between neighbours across these edges (borders between super-clusters,
-connections, values of the full u-matrix) is drawn on the edges, next to
-each of the two units (see \code{\link[=grid_edges]{grid_edges()}} and \code{\link[=u_matrix]{u_matrix()}}). The PCA
+sheet obtained by cutting it along the edges that are glued. What lies
+between neighbours across these edges is drawn on the edges, next to each
+of the two units: borders between super-clusters, connections, values of
+the full u-matrix (see \code{\link[=grid_edges]{grid_edges()}} and \code{\link[=u_matrix]{u_matrix()}}). The PCA
 initialisation lays a torus on a flat torus and a cylinder on an
 elliptic cylinder in the space of the data (see \code{\link[=som_init_pca]{som_init_pca()}}).
 \code{\link[=som_sphere]{som_sphere()}} creates a closed prior structure without edges, a sphere.

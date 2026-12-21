@@ -82,9 +82,9 @@ mapping: the prototypes of neighbouring units are close by construction,
 without the neighbourhood and its annealing of the self-organising map.
 
 The fit maximises the penalised log-likelihood by the EM algorithm (see
-\code{\link[=fit.gtm_model]{fit.gtm_model()}}). The mode of the posterior distribution of the units
-given an observation, the unit of largest \emph{responsibility} for it, is
-its best matching unit: the measures and the displays of
+\code{\link[=fit.gtm_model]{fit.gtm_model()}}). The best matching unit of an observation is the mode
+of the posterior distribution of the units given the observation, the
+unit of largest \emph{responsibility} for it: the measures and the displays of
 self-organising maps apply to a fitted GTM, which also gives the
 responsibilities (\code{\link[=responsibilities]{responsibilities()}}), the posterior means of the
 observations in the latent space (\code{\link[=posterior_means]{posterior_means()}}), its

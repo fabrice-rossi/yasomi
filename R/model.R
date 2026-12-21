@@ -14,10 +14,10 @@
 #' a time and moves the prototypes towards each one (see [som_online()]).
 #' [fit()] gives the variants for dissimilarities and kernels.
 #'
-#' The defaults that depend on the other arguments (the radii, the number of
-#' radii, the normalisation) are resolved when the specification is created,
-#' and again by [update()], so that printing a specification shows the radii
-#' that will be used.
+#' Some defaults depend on the other arguments: the radii, the number of
+#' radii, the normalisation. They are resolved when the specification is
+#' created, and again by [update()], so that printing a specification shows
+#' the radii that will be used.
 #'
 #' @section Annealing and radii:
 #' The neighbourhood radius decreases from `max_radius` to `min_radius`
@@ -34,9 +34,8 @@
 #' spaced from \eqn{R_{max}}{Rmax} to \eqn{R_{min}}{Rmin}.
 #'
 #' With `decrease = "letremy"`, the radii follow the schedule of Letrémy's
-#' SAS programs (Letrémy, 2005), as in SOMbrero. The radius of step
-#' \eqn{k}, which starts at the fraction \eqn{u = (k - 1) / S} of the
-#' training, is
+#' SAS programs (Letrémy, 2005), as in SOMbrero. Step \eqn{k} starts at
+#' the fraction \eqn{u = (k - 1) / S} of the training, and its radius is
 #' \deqn{r_k = \left\lceil \frac{R_{max}}{1 + 4 (R_{max} - 1) u}
 #'   \right\rceil}{r[k] = ceiling(Rmax / (1 + 4 (Rmax - 1) u))}
 #' in the first half of the training (\eqn{u < 1/2}), from
@@ -520,13 +519,13 @@ update.som_model <- function(object, ...) {
 #'   between the observations and the prototypes, whose minima are spatial
 #'   medians, by the iterations of Weiszfeld (`tuning` is not used).
 #'
-#' For a single variable with Gaussian residuals, whose median absolute
-#' value is about 0.674 standard deviations, the default `tuning` values
-#' are close to the classical constants 1.345 (Huber) and 4.685 (bisquare)
-#' in standard deviations. The fitted map holds the robust weights of the
-#' observations computed from the final assignment, `robust_weights`: the
-#' observations of low weight are the outliers of the map. The robust
-#' updates are implemented for vector data only.
+#' For a single variable with Gaussian residuals, the default `tuning`
+#' values are close to the classical constants 1.345 (Huber) and 4.685
+#' (bisquare) in standard deviations: the median absolute value of these
+#' residuals is about 0.674 standard deviations. The fitted map holds the
+#' robust weights of the observations computed from the final assignment,
+#' `robust_weights`: the observations of low weight are the outliers of the
+#' map. The robust updates are implemented for vector data only.
 #'
 #' @section Adaptive weights of the variables:
 #' With `adaptive = TRUE`, the squared distances between the observations
@@ -548,12 +547,12 @@ update.som_model <- function(object, ...) {
 #' `scaling` argument of [som_model()]), which includes these weights, so
 #' that [predict()] and the quality measures use the weighted distances.
 #'
-#' With `adaptive` a vector giving the group of each variable (in the order
-#' of the columns of the data), the variables of a group share their
-#' weight, adapted in the same way from the sum of their dispersions,
-#' under the constraint that the product of the weights of the groups is 1
-#' (e.g. the indicators coming from the same source, or the dummy
-#' variables coding the same factor).
+#' `adaptive` can also be a vector giving the group of each variable, in
+#' the order of the columns of the data: a group holds for instance the
+#' indicators coming from the same source, or the dummy variables coding
+#' the same factor. The variables of a group share their weight, adapted in
+#' the same way from the sum of their dispersions, under the constraint that
+#' the product of the weights of the groups is 1.
 #'
 #' The variables are those of the user: with factors or a formula (see the
 #' section "Factors" of [som_model()]), the columns of a variable, the

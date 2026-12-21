@@ -1,12 +1,12 @@
 #' Batch SOM with adaptive weights of the variables
 #'
 #' Runs the batch algorithm on vector data with the squared distances
-#' \eqn{\sum_j \lambda_j (x_j - m_j)^2}, whose weights \eqn{\lambda_j}
-#' (one per variable, of product 1) are updated after each update of the
-#' prototypes by the closed form of de Carvalho et al. (2016): with
-#' \eqn{S_j} the sum over the observations and the units of the influences
-#' times the squared differences on the variable \eqn{j}, \eqn{\lambda_j =
-#' (\prod_l S_l)^{1/p} / S_j}{lambda[j] = prod(S)^(1/p) / S[j]}. The
+#' \eqn{\sum_j \lambda_j (x_j - m_j)^2}, with one weight \eqn{\lambda_j} per
+#' variable. The weights have a product of 1 and are updated after each
+#' update of the prototypes by the closed form of de Carvalho et al. (2016):
+#' \eqn{\lambda_j = (\prod_l S_l)^{1/p} / S_j}{lambda[j] = prod(S)^(1/p) /
+#' S[j]}, where \eqn{S_j} is the sum over the observations and the units of
+#' the influences times the squared differences on the variable \eqn{j}. The
 #' assignments use the compiled search of the best matching units on the
 #' data multiplied by \eqn{\sqrt{\lambda_j}}{sqrt(lambda[j])}.
 #'

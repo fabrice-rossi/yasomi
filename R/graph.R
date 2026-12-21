@@ -6,10 +6,10 @@
 #' super-cluster), and an edge between two of them when edges of the graph
 #' join their observations, weighted by the total weight of these edges.
 #' The edges between observations of the same unit are counted in the
-#' `internal` weight of its vertex. It shows how the map, typically fitted
-#' to a kernel or to dissimilarities computed from the graph, summarises
-#' the graph, or how the observations of neighbouring units of a map of
-#' other data are related in the graph.
+#' `internal` weight of its vertex. It shows how the map summarises the
+#' graph, or how the observations of neighbouring units of a map of other
+#' data are related in the graph. In the first case, the map is typically
+#' fitted to a kernel or to dissimilarities computed from the graph.
 #'
 #' The graph can be given as:
 #'

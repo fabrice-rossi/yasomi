@@ -35,9 +35,9 @@
 #'   [predict()][predict.som_numeric()] with `new_data`: `new_data_norms` for
 #'   a kernel map.
 #' @returns The quantisation error (a single number) of the map on the data
-#'   used to fit it if `new_data` is `NULL` (with `weights`, those data must
-#'   have been kept in the fitted map, with `keep_data = TRUE` in [fit()],
-#'   except for a relational map), on `new_data` otherwise.
+#'   used to fit it if `new_data` is `NULL`, on `new_data` otherwise. With
+#'   `weights`, those data must have been kept in the fitted map, with
+#'   `keep_data = TRUE` in [fit()], except for a relational map.
 #' @seealso [som_tune()] to use it as a tuning criterion.
 #' @family quality measures
 #' @examples
@@ -117,9 +117,9 @@ quantisation_error.som_fit <- function(object, new_data = NULL,
 #' @inheritParams topographic_error
 #' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
 #' @returns The error measure (a single number) of the map on the data used
-#'   to fit it if `new_data` is `NULL` (those data must have been kept in the
-#'   fitted map, with `keep_data = TRUE` in [fit()], except for a relational
-#'   map), on `new_data` otherwise.
+#'   to fit it if `new_data` is `NULL`, on `new_data` otherwise. Those data
+#'   must have been kept in the fitted map, with `keep_data = TRUE` in
+#'   [fit()], except for a relational map.
 #' @seealso [som_tune()] to use it as a tuning criterion.
 #' @references Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
 #'   in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen and B. Sendhoff
@@ -258,9 +258,9 @@ kaski_lagus_training_terms <- function(object, call = rlang::caller_env()) {
 #'   (`FALSE`, default). No effect on a hexagonal grid, whose units have six
 #'   neighbours.
 #' @returns The topographic error, a proportion between 0 and 1, of the map
-#'   on the data used to fit it if `new_data` is `NULL` (those data must have
-#'   been kept in the fitted map, with `keep_data = TRUE` in [fit()], except
-#'   for a relational map), on `new_data` otherwise.
+#'   on the data used to fit it if `new_data` is `NULL`, on `new_data`
+#'   otherwise. Those data must have been kept in the fitted map, with
+#'   `keep_data = TRUE` in [fit()], except for a relational map.
 #' @references Kiviluoto, K. (1996) Topology preservation in self-organizing
 #'   maps, in: *Proceedings of the International Conference on Neural
 #'   Networks (ICNN'96)*, IEEE, vol. 1, pp. 294--299.
@@ -343,24 +343,24 @@ topographic_error.som_fit <- function(object, new_data = NULL, weights = NULL,
 #' [som_model()]). With unnormalised influences, the sums of the units of
 #' the border of the grid, which have fewer neighbours, have fewer terms:
 #' these units minimise the sum more often than those of the centre.
-#' Normalised influences (the default), whose sums are weighted means of the
-#' squared distances, avoid this border effect. The energy
+#' Normalised influences (the default) avoid this border effect: their sums
+#' are weighted means of the squared distances. The energy
 #' depends on the radius: when the neighbourhood of each unit reduces to the
 #' unit itself (radius 0 with the `"linear"` and `"zero_one"` kernels), it
 #' is the quantisation error of the best matching units (that of
 #' [quantisation_error()] with `new_data`). The distances are computed as for
-#' [quantisation_error()]; negative squared distances given by the
-#' relational formula (or by a kernel that is not positive semi-definite)
-#' are replaced by zero, with a warning.
+#' [quantisation_error()]; negative squared distances are replaced by zero,
+#' with a warning. They are given by the relational formula or by a kernel
+#' that is not positive semi-definite.
 #'
 #' @inheritParams quantisation_error
 #' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
 #' @param radius the radius of the neighbourhood (by default, the last
 #'   radius of the training).
 #' @returns The energy (a single number) of the map on the data used to fit
-#'   it if `new_data` is `NULL` (those data must have been kept in the fitted
-#'   map, with `keep_data = TRUE` in [fit()], except for a relational map),
-#'   on `new_data` otherwise.
+#'   it if `new_data` is `NULL`, on `new_data` otherwise. Those data must
+#'   have been kept in the fitted map, with `keep_data = TRUE` in [fit()],
+#'   except for a relational map.
 #' @references Heskes, T. (1999) Energy functions for self-organizing maps,
 #'   in: E. Oja and S. Kaski (eds.), *Kohonen Maps*, Elsevier, pp. 303--315.
 #'

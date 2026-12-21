@@ -19,13 +19,13 @@
 #' (\eqn{r_{ij} > \rho_{ij}}{r_ij > rho_ij}) is an *extrusion*, above it.
 #' For each size \eqn{K} of the neighbourhoods:
 #'
-#' - \eqn{Q_{NX}(K)}{Q_NX(K)}, the sum of the first \eqn{K} rows and
-#'   columns of \eqn{Q}{Q} divided by \eqn{KN}, is the mean proportion of
-#'   the \eqn{K} nearest neighbours of a point in the data space that are
-#'   among its \eqn{K} nearest neighbours on the map;
+#' - \eqn{Q_{NX}(K)}{Q_NX(K)} is the mean proportion of the \eqn{K} nearest
+#'   neighbours of a point in the data space that are among its \eqn{K}
+#'   nearest neighbours on the map: the sum of the first \eqn{K} rows and
+#'   columns of \eqn{Q}{Q} divided by \eqn{KN};
 #' - \eqn{LCMC(K) = Q_{NX}(K) - K / (N - 1)}{LCMC(K) = Q_NX(K) - K / (N -
-#'   1)}, the local continuity meta-criterion of Chen and Buja (2009),
-#'   subtracts the mean overlap of a random projection;
+#'   1)} subtracts the mean overlap of a random projection: it is the local
+#'   continuity meta-criterion of Chen and Buja (2009);
 #' - \eqn{R_{NX}(K) = ((N - 1) Q_{NX}(K) - K) / (N - 1 - K)}{R_NX(K) = ((N -
 #'   1) Q_NX(K) - K) / (N - 1 - K)} rescales it, from 0 for a random
 #'   projection to 1 for a perfect one (Lee, Peluffo-Ordóñez and Verleysen,
@@ -45,12 +45,13 @@
 #' points, as in Lee and Verleysen (2009). The ranks on the map come from
 #' the distances between the units in the prior structure, which have many
 #' ties: the observations of a unit are at the same place, and so are the
-#' units at the same distance of a unit. Breaking these ties at random, all
-#' the orders being equally likely, the curves are their expected values,
-#' computed exactly (the curves are linear in \eqn{Q}{Q}); `keep_matrix =
-#' TRUE` keeps the expected co-ranking matrix. The trustworthiness and the
-#' continuity of [trustworthiness()] are weighted sums of the blocks of the
-#' same matrix outside the first \eqn{K} rows and columns.
+#' units at the same distance of a unit. The curves are their expected
+#' values when these ties are broken at random, all the orders being
+#' equally likely. They are computed exactly (the curves are linear in
+#' \eqn{Q}{Q}); `keep_matrix = TRUE` keeps the expected co-ranking matrix.
+#' The trustworthiness and the continuity of [trustworthiness()] are
+#' weighted sums of the blocks of the same matrix outside the first \eqn{K}
+#' rows and columns.
 #'
 #' With `level = "observations"`, the neighbours of an observation in its
 #' own unit tie on the map: \eqn{R_{NX}(K)}{R_NX(K)} for small \eqn{K}
@@ -74,21 +75,21 @@
 #' of new vectors are completed by the prototypes of their units, as those
 #' of the training observations.
 #'
-#' Any projection of the observations, by a principal component analysis,
-#' multidimensional scaling, t-SNE, UMAP or another map, is measured the
-#' same way, so that a map and the projections it is compared with get the
-#' same measures: `object` gives the coordinates of the observations in the
-#' projection, or their distances there, and `data` the observations. The
-#' ranks in the data space come from the distances between the
-#' observations of `data` (Euclidean distances, dissimilarities or
-#' distances in the feature space of a kernel), with their ties broken by
-#' the order of the observations, and the ranks in the projection from the
-#' Euclidean distances between their coordinates, with their ties, rare in
-#' a continuous projection, handled as those of a map. To compare a
-#' projection with a map, give the data the map was fitted to, as the map
-#' sees them (scaled, with `som_model(scaling = )`). A projection has no
-#' level, and no new data: most projections have no model that places new
-#' points.
+#' Any projection of the observations is measured the same way, so that a
+#' map and the projections it is compared with get the same measures. The
+#' projection can be made by a principal component analysis,
+#' multidimensional scaling, t-SNE, UMAP or another map. `object` gives the
+#' coordinates of the observations in the projection, or their distances
+#' there, and `data` the observations. The ranks in the data space come
+#' from the distances between the observations of `data` (Euclidean
+#' distances, dissimilarities or distances in the feature space of a
+#' kernel), with their ties broken by the order of the observations, and
+#' the ranks in the projection from the Euclidean distances between their
+#' coordinates, with their ties, rare in a continuous projection, handled
+#' as those of a map. To compare a projection with a map, give the data the
+#' map was fitted to, as the map sees them (scaled, with
+#' `som_model(scaling = )`). A projection has no level, and no new data:
+#' most projections have no model that places new points.
 #'
 #' The curves are summarised (see [glance.som_co_ranking()]) by the area
 #' under \eqn{R_{NX}(K)}{R_NX(K)} against \eqn{\log K}{log K}, the mean of
@@ -263,15 +264,16 @@ new_co_ranking <- function(distances, level, keep_matrix, projection) {
 #' accumulated for all `K` at once, by their increments in `K`.
 #'
 #' @param distances the list returned by `topology_distances()`: the
-#'   distances in the data space (whose ties are broken by the order of the
-#'   candidates) and on the map between the points and their candidate
-#'   neighbours.
+#'   distances in the data space and on the map between the points and their
+#'   candidate neighbours. The ties of the distances in the data space are
+#'   broken by the order of the candidates.
 #' @param keep_matrix whether to compute the expected co-ranking matrix.
-#' @returns A list with the expected sums, for `K` from 1 to the number of
-#'   candidates of a point (`N - 1` for `N` points without new data), of the
-#'   first `K` rows and columns (`inside`), of its mild intrusions, below
-#'   the diagonal (`intrusions`), and of its mild extrusions, above it
-#'   (`extrusions`), and the expected matrix (`matrix`, or `NULL`).
+#' @returns A list with the expected sums of the first `K` rows and columns
+#'   (`inside`), of its mild intrusions, below the diagonal (`intrusions`),
+#'   and of its mild extrusions, above it (`extrusions`), and the expected
+#'   matrix (`matrix`, or `NULL`). The sums are given for `K` from 1 to the
+#'   number of candidates of a point (`N - 1` for `N` points without new
+#'   data).
 #' @noRd
 co_ranking_sums <- function(distances, keep_matrix = FALSE) {
   input <- distances$input

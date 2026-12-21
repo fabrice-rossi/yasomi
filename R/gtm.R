@@ -23,9 +23,9 @@
 #' without the neighbourhood and its annealing of the self-organising map.
 #'
 #' The fit maximises the penalised log-likelihood by the EM algorithm (see
-#' [fit.gtm_model()]). The mode of the posterior distribution of the units
-#' given an observation, the unit of largest *responsibility* for it, is
-#' its best matching unit: the measures and the displays of
+#' [fit.gtm_model()]). The best matching unit of an observation is the mode
+#' of the posterior distribution of the units given the observation, the
+#' unit of largest *responsibility* for it: the measures and the displays of
 #' self-organising maps apply to a fitted GTM, which also gives the
 #' responsibilities ([responsibilities()]), the posterior means of the
 #' observations in the latent space ([posterior_means()]), its
@@ -501,11 +501,11 @@ basis_positions <- function(grid, basis) {
 #' maximum.
 #'
 #' The latent points sample the latent space (see the section "Prior
-#' structures" of [gtm_model()]): when the prototypes of neighbouring units
-#' are more than three standard deviations of the noise apart (the median
-#' over the pairs of neighbours, `prototype_step` in
-#' [glance()][glance.gtm_fit()]), the fit warns that the grid is too coarse
-#' for the mapping, with a warning of class `"yasomi_warning_coarse_grid"`.
+#' structures" of [gtm_model()]): the fit warns that the grid is too coarse
+#' for the mapping, with a warning of class `"yasomi_warning_coarse_grid"`,
+#' when the prototypes of neighbouring units are more than three standard
+#' deviations of the noise apart (the median over the pairs of neighbours,
+#' `prototype_step` in [glance()][glance.gtm_fit()]).
 #'
 #' The optional `weights` of the observations act as replication counts, as
 #' for the self-organising map. Missing values (`NA`) are integrated out by

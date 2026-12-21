@@ -90,13 +90,13 @@ between the observations and the prototypes, whose minima are spatial
 medians, by the iterations of Weiszfeld (\code{tuning} is not used).
 }
 
-For a single variable with Gaussian residuals, whose median absolute
-value is about 0.674 standard deviations, the default \code{tuning} values
-are close to the classical constants 1.345 (Huber) and 4.685 (bisquare)
-in standard deviations. The fitted map holds the robust weights of the
-observations computed from the final assignment, \code{robust_weights}: the
-observations of low weight are the outliers of the map. The robust
-updates are implemented for vector data only.
+For a single variable with Gaussian residuals, the default \code{tuning}
+values are close to the classical constants 1.345 (Huber) and 4.685
+(bisquare) in standard deviations: the median absolute value of these
+residuals is about 0.674 standard deviations. The fitted map holds the
+robust weights of the observations computed from the final assignment,
+\code{robust_weights}: the observations of low weight are the outliers of the
+map. The robust updates are implemented for vector data only.
 }
 
 \section{Adaptive weights of the variables}{
@@ -120,12 +120,12 @@ square root of its weight), as the scaling of the data (see the
 \code{scaling} argument of \code{\link[=som_model]{som_model()}}), which includes these weights, so
 that \code{\link[=predict]{predict()}} and the quality measures use the weighted distances.
 
-With \code{adaptive} a vector giving the group of each variable (in the order
-of the columns of the data), the variables of a group share their
-weight, adapted in the same way from the sum of their dispersions,
-under the constraint that the product of the weights of the groups is 1
-(e.g. the indicators coming from the same source, or the dummy
-variables coding the same factor).
+\code{adaptive} can also be a vector giving the group of each variable, in
+the order of the columns of the data: a group holds for instance the
+indicators coming from the same source, or the dummy variables coding
+the same factor. The variables of a group share their weight, adapted in
+the same way from the sum of their dispersions, under the constraint that
+the product of the weights of the groups is 1.
 
 The variables are those of the user: with factors or a formula (see the
 section "Factors" of \code{\link[=som_model]{som_model()}}), the columns of a variable, the

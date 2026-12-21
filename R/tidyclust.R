@@ -36,20 +36,20 @@
 #' units of the data, as [tidy()][tidy.som_fit()] (the scaling of the map
 #' undone, a factor by the proportions of its levels), and the sums of
 #' squares of tidyclust ([tidyclust::sse_within_total()], ...) are computed
-#' around them, in the same units. The fitted map itself, with all the
-#' tools of yasomi (displays, quality measures), is given by
-#' [tidyclust::extract_fit_engine()].
+#' around them, in the same units. [tidyclust::extract_fit_engine()] gives
+#' the fitted map itself, with all the tools of yasomi (displays, quality
+#' measures).
 #'
 #' Only vector data are supported, since tidyclust passes the predictors as a
 #' data frame: the relational and kernel maps are fitted with
 #' [fit()][fit.som_model()] directly. The case weights of tidymodels are not
-#' supported. The engine codes the factors itself: the factors of a formula,
-#' given to [fit()][tidyclust::fit.cluster_spec()] or to a workflow, and
-#' those left by a recipe reach [fit()][fit.som_model()], which codes them
-#' by the indicators of all their levels, weighted by the engine argument
-#' `factors` (see the section "Factors" of [som_model()]); the indicators
-#' made by a recipe (e.g. `recipes::step_dummy()`) are numerical variables
-#' used as they are.
+#' supported. The engine codes the factors itself: [fit()][fit.som_model()]
+#' receives the factors of a formula (given to
+#' [fit()][tidyclust::fit.cluster_spec()] or to a workflow) and those left
+#' by a recipe, and codes them by the indicators of all their levels,
+#' weighted by the engine argument `factors` (see the section "Factors" of
+#' [som_model()]); the indicators made by a recipe (e.g.
+#' `recipes::step_dummy()`) are numerical variables used as they are.
 #'
 #' @param mode the mode of the model, `"partition"` (the only one).
 #' @param engine the computational engine, `"yasomi"` (the only one).

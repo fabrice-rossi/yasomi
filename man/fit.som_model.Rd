@@ -62,13 +62,12 @@ assignment), \code{error} (the quantisation error of the assignment),
 \code{stable} (whether the assignment did not change) and, for
 dissimilarities, kernels and the online algorithm, \code{oscillating}
 (whether it came back to the previous one);
-\item \code{data}: the data (a numeric matrix for vector data, scaled when the
-specification scales them; for a data frame with factors or a
-formula, the coded matrix, with one column per numerical variable or
-term and one per level of a factor, see the section "Factors" of
-\code{\link[=som_model]{som_model()}}; for several dissimilarities, the \code{"dist"} object of
-their combination with the final weights), when \code{keep_data} is
-\code{TRUE};
+\item \code{data}: the data, when \code{keep_data} is \code{TRUE} (a numeric matrix for
+vector data, scaled when the specification scales them; for a data
+frame with factors or a formula, the coded matrix, with one column per
+numerical variable or term and one per level of a factor, see the
+section "Factors" of \code{\link[=som_model]{som_model()}}; for several dissimilarities, the
+\code{"dist"} object of their combination with the final weights);
 \item \code{weights}: the weights of the observations (\code{NULL} without weights);
 \item \code{history}: when \code{keep_history} is \code{TRUE}, the prototypes used by each
 assignment, an array with one slice per row of \code{trace} (units x
@@ -161,9 +160,9 @@ batch and the online algorithms). The initialisations replace the missing
 values by the (weighted) means of their variables. \code{\link[=predict]{predict()}} and the
 quality measures compute the distances in the same way, and
 \code{\link[=som_impute]{som_impute()}} fills the missing values from the prototypes; the
-measures and displays that need the observations themselves (sums of
-squares of \code{\link[=super_cluster]{super_cluster()}}, \code{\link[=trustworthiness]{trustworthiness()}}, the \code{"data"} and
-\code{"projection"} displays) use the data completed in this way.
+measures and displays that need the observations themselves use the data
+completed in this way: the sums of squares of \code{\link[=super_cluster]{super_cluster()}},
+\code{\link[=trustworthiness]{trustworthiness()}}, the \code{"data"} and \code{"projection"} displays.
 
 The online algorithm (\code{\link[=som_online]{som_online()}}) presents the observations in a
 random order: set the seed of the random number generator of R with
@@ -239,10 +238,11 @@ new observations, in the same order or with the same names.
 
 \section{Contingency tables}{
 
-A two-dimensional contingency table (a \code{"table"} object, given e.g. by
+A two-dimensional contingency table is analysed by KORRESP (Cottrell et
+al., 2004; Cottrell and Letrémy, 2005), which maps its rows and its
+columns on the same grid. The table is a \code{"table"} object, given e.g. by
 \code{\link[=table]{table()}} or \code{\link[=xtabs]{xtabs()}}, or a matrix of counts turned into a table by
-\code{\link[=as.table]{as.table()}}) is analysed by KORRESP (Cottrell et al., 2004; Cottrell
-and Letrémy, 2005), which maps its rows and its columns on the same grid.
+\code{\link[=as.table]{as.table()}}.
 With \eqn{p_{ij}}{p[i, j]} the relative frequencies of the table and
 \eqn{r_i}{r[i]} and \eqn{c_j}{c[j]} their margins, the row \eqn{i} is
 described, as in correspondence analysis, by the vector
@@ -261,7 +261,7 @@ margins, the row being extended by the vector of a column drawn from its
 conditional distribution given the row (and the column by a row drawn in
 the same way), as in the original KORRESP.
 
-The fitted map, of class \code{"som_korresp"} (and \code{"som_numeric"}), holds
+The fitted map has class \code{"som_korresp"} (and \code{"som_numeric"}). It holds
 the extended vectors of the rows, then of the columns, in \code{data} (always
 kept), their margins in \code{weights}, and their units in \code{unit}, named by
 the labels of the table. \link[=augment.som_fit]{augment()} gives the unit of

@@ -23,12 +23,13 @@
 #' error.
 #'
 #' The cell of a unit \eqn{c}{c} holds the observations of which it is the
-#' best matching unit. With \eqn{W_c}{W_c} their total weight,
-#' \eqn{\bar{x}_c}{xbar_c} their weighted mean, \eqn{H_c = \sum_j
-#' h_{cj}}{H_c = sum_j h_cj} the sum of the influences on the unit and
+#' best matching unit. The contribution of the cell to the distortion is the
+#' sum of three terms, where \eqn{W_c}{W_c} is the total weight of the
+#' observations of the cell, \eqn{\bar{x}_c}{xbar_c} their weighted mean,
+#' \eqn{H_c = \sum_j h_{cj}}{H_c = sum_j h_cj} the sum of the influences on
+#' the unit and
 #' \eqn{\bar{m}_c = \sum_j h_{cj} m_j / H_c}{mbar_c = sum_j h_cj m_j / H_c}
-#' the mean of the prototypes weighted by these influences, the
-#' contribution of the cell to the distortion is the sum of
+#' the mean of the prototypes weighted by these influences:
 #'
 #' - the local data variance, \eqn{H_c \sum_i w_i \|x_i -
 #'   \bar{x}_c\|^2}{H_c sum_i w_i ||x_i - xbar_c||^2}, the spread of the

@@ -27,9 +27,9 @@ a kernel map.}
 }
 \value{
 The energy (a single number) of the map on the data used to fit
-it if \code{new_data} is \code{NULL} (those data must have been kept in the fitted
-map, with \code{keep_data = TRUE} in \code{\link[=fit]{fit()}}, except for a relational map),
-on \code{new_data} otherwise.
+it if \code{new_data} is \code{NULL}, on \code{new_data} otherwise. Those data must
+have been kept in the fitted map, with \code{keep_data = TRUE} in \code{\link[=fit]{fit()}},
+except for a relational map.
 }
 \description{
 \code{som_energy()} computes the energy of a fitted self-organising map,
@@ -57,15 +57,15 @@ increase slightly (see the section "Neighbourhood kernels" of
 \code{\link[=som_model]{som_model()}}). With unnormalised influences, the sums of the units of
 the border of the grid, which have fewer neighbours, have fewer terms:
 these units minimise the sum more often than those of the centre.
-Normalised influences (the default), whose sums are weighted means of the
-squared distances, avoid this border effect. The energy
+Normalised influences (the default) avoid this border effect: their sums
+are weighted means of the squared distances. The energy
 depends on the radius: when the neighbourhood of each unit reduces to the
 unit itself (radius 0 with the \code{"linear"} and \code{"zero_one"} kernels), it
 is the quantisation error of the best matching units (that of
 \code{\link[=quantisation_error]{quantisation_error()}} with \code{new_data}). The distances are computed as for
-\code{\link[=quantisation_error]{quantisation_error()}}; negative squared distances given by the
-relational formula (or by a kernel that is not positive semi-definite)
-are replaced by zero, with a warning.
+\code{\link[=quantisation_error]{quantisation_error()}}; negative squared distances are replaced by zero,
+with a warning. They are given by the relational formula or by a kernel
+that is not positive semi-definite.
 }
 \examples{
 X <- scale(na.omit(countries[, 8:26]))
