@@ -507,10 +507,10 @@ is_wrapped <- function(grid) {
 
 #' Translations of the copies of a grid that wraps
 #'
-#' A cylinder or a torus is drawn as a sheet; its copies, translated by a
-#' period along the directions in which it wraps, tile the plane (a band
-#' for a cylinder), so that the distance between two units is the smallest
-#' distance between the first one and a copy of the second one.
+#' A cylinder or a torus is drawn as a sheet. Its copies are translated by
+#' a period along the directions in which it wraps: they tile the plane (a
+#' band for a cylinder), so that the distance between two units is the
+#' smallest distance between the first one and a copy of the second one.
 #'
 #' @param grid a prior structure.
 #' @returns A two-column matrix of translations, the null translation

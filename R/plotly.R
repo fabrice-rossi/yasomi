@@ -376,9 +376,9 @@ som_plotly.som_fit <- function(object,
 #' @param options a list of the arguments of `som_plotly.som_fit()`, plus
 #'   the labels of the `fill` and `values` arguments, and the partitions of
 #'   the units of the displays of super-clusters (`partitions`, see
-#'   `super_cluster_partitions()`, with `fill`, whether the cells of the
-#'   hits are coloured by partition), whose first partition is in
-#'   `borders`.
+#'   `super_cluster_partitions()`), whose first partition is in `borders`.
+#'   `partitions$fill` tells whether the cells of the hits are coloured by
+#'   partition.
 #' @param given the names of the arguments that were given.
 #' @param call the environment of the call, for the error messages.
 #' @returns A plotly figure.
@@ -619,10 +619,11 @@ hits_plotly <- function(object, cells, fill, fill_label, tips,
 #' between neighbours at all its copies along the periods of the map that
 #' fall within the frame of its units widened by half a spacing (see
 #' `u_matrix()`), some of them next to none of the two units. The cells of
-#' these values (shapes named `"yasomi-periodic"`) and their tooltips (the
-#' points without unit of a trace whose `meta$periodic` is `TRUE`) are
-#' drawn again in this way when the map rotates (`layout$meta$periodic`
-#' gives the margins of the frame, see `with_rotation()`).
+#' these values and their tooltips are drawn again in this way when the map
+#' rotates (`layout$meta$periodic` gives the margins of the frame, see
+#' `with_rotation()`). The cells are shapes named `"yasomi-periodic"`, and
+#' the tooltips are the points without unit of a trace whose
+#' `meta$periodic` is `TRUE`.
 #'
 #' @param object a fitted map.
 #' @param display the display of the u-matrix (see `distances_display()`).
@@ -924,11 +925,11 @@ glyph_traces <- function(display) {
 #' @param given the names of the arguments that were given.
 #' @param call the environment of the call, for the warning.
 #' @returns A list: `options` and `given`, those of the display of the
-#'   first glyph, whose `glyph` is the first one given, `clock` being left
-#'   out of `given` unless a single glyph is given (the display of the
-#'   first glyph would warn that it ignores `clock`: this function warns
-#'   when no glyph given uses it); and `glyphs`, `NULL` when `glyph` is not
-#'   given, or the glyphs given.
+#'   first glyph, whose `glyph` is the first one given; and `glyphs`, `NULL`
+#'   when `glyph` is not given, or the glyphs given. `clock` is left out of
+#'   `given` unless a single glyph is given. The display of the first glyph
+#'   would warn that it ignores `clock`: this function warns when no glyph
+#'   given uses it.
 #' @noRd
 glyph_options <- function(options, given, call) {
   glyphs <- NULL
@@ -955,9 +956,10 @@ glyph_options <- function(options, given, call) {
 #' @param glyphs `NULL` or the glyphs given.
 #' @param call the environment of the call, for the error messages.
 #' @returns A list of displays of glyphs, `display` first: one per glyph
-#'   given or, when `glyph` is not given, one per glyph available, that of
-#'   `autoplot()` first (the bars of the counts of the levels of a factor,
-#'   the lines otherwise), without bars for numerical observations.
+#'   given or, when `glyph` is not given, one per glyph available, without
+#'   bars for numerical observations, that of `autoplot()` first.
+#'   `autoplot()` draws the bars of the counts of the levels of a factor,
+#'   and the lines otherwise.
 #' @noRd
 glyph_alternatives <- function(object, type, display, options, given,
                                glyphs, call) {
@@ -979,13 +981,13 @@ glyph_alternatives <- function(object, type, display, options, given,
 #'
 #' @param figure a plotly figure of glyphs (see `glyphs_plotly()`).
 #' @param glyphs the glyphs of the figure, the first one shown.
-#' @returns The figure, with buttons above the map, on the right (a menu of
-#'   type `"buttons"` named `"yasomi-glyphs"`, whose buttons carry their
-#'   glyph), below the toolbar of plotly, and the script of
-#'   `glyph_script()`. The legend of the bars, when there is one, is
-#'   horizontal below the map: on the right, it narrowed the plot when it
-#'   appeared and the buttons, placed in the plot, jumped aside (#179). It
-#'   stays with the other glyphs (see `glyphs_plotly()`).
+#' @returns The figure, with buttons above the map, on the right, below the
+#'   toolbar of plotly, and the script of `glyph_script()`. The buttons form
+#'   a menu of type `"buttons"` named `"yasomi-glyphs"`, and carry their
+#'   glyph. The legend of the bars, when there is one, is horizontal below
+#'   the map: on the right, it narrowed the plot when it appeared and the
+#'   buttons, placed in the plot, jumped aside (#179). It stays with the
+#'   other glyphs (see `glyphs_plotly()`).
 #' @noRd
 with_glyph_buttons <- function(figure, glyphs) {
   labels <- c(lines = "Lines", stars = "Stars", bars = "Bars")
@@ -2061,10 +2063,10 @@ colour_scale <- function(n = 33L) {
 #'
 #' @param values a factor.
 #' @param colours `NULL` or the colours of all the levels of `values`.
-#' @returns A list with, for each level present (and for the missing values,
-#'   if any), its `name`, its `colour` (from `colours`, by default the hues
-#'   of ggplot2 of the levels present, grey for the missing values) and its
-#'   `rows` in `values`.
+#' @returns A list with the `name`, the `colour` and the `rows` in `values`
+#'   of each level present, and of the missing values if any. The colours
+#'   come from `colours`, by default the hues of ggplot2 of the levels
+#'   present, grey for the missing values.
 #' @noRd
 level_groups <- function(values, colours = NULL) {
   present <- levels(values) %in% values
@@ -2260,10 +2262,11 @@ borders_trace <- function(grid, groups) {
 #'
 #' With equal scales (`scaleanchor`), plotly widens the range of an axis to
 #' fill the plot and writes the widened range back into the layout: each
-#' change of the size of the plot (a legend shown or hidden by the switch
-#' of the glyphs, a narrower window) then widened it again, and the map
-#' shrank at each change (#179). With `constrain = "domain"`, plotly
-#' narrows the domain of the axis instead, and the ranges stay those given.
+#' change of the size of the plot then widened it again, and the map shrank
+#' at each change (#179). Such changes were a legend shown or hidden by the
+#' switch of the glyphs, or a narrower window. With `constrain = "domain"`,
+#' plotly narrows the domain of the axis instead, and the ranges stay those
+#' given.
 #'
 #' @param layout a plotly layout whose axes have their ranges given.
 #' @returns `layout`, both axes constrained by their domain.

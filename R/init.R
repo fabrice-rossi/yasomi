@@ -749,8 +749,8 @@ weighted_pca <- function(data, weights) {
 
 #' Orient principal axes
 #'
-#' The sign of an eigenvector is arbitrary: linear algebra libraries (the
-#' reference LAPACK, OpenBLAS, Accelerate, MKL) can return either, so that
+#' The sign of an eigenvector is arbitrary: linear algebra libraries can
+#' return either (the reference LAPACK, OpenBLAS, Accelerate, MKL), so that
 #' the PCA initialisation, and the whole training, would depend on the
 #' platform. Each axis is oriented so that the score of largest absolute
 #' value along it is positive (the first one, in the order of the

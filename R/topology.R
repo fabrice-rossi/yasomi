@@ -647,8 +647,8 @@ projection_distances <- function(projection, data, what, fewest,
 
 #' Check the projection of a topology measure
 #'
-#' The other checks of the coordinates (numeric columns, no missing
-#' values) are those of `prepare_data()`.
+#' The other checks of the coordinates are those of `prepare_data()`:
+#' numeric columns, no missing values.
 #'
 #' @param projection the `object` of the measure, which is not a fitted
 #'   map.

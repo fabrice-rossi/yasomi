@@ -209,12 +209,12 @@ shifted_columns <- function(grid, column, row, rows) {
 #' Shift of a map along the ridges of its u-matrix
 #'
 #' The cut between two rows is placed at the top of the drawing, the cut
-#' between two columns (after the rows are shifted, which moves the columns
-#' of a hexagonal grid) at its left edge: the cuts crossed by the most
-#' distant neighbouring prototypes on average. Two neighbouring units are
-#' on either side of the cut between two columns when their columns follow
-#' each other (around the grid); the same for the rows. Ties go to the
-#' first cut.
+#' between two columns at its left edge: the cuts crossed by the most
+#' distant neighbouring prototypes on average. The cut between two columns
+#' is chosen after the rows are shifted, which moves the columns of a
+#' hexagonal grid. Two neighbouring units are on either side of the cut
+#' between two columns when their columns follow each other (around the
+#' grid); the same for the rows. Ties go to the first cut.
 #'
 #' @param map a map fitted on a prior structure that wraps.
 #' @returns The numbers of columns and rows of the shift (see

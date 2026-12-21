@@ -117,10 +117,10 @@ complete_initial_coefficients <- function(prototypes, verbose) {
 #' Complete coefficients over centred observations
 #'
 #' Coefficients \eqn{a} over the observations centred on their (weighted)
-#' centre of mass \eqn{g} define the point \eqn{g + \sum_k a_k (x_k - g)},
-#' whose coefficients over the observations, \eqn{a + (1 - \sum_k a_k) c}
-#' with \eqn{c} the weights of the centre of mass, sum to one, as the
-#' relational formula needs.
+#' centre of mass \eqn{g} define the point \eqn{g + \sum_k a_k (x_k - g)}.
+#' Its coefficients over the observations sum to one, as the relational
+#' formula needs: they are \eqn{a + (1 - \sum_k a_k) c}, with \eqn{c} the
+#' weights of the centre of mass.
 #'
 #' @param coefficients the coefficients, one row per point.
 #' @param weights the weights of the observations in their centre of mass.

@@ -264,15 +264,16 @@ new_co_ranking <- function(distances, level, keep_matrix, projection) {
 #' accumulated for all `K` at once, by their increments in `K`.
 #'
 #' @param distances the list returned by `topology_distances()`: the
-#'   distances in the data space (whose ties are broken by the order of the
-#'   candidates) and on the map between the points and their candidate
-#'   neighbours.
+#'   distances in the data space and on the map between the points and their
+#'   candidate neighbours. The ties of the distances in the data space are
+#'   broken by the order of the candidates.
 #' @param keep_matrix whether to compute the expected co-ranking matrix.
-#' @returns A list with the expected sums, for `K` from 1 to the number of
-#'   candidates of a point (`N - 1` for `N` points without new data), of the
-#'   first `K` rows and columns (`inside`), of its mild intrusions, below
-#'   the diagonal (`intrusions`), and of its mild extrusions, above it
-#'   (`extrusions`), and the expected matrix (`matrix`, or `NULL`).
+#' @returns A list with the expected sums of the first `K` rows and columns
+#'   (`inside`), of its mild intrusions, below the diagonal (`intrusions`),
+#'   and of its mild extrusions, above it (`extrusions`), and the expected
+#'   matrix (`matrix`, or `NULL`). The sums are given for `K` from 1 to the
+#'   number of candidates of a point (`N - 1` for `N` points without new
+#'   data).
 #' @noRd
 co_ranking_sums <- function(distances, keep_matrix = FALSE) {
   input <- distances$input

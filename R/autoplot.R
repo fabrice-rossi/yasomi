@@ -1383,10 +1383,10 @@ field_lengths <- function(data) {
 #'
 #' @param grid the prior structure of the map.
 #' @param data the vectors of the fields (see `gradient_field()`).
-#' @returns For each row of `data`, `""` or, at the units whose cells are
-#'   the bands of the poles of the map of a sphere, drawn without arrow,
-#'   the longitude on the map of the meridian along which their vector
-#'   leaves the pole, a text for the tooltips.
+#' @returns For each row of `data`, a text for the tooltips. It is `""`,
+#'   except at the units whose cells are the bands of the poles of the map
+#'   of a sphere, drawn without arrow: there, it is the longitude on the map
+#'   of the meridian along which their vector leaves the pole.
 #' @noRd
 field_meridians <- function(grid, data) {
   text <- character(nrow(data))

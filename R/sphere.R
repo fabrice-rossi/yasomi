@@ -1057,10 +1057,11 @@ sphere_segments <- function(grid, from, to) {
 
 #' Smooth surface of the u-matrix of a sphere
 #'
-#' The values of the u-matrix, with copies of those near the edge of the
-#' map on the other edge, are interpolated on a regular grid of nodes that
-#' covers the map, its outside included (see [distance_surface()], which
-#' sets the nodes outside the map to `NA`).
+#' The values of the u-matrix are interpolated on a regular grid of nodes
+#' that covers the map, its outside included (see [distance_surface()],
+#' which sets the nodes outside the map to `NA`). The interpolation also
+#' uses copies of the values near the edge of the map, placed on the other
+#' edge.
 #'
 #' @param pd the distances between the prototypes of a map on a sphere.
 #' @param form `"mean"` or `"full"`.

@@ -484,10 +484,10 @@ decode_frame <- function(coding, data) {
 #' Columns of each variable of a map of vector data
 #'
 #' @param object a map fitted to vector data.
-#' @returns A named list with one element per variable of the user (a
-#'   column of the data frame, or a term of the formula, with its coding),
-#'   the indices of its columns in the prototypes; without a coding, one
-#'   element per column, named by `variable_names()`.
+#' @returns A named list with one element per variable of the user, the
+#'   indices of its columns in the prototypes; without a coding, one element
+#'   per column, named by `variable_names()`. A variable of the user is a
+#'   column of the data frame, or a term of the formula, with its coding.
 #' @noRd
 variable_columns <- function(object) {
   coding <- object$coding

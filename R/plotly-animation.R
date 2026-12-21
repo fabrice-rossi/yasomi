@@ -168,9 +168,9 @@ animation_frames <- function(frames) {
 
 #' Script of the animation of the training
 #'
-#' @returns The JavaScript function, attached by [htmlwidgets::onRender()]
-#'   with the data of the frames (see `with_animation()`), that adds the
-#'   frames to the figure.
+#' @returns The JavaScript function that adds the frames to the figure,
+#'   attached by [htmlwidgets::onRender()] with the data of the frames (see
+#'   `with_animation()`).
 #' @noRd
 animation_script <- function() {
   read_script("plotly-animation.js")

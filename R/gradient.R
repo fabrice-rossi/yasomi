@@ -480,10 +480,10 @@ field_vectors <- function(distances, weights) {
 #' length. The chord looks at the projection on the scale of the cells,
 #' the scale of the drawn arrows, and works for every projection; near the
 #' poles of the map, where the projection shears most, the direction of
-#' the image of a vector depends on that scale. The two units whose cells
-#' are drawn as bands along the top and the bottom of the map (see
-#' `pole_units()`) get no direction: every direction leaves a pole of the
-#' map along a meridian, which the band stretches into a line.
+#' the image of a vector depends on that scale. No direction is given to
+#' the two units whose cells are drawn as bands along the top and the
+#' bottom of the map (see `pole_units()`): every direction leaves a pole of
+#' the map along a meridian, which the band stretches into a line.
 #'
 #' @param grid a spherical prior structure, with its projection.
 #' @param vectors a three-column matrix of vectors tangent to the sphere.

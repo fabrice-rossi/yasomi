@@ -488,8 +488,8 @@ random_fit <- function(model) {
 #' @param call the environment of the call, for the error messages.
 #' @returns A named list with, for each argument, the list of its candidate
 #'   values: a vector is split into its elements, a list kept as is, and any
-#'   other object (an initialisation, an algorithm, a grid, a matrix of
-#'   prototypes) is a single value.
+#'   other object is a single value (an initialisation, an algorithm, a
+#'   grid, a matrix of prototypes).
 #' @noRd
 tune_values <- function(values, call = rlang::caller_env()) {
   if (length(values) == 0L) {
