@@ -14,11 +14,14 @@
 #'   space induced by the kernel. The prototypes are then represented by
 #'   their coefficients over the observations.
 #'
-#' The initial prototypes are chosen at random by default
-#' ([som_init_random()], random observations), or given as a matrix (one
-#' row per cluster) or with [som_init_given()]. The `"partition"` and
-#' `"uniform"` random methods of [som_init_random()] are also available; the
-#' PCA initialisation, which needs a prior structure, is not.
+#' The initial prototypes are drawn at random by default, by the seeding
+#' of k-means++ (`som_init_random("kmeans++")`, see [som_init_random()]):
+#' observations spread over the data, each drawn with a probability
+#' proportional to its squared distance to the closest one already drawn.
+#' They can also be given as a matrix (one row per cluster) or with
+#' [som_init_given()]. The other random methods of [som_init_random()] are
+#' available; the PCA initialisation, which needs a prior structure, is
+#' not.
 #'
 #' Vector data are scaled and their factors coded as by a map: `scaling`,
 #' `factors` and `ordered` are those of [som_model()] (see its sections
@@ -46,6 +49,9 @@
 #' @seealso [som_model()] for self-organising maps, which provide both a
 #'   clustering and a visualisation; [stats::kmeans()] for the
 #'   implementations of the stats package.
+#' @references Arthur, D. and Vassilvitskii, S. (2007) k-means++: the
+#'   advantages of careful seeding, in: *Proceedings of the 18th Annual
+#'   ACM-SIAM Symposium on Discrete Algorithms (SODA 2007)*, pp. 1027--1035.
 #' @family k-means
 #' @examples
 #' # inspired by the examples of kmeans() in the stats package
@@ -79,7 +85,8 @@
 #' fkm
 #' tidy(fkm)
 #' @export
-kmeans_model <- function(k, init = som_init_random(), max_iter = 75,
+kmeans_model <- function(k, init = som_init_random("kmeans++"),
+                         max_iter = 75,
                          scaling = c("none", "centre", "unit_variance"),
                          factors = c("balanced", "raw", "standardised", "famd"),
                          ordered = c("indicators", "integer")) {
@@ -249,15 +256,12 @@ kmeans_init <- function(model, data, weights, call = rlang::caller_env()) {
   init <- model$init
   kernel <- inherits(data, "kernel_matrix")
   if (inherits(init, "som_init_random")) {
-    method <- switch(init$method,
-      observations = "prototypes",
-      partition = "cluster",
-      uniform = "random"
-    )
+    method <- random_method(init)
+    candidates <- init$candidates %||% 1L
     if (kernel) {
-      convex_prototypes_random(data, model$k, method, weights)
+      convex_prototypes_random(data, model$k, method, weights, candidates)
     } else {
-      prototypes_random(data, model$k, method, weights)
+      prototypes_random(data, model$k, method, weights, candidates)
     }
   } else {
     type <- data_type(data)

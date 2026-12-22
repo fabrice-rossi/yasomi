@@ -102,7 +102,7 @@
       -- Batch k-means specification --
       
       * 4 clusters, at most 10 iterations.
-      * Initialisation: random (observations).
+      * Initialisation: random (kmeans++).
 
 ---
 

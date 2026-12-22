@@ -231,3 +231,107 @@ test_that("the scaling and the coding of the k-means are described", {
     fit(model, ~ x + colour + size, data = data)
   })
 })
+
+#' Seeds of k-means++, computed naively
+#'
+#' @param squared the matrix of the squared distances between the
+#'   observations.
+#' @param k the number of seeds.
+#' @param weights the weights of the observations, or `NULL`.
+#' @param candidates the number of candidates of each step.
+#' @returns The indices of the seeds, drawn as `plus_plus_seeds()` draws
+#'   them.
+#' @noRd
+naive_plus_plus <- function(squared, k, weights = NULL, candidates = 1) {
+  n <- nrow(squared)
+  w <- if (is.null(weights)) rep(1, n) else weights
+  seeds <- sample.int(n, 1, prob = w)
+  closest <- squared[, seeds]
+  while (length(seeds) < k) {
+    p <- w * closest
+    if (all(p == 0)) {
+      p <- w
+    }
+    drawn <- sample.int(n, candidates, replace = TRUE, prob = p)
+    potentials <- vapply(drawn, function(j) {
+      sum(w * pmin(closest, squared[, j]))
+    }, double(1))
+    best <- drawn[which.min(potentials)]
+    seeds <- c(seeds, best)
+    closest <- pmin(closest, squared[, best])
+  }
+  seeds
+}
+
+test_that("k-means++ draws spread observations", {
+  X <- scale(iris[1:4])
+  squared <- as.matrix(dist(X))^2
+  grid <- som_grid(4, 3)
+  weights <- rep(c(1, 0, 2), 50)
+  for (candidates in c(1, 3)) {
+    init <- som_init_random("kmeans++", candidates = candidates)
+    seeds <- withr::with_seed(4, naive_plus_plus(squared, 12,
+      candidates = candidates
+    ))
+    expect_identical(
+      withr::with_seed(4, initial_prototypes(init, X, grid)),
+      X[seeds, ]
+    )
+    weighted <- withr::with_seed(4, naive_plus_plus(squared, 12,
+      weights = weights, candidates = candidates
+    ))
+    expect_identical(
+      withr::with_seed(4, initial_prototypes(init, X, grid, weights)),
+      X[weighted, ]
+    )
+    # the observations of zero weight are never drawn
+    expect_true(all(weights[weighted] > 0))
+    # dissimilarities and kernels give the same seeds, as coefficients
+    one_hot <- diag(1, 150)[seeds, ]
+    expect_identical(
+      withr::with_seed(4, initial_prototypes(init, dist(X), grid)),
+      one_hot
+    )
+    expect_identical(
+      withr::with_seed(4, initial_prototypes(
+        init, as_kernel_matrix(tcrossprod(X)), grid
+      )),
+      one_hot
+    )
+  }
+  # more seeds than distinct observations: they are drawn again
+  few <- X[c(1, 51, 101, 1), ]
+  seeds <- withr::with_seed(2, initial_prototypes(
+    som_init_random("kmeans++"), few, som_grid(3, 2)
+  ))
+  expect_identical(nrow(unique(seeds)), 3L)
+  expect_identical(nrow(seeds), 6L)
+})
+
+test_that("k-means++ is the default initialisation of the k-means", {
+  X <- scale(iris[1:4])
+  model <- kmeans_model(3)
+  expect_identical(model$init, som_init_random("kmeans++"))
+  seeds <- withr::with_seed(8, naive_plus_plus(as.matrix(dist(X))^2, 3))
+  expect_identical(
+    withr::with_seed(8, fit(model, X))$cluster,
+    fit(kmeans_model(3, init = X[seeds, ]), X)$cluster
+  )
+  K <- as_kernel_matrix(tcrossprod(X))
+  kernel <- withr::with_seed(8, fit(model, K))
+  expect_identical(kernel$cluster, withr::with_seed(8, fit(model, X))$cluster)
+  # a map can start from it, and som_tune() restarts it
+  map <- withr::with_seed(3, fit(
+    som_model(som_grid(3, 2), init = som_init_random("kmeans++")), X
+  ))
+  expect_s3_class(map, "som_numeric")
+  expect_true(random_fit(som_model(som_grid(3, 2),
+    init = som_init_random("kmeans++")
+  )))
+  expect_snapshot({
+    som_init_random("kmeans++")
+    som_init_random("kmeans++", candidates = 3)
+  })
+  expect_snapshot(som_init_random("partition", candidates = 2), error = TRUE)
+  expect_error(som_init_random("kmeans++", candidates = 0))
+})
