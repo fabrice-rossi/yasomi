@@ -128,20 +128,20 @@ km
 #> ── Batch k-means clustering ──
 #> 
 #> • 3 clusters of 150 observations.
-#> • Quantisation error: 0.927328, after 8 iterations.
+#> • Quantisation error: 0.927654, after 7 iterations.
 table(km$cluster, iris$Species)
 #>    
 #>     setosa versicolor virginica
-#>   1      0         39        17
-#>   2      0         11        33
-#>   3     50          0         0
+#>   1     50          0         0
+#>   2      0         12        39
+#>   3      0         38        11
 
 # the species as a factor, coded by the indicators of its levels
 km <- fit(kmeans_model(3, scaling = "unit_variance"), iris)
 table(km$cluster, iris$Species)
 #>    
 #>     setosa versicolor virginica
-#>   1     50          0         0
+#>   1      0         50         1
 #>   2      0          0        49
-#>   3      0         50         1
+#>   3     50          0         0
 ```

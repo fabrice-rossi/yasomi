@@ -60,8 +60,8 @@ and the training ends with an assignment. The initial prototypes are the
 observations closest to those of the initialisation of the specification
 (by the relational formula, see
 [`fit()`](https://generics.r-lib.org/reference/fit.html)); with
-`som_init_random("observations")`, they are observations drawn at
-random.
+`som_init_random("observations")` or `som_init_random("kmeans++")`, they
+are observations drawn at random.
 
 A fitted median map is a relational map (class `"som_relational"`) whose
 prototypes have a single coefficient equal to one, that of their

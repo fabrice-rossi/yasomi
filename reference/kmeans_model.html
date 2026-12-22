@@ -77,7 +77,7 @@ the partition is stable.</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">kmeans_model</span><span class="op">(</span></span>
 <span>  <span class="va">k</span>,</span>
-<span>  init <span class="op">=</span> <span class="fu"><a href="som_init_pca.html">som_init_random</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  init <span class="op">=</span> <span class="fu"><a href="som_init_pca.html">som_init_random</a></span><span class="op">(</span><span class="st">"kmeans++"</span><span class="op">)</span>,</span>
 <span>  max_iter <span class="op">=</span> <span class="fl">75</span>,</span>
 <span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"centre"</span>, <span class="st">"unit_variance"</span><span class="op">)</span>,</span>
 <span>  factors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"balanced"</span>, <span class="st">"raw"</span>, <span class="st">"standardised"</span>, <span class="st">"famd"</span><span class="op">)</span>,</span>
@@ -133,17 +133,26 @@ their levels (<code>"indicators"</code>, default) or their integer codes
 the kernel k-means, which (implicitly) clusters the data in the feature
 space induced by the kernel. The prototypes are then represented by
 their coefficients over the observations.</p></li>
-</ul><p>The initial prototypes are chosen at random by default
-(<code><a href="som_init_pca.html">som_init_random()</a></code>, random observations), or given as a matrix (one
-row per cluster) or with <code><a href="som_init_pca.html">som_init_given()</a></code>. The <code>"partition"</code> and
-<code>"uniform"</code> random methods of <code><a href="som_init_pca.html">som_init_random()</a></code> are also available; the
-PCA initialisation, which needs a prior structure, is not.</p>
+</ul><p>The initial prototypes are drawn at random by default, by the seeding
+of k-means++ (<code>som_init_random("kmeans++")</code>, see <code><a href="som_init_pca.html">som_init_random()</a></code>):
+observations spread over the data, each drawn with a probability
+proportional to its squared distance to the closest one already drawn.
+They can also be given as a matrix (one row per cluster) or with
+<code><a href="som_init_pca.html">som_init_given()</a></code>. The other random methods of <code><a href="som_init_pca.html">som_init_random()</a></code> are
+available; the PCA initialisation, which needs a prior structure, is
+not.</p>
 <p>Vector data are scaled and their factors coded as by a map: <code>scaling</code>,
 <code>factors</code> and <code>ordered</code> are those of <code><a href="som_model.html">som_model()</a></code> (see its sections
 "Scaling" and "Factors"), and <a href="fit.kmeans_model.html">fit()</a> takes a
 formula. The prototype of a factor coded by indicators holds the
 (weighted, coded) frequencies of its levels in the cluster, which
 <a href="kmeans_tidiers.html">tidy()</a> gives as proportions.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Arthur, D. and Vassilvitskii, S. (2007) k-means++: the
+advantages of careful seeding, in: <em>Proceedings of the 18th Annual
+ACM-SIAM Symposium on Discrete Algorithms (SODA 2007)</em>, pp. 1027–1035.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -174,14 +183,14 @@ implementations of the stats package.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Batch k-means specification</span> ──</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">3</span> clusters, at most <span style="color: #0000BB;">75</span> iterations.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Initialisation: random (observations).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Initialisation: random (kmeans++).</span>
 <span class="r-in"><span><span class="va">km</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">U</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">km</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Batch k-means clustering</span> ──</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">3</span> clusters of <span style="color: #0000BB;">600</span> observations.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Quantisation error: <span style="color: #0000BB;">0.310413</span>, after <span style="color: #0000BB;">9</span> iterations.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Quantisation error: <span style="color: #0000BB;">0.31042</span>, after <span style="color: #0000BB;">5</span> iterations.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">U</span>, col <span class="op">=</span> <span class="va">km</span><span class="op">$</span><span class="va">cluster</span>, cex <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">km</span><span class="op">$</span><span class="va">prototypes</span>, col <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, pch <span class="op">=</span> <span class="fl">20</span>, cex <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="kmeans_model-1.png" alt="" width="700" height="433"></span>
@@ -204,15 +213,15 @@ implementations of the stats package.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Batch k-means clustering</span> ──</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">3</span> clusters of <span style="color: #0000BB;">150</span> observations.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Quantisation error: <span style="color: #0000BB;">0.43131</span>, after <span style="color: #0000BB;">3</span> iterations.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Quantisation error: <span style="color: #0000BB;">0.43131</span>, after <span style="color: #0000BB;">4</span> iterations.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Scaling: centred variables of unit variance.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Formula: `~log(Sepal.Length) + Petal.Width + Species`.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Factors coded by balanced indicators: <span style="color: #00BB00;">Species</span>.</span>
 <span class="r-in"><span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">fkm</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   cluster size log(Sepal.Length) Petal.Width Species_setosa Species_versicolor</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1       1   50          1.880654       2.026              0                  0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2       2   50          1.777319       1.326              0                  1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3       3   50          1.608205       0.246              1                  0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2       2   50          1.608205       0.246              1                  0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3       3   50          1.777319       1.326              0                  1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Species_virginica</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1                 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2                 0</span>

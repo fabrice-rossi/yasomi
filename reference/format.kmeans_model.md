@@ -57,11 +57,11 @@ model
 #> ── Batch k-means specification ──
 #> 
 #> • 3 clusters, at most 75 iterations.
-#> • Initialisation: random (observations).
+#> • Initialisation: random (kmeans++).
 fit(model, scale(iris[1:4]))
 #> 
 #> ── Batch k-means clustering ──
 #> 
 #> • 3 clusters of 150 observations.
-#> • Quantisation error: 0.927328, after 8 iterations.
+#> • Quantisation error: 0.927328, after 7 iterations.
 ```

@@ -842,6 +842,15 @@ methods and by functions returning data frames.
   tables. The map starts organised, and a short training from a small
   radius refines it
   ([\#170](https://github.com/fabrice-rossi/yasomi/issues/170)).
+- `som_init_random("kmeans++")` draws the initial prototypes by the
+  seeding of k-means++ (Arthur and Vassilvitskii, 2007): observations
+  spread over the data, each drawn with a probability proportional to
+  its squared distance to the closest one already drawn. `candidates`
+  gives the greedy variant of scikit-learn. It is the new default
+  initialisation of
+  [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md),
+  for vector and kernel data alike, and it can start a map of any type
+  of data.
 
 ### Factors and formulas
 

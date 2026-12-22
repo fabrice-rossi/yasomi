@@ -74,7 +74,10 @@ a fit.</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">som_init_pca</span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">som_init_random</span><span class="op">(</span>method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"observations"</span>, <span class="st">"partition"</span>, <span class="st">"uniform"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">som_init_random</span><span class="op">(</span></span>
+<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"observations"</span>, <span class="st">"partition"</span>, <span class="st">"uniform"</span>, <span class="st">"kmeans++"</span><span class="op">)</span>,</span>
+<span>  candidates <span class="op">=</span> <span class="fl">1</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">som_init_given</span><span class="op">(</span><span class="va">prototypes</span><span class="op">)</span></span>
 <span></span>
@@ -89,7 +92,13 @@ a fit.</p>
 
 <dl><dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
 <dd><p>the random initialisation method, <code>"observations"</code>
-(default), <code>"partition"</code> or <code>"uniform"</code> (see Details).</p></dd>
+(default), <code>"partition"</code>, <code>"uniform"</code> or <code>"kmeans++"</code> (see Details).</p></dd>
+
+
+<dt id="arg-candidates">candidates<a class="anchor" aria-label="anchor" href="#arg-candidates"></a></dt>
+<dd><p>for <code>"kmeans++"</code>, the number of observations drawn at
+each step: 1 (default) for the original algorithm, more for the greedy
+variant (see Details).</p></dd>
 
 
 <dt id="arg-prototypes">prototypes<a class="anchor" aria-label="anchor" href="#arg-prototypes"></a></dt>
@@ -177,7 +186,7 @@ cylinder three and a ring two. The units of a sphere (see
 axes, within two standard deviations of the centre along each of them,
 its poles on the third axis; a missing axis (in data of one or two
 variables) flattens the ellipsoid.</p>
-<p><code>som_init_random()</code> draws the prototypes at random, with one of three
+<p><code>som_init_random()</code> draws the prototypes at random, with one of four
 methods:</p><ul><li><p><code>"observations"</code> (default): a random subset of the observations
 (drawn with replacement when the grid is larger than the data set).
 When there are weights, the probability of choosing an observation is
@@ -192,6 +201,19 @@ observations, in which the weights give the prior importance of the
 observations: if the first observation has weight 2 and the second
 weight 1, the coefficient of the first observation is on average twice
 that of the second.</p></li>
+<li><p><code>"kmeans++"</code>: the seeding of k-means++ (Arthur and Vassilvitskii,
+2007), spread over the data. The first prototype is an observation
+drawn at random. Each next one is an observation drawn with a
+probability proportional to its squared distance to the closest
+prototype already drawn (times its weight, when there are weights).
+With <code>candidates</code> greater than 1, each step draws that many
+observations and keeps the one that lowers most the sum of the squared
+distances of the observations to their closest prototypes: the greedy
+variant of scikit-learn, whose default is \(2 + \lfloor \log k
+  \rfloor\) candidates for \(k\) prototypes. It is
+the default initialisation of <code><a href="kmeans_model.html">kmeans_model()</a></code>. Its prototypes are
+observations placed on the grid in a random order: a map is better
+started by the PCA.</p></li>
 </ul><p><code>som_init_given()</code> uses given prototypes: a matrix with one row per unit
 of the prior structure, or the prototypes of a fitted map (for instance to
 resume a training). For vector data, the prototypes are vectors with one
@@ -220,6 +242,12 @@ is laid on the rectangle of the grid, whose edges are glued, and a
 sphere is not supported. The map starts organised: train it from a
 smaller radius than the default, for instance a tenth of the diameter of
 the grid, with fewer steps (<code>max_radius</code> and <code>steps</code> of <code><a href="som_model.html">som_model()</a></code>).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Arthur, D. and Vassilvitskii, S. (2007) k-means++: the
+advantages of careful seeding, in: <em>Proceedings of the 18th Annual
+ACM-SIAM Symposium on Discrete Algorithms (SODA 2007)</em>, pp. 1027–1035.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

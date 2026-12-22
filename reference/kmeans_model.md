@@ -12,7 +12,7 @@ stable.
 ``` r
 kmeans_model(
   k,
-  init = som_init_random(),
+  init = som_init_random("kmeans++"),
   max_iter = 75,
   scaling = c("none", "centre", "unit_variance"),
   factors = c("balanced", "raw", "standardised", "famd"),
@@ -75,14 +75,17 @@ batch k-means for two data representations:
   feature space induced by the kernel. The prototypes are then
   represented by their coefficients over the observations.
 
-The initial prototypes are chosen at random by default
-([`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
-random observations), or given as a matrix (one row per cluster) or with
+The initial prototypes are drawn at random by default, by the seeding of
+k-means++ (`som_init_random("kmeans++")`, see
+[`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)):
+observations spread over the data, each drawn with a probability
+proportional to its squared distance to the closest one already drawn.
+They can also be given as a matrix (one row per cluster) or with
 [`som_init_given()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md).
-The `"partition"` and `"uniform"` random methods of
+The other random methods of
 [`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
-are also available; the PCA initialisation, which needs a prior
-structure, is not.
+are available; the PCA initialisation, which needs a prior structure, is
+not.
 
 Vector data are scaled and their factors coded as by a map: `scaling`,
 `factors` and `ordered` are those of
@@ -93,6 +96,12 @@ takes a formula. The prototype of a factor coded by indicators holds the
 (weighted, coded) frequencies of its levels in the cluster, which
 [tidy()](https://fabrice-rossi.github.io/yasomi/reference/kmeans_tidiers.md)
 gives as proportions.
+
+## References
+
+Arthur, D. and Vassilvitskii, S. (2007) k-means++: the advantages of
+careful seeding, in: *Proceedings of the 18th Annual ACM-SIAM Symposium
+on Discrete Algorithms (SODA 2007)*, pp. 1027–1035.
 
 ## See also
 
@@ -125,14 +134,14 @@ model
 #> ── Batch k-means specification ──
 #> 
 #> • 3 clusters, at most 75 iterations.
-#> • Initialisation: random (observations).
+#> • Initialisation: random (kmeans++).
 km <- fit(model, U)
 km
 #> 
 #> ── Batch k-means clustering ──
 #> 
 #> • 3 clusters of 600 observations.
-#> • Quantisation error: 0.310413, after 9 iterations.
+#> • Quantisation error: 0.31042, after 5 iterations.
 plot(U, col = km$cluster, cex = 0.5)
 points(km$prototypes, col = 1:3, pch = 20, cex = 2)
 
@@ -155,15 +164,15 @@ fkm
 #> ── Batch k-means clustering ──
 #> 
 #> • 3 clusters of 150 observations.
-#> • Quantisation error: 0.43131, after 3 iterations.
+#> • Quantisation error: 0.43131, after 4 iterations.
 #> • Scaling: centred variables of unit variance.
 #> • Formula: `~log(Sepal.Length) + Petal.Width + Species`.
 #> • Factors coded by balanced indicators: Species.
 tidy(fkm)
 #>   cluster size log(Sepal.Length) Petal.Width Species_setosa Species_versicolor
 #> 1       1   50          1.880654       2.026              0                  0
-#> 2       2   50          1.777319       1.326              0                  1
-#> 3       3   50          1.608205       0.246              1                  0
+#> 2       2   50          1.608205       0.246              1                  0
+#> 3       3   50          1.777319       1.326              0                  1
 #>   Species_virginica
 #> 1                 1
 #> 2                 0

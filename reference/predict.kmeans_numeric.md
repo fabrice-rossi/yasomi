@@ -77,23 +77,23 @@ train <- sample(nrow(X), 100)
 km <- fit(kmeans_model(3), X[train, ])
 head(predict(km, X[-train, ]))
 #>   .cluster .distance
-#> 1        1 0.2169951
-#> 2        1 0.6533115
-#> 3        1 1.4216850
-#> 4        1 0.8062695
-#> 5        1 1.6338557
-#> 6        1 1.1948095
+#> 1        2 0.1969741
+#> 2        3 0.9155016
+#> 3        3 0.6005644
+#> 4        3 0.7689081
+#> 5        2 1.3074682
+#> 6        2 0.8584376
 
 # a factor, coded as the training data
 fkm <- fit(kmeans_model(3, scaling = "unit_variance"), iris[train, ])
 head(predict(fkm, iris[-train, ]))
 #>   .cluster .distance
-#> 1        1 0.2227647
-#> 2        1 0.6676140
-#> 3        1 1.4518287
-#> 4        1 0.8181414
-#> 5        1 1.6741138
-#> 6        1 1.2179539
+#> 1        3 0.2274536
+#> 2        3 0.6827444
+#> 3        3 1.4850926
+#> 4        3 0.8332767
+#> 5        3 1.7143492
+#> 6        3 1.2439404
 
 # the kernel k-means, with the linear kernel
 kkm <- fit(kmeans_model(3), as_kernel_matrix(tcrossprod(X[train, ])))
@@ -101,10 +101,10 @@ head(predict(kkm, tcrossprod(X[train, ], X[-train, ]),
   new_data_norms = rowSums(X[-train, ]^2)
 ))
 #>   .cluster .distance
-#> 1        1 0.2169951
-#> 2        1 0.6533115
-#> 3        1 1.4216850
-#> 4        1 0.8062695
-#> 5        1 1.6338557
-#> 6        1 1.1948095
+#> 1        2 0.2169951
+#> 2        2 0.6533115
+#> 3        2 1.4216850
+#> 4        2 0.8062695
+#> 5        2 1.6338557
+#> 6        2 1.1948095
 ```

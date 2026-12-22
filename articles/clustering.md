@@ -226,14 +226,16 @@ p-values of the tests are too small.
 
 A k-means clustering of the data into four clusters explains a similar
 proportion of their variance, 60%, but its clusters are not organised on
-a map.
+a map. The k-means falls into local optima, which depend on its random
+initial prototypes: we keep the best of ten runs.
 
 ``` r
 
 set.seed(1)
-kmeans_fit <- fit(kmeans_model(4), X)
+runs <- lapply(1:10, function(run) fit(kmeans_model(4), X))
+kmeans_fit <- runs[[which.min(sapply(runs, quantisation_error))]]
 1 - quantisation_error(kmeans_fit) / mean(rowSums(scale(X, scale = FALSE)^2))
-#> [1] 0.5972515
+#> [1] 0.5974001
 ```
 
 Its clusters can be placed on the map: each unit is coloured by the

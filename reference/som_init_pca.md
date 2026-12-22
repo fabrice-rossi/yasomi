@@ -12,7 +12,10 @@ The prototypes are computed by
 ``` r
 som_init_pca()
 
-som_init_random(method = c("observations", "partition", "uniform"))
+som_init_random(
+  method = c("observations", "partition", "uniform", "kmeans++"),
+  candidates = 1
+)
 
 som_init_given(prototypes)
 
@@ -26,7 +29,13 @@ initial_prototypes(init, data, grid, weights = NULL)
 - method:
 
   the random initialisation method, `"observations"` (default),
-  `"partition"` or `"uniform"` (see Details).
+  `"partition"`, `"uniform"` or `"kmeans++"` (see Details).
+
+- candidates:
+
+  for `"kmeans++"`, the number of observations drawn at each step: 1
+  (default) for the original algorithm, more for the greedy variant (see
+  Details).
 
 - prototypes:
 
@@ -120,7 +129,7 @@ standard deviations of the centre along each of them, its poles on the
 third axis; a missing axis (in data of one or two variables) flattens
 the ellipsoid.
 
-`som_init_random()` draws the prototypes at random, with one of three
+`som_init_random()` draws the prototypes at random, with one of four
 methods:
 
 - `"observations"` (default): a random subset of the observations (drawn
@@ -140,6 +149,21 @@ methods:
   importance of the observations: if the first observation has weight 2
   and the second weight 1, the coefficient of the first observation is
   on average twice that of the second.
+
+- `"kmeans++"`: the seeding of k-means++ (Arthur and Vassilvitskii,
+  2007), spread over the data. The first prototype is an observation
+  drawn at random. Each next one is an observation drawn with a
+  probability proportional to its squared distance to the closest
+  prototype already drawn (times its weight, when there are weights).
+  With `candidates` greater than 1, each step draws that many
+  observations and keeps the one that lowers most the sum of the squared
+  distances of the observations to their closest prototypes: the greedy
+  variant of scikit-learn, whose default is \\2 + \lfloor \log k
+  \rfloor\\ candidates for \\k\\ prototypes. It is the default
+  initialisation of
+  [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md).
+  Its prototypes are observations placed on the grid in a random order:
+  a map is better started by the PCA.
 
 `som_init_given()` uses given prototypes: a matrix with one row per unit
 of the prior structure, or the prototypes of a fitted map (for instance
@@ -173,6 +197,12 @@ organised: train it from a smaller radius than the default, for instance
 a tenth of the diameter of the grid, with fewer steps (`max_radius` and
 `steps` of
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)).
+
+## References
+
+Arthur, D. and Vassilvitskii, S. (2007) k-means++: the advantages of
+careful seeding, in: *Proceedings of the 18th Annual ACM-SIAM Symposium
+on Discrete Algorithms (SODA 2007)*, pp. 1027–1035.
 
 ## See also
 

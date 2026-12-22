@@ -140,8 +140,9 @@ interpret. As in the batch algorithm (<code><a href="som_batch.html">som_batch()
 <code>"continuous"</code> (one epoch per radius) or <code>"stepwise"</code>, and the training
 ends with an assignment. The initial prototypes are the observations
 closest to those of the initialisation of the specification (by the
-relational formula, see <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>); with <code>som_init_random("observations")</code>,
-they are observations drawn at random.</p>
+relational formula, see <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>); with <code>som_init_random("observations")</code>
+or <code>som_init_random("kmeans++")</code>, they are observations drawn at
+random.</p>
 <p>A fitted median map is a relational map (class <code>"som_relational"</code>)
 whose prototypes have a single coefficient equal to one, that of their
 observation, so that the squared dissimilarities between the

@@ -151,8 +151,8 @@ k_means <- fit(kmeans_model(2), data$chainlink)
 table(k_means = k_means$cluster, cluster = shapes$chainlink$cluster)
 #>        cluster
 #> k_means first ring second ring
-#>       1        336         171
-#>       2        164         329
+#>       1        164         328
+#>       2        336         172
 ```
 
 Seen along the axes, the two groups of the k-means cut each ring in two:
@@ -188,10 +188,10 @@ ggplot(kmeans_views, aes(h, v, colour = factor(group))) +
 the two groups of the k-means; on the left seen along the z axis, on the
 right along the y axis. Above, the first ring in orange and the second
 in blue, as in the previous figure. Below, a straight vertical cut,
-right of the centre of the first ring, separates the two groups, orange
-on the left and blue on the right: the right part of the first ring is
-blue, the left part of the second ring is
-orange.](large-maps_files/figure-html/kmeans-plot-1.png)
+right of the centre of the first ring, separates the two groups, blue on
+the left and orange on the right: the right part of the first ring is
+orange, the left part of the second ring is
+blue.](large-maps_files/figure-html/kmeans-plot-1.png)
 
 ## How large a map
 
