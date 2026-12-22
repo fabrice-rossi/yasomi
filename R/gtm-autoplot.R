@@ -651,6 +651,9 @@ band_labels <- function(levels) {
 #'   its data.
 #' @noRd
 gtm_components_display <- function(object, options, call) {
+  if (!inherits(object, "som_numeric")) {
+    abort_not_numerical(object, arg = "object", call = call)
+  }
   form <- match.arg(options$form, c("smooth", "cells"))
   display <- if (form == "cells") {
     components_display(
@@ -909,7 +912,7 @@ gtm_r_squared <- function(object, call) {
   if (is.null(data)) {
     return(NULL)
   }
-  responsibilities <- gtm_responsibilities(object, NULL, call)$
+  responsibilities <- gtm_responsibilities(object, NULL, call = call)$
     responsibilities
   rebuilt <- responsibilities %*% object$prototypes
   weights <- (object$weights %||% rep(1, nrow(data))) * !is.na(data)
@@ -1058,7 +1061,7 @@ plane_bands <- function(full, grid, column, levels = 32L) {
 #'   observations, weighted by the weights of the training observations.
 #' @noRd
 gtm_mass <- function(object, new_data, call) {
-  responsibilities <- gtm_responsibilities(object, new_data, call)$
+  responsibilities <- gtm_responsibilities(object, new_data, call = call)$
     responsibilities
   weights <- if (is.null(new_data)) object$weights
   if (is.null(weights)) {
@@ -1084,8 +1087,10 @@ gtm_means_display <- function(object, options, call) {
   background <- match.arg(options$background, c("magnification", "none"))
   form <- match.arg(options$form, c("smooth", "cells"))
   grid <- object$model$grid
-  responsibilities <- gtm_responsibilities(object, options$new_data, call)$
-    responsibilities
+  responsibilities <- gtm_responsibilities(
+    object, options$new_data,
+    call = call
+  )$responsibilities
   n <- nrow(responsibilities)
   points <- data.frame(observation = seq_len(n))
   points[c("x", "y")] <- latent_means(grid, responsibilities)
@@ -1225,8 +1230,10 @@ latent_extent <- function(grid) {
 #' @noRd
 gtm_responsibility_display <- function(object, options, call) {
   grid <- object$model$grid
-  responsibilities <- gtm_responsibilities(object, options$new_data, call)$
-    responsibilities
+  responsibilities <- gtm_responsibilities(
+    object, options$new_data,
+    call = call
+  )$responsibilities
   index <- observation_index(
     options$observation, rownames(responsibilities),
     nrow(responsibilities), call

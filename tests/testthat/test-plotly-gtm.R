@@ -486,3 +486,30 @@ test_that("the displays of plotly of a GTM draw borders and spheres (#157)", {
   expect_identical(meta$dimension, 3L)
   expect_false(anyNA(unlist(meta$points)))
 })
+
+test_that("som_plotly() draws relational GTMs (#157)", {
+  skip_if_not_installed("plotly")
+  data <- gtm_data()
+  rownames(data) <- paste0("flower ", seq_len(nrow(data)))
+  grid <- som_grid(8, 6, topology = "hexagonal")
+  vector <- small_gtm(grid, data)
+  kernel_map <- small_gtm(grid, as_kernel_matrix(tcrossprod(data)))
+  ## the prototypes of the kernel GTM have no glyph
+  parts <- c("observations", "group", "value")
+  for (type in c("means", "responsibilities", "magnification", "mass")) {
+    options <- list(type = type, tooltip = parts)
+    if (type == "responsibilities") options$observation <- 1
+    figure <- plotly::plotly_build(
+      rlang::exec(som_plotly, kernel_map, !!!options)
+    )$x
+    expected <- plotly::plotly_build(
+      rlang::exec(som_plotly, vector, !!!options)
+    )$x
+    expect_identical(length(figure$data), length(expected$data))
+    for (k in seq_along(figure$data)) {
+      expect_equal(figure$data[[k]]$x, expected$data[[k]]$x, tolerance = 1e-8)
+      expect_equal(figure$data[[k]]$z, expected$data[[k]]$z, tolerance = 1e-6)
+      expect_identical(figure$data[[k]]$hovertext, expected$data[[k]]$hovertext)
+    }
+  }
+})

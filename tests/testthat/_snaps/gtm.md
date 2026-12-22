@@ -214,6 +214,12 @@
       Error in `gtm_model()`:
       ! `scaling` must be one of "none", "centre", or "unit_variance", not "robust".
     Code
+      gtm_model(grid, dimension = 0)
+    Condition
+      Error in `gtm_model()`:
+      ! `dimension` must be a positive integer
+      x `dimension` is 0.
+    Code
       update(model, 2)
     Condition
       Error in `update()`:
@@ -232,12 +238,25 @@
       ! `keep_data` must be `TRUE` or `FALSE`
       x `keep_data` is "yes".
     Code
-      fit(model, dist(data))
+      fit(model, list(dist(data), dist(data)))
     Condition
       Error in `fit()`:
-      ! The GTM is implemented for vector data only
-      x `data` holds dissimilarities.
+      ! The GTM is implemented for vector data, dissimilarities and kernels
+      x `data` holds several dissimilarities.
       i Fit a self-organising map with `som_model()`.
+    Code
+      fit(update(model, dimension = 2), data)
+    Condition
+      Error in `fit()`:
+      ! `dimension` is for dissimilarities and kernels only
+      i The dimension of vector data is their number of variables.
+    Code
+      fit(update(model, scaling = "centre"), dist(data))
+    Condition
+      Error in `fit()`:
+      ! Dissimilarities and kernels cannot be centred
+      x `data` holds dissimilarities, whose embedding is always centred.
+      i Use `scaling = "none"` or `scaling = "unit_variance"` in `gtm_model()`.
     Code
       fit(model, data, weights = -1)
     Condition

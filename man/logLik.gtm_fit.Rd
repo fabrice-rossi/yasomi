@@ -12,7 +12,8 @@
 
 \item{new_data}{optional new observations (see \code{\link[=posterior_means]{posterior_means()}}).}
 
-\item{...}{not used.}
+\item{...}{for a GTM of a kernel with \code{new_data}, \code{new_data_norms} (see
+\code{\link[=posterior_means]{posterior_means()}}).}
 }
 \value{
 An object of class \code{"logLik"}.
@@ -33,7 +34,15 @@ weights) and does not include the penalty of the prior of the mapping;
 that of new observations is not weighted. The number of parameters,
 \code{df}, is the number of weights of the mapping (the number of basis
 functions, plus one, times the number of variables), plus one for
-\eqn{\beta}{beta}, without accounting for the regularisation.
+\eqn{\beta}{beta}, without accounting for the regularisation. For a
+GTM of dissimilarities or of a kernel, the number of variables is the
+dimension of the space of the data (see the section "Dissimilarities and
+kernels" of \code{\link[=fit.gtm_model]{fit.gtm_model()}}).
+
+The log-likelihood of a GTM of dissimilarities or of a kernel is that of
+the observations embedded in a Euclidean space of this dimension: it is
+the log-likelihood of the vector GTM when the dissimilarities are the
+Euclidean distances between vectors.
 
 The log-likelihood of new data measures how well the map generalises,
 to compare maps of different sizes or basis functions.

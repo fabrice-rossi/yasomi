@@ -93,8 +93,8 @@ test_that("the GTM reproduces the outputs of ugtm (#157)", {
   mapping[10, ] <- mapping[10, ] + colMeans(ref$data)
   for (fitted in ref$fits) {
     model <- update(model, max_iter = fitted$iterations, tol = 0)
-    result <- gtm_em(ref$data, NULL, model, basis$phi, mapping,
-      1 / ref$initial$beta_inv,
+    result <- gtm_em(vector_space(ref$data, NULL), model, basis$phi,
+      mapping, 1 / ref$initial$beta_inv,
       keep_history = FALSE
     )
     expect_equal(nrow(result$trace), fitted$iterations + 1)
@@ -124,12 +124,14 @@ test_that("the EM of the GTM follows its equations (#157)", {
       list(data = data, weights = weights),
       list(data = missing, weights = weights)
     )) {
+      space <- vector_space(case$data, case$weights)
+      filled <- fill_missing_means(case$data, case$weights)
       start <- gtm_start(
-        case$data, case$weights, model, phi,
-        compute_init(model$init, case$data, grid, case$weights)$prototypes
+        space, model, phi,
+        compute_init(model$init, case$data, grid, case$weights)$prototypes,
+        weighted_pca(filled, case$weights)$sdev
       )
-      result <- gtm_em(case$data, case$weights, model, phi, start$mapping,
-        start$beta,
+      result <- gtm_em(space, model, phi, start$mapping, start$beta,
         keep_history = FALSE
       )
       expected <- gtm_em_r(
@@ -473,7 +475,7 @@ test_that("a fitted GTM is described, measured and tidied (#157)", {
   expect_s3_class(likelihood, "logLik")
   expect_equal(attr(likelihood, "df"), (model$basis$size + 1) * 4 + 1)
   expect_identical(attr(likelihood, "nobs"), nrow(data))
-  posterior <- gtm_responsibilities(map, NULL, rlang::current_env())
+  posterior <- gtm_responsibilities(map, NULL, call = rlang::current_env())
   expect_equal(as.numeric(likelihood), sum(posterior$log_likelihood))
   expect_equal(
     as.numeric(logLik(map, data[1:10, ])), sum(posterior$log_likelihood[1:10])
@@ -538,21 +540,26 @@ test_that("the initial variance of the GTM has fallbacks (#157)", {
   prototypes <- grid$pts
   pairs <- neighbour_pairs(grid)
   steps <- grid$pts[pairs[, 1], ] - grid$pts[pairs[, 2], ]
+  space <- vector_space(data[, 1:2], NULL)
+  sdev <- weighted_pca(data[, 1:2], NULL)$sdev
   expect_equal(
-    initial_variance(data[, 1:2], NULL, grid, prototypes),
+    initial_variance(sdev, space$steps(prototypes, grid)),
     mean(rowSums(steps^2)) / 2
   )
   # a single unit: the mean variance of the variables
   single <- som_grid(1, 1)
   centre <- matrix(colMeans(data[, 1:2]), 1)
   expect_equal(
-    initial_variance(data[, 1:2], NULL, single, centre),
+    initial_variance(sdev, space$steps(centre, single)),
     mean(apply(data[, 1:2], 2, stats::var) * 49 / 50)
   )
   # constant data
   constant <- matrix(1, 10, 2)
   expect_identical(
-    initial_variance(constant, NULL, single, matrix(1, 1, 2)), 1
+    initial_variance(
+      weighted_pca(constant, NULL)$sdev,
+      vector_space(constant, NULL)$steps(matrix(1, 1, 2), single)
+    ), 1
   )
 })
 
@@ -639,10 +646,13 @@ test_that("gtm_model() and fit() check their arguments (#157)", {
     gtm_model(grid, tol = NA)
     gtm_model(grid, init = matrix(0, 3, 4))
     gtm_model(grid, scaling = "robust")
+    gtm_model(grid, dimension = 0)
     update(model, 2)
     update(model, radius = 2)
     fit(model, data, keep_data = "yes")
-    fit(model, dist(data))
+    fit(model, list(dist(data), dist(data)))
+    fit(update(model, dimension = 2), data)
+    fit(update(model, scaling = "centre"), dist(data))
     fit(model, data, weights = -1)
     responsibilities(fit(som_model(grid), data))
     logLik(map, new_data = data[, 1:2])

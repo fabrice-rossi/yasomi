@@ -5,18 +5,25 @@
 \alias{posterior_means}
 \title{Responsibilities and posterior means of a GTM}
 \usage{
-responsibilities(object, new_data = NULL)
+responsibilities(object, new_data = NULL, ...)
 
-posterior_means(object, new_data = NULL)
+posterior_means(object, new_data = NULL, ...)
 }
 \arguments{
 \item{object}{a fitted GTM, an object of class \code{"gtm_fit"} (see
 \code{\link[=fit.gtm_model]{fit.gtm_model()}}).}
 
-\item{new_data}{optional new observations, a numeric matrix or data frame
-with the variables of the data (see \link[=predict.som_numeric]{predict()});
-by default, the observations used to fit the map, which must have been
-kept (\code{keep_data = TRUE}).}
+\item{new_data}{optional new observations, represented as for
+\link[=predict.som_numeric]{predict()}: for a GTM of vector data, a numeric
+matrix or data frame with the variables of the data, for a GTM of
+dissimilarities, their dissimilarities with the observations used to
+fit the map (in rows), for a GTM of a kernel, its values; by default,
+the observations used to fit the map, which must have been kept
+(\code{keep_data = TRUE}) for vector data and kernels.}
+
+\item{...}{for a GTM of a kernel with \code{new_data}, \code{new_data_norms}: the
+squared norms of the new observations in the feature space of the
+kernel (see \link[=predict.som_numeric]{predict()}).}
 }
 \value{
 \code{responsibilities()} returns a matrix with one row per

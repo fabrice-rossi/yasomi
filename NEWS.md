@@ -522,6 +522,18 @@ given by `fortify()` methods and by functions returning data frames.
   draws its responsibilities on the map, smoothed in the page. The
   component planes of `som_plotly()` show one variable at a time, chosen
   in a menu.
+* `fit()` fits a GTM to dissimilarities and to a kernel matrix too: the
+  relational GTM of Gisbrecht, Mokbel and Hammer (2011), whose prototypes
+  are combinations of the observations, as those of the relational and
+  kernel SOMs. On the Euclidean distances between vectors, it is the GTM
+  of the vectors. The dimension of the space of the data, which the
+  variance and the likelihood need, is the rank of the embedding of the
+  observations, or `dimension` in `gtm_model()`. `scaling =
+  "unit_variance"` divides the dissimilarities by the square root of the
+  mean variance of the embedding, and the fitted mapping is expressed in
+  their units. The displays of the posterior, the magnification factors,
+  the measures and the tidiers apply; the component planes, the
+  prototypes and the projection need vectors (#157).
 
 ## Grids and preprocessing
 

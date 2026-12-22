@@ -13,7 +13,8 @@ gtm_model(
   max_iter = 500,
   tol = 1e-04,
   init = som_init_pca(),
-  scaling = c("none", "centre", "unit_variance")
+  scaling = c("none", "centre", "unit_variance"),
+  dimension = NULL
 )
 
 \method{update}{gtm_model}(object, ...)
@@ -44,7 +45,16 @@ an object created by \code{\link[=som_init_pca]{som_init_pca()}}, \code{\link[=s
 \code{\link[=som_init_given]{som_init_given()}}, or a matrix of initial prototypes.}
 
 \item{scaling}{the scaling of the variables before the fit, as for
-\code{\link[=som_model]{som_model()}}: \code{"none"} (default), \code{"centre"} or \code{"unit_variance"}.}
+\code{\link[=som_model]{som_model()}}: \code{"none"} (default), \code{"centre"} or \code{"unit_variance"}.
+Dissimilarities and kernels take \code{"none"} or \code{"unit_variance"}, which
+scales them as a whole (see the section "Dissimilarities and kernels"
+of \code{\link[=fit.gtm_model]{fit.gtm_model()}}).}
+
+\item{dimension}{for dissimilarities and kernels, the dimension of the
+space of the data, or \code{NULL} for the rank of their embedding in a
+Euclidean space (see the section "Dissimilarities and kernels" of
+\code{\link[=fit.gtm_model]{fit.gtm_model()}}). Vector data refuse it: their dimension is their
+number of variables.}
 
 \item{object}{a GTM specification, created by \code{gtm_model()}.}
 
@@ -55,16 +65,17 @@ name; \code{NULL} restores the default value of an argument.}
 An object of class \code{"gtm_model"}, a list with components \code{grid},
 \code{basis} (the prior structure of the basis functions, the default one
 when \code{basis} is \code{NULL}), \code{width}, \code{regularisation}, \code{max_iter}, \code{tol},
-\code{init} and \code{scaling}.
+\code{init}, \code{scaling} and \code{dimension}.
 }
 \description{
 \code{gtm_model()} specifies a generative topographic mapping (GTM, Bishop,
 Svensén and Williams, 1998), the probabilistic counterpart of the
-self-organising map, which \code{\link[=fit]{fit()}} then fits to vector data
-(\code{\link[=fit.gtm_model]{fit.gtm_model()}}). The units of the prior structure are the points of
-a latent space, mapped smoothly into the space of the data; each one is
-the centre of a Gaussian of the data, and the fitted mapping is a map of
-the data, displayed and measured as a self-organising map.
+self-organising map, which \code{\link[=fit]{fit()}} then fits to vector data,
+dissimilarities or a kernel (\code{\link[=fit.gtm_model]{fit.gtm_model()}}). The units of the prior
+structure are the points of a latent space, mapped smoothly into the
+space of the data; each one is the centre of a Gaussian of the data, and
+the fitted mapping is a map of the data, displayed and measured as a
+self-organising map.
 }
 \section{The model}{
 
@@ -94,7 +105,10 @@ factors (\code{\link[=magnification]{magnification()}}).
 The prior of the weights shrinks the mapping towards the mean of the
 data (they are centred during the fit): its strength depends on the
 scale of the data, which should be scaled (\code{scaling = "unit_variance"})
-unless their variables are comparable.
+unless their variables are comparable. Dissimilarities and kernels are
+scaled as a whole (see the section "Dissimilarities and kernels" of
+\code{\link[=fit.gtm_model]{fit.gtm_model()}}): unless they are scaled already, they should be scaled
+too.
 }
 
 \section{Prior structures}{
@@ -169,6 +183,8 @@ model
 update(model, basis = som_grid(3, 3), width = 2)
 # on a torus, a basis that wraps in both directions
 gtm_model(som_grid(12, 8, topology = "hexagonal", wrap = "both"))
+# for dissimilarities, scaled as a whole
+gtm_model(som_grid(14, 10), scaling = "unit_variance")
 }
 \references{
 Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998)

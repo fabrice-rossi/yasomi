@@ -238,3 +238,25 @@ test_that("som_girafe() checks the arguments of the displays of a GTM (#157)", {
     som_girafe(map, type = "components", ggplot = NA)
   })
 })
+
+test_that("som_girafe() draws relational GTMs (#157)", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("ggiraph")
+  data <- gtm_data()
+  rownames(data) <- paste0("flower ", seq_len(nrow(data)))
+  grid <- som_grid(8, 6, topology = "hexagonal")
+  vector <- small_gtm(grid, data)
+  relational <- small_gtm(grid, dist(data))
+  ## the prototypes of the relational GTM have no glyph
+  parts <- c("observations", "group", "value", "responsibilities")
+  for (type in c("means", "responsibilities", "magnification", "mass")) {
+    options <- list(type = type, ggplot = TRUE, tooltip = parts)
+    if (type == "responsibilities") options$observation <- 1
+    plot <- rlang::exec(som_girafe, relational, !!!options)
+    expected <- rlang::exec(som_girafe, vector, !!!options)
+    layer <- length(plot$layers)
+    expect_equal(hover_data(plot, layer), hover_data(expected, layer),
+      tolerance = 1e-8
+    )
+  }
+})

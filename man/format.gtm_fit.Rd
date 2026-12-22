@@ -30,8 +30,11 @@ an object of class \code{"summary_gtm_fit"}.}
 vector. \code{summary()} returns an object of class \code{"summary_gtm_fit"}, a
 list with components \code{model}, \code{log_likelihood}, \code{aic}, \code{bic}, \code{beta},
 \code{trace}, \code{converged}, \code{error} (the quantisation error), \code{n} (the
-number of observations) and \code{empty} (the number of units with no
-observation).
+number of observations), \code{empty} (the number of units with no
+observation), \code{type} (the type of the data: \code{"numerical"},
+\code{"relational"} or \code{"kernel"}), \code{dimension} (the dimension of the space
+of the data) and \code{scale} (the factor dividing the dissimilarities, 1
+for vector data).
 }
 \description{
 Print and summary methods for fitted generative topographic mappings.
