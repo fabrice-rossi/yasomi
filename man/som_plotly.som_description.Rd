@@ -61,11 +61,14 @@ The \code{"labels"} display of a description writes the labels on the map as
 (when the description is of super-clusters), the number of observations
 of the group, and the parts chosen by \code{tooltip}:
 \itemize{
-\item \code{"glyph"}: the test values of all the variables and levels in the
-group, as horizontal bars from zero, in the order of the heat map, red
-above the mean and blue below, pale when they are smaller than
-\code{threshold} in absolute value (the dashed lines), on a scale common to
-the groups; \code{glyph_size} sets the width of the bars, in pixels;
+\item \code{"glyph"}: the test values of the variables and levels in the group,
+as horizontal bars from zero, in the order of the heat map, red above
+the mean and blue below, pale when they are smaller than \code{threshold} in
+absolute value (the dashed lines), on a scale common to the groups;
+\code{glyph_size} sets the width of the bars, in pixels. The glyphs draw the
+same variables and levels in every group, 30 at most: when there are
+more, such as the words of documents, those of the largest test values
+in absolute value of each group, as many of each group as fit;
 \item \code{"values"}: the test values larger than \code{threshold} in absolute value,
 the largest first (eight at most).
 }

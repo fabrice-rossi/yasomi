@@ -20,11 +20,14 @@
 #' (when the description is of super-clusters), the number of observations
 #' of the group, and the parts chosen by `tooltip`:
 #'
-#' * `"glyph"`: the test values of all the variables and levels in the
-#'   group, as horizontal bars from zero, in the order of the heat map, red
-#'   above the mean and blue below, pale when they are smaller than
-#'   `threshold` in absolute value (the dashed lines), on a scale common to
-#'   the groups; `glyph_size` sets the width of the bars, in pixels;
+#' * `"glyph"`: the test values of the variables and levels in the group,
+#'   as horizontal bars from zero, in the order of the heat map, red above
+#'   the mean and blue below, pale when they are smaller than `threshold` in
+#'   absolute value (the dashed lines), on a scale common to the groups;
+#'   `glyph_size` sets the width of the bars, in pixels. The glyphs draw the
+#'   same variables and levels in every group, 30 at most: when there are
+#'   more, such as the words of documents, those of the largest test values
+#'   in absolute value of each group, as many of each group as fit;
 #' * `"values"`: the test values larger than `threshold` in absolute value,
 #'   the largest first (eight at most).
 #'
@@ -143,6 +146,8 @@ som_plotly.som_description <- function(object,
 #' @param threshold the smallest absolute test value of the labels.
 #' @param glyph_size the width of the bars of the glyphs, in pixels.
 #' @param max_values the largest number of test values listed.
+#' @param max_glyph the largest number of variables and levels of the
+#'   glyphs (see `glyph_labels()`).
 #' @returns A list, as `unit_tips()`: `parts`, the parts of the tooltips;
 #'   `text`, the HTML text of the tooltip of each unit; `glyphs`, `NULL` or
 #'   the glyphs of the units, the test values of their group (in
@@ -150,7 +155,7 @@ som_plotly.som_description <- function(object,
 #'   `clustered`, whether the groups are super-clusters.
 #' @noRd
 description_tips <- function(object, parts, threshold, glyph_size,
-                             max_values = 8L) {
+                             max_values = 8L, max_glyph = 30L) {
   grid <- attr(object, "grid")
   unit_groups <- as.vector(attr(object, "unit_groups"))
   clustered <- !identical(unit_groups, seq_len(grid$size))
@@ -181,13 +186,15 @@ description_tips <- function(object, parts, threshold, glyph_size,
   }
   glyphs <- NULL
   if ("glyph" %in% parts) {
+    labels <- glyph_labels(object, labels, max_glyph)
     limit <- max(abs(object$test_value), 1)
     values <- lapply(members, function(rows) {
       if (length(rows) == 0L) {
         return(list())
       }
       tests <- rep(0, length(labels))
-      tests[match(object$label[rows], labels)] <- object$test_value[rows]
+      kept <- match(object$label[rows], labels)
+      tests[kept[!is.na(kept)]] <- object$test_value[rows][!is.na(kept)]
       list(I(round(1000 * tests / limit)))
     })
     glyphs <- list(
@@ -206,6 +213,42 @@ description_tips <- function(object, parts, threshold, glyph_size,
   list(
     parts = parts, text = text[group], glyphs = glyphs, clustered = clustered
   )
+}
+
+#' Variables and levels of the glyphs of a description
+#'
+#' A glyph draws the test values of the same variables and levels in every
+#' group. When there are more than `max_glyph` of them, as the words of
+#' documents, the glyphs keep those among the `k` largest test values in
+#' absolute value of each group, for the largest `k` that keeps at most
+#' `max_glyph` of them, so that each group keeps its own; when the largest
+#' test value of each group already makes too many (the description of
+#' many units), the `max_glyph` largest test values of all the groups.
+#'
+#' @param object a description, as a data frame with a `label` column.
+#' @param labels the labels of the variables and levels, in their order.
+#' @param max_glyph the largest number of variables and levels drawn.
+#' @returns The labels kept, in the order of `labels`.
+#' @noRd
+glyph_labels <- function(object, labels, max_glyph) {
+  if (length(labels) <= max_glyph) {
+    return(labels)
+  }
+  ## the rank of each test value within its group, the largest first
+  size <- abs(object$test_value)
+  rank <- stats::ave(-size, as.character(object$group),
+    FUN = function(v) rank(v, ties.method = "first")
+  )
+  ## the best rank of each label in any group
+  best <- tapply(rank, factor(object$label, labels), min)
+  counts <- table(best)
+  ranks <- as.numeric(names(counts))[cumsum(counts) <= max_glyph]
+  kept <- best <= max(c(0, ranks))
+  if (!any(kept)) {
+    largest <- tapply(size, factor(object$label, labels), max)
+    kept <- rank(-largest, ties.method = "first") <= max_glyph
+  }
+  labels[kept]
 }
 
 #' Test values listed in a tooltip

@@ -81,6 +81,41 @@ test_that("som_plotly() draws the labels of a description", {
   expect_identical(data[[3]]$meta$glyph, "tests")
 })
 
+test_that("the glyphs of a description keep the largest test values of each group", {
+  ## three groups of four variables: the largest test value of each group
+  ## is that of v1 or v2, the two largest of each group make four labels
+  description <- data.frame(
+    group = rep(c("a", "b", "c"), each = 4),
+    label = rep(c("v1", "v2", "v3", "v4"), 3),
+    test_value = c(9, -8, 1, 0, 0, 7, -6, 1, 5, 0, 0, -4)
+  )
+  labels <- c("v4", "v3", "v2", "v1")
+  expect_identical(glyph_labels(description, labels, 4L), labels)
+  expect_identical(glyph_labels(description, labels, 3L), c("v2", "v1"))
+  expect_identical(glyph_labels(description, labels, 2L), c("v2", "v1"))
+  ## the largest of each group are too many: the largest overall
+  expect_identical(glyph_labels(description, labels, 1L), "v1")
+  skip_if_not_installed("plotly")
+  map <- plotly_map()
+  clusters <- super_cluster(map, k = 3)
+  withr::local_seed(2)
+  noise <- as.data.frame(matrix(stats::rnorm(150 * 40), 150))
+  wide <- describe_units(map, cbind(iris[1:4], noise), clusters = clusters)
+  hover <- plotly_built(som_plotly(wide))$data
+  hover <- hover[[length(hover)]]
+  variables <- unlist(hover$meta$variables)
+  expect_lte(length(variables), 30)
+  rows <- as.data.frame(wide)
+  rows$label <- description_labels(rows)
+  expect_identical(variables, glyph_labels(rows, description_order(rows), 30L))
+  expect_length(unlist(hover$customdata[[1]]), length(variables))
+  ## the largest test value of each group is drawn
+  largest <- tapply(seq_len(nrow(wide)), wide$group, function(rows) {
+    wide$variable[rows][which.max(abs(wide$test_value[rows]))]
+  })
+  expect_true(all(largest %in% variables))
+})
+
 test_that("som_plotly() lists the test values of a description", {
   skip_if_not_installed("plotly")
   case <- explain_description()
