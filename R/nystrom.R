@@ -38,8 +38,16 @@
 #' eigenvalues: `spectrum = "clip"` drops their eigenvectors, and
 #' `spectrum = "flip"` keeps them with the absolute values of their
 #' eigenvalues (see [as_kernel_matrix()]). Eigenvalues smaller than
-#' \eqn{10^{-10}}{1e-10} times the largest one, in absolute value, are
-#' dropped as well, and `rank` keeps only the leading coordinates.
+#' `tolerance` times the largest one, in absolute value, are dropped as
+#' well, and `rank` keeps only the leading coordinates. The coordinates of
+#' an observation that is not a landmark are its projections on the
+#' eigenvectors divided by the square roots of the eigenvalues: small
+#' eigenvalues amplify the part of its dissimilarities that the landmarks
+#' do not explain, above all the part that is not Euclidean, and fold the
+#' map. The default `tolerance` bounds this amplification at about 30
+#' times (the square root of 1000) that of the first coordinate. A smaller
+#' `tolerance` keeps more coordinates, for instance to recover the
+#' relational map exactly with all the observations as landmarks.
 #'
 #' The landmarks are drawn by the seeding of k-means++ (Arthur and
 #' Vassilvitskii, 2007; Oglic and Gärtner, 2017): each one with a
@@ -85,7 +93,11 @@
 #'   (default) or `"flip"` (see Details).
 #' @param rank the number of coordinates kept, the leading ones; all the
 #'   coordinates of positive eigenvalues (non-zero with `spectrum =
-#'   "flip"`) by default.
+#'   "flip"`) above `tolerance` by default.
+#' @param tolerance the smallest eigenvalue kept, relative to the largest
+#'   one in absolute value (see Details): a number smaller than 1, 0.001 by
+#'   default. Eigenvalues below \eqn{10^{-10}}{1e-10} times the largest
+#'   one are always dropped.
 #' @returns An object of class `"nystrom_data"`, a list with components
 #'
 #'   - `coordinates`: a matrix with one row per observation and one column
@@ -96,7 +108,7 @@
 #'   - `eigenvalues`: all the eigenvalues of the matrix of the landmarks
 #'     (see Details), in decreasing order, which show how much of the
 #'     spectrum the coordinates keep or drop;
-#'   - `type`, `spectrum`: the arguments;
+#'   - `type`, `spectrum`, `tolerance`: the arguments;
 #'   - `projection`, `centre`: what computes the coordinates of new
 #'     observations (internal).
 #' @references Arthur, D. and Vassilvitskii, S. (2007) k-means++: the
@@ -146,13 +158,24 @@
 #' @export
 nystrom_data <- function(data, landmarks = 500,
                          method = c("kmeans++", "random"), type = NULL,
-                         spectrum = c("clip", "flip"), rank = NULL) {
+                         spectrum = c("clip", "flip"), rank = NULL,
+                         tolerance = 0.001) {
   method <- rlang::arg_match(method)
   spectrum <- rlang::arg_match(spectrum)
   call <- rlang::current_env()
   source <- nystrom_source(data, landmarks, type, call)
   if (!is.null(rank)) {
     check_count(rank)
+  }
+  check_number(tolerance)
+  if (tolerance >= 1) {
+    cli::cli_abort(
+      c("{.arg tolerance} must be smaller than 1",
+        "x" = "{.arg tolerance} is {.val {tolerance}}: no eigenvalue would
+               be kept."
+      ),
+      call = call
+    )
   }
   chosen <- if (source$given) {
     source$landmarks
@@ -161,7 +184,8 @@ nystrom_data <- function(data, landmarks = 500,
   }
   cross <- source$columns(chosen)
   embedding <- nystrom_embedding(
-    cross[chosen, , drop = FALSE], source$type, spectrum, rank, call
+    cross[chosen, , drop = FALSE], source$type, spectrum, rank, tolerance,
+    call
   )
   coordinates <- nystrom_coordinates(embedding, cross)
   ## the signs of the eigenvectors depend on the linear algebra library
@@ -174,8 +198,8 @@ nystrom_data <- function(data, landmarks = 500,
     list(
       coordinates = coordinates, landmarks = chosen,
       eigenvalues = embedding$eigenvalues, type = source$type,
-      spectrum = spectrum, projection = embedding$projection,
-      centre = embedding$centre
+      spectrum = spectrum, tolerance = tolerance,
+      projection = embedding$projection, centre = embedding$centre
     ),
     class = "nystrom_data"
   )
@@ -352,13 +376,16 @@ draw_landmarks <- function(source, landmarks, method) {
 #' @param type `"dissimilarities"` or `"kernel"`.
 #' @param spectrum `"clip"` or `"flip"`.
 #' @param rank the number of coordinates kept, or `NULL`.
+#' @param tolerance the smallest eigenvalue kept, relative to the largest
+#'   one in absolute value (at least `1e-10`).
 #' @param call the environment of the call, for the error messages.
 #' @returns A list with components `projection` (one row per landmark and
 #'   one column per coordinate), `centre` (the column means of the squared
 #'   dissimilarities between the landmarks, `NULL` for a kernel), `type`
 #'   and `eigenvalues` (all of them, in decreasing order).
 #' @noRd
-nystrom_embedding <- function(square, type, spectrum, rank, call) {
+nystrom_embedding <- function(square, type, spectrum, rank, tolerance,
+                              call) {
   square <- unname(square)
   if (!isSymmetric(square, tol = 1e-8 * max(abs(square)))) {
     cli::cli_abort(
@@ -377,7 +404,7 @@ nystrom_embedding <- function(square, type, spectrum, rank, call) {
   decomposition <- eigen(gram, symmetric = TRUE)
   values <- decomposition$values
   size <- if (spectrum == "clip") values else abs(values)
-  kept <- which(size > 1e-10 * max(abs(values)))
+  kept <- which(size > max(tolerance, 1e-10) * max(abs(values)))
   kept <- kept[order(size[kept], decreasing = TRUE)]
   if (length(kept) == 0L) {
     cli::cli_abort(
@@ -421,8 +448,15 @@ format.nystrom_data <- function(x, ...) {
   n <- nrow(x$coordinates)
   m <- length(x$landmarks)
   r <- ncol(x$coordinates)
-  negative <- sum(x$eigenvalues < -1e-10 * max(abs(x$eigenvalues)))
+  values <- x$eigenvalues
+  largest <- max(abs(values))
+  ## the negative eigenvalues are all dropped, or flipped above the tolerance
+  floor <- if (x$spectrum == "clip") 1e-10 else max(x$tolerance, 1e-10)
+  negative <- sum(values < -floor * largest)
+  size <- if (x$spectrum == "clip") values else abs(values)
+  small <- sum(size > 1e-10 * largest & size <= x$tolerance * largest)
   what <- if (x$type == "kernel") "a kernel" else "dissimilarities"
+  tolerance <- format(x$tolerance)
   # nolint end
   cli::cli_format_method({
     cli::cli_h2("Nystr\u00f6m approximation of {what}")
@@ -432,6 +466,10 @@ format.nystrom_data <- function(x, ...) {
     if (negative > 0) {
       cli::cli_li("{.val {negative}} negative eigenvalue{?s},
         {if (x$spectrum == 'clip') 'dropped' else 'flipped'}.")
+    }
+    if (small > 0) {
+      cli::cli_li("{.val {small}} small eigenvalue{?s}, below {tolerance}
+        times the largest one, dropped.")
     }
     cli::cli_end()
   })

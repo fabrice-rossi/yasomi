@@ -710,8 +710,10 @@ given by `fortify()` methods and by functions returning data frames.
   each iteration. The landmarks are drawn by k-means++ (Oglic and
   Gärtner, 2017) or at random, or given; for large data, only the
   dissimilarities between the landmarks and the observations are needed.
-  `predict()` and the measures take the dissimilarities of new
-  observations to the landmarks (#89).
+  The eigenvalues below a thousandth of the largest one are dropped
+  (`tolerance`): they magnify the part of the dissimilarities that the
+  landmarks do not explain. `predict()` and the measures take the
+  dissimilarities of new observations to the landmarks (#89).
 
 ## Speed
 

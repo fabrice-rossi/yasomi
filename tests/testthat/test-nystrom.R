@@ -49,10 +49,12 @@ test_that("all the observations as landmarks recover the data", {
 })
 
 test_that("the coordinates follow the Nyström formulas", {
-  X <- scale(iris[1:4]) + matrix(rnorm(600, sd = 0.3), 150)
+  X <- scale(iris[1:4]) +
+    withr::with_seed(3, matrix(rnorm(600, sd = 0.3), 150))
   D <- as.matrix(dist(X, method = "manhattan"))
   landmarks <- c(3, 17, 40, 52, 77, 90, 101, 120, 133, 149)
-  approximation <- nystrom_data(as.dist(D), landmarks)
+  # every eigenvalue, as the naive versions
+  approximation <- nystrom_data(as.dist(D), landmarks, tolerance = 0)
   expect_identical(approximation$landmarks, as.integer(landmarks))
   expect_equal(as.matrix(dist(approximation$coordinates))^2,
     naive_landmark_distances(D, landmarks),
@@ -60,26 +62,30 @@ test_that("the coordinates follow the Nyström formulas", {
   )
   # Euclidean distances between the landmarks are recovered exactly
   E <- as.matrix(dist(X))
-  euclidean <- nystrom_data(as.dist(E), landmarks)
+  euclidean <- nystrom_data(as.dist(E), landmarks, tolerance = 0)
   expect_equal(as.matrix(dist(euclidean$coordinates[landmarks, ])),
     E[landmarks, landmarks],
     tolerance = 1e-10, ignore_attr = TRUE
   )
   # the kernel approximation K_nm K_mm^-1 K_mn
   K <- exp(-E^2 / 4)
-  nystrom <- nystrom_data(as_kernel_matrix(K), landmarks)
+  nystrom <- nystrom_data(as_kernel_matrix(K), landmarks, tolerance = 0)
   expect_equal(tcrossprod(nystrom$coordinates),
     K[, landmarks] %*% solve(K[landmarks, landmarks], K[landmarks, ]),
     tolerance = 1e-8, ignore_attr = TRUE
   )
   # the matrix of the landmarks gives the same coordinates
   expect_equal(
-    nystrom_data(E[landmarks, ], landmarks, type = "dissimilarities"),
+    nystrom_data(E[landmarks, ], landmarks,
+      type = "dissimilarities", tolerance = 0
+    ),
     euclidean,
     ignore_attr = TRUE
   )
   expect_equal(
-    nystrom_data(K[landmarks, ], landmarks, type = "kernel")$coordinates,
+    nystrom_data(K[landmarks, ], landmarks,
+      type = "kernel", tolerance = 0
+    )$coordinates,
     nystrom$coordinates,
     ignore_attr = TRUE
   )
@@ -89,13 +95,17 @@ test_that("the coordinates follow the Nyström formulas", {
     unname(D[, c(1, 77, 150)])
   )
   # rank keeps the leading coordinates
-  ranked <- nystrom_data(as.dist(E), landmarks, rank = 2)
+  ranked <- nystrom_data(as.dist(E), landmarks, rank = 2, tolerance = 0)
   expect_identical(ranked$coordinates, euclidean$coordinates[, 1:2])
 })
 
 test_that("the negative eigenvalues are clipped or flipped", {
-  clipped <- nystrom_data(eurodist, landmarks = 21)
-  flipped <- nystrom_data(eurodist, landmarks = 21, spectrum = "flip")
+  # every eigenvalue, to recover the corrected kernels
+  clipped <- nystrom_data(eurodist, landmarks = 21, tolerance = 0)
+  flipped <- nystrom_data(eurodist,
+    landmarks = 21, spectrum = "flip",
+    tolerance = 0
+  )
   values <- clipped$eigenvalues
   expect_true(any(values < 0))
   expect_identical(ncol(clipped$coordinates), sum(values > 1e-10 * max(values)))
@@ -116,6 +126,20 @@ test_that("the negative eigenvalues are clipped or flipped", {
     clipped
     flipped
   })
+  # by default, the eigenvalues below a thousandth of the largest one are
+  # dropped: those of eurodist go down to 5e-4 in absolute value
+  default <- nystrom_data(eurodist, landmarks = 21, spectrum = "flip")
+  expect_true(any(abs(values) < 1e-3 * max(abs(values)) &
+    abs(values) > 1e-10 * max(abs(values))))
+  expect_identical(
+    ncol(default$coordinates),
+    sum(abs(values) > 1e-3 * max(abs(values)))
+  )
+  expect_equal(
+    default$coordinates,
+    flipped$coordinates[, seq_len(ncol(default$coordinates))]
+  )
+  expect_snapshot(default)
 })
 
 test_that("the landmarks are drawn by k-means++ or at random", {
@@ -211,6 +235,8 @@ test_that("nystrom_data() checks its arguments", {
     nystrom_data(D[1:5, 6:10], 1:5, type = "dissimilarities")
     nystrom_data(as_kernel_matrix(-diag(3)), 3)
     nystrom_data(dist(c(1, NA, 3)), 2)
+    nystrom_data(dist(X), 10, tolerance = 1)
+    nystrom_data(dist(X), 10, tolerance = -1)
   })
   approximation <- nystrom_data(dist(X), 10)
   expect_snapshot(error = TRUE, {

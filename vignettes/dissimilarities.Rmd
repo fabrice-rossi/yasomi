@@ -319,8 +319,13 @@ Forty landmarks approximate the Gower dissimilarity of the 172 countries.
 The dissimilarity is not Euclidean: the negative eigenvalues of the
 landmarks are dropped, as `spectrum = "clip"` does in
 `as_kernel_matrix()`. The approximation is therefore compared with the
-dissimilarity clipped in the same way, which it reproduces exactly when
-all the countries are landmarks.
+dissimilarity clipped in the same way. The positive eigenvalues below a
+thousandth of the largest one are dropped too. The coordinates of a
+country that is not a landmark are its projections divided by the square
+roots of the eigenvalues: the small ones would magnify the part of its
+dissimilarities that the landmarks do not explain, and fold the map. With
+`tolerance = 0`, the approximation keeps them, and it reproduces the
+clipped dissimilarity exactly when all the countries are landmarks.
 
 ```{r nystrom}
 set.seed(1)
@@ -339,14 +344,15 @@ approximation are fitted on the same grid.
 #|   map and the map of the approximation, each cell coloured by the main
 #|   region of the countries of its unit, its area proportional to the
 #|   share of that region. On both maps, Europe and Central Asia fill the
-#|   left side, Latin America and the Caribbean the centre and
-#|   sub-Saharan Africa the right side, East Asia and the Pacific being
-#|   scattered in the upper part. On the relational map, Latin America is
-#|   in the top rows, the Middle East and North Africa fill the bottom row
-#|   and South Asia two units of the fourth and fifth rows. On the map of
-#|   the approximation, Latin America is in the lower rows, the Middle
-#|   East and North Africa have three units of the top row and three of
-#|   the bottom row, and no unit is mainly South Asian.
+#|   left side, sub-Saharan Africa the right side and Latin America and
+#|   the Caribbean the centre, East Asia and the Pacific being scattered
+#|   between them. The map of the approximation is nearly the relational
+#|   map upside down. On the relational map, Latin America is in the top
+#|   rows, the Middle East and North Africa fill the bottom row and South
+#|   Asia two units of the fourth and fifth rows. On the map of the
+#|   approximation, Latin America is in the third and fourth rows, the
+#|   Middle East and North Africa fill the top row, East Asia and the
+#|   Pacific most of the bottom row, and no unit is mainly South Asian.
 nystrom_model <- som_model(som_grid(8, 6, topology = "hexagonal"))
 nystrom_maps <- list(
   relational = fit(nystrom_model, clipped),
@@ -376,12 +382,14 @@ agreement <- cor(
 agreement
 ```
 
-The two maps agree on the main structure: Europe and Central Asia on one
-side, sub-Saharan Africa on the other, Latin America between them. They
-differ on the smaller regions, the Middle East and North Africa, East Asia
-and the Pacific and South Asia, whose countries are spread over the map:
-their positions correlate at `r round(agreement, 2)`. With 100 landmarks,
-the correlation rises to about 0.9.
+The map of the approximation is nearly the relational map upside down,
+which preserves the distances on the grid. The two maps agree on the main
+structure: Europe and Central Asia on one side, sub-Saharan Africa on the
+other, Latin America between them and the Middle East and North Africa
+along an edge. They differ on the smaller regions, East Asia and the
+Pacific and South Asia, whose countries are spread over the map. The
+positions of the countries on the two maps correlate at
+`r round(agreement, 2)`, and at about 0.97 with 100 landmarks.
 
 For large data, `nystrom_data()` takes the matrix of the dissimilarities
 between the landmarks, in rows, and all the observations, in columns, with

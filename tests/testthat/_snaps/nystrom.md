@@ -19,6 +19,19 @@
       * 20 coordinates.
       * 9 negative eigenvalues, flipped.
 
+---
+
+    Code
+      default
+    Output
+      
+      -- Nyström approximation of dissimilarities --
+      
+      * 21 observations, 21 landmarks.
+      * 19 coordinates.
+      * 8 negative eigenvalues, flipped.
+      * 1 small eigenvalue, below 0.001 times the largest one, dropped.
+
 # new observations are given by their dissimilarities to the landmarks
 
     Code
@@ -142,6 +155,18 @@
     Condition
       Error in `nystrom_data()`:
       ! `data` must not contain missing values
+    Code
+      nystrom_data(dist(X), 10, tolerance = 1)
+    Condition
+      Error in `nystrom_data()`:
+      ! `tolerance` must be smaller than 1
+      x `tolerance` is 1: no eigenvalue would be kept.
+    Code
+      nystrom_data(dist(X), 10, tolerance = -1)
+    Condition
+      Error in `nystrom_data()`:
+      ! `tolerance` must be a non-negative number
+      x `tolerance` is -1.
 
 ---
 

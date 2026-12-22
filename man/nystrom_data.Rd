@@ -10,7 +10,8 @@ nystrom_data(
   method = c("kmeans++", "random"),
   type = NULL,
   spectrum = c("clip", "flip"),
-  rank = NULL
+  rank = NULL,
+  tolerance = 0.001
 )
 }
 \arguments{
@@ -37,7 +38,12 @@ kernel matrix.}
 (default) or \code{"flip"} (see Details).}
 
 \item{rank}{the number of coordinates kept, the leading ones; all the
-coordinates of positive eigenvalues (non-zero with \code{spectrum = "flip"}) by default.}
+coordinates of positive eigenvalues (non-zero with \code{spectrum = "flip"}) above \code{tolerance} by default.}
+
+\item{tolerance}{the smallest eigenvalue kept, relative to the largest
+one in absolute value (see Details): a number smaller than 1, 0.001 by
+default. Eigenvalues below \eqn{10^{-10}}{1e-10} times the largest
+one are always dropped.}
 }
 \value{
 An object of class \code{"nystrom_data"}, a list with components
@@ -50,7 +56,7 @@ distinct observations);
 \item \code{eigenvalues}: all the eigenvalues of the matrix of the landmarks
 (see Details), in decreasing order, which show how much of the
 spectrum the coordinates keep or drop;
-\item \code{type}, \code{spectrum}: the arguments;
+\item \code{type}, \code{spectrum}, \code{tolerance}: the arguments;
 \item \code{projection}, \code{centre}: what computes the coordinates of new
 observations (internal).
 }
@@ -95,8 +101,16 @@ Euclidean, or a kernel that is not positive semi-definite, give negative
 eigenvalues: \code{spectrum = "clip"} drops their eigenvectors, and
 \code{spectrum = "flip"} keeps them with the absolute values of their
 eigenvalues (see \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}). Eigenvalues smaller than
-\eqn{10^{-10}}{1e-10} times the largest one, in absolute value, are
-dropped as well, and \code{rank} keeps only the leading coordinates.
+\code{tolerance} times the largest one, in absolute value, are dropped as
+well, and \code{rank} keeps only the leading coordinates. The coordinates of
+an observation that is not a landmark are its projections on the
+eigenvectors divided by the square roots of the eigenvalues: small
+eigenvalues amplify the part of its dissimilarities that the landmarks
+do not explain, above all the part that is not Euclidean, and fold the
+map. The default \code{tolerance} bounds this amplification at about 30
+times (the square root of 1000) that of the first coordinate. A smaller
+\code{tolerance} keeps more coordinates, for instance to recover the
+relational map exactly with all the observations as landmarks.
 
 The landmarks are drawn by the seeding of k-means++ (Arthur and
 Vassilvitskii, 2007; Oglic and Gärtner, 2017): each one with a
