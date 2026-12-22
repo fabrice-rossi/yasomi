@@ -5,19 +5,19 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Reduce vector data to their principal coordinates — reduced_data"><meta name="description" content="reduced_data() reduces vector data with many variables, dense or
-sparse, to their leading principal coordinates (the scores of a
-principal component analysis), computed by a randomised algorithm.
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Reduce vector data to their principal coordinates — reduced_data"><meta name="description" content="reduced_data() reduces vector data, dense or sparse, to their leading
+principal coordinates (the scores of a principal component analysis).
 fit() fits a map of vector data to these coordinates: its cost then
 grows with their number, not with the number of variables. Sparse
 matrices of the Matrix package, such as documents described by their
-terms, are mapped this way, without ever being made dense."><meta property="og:description" content="reduced_data() reduces vector data with many variables, dense or
-sparse, to their leading principal coordinates (the scores of a
-principal component analysis), computed by a randomised algorithm.
+terms, are mapped this way, without ever being made dense. The map
+still shows its prototypes in the original variables (see below)."><meta property="og:description" content="reduced_data() reduces vector data, dense or sparse, to their leading
+principal coordinates (the scores of a principal component analysis).
 fit() fits a map of vector data to these coordinates: its cost then
 grows with their number, not with the number of variables. Sparse
 matrices of the Matrix package, such as documents described by their
-terms, are mapped this way, without ever being made dense."><meta property="og:image" content="https://fabrice-rossi.github.io/yasomi/logo.svg"></head><body>
+terms, are mapped this way, without ever being made dense. The map
+still shows its prototypes in the original variables (see below)."><meta property="og:image" content="https://fabrice-rossi.github.io/yasomi/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -70,18 +70,23 @@ terms, are mapped this way, without ever being made dense."><meta property="og:i
     </div>
 
     <div class="ref-description section level2">
-    <p><code>reduced_data()</code> reduces vector data with many variables, dense or
-sparse, to their leading principal coordinates (the scores of a
-principal component analysis), computed by a randomised algorithm.
+    <p><code>reduced_data()</code> reduces vector data, dense or sparse, to their leading
+principal coordinates (the scores of a principal component analysis).
 <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> fits a map of vector data to these coordinates: its cost then
 grows with their number, not with the number of variables. Sparse
 matrices of the Matrix package, such as documents described by their
-terms, are mapped this way, without ever being made dense.</p>
+terms, are mapped this way, without ever being made dense. The map
+still shows its prototypes in the original variables (see below).</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">reduced_data</span><span class="op">(</span><span class="va">data</span>, rank <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">reduced_data</span><span class="op">(</span></span>
+<span>  <span class="va">data</span>,</span>
+<span>  rank <span class="op">=</span> <span class="fl">100</span>,</span>
+<span>  share <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"exact"</span>, <span class="st">"randomised"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -99,6 +104,17 @@ not allowed.</p></dd>
 <dd><p>the number of coordinates, 100 by default; at most the
 number of variables and the number of observations minus one.</p></dd>
 
+
+<dt id="arg-share">share<a class="anchor" aria-label="anchor" href="#arg-share"></a></dt>
+<dd><p><code>NULL</code> (default), or the share of the variance to keep,
+between 0 and 1: the smallest number of leading coordinates whose
+variances add up to it, at most <code>rank</code>.</p></dd>
+
+
+<dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
+<dd><p>the computation of the principal axes: <code>"auto"</code>
+(default), <code>"exact"</code> or <code>"randomised"</code> (see Details).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -115,16 +131,27 @@ of the variables.</p></li>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The principal axes are the leading eigenvectors of the covariance matrix
-of the data, computed by the randomised subspace iteration of Halko,
+of the data. <code>method</code> chooses how they are computed:</p><ul><li><p><code>"exact"</code>: by <code><a href="https://rdrr.io/r/base/eigen.html" class="external-link">eigen()</a></code>, on the covariance matrix when there are no
+more variables than observations, otherwise on the matrix of the
+scalar products of the centred observations, whose eigenvectors give
+the axes (the dual form of the analysis). The matrix is dense: its
+size is the square of the smaller dimension of the data.</p></li>
+<li><p><code>"randomised"</code>: by the randomised subspace iteration of Halko,
 Martinsson and Tropp (2011), as in <code><a href="som_init_pca.html">som_init_pca()</a></code>: <code>rank</code> plus ten
-random directions, four power iterations, then a Rayleigh-Ritz step. The
-covariance matrix is never formed: each iteration multiplies the data
-twice by a matrix of <code>rank + 10</code> columns, and the data are centred
-implicitly, through their column means, so that a sparse matrix stays
-sparse. The cost grows linearly with the number of non-zero values. The
-axes are exact with at most <code>rank + 10</code> variables. The random directions
-are drawn from a fixed seed: the result does not depend on the random
-numbers of the session, and leaves them unchanged.</p>
+random directions, four power iterations, then a Rayleigh-Ritz step.
+The covariance matrix is never formed: each iteration multiplies the
+data twice by a matrix of <code>rank + 10</code> columns, and the data are
+centred implicitly, through their column means, so that a sparse
+matrix stays sparse. The cost grows linearly with the number of
+non-zero values. The axes are exact with at most <code>rank + 10</code>
+variables. The random directions are drawn from a fixed seed: the
+result does not depend on the random numbers of the session, and
+leaves them unchanged.</p></li>
+<li><p><code>"auto"</code> (default): exact when the data have at most 2000 variables
+or at most 2000 observations, randomised otherwise.</p></li>
+</ul><p><code>share</code> keeps the smallest number of leading axes whose variances add
+up to at least this share of the total variance, at most <code>rank</code> of
+them: a warning says when <code>rank</code> axes hold less.</p>
 <p>The coordinates are the projections of the centred observations on the
 axes. The distances between the coordinates are those between the
 projections of the observations on the subspace of the axes: they are
@@ -140,11 +167,19 @@ weighted (tf-idf) and their rows normalised to unit length, so that the
 distance between two documents depends only on the cosine of their
 angle; both keep the matrix sparse.</p>
 <p>A map fitted to the result has class <code>"som_reduced"</code>, before those of a
-map of vector data, whose variables are the coordinates. <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and
-the quality measures take new data in the original variables, dense or
-sparse, and reduce them on the same axes. A prototype \(p\) is
-expressed in the original variables by \(c + R p\), with \(c\) the
-<code>centre</code> and \(R\) the <code>rotation</code> of the reduction: see the examples.</p>
+map of vector data. It is fitted to the coordinates, but its prototypes
+are shown in the original variables: a prototype \(p\) is expressed
+in the original variables by \(c + R p\), with \(c\) the <code>centre</code>
+and \(R\) the <code>rotation</code> of the reduction. The component planes and
+the glyphs of the prototypes of <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>, <code><a href="som_plotly.html">som_plotly()</a></code> and
+<code><a href="som_girafe.html">som_girafe()</a></code>, their <code>variables</code>, the training variables of <code>planes</code>,
+the variables of <code><a href="gradient_field.html">gradient_field()</a></code>, <code><a href="prototype_images.html">prototype_images()</a></code> and <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>
+use these original variables, as for a map fitted to the data
+themselves: give <code>variables</code> when there are many of them. The
+observations are known by their coordinates only, which the other
+displays, <code><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment()</a></code> and the descriptions of the units use.
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and the quality measures take new data in the original
+variables, dense or sparse, and reduce them on the same axes.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -175,7 +210,7 @@ constructing approximate matrix decompositions, <em>SIAM Review</em> 53(2),
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">reduction</span> <span class="op">&lt;-</span> <span class="fu">reduced_data</span><span class="op">(</span><span class="va">X</span>, rank <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">reduction</span> <span class="op">&lt;-</span> <span class="fu">reduced_data</span><span class="op">(</span><span class="va">X</span>, share <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">reduction</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Principal coordinates of vector data</span> ──</span>
@@ -215,6 +250,14 @@ constructing approximate matrix decompositions, <em>SIAM Review</em> 53(2),
 <span class="r-out co"><span class="r-pr">#&gt;</span> [4,]   1.15194533   0.3665308    0.9426003   0.9544148</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [5,]   2.03579059   1.4361820    1.3867183   1.4454672</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [6,]  -0.91691862   1.1602316   -1.2642899  -1.2039526</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   unit grid_x grid_y size Sepal.Length Sepal.Width Petal.Length Petal.Width</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1      1      4   10  -0.56541570   2.0889810   -1.2658530  -1.1626732</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    2      2      4    0  -0.08239555   1.3469122   -0.5535126  -0.4884037</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    3      3      4    8   0.61293997   0.2926816    0.4669796   0.4779565</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    4      4      4   12   1.15194533   0.3665308    0.9426003   0.9544148</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    5      5      4    3   2.03579059   1.4361820    1.3867183   1.4454672</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    6      1      3   14  -0.91691862   1.1602316   -1.2642899  -1.2039526</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># a sparse matrix is never made dense</span></span></span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"Matrix"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
@@ -226,7 +269,7 @@ constructing approximate matrix decompositions, <em>SIAM Review</em> 53(2),
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Principal coordinates of vector data</span> ──</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">500</span> observations, <span style="color: #0000BB;">2000</span> variables.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">20</span> coordinates, holding 9.71% of the variance.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">20</span> coordinates, holding 10.2% of the variance.</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -277,7 +277,7 @@ coordinates of the training messages:</p>
 <span><span class="co">#&gt; • <span style="color: #0000BB;">11268</span> observations, <span style="color: #0000BB;">29338</span> variables.</span></span>
 <span><span class="co">#&gt; • <span style="color: #0000BB;">50</span> coordinates, holding 5.95% of the variance.</span></span>
 <span><span class="va">time</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="co">#&gt; [1] 2.735</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 2.563</span></span></code></pre></div>
 <p>They hold a small share of the variance: the spectrum of documents is
 flat, most of their variance coming from the words that each message
 alone uses. The leading axes gather the words that messages use
@@ -325,19 +325,21 @@ within them, as the next figures show. A band of units in the lower left
 mixes the subjects. The borders between the subjects are not ridges of
 the u-matrix, whose distances between neighbouring prototypes vary
 little over the map.</p>
-<p>The words draw their own maps: the planes of the mean weights of four
-words in the messages of each unit show where each subject is
-discussed.</p>
+<p>The words draw their own maps. The prototypes of a map fitted to
+reduced data are expressed in the original variables, here the weights
+of the words: the component planes of four words show where each subject
+is discussed. They are drawn as smooth surfaces
+(<code>form = "smooth"</code>), interpolated between the units as the
+smooth u-matrix:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">words</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"windows"</span>, <span class="st">"space"</span>, <span class="st">"god"</span>, <span class="st">"gun"</span><span class="op">)</span></span>
-<span><span class="va">word_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">tfidf</span><span class="op">[</span><span class="va">train</span>, <span class="va">words</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>,</span>
-<span>  type <span class="op">=</span> <span class="st">"components"</span>,</span>
-<span>  planes <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">windows</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">space</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">god</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">gun</span><span class="op">)</span>,</span>
-<span>  data <span class="op">=</span> <span class="va">word_data</span></span>
-<span><span class="op">)</span> <span class="op">&amp;</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"components"</span>, variables <span class="op">=</span> <span class="va">words</span>, form <span class="op">=</span> <span class="st">"smooth"</span><span class="op">)</span> <span class="op">&amp;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="documents_files/figure-html/map-words-1.png" class="r-plt" alt="Four maps of the mean weight of a word in the messages of each unit, each on its own scale: windows, space, god and gun. Each word is heavy in a compact region of a few dozen units and close to zero elsewhere: windows at the middle of the left edge, among the computers, space left of the centre, among the sciences, god in the upper right corner, with religion, and gun right of the centre, among the politics. Grey cells are empty units." width="100%"></p>
+<p><img src="documents_files/figure-html/map-words-1.png" class="r-plt" alt="Four smooth maps of the weight of a word in the prototypes, each on its own scale: windows, space, god and gun. Each word is heavy in a compact region and light elsewhere: windows at the middle of the left edge, among the computers, space above and left of the centre, among the sciences, god in the upper right corner, with religion, and gun right of the centre, among the politics." width="100%"></p>
+<p>A prototype lies in the subspace of the 50 principal axes: its
+weights are those of the projections of the messages around its unit,
+smoothed by the map, and some are slightly negative where a word is
+absent.</p>
 </div>
 <div class="section level2">
 <h2 id="labels-of-the-regions">Labels of the regions<a class="anchor" aria-label="anchor" href="#labels-of-the-regions"></a>

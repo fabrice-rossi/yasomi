@@ -329,7 +329,10 @@ The display is chosen by `type`:
   leaves (Bar-Joseph et al., 2001) of the average-linkage tree of the
   distances \\1 - r\\ between them, \\r\\ being the correlation of two
   variables over the prototypes. Maps fitted to vector data only, but
-  with `planes`.
+  with `planes`. A map fitted to reduced data (see
+  [`reduced_data()`](https://fabrice-rossi.github.io/yasomi/reference/reduced_data.md))
+  shows the planes of the original variables, which `variables` names:
+  give it when there are many, such as the words of documents.
 
   With `form = "smooth"`, the numerical planes are smooth surfaces
   rather than cells, as the smooth u-matrix and the planes of a GTM (see
@@ -406,7 +409,8 @@ The display is chosen by `type`:
 
 - `"prototypes"`: one glyph per unit, representing its prototype, or the
   row of `values` given for the unit. Maps fitted to vector data, or any
-  map with `values`.
+  map with `values`; the prototypes of a map fitted to reduced data are
+  drawn in the original variables.
 
 - `"data"`: glyphs inside each unit for the observations assigned to it,
   or for `values` given for each training observation. A numerical

@@ -38,7 +38,9 @@ prototype_images(x, width, height = width, byrow = TRUE, rebuild = NULL)
 
   an optional function of the matrix of the prototypes that returns
   their pixels, one row per unit and `width * height` columns; by
-  default, the prototypes themselves, for a map of vector data.
+  default, the prototypes themselves, for a map of vector data, in the
+  original variables for a map fitted to reduced data (see
+  [`reduced_data()`](https://fabrice-rossi.github.io/yasomi/reference/reduced_data.md)).
 
 ## Value
 

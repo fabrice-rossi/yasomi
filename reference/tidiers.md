@@ -126,6 +126,10 @@ coded by indicators has one column per level, named
 `<variable>_<level>`, the mean of its indicator: the proportion of the
 level among the observations around the unit, weighted by the
 neighbourhood. An ordered factor coded by integers has its mean code.
+The prototypes of a map fitted to reduced data (see
+[`reduced_data()`](https://fabrice-rossi.github.io/yasomi/reference/reduced_data.md))
+are given in the original variables, its observations by their principal
+coordinates.
 
 The distances are computed as in
 [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md):

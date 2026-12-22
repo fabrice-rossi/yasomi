@@ -201,7 +201,7 @@ reduction
 #> • 11268 observations, 29338 variables.
 #> • 50 coordinates, holding 5.95% of the variance.
 time[["elapsed"]]
-#> [1] 2.735
+#> [1] 2.563
 ```
 
 They hold a small share of the variance: the spectrum of documents is
@@ -269,28 +269,30 @@ mixes the subjects. The borders between the subjects are not ridges of
 the u-matrix, whose distances between neighbouring prototypes vary
 little over the map.
 
-The words draw their own maps: the planes of the mean weights of four
-words in the messages of each unit show where each subject is discussed.
+The words draw their own maps. The prototypes of a map fitted to reduced
+data are expressed in the original variables, here the weights of the
+words: the component planes of four words show where each subject is
+discussed. They are drawn as smooth surfaces (`form = "smooth"`),
+interpolated between the units as the smooth u-matrix:
 
 ``` r
 
 words <- c("windows", "space", "god", "gun")
-word_data <- as.data.frame(as.matrix(tfidf[train, words]))
-autoplot(map,
-  type = "components",
-  planes = ~ mean(windows) + mean(space) + mean(god) + mean(gun),
-  data = word_data
-) &
+autoplot(map, type = "components", variables = words, form = "smooth") &
   theme(legend.position = "bottom")
 ```
 
-![Four maps of the mean weight of a word in the messages of each unit,
-each on its own scale: windows, space, god and gun. Each word is heavy
-in a compact region of a few dozen units and close to zero elsewhere:
-windows at the middle of the left edge, among the computers, space left
-of the centre, among the sciences, god in the upper right corner, with
-religion, and gun right of the centre, among the politics. Grey cells
-are empty units.](documents_files/figure-html/map-words-1.png)
+![Four smooth maps of the weight of a word in the prototypes, each on
+its own scale: windows, space, god and gun. Each word is heavy in a
+compact region and light elsewhere: windows at the middle of the left
+edge, among the computers, space above and left of the centre, among the
+sciences, god in the upper right corner, with religion, and gun right of
+the centre, among the
+politics.](documents_files/figure-html/map-words-1.png)
+
+A prototype lies in the subspace of the 50 principal axes: its weights
+are those of the projections of the messages around its unit, smoothed
+by the map, and some are slightly negative where a word is absent.
 
 ## Labels of the regions
 

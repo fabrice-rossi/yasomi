@@ -348,7 +348,10 @@ scale, the values are rescaled to [0, 1] variable by variable, unless
 (Bar-Joseph et al., 2001) of the average-linkage tree of the
 distances \(1 - r\) between them, \(r\) being the correlation of
 two variables over the prototypes. Maps fitted to vector data only,
-but with <code>planes</code>.</p>
+but with <code>planes</code>. A map fitted to reduced data (see
+<code><a href="reduced_data.html">reduced_data()</a></code>) shows the planes of the original variables, which
+<code>variables</code> names: give it when there are many, such as the words of
+documents.</p>
 <p>With <code>form = "smooth"</code>, the numerical planes are smooth surfaces
 rather than cells, as the smooth u-matrix and the planes of a GTM (see
 <code><a href="autoplot.gtm_fit.html">autoplot.gtm_fit()</a></code>): the values of the units are interpolated at the
@@ -405,7 +408,8 @@ their scale with <code>common_scale = TRUE</code> (see <code><a href="share_scal
 places.</p></li>
 <li><p><code>"prototypes"</code>: one glyph per unit, representing its prototype, or the
 row of <code>values</code> given for the unit. Maps fitted to vector data, or any
-map with <code>values</code>.</p></li>
+map with <code>values</code>; the prototypes of a map fitted to reduced data are
+drawn in the original variables.</p></li>
 <li><p><code>"data"</code>: glyphs inside each unit for the observations assigned to it,
 or for <code>values</code> given for each training observation. A numerical
 <code>values</code> gives one glyph per observation, whether it is a vector, a

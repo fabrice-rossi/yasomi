@@ -1146,6 +1146,30 @@ methods and by functions returning data frames.
   matrix of the Matrix package and points to
   [`reduced_data()`](https://fabrice-rossi.github.io/yasomi/reference/reduced_data.md)
   ([\#67](https://github.com/fabrice-rossi/yasomi/issues/67)).
+- [`reduced_data()`](https://fabrice-rossi.github.io/yasomi/reference/reduced_data.md)
+  computes the exact principal axes by
+  [`eigen()`](https://rdrr.io/r/base/eigen.html) when the data have at
+  most 2000 variables or 2000 observations (`method`), on the covariance
+  matrix or on the scalar products of the observations, and `share`
+  keeps the coordinates holding a share of the variance. A map fitted to
+  reduced data shows its prototypes in the original variables: its
+  component planes and glyphs, the training variables of `planes`,
+  [`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md),
+  [`prototype_images()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_images.md)
+  and [`tidy()`](https://generics.r-lib.org/reference/tidy.html) use
+  them, as for a map fitted to the data themselves. Reducing smaller
+  data to the coordinates that hold most of their variance thus changes
+  the fit, not the displays. The observations drawn in the glyphs of the
+  tooltips (`"data"`) are their projections on the principal axes.
+- The glyphs of the tooltips of
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  and
+  [`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md)
+  draw the prototypes on at most 100 variables: on a map of more
+  variables, such as documents, the component planes draw the glyphs of
+  the variables of their planes, and the other displays leave the glyph
+  out (with a warning when `tooltip` asks for it). The tooltips of a map
+  of 29338 words held all its prototypes, 60 MB per figure.
 
 ### Super-clusters
 

@@ -1,18 +1,23 @@
 # Reduce vector data to their principal coordinates
 
-`reduced_data()` reduces vector data with many variables, dense or
-sparse, to their leading principal coordinates (the scores of a
-principal component analysis), computed by a randomised algorithm.
+`reduced_data()` reduces vector data, dense or sparse, to their leading
+principal coordinates (the scores of a principal component analysis).
 [`fit()`](https://generics.r-lib.org/reference/fit.html) fits a map of
 vector data to these coordinates: its cost then grows with their number,
 not with the number of variables. Sparse matrices of the Matrix package,
 such as documents described by their terms, are mapped this way, without
-ever being made dense.
+ever being made dense. The map still shows its prototypes in the
+original variables (see below).
 
 ## Usage
 
 ``` r
-reduced_data(data, rank = 100)
+reduced_data(
+  data,
+  rank = 100,
+  share = NULL,
+  method = c("auto", "exact", "randomised")
+)
 ```
 
 ## Arguments
@@ -28,6 +33,17 @@ reduced_data(data, rank = 100)
 
   the number of coordinates, 100 by default; at most the number of
   variables and the number of observations minus one.
+
+- share:
+
+  `NULL` (default), or the share of the variance to keep, between 0 and
+  1: the smallest number of leading coordinates whose variances add up
+  to it, at most `rank`.
+
+- method:
+
+  the computation of the principal axes: `"auto"` (default), `"exact"`
+  or `"randomised"` (see Details).
 
 ## Value
 
@@ -52,17 +68,34 @@ The variances have the denominator \\n - 1\\, as
 ## Details
 
 The principal axes are the leading eigenvectors of the covariance matrix
-of the data, computed by the randomised subspace iteration of Halko,
-Martinsson and Tropp (2011), as in
-[`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md):
-`rank` plus ten random directions, four power iterations, then a
-Rayleigh-Ritz step. The covariance matrix is never formed: each
-iteration multiplies the data twice by a matrix of `rank + 10` columns,
-and the data are centred implicitly, through their column means, so that
-a sparse matrix stays sparse. The cost grows linearly with the number of
-non-zero values. The axes are exact with at most `rank + 10` variables.
-The random directions are drawn from a fixed seed: the result does not
-depend on the random numbers of the session, and leaves them unchanged.
+of the data. `method` chooses how they are computed:
+
+- `"exact"`: by [`eigen()`](https://rdrr.io/r/base/eigen.html), on the
+  covariance matrix when there are no more variables than observations,
+  otherwise on the matrix of the scalar products of the centred
+  observations, whose eigenvectors give the axes (the dual form of the
+  analysis). The matrix is dense: its size is the square of the smaller
+  dimension of the data.
+
+- `"randomised"`: by the randomised subspace iteration of Halko,
+  Martinsson and Tropp (2011), as in
+  [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md):
+  `rank` plus ten random directions, four power iterations, then a
+  Rayleigh-Ritz step. The covariance matrix is never formed: each
+  iteration multiplies the data twice by a matrix of `rank + 10`
+  columns, and the data are centred implicitly, through their column
+  means, so that a sparse matrix stays sparse. The cost grows linearly
+  with the number of non-zero values. The axes are exact with at most
+  `rank + 10` variables. The random directions are drawn from a fixed
+  seed: the result does not depend on the random numbers of the session,
+  and leaves them unchanged.
+
+- `"auto"` (default): exact when the data have at most 2000 variables or
+  at most 2000 observations, randomised otherwise.
+
+`share` keeps the smallest number of leading axes whose variances add up
+to at least this share of the total variance, at most `rank` of them: a
+warning says when `rank` axes hold less.
 
 The coordinates are the projections of the centred observations on the
 axes. The distances between the coordinates are those between the
@@ -80,12 +113,27 @@ between two documents depends only on the cosine of their angle; both
 keep the matrix sparse.
 
 A map fitted to the result has class `"som_reduced"`, before those of a
-map of vector data, whose variables are the coordinates.
+map of vector data. It is fitted to the coordinates, but its prototypes
+are shown in the original variables: a prototype \\p\\ is expressed in
+the original variables by \\c + R p\\, with \\c\\ the `centre` and \\R\\
+the `rotation` of the reduction. The component planes and the glyphs of
+the prototypes of
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html),
+[`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+and
+[`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md),
+their `variables`, the training variables of `planes`, the variables of
+[`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md),
+[`prototype_images()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_images.md)
+and [`tidy()`](https://generics.r-lib.org/reference/tidy.html) use these
+original variables, as for a map fitted to the data themselves: give
+`variables` when there are many of them. The observations are known by
+their coordinates only, which the other displays,
+[`augment()`](https://generics.r-lib.org/reference/augment.html) and the
+descriptions of the units use.
 [`predict()`](https://rdrr.io/r/stats/predict.html) and the quality
 measures take new data in the original variables, dense or sparse, and
-reduce them on the same axes. A prototype \\p\\ is expressed in the
-original variables by \\c + R p\\, with \\c\\ the `centre` and \\R\\ the
-`rotation` of the reduction: see the examples.
+reduce them on the same axes.
 
 ## References
 
@@ -115,7 +163,7 @@ Other SOM fitting:
 
 ``` r
 X <- scale(iris[1:4])
-reduction <- reduced_data(X, rank = 2)
+reduction <- reduced_data(X, share = 0.95)
 reduction
 #> 
 #> ── Principal coordinates of vector data ──
@@ -155,6 +203,14 @@ head(prototypes)
 #> [4,]   1.15194533   0.3665308    0.9426003   0.9544148
 #> [5,]   2.03579059   1.4361820    1.3867183   1.4454672
 #> [6,]  -0.91691862   1.1602316   -1.2642899  -1.2039526
+head(tidy(map))
+#>   unit grid_x grid_y size Sepal.Length Sepal.Width Petal.Length Petal.Width
+#> 1    1      1      4   10  -0.56541570   2.0889810   -1.2658530  -1.1626732
+#> 2    2      2      4    0  -0.08239555   1.3469122   -0.5535126  -0.4884037
+#> 3    3      3      4    8   0.61293997   0.2926816    0.4669796   0.4779565
+#> 4    4      4      4   12   1.15194533   0.3665308    0.9426003   0.9544148
+#> 5    5      5      4    3   2.03579059   1.4361820    1.3867183   1.4454672
+#> 6    6      1      3   14  -0.91691862   1.1602316   -1.2642899  -1.2039526
 
 # a sparse matrix is never made dense
 if (requireNamespace("Matrix", quietly = TRUE)) {
@@ -166,5 +222,5 @@ if (requireNamespace("Matrix", quietly = TRUE)) {
 #> ── Principal coordinates of vector data ──
 #> 
 #> • 500 observations, 2000 variables.
-#> • 20 coordinates, holding 9.71% of the variance.
+#> • 20 coordinates, holding 10.2% of the variance.
 ```
