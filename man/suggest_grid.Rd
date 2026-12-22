@@ -17,7 +17,9 @@ suggest_grid(
 }
 \arguments{
 \item{data}{the data: a numeric matrix, a data frame (with factors, as
-for \link[=fit.som_model]{fit()}), a \code{"dist"} object or a kernel matrix.}
+for \link[=fit.som_model]{fit()}), a \code{"dist"} object, a kernel matrix, a
+Nyström approximation (see \code{\link[=nystrom_data]{nystrom_data()}}) or principal coordinates
+(see \code{\link[=reduced_data]{reduced_data()}}).}
 
 \item{units}{the approximate number of units of the grid, by default
 \eqn{5\sqrt{n}}{5 sqrt(n)} rounded up for \eqn{n} observations.}
@@ -89,6 +91,7 @@ Other SOM fitting:
 \code{\link[=as_kernel_matrix]{as_kernel_matrix()}},
 \code{\link[=fit.som_model]{fit.som_model()}},
 \code{\link[=nystrom_data]{nystrom_data()}},
+\code{\link[=reduced_data]{reduced_data()}},
 \code{\link[=som_batch]{som_batch()}},
 \code{\link[=som_grid]{som_grid()}},
 \code{\link[=som_init_pca]{som_init_pca()}},

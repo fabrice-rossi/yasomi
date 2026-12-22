@@ -493,19 +493,7 @@ print.nystrom_data <- function(x, ...) {
 #' @export
 fit_som.nystrom_data <- function(data, model, weights, keep_data,
                                  keep_history, verbose, call) {
-  if (inherits(model$algorithm, "som_median")) {
-    abort_median(data, call)
-  }
-  if (is_adaptive(model$algorithm$adaptive)) {
-    cli::cli_abort(
-      c("The adaptive weights are not implemented for a Nystr\u00f6m
-        approximation",
-        "i" = "Its coordinates are principal coordinates, not variables."
-      ),
-      class = "yasomi_error_unsupported",
-      call = call
-    )
-  }
+  check_coordinates_model(model, data, call)
   map <- fit_som.default(data$coordinates, model, weights, keep_data,
     keep_history, verbose,
     call = call

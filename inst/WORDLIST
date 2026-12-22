@@ -301,6 +301,7 @@ gouv
 grDevices
 géographique
 htmlwidget
+idf
 igraph
 ij
 int
@@ -349,6 +350,7 @@ subcompact
 suppl
 sur
 testthat
+tf
 th
 tibble
 tidiers

@@ -1,0 +1,228 @@
+# Sparse data of documents on five topics: each document has 8 of the 10
+# core terms of its topic and 3 terms at random, so that the four axes of
+# the topics stand out from the others.
+topic_documents <- function(n = 200, p = 400, topics = 5) {
+  withr::local_seed(42)
+  topic <- rep(seq_len(topics), length.out = n)
+  terms <- split(seq_len(p), rep(seq_len(topics), length.out = p))
+  rows <- integer(0)
+  columns <- integer(0)
+  for (i in seq_len(n)) {
+    chosen <- unique(c(sample(terms[[topic[i]]][1:10], 8), sample(p, 3)))
+    rows <- c(rows, rep(i, length(chosen)))
+    columns <- c(columns, chosen)
+  }
+  Matrix::sparseMatrix(
+    i = rows, j = columns, x = stats::rexp(length(rows)), dims = c(n, p),
+    dimnames = list(paste0("d", seq_len(n)), paste0("t", seq_len(p)))
+  )
+}
+
+test_that("the principal coordinates are those of prcomp() (#67)", {
+  X <- scale(as.matrix(iris[1:4]))
+  for (rank in 1:4) {
+    reduction <- reduced_data(X, rank = rank)
+    pca <- prcomp(X, rank. = rank)
+    oriented <- orient_axes(pca$x, pca$x)
+    expect_equal(reduction$coordinates, oriented, ignore_attr = TRUE)
+    expect_equal(
+      reduction$rotation, orient_axes(pca$rotation, pca$x),
+      ignore_attr = TRUE
+    )
+    expect_equal(reduction$sdev, pca$sdev[seq_len(rank)])
+    expect_equal(reduction$centre, colMeans(X))
+    expect_equal(reduction$variance, sum(pca$sdev^2))
+    expect_identical(
+      dimnames(reduction$coordinates),
+      list(NULL, paste0("axis_", seq_len(rank)))
+    )
+    expect_identical(rownames(reduction$rotation), colnames(X))
+    expect_identical(names(reduction$centre), colnames(X))
+  }
+  # a data frame
+  expect_equal(reduced_data(iris[1:4], 2), reduced_data(as.matrix(iris[1:4]), 2))
+})
+
+test_that("the rank is bounded by the data (#67)", {
+  X <- as.matrix(iris[1:4])
+  expect_identical(ncol(reduced_data(X)$coordinates), 4L)
+  expect_identical(ncol(reduced_data(X[1:3, ])$coordinates), 2L)
+  # a variable equal to another one adds no axis
+  expect_identical(
+    ncol(reduced_data(cbind(X, X[, 1]))$coordinates), 4L
+  )
+})
+
+test_that("sparse and dense data give the same coordinates (#67)", {
+  skip_if_not_installed("Matrix")
+  sparse <- topic_documents()
+  dense <- as.matrix(sparse)
+  for (rank in c(3, 30)) {
+    reduction <- reduced_data(sparse, rank = rank)
+    expect_equal(reduction, reduced_data(dense, rank = rank))
+    expect_identical(rownames(reduction$coordinates), rownames(sparse))
+    expect_identical(rownames(reduction$rotation), colnames(sparse))
+  }
+  # other classes of the Matrix package
+  pattern <- sparse != 0
+  expect_equal(
+    reduced_data(pattern, rank = 5),
+    reduced_data(as.matrix(pattern) + 0, rank = 5)
+  )
+  expect_equal(
+    reduced_data(Matrix::Matrix(dense, sparse = FALSE), rank = 5),
+    reduced_data(dense, rank = 5)
+  )
+})
+
+test_that("the randomised axes are close to the exact ones (#67)", {
+  skip_if_not_installed("Matrix")
+  dense <- as.matrix(topic_documents())
+  reduction <- reduced_data(dense, rank = 4)
+  pca <- prcomp(dense, rank. = 4)
+  # the four axes of the topics are separated by a gap from the others,
+  # but their variances are close: the subspace is well determined, not
+  # each axis
+  expect_gt(pca$sdev[4] / pca$sdev[5], 1.5)
+  expect_lt(
+    max(abs(tcrossprod(reduction$rotation) - tcrossprod(pca$rotation))),
+    1e-3
+  )
+  expect_equal(reduction$sdev, pca$sdev[1:4], tolerance = 1e-6)
+  # the share of the variance kept
+  expect_equal(reduction$variance, sum(pca$sdev^2))
+})
+
+test_that("the reduction is deterministic and keeps the random numbers (#67)", {
+  X <- as.matrix(iris[1:4])
+  set.seed(5)
+  state <- .Random.seed
+  first <- reduced_data(X, rank = 2)
+  expect_identical(.Random.seed, state)
+  set.seed(6)
+  expect_identical(reduced_data(X, rank = 2), first)
+})
+
+test_that("reduced_data() checks its arguments (#67)", {
+  X <- as.matrix(iris[1:4])
+  constant <- matrix(1, 5, 3)
+  missing <- X
+  missing[3, 2] <- NA
+  expect_snapshot(error = TRUE, {
+    reduced_data(X, rank = 0)
+    reduced_data(constant)
+    reduced_data(X[1, , drop = FALSE])
+    reduced_data(missing)
+    reduced_data(iris)
+    reduced_data(dist(X))
+    reduced_data(as_kernel_matrix(tcrossprod(X)))
+  })
+  skip_if_not_installed("Matrix")
+  sparse <- Matrix::Matrix(missing, sparse = TRUE)
+  expect_error(reduced_data(sparse), class = "yasomi_error_unsupported")
+  # a sparse matrix of equal rows, whose variance cancels out
+  equal <- Matrix::Matrix(matrix(c(0, 3.7, 0, 1e5), 20, 4, byrow = TRUE),
+    sparse = TRUE
+  )
+  expect_error(reduced_data(equal), "must vary")
+})
+
+test_that("dense data with large means are reduced accurately (#67)", {
+  X <- as.matrix(iris[1:4])
+  shifted <- reduced_data(X + 1e8, rank = 4)
+  reference <- reduced_data(X, rank = 4)
+  expect_equal(shifted$coordinates, reference$coordinates, tolerance = 1e-6)
+  expect_equal(shifted$sdev, reference$sdev, tolerance = 1e-6)
+})
+
+test_that("reductions and their maps are described (#67)", {
+  X <- scale(as.matrix(iris[1:4]))
+  reduction <- reduced_data(X, rank = 2)
+  map <- fit(som_model(som_grid(4, 3)), reduction)
+  expect_snapshot({
+    reduction
+    map
+    summary(map)
+  })
+})
+
+test_that("the map of all the axes is the map of the data (#67)", {
+  X <- scale(as.matrix(iris[1:4]))
+  reduction <- reduced_data(X, rank = 4)
+  model <- som_model(som_grid(5, 4, topology = "hexagonal"))
+  map <- fit(model, reduction, keep_data = TRUE)
+  reference <- fit(model, X)
+  expect_s3_class(map, c("som_reduced", "som_numeric", "som_fit"))
+  expect_identical(map$unit, reference$unit)
+  expect_equal(map$trace, reference$trace)
+  # the prototypes mapped back to the variables, as the help page shows
+  prototypes <- sweep(
+    map$prototypes %*% t(reduction$rotation), 2, reduction$centre, "+"
+  )
+  expect_equal(prototypes, reference$prototypes, ignore_attr = TRUE)
+  expect_equal(map$data, reduction$coordinates)
+  # the map of the coordinates themselves
+  plain <- fit(model, reduction$coordinates)
+  expect_identical(map$prototypes, plain$prototypes)
+  expect_identical(class(map), c("som_reduced", class(plain)))
+  expect_identical(
+    suggest_grid(reduction), suggest_grid(reduction$coordinates)
+  )
+})
+
+test_that("new data are reduced on the axes of the map (#67)", {
+  X <- scale(as.matrix(iris[1:4]))
+  reduction <- reduced_data(X, rank = 2)
+  map <- fit(som_model(som_grid(5, 4)), reduction)
+  new_data <- X[c(1, 60, 120), ]
+  coordinates <- sweep(new_data, 2, reduction$centre) %*% reduction$rotation
+  expected <- predict(
+    fit(som_model(som_grid(5, 4)), reduction$coordinates),
+    coordinates
+  )
+  expect_equal(predict(map, new_data), expected)
+  # by name, in any order, also in a data frame
+  expect_equal(predict(map, new_data[, 4:1]), expected)
+  expect_equal(predict(map, as.data.frame(new_data)), expected)
+  expect_equal(
+    quantisation_error(map, new_data = new_data),
+    quantisation_error(map, new_data = new_data[, 4:1])
+  )
+  missing <- new_data
+  missing[2, 3] <- NA
+  expect_snapshot(error = TRUE, {
+    predict(map, new_data[, 1:3])
+    predict(map, missing)
+  })
+  skip_if_not_installed("Matrix")
+  sparse <- topic_documents()
+  sparse_reduction <- reduced_data(sparse, rank = 10)
+  sparse_map <- fit(som_model(som_grid(4, 3)), sparse_reduction)
+  expect_equal(
+    predict(sparse_map, sparse[1:5, ]),
+    predict(sparse_map, as.matrix(sparse[1:5, ]))
+  )
+  expect_equal(predict(sparse_map, sparse)$.unit, sparse_map$unit)
+  sparse_missing <- sparse[1:3, ]
+  sparse_missing[1, 1] <- NA
+  expect_error(
+    predict(sparse_map, sparse_missing),
+    class = "yasomi_error_unsupported"
+  )
+})
+
+test_that("maps of principal coordinates refuse what needs variables (#67)", {
+  X <- scale(as.matrix(iris[1:4]))
+  reduction <- reduced_data(X, rank = 2)
+  grid <- som_grid(4, 3)
+  expect_snapshot(error = TRUE, {
+    fit(som_model(grid, algorithm = som_median()), reduction)
+    fit(som_model(grid, algorithm = som_batch(adaptive = TRUE)), reduction)
+    fit(som_model(grid, scaling = "unit_variance"), reduction)
+  })
+  skip_if_not_installed("Matrix")
+  sparse <- Matrix::Matrix(X, sparse = TRUE)
+  expect_snapshot(error = TRUE, {
+    fit(som_model(grid), sparse)
+  })
+})

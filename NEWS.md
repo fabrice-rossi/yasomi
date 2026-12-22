@@ -768,6 +768,16 @@ given by `fortify()` methods and by functions returning data frames.
   chooses the `"exact"` or the `"randomised"` axes, `"auto"` by default.
   The random start of the algorithm is fixed: the maps stay deterministic,
   and the random numbers of the session are left alone (#89).
+* `reduced_data()` reduces vector data with many variables to their
+  leading principal coordinates, computed by the same randomised algorithm
+  without forming the covariance matrix. It takes dense data and the
+  matrices of the Matrix package: a sparse matrix, such as documents
+  described by their terms, is never made dense. 100 coordinates of a
+  sparse matrix of 20000 rows and 50000 columns, with two million non-zero
+  values, take 7 s; the dense matrix would take 8 GB. `fit()` fits the map
+  of vector data to the coordinates, and `predict()` and the measures
+  reduce new data on the same axes. `fit()` refuses a matrix of the Matrix
+  package and points to `reduced_data()` (#67).
 
 ## Super-clusters
 

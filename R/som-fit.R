@@ -31,6 +31,7 @@ format.som_fit <- function(x, ...) {
     cli::cli_h2(som_title(som_type(x)))
     cli::cli_ul()
     nystrom_cli_item(x$nystrom)
+    reduction_cli_item(x$reduction)
     som_cli_items(x$model, coding = x$coding)
     cli::cli_end()
   })
@@ -65,7 +66,7 @@ summary.som_fit <- function(object, ...) {
   structure(
     list(
       type = som_type(object), model = object$model, coding = object$coding,
-      nystrom = object$nystrom,
+      nystrom = object$nystrom, reduction = object$reduction,
       error = object$trace$error[nrow(object$trace)],
       n = length(object$unit),
       empty = object$model$grid$size -
@@ -85,6 +86,7 @@ format.summary_som_fit <- function(x, ...) {
     cli::cli_li("{.val {x$n}} observation{?s}, {.val {x$empty}} empty
                      unit{?s}.")
     nystrom_cli_item(x$nystrom)
+    reduction_cli_item(x$reduction)
     som_cli_items(x$model, all_radii = TRUE, coding = x$coding)
     cli::cli_end()
   })
