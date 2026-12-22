@@ -362,6 +362,7 @@ fit.som_model <- function(object, data, formula = NULL, ..., weights = NULL,
   arguments <- formula_first(data, formula)
   data <- prepare_training_data(arguments$data, arguments$formula, object)
   check_scaling(object, data)
+  check_median_update(object$algorithm, data)
   if (!is.null(weights)) {
     check_weights(weights, data_size(data))
   }

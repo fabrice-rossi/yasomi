@@ -16,6 +16,11 @@
       Batch algorithm, continuous annealing (one epoch per radius), absolute robust
       weights (spatial medians).
     Code
+      som_batch(robust = "median")
+    Output
+      Batch algorithm, continuous annealing (one epoch per radius), coordinate-wise
+      medians.
+    Code
       som_model(som_grid(3, 2), algorithm = som_batch(robust = "huber"))
     Output
       
@@ -35,6 +40,37 @@
       Error in `som_batch()`:
       ! `tuning` must be a positive number
       x `tuning` is -1.
+
+---
+
+    Code
+      fit(model, dist(X))
+    Condition
+      Error in `fit()`:
+      ! The coordinate-wise medians need the variables of vector data
+      x `data` holds dissimilarities.
+      i Use another `robust` update in `som_batch()`, or `som_median()` for dissimilarities.
+    Code
+      fit(model, as_kernel_matrix(tcrossprod(X)))
+    Condition
+      Error in `fit()`:
+      ! The coordinate-wise medians need the variables of vector data
+      x `data` holds a kernel matrix.
+      i Use another `robust` update in `som_batch()`, or `som_median()` for dissimilarities.
+    Code
+      fit(model, reduced_data(X, rank = 2))
+    Condition
+      Error in `fit()`:
+      ! The coordinate-wise medians need the variables of vector data
+      x `data` holds a reduction of vector data.
+      i Use another `robust` update in `som_batch()`, or `som_median()` for dissimilarities.
+    Code
+      fit(model, table(mtcars$cyl, mtcars$gear))
+    Condition
+      Error in `fit()`:
+      ! The coordinate-wise medians need the variables of vector data
+      x `data` holds a contingency table.
+      i Use another `robust` update in `som_batch()`, or `som_median()` for dissimilarities.
 
 # robust relational maps handle dissimilarities that are not Euclidean
 

@@ -336,6 +336,36 @@ check_not_robust <- function(algorithm, data_type,
   invisible(NULL)
 }
 
+#' Abort on coordinate-wise medians for data without variables
+#'
+#' The coordinate-wise medians of `som_batch(robust = "median")` need the
+#' variables of vector data: dissimilarities and kernels have none, and
+#' principal coordinates rotate them.
+#'
+#' @param algorithm the training algorithm.
+#' @param data the data, prepared by `prepare_training_data()`.
+#' @param call the environment of the call, for the error message.
+#' @returns `NULL` invisibly, or stops.
+#' @noRd
+check_median_update <- function(algorithm, data,
+                                call = rlang::caller_env()) {
+  without_variables <- data_type(data) != "numerical"
+  if (identical(algorithm$robust, "median") && without_variables) {
+    # nolint next: object_usage_linter. Used in a cli message.
+    what <- type_description(data_type(data))
+    cli::cli_abort(
+      c("The coordinate-wise medians need the variables of vector data",
+        "x" = "{.arg data} holds {what}.",
+        "i" = "Use another {.arg robust} update in {.fn som_batch}, or
+          {.fn som_median} for dissimilarities."
+      ),
+      class = "yasomi_error_unsupported",
+      call = call
+    )
+  }
+  invisible(NULL)
+}
+
 #' @rdname check_not_robust
 #' @noRd
 check_not_adaptive <- function(algorithm, data_type,

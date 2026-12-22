@@ -8,7 +8,7 @@ som_batch(
   annealing = c("continuous", "stepwise"),
   max_iter = NULL,
   cut = 1e-07,
-  robust = c("none", "huber", "bisquare", "absolute"),
+  robust = c("none", "huber", "bisquare", "absolute", "median"),
   tuning = NULL,
   adaptive = FALSE
 )
@@ -25,9 +25,9 @@ the \code{"continuous"} annealing).}
 data (the variants for dissimilarities and kernels use all the
 influences).}
 
-\item{robust}{the robust weights of the updates, \code{"none"} (default),
-\code{"huber"}, \code{"bisquare"} or \code{"absolute"} (see the section "Robust
-updates").}
+\item{robust}{the robust updates, \code{"none"} (default), \code{"huber"},
+\code{"bisquare"} or \code{"absolute"} (robust weights), or \code{"median"}
+(coordinate-wise medians, see the section "Robust updates").}
 
 \item{tuning}{the tuning constant of the robust weights (2 for
 \code{"huber"} and 7 for \code{"bisquare"} by default).}
@@ -93,6 +93,15 @@ reaches its prototype from taking over the update: these weights are
 those of \code{"huber"} with \code{tuning = 0.001}, up to a factor that the
 updates cancel, and the prototypes are spatial medians up to a
 thousandth of the median distance.
+\item \code{"median"}: each variable of a prototype is the weighted median of
+this variable over the observations, weighted by the influences of
+their units and by their weights: the coordinate-wise median, which
+minimises the weighted sum of the absolute differences between the
+observations and the prototype, variable by variable (their L1
+distances). When the cumulative weight of the sorted values reaches
+exactly half the total weight, every value between two of them is a
+median, and the update takes their midpoint. The medians are computed
+directly, without robust weights, and \code{tuning} is not used.
 }
 
 For a single variable with Gaussian residuals, the default \code{tuning}
@@ -103,17 +112,25 @@ robust weights of the observations computed from the final assignment,
 \code{robust_weights}: the observations of low weight are the outliers of the
 map.
 
-The robust updates are implemented for vector, dissimilarity and kernel
+Whatever the update, the observations are assigned to the closest
+prototype in the Euclidean distance. The coordinate-wise medians are
+implemented for vector data only (with missing values, the median of a
+variable is that of its observed values): they depend on the variables,
+which principal coordinates (see \code{\link[=reduced_data]{reduced_data()}} and
+\code{\link[=nystrom_data]{nystrom_data()}}) rotate, and dissimilarities and kernels have none.
+The median algorithm, \code{\link[=som_median]{som_median()}}, is their counterpart for
+dissimilarities.
+
+The other robust updates are implemented for vector, dissimilarity and kernel
 data, but not for contingency tables. The prototypes of dissimilarity and
-kernel data are combinations of the observations, whose coefficients
-the robust weights multiply as the weights of the observations: their
-maps are the robust maps of the vector data that the dissimilarities or
-the kernel describe. For a kernel, the prototypes are M-estimators in
-its feature space (Kim and Scott, 2012). The distances between the
-observations and the prototypes come from the relational formula, whose
-negative values on dissimilarities that are not Euclidean count as zero:
-\code{\link[=as_kernel_matrix]{as_kernel_matrix()}} with \code{spectrum} corrects such dissimilarities
-first.
+kernel data are combinations of the observations, whose coefficients the
+robust weights multiply as the weights of the observations: their maps are
+the robust maps of the vector data that the dissimilarities or the kernel
+describe. For a kernel, the prototypes are M-estimators in its feature space
+(Kim and Scott, 2012). The distances between the observations and the
+prototypes come from the relational formula, whose negative values on
+dissimilarities that are not Euclidean count as zero: \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}
+with \code{spectrum} corrects such dissimilarities first.
 }
 
 \section{Adaptive weights of the variables}{
@@ -169,6 +186,11 @@ model <- som_model(som_grid(6, 5), algorithm = som_batch("stepwise"))
 
 # robust updates
 som_batch(robust = "huber")
+map <- fit(
+  som_model(som_grid(6, 5), algorithm = som_batch(robust = "median")),
+  scale(iris[1:4])
+)
+map
 
 # adaptive weights of the variables
 model <- som_model(som_grid(6, 5),

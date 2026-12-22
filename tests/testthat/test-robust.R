@@ -39,6 +39,53 @@ naive_robust <- function(model, X, weights = NULL) {
   list(prototypes = prototypes, unit = final$unit, robust = final$robust)
 }
 
+# Weighted median of the observed values of x: the first value at which
+# the cumulative weight reaches half the total weight, or the midpoint with
+# the next value of positive weight when it is exactly half the total
+naive_coordinate_median <- function(x, w) {
+  observed <- !is.na(x)
+  order <- order(x[observed])
+  x <- x[observed][order]
+  w <- w[observed][order]
+  total <- sum(w)
+  cumulated <- cumsum(w)
+  k <- which(cumulated >= total / 2 - 1e-12 * total)[1]
+  later <- which(w > 0 & seq_along(w) > k)
+  if (cumulated[k] <= total / 2 + 1e-12 * total && length(later) > 0) {
+    return((x[k] + x[later[1]]) / 2)
+  }
+  x[k]
+}
+
+# Naive batch SOM of coordinate-wise medians (continuous annealing,
+# Gaussian kernel, single assignment rule)
+naive_median_som <- function(model, X, weights = NULL) {
+  n <- nrow(X)
+  if (is.null(weights)) {
+    weights <- rep(1, n)
+  }
+  prototypes <- unname(model$init$prototypes)
+  assign <- function(prototypes) {
+    distances <- t(apply(X, 1, function(x) {
+      colSums((t(prototypes) - x)^2, na.rm = TRUE)
+    }))
+    apply(distances, 1, which.min)
+  }
+  for (radius in model$radii) {
+    unit <- assign(prototypes)
+    h <- neighborhood(model$grid, radius, kernel_gaussian, normalised = FALSE)
+    for (j in seq_len(nrow(prototypes))) {
+      influence <- h[j, unit] * weights
+      for (k in seq_len(ncol(X))) {
+        if (sum(influence[!is.na(X[, k])]) > model$algorithm$cut) {
+          prototypes[j, k] <- naive_coordinate_median(X[, k], influence)
+        }
+      }
+    }
+  }
+  list(prototypes = prototypes, unit = assign(prototypes))
+}
+
 robust_data <- function() {
   X <- scale(as.matrix(iris[1:4]))
   outliers <- matrix(c(8, 8, 8, 8, -8, 8, -8, 8), 2, byrow = TRUE)
@@ -84,6 +131,57 @@ test_that("the robust batch SOM reweights the observations (#63)", {
   )
 })
 
+test_that("the prototypes can be coordinate-wise medians (#208)", {
+  d <- robust_data()
+  model <- som_model(som_grid(5, 4),
+    init = d$init, algorithm = som_batch(robust = "median")
+  )
+  incomplete <- d$X
+  incomplete[c(1, 10, 100), 2] <- NA
+  incomplete[5, ] <- c(NA, NA, NA, 1)
+  for (X in list(d$X, incomplete)) {
+    for (weights in list(NULL, d$weights)) {
+      map <- fit(model, X, weights = weights)
+      naive <- naive_median_som(model, X, weights)
+      expect_equal(map$prototypes, naive$prototypes, ignore_attr = TRUE)
+      expect_equal(map$unit, naive$unit)
+      expect_null(map$robust_weights)
+    }
+  }
+  # the medians do not follow far outliers, the means do
+  far <- d$X
+  far[nrow(far) - 1:0, ] <- 100 * far[nrow(far) - 1:0, ]
+  expect_lt(max(abs(fit(model, far)$prototypes)), 5)
+  expect_gt(
+    max(abs(fit(update(model, algorithm = som_batch()), far)$prototypes)),
+    50
+  )
+  # the stepwise annealing, Heskes' rule and the threads
+  stepwise <- update(model,
+    assignment = "heskes",
+    algorithm = som_batch("stepwise", robust = "median")
+  )
+  map <- fit(stepwise, incomplete)
+  withr::with_options(
+    list(yasomi.threads = 2),
+    expect_identical(fit(stepwise, incomplete), map)
+  )
+})
+
+test_that("the coordinate-wise medians take the midpoint of ties (#208)", {
+  model <- som_model(som_grid(1, 1), algorithm = som_batch(robust = "median"))
+  x <- matrix(c(1, 2, 3, 10))
+  median_of <- function(weights = NULL) {
+    unname(fit(model, x, weights = weights)$prototypes[1, 1])
+  }
+  expect_identical(median_of(), 2.5)
+  expect_identical(median_of(c(1, 1, 1, 3)), 6.5)
+  expect_identical(median_of(c(1, 1, 2, 1)), 3)
+  # the next value of positive weight
+  expect_identical(median_of(c(1, 1, 0, 2)), 6)
+  expect_identical(naive_coordinate_median(x[, 1], c(1, 1, 0, 2)), 6)
+})
+
 test_that("the robust updates reduce to the batch SOM without outliers", {
   d <- robust_data()
   model <- som_model(som_grid(5, 4), init = d$init)
@@ -110,6 +208,7 @@ test_that("the robust updates are described and checked", {
     som_batch(robust = "huber")
     som_batch("stepwise", robust = "bisquare", tuning = 5)
     som_batch(robust = "absolute")
+    som_batch(robust = "median")
     som_model(som_grid(3, 2), algorithm = som_batch(robust = "huber"))
   })
   expect_identical(
@@ -117,6 +216,16 @@ test_that("the robust updates are described and checked", {
     "batch (continuous, huber)"
   )
   expect_snapshot(som_batch(robust = "huber", tuning = -1), error = TRUE)
+  # the coordinate-wise medians need variables
+  X <- robust_data()$X
+  model <- som_model(som_grid(3, 2), algorithm = som_batch(robust = "median"))
+  expect_snapshot(error = TRUE, {
+    fit(model, dist(X))
+    fit(model, as_kernel_matrix(tcrossprod(X)))
+    fit(model, reduced_data(X, rank = 2))
+    fit(model, table(mtcars$cyl, mtcars$gear))
+  })
+  expect_error(fit(model, dist(X)), class = "yasomi_error_unsupported")
 })
 
 test_that("robust relational and kernel maps match the vector map (#63)", {

@@ -34,8 +34,49 @@ double weighted_median(const std::vector<double> &x, const double *w,
   return x[order[i]];
 }
 
-// Robust weight functions of the M-estimators, coded as in som_batch()
-enum robust_type { not_robust = 0, huber = 1, bisquare = 2, absolute = 3 };
+// Robust updates, coded as in som_batch(): the weight functions of the
+// M-estimators, and the coordinate-wise medians, which have no weights
+enum robust_type {
+  not_robust = 0,
+  huber = 1,
+  bisquare = 2,
+  absolute = 3,
+  coordinate_median = 4
+};
+
+// Whether the robust update reweights the observations
+bool reweighted(int robust) { return robust >= huber && robust <= absolute; }
+
+// Weighted median of the values x[order[0]], ..., x[order[m - 1]], sorted
+// in increasing order, of weights w[order[o]] and total weight total: the
+// first value at which the cumulative weight reaches half the total, or the
+// midpoint between this value and the next one of positive weight when the
+// cumulative weight is half the total (to a relative 1e-12), every point
+// between them minimising the weighted sum of the absolute differences.
+double sorted_weighted_median(const double *x, const int *order, int m,
+                              const double *w, double total) {
+  const double half = total / 2;
+  const double tolerance = 1e-12 * total;
+  double cumulated = 0;
+  int o = 0;
+  // the last value when rounding keeps the cumulative weight below half
+  while (o < m - 1) {
+    cumulated += w[order[o]];
+    if (cumulated >= half - tolerance) {
+      break;
+    }
+    o++;
+  }
+  const double value = x[order[o]];
+  if (cumulated <= half + tolerance) {
+    for (int next = o + 1; next < m; next++) {
+      if (w[order[next]] > 0) {
+        return (value + x[order[next]]) / 2;
+      }
+    }
+  }
+  return value;
+}
 
 // The robust weights rho(u) of the n observations, from their squared
 // distances to the prototypes of their units: u is the distance divided by
@@ -103,6 +144,11 @@ struct BatchSom {
   // winners, robust weights and weights of the updates
   std::vector<double> squared, robust_weight, update_weight;
   const double *uw;                    // weights of the updates
+  // coordinate-wise medians: the observed values of each variable sorted
+  // in increasing order (indices of the observations, variable after
+  // variable), starting at sorted_start[k] for variable k
+  std::vector<int> sorted;
+  std::vector<R_xlen_t> sorted_start;
   // the training trace, one element per assignment
   std::vector<int> step, iteration;
   std::vector<double> radius, error;
@@ -131,7 +177,9 @@ struct BatchSom {
       observed_weight.resize(nproto * dim);
     }
     uw = weights;
-    if (robust != not_robust) {
+    if (robust == coordinate_median) {
+      sort_variables();
+    } else if (robust != not_robust) {
       squared.resize(ndata);
       robust_weight.assign(ndata, 1.0);
       update_weight.assign(weights, weights + ndata);
@@ -162,13 +210,13 @@ struct BatchSom {
   }
 
   double *distances() {
-    return robust == not_robust ? nullptr : squared.data();
+    return reweighted(robust) ? squared.data() : nullptr;
   }
 
   // the robust weights of the observations, from their distances to the
   // prototypes of their units, divided by their weighted median
   void reweight() {
-    if (robust == not_robust) {
+    if (!reweighted(robust)) {
       return;
     }
     robust_weights(squared.data(), weights, ndata, robust, tuning,
@@ -199,9 +247,73 @@ struct BatchSom {
     }
   }
 
+  // the observed values of each variable in increasing order, ties in the
+  // order of the observations
+  void sort_variables() {
+    sorted.reserve(static_cast<size_t>(ndata) * dim);
+    sorted_start.resize(dim + 1);
+    std::vector<int> order;
+    for (int k = 0; k < dim; k++) {
+      const double *column = data + static_cast<R_xlen_t>(k) * ndata;
+      sorted_start[k] = static_cast<R_xlen_t>(sorted.size());
+      order.clear();
+      for (int i = 0; i < ndata; i++) {
+        if (!std::isnan(column[i])) {
+          order.push_back(i);
+        }
+      }
+      std::stable_sort(order.begin(), order.end(), [column](int a, int b) {
+        return column[a] < column[b];
+      });
+      sorted.insert(sorted.end(), order.begin(), order.end());
+    }
+    sorted_start[dim] = static_cast<R_xlen_t>(sorted.size());
+  }
+
+  // replaces each variable of each prototype by the weighted median of the
+  // observed values of the variable, weighted by the influences of the
+  // units of the observations and by their weights: a variable of a
+  // prototype whose total influence on its observed values is at most cut
+  // is left unchanged
+  void update_prototypes_median() {
+#ifdef _OPENMP
+#pragma omp parallel num_threads(threads)
+#endif
+    {
+      std::vector<double> influence(ndata);
+#ifdef _OPENMP
+#pragma omp for schedule(static)
+#endif
+      for (int j = 0; j < nproto; j++) {
+        const R_xlen_t base = static_cast<R_xlen_t>(j) * nproto;
+        for (int i = 0; i < ndata; i++) {
+          influence[i] = nv[base + classif[i]] * weights[i];
+        }
+        for (int k = 0; k < dim; k++) {
+          const int *order = sorted.data() + sorted_start[k];
+          const int m =
+              static_cast<int>(sorted_start[k + 1] - sorted_start[k]);
+          double total = 0;
+          for (int o = 0; o < m; o++) {
+            total += influence[order[o]];
+          }
+          if (total > cut) {
+            proto[j + k * nproto] = sorted_weighted_median(
+                data + static_cast<R_xlen_t>(k) * ndata, order, m,
+                influence.data(), total);
+          }
+        }
+      }
+    }
+  }
+
   // replaces each prototype by the mean of the centres of mass of the
   // classes, weighted by the influences and the class weights
   void update_prototypes() {
+    if (robust == coordinate_median) {
+      update_prototypes_median();
+      return;
+    }
     if (missing) {
       update_prototypes_missing();
       return;
@@ -310,7 +422,7 @@ struct BatchSom {
         _["classif"] = one_based(classif.data(), classif.data() + classif.size()),
         _["errors"] = NumericVector(error.begin(), error.end()),
         _["trace"] = trace);
-    if (robust != not_robust) {
+    if (reweighted(robust)) {
       res["robust_weights"] =
           NumericVector(robust_weight.begin(), robust_weight.end());
     }
@@ -374,8 +486,8 @@ NumericVector cpp_robust_weights(NumericVector squared, NumericVector weights,
 //' @param keep_history whether to keep the prototypes used by each
 //'   assignment.
 //' @param threads the number of threads of the assignments.
-//' @param robust the robust weights of the updates (0 none, 1 Huber, 2
-//'   bisquare, 3 absolute, see `som_batch()`).
+//' @param robust the robust updates (0 none, 1 Huber, 2 bisquare, 3
+//'   absolute, 4 coordinate-wise medians, see `som_batch()`).
 //' @param tuning the tuning constant of the robust weights.
 //' @returns A list with components `prototypes`, `classif` (from 1),
 //'   `errors`, the quantisation error after each assignment, and `trace`, a
@@ -385,8 +497,9 @@ NumericVector cpp_robust_weights(NumericVector squared, NumericVector weights,
 //'   `error` and `stable` (whether the assignment left every best matching
 //'   unit unchanged), and with `keep_history`, `history`, an array with
 //'   the prototypes used by each assignment (units x variables x
-//'   assignments), and with `robust`, `robust_weights`, the robust weights
-//'   of the observations computed from the last assignment.
+//'   assignments), and with the robust weights of `robust` (1 to 3),
+//'   `robust_weights`, those of the observations computed from the last
+//'   assignment.
 //' @noRd
 // [[Rcpp::export]]
 List cpp_batch_som(NumericMatrix prototypes, NumericMatrix data,

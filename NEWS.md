@@ -702,6 +702,13 @@ given by `fortify()` methods and by functions returning data frames.
   kernels, the robust maps are those of the vector data that the
   dissimilarities or the kernel describe: for a kernel, the prototypes are
   M-estimators in its feature space (Kim and Scott, 2012).
+* `som_batch(robust = "median")` makes the prototypes of vector data
+  coordinate-wise medians: each variable of a prototype is the median of
+  this variable over the observations, weighted by the influences of their
+  units, which minimises the sum of their absolute differences. The
+  observations are still assigned by the Euclidean distance. The medians
+  are computed in compiled code, from the observed values of each variable
+  sorted once, in parallel over the units (#208).
 * `som_batch()` gains `adaptive`, which adapts the weights of the
   variables of vector data during the batch training, by the closed form
   of de Carvalho et al. (2016) (weights of product 1): the variables
