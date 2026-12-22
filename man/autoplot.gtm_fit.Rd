@@ -16,6 +16,8 @@
   form = c("smooth", "cells"),
   observation = NULL,
   variables = NULL,
+  planes = NULL,
+  data = NULL,
   common_scale = FALSE,
   order = c("data", "correlation"),
   fade = TRUE,
@@ -39,6 +41,7 @@
   form = c("smooth", "cells"),
   observation = NULL,
   variables = NULL,
+  planes = NULL,
   common_scale = FALSE,
   order = c("data", "correlation"),
   fade = TRUE,
@@ -77,13 +80,23 @@ being skipped).}
 (default), the values computed or smoothed over the whole map (filled
 contours of the magnification factors), or \code{"cells"}, the values of
 the units in their cells (the magnification factors on a logarithmic
-scale).}
+scale). For \code{"components"} with \code{planes}, also the form of the
+factors: \code{"main"} (default), \code{"props"} or \code{"bars"} (see Details).}
 
 \item{observation}{for \code{"responsibilities"}: the observation, its index
 or its name (a row name of the data).}
 
 \item{variables, common_scale, order}{for \code{"components"}: see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}.}
+
+\item{planes}{for \code{"components"}: \code{NULL} (default) or a one-sided
+formula of the planes to draw, training variables or properties of
+the observations (see Details).}
+
+\item{data}{for \code{"components"} with \code{planes}: \code{NULL} (default, the
+training data of a GTM of vector data) or a data frame with one row
+per training observation, in which the terms of \code{planes} are
+evaluated. For \code{fortify()}, the argument of the generic.}
 
 \item{fade}{for \code{"components"}: whether to fade the planes where the
 observations are scarce (default \code{TRUE}, see Details); the map must
@@ -96,8 +109,6 @@ keep its data.}
 for each unit, a vector with one value per unit (see Details).}
 
 \item{...}{not used.}
-
-\item{data}{not used (an argument of the generic).}
 }
 \value{
 \code{autoplot()} returns a ggplot object. \code{fortify()} returns a data
@@ -124,7 +135,13 @@ outside the map of a sphere; with \code{form = "cells"}, see
 \code{\link[=fortify.som_fit]{fortify.som_fit()}}; in both forms, when the map keeps its data, a
 column \code{r_squared}, the share of the variance of the variable
 explained by the map, and with \code{fade = TRUE} a column \code{density}, the
-density of the observations relative to its mean over the map;
+density of the observations relative to its mean over the map. With
+\code{planes}, the columns of \code{\link[=fortify.som_fit]{fortify.som_fit()}} (\code{unit}, \code{x}, \code{y},
+\code{group}, \code{variable}, \code{kind}, \code{value}, \code{relative} and \code{level}): the
+smooth planes give their nodes, \code{unit} and \code{group} missing, the main
+level of a factor its share in \code{value}; the cells and the bars give
+their polygons. \code{r_squared} is missing for the planes of the levels
+of a factor;
 \item \code{"prototypes"} and \code{"projection"}: see \code{\link[=fortify.som_fit]{fortify.som_fit()}};
 \item \code{"training"}: one row per iteration, with columns \code{iteration} and
 \code{log_likelihood}.
@@ -195,6 +212,47 @@ density is the posterior mass of the units (see \code{"mass"}) smoothed
 over a unit spacing. A GTM of principal coordinates draws the planes
 of the original variables (see the section "Principal coordinates" of
 \code{\link[=fit.gtm_model]{fit.gtm_model()}}).
+
+\code{planes}, a one-sided formula, chooses the planes, in its order, as
+for a self-organising map (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}): each term
+separated by \code{+} gives one plane or more. A training variable shows
+the mapping, as above. Any other term is evaluated in \code{data}, one row
+per training observation (by default the training data of a GTM of
+vector data), and drawn as a property landscape (Lin et al., 2018):
+\itemize{
+\item a term giving one number per observation, such as \code{log(gdp)}, gives
+the mean of these numbers at each unit, weighted by the
+responsibilities of the unit for the observations (and their
+weights), missing values left out. By default, the weighted sums are
+smoothed over the map by a Gaussian of a standard deviation of half
+a unit spacing, as the posterior mass, and the plane is their ratio;
+with \code{form = "cells"}, each unit fills its cell. The title of the
+plane gives the share of the variance of the numbers explained by
+the map, by leave-one-out: each observation is predicted by the mean
+of the values of the units weighted by its responsibilities, these
+values being computed without it (the landscape of all the
+observations would predict each one in part by itself). It is
+negative when the predictions are worse than the mean;
+\item a factor (or characters or logicals), or \code{main(x)}, gives its main
+level: at each place of the map, the level of largest posterior
+count (the sum of the responsibilities for the observations of the
+level), the frequent levels being favoured. Its colour fades to
+white as the share of this level in the counts decreases, where
+several levels mix. \code{props(x)} gives one plane per level, its share
+in the counts, \code{counts(x)} its posterior count, and \code{bars(x)} the
+counts of the levels of each unit as bars. \code{form} also chooses the
+form of a factor that is not summarised by these functions:
+\code{"main"} (default), \code{"props"} or \code{"bars"}, e.g. \code{form = c("cells", "bars")}.
+}
+
+The units of a GTM share each observation by their responsibilities,
+and hold none of their own: the summaries per unit of a
+self-organising map, such as \code{n()} or \code{median(x)}, are refused. The
+planes are faded where the observations are scarce, as above, and
+combined as those of a self-organising map: the facets of one plot
+when they are all numerical, otherwise one plot per plane combined
+by patchwork (in Suggests). A GTM of dissimilarities or of a kernel
+draws the planes of \code{data} only.
 \item \code{"prototypes"} and \code{"projection"}: the mapping, as for a
 self-organising map (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}): the prototypes drawn
 as glyphs, and the map in the space of the data.
@@ -232,6 +290,12 @@ autoplot(gtm, type = "training")
 some <- c(1, 51, 101)
 species <- as.character(iris$Species[some])
 autoplot(gtm, new_data = X[some, ], labels = species)
+
+# a training variable, a property and the class landscape of the species
+autoplot(gtm,
+  type = "components", data = iris,
+  planes = ~ Petal.Length + I(Petal.Width / Petal.Length) + Species
+)
 \dontshow{\}) # examplesIf}
 }
 \references{
@@ -243,6 +307,11 @@ IEE International Conference on Artificial Neural Networks}, 64--69,
 Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998) GTM: the
 generative topographic mapping, \emph{Neural Computation}, 10(1), 215--234,
 \doi{10.1162/089976698300017953}.
+
+Lin, A., Horvath, D., Afonina, V., Marcou, G., Reymond, J.-L. and
+Varnek, A. (2018) Mapping of the available chemical space versus the
+chemical universe of lead-like compounds, \emph{ChemMedChem}, 13(6),
+540--554, \doi{10.1002/cmdc.201700561}.
 }
 \seealso{
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}} for the displays of the self-organising

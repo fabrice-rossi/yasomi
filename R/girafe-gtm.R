@@ -41,8 +41,8 @@
 #' @param new_data,colour,labels,background,form,observation the options of
 #'   the displays of the observations and of the values on the map (see
 #'   [autoplot.gtm_fit()]).
-#' @param variables,common_scale,order,fade the options of the component
-#'   planes (see [autoplot.gtm_fit()]).
+#' @param variables,planes,data,common_scale,order,fade the options of the
+#'   component planes (see [autoplot.gtm_fit()]).
 #' @param values,glyph,global_scale,clock the glyphs of the `"prototypes"`
 #'   display (see [autoplot.gtm_fit()]), and of the tooltips, stars by
 #'   default on the other displays (see [som_plotly()]).
@@ -94,6 +94,8 @@ som_girafe.gtm_fit <- function(object,
                                form = c("smooth", "cells"),
                                observation = NULL,
                                variables = NULL,
+                               planes = NULL,
+                               data = NULL,
                                common_scale = FALSE,
                                order = c("data", "correlation"),
                                fade = TRUE,
@@ -128,7 +130,8 @@ som_girafe.gtm_fit <- function(object,
   options <- list(
     new_data = new_data, colour = colour, labels = labels,
     background = background, form = form, observation = observation,
-    variables = variables, common_scale = common_scale, order = order,
+    variables = variables, planes = planes, data = data,
+    common_scale = common_scale, order = order,
     fade = fade, values = values, glyph = glyph,
     global_scale = global_scale, clock = clock, borders = borders,
     tooltip = tooltip, glyph_size = glyph_size,
@@ -189,12 +192,17 @@ gtm_girafe_display <- function(object, type, options, given,
     drawn = drawn, shown = gtm_shown_variables(type, display)
   )
   units <- seq_len(size)
-  cells <- type != "prototypes" &&
-    match.arg(options$form, c("smooth", "cells")) == "cells"
+  cells <- if (!is.null(display$smooth)) {
+    ## the planes of a formula, whose forms include those of the factors
+    !display$smooth
+  } else {
+    type != "prototypes" &&
+      match.arg(options$form, c("smooth", "cells")) == "cells"
+  }
   unit_tooltips <- function(value) {
     girafe_tooltips(tips, units, tip_text(tips, units, value))
   }
-  plot + switch(type,
+  hover <- switch(type,
     means = gtm_means_hover(object, display$data, options, tips, groups, call),
     responsibilities = gtm_responsibility_hover(
       object, options, unit_tooltips, cells, call
@@ -205,17 +213,73 @@ gtm_girafe_display <- function(object, type, options, given,
     mass = gtm_unit_hover(grid, unit_tooltips(fill_value(
       gtm_mass(object, options$new_data, call), "posterior mass"
     )), cells),
-    components = if (cells) {
-      components_hover(object, display, tips)
-    } else {
-      gtm_components_hover(object, display$data, tips)
-    },
+    components = gtm_planes_hover(
+      object, display, tips, cells, inherits(plot, "patchwork")
+    ),
     prototypes = gtm_unit_hover(
       grid, unit_tooltips(counts_value(display, size)),
       cells = FALSE
     ),
     projection = projection_hover(object, display$data, tips)
   )
+  if (inherits(plot, "patchwork")) {
+    ## the planes of several kinds, a plot each (see `gtm_planes_display()`)
+    for (k in seq_along(hover)) {
+      plot[[k]] <- plot[[k]] + hover[[k]]
+    }
+    return(plot)
+  }
+  plot + hover
+}
+
+#' Interactive component planes of a GTM
+#'
+#' @param object a fitted GTM.
+#' @param display the display of the planes (see `gtm_components_display()`
+#'   and `gtm_planes_display()`).
+#' @param tips the tooltips of the units (see `unit_tips()`).
+#' @param cells whether the planes are drawn in cells.
+#' @param split whether the planes are plots combined by patchwork.
+#' @returns A layer of ggiraph, or a list of layers, one per plot, when
+#'   `split` is `TRUE`: the cells of the units (see `components_hover()`)
+#'   or transparent points at the units (see `gtm_components_hover()`),
+#'   whose tooltips give the value of each plane at the unit, its prototype
+#'   or the planes of a formula (see `gtm_plane_tips()`).
+#' @noRd
+gtm_planes_hover <- function(object, display, tips, cells, split) {
+  planes <- if (is.null(display$specs)) {
+    prototype_plane_tips(object, levels(display$data$variable))
+  } else {
+    gtm_plane_tips(display$specs)
+  }
+  if (cells) {
+    return(components_hover(object, display, tips, split, planes))
+  }
+  gtm_components_hover(object, planes, tips, split)
+}
+
+#' Values of the component planes of the variables of a GTM in the
+#' tooltips of the units
+#'
+#' @param object a fitted GTM of vector data.
+#' @param variables the names of the variables.
+#' @returns A list with one element per variable, as `plane_tips()`: its
+#'   `label`, its `kind` (`"value"`) and `value`, the HTML text of the
+#'   prototype of each unit.
+#' @noRd
+prototype_plane_tips <- function(object, variables) {
+  prototypes <- original_prototypes(
+    object, match(variables, original_variable_names(object))
+  )
+  lapply(seq_along(variables), function(k) {
+    list(
+      label = variables[k], kind = "value",
+      value = paste0(
+        "<b>", html_escape(variables[k]), ": ",
+        format_values(prototypes[, k]), "</b>"
+      )
+    )
+  })
 }
 
 #' Interactive units of a display of a GTM
@@ -300,38 +364,41 @@ tooltip_names <- function(names, n) {
   html_escape(names)
 }
 
-#' Interactive component planes of a GTM
+#' Interactive smooth component planes of a GTM
 #'
 #' @param object a fitted GTM.
-#' @param data the data of the smooth planes, with a column `variable`.
+#' @param planes the values of the planes in the tooltips (see
+#'   `plane_tips()`).
 #' @param tips the tooltips of the units (see `unit_tips()`).
-#' @returns A layer of ggiraph: transparent points at the units in each
-#'   plane, whose tooltips give the value of the variable at the unit (its
-#'   prototype), highlighted on the glyphs, the unit being their `data_id`.
+#' @param split whether the planes are plots combined by patchwork.
+#' @returns A layer of ggiraph, or a list of layers, one per plane, when
+#'   `split` is `TRUE`: transparent points at the units in each plane,
+#'   whose tooltips give the value of the plane at the unit, the variable
+#'   of a plane being highlighted on the glyphs, the unit being their
+#'   `data_id`.
 #' @noRd
-gtm_components_hover <- function(object, data, tips) {
-  variables <- levels(data$variable)
-  prototypes <- original_prototypes(
-    object, match(variables, original_variable_names(object))
-  )
+gtm_components_hover <- function(object, planes, tips, split = FALSE) {
+  labels <- vapply(planes, `[[`, "", "label")
+  names <- if (inherits(object, "som_numeric")) {
+    original_variable_names(object)
+  }
   ## the variables highlighted on the glyphs of the tooltips
-  axes <- match(variables, tips$variables %||% original_variable_names(object))
+  axes <- match(labels, tips$variables %||% names)
   grid <- object$model$grid
   units <- seq_len(grid$size)
-  points <- do.call(rbind, lapply(seq_along(variables), function(k) {
-    value <- paste0(
-      "<b>", html_escape(variables[k]), ": ",
-      format_values(prototypes[, k]), "</b>"
-    )
+  pieces <- lapply(seq_along(planes), function(k) {
     plane <- unit_points(grid)
-    plane$variable <- factor(variables[k], levels = variables)
+    plane$variable <- factor(labels[k], levels = labels)
     plane$.tooltip <- girafe_tooltips(
-      tips, units, tip_text(tips, units, value),
+      tips, units, tip_text(tips, units, planes[[k]]$value),
       highlight = axes[k]
     )
     plane
-  }))
-  hover_points(points, size = 1.5)
+  })
+  if (split) {
+    return(lapply(pieces, hover_points, size = 1.5))
+  }
+  hover_points(do.call(rbind, pieces), size = 1.5)
 }
 
 #' Interactive posterior means of the observations of a GTM

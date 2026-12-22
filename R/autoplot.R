@@ -1100,6 +1100,36 @@ stacked_labels <- function(unit, labels, grid) {
   )
 }
 
+#' Check the arguments choosing the component planes
+#'
+#' @param variables `NULL` or the names or indices of the variables.
+#' @param planes `NULL` or the formula of the planes.
+#' @param data `NULL` or the data of the summaries of the planes.
+#' @param call the environment of the call, for the error messages.
+#' @returns `NULL`, invisibly; aborts when `variables` and `planes` are both
+#'   given, or `data` without `planes`.
+#' @noRd
+check_plane_arguments <- function(variables, planes, data, call) {
+  if (!is.null(planes) && !is.null(variables)) {
+    cli::cli_abort(
+      c("{.arg variables} and {.arg planes} cannot be given together",
+        "i" = "Name the variables in the formula of {.arg planes}."
+      ),
+      call = call
+    )
+  }
+  if (is.null(planes) && !is.null(data)) {
+    cli::cli_abort(
+      c("{.arg data} needs {.arg planes}",
+        "i" = "Choose the planes of {.arg data} by a formula, e.g.
+               {.code planes = ~ mean(gdp)}."
+      ),
+      call = call
+    )
+  }
+  invisible(NULL)
+}
+
 #' Component planes
 #'
 #' @param object a fitted map.
@@ -1121,29 +1151,13 @@ components_display <- function(object, variables, common_scale, order,
                                call, grey = FALSE, planes = NULL,
                                data = NULL, form = NULL) {
   forms <- plane_forms(form, call)
+  check_plane_arguments(variables, planes, data, call)
   if (!is.null(planes)) {
-    if (!is.null(variables)) {
-      cli::cli_abort(
-        c("{.arg variables} and {.arg planes} cannot be given together",
-          "i" = "Name the variables in the formula of {.arg planes}."
-        ),
-        call = call
-      )
-    }
     terms <- plane_terms(planes, call)
     return(planes_display(
       object, terms, rlang::f_env(planes), data, common_scale, order, call,
       grey, forms
     ))
-  }
-  if (!is.null(data)) {
-    cli::cli_abort(
-      c("{.arg data} needs {.arg planes}",
-        "i" = "Choose the planes of {.arg data} by a formula, e.g.
-               {.code planes = ~ mean(gdp)}."
-      ),
-      call = call
-    )
   }
   check_flag(common_scale, call = call)
   order <- rlang::arg_match(order, c("data", "correlation"),
