@@ -267,6 +267,9 @@ given by `fortify()` methods and by functions returning data frames.
   `project_graph()`, with the edges of each vertex and the weight of each
   edge in the tooltips, and the importance of the variables of
   `variable_importance()`, with both measures in the tooltips (#91).
+  The glyphs of the tooltips of a description draw 30 variables and
+  levels at most: those of the largest test values of each group when
+  there are more, such as the words of documents (#67).
 * `som_plotly()` links the map with other views of the training
   observations in a page, without shiny: with `link`, a
   `crosstalk::SharedData` object, selecting units selects their

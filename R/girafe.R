@@ -314,7 +314,8 @@ som_girafe.som_super_cluster <- function(object,
 #' The tooltip of a unit of the `"labels"` display gives its group (when
 #' the description is of super-clusters), the number of observations of
 #' the group, and the parts chosen by `tooltip`: `"glyph"`, the test values
-#' of all the variables and levels in the group as horizontal bars, and
+#' of the variables and levels in the group as horizontal bars (30 at most,
+#' as in [som_plotly()][som_plotly.som_description()]), and
 #' `"values"`, the test values larger than `threshold` in absolute value;
 #' the units of the group hovered are outlined. The tooltip of each tile of
 #' the `"heatmap"` display gives the mean of the variable (or the

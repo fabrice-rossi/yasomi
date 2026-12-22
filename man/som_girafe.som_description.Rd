@@ -48,7 +48,8 @@ the tooltips of \link[=som_plotly.som_description]{som_plotly()}.
 The tooltip of a unit of the \code{"labels"} display gives its group (when
 the description is of super-clusters), the number of observations of
 the group, and the parts chosen by \code{tooltip}: \code{"glyph"}, the test values
-of all the variables and levels in the group as horizontal bars, and
+of the variables and levels in the group as horizontal bars (30 at most,
+as in \link[=som_plotly.som_description]{som_plotly()}), and
 \code{"values"}, the test values larger than \code{threshold} in absolute value;
 the units of the group hovered are outlined. The tooltip of each tile of
 the \code{"heatmap"} display gives the mean of the variable (or the
