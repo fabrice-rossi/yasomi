@@ -343,6 +343,9 @@ suggest_grid <- function(data, units = NULL,
   )
   coding <- attr(data, "coding")
   attr(data, "coding") <- NULL
+  if (inherits(data, "nystrom_data")) {
+    data <- data$coordinates
+  }
   type <- data_type(data)
   if (!type %in% c("numerical", "relational", "kernel")) {
     # nolint next: object_usage_linter. Used in a cli message.

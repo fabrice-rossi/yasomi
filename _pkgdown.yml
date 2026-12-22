@@ -30,6 +30,7 @@ reference:
   contents:
   - fit.som_model
   - as_kernel_matrix
+  - nystrom_data
   - disjunctive_table
   - predict.som_numeric
   - tidiers

@@ -22,7 +22,11 @@
 #'   \eqn{K(x_i, y_j)}, where \eqn{x_i} is the i-th training observation and
 #'   \eqn{y_j} the j-th new observation, and the squared norms of the new
 #'   observations in the feature space of the kernel, \eqn{K(y_j, y_j)}, in
-#'   `new_data_norms`.
+#'   `new_data_norms`;
+#' - a map of a Nyström approximation (see [nystrom_data()]) takes the
+#'   dissimilarities or the kernel values between the landmarks (in rows)
+#'   and the new observations (in columns), from which it computes their
+#'   coordinates.
 #'
 #' For relational and kernel maps, the squared distances between the
 #' observations and the prototypes can be negative, when the
@@ -316,6 +320,9 @@ prepare_new_vectors <- function(object, new_data, scale = TRUE,
                                 arg = rlang::caller_arg(new_data),
                                 call = rlang::caller_env()) {
   force(arg)
+  if (inherits(object, "som_nystrom")) {
+    new_data <- nystrom_new_data(object$nystrom, new_data, arg, call)
+  }
   if (!is.null(object$coding)) {
     new_data <- code_new_data(object$coding, new_data, arg, call)
   }

@@ -60,7 +60,11 @@ used to fit the map and the new observations, \code{new_data[i, j]} being
 \eqn{K(x_i, y_j)}, where \eqn{x_i} is the i-th training observation and
 \eqn{y_j} the j-th new observation, and the squared norms of the new
 observations in the feature space of the kernel, \eqn{K(y_j, y_j)}, in
-\code{new_data_norms}.
+\code{new_data_norms};
+\item a map of a Nyström approximation (see \code{\link[=nystrom_data]{nystrom_data()}}) takes the
+dissimilarities or the kernel values between the landmarks (in rows)
+and the new observations (in columns), from which it computes their
+coordinates.
 }
 
 For relational and kernel maps, the squared distances between the

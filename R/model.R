@@ -693,7 +693,8 @@ type_description <- function(type) {
     multiple = "several dissimilarities",
     contingency = "a contingency table",
     disjunctive = "a disjunctive table",
-    kernel = "a kernel matrix"
+    kernel = "a kernel matrix",
+    nystrom = "a Nystr\u00f6m approximation"
   )
 }
 

@@ -30,9 +30,26 @@ format.som_fit <- function(x, ...) {
   cli::cli_format_method({
     cli::cli_h2(som_title(som_type(x)))
     cli::cli_ul()
+    nystrom_cli_item(x$nystrom)
     som_cli_items(x$model, coding = x$coding)
     cli::cli_end()
   })
+}
+
+#' Describe the Nyström approximation of a map with cli
+#'
+#' @param nystrom the `nystrom` component of a fitted map, or `NULL`.
+#' @returns Nothing; adds an item to the current cli list.
+#' @noRd
+nystrom_cli_item <- function(nystrom) {
+  if (!is.null(nystrom)) {
+    # nolint start: object_usage_linter. Used in a cli message.
+    m <- length(nystrom$landmarks)
+    r <- ncol(nystrom$projection)
+    # nolint end
+    cli::cli_li("Nystr\u00f6m approximation of {nystrom$type}: {.val {m}}
+      landmarks, {.val {r}} coordinate{?s}.")
+  }
 }
 
 #' @rdname format.som_fit
@@ -48,6 +65,7 @@ summary.som_fit <- function(object, ...) {
   structure(
     list(
       type = som_type(object), model = object$model, coding = object$coding,
+      nystrom = object$nystrom,
       error = object$trace$error[nrow(object$trace)],
       n = length(object$unit),
       empty = object$model$grid$size -
@@ -66,6 +84,7 @@ format.summary_som_fit <- function(x, ...) {
     cli::cli_li("Quantisation error: {.val {signif(x$error, 6)}}.")
     cli::cli_li("{.val {x$n}} observation{?s}, {.val {x$empty}} empty
                      unit{?s}.")
+    nystrom_cli_item(x$nystrom)
     som_cli_items(x$model, all_radii = TRUE, coding = x$coding)
     cli::cli_end()
   })
