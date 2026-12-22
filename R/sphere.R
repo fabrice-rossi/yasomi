@@ -501,17 +501,35 @@ centre_rotation <- function(centre) {
 #'   \eqn{\pi}{pi}: the copy of a point across the edge of the map.
 #' @returns A list with components `lon` and `lat`, in radians, after the
 #'   rotation that brings the centre of the map to zero. A point on the
-#'   edge of the map, within rounding errors, is on its right edge.
+#'   edge of the map, within rounding errors, is on its right edge
+#'   (`edge_longitudes()`).
 #' @noRd
 sphere_lonlat <- function(grid, points, around = NULL) {
   rotated <- points %*% t(grid$projection$rotation)
-  lon <- atan2(rotated[, 2], rotated[, 1])
-  lon[lon < -pi + 1e-9] <- pi
+  lon <- edge_longitudes(atan2(rotated[, 2], rotated[, 1]))
   lat <- asin(pmin(1, pmax(-1, rotated[, 3])))
   if (!is.null(around)) {
     lon <- around + wrap_angle(lon - around)
   }
   list(lon = lon, lat = lat)
+}
+
+#' Longitudes on the edge of a map put on its right edge
+#'
+#' `atan2()` gives \eqn{\pi}{pi} or \eqn{-\pi}{-pi} to a point on the
+#' edge of the map, depending on the sign of a rounding error, and a math
+#' library may return a neighbour of the double nearest to \eqn{\pi}{pi}:
+#' the longitudes within 1e-9 radian of the edge, on either side, are set
+#' to that double, so that the units on the edge are on its right edge on
+#' every platform.
+#'
+#' @param lon longitudes, in radians, between \eqn{-\pi}{-pi} and
+#'   \eqn{\pi}{pi} up to rounding errors.
+#' @returns `lon`, those within 1e-9 of the edge set to `pi`.
+#' @noRd
+edge_longitudes <- function(lon) {
+  lon[abs(lon) > pi - 1e-9] <- pi
+  lon
 }
 
 #' Angles brought between minus pi and pi
@@ -820,9 +838,8 @@ sphere_cells <- function(grid, scale = 1) {
     if (pole == 0) {
       lon <- unit_lon[u] + wrap_angle(lon - unit_lon[u])
     } else {
-      ## a corner on the edge of the map on its right, whatever the
-      ## rounding, as the units (see sphere_lonlat())
-      lon[lon < -pi + 1e-9] <- pi
+      ## a corner on the edge of the map on its right, as the units
+      lon <- edge_longitudes(lon)
       sorted <- order(lon)
       lon <- lon[sorted]
       lat <- lat[sorted]
