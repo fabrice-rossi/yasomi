@@ -1,0 +1,38 @@
+/* Styles of the figures of som_plotly(). */
+
+/* The buttons of the toolbar of plotly.js are inline elements: on a page
+   whose stylesheets float their icons (the pkgdown site of yasomi), they
+   shrank to their padding and the icons overlapped. */
+.js-plotly-plot .plotly .modebar-btn {
+  display: inline-block;
+}
+
+/* The select elements that replace the drop-down menus on touch screens
+   (inst/js/plotly-touch.js): large enough for a finger, and 16 pixels,
+   below which a phone zooms in on the page when they get the focus. */
+.yasomi-menus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em 1em;
+  margin: 0.5em 0;
+  font-size: 16px;
+}
+
+/* A select is as wide as its longest option: it shrinks to the width of
+   the page instead, which a phone would otherwise widen. */
+.yasomi-menus label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.yasomi-menus select {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  max-width: 100%;
+  font-size: 16px;
+}

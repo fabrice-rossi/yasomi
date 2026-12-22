@@ -201,7 +201,7 @@ reduction
 #> • 11268 observations, 29338 variables.
 #> • 50 coordinates, holding 5.95% of the variance.
 time[["elapsed"]]
-#> [1] 2.563
+#> [1] 2.643
 ```
 
 They hold a small share of the variance: the spectrum of documents is
@@ -267,13 +267,18 @@ The regions of the subjects are clear, and so are those of the groups
 within them, as the next figures show. A band of units in the lower left
 mixes the subjects. The borders between the subjects are not ridges of
 the u-matrix, whose distances between neighbouring prototypes vary
-little over the map.
+little over the map. The Euclidean distance does not tell the subjects
+apart: two neighbouring units on either side of a border are no farther
+apart than two neighbouring units of the same subject. The angles
+between the prototypes would mark the borders better, as the cosine
+similarity used for documents, which yasomi does not offer yet
+([\#202](https://github.com/fabrice-rossi/yasomi/issues/202)).
 
 The words draw their own maps. The prototypes of a map fitted to reduced
 data are expressed in the original variables, here the weights of the
 words: the component planes of four words show where each subject is
 discussed. They are drawn as smooth surfaces (`form = "smooth"`),
-interpolated between the units as the smooth u-matrix:
+interpolated between the units:
 
 ``` r
 
@@ -329,6 +334,41 @@ East (`israel`), sales, motorcycles (`dod`, for the Denizens of Doom, a
 club of the group), and sports (`team`, `game`). Three regions get
 common words (`today` and `were`, `soon` and `too`, `michael` and
 `internet`): their messages share no word more than the others.
+
+## Interactive maps
+
+[`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+draws the same displays as interactive figures (see the [article on
+interactive
+displays](https://fabrice-rossi.github.io/yasomi/articles/interactive.md)).
+The labels of the regions are those of the figure above. The tooltip of
+a unit gives its region and draws the test values of the words in the
+region as bars, red above the mean and blue below. A glyph draws 30
+words at most: those of the largest test values of each region, here the
+24 words of the labels.
+
+``` r
+
+som_plotly(description)
+```
+
+The component planes of one word per group, in the order of the groups,
+are chosen in the menu at the top left. The tooltips draw the prototype
+of each unit as a star over these twenty words, the word shown in
+colour. Each word has its own region: `graphics` is concentrated in a
+single unit, `hockey` and `baseball` lie side by side in the lower right
+corner, and `koresh` lies just below `gun` (David Koresh led the Branch
+Davidians, besieged at Waco in 1993).
+
+``` r
+
+group_words <- c(
+  "atheism", "graphics", "windows", "scsi", "mac", "widget", "sale", "car",
+  "bike", "baseball", "hockey", "encryption", "circuit", "doctor", "space",
+  "church", "gun", "israel", "tax", "koresh"
+)
+som_plotly(map, type = "components", variables = group_words, form = "smooth")
+```
 
 ## New messages
 

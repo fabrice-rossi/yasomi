@@ -385,7 +385,11 @@ methods and by functions returning data frames.
   tooltips, and the importance of the variables of
   [`variable_importance()`](https://fabrice-rossi.github.io/yasomi/reference/variable_importance.md),
   with both measures in the tooltips
-  ([\#91](https://github.com/fabrice-rossi/yasomi/issues/91)).
+  ([\#91](https://github.com/fabrice-rossi/yasomi/issues/91)). The
+  glyphs of the tooltips of a description draw 30 variables and levels
+  at most: those of the largest test values of each group when there are
+  more, such as the words of documents
+  ([\#67](https://github.com/fabrice-rossi/yasomi/issues/67)).
 - [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
   links the map with other views of the training observations in a page,
   without shiny: with `link`, a

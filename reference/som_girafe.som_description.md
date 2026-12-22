@@ -71,10 +71,12 @@ or with `ggplot = TRUE` a ggplot object.
 The tooltip of a unit of the `"labels"` display gives its group (when
 the description is of super-clusters), the number of observations of the
 group, and the parts chosen by `tooltip`: `"glyph"`, the test values of
-all the variables and levels in the group as horizontal bars, and
-`"values"`, the test values larger than `threshold` in absolute value;
-the units of the group hovered are outlined. The tooltip of each tile of
-the `"heatmap"` display gives the mean of the variable (or the
+the variables and levels in the group as horizontal bars (30 at most, as
+in
+[som_plotly()](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.som_description.md)),
+and `"values"`, the test values larger than `threshold` in absolute
+value; the units of the group hovered are outlined. The tooltip of each
+tile of the `"heatmap"` display gives the mean of the variable (or the
 proportion of the level) in the group and over all the observations, the
 test value and its p-value.
 
