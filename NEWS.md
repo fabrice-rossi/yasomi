@@ -1273,6 +1273,12 @@ given by `fortify()` methods and by functions returning data frames.
   preservation of the neighbourhoods, the super-clusters against HDBSCAN
   on UMAP, the computing times, and a map initialised by the layout of
   UMAP (#162).
+* A new article of the website maps the 20 Newsgroups, 18773 messages
+  described by 29338 words, through their principal coordinates
+  (`reduced_data()`): the weighting of the words, the subjects and the
+  words on the map, the regions labelled by their characteristic words,
+  the groups of newer messages guessed by their units, and the number of
+  coordinates (#67).
 * The demos are removed: their content is in the vignettes and the
   articles (#9).
 * `citation("yasomi")` gives a complete citation of the package (its year
