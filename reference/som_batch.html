@@ -167,17 +167,32 @@ the weighted median of these distances over all the observations, and
 <li><p><code>"bisquare"</code> (Tukey's biweight): \(\rho(u) = (1 - (u/c)^2)^2\) for
 \(u &lt; c\), 0 otherwise: the observations too far from their
 prototypes are ignored (<code>tuning</code> 7 by default);</p></li>
-<li><p><code>"absolute"</code>: \(\rho(u) = 1 / u\), so that the
-algorithm minimises the weighted sum of the distances (not squared)
-between the observations and the prototypes, whose minima are spatial
-medians, by the iterations of Weiszfeld (<code>tuning</code> is not used).</p></li>
+<li><p><code>"absolute"</code>: \(\rho(u) = 1 / \max(u, 0.001)\), so that the algorithm minimises the weighted sum of
+the distances (not squared) between the observations and the
+prototypes, whose minima are spatial medians, by the iterations of
+Weiszfeld (<code>tuning</code> is not used). The bound stops an observation that
+reaches its prototype from taking over the update: these weights are
+those of <code>"huber"</code> with <code>tuning = 0.001</code>, up to a factor that the
+updates cancel, and the prototypes are spatial medians up to a
+thousandth of the median distance.</p></li>
 </ul><p>For a single variable with Gaussian residuals, the default <code>tuning</code>
 values are close to the classical constants 1.345 (Huber) and 4.685
 (bisquare) in standard deviations: the median absolute value of these
 residuals is about 0.674 standard deviations. The fitted map holds the
 robust weights of the observations computed from the final assignment,
 <code>robust_weights</code>: the observations of low weight are the outliers of the
-map. The robust updates are implemented for vector data only.</p>
+map.</p>
+<p>The robust updates are implemented for vector, dissimilarity and kernel
+data, but not for contingency tables. The prototypes of dissimilarity and
+kernel data are combinations of the observations, whose coefficients
+the robust weights multiply as the weights of the observations: their
+maps are the robust maps of the vector data that the dissimilarities or
+the kernel describe. For a kernel, the prototypes are M-estimators in
+its feature space (Kim and Scott, 2012). The distances between the
+observations and the prototypes come from the relational formula, whose
+negative values on dissimilarities that are not Euclidean count as zero:
+<code><a href="as_kernel_matrix.html">as_kernel_matrix()</a></code> with <code>spectrum</code> corrects such dissimilarities
+first.</p>
     </div>
     <div class="section level2">
     <h2 id="adaptive-weights-of-the-variables">Adaptive weights of the variables<a class="anchor" aria-label="anchor" href="#adaptive-weights-of-the-variables"></a></h2>
@@ -228,6 +243,8 @@ dissimilarities" of <a href="fit.som_model.html">fit()</a> describes them.</p>
 Springer Series in Information Sciences 30, Springer.</p>
 <p>López-Rubio, E., Palomo, E. J. and Domínguez, E. (2015) Robust
 self-organization with M-estimators, <em>Neurocomputing</em>, 151, 408–423.</p>
+<p>Kim, J. and Scott, C. D. (2012) Robust kernel density estimation,
+<em>Journal of Machine Learning Research</em>, 13, 2529–2565.</p>
 <p>de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016) Batch SOM
 algorithms for interval-valued data with automatic weighting of the
 variables, <em>Neurocomputing</em>, 182, 66–81.</p>

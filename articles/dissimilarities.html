@@ -402,6 +402,63 @@ have a single non-zero coefficient: <code><a href="https://rdrr.io/r/stats/predi
 measures and the displays of relational maps apply to it.</p>
 </div>
 <div class="section level2">
+<h2 id="robust-maps">Robust maps<a class="anchor" aria-label="anchor" href="#robust-maps"></a>
+</h2>
+<p>The batch update makes each prototype a weighted mean of the
+observations: an observation far from the others pulls the prototype of
+its unit, and those of the neighbouring units, towards it.
+<code>som_batch(robust = ...)</code> turns the updates into those of
+M-estimators, as for vector data (see
+<code><a href="../articles/vectors.html">vignette("vectors", package = "yasomi")</a></code>). After each
+assignment, each observation gets a robust weight, which decreases with
+its distance to the prototype of its unit and multiplies its weight in
+the next update. The relational and kernel maps apply these weights to
+the coefficients of their prototypes. On Euclidean distances, they give
+the robust map of the vectors that the distances describe; for a kernel,
+the prototypes are M-estimators in its feature space (Kim and Scott,
+2012).</p>
+<p>The Gower dissimilarity is not Euclidean, and the relational formula
+gives small negative squared distances, which count as zero. The map
+below is fitted to the clipped dissimilarities instead, with Tukey’s
+biweight:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">euclidean_gower</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist</a></span><span class="op">(</span><span class="fu"><a href="../reference/as_kernel_matrix.html">as_kernel_matrix</a></span><span class="op">(</span><span class="va">gower</span>, spectrum <span class="op">=</span> <span class="st">"clip"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">robust_map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">median_grid</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>robust <span class="op">=</span> <span class="st">"bisquare"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="va">euclidean_gower</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">weights</span> <span class="op">&lt;-</span> <span class="va">robust_map</span><span class="op">$</span><span class="va">robust_weights</span></span>
+<span><span class="va">missing</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">profiles</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">lowest</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">weights</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  weight <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">weights</span><span class="op">[</span><span class="va">lowest</span><span class="op">]</span>, <span class="fl">2</span><span class="op">)</span>, missing <span class="op">=</span> <span class="va">missing</span><span class="op">[</span><span class="va">lowest</span><span class="op">]</span>,</span>
+<span>  row.names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">profiles</span><span class="op">)</span><span class="op">[</span><span class="va">lowest</span><span class="op">]</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt;                           weight missing</span></span>
+<span><span class="co">#&gt; South Sudan                 0.77       5</span></span>
+<span><span class="co">#&gt; Somalia, Fed. Rep.          0.81       1</span></span>
+<span><span class="co">#&gt; Kosovo                      0.84       9</span></span>
+<span><span class="co">#&gt; Korea, Dem. People's Rep.   0.87       6</span></span>
+<span><span class="co">#&gt; Gabon                       0.87       0</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">weights</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="va">missing</span>, <span class="fl">3</span><span class="op">)</span>, <span class="va">mean</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="co">#&gt;     0     1     2     3 </span></span>
+<span><span class="co">#&gt; 0.960 0.932 0.936 0.873</span></span></code></pre></div>
+<p>The countries of lowest weight are South Sudan, Somalia, Kosovo and
+North Korea, three of which lack many indicators. Their Gower
+dissimilarities average the differences over the indicators that both
+countries have, fewer for them, and are therefore noisier. The map knows
+nothing of the missing values, yet the robust weights decrease with
+their number: 0.96 on average for the 121 complete countries, 0.93 for
+the 44 that lack one or two indicators and 0.87 for the 7 that lack
+more. The map displays these weights over its hits, one point per
+country:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">robust_map</span>, values <span class="op">=</span> <span class="va">weights</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"robust weight"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="dissimilarities_files/figure-html/robust-weights-1.png" class="r-plt" alt="A hexagonal grid of 5 rows of 6 cells, each cell holding a grey hexagon whose size grows with the number of countries of its unit, and one point per country around it, coloured by its robust weight from dark purple (0.77) to yellow (0.99). Most points are yellow. The green and blue points gather in the top right part of the map: the two lowest, dark purple and dark blue, in the last cell of the second row, and a blue one in the third cell of the top row." width="100%"></p>
+</div>
+<div class="section level2">
 <h2 id="the-kernel-som">The kernel SOM<a class="anchor" aria-label="anchor" href="#the-kernel-som"></a>
 </h2>
 <p>A kernel <span class="math inline">\(K\)</span> is a function of
@@ -424,7 +481,7 @@ kernel into a <code>"kernel_matrix"</code> object, which
 <span class="math inline">\(K(x, y) = \exp(-\|x - y\|^2 / 2)\)</span> is
 computed on the scaled <code>iris</code> data. It is not to be confused
 with the Gaussian neighbourhood kernel of the grid.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">K</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_kernel_matrix.html">as_kernel_matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">kernel_map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">8</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span>, <span class="va">K</span><span class="op">)</span></span>
@@ -445,7 +502,7 @@ observations (in rows) and the new observations (in columns), and from
 the values of the kernel on the new observations themselves, <span class="math inline">\(K(y, y)\)</span>, their squared norms in the
 feature space (always 1 for the Gaussian kernel). Here for three of the
 training observations:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">kernel_map</span>, <span class="va">K</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">51</span>, <span class="fl">101</span><span class="op">)</span><span class="op">]</span>, new_data_norms <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   .unit .distance</span></span>
 <span><span class="co">#&gt; 1    32 0.2059299</span></span>
@@ -482,7 +539,7 @@ of its dissimilarities that the landmarks do not explain, and fold the
 map. With <code>tolerance = 0</code>, the approximation keeps them, and
 it reproduces the clipped dissimilarity exactly when all the countries
 are landmarks.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">approximation</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nystrom_data.html">nystrom_data</a></span><span class="op">(</span><span class="va">gower</span>, landmarks <span class="op">=</span> <span class="fl">40</span><span class="op">)</span></span>
 <span><span class="va">approximation</span></span>
@@ -498,7 +555,7 @@ are landmarks.</p>
 <span><span class="co">#&gt; [1] 0.986553</span></span></code></pre></div>
 <p>The relational map of the clipped dissimilarity and the map of the
 approximation are fitted on the same grid.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">nystrom_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">6</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">nystrom_maps</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  relational <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">nystrom_model</span>, <span class="va">clipped</span><span class="op">)</span>,</span>
@@ -517,7 +574,7 @@ approximation are fitted on the same grid.</p>
 <p><img src="dissimilarities_files/figure-html/nystrom-maps-1.png" class="r-plt" alt="Two hexagonal grids of 6 rows of 8 cells side by side, the relational map and the map of the approximation, each cell coloured by the main region of the countries of its unit, its area proportional to the share of that region. On both maps, Europe and Central Asia fill the left side, sub-Saharan Africa the right side and Latin America and the Caribbean the centre, East Asia and the Pacific being scattered between them. The map of the approximation is nearly the relational map upside down. On the relational map, Latin America is in the top rows, the Middle East and North Africa fill the bottom row and South Asia two units of the fourth and fifth rows. On the map of the approximation, Latin America is in the third and fourth rows, the Middle East and North Africa fill the top row, East Asia and the Pacific most of the bottom row, and no unit is mainly South Asian." width="100%"></p>
 <p>The correlation between the distances of the pairs of countries on
 the two grids measures how far the two maps agree.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">grid_distances</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">map</span><span class="op">$</span><span class="va">model</span><span class="op">$</span><span class="va">grid</span><span class="op">$</span><span class="va">pts</span><span class="op">[</span><span class="va">map</span><span class="op">$</span><span class="va">unit</span>, <span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">agreement</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu">grid_distances</span><span class="op">(</span><span class="va">nystrom_maps</span><span class="op">$</span><span class="va">relational</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -543,7 +600,7 @@ divided by the range of the variable, averaged over the variables. The
 matrix of all their dissimilarities would hold 1,454,734,830 values;
 <code>gower_to_landmarks()</code> computes those to 100 landmarks drawn
 at random. <code>rank</code> keeps the 10 leading coordinates.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gower_to_landmarks</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span>, <span class="va">landmarks</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">total</span> <span class="op">&lt;-</span> <span class="fl">0</span></span>
 <span>  <span class="kw">for</span> <span class="op">(</span><span class="va">x</span> <span class="kw">in</span> <span class="va">data</span><span class="op">)</span> <span class="op">{</span></span>
@@ -573,7 +630,7 @@ at random. <code>rank</code> keeps the 10 leading coordinates.</p>
 <span><span class="co">#&gt; • Neighbourhood: gaussian kernel, normalised, single assignment rule.</span></span></code></pre></div>
 <p>The component planes of the map summarise the diamonds of each
 unit.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gem_map</span>,</span>
 <span>  type <span class="op">=</span> <span class="st">"components"</span>, data <span class="op">=</span> <span class="va">gems</span>,</span>
 <span>  planes <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">carat</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10</a></span><span class="op">(</span><span class="va">price</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span> <span class="fu">main</span><span class="op">(</span><span class="va">cut</span><span class="op">)</span> <span class="op">+</span> <span class="fu">main</span><span class="op">(</span><span class="va">clarity</span><span class="op">)</span></span>
@@ -640,7 +697,7 @@ have the same total dispersion. Their adaptive weights then compare the
 shares of their dispersions left within the neighbourhoods of the map,
 and the map with weights 1 gives them the same importance. The West Bank
 and Gaza is left out: its capital has no coordinates in the data.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">great_circle</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">longitude</span>, <span class="va">latitude</span>, <span class="va">radius</span> <span class="op">=</span> <span class="fl">6371</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">lon</span> <span class="op">&lt;-</span> <span class="va">longitude</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">/</span> <span class="fl">180</span></span>
 <span>  <span class="va">lat</span> <span class="op">&lt;-</span> <span class="va">latitude</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">/</span> <span class="fl">180</span></span>
@@ -675,7 +732,7 @@ each source alone and of both with weights 1 show what the combination
 does. The main region of the countries of each unit (<code>main()</code>
 in the formula of the component planes) shows how each map arranges the
 world.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">multiple_maps</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  indicators <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">multiple_model</span>, <span class="va">sources</span><span class="op">$</span><span class="va">indicators</span><span class="op">)</span>,</span>
 <span>  geography <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">multiple_model</span>, <span class="va">sources</span><span class="op">$</span><span class="va">geography</span><span class="op">)</span>,</span>
@@ -690,7 +747,7 @@ world.</p>
 <span>      <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="va">name</span><span class="op">)</span></span>
 <span>  <span class="op">}</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">wrap_plots</a></span><span class="op">(</span><span class="fu">plot_maps</span><span class="op">(</span><span class="op">~</span> <span class="fu">main</span><span class="op">(</span><span class="va">region</span><span class="op">)</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">2</span>, guides <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span> <span class="op">&amp;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"main region"</span><span class="op">)</span> <span class="op">&amp;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guides.html" class="external-link">guides</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guide_legend.html" class="external-link">guide_legend</a></span><span class="op">(</span>ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">&amp;</span></span>
@@ -703,7 +760,7 @@ weights, which favour the geography, gather the Middle East and North
 Africa and South Asia more than the weights 1. The mean logarithm of the
 GDP per capita of the countries of each unit shows what the indicators
 bring.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gdp_plots</span> <span class="op">&lt;-</span> <span class="fu">plot_maps</span><span class="op">(</span><span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">gdp_per_capita</span><span class="op">)</span>, common_scale <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">wrap_plots</a></span><span class="op">(</span><span class="fu"><a href="../reference/share_scales.html">share_scales</a></span><span class="op">(</span><span class="va">gdp_plots</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">2</span>, guides <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span> <span class="op">&amp;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"GDP per capita\n(logarithm)"</span><span class="op">)</span> <span class="op">&amp;</span></span>
@@ -724,7 +781,7 @@ then equivalent to the relational SOM of the dissimilarities, even when
 they are not Euclidean (the kernel matrix is then not positive
 semi-definite, and its initialisation by principal component analysis
 warns about it).</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">kernel_cities</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="fu"><a href="../reference/as_kernel_matrix.html">as_kernel_matrix</a></span><span class="op">(</span><span class="va">eurodist</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
@@ -741,7 +798,7 @@ Euclidean distance computed on a group of variables, the map of the list
 with adaptive weights is the map of the vectors with the adaptive
 weights of the groups (with <code>cut = 0</code>). Here, the indicators
 of the countries observed completely form three groups:</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">observed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">na.omit</a></span><span class="op">(</span><span class="va">profiles</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">groups</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  population <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
@@ -823,6 +880,8 @@ its properties, <em>Biometrics</em>, 27(4), 857–871.</p>
 <p>Hammer, B. and Hasenfuss, A. (2010) Topographic mapping of large
 dissimilarity data sets, <em>Neural Computation</em>, 22(9),
 2229–2284.</p>
+<p>Kim, J. and Scott, C. D. (2012) Robust kernel density estimation,
+<em>Journal of Machine Learning Research</em>, 13, 2529–2565.</p>
 <p>Kohonen, T. and Somervuo, P. (1998) Self-organizing maps of symbol
 strings, <em>Neurocomputing</em>, 21(1–3), 19–30.</p>
 <p>Kohonen, T. and Somervuo, P. (2002) How to make large self-organizing
