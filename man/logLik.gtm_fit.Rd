@@ -4,13 +4,17 @@
 \alias{logLik.gtm_fit}
 \title{Log-likelihood of a GTM}
 \usage{
-\method{logLik}{gtm_fit}(object, new_data = NULL, ...)
+\method{logLik}{gtm_fit}(object, new_data = NULL, weights = NULL, ...)
 }
 \arguments{
 \item{object}{a fitted GTM, an object of class \code{"gtm_fit"} (see
 \code{\link[=fit.gtm_model]{fit.gtm_model()}}).}
 
 \item{new_data}{optional new observations (see \code{\link[=posterior_means]{posterior_means()}}).}
+
+\item{weights}{optional weights of the observations: of the training
+observations without \code{new_data} (replacing those of the fit), of the
+new observations otherwise.}
 
 \item{...}{for a GTM of a kernel with \code{new_data}, \code{new_data_norms} (see
 \code{\link[=posterior_means]{posterior_means()}}).}
@@ -25,19 +29,22 @@ object of class \code{"logLik"}, from which \code{\link[=AIC]{AIC()}} and \code{
 information criteria.
 }
 \details{
-The log-likelihood of an observation is that of the mixture of the
-Gaussians centred on the prototypes, of equal priors and of variance
-\eqn{\beta^{-1}}{1 / beta}, on its observed variables. The
-log-likelihood of the training observations is weighted by their
-weights (the number of observations, \code{nobs}, being the sum of the
-weights) and does not include the penalty of the prior of the mapping;
-that of new observations is not weighted. The number of parameters,
-\code{df}, is the number of weights of the mapping (the number of basis
-functions, plus one, times the number of variables), plus one for
-\eqn{\beta}{beta}, without accounting for the regularisation. For a
-GTM of dissimilarities or of a kernel, the number of variables is the
-dimension of the space of the data (see the section "Dissimilarities and
-kernels" of \code{\link[=fit.gtm_model]{fit.gtm_model()}}).
+The log-likelihood of an observation is that of the mixture of the Gaussians
+centred on the prototypes, of equal priors and of variance \eqn{\beta^{-1}}{1
+/ beta}, on its observed variables. The log-likelihood of the training
+observations is weighted by their weights (the number of observations,
+\code{nobs}, being the sum of the weights) and does not include the penalty of the
+prior of the mapping; that of new observations is not weighted by default.
+\code{weights} gives other weights: without new data, they replace those of the
+training observations, e.g. 1 for the observations left out of the fit by
+zero weights and 0 for the others, which gives the log-likelihood of the
+observations left out (see the section "Cross-validation" of \code{\link[=som_tune]{som_tune()}});
+with new data, they weight the new observations. The number of parameters,
+\code{df}, is the number of weights of the mapping (the number of basis functions,
+plus one, times the number of variables), plus one for \eqn{\beta}{beta},
+without accounting for the regularisation. For a GTM of dissimilarities or of
+a kernel, the number of variables is the dimension of the space of the data
+(see the section "Dissimilarities and kernels" of \code{\link[=fit.gtm_model]{fit.gtm_model()}}).
 
 The log-likelihood of a GTM of dissimilarities or of a kernel is that of
 the observations embedded in a Euclidean space of this dimension: it is

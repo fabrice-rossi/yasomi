@@ -48,15 +48,21 @@
       som_tune(model, data$train, weights = 1:3)
     Condition
       Error in `som_tune()`:
-      ! Fit 1 of the tuning failed.
-      Caused by error in `fit()`:
       ! `weights` must have one value per observation of `data`
       x `weights` has length 3, but there are 50 observations.
+    Code
+      som_tune(gtm_model(som_grid(5, 5)), iris, width = 1)
+    Condition
+      Error in `som_tune()`:
+      ! Fit 1 of the tuning failed.
+      Caused by error in `fit()`:
+      ! The variables of `data` must be numeric
+      x Variable Species is not numeric.
     Code
       som_tune(reference_grids()$hex, data$train)
     Condition
       Error in `som_tune()`:
-      ! `model` must be a SOM specification created by `som_model()`
+      ! `model` must be a specification created by `som_model()` or `gtm_model()`
       x `model` is a <som_grid> object.
 
 ---
@@ -105,7 +111,8 @@
       -- Tuning of a self-organising map --
       
       * 3 fits, tuning `max_radius`.
-      * Best fit: 3, with kaski_lagus_error 1.4009 and quantisation error 0.21539.
+      * Best fit: 3, with Kaski and Lagus' error 1.4009 and quantisation error
+      0.21539.
       * Best setting: `max_radius = 2.309401`.
       Best map:
         * Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
@@ -190,4 +197,127 @@
         * Training: batch algorithm, continuous annealing with 10 radii from 2.309
         down to 0.
         * Neighbourhood: gaussian kernel, normalised, single assignment rule.
+
+# som_tune() cross-validates the criterion over folds
+
+    Code
+      print(tune)
+    Output
+      
+      -- Tuning of a self-organising map --
+      
+      * 2 fits, tuning `max_radius`.
+      * Criterion cross-validated over 3 folds, each map refitted to all the
+      observations.
+      * Best fit: 1, with quantisation error (held out) 0.462185 and quantisation
+      error 0.202467.
+      * Best setting: `max_radius = 2`.
+      Best map:
+        * Grid: hexagonal grid of 4 x 3 units, diameter 3.464.
+        * Training: batch algorithm, continuous annealing with radii 1, 0.6818,
+        0.4142, 0.1892, and 0.
+        * Neighbourhood: gaussian kernel, normalised, single assignment rule.
+
+# som_tune() tunes a GTM by its held-out log-likelihood (#157)
+
+    Code
+      print(tune)
+    Output
+      
+      -- Tuning of a generative topographic mapping --
+      
+      * 4 fits, tuning `basis` and `width`.
+      * Criterion cross-validated over 2 folds, each map refitted to all the
+      observations.
+      * Best fit: 3, with negative log-likelihood (held out) 5.73653 and quantisation
+      error 0.164321.
+      * Best setting: `basis = "2 x 2 rectangular", width = 2`.
+      * Pareto front of the negative log-likelihood (held out), log-likelihood, and
+      organisation of the prototypes: 4 of 4 fits (fits 1, 2, 3, and 4).
+      Best map:
+        * Grid: rectangular grid of 8 x 8 units, diameter 11.31.
+        * Basis: 4 Gaussian functions and a constant, on a rectangular grid of 2 x 2
+        units, diameter 2.828, standard deviation 14 (width 2).
+        * Regularisation: 0.001.
+
+# logLik() of a GTM weights the observations (#157)
+
+    Code
+      logLik(map, weights = 1:3)
+    Condition
+      Error in `logLik()`:
+      ! `weights` must have one value per observation of `data`
+      x `weights` has length 3, but there are 50 observations.
+    Code
+      logLik(map, X[1:5, ], weights = -(1:5))
+    Condition
+      Error in `logLik()`:
+      ! `weights` must be a vector of finite non-negative numbers
+      x `weights` contains missing, infinite or negative values.
+
+# som_tune() checks its folds
+
+    Code
+      som_tune(model, X, folds = 1)
+    Condition
+      Error in `som_tune()`:
+      ! `folds` must be between 2 and the number of observations
+      x `folds` is 1, for 50 observations.
+    Code
+      som_tune(model, X, folds = nrow(X) + 1)
+    Condition
+      Error in `som_tune()`:
+      ! `folds` must be between 2 and the number of observations
+      x `folds` is 51, for 50 observations.
+    Code
+      som_tune(model, X, folds = 1:3)
+    Condition
+      Error in `som_tune()`:
+      ! `folds` must be a number of folds or the fold of each observation
+      x `folds` has length 3, for 50 observations.
+    Code
+      som_tune(model, X, folds = rep(1, nrow(X)))
+    Condition
+      Error in `som_tune()`:
+      ! `folds` must give at least two folds
+      x Every observation is in the same fold.
+    Code
+      som_tune(model, X, folds = c(NA, rep(1:2, length.out = nrow(X) - 1)))
+    Condition
+      Error in `som_tune()`:
+      ! `folds` must be a number of folds or the fold of each observation
+      x `folds` has missing values.
+    Code
+      som_tune(model, X, folds = list(1, 2))
+    Condition
+      Error in `som_tune()`:
+      ! `folds` must be a number of folds or the fold of each observation
+      x `folds` is a list.
+    Code
+      som_tune(model, X, folds = 2, criterion = function(map) 1)
+    Condition
+      Error in `som_tune()`:
+      ! The criterion failed on held-out observations
+      i With `folds`, `criterion` is called with the weights of the held-out observations, as `criterion(map, weights = )`.
+      Caused by error in `criterion()`:
+      ! unused argument (weights = weights)
+    Code
+      som_tune(model, X, measures = "log_likelihood")
+    Condition
+      Error in `som_tune()`:
+      ! `measures` must contain names of known measures or functions
+      x Element 1 is not one of them.
+      i The known measures are "quantisation_error", "topographic_error", "kaski_lagus_error", "organisation", and "size".
+    Code
+      som_tune(gtm_model(som_grid(5, 5)), X, max_radius = 2)
+    Condition
+      Error in `som_tune()`:
+      ! The arguments to tune must be arguments of `gtm_model()`
+      x Unknown argument: `max_radius`.
+    Code
+      som_tune(list(), X)
+    Condition
+      Error in `som_tune()`:
+      ! `model` must be a specification created by `som_model()` or `gtm_model()`
+      x `model` is an empty list.
 

@@ -2397,7 +2397,9 @@ distance_polygons <- function(pd) {
 #'   - with `type = "measures"`, with one row per fitted map and per
 #'     measure, and columns `setting` (the values on the horizontal axis),
 #'     `run`, `measure`, `value` and `best` (whether the map is the best
-#'     one);
+#'     one); when several tuned arguments vary, `setting` holds the values
+#'     of the first one and `group`, drawn in colours, the values of the
+#'     others;
 #'   - with `type = "pareto"`, with one row per fitted map, and columns
 #'     `fit` (the row of the map in the results), `setting`, `run`, `x` and
 #'     `y` (the two objectives), `pareto` (whether the map is on the
@@ -2468,31 +2470,104 @@ tune_display <- function(x, type = "measures", objectives = NULL,
   columns <- columns[!duplicated(measures)]
   measures <- measures[!duplicated(measures)]
   data <- data.frame(
-    setting = rep(settings$setting, times = length(measures)),
+    setting = rep(settings$axis, times = length(measures)),
     run = rep(results$run, times = length(measures)),
     measure = factor(rep(measures, each = n), levels = measures),
     value = unlist(results[columns], use.names = FALSE),
     best = rep(seq_len(n) == x$best_index, times = length(measures))
   )
-  xlab <- settings$label
+  if (!is.null(settings$group)) {
+    data$group <- rep(settings$group, times = length(measures))
+  }
+  xlab <- settings$axis_label
   draw <- function() {
-    plot <- ggplot2::ggplot(data, ggplot2::aes(.data$setting, .data$value)) +
-      ggplot2::geom_point()
-    if (is.numeric(data$setting) && length(settings$varying) == 1L) {
-      plot <- plot + ggplot2::stat_summary(
-        ggplot2::aes(group = .data$measure),
-        fun = mean, geom = "line"
-      )
+    if (is.null(data$group)) {
+      return(measures_plot(data, xlab, length(settings$varying) == 1L, x))
     }
-    plot +
-      ggplot2::geom_point(
-        data = data[data$best, ], shape = 21, size = 4, stroke = 1,
-        colour = "#D55E00"
-      ) +
-      ggplot2::facet_wrap(ggplot2::vars(.data$measure), scales = "free_y") +
-      ggplot2::labs(x = xlab, y = if (is.null(x$objectives)) "error")
+    grouped_measures_plot(data, xlab, settings$group_label, x)
   }
   list(data = data, draw = draw)
+}
+
+#' Plot of the measures of a tuning
+#'
+#' @param data the data of the display (see `tune_display()`).
+#' @param xlab the label of the horizontal axis.
+#' @param lines whether to join the means of the settings by lines, when
+#'   they are numerical.
+#' @param x the tuning results.
+#' @returns A ggplot object.
+#' @noRd
+measures_plot <- function(data, xlab, lines, x) {
+  plot <- ggplot2::ggplot(data, ggplot2::aes(.data$setting, .data$value)) +
+    ggplot2::geom_point()
+  if (is.numeric(data$setting) && lines) {
+    plot <- plot + ggplot2::stat_summary(
+      ggplot2::aes(group = .data$measure),
+      fun = mean, geom = "line"
+    )
+  }
+  plot +
+    ggplot2::geom_point(
+      data = data[data$best, ], shape = 21, size = 4, stroke = 1,
+      colour = "#D55E00"
+    ) +
+    ggplot2::facet_wrap(ggplot2::vars(.data$measure), scales = "free_y") +
+    ggplot2::labs(x = xlab, y = if (is.null(x$objectives)) "error")
+}
+
+#' Plot of the measures of a tuning of several parameters
+#'
+#' The first parameter that varies is on the horizontal axis, the others
+#' give the colours: numerical settings are joined by lines, the points of
+#' the groups at a setting that is not numerical are set side by side.
+#'
+#' @param data the data of the display, with `group` (see
+#'   `tune_display()`).
+#' @param xlab the label of the horizontal axis.
+#' @param colour the title of the legend of the groups.
+#' @param x the tuning results.
+#' @returns A ggplot object.
+#' @noRd
+grouped_measures_plot <- function(data, xlab, colour, x) {
+  numerical <- is.numeric(data$setting)
+  if (numerical) {
+    data$position <- data$setting
+  } else {
+    groups <- nlevels(data$group)
+    offset <- (as.integer(data$group) - (groups + 1) / 2) * 0.6 / groups
+    data$position <- as.integer(data$setting) + offset
+  }
+  plot <- ggplot2::ggplot(data, ggplot2::aes(.data$position, .data$value)) +
+    ggplot2::geom_point(ggplot2::aes(colour = .data$group))
+  if (numerical) {
+    plot <- plot +
+      ggplot2::stat_summary(
+        ggplot2::aes(
+          colour = .data$group,
+          group = interaction(.data$group, .data$measure)
+        ),
+        fun = mean, geom = "line"
+      )
+  } else {
+    ## the labels of grids and initialisations are long
+    labels <- vapply(levels(data$setting), function(level) {
+      paste(strwrap(level, 12), collapse = "\n")
+    }, character(1))
+    plot <- plot + ggplot2::scale_x_continuous(
+      breaks = seq_along(labels), labels = labels, minor_breaks = NULL
+    )
+  }
+  plot +
+    ggplot2::geom_point(
+      data = data[data$best, ], shape = 21, size = 4, stroke = 1,
+      colour = "#D55E00"
+    ) +
+    ggplot2::scale_colour_viridis_d(end = 0.85) +
+    ggplot2::facet_wrap(ggplot2::vars(.data$measure), scales = "free_y") +
+    ggplot2::labs(
+      x = xlab, y = if (is.null(x$objectives)) "error", colour = colour
+    )
 }
 
 #' Values of the tuned parameters of a tuning
@@ -2501,8 +2576,14 @@ tune_display <- function(x, type = "measures", objectives = NULL,
 #' @returns A list with `setting`, the value of each fit (the value of the
 #'   parameter that varies, a factor when it is not numerical, the
 #'   combination of the parameters that vary or the run of a random
-#'   initialisation), `label`, its label, and `varying`, the names of the
-#'   parameters that vary.
+#'   initialisation), `label`, its label, `varying`, the names of the
+#'   parameters that vary, and the horizontal axis of the display of the
+#'   measures: `axis`, the value of the first parameter that varies (as
+#'   `setting` for a single one), `axis_label`, its label, and, when several
+#'   parameters vary, `group`, the combination of the others, a factor
+#'   (the values of the other parameter when there are two, otherwise
+#'   their names and values), and `group_label`, the label of the other
+#'   parameter when there are two, otherwise their names.
 #' @noRd
 tune_settings <- function(x) {
   results <- x$results
@@ -2524,8 +2605,32 @@ tune_settings <- function(x) {
     }), sep = ", "))
     setting <- factor(labels, levels = unique(labels))
     label <- "Parameters"
+    axis <- results[[varying[1]]]
+    if (!is.numeric(axis)) {
+      axis <- factor(axis, levels = unique(axis))
+    }
+    others <- if (length(varying) == 2L) {
+      as.character(results[[varying[2]]])
+    } else {
+      do.call(paste, c(lapply(varying[-1], function(name) {
+        paste(name, "=", results[[name]])
+      }), sep = ", "))
+    }
+    return(list(
+      setting = setting, label = label, varying = varying, axis = axis,
+      axis_label = tune_axis_label(varying[1]),
+      group = factor(others, levels = unique(others)),
+      group_label = if (length(varying) == 2L) {
+        tune_axis_label(varying[2])
+      } else {
+        paste(varying[-1], collapse = ", ")
+      }
+    ))
   }
-  list(setting = setting, label = label, varying = varying)
+  list(
+    setting = setting, label = label, varying = varying, axis = setting,
+    axis_label = label
+  )
 }
 
 #' Display of the Pareto front of a tuning

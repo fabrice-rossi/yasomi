@@ -1,12 +1,13 @@
 #' Tune the parameters of a self-organising map
 #'
-#' `som_tune()` selects the parameters of a self-organising map that
-#' minimise an error criterion, with a grid search: it fits a map for each
-#' combination of the candidate values of the arguments of [som_model()]
-#' given in `...`, and keeps the best one.
+#' `som_tune()` selects the parameters of a self-organising map, or of a
+#' generative topographic mapping, that minimise an error criterion, with a
+#' grid search: it fits a map for each combination of the candidate values
+#' of the arguments of [som_model()] (or [gtm_model()]) given in `...`, and
+#' keeps the best one.
 #'
 #' Each argument in `...` gives the candidate values of an argument of
-#' [som_model()]: a vector (e.g. `max_radius = c(2, 3, 4)` or
+#' [som_model()] (or [gtm_model()]): a vector (e.g. `max_radius = c(2, 3, 4)` or
 #' `neighbourhood = c("gaussian", "linear")`) or a list (e.g. `init =
 #' list(som_init_pca(), som_init_random())` or `algorithm =
 #' list(som_batch("continuous"), som_batch("stepwise"))`). Each combination
@@ -23,10 +24,41 @@
 #'
 #' The criterion is a function that takes a fitted map and returns a number:
 #' `som_tune()` selects the map with the lowest value. It must not need new
-#' data, e.g. [quantisation_error()] (default), [kaski_lagus_error()],
-#' [topographic_error()] or a combination of them.
-#' The prior structure can be tuned (with `grid = list(...)`), but most
-#' quantisation-related criteria decrease with the size of the grid.
+#' data, e.g. [quantisation_error()] (the default for a self-organising
+#' map), [kaski_lagus_error()], [topographic_error()] or a combination of
+#' them. The prior structure can be tuned (with `grid = list(...)`), but
+#' most quantisation-related criteria decrease with the size of the grid.
+#'
+#' @section Generative topographic mappings:
+#' With a specification created by [gtm_model()], `som_tune()` tunes its
+#' arguments, e.g. `basis`, `width` and `regularisation`. The default
+#' criterion is then the negative log-likelihood per observation (see
+#' [logLik()][logLik.gtm_fit()]), minus the log-likelihood divided by the
+#' total weight of the observations. On the training observations, it
+#' always favours the most flexible mapping: compare the mappings by the
+#' log-likelihood of observations left out of their fit, with `folds`
+#' (see the section "Cross-validation").
+#'
+#' @section Cross-validation:
+#' With `folds`, the criterion of each configuration is cross-validated.
+#' The observations are split into folds, given or drawn at random (call
+#' [set.seed()] first for a reproducible split). Each fold is left out in
+#' turn: the map is fitted to the other observations, the left-out ones
+#' having zero weights, which is exactly equivalent to removing them. The
+#' criterion is computed on the left-out observations, as
+#' `criterion(map, weights = )` with their weights, zero for the others:
+#' the criterion must accept `weights`, as [quantisation_error()],
+#' [topographic_error()] and [kaski_lagus_error()] do, which then measure
+#' the left-out observations only. The criterion of the configuration is
+#' the mean of those of the folds, weighted by the total weights of their
+#' observations. Each configuration is then fitted to all the
+#' observations: these maps give `best`, the measures and the Pareto
+#' front.
+#'
+#' The held-out criterion measures how well a map generalises, chiefly the
+#' log-likelihood of a GTM. Held-out quantisation errors of a
+#' self-organising map still decrease with the size of the map (see
+#' [som_reliability()]).
 #'
 #' @section Pareto front:
 #' A single criterion hides the trade-off between the quantisation of the
@@ -53,6 +85,8 @@
 #' - `"size"`, the number of units of the map, to minimise, which puts the
 #'   size of the map among the objectives when the prior structure is
 #'   tuned: the quantisation error always decreases with the size;
+#' - `"log_likelihood"`, for a GTM only, the log-likelihood per
+#'   observation of the training observations, to maximise;
 #'
 #' or as functions that take a fitted map and return a number to
 #' minimise, named by the names of a list (e.g. `measures =
@@ -61,21 +95,29 @@
 #' ([autoplot.som_tune()]) draws the front in the plane of two
 #' objectives.
 #'
-#' @param model the specification of the map, created by [som_model()].
+#' @param model the specification of the map, created by [som_model()] or
+#'   [gtm_model()].
 #' @param data the data to which the maps are fitted, as for [fit()]: e.g. a
 #'   matrix or data frame of observations (which should be scaled), a `"dist"`
 #'   object or a kernel matrix.
-#' @param ... the candidate values of arguments of [som_model()], by name
-#'   (see Details).
+#' @param ... the candidate values of arguments of [som_model()] (or of
+#'   [gtm_model()]), by name (see Details).
 #' @param n_init the number of fits of the configurations whose fit is
 #'   random: with a random initialisation or the online algorithm.
-#' @param criterion the error criterion, a function (see Details).
+#' @param criterion the error criterion, a function (see Details), or
+#'   `NULL` (default) for [quantisation_error()] for a self-organising map,
+#'   and the negative log-likelihood per observation for a GTM (see the
+#'   section "Generative topographic mappings").
 #' @param measures other measures of the maps, recorded for every fit, which
 #'   define the Pareto front of the tuning with the criterion: a character
 #'   vector of the names of known measures, or a list of these names and of
 #'   named functions (see the section "Pareto front"). `NULL` (default)
 #'   records none.
 #' @param weights optional weights of the observations, as for [fit()].
+#' @param folds `NULL` (default), or the folds of the cross-validation of
+#'   the criterion: a number of folds, at least 2, into which the
+#'   observations are split at random, or a vector giving the fold of each
+#'   observation (see the section "Cross-validation").
 #' @param verbose whether to show a progress bar during the tuning and to
 #'   report the best configuration at its end, in a message of class
 #'   `"yasomi_message_training"`.
@@ -95,15 +137,20 @@
 #'     shape of a grid, e.g. `"8 x 6 hexagonal torus"`, `"sphere (<size>
 #'     units)"`, and `"default"` for `NULL`), `run` (the index of
 #'     the fit for a configuration with a random initialisation, 1
-#'     otherwise), `criterion` (the value of the criterion) and
+#'     otherwise), `criterion` (the value of the criterion, cross-validated
+#'     with `folds`) and
 #'     `quantisation_error`; with `measures`, one column per measure (by its
 #'     name), `front` (the rank of the Pareto front of the fit, `NA` with a
 #'     missing value) and `pareto` (whether the fit is on the first front);
 #'   - `best_index`: the row of `results` of the best map;
 #'   - `parameters`: the names of the tuned arguments;
-#'   - `criterion`: the name of the criterion, and `is_quantisation`,
-#'     whether it is [quantisation_error()];
+#'   - `criterion`: the name of the criterion (`"quantisation_error"` and
+#'     `"negative_log_likelihood"` for the defaults), and
+#'     `is_quantisation`, whether it is [quantisation_error()] without
+#'     `folds` (the column `criterion` of `results` then repeats
+#'     `quantisation_error`);
 #'   - `model`: the `model` argument;
+#'   - with `folds`, `folds`, the fold of each observation, from 1;
 #'   - with `measures`, `objectives`, the directions (`"min"` or `"max"`) of
 #'     the objectives of the front, named by their columns in `results`
 #'     (`criterion` first), and `front_maps`, the maps of the first front,
@@ -144,15 +191,37 @@
 #' )
 #' tuned$results
 #' names(tuned$front_maps)
+#'
+#' # the basis functions of a GTM, by the log-likelihood of the countries
+#' # left out of the fits
+#' set.seed(1)
+#' tuned <- som_tune(gtm_model(som_grid(14, 10)), X,
+#'   basis = list(som_grid(2, 2), som_grid(3, 3)), width = c(1, 2),
+#'   folds = 3, measures = "log_likelihood"
+#' )
+#' tuned
+#' tuned$results
 #' @export
-som_tune <- function(model, data, ..., n_init = 1,
-                     criterion = quantisation_error, measures = NULL,
-                     weights = NULL, verbose = FALSE) {
+som_tune <- function(model, data, ..., n_init = 1, criterion = NULL,
+                     measures = NULL, weights = NULL, folds = NULL,
+                     verbose = FALSE) {
   call <- rlang::current_env()
-  criterion_name <- rlang::as_label(substitute(criterion))
-  validate_som_model(model)
+  gtm <- check_tune_model(model)
+  if (is.null(criterion) && gtm) {
+    criterion_name <- "negative_log_likelihood"
+    criterion <- negative_log_likelihood
+  } else if (is.null(criterion)) {
+    criterion_name <- "quantisation_error"
+    criterion <- quantisation_error
+  } else {
+    criterion_name <- rlang::as_label(substitute(criterion))
+  }
   check_count(n_init)
   check_flag(verbose)
+  if (!is.null(weights)) {
+    check_weights(weights, data_size(data))
+  }
+  fold <- tune_folds(folds, data_size(data))
   if (!is.function(criterion)) {
     cli::cli_abort(
       c("{.arg criterion} must be a function",
@@ -162,9 +231,9 @@ som_tune <- function(model, data, ..., n_init = 1,
       )
     )
   }
-  values <- tune_values(rlang::list2(...))
+  values <- tune_values(rlang::list2(...), gtm)
   parameters <- as.character(names(values))
-  measures <- tune_measures(measures, parameters)
+  measures <- tune_measures(measures, parameters, gtm)
   ## the configurations: one row per combination of values
   if (length(values) == 0L) {
     configurations <- data.frame(row.names = 1L)
@@ -218,20 +287,12 @@ som_tune <- function(model, data, ..., n_init = 1,
     cli::cli_progress_bar("Fitting the maps", total = n_fits, .envir = call)
   }
   for (k in seq_len(n_fits)) {
-    map <- rlang::try_fetch(
-      fit(models[[fits[k]]], data, weights = weights),
-      error = function(cnd) {
-        cli::cli_abort("Fit {.val {k}} of the tuning failed.",
-          parent = cnd, call = call
-        )
-      }
-    )
-    score <- criterion(map)
-    if (!(is.numeric(score) && length(score) == 1L)) {
-      cli::cli_abort(
-        c("{.arg criterion} must return a single number",
-          "x" = "It returned {.obj_type_friendly {score}}."
-        )
+    map <- tune_fit(models[[fits[k]]], data, weights, k, call)
+    score <- if (is.null(fold)) {
+      tune_score(criterion, map, NULL, call)
+    } else {
+      cross_validate(models[[fits[k]]], data, weights, fold, criterion, k,
+        call = call
       )
     }
     scores[k] <- score
@@ -282,9 +343,13 @@ som_tune <- function(model, data, ..., n_init = 1,
   tuning <- list(
     best = best, results = results, best_index = best_index,
     parameters = parameters, criterion = criterion_name,
-    is_quantisation = identical(criterion, quantisation_error),
+    is_quantisation = identical(criterion, quantisation_error) &&
+      is.null(fold),
     model = model
   )
+  if (!is.null(fold)) {
+    tuning$folds <- fold
+  }
   if (length(measures) > 0L) {
     for (name in names(measures)) {
       results[[name]] <- recorded[, name]
@@ -298,6 +363,186 @@ som_tune <- function(model, data, ..., n_init = 1,
     tuning$front_maps <- front_maps[order(front)]
   }
   structure(tuning, class = "som_tune")
+}
+
+#' Check the specification of a tuning
+#'
+#' @param model the `model` argument of `som_tune()`.
+#' @param call the environment of the call, for the error messages.
+#' @returns Whether `model` specifies a GTM, or stops.
+#' @noRd
+check_tune_model <- function(model, call = rlang::caller_env()) {
+  if (inherits(model, "gtm_model")) {
+    return(TRUE)
+  }
+  if (!inherits(model, "som_model")) {
+    cli::cli_abort(
+      c("{.arg model} must be a specification created by {.fn som_model} or
+          {.fn gtm_model}",
+        "x" = "{.arg model} is {.obj_type_friendly {model}}."
+      ),
+      call = call
+    )
+  }
+  validate_som_model(model, call = call)
+  FALSE
+}
+
+#' Folds of the cross-validation of a tuning
+#'
+#' @param folds the `folds` argument of `som_tune()`: `NULL`, a number of
+#'   folds, or the fold of each observation.
+#' @param n the number of observations.
+#' @param call the environment of the call, for the error messages.
+#' @returns `NULL` without folds, otherwise an integer vector giving the
+#'   fold of each observation, from 1 to the number of folds. A number of
+#'   folds `k` splits the observations at random into `k` folds of sizes
+#'   that differ by one at most.
+#' @noRd
+tune_folds <- function(folds, n, call = rlang::caller_env()) {
+  if (is.null(folds)) {
+    return(NULL)
+  }
+  if (length(folds) == 1L) {
+    check_count(folds, call = call)
+    if (folds < 2 || folds > n) {
+      cli::cli_abort(
+        c("{.arg folds} must be between 2 and the number of observations",
+          "x" = "{.arg folds} is {folds}, for {n} observations."
+        ),
+        call = call
+      )
+    }
+    return(sample(rep_len(seq_len(folds), n)))
+  }
+  problem <- if (!is.atomic(folds) || is.null(folds)) {
+    "{.arg folds} is {.obj_type_friendly {folds}}."
+  } else if (length(folds) != n) {
+    "{.arg folds} has length {length(folds)}, for {n} observations."
+  } else if (anyNA(folds)) {
+    "{.arg folds} has missing values."
+  }
+  if (!is.null(problem)) {
+    cli::cli_abort(
+      c("{.arg folds} must be a number of folds or the fold of each
+          observation",
+        "x" = problem
+      ),
+      call = call
+    )
+  }
+  fold <- match(folds, unique(folds))
+  if (max(fold) < 2L) {
+    cli::cli_abort(
+      c("{.arg folds} must give at least two folds",
+        "x" = "Every observation is in the same fold."
+      ),
+      call = call
+    )
+  }
+  fold
+}
+
+#' Fit a map of a tuning
+#'
+#' @param model a specification.
+#' @param data,weights the data and their weights.
+#' @param k the index of the fit, for the error message.
+#' @param call the environment of the call, for the error messages.
+#' @returns The fitted map, or stops naming the fit.
+#' @noRd
+tune_fit <- function(model, data, weights, k, call) {
+  rlang::try_fetch(
+    fit(model, data, weights = weights),
+    error = function(cnd) {
+      cli::cli_abort("Fit {.val {k}} of the tuning failed.",
+        parent = cnd, call = call
+      )
+    }
+  )
+}
+
+#' Value of the criterion of a tuning
+#'
+#' @param criterion the criterion, a function.
+#' @param map a fitted map.
+#' @param weights `NULL`, or the weights of the held-out observations (zero
+#'   for the others), given to the criterion as `weights`.
+#' @param call the environment of the call, for the error messages.
+#' @returns The value of the criterion, a number.
+#' @noRd
+tune_score <- function(criterion, map, weights, call) {
+  score <- if (is.null(weights)) {
+    criterion(map)
+  } else {
+    rlang::try_fetch(
+      criterion(map, weights = weights),
+      error = function(cnd) {
+        cli::cli_abort(
+          c("The criterion failed on held-out observations",
+            "i" = "With {.arg folds}, {.arg criterion} is called with the
+              weights of the held-out observations, as {.code
+              criterion(map, weights = )}."
+          ),
+          parent = cnd, call = call
+        )
+      }
+    )
+  }
+  if (!(is.numeric(score) && length(score) == 1L)) {
+    cli::cli_abort(
+      c("{.arg criterion} must return a single number",
+        "x" = "It returned {.obj_type_friendly {score}}."
+      ),
+      call = call
+    )
+  }
+  score
+}
+
+#' Cross-validated criterion of a specification
+#'
+#' Fits the specification once per fold, the observations of the fold
+#' left out by zero weights, and computes the criterion on them, through
+#' their weights.
+#'
+#' @param model a specification.
+#' @param data,weights the data and their weights (`NULL` for equal
+#'   weights).
+#' @param fold the fold of each observation (see `tune_folds()`).
+#' @param criterion the criterion, a function.
+#' @param k the index of the fit, for the error messages.
+#' @param call the environment of the call, for the error messages.
+#' @returns The mean of the criteria of the folds, weighted by the total
+#'   weights of their observations.
+#' @noRd
+cross_validate <- function(model, data, weights, fold, criterion, k, call) {
+  if (is.null(weights)) {
+    weights <- rep(1, length(fold))
+  }
+  folds <- seq_len(max(fold))
+  scores <- vapply(folds, function(f) {
+    held_out <- fold == f
+    map <- tune_fit(model, data, ifelse(held_out, 0, weights), k, call)
+    tune_score(criterion, map, ifelse(held_out, weights, 0), call)
+  }, double(1))
+  totals <- vapply(folds, function(f) sum(weights[fold == f]), double(1))
+  sum(scores * totals) / sum(totals)
+}
+
+#' Negative log-likelihood of a GTM per observation
+#'
+#' The default criterion of `som_tune()` for a GTM.
+#'
+#' @param map a fitted GTM.
+#' @param weights `NULL`, or weights replacing those of the training
+#'   observations (see `logLik.gtm_fit()`).
+#' @returns Minus the log-likelihood divided by the total weight of the
+#'   observations.
+#' @noRd
+negative_log_likelihood <- function(map, weights = NULL) {
+  likelihood <- stats::logLik(map, weights = weights)
+  -as.numeric(likelihood) / attr(likelihood, "nobs")
 }
 
 #' Measures known by `som_tune()`
@@ -320,6 +565,10 @@ tune_known_measures <- function() {
     size = list(
       fun = function(map) as.numeric(map$model$grid$size),
       direction = "min"
+    ),
+    log_likelihood = list(
+      fun = function(map) -negative_log_likelihood(map),
+      direction = "max"
     )
   )
 }
@@ -328,16 +577,21 @@ tune_known_measures <- function() {
 #'
 #' @param measures the `measures` argument of `som_tune()`.
 #' @param parameters the names of the tuned arguments.
+#' @param gtm whether the tuned specification is a GTM, the only one with
+#'   a log-likelihood.
 #' @param call the environment of the call, for the error messages.
 #' @returns A named list of measures, each a list with `fun` and
 #'   `direction`.
 #' @noRd
-tune_measures <- function(measures, parameters,
+tune_measures <- function(measures, parameters, gtm,
                           call = rlang::caller_env()) {
   if (is.null(measures)) {
     return(list())
   }
   known <- tune_known_measures()
+  if (!gtm) {
+    known$log_likelihood <- NULL
+  }
   valid <- is.character(measures) || (is.list(measures) && !is.object(measures))
   if (!valid || length(measures) == 0L) {
     cli::cli_abort(
@@ -485,13 +739,14 @@ random_fit <- function(model) {
 #' Candidate values of the tuned arguments
 #'
 #' @param values the arguments of `som_tune()` in `...`.
+#' @param gtm whether the tuned specification is a GTM.
 #' @param call the environment of the call, for the error messages.
 #' @returns A named list with, for each argument, the list of its candidate
 #'   values: a vector is split into its elements, a list kept as is, and any
 #'   other object is a single value (an initialisation, an algorithm, a
 #'   grid, a matrix of prototypes).
 #' @noRd
-tune_values <- function(values, call = rlang::caller_env()) {
+tune_values <- function(values, gtm = FALSE, call = rlang::caller_env()) {
   if (length(values) == 0L) {
     return(list())
   }
@@ -504,10 +759,13 @@ tune_values <- function(values, call = rlang::caller_env()) {
       call = call
     )
   }
-  unknown <- setdiff(names(values), names(formals(som_model)))
+  specification <- if (gtm) gtm_model else som_model
+  unknown <- setdiff(names(values), names(formals(specification)))
   if (length(unknown) > 0L) {
+    # nolint next: object_usage_linter. Used in a cli message.
+    name <- if (gtm) "gtm_model" else "som_model"
     cli::cli_abort(
-      c("The arguments to tune must be arguments of {.fn som_model}",
+      c("The arguments to tune must be arguments of {.fn {name}}",
         "x" = "Unknown argument{?s}: {.arg {unknown}}."
       ),
       call = call
@@ -603,8 +861,9 @@ tune_label <- function(value) {
 
 #' Axis label of a tuned parameter
 #'
-#' @param name the name of an argument of `som_model()`, or `"run"`.
-#' @returns A label for the plots.
+#' @param name the name of an argument of `som_model()` or `gtm_model()`,
+#'   or `"run"`.
+#' @returns A label for the plots, the name itself when it has none.
 #' @noRd
 tune_axis_label <- function(name) {
   labels <- c(
@@ -613,9 +872,11 @@ tune_axis_label <- function(name) {
     max_radius = "Initial radius", min_radius = "Final radius",
     steps = "Number of radii", decrease = "Radius decrease",
     algorithm = "Algorithm", init = "Initialisation",
-    run = "Initialisation run"
+    run = "Initialisation run", basis = "Basis functions",
+    width = "Width of the basis functions",
+    regularisation = "Regularisation"
   )
-  unname(labels[name])
+  if (name %in% names(labels)) unname(labels[name]) else name
 }
 
 #' @rdname som_tune
@@ -642,20 +903,30 @@ format.som_tune <- function(x, ...) {
     )
     front <- which(results$pareto)
   }
+  criterion <- tune_measure_label("criterion", x)
+  gtm <- inherits(x$model, "gtm_model")
   # nolint end
   cli::cli_format_method({
-    cli::cli_h2("Tuning of a self-organising map")
+    if (gtm) {
+      cli::cli_h2("Tuning of a generative topographic mapping")
+    } else {
+      cli::cli_h2("Tuning of a self-organising map")
+    }
     cli::cli_ul()
     if (length(x$parameters) > 0L) {
       cli::cli_li("{.val {n_fits}} fit{?s}, tuning {.arg {x$parameters}}.")
     } else {
       cli::cli_li("{.val {n_fits}} fit{?s}.")
     }
+    if (!is.null(x$folds)) {
+      cli::cli_li("Criterion cross-validated over {.val {max(x$folds)}}
+        folds, each map refitted to all the observations.")
+    }
     if (x$is_quantisation) {
-      cli::cli_li("Best fit: {.val {best}}, with quantisation error
+      cli::cli_li("Best fit: {.val {best}}, with {criterion}
         {.val {signif(results$criterion[best], 6)}}.")
     } else {
-      cli::cli_li("Best fit: {.val {best}}, with {x$criterion}
+      cli::cli_li("Best fit: {.val {best}}, with {criterion}
         {.val {signif(results$criterion[best], 6)}} and quantisation error
         {.val {signif(results$quantisation_error[best], 6)}}.")
     }
@@ -670,7 +941,11 @@ format.som_tune <- function(x, ...) {
     cli::cli_end()
     cli::cli_text("Best map:")
     cli::cli_ul()
-    som_cli_items(x$best$model)
+    if (gtm) {
+      gtm_cli_items(x$best$model)
+    } else {
+      som_cli_items(x$best$model)
+    }
     cli::cli_end()
   })
 }
@@ -690,7 +965,8 @@ print.som_tune <- function(x, ...) {
 #' @returns A label for the descriptions and the plots.
 #' @noRd
 tune_measure_label <- function(name, x) {
-  if (name == "criterion") {
+  criterion <- name == "criterion"
+  if (criterion) {
     name <- x$criterion
   }
   labels <- c(
@@ -698,11 +974,17 @@ tune_measure_label <- function(name, x) {
     topographic_error = "topographic error",
     kaski_lagus_error = "Kaski and Lagus' error",
     organisation = "organisation of the prototypes",
-    size = "number of units"
+    size = "number of units",
+    log_likelihood = "log-likelihood",
+    negative_log_likelihood = "negative log-likelihood"
   )
-  if (name %in% names(labels)) {
+  label <- if (name %in% names(labels)) {
     unname(labels[name])
   } else {
     gsub("_", " ", name, fixed = TRUE)
   }
+  if (criterion && !is.null(x$folds)) {
+    label <- paste(label, "(held out)")
+  }
+  label
 }

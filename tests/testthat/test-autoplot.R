@@ -873,7 +873,30 @@ test_that("fortify() describes the tuning results", {
   two <- som_tune(model, data$train,
     max_radius = radii[1:2], steps = c(5, 10)
   )
-  setting <- ggplot2::fortify(two)$setting
+  # the first parameter on the axis, the others in colours
+  tuned <- ggplot2::fortify(two)
+  expect_equal(tuned$setting, rep(radii[1:2], 2))
+  expect_equal(tuned$group, factor(rep(c(5, 10), each = 2)))
+  three <- som_tune(model, data$train,
+    neighbourhood = c("linear", "gaussian"), max_radius = radii[1:2],
+    steps = c(5, 10)
+  )
+  tuned <- ggplot2::fortify(three)
+  expect_equal(
+    tuned$setting[1:4],
+    factor(rep(c("linear", "gaussian"), 2), levels = c("linear", "gaussian"))
+  )
+  expect_equal(
+    as.character(tuned$group[1:8]),
+    paste0("max_radius = ", rep(radii[1:2], each = 2), ", steps = ",
+      rep(c(5, 10), each = 4)
+    )
+  )
+  # the settings of the Pareto display combine them
+  pareto <- som_tune(model, data$train,
+    max_radius = radii[1:2], steps = c(5, 10), measures = "organisation"
+  )
+  setting <- ggplot2::fortify(pareto, type = "pareto")$setting
   expect_s3_class(setting, "factor")
   expect_equal(as.character(setting[1]), "max_radius = 2, steps = 5")
   kernels <- som_tune(model, data$train,
@@ -1055,6 +1078,17 @@ test_that("the displays are drawn", {
     measures = c("organisation", "topographic_error")
   )
   vdiffr::expect_doppelganger("tuning measures", ggplot2::autoplot(front))
+  two <- withr::with_seed(1, som_tune(
+    som_model(reference_grids()$hex, steps = 10), data$train,
+    max_radius = c(2, 2.5, 3), min_radius = c(0, 0.5), folds = 3
+  ))
+  vdiffr::expect_doppelganger("tuning two parameters", ggplot2::autoplot(two))
+  gtm <- without_coarse_warning(som_tune(
+    gtm_model(som_grid(8, 8)), data$train,
+    basis = list(som_grid(2, 2), som_grid(3, 3, topology = "hexagonal")),
+    width = c(1, 2)
+  ))
+  vdiffr::expect_doppelganger("tuning a gtm", ggplot2::autoplot(gtm))
   vdiffr::expect_doppelganger(
     "pareto front",
     ggplot2::autoplot(front, type = "pareto")

@@ -11,9 +11,10 @@ som_tune(
   data,
   ...,
   n_init = 1,
-  criterion = quantisation_error,
+  criterion = NULL,
   measures = NULL,
   weights = NULL,
+  folds = NULL,
   verbose = FALSE
 )
 
@@ -22,19 +23,23 @@ som_tune(
 \method{print}{som_tune}(x, ...)
 }
 \arguments{
-\item{model}{the specification of the map, created by \code{\link[=som_model]{som_model()}}.}
+\item{model}{the specification of the map, created by \code{\link[=som_model]{som_model()}} or
+\code{\link[=gtm_model]{gtm_model()}}.}
 
 \item{data}{the data to which the maps are fitted, as for \code{\link[=fit]{fit()}}: e.g. a
 matrix or data frame of observations (which should be scaled), a \code{"dist"}
 object or a kernel matrix.}
 
-\item{...}{the candidate values of arguments of \code{\link[=som_model]{som_model()}}, by name
-(see Details).}
+\item{...}{the candidate values of arguments of \code{\link[=som_model]{som_model()}} (or of
+\code{\link[=gtm_model]{gtm_model()}}), by name (see Details).}
 
 \item{n_init}{the number of fits of the configurations whose fit is
 random: with a random initialisation or the online algorithm.}
 
-\item{criterion}{the error criterion, a function (see Details).}
+\item{criterion}{the error criterion, a function (see Details), or
+\code{NULL} (default) for \code{\link[=quantisation_error]{quantisation_error()}} for a self-organising map,
+and the negative log-likelihood per observation for a GTM (see the
+section "Generative topographic mappings").}
 
 \item{measures}{other measures of the maps, recorded for every fit, which
 define the Pareto front of the tuning with the criterion: a character
@@ -43,6 +48,11 @@ named functions (see the section "Pareto front"). \code{NULL} (default)
 records none.}
 
 \item{weights}{optional weights of the observations, as for \code{\link[=fit]{fit()}}.}
+
+\item{folds}{\code{NULL} (default), or the folds of the cross-validation of
+the criterion: a number of folds, at least 2, into which the
+observations are split at random, or a vector giving the fold of each
+observation (see the section "Cross-validation").}
 
 \item{verbose}{whether to show a progress bar during the tuning and to
 report the best configuration at its end, in a message of class
@@ -62,15 +72,20 @@ initialisations, \code{"batch (<annealing>)"} (with \code{robust} and
 \code{"adaptive"} when they are used), \code{"online"} and \code{"median (<annealing>)"} for the algorithms, the dimensions, topology and
 shape of a grid, e.g. \code{"8 x 6 hexagonal torus"}, \code{"sphere (<size> units)"}, and \code{"default"} for \code{NULL}), \code{run} (the index of
 the fit for a configuration with a random initialisation, 1
-otherwise), \code{criterion} (the value of the criterion) and
+otherwise), \code{criterion} (the value of the criterion, cross-validated
+with \code{folds}) and
 \code{quantisation_error}; with \code{measures}, one column per measure (by its
 name), \code{front} (the rank of the Pareto front of the fit, \code{NA} with a
 missing value) and \code{pareto} (whether the fit is on the first front);
 \item \code{best_index}: the row of \code{results} of the best map;
 \item \code{parameters}: the names of the tuned arguments;
-\item \code{criterion}: the name of the criterion, and \code{is_quantisation},
-whether it is \code{\link[=quantisation_error]{quantisation_error()}};
+\item \code{criterion}: the name of the criterion (\code{"quantisation_error"} and
+\code{"negative_log_likelihood"} for the defaults), and
+\code{is_quantisation}, whether it is \code{\link[=quantisation_error]{quantisation_error()}} without
+\code{folds} (the column \code{criterion} of \code{results} then repeats
+\code{quantisation_error});
 \item \code{model}: the \code{model} argument;
+\item with \code{folds}, \code{folds}, the fold of each observation, from 1;
 \item with \code{measures}, \code{objectives}, the directions (\code{"min"} or \code{"max"}) of
 the objectives of the front, named by their columns in \code{results}
 (\code{criterion} first), and \code{front_maps}, the maps of the first front,
@@ -80,14 +95,15 @@ named by their rows in \code{results}.
 \code{print()} returns \code{x} invisibly and \code{format()} a character vector.
 }
 \description{
-\code{som_tune()} selects the parameters of a self-organising map that
-minimise an error criterion, with a grid search: it fits a map for each
-combination of the candidate values of the arguments of \code{\link[=som_model]{som_model()}}
-given in \code{...}, and keeps the best one.
+\code{som_tune()} selects the parameters of a self-organising map, or of a
+generative topographic mapping, that minimise an error criterion, with a
+grid search: it fits a map for each combination of the candidate values
+of the arguments of \code{\link[=som_model]{som_model()}} (or \code{\link[=gtm_model]{gtm_model()}}) given in \code{...}, and
+keeps the best one.
 }
 \details{
 Each argument in \code{...} gives the candidate values of an argument of
-\code{\link[=som_model]{som_model()}}: a vector (e.g. \code{max_radius = c(2, 3, 4)} or
+\code{\link[=som_model]{som_model()}} (or \code{\link[=gtm_model]{gtm_model()}}): a vector (e.g. \code{max_radius = c(2, 3, 4)} or
 \code{neighbourhood = c("gaussian", "linear")}) or a list (e.g. \code{init = list(som_init_pca(), som_init_random())} or \code{algorithm = list(som_batch("continuous"), som_batch("stepwise"))}). Each combination
 of these values is applied to \code{model} with \link[=update.som_model]{update()},
 so that the defaults of the other arguments follow (for instance, the
@@ -102,14 +118,49 @@ their fit is deterministic.
 
 The criterion is a function that takes a fitted map and returns a number:
 \code{som_tune()} selects the map with the lowest value. It must not need new
-data, e.g. \code{\link[=quantisation_error]{quantisation_error()}} (default), \code{\link[=kaski_lagus_error]{kaski_lagus_error()}},
-\code{\link[=topographic_error]{topographic_error()}} or a combination of them.
-The prior structure can be tuned (with \code{grid = list(...)}), but most
-quantisation-related criteria decrease with the size of the grid.
+data, e.g. \code{\link[=quantisation_error]{quantisation_error()}} (the default for a self-organising
+map), \code{\link[=kaski_lagus_error]{kaski_lagus_error()}}, \code{\link[=topographic_error]{topographic_error()}} or a combination of
+them. The prior structure can be tuned (with \code{grid = list(...)}), but
+most quantisation-related criteria decrease with the size of the grid.
 }
 \note{
 This function is modelled after \code{tune()} of the e1071 package.
 }
+\section{Generative topographic mappings}{
+
+With a specification created by \code{\link[=gtm_model]{gtm_model()}}, \code{som_tune()} tunes its
+arguments, e.g. \code{basis}, \code{width} and \code{regularisation}. The default
+criterion is then the negative log-likelihood per observation (see
+\link[=logLik.gtm_fit]{logLik()}), minus the log-likelihood divided by the
+total weight of the observations. On the training observations, it
+always favours the most flexible mapping: compare the mappings by the
+log-likelihood of observations left out of their fit, with \code{folds}
+(see the section "Cross-validation").
+}
+
+\section{Cross-validation}{
+
+With \code{folds}, the criterion of each configuration is cross-validated.
+The observations are split into folds, given or drawn at random (call
+\code{\link[=set.seed]{set.seed()}} first for a reproducible split). Each fold is left out in
+turn: the map is fitted to the other observations, the left-out ones
+having zero weights, which is exactly equivalent to removing them. The
+criterion is computed on the left-out observations, as
+\code{criterion(map, weights = )} with their weights, zero for the others:
+the criterion must accept \code{weights}, as \code{\link[=quantisation_error]{quantisation_error()}},
+\code{\link[=topographic_error]{topographic_error()}} and \code{\link[=kaski_lagus_error]{kaski_lagus_error()}} do, which then measure
+the left-out observations only. The criterion of the configuration is
+the mean of those of the folds, weighted by the total weights of their
+observations. Each configuration is then fitted to all the
+observations: these maps give \code{best}, the measures and the Pareto
+front.
+
+The held-out criterion measures how well a map generalises, chiefly the
+log-likelihood of a GTM. Held-out quantisation errors of a
+self-organising map still decrease with the size of the map (see
+\code{\link[=som_reliability]{som_reliability()}}).
+}
+
 \section{Pareto front}{
 
 A single criterion hides the trade-off between the quantisation of the
@@ -136,6 +187,8 @@ the \eqn{R_{NX}(K)}{R_NX(K)} curve of their co-ranking
 \item \code{"size"}, the number of units of the map, to minimise, which puts the
 size of the map among the objectives when the prior structure is
 tuned: the quantisation error always decreases with the size;
+\item \code{"log_likelihood"}, for a GTM only, the log-likelihood per
+observation of the training observations, to maximise;
 }
 
 or as functions that take a fitted map and return a number to
@@ -176,6 +229,16 @@ tuned <- som_tune(som_model(grid), X,
 )
 tuned$results
 names(tuned$front_maps)
+
+# the basis functions of a GTM, by the log-likelihood of the countries
+# left out of the fits
+set.seed(1)
+tuned <- som_tune(gtm_model(som_grid(14, 10)), X,
+  basis = list(som_grid(2, 2), som_grid(3, 3)), width = c(1, 2),
+  folds = 3, measures = "log_likelihood"
+)
+tuned
+tuned$results
 }
 \seealso{
 \link[=autoplot.som_tune]{autoplot()} to display the results.
