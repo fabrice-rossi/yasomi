@@ -249,6 +249,63 @@ relational map whose prototypes have a single non-zero coefficient:
 `predict()`, the quality measures and the displays of relational maps apply
 to it.
 
+## Robust maps
+
+The batch update makes each prototype a weighted mean of the observations:
+an observation far from the others pulls the prototype of its unit, and
+those of the neighbouring units, towards it. `som_batch(robust = ...)`
+turns the updates into those of M-estimators, as for vector data (see
+`vignette("vectors", package = "yasomi")`). After each assignment, each
+observation gets a robust weight, which decreases with its distance to the
+prototype of its unit and multiplies its weight in the next update. The
+relational and kernel maps apply these weights to the coefficients of
+their prototypes. On Euclidean distances, they give the robust map of the
+vectors that the distances describe; for a kernel, the prototypes are
+M-estimators in its feature space (Kim and Scott, 2012).
+
+The Gower dissimilarity is not Euclidean, and the relational formula gives
+small negative squared distances, which count as zero. The map below is
+fitted to the clipped dissimilarities instead, with Tukey's biweight:
+
+```{r robust}
+euclidean_gower <- as.dist(as_kernel_matrix(gower, spectrum = "clip"))
+robust_map <- fit(
+  som_model(median_grid, algorithm = som_batch(robust = "bisquare")),
+  euclidean_gower
+)
+weights <- robust_map$robust_weights
+missing <- rowSums(is.na(profiles))
+lowest <- order(weights)[1:5]
+data.frame(
+  weight = round(weights[lowest], 2), missing = missing[lowest],
+  row.names = rownames(profiles)[lowest]
+)
+round(tapply(weights, pmin(missing, 3), mean), 3)
+```
+
+The countries of lowest weight are South Sudan, Somalia, Kosovo and North
+Korea, three of which lack many indicators. Their Gower dissimilarities
+average the differences over the indicators that both countries have,
+fewer for them, and are therefore noisier. The map knows nothing of
+the missing values, yet the robust weights decrease with their number:
+0.96 on average for the 121 complete countries, 0.93 for the 44 that
+lack one or two indicators and 0.87 for the 7 that lack more. The map
+displays these weights over its hits, one point per country:
+
+```{r robust-weights}
+#| fig.alt: >
+#|   A hexagonal grid of 5 rows of 6 cells, each cell holding a grey
+#|   hexagon whose size grows with the number of countries of its unit,
+#|   and one point per country around it, coloured by its robust weight
+#|   from dark purple (0.77) to yellow (0.99). Most points are yellow. The
+#|   green and blue points gather in the top right part of the map: the
+#|   two lowest, dark purple and dark blue, in the last cell of the second
+#|   row, and a blue one in the third cell of the top row.
+autoplot(robust_map, values = weights) +
+  labs(colour = "robust weight") +
+  theme(legend.position = "bottom")
+```
+
 ## The kernel SOM
 
 A kernel $K$ is a function of pairs of observations, symmetric and positive
@@ -564,6 +621,9 @@ properties, *Biometrics*, 27(4), 857–871.
 
 Hammer, B. and Hasenfuss, A. (2010) Topographic mapping of large
 dissimilarity data sets, *Neural Computation*, 22(9), 2229–2284.
+
+Kim, J. and Scott, C. D. (2012) Robust kernel density estimation, *Journal
+of Machine Learning Research*, 13, 2529–2565.
 
 Kohonen, T. and Somervuo, P. (1998) Self-organizing maps of symbol strings,
 *Neurocomputing*, 21(1–3), 19–30.
