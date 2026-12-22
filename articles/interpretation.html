@@ -491,13 +491,12 @@ classical u-matrix (the default <code>"mean"</code> form) colours each
 unit by the mean distance between its prototype and those of its
 neighbours. The full form adds a cell between each pair of neighbouring
 units, coloured by the distance between their prototypes. The smooth
-form interpolates the mean distances over the grid, in bands. The
-polygon form keeps the colours of the mean form and shows the distance
-to each neighbour by the shape of the polygon: a unit close to some
-neighbours and far from others has an average colour, but its polygon
-touches the first ones and is pulled away from the others. The mean,
-full and polygon forms share their scale, the smooth form has its own
-bands:</p>
+form smooths these distances over the grid, in bands. The polygon form
+keeps the colours of the mean form and shows the distance to each
+neighbour by the shape of the polygon: a unit close to some neighbours
+and far from others has an average colour, but its polygon touches the
+first ones and is pulled away from the others. The mean, full and
+polygon forms share their scale, the smooth form has its own bands:</p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">forms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mean"</span>, <span class="st">"full"</span>, <span class="st">"smooth"</span>, <span class="st">"polygon"</span><span class="op">)</span></span>
 <span><span class="va">u_forms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">forms</span>, <span class="kw">function</span><span class="op">(</span><span class="va">form</span><span class="op">)</span> <span class="op">{</span></span>
@@ -506,7 +505,7 @@ bands:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">u_forms</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">forms</span></span>
 <span><span class="va">shared</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mean"</span>, <span class="st">"full"</span>, <span class="st">"polygon"</span><span class="op">)</span></span>
 <span><span class="va">u_forms</span><span class="op">[</span><span class="va">shared</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/share_scales.html">share_scales</a></span><span class="op">(</span><span class="va">u_forms</span><span class="op">[</span><span class="va">shared</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="va">u_forms</span><span class="op">$</span><span class="va">smooth</span> <span class="op">&lt;-</span> <span class="va">u_forms</span><span class="op">$</span><span class="va">smooth</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"interpolated\ndistance"</span><span class="op">)</span></span>
+<span><span class="va">u_forms</span><span class="op">$</span><span class="va">smooth</span> <span class="op">&lt;-</span> <span class="va">u_forms</span><span class="op">$</span><span class="va">smooth</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"smoothed\ndistance"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">wrap_plots</a></span><span class="op">(</span><span class="va">u_forms</span>, ncol <span class="op">=</span> <span class="fl">2</span>, guides <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span> <span class="op">&amp;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span>, legend.box <span class="op">=</span> <span class="st">"vertical"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="interpretation_files/figure-html/polygon-1.png" class="r-plt" alt="Four maps of the 48 units in two rows, with two legends below them. Top left, the mean form: hexagons coloured from dark purple (mean distance 1.5) to yellow green (5); the units of the left half are dark, those of the right part lighter, and two units are bright, in the second row from the bottom and at the top right corner. Top right, the full form: smaller hexagons with a cell between each pair of neighbouring units, bright green and yellow around these two units, dark on the left. Bottom left, the smooth form: filled contours from dark purple (1 to 1.5) to yellow (5 to 5.5), with two peaks at the same two places and a dark valley across the middle and the left. Bottom right, the polygon form: polygons coloured as the mean form, large, dark and almost touching on the left, smaller and separated by gaps on the right, the two far units reduced to small slivers and their neighbours dented on their side." width="100%"></p>

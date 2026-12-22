@@ -514,7 +514,8 @@ its right.](yasomi_files/figure-html/u-matrix-full-1.png)
 The two isolated units are far from each of their neighbours: the cells
 around them are bright on every side. Elsewhere, no line of bright cells
 crosses the map to separate clusters of units. The smooth form of the
-u-matrix interpolates the mean distances over the whole grid.
+u-matrix smooths the distances between neighbouring prototypes over the
+whole grid: its peaks stand where the full form has bright cells.
 
 ``` r
 
@@ -523,9 +524,10 @@ autoplot(som, type = "u_matrix", form = "smooth")
 
 ![Filled contours of the distances between neighbouring prototypes over
 the grid, from dark purple (1 to 1.5) to yellow (5 to 5.5). Two peaks of
-yellow and green contours stand out, near the middle of the bottom edge
-and in the top right corner; a dark valley runs across the middle and
-the left of the map.](yasomi_files/figure-html/u-matrix-smooth-1.png)
+yellow and green contours stand out, above the bottom edge left of the
+middle, and in the top right corner; a dark valley covers most of the
+left half of the map, around the first
+peak.](yasomi_files/figure-html/u-matrix-smooth-1.png)
 
 A map with many more units than countries draws a more detailed
 landscape, as its empty units interpolate between the countries:

@@ -170,10 +170,17 @@ fortify(
 
 - sigma:
 
-  for `"gradient"`: `NULL` (default, one sixth of the number of units
-  along the shorter side of the map, or of the diameter of a sphere) or
-  the width of the kernel (see
+  the standard deviation of a Gaussian kernel, in unit spacings. For
+  `"gradient"`: `NULL` (default, one sixth of the number of units along
+  the shorter side of the map, or of the diameter of a sphere) or the
+  width of the kernel of the field (see
   [`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md)).
+  For the smooth u-matrix (`"u_matrix"` with `form = "smooth"`): `NULL`
+  (default, 0.3) or the width of the kernel that smooths the distances
+  between neighbouring prototypes (see
+  [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md));
+  a larger value smooths their variations, as on maps with many more
+  units than observations.
 
 - neighbourhood:
 
@@ -339,12 +346,12 @@ The display is chosen by `type`:
   [`autoplot.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md)):
   the values of the units are interpolated at the nodes of a regular
   grid over the map (ten per unit spacing up to 1000 units, fewer
-  beyond) by the radial basis functions of
-  [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md),
-  across the edges of a cylinder, a torus or a sphere, and leaving out
-  the units without a value (the empty units of a summary of `planes`).
-  The surfaces cover the units, and the borders of `borders` stop at
-  their edges.
+  beyond) by Gaussian radial basis functions, on overlapping boxes
+  blended together (a simplified version of the algorithm of Pouderoux
+  et al., 2004), across the edges of a cylinder, a torus or a sphere,
+  and leaving out the units without a value (the empty units of a
+  summary of `planes`). The surfaces cover the units, and the borders of
+  `borders` stop at their edges.
 
   A map fitted with factors (see
   [`fit()`](https://generics.r-lib.org/reference/fit.html)) has one
@@ -517,6 +524,11 @@ leaf ordering for hierarchical clustering, *Bioinformatics*, 17(suppl.
 Pölzlbauer, G., Dittenbach, M. and Rauber, A. (2006) Advanced
 visualization of self-organizing maps with vector fields, *Neural
 Networks*, 19(6–7), 911–922.
+
+Pouderoux, J., Tobor, I., Gonzato, J.-C. and Guitton, P. (2004) Adaptive
+hierarchical RBF interpolation for creating smooth digital elevation
+models, in: *Proceedings of the Twelfth ACM International Symposium on
+Advances in Geographical Information Systems 2004*, pp. 232–240.
 
 Vesanto, J. (1999) SOM-based data visualization methods, *Intelligent
 Data Analysis*, 3(2), 111–126.

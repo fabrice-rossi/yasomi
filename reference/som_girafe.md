@@ -83,9 +83,15 @@ som_girafe(
   the options of the density displays (see
   [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)).
 
-- sigma, neighbourhood:
+- sigma:
 
-  the options of the gradient fields (see
+  the width of the kernel of the gradient fields and of the smooth
+  u-matrix (see
+  [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)).
+
+- neighbourhood:
+
+  the kernel of the gradient fields (see
   [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)).
 
 - borders:

@@ -86,6 +86,7 @@ embedded in an HTML page (<code><a href="https://dmurdoch.github.io/rgl/dev/refe
 <span>  contours <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  relief <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  base <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  sigma <span class="op">=</span> <span class="fl">0.3</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -132,6 +133,12 @@ on a flat grid and 0 (no relief) on a sphere, a cylinder or a torus.</p></dd>
 fraction of the largest side of the grid; 0 (default) for a surface
 without base. Not used on a sphere, a cylinder or a torus.</p></dd>
 
+
+<dt id="arg-sigma">sigma<a class="anchor" aria-label="anchor" href="#arg-sigma"></a></dt>
+<dd><p>the standard deviation of the Gaussian kernel that smooths
+the distances between neighbouring prototypes, in unit spacings (0.3
+by default, see <code><a href="distance_surface.html">distance_surface()</a></code>).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -143,10 +150,10 @@ exports the surface alone.</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The <code>"surface"</code> display draws the smooth u-matrix of <code><a href="distance_surface.html">distance_surface()</a></code>
-as a landscape, as <code>som_plotly(type = "surface")</code>: the groups of similar
-units lie in valleys, and ridges separate them, in the spirit of the
-topographic maps of Thrun et al. (2016). The surface is coloured by the
-u-matrix on the viridis scale, as the u-matrix of
+(of width <code>sigma</code>) as a landscape, as <code>som_plotly(type = "surface")</code>: the
+groups of similar units lie in valleys, and ridges separate them, in the
+spirit of the topographic maps of Thrun et al. (2016). The surface is
+coloured by the u-matrix on the viridis scale, as the u-matrix of
 <a href="autoplot.som_fit.html">autoplot()</a>, with contour lines at the levels of
 the bands of its smooth form; it is grey, from light valleys to dark
 ridges, when the observations are coloured by numbers, which take the

@@ -5,11 +5,15 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Smooth surface of the distances between the prototypes of a map — distance_surface"><meta name="description" content="distance_surface() turns the u-matrix of a fitted self-organising map
-(see u_matrix()) into a surface sampled on a regular grid, for displays
-such as ggplot2::geom_raster() or ggplot2::geom_contour_filled()."><meta property="og:description" content="distance_surface() turns the u-matrix of a fitted self-organising map
-(see u_matrix()) into a surface sampled on a regular grid, for displays
-such as ggplot2::geom_raster() or ggplot2::geom_contour_filled()."><meta property="og:image" content="https://fabrice-rossi.github.io/yasomi/logo.svg"></head><body>
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Smooth surface of the distances between the prototypes of a map — distance_surface"><meta name="description" content="distance_surface() turns the distances between neighbouring
+prototypes of a fitted self-organising map into a smooth surface sampled
+on a regular grid, the smooth form of its u-matrix (see u_matrix()),
+for displays such as ggplot2::geom_raster() or
+ggplot2::geom_contour_filled()."><meta property="og:description" content="distance_surface() turns the distances between neighbouring
+prototypes of a fitted self-organising map into a smooth surface sampled
+on a regular grid, the smooth form of its u-matrix (see u_matrix()),
+for displays such as ggplot2::geom_raster() or
+ggplot2::geom_contour_filled()."><meta property="og:image" content="https://fabrice-rossi.github.io/yasomi/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -62,20 +66,16 @@ such as ggplot2::geom_raster() or ggplot2::geom_contour_filled()."><meta propert
     </div>
 
     <div class="ref-description section level2">
-    <p><code>distance_surface()</code> turns the u-matrix of a fitted self-organising map
-(see <code><a href="u_matrix.html">u_matrix()</a></code>) into a surface sampled on a regular grid, for displays
-such as <code><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html" class="external-link">ggplot2::geom_raster()</a></code> or <code><a href="https://ggplot2.tidyverse.org/reference/geom_contour.html" class="external-link">ggplot2::geom_contour_filled()</a></code>.</p>
+    <p><code>distance_surface()</code> turns the distances between neighbouring
+prototypes of a fitted self-organising map into a smooth surface sampled
+on a regular grid, the smooth form of its u-matrix (see <code><a href="u_matrix.html">u_matrix()</a></code>),
+for displays such as <code><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html" class="external-link">ggplot2::geom_raster()</a></code> or
+<code><a href="https://ggplot2.tidyverse.org/reference/geom_contour.html" class="external-link">ggplot2::geom_contour_filled()</a></code>.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">distance_surface</span><span class="op">(</span></span>
-<span>  <span class="va">x</span>,</span>
-<span>  form <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mean"</span>, <span class="st">"full"</span><span class="op">)</span>,</span>
-<span>  nx <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  ny <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  outer <span class="op">=</span> <span class="cn">FALSE</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">distance_surface</span><span class="op">(</span><span class="va">x</span>, nx <span class="op">=</span> <span class="cn">NULL</span>, ny <span class="op">=</span> <span class="cn">NULL</span>, outer <span class="op">=</span> <span class="cn">FALSE</span>, sigma <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -88,18 +88,21 @@ distances between its prototypes, an object of class
 <code>"som_prototype_dist"</code> returned by <code><a href="prototype_distances.html">prototype_distances()</a></code>.</p></dd>
 
 
-<dt id="arg-form">form<a class="anchor" aria-label="anchor" href="#arg-form"></a></dt>
-<dd><p><code>"mean"</code> or <code>"full"</code> (see Details).</p></dd>
-
-
 <dt id="arg-nx-ny">nx, ny<a class="anchor" aria-label="anchor" href="#arg-nx-ny"></a></dt>
 <dd><p><code>NULL</code> (default) or the number of vertical and horizontal
-lines of the regular grid of the interpolated surface (see Details).</p></dd>
+lines of the regular grid of the surface: by default, about four per
+distance between neighbouring units, over the range of the positions
+of the units (see Details for a single row).</p></dd>
 
 
 <dt id="arg-outer">outer<a class="anchor" aria-label="anchor" href="#arg-outer"></a></dt>
 <dd><p>whether the surface extends half a unit beyond the positions
-of the units on every side, by extrapolation (default <code>FALSE</code>).</p></dd>
+of the units on every side (default <code>FALSE</code>).</p></dd>
+
+
+<dt id="arg-sigma">sigma<a class="anchor" aria-label="anchor" href="#arg-sigma"></a></dt>
+<dd><p>the standard deviation of the Gaussian kernel, in unit
+spacings (0.3 by default).</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -110,34 +113,39 @@ structure) and <code>distance</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The values of the u-matrix are given at the positions of the units and, in
-the <code>"full"</code> form, between neighbouring units. In a rectangular grid, they
-lie on a regular grid, which is returned as is unless <code>nx</code>, <code>ny</code> or
-<code>outer</code> asks for another one. Hexagonal grids are not regular grids: their
-surface is always interpolated, by default on a grid with about twice
-(<code>"mean"</code>) or four times (<code>"full"</code>) as many lines as the prior structure.
-The interpolation of a cylinder or a torus (see <code><a href="som_grid.html">som_grid()</a></code>) uses the
-copies of the values across the edges of the map, so that the surface
-continues across
-them. A single row of units (a line or a ring, see <code><a href="som_grid.html">som_grid()</a></code>) has no
-height: its values are interpolated along the row, and the surface
-repeats them over the height of a unit, half a unit on each side of the
-row (on <code>ny</code> horizontal lines, three by default). A map with a single
-unit has no surface.</p>
-<p>The interpolation uses radial basis functions on a decomposition of the
-set of points into overlapping boxes, which avoids solving large linear
-systems: this is a simplified version of the algorithm of Pouderoux et al.
-(2004).</p>
+    <p>Each distance between the prototypes of two neighbouring units is placed
+at the middle of the segment joining them, as in the <code>"full"</code> form of
+<code><a href="u_matrix.html">u_matrix()</a></code> (the diagonals of a square of a rectangular grid sharing
+their middle and their mean distance). The surface smooths these
+distances by a Gaussian kernel of standard deviation <code>sigma</code>, in unit
+spacings (Nadaraya, 1964; Watson, 1964): its value at a point is the
+mean of the distances weighted by the Gaussian of their distance to the
+point. The surface thus stays within the range of the distances
+around each point. With the default <code>sigma</code>, its value at a unit is
+close to the mean distance to its neighbours, the <code>"mean"</code> form of the
+u-matrix, and its ridges lie between the units whose prototypes are far
+apart; a smaller <code>sigma</code> sharpens the ridges, a larger one smooths the
+variations of the distances between neighbours.</p>
+<p>The surface of a cylinder or a torus (see <code><a href="som_grid.html">som_grid()</a></code>) uses the
+copies of the distances across the edges of the map, so that it
+continues across them, and that of a sphere (see <code><a href="som_sphere.html">som_sphere()</a></code>) is
+smoothed on the sphere, with the chords of the sphere on which
+neighbouring units are one apart on average; its nodes outside the
+outline of the map are <code>NA</code>. A single row of units (a line or a ring,
+see <code><a href="som_grid.html">som_grid()</a></code>) has no height: the surface repeats its values along
+the row over the height of a unit, half a unit on each side of the row
+(on <code>ny</code> horizontal lines, three by default). A map with a single unit
+has no surface.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Ultsch, A. and Siemon, H. P. (1990) Kohonen's self organizing
-feature maps for exploratory data analysis, in: <em>Proceedings of the
+    <p>Nadaraya, E. A. (1964) On estimating regression. <em>Theory of
+Probability and Its Applications</em>, 9(1), 141–142.</p>
+<p>Ultsch, A. and Siemon, H. P. (1990) Kohonen's self organizing feature
+maps for exploratory data analysis, in: <em>Proceedings of the
 International Neural Network Conference (INNC'90)</em>.</p>
-<p>Pouderoux, J., Tobor, I., Gonzato, J.-C. and Guitton, P. (2004) Adaptive
-hierarchical RBF interpolation for creating smooth digital elevation
-models, in: <em>Proceedings of the Twelfth ACM International Symposium on
-Advances in Geographical Information Systems 2004</em>, pp. 232–240.</p>
+<p>Watson, G. S. (1964) Smooth regression analysis. <em>Sankhya, Series A</em>,
+26(4), 359–372.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -161,12 +169,12 @@ Advances in Geographical Information Systems 2004</em>, pp. 232–240.</p>
 <span class="r-in"><span><span class="va">surface</span> <span class="op">&lt;-</span> <span class="fu">distance_surface</span><span class="op">(</span><span class="va">map</span>, nx <span class="op">=</span> <span class="fl">30</span>, ny <span class="op">=</span> <span class="fl">30</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">surface</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          x y distance</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 1.000000 1 0.935715</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 1.189655 1 1.081012</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 1.379310 1 1.221836</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 1.568966 1 1.371469</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 1.758621 1 1.512637</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 1.948276 1 1.603870</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 1.000000 1 0.958790</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 1.189655 1 1.105873</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 1.379310 1 1.242952</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 1.568966 1 1.363301</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 1.758621 1 1.472724</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 1.948276 1 1.571348</span>
 <span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">surface</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, z <span class="op">=</span> <span class="va">distance</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_contour.html" class="external-link">geom_contour_filled</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span></span>

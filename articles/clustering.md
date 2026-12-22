@@ -825,12 +825,19 @@ in the middle of the map, and the lightest cells are near the top right
 corner and the bottom
 edge.](clustering_files/figure-html/large-landscape-1.png)
 
-The smooth form of the u-matrix interpolates this landscape further: its
-contours show the relief, with peaks around the countries whose
-indicators differ most from those of their neighbours on the map.
-Ukraine is isolated in the middle of the map, as on the map of 48 units,
-and the Democratic Republic of the Congo, Gabon, Tajikistan and
-Afghanistan stand on the border.
+The smooth form of the u-matrix smooths this landscape: its contours
+show the relief, with peaks around the countries whose indicators differ
+most from those of their neighbours on the map. It averages the
+distances between neighbouring prototypes over a Gaussian of standard
+deviation `sigma`, in unit spacings. The default, 0.3, follows the
+distances of each pair of neighbours, and on a map of 1000 units for 121
+countries each country then sits in a ring of its own: the prototypes
+change quickly around the unit of a country, and slowly across the empty
+units between two countries. A width of one unit spacing averages over
+the neighbours of each unit and shows the landscape. Ukraine is isolated
+in the middle of the map, as on the map of 48 units, and the Democratic
+Republic of the Congo, Gabon, Tajikistan and Afghanistan stand on the
+border.
 
 ``` r
 
@@ -841,7 +848,7 @@ countries_units <- data.frame(
   large$pts[landscape$unit, ],
   country = rownames(X)
 )
-autoplot(landscape, type = "u_matrix", form = "smooth") +
+autoplot(landscape, type = "u_matrix", form = "smooth", sigma = 1) +
   geom_point(aes(x, y),
     data = countries_units, inherit.aes = FALSE, colour = "white",
     size = 0.8
@@ -854,13 +861,13 @@ autoplot(landscape, type = "u_matrix", form = "smooth") +
 ```
 
 ![Filled contours of the u-matrix of the map with a final radius of 3,
-from dark purple (0.2 to 0.4) to yellow (1.6 to 1.8), with a white point
-on the unit of each country and the names of five countries. A wide dark
-valley covers the left half of the map; a ring of green contours
-surrounds Ukraine, in the middle; yellow peaks stand at the bottom edge,
-near Gabon and the Democratic Republic of the Congo, and at the right
-edge, near Tajikistan and
-Afghanistan.](clustering_files/figure-html/large-smooth-1.png)
+smoothed over one unit spacing, from dark purple (0.3 to 0.4) to yellow
+(1.3 to 1.4), with a white point on the unit of each country and the
+names of five countries. A wide dark valley covers the left half of the
+map; a green hill rises around Ukraine, in the middle; the highest peak,
+yellow, stands at the right edge, near Tajikistan and Afghanistan, and a
+green one at the bottom edge, near Gabon and the Democratic Republic of
+the Congo.](clustering_files/figure-html/large-smooth-1.png)
 
 The u-matrix shows the distances between neighbouring prototypes, not
 where the countries are. The smoothed data histogram (Pampalk et al.,

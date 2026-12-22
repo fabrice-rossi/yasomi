@@ -549,13 +549,13 @@ The four forms of the u-matrix show these distances differently. The
 classical u-matrix (the default `"mean"` form) colours each unit by the
 mean distance between its prototype and those of its neighbours. The
 full form adds a cell between each pair of neighbouring units, coloured
-by the distance between their prototypes. The smooth form interpolates
-the mean distances over the grid, in bands. The polygon form keeps the
-colours of the mean form and shows the distance to each neighbour by the
-shape of the polygon: a unit close to some neighbours and far from
-others has an average colour, but its polygon touches the first ones and
-is pulled away from the others. The mean, full and polygon forms share
-their scale, the smooth form has its own bands:
+by the distance between their prototypes. The smooth form smooths these
+distances over the grid, in bands. The polygon form keeps the colours of
+the mean form and shows the distance to each neighbour by the shape of
+the polygon: a unit close to some neighbours and far from others has an
+average colour, but its polygon touches the first ones and is pulled
+away from the others. The mean, full and polygon forms share their
+scale, the smooth form has its own bands:
 
 ``` r
 
@@ -566,7 +566,7 @@ u_forms <- lapply(forms, function(form) {
 names(u_forms) <- forms
 shared <- c("mean", "full", "polygon")
 u_forms[shared] <- share_scales(u_forms[shared])
-u_forms$smooth <- u_forms$smooth + labs(fill = "interpolated\ndistance")
+u_forms$smooth <- u_forms$smooth + labs(fill = "smoothed\ndistance")
 wrap_plots(u_forms, ncol = 2, guides = "collect") &
   theme(legend.position = "bottom", legend.box = "vertical")
 ```

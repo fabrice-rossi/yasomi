@@ -26,6 +26,7 @@ som_rgl(
   contours = TRUE,
   relief = NULL,
   base = 0,
+  sigma = 0.3,
   ...
 )
 ```
@@ -71,6 +72,13 @@ som_rgl(
   the largest side of the grid; 0 (default) for a surface without base.
   Not used on a sphere, a cylinder or a torus.
 
+- sigma:
+
+  the standard deviation of the Gaussian kernel that smooths the
+  distances between neighbouring prototypes, in unit spacings (0.3 by
+  default, see
+  [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)).
+
 ## Value
 
 Invisibly, a list of the identifiers of the objects of the scene (see
@@ -83,10 +91,10 @@ alone.
 
 The `"surface"` display draws the smooth u-matrix of
 [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)
-as a landscape, as `som_plotly(type = "surface")`: the groups of similar
-units lie in valleys, and ridges separate them, in the spirit of the
-topographic maps of Thrun et al. (2016). The surface is coloured by the
-u-matrix on the viridis scale, as the u-matrix of
+(of width `sigma`) as a landscape, as `som_plotly(type = "surface")`:
+the groups of similar units lie in valleys, and ridges separate them, in
+the spirit of the topographic maps of Thrun et al. (2016). The surface
+is coloured by the u-matrix on the viridis scale, as the u-matrix of
 [autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md),
 with contour lines at the levels of the bands of its smooth form; it is
 grey, from light valleys to dark ridges, when the observations are

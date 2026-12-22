@@ -342,9 +342,9 @@ methods and by functions returning data frames.
   [`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)
   the distances of the u-matrix (`umatrix()` drew them) and
   [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)
-  an interpolated surface of these distances, in long format (it
-  replaces `distance.grid()`, with `form` for `mode` and `nx` and `ny`
-  for `nxo` and `nyo`).
+  a smooth surface of these distances, in long format (it replaces
+  `distance.grid()`, with `nx` and `ny` for `nxo` and `nyo`, see the bug
+  fixes for its `sigma`).
   [`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
   gives the data of each display.
 - Continuous values are coloured by the viridis scales, and every
@@ -1494,6 +1494,35 @@ methods and by functions returning data frames.
 
 ### Bug fixes
 
+- The smooth u-matrix no longer sags between the units
+  ([\#206](https://github.com/fabrice-rossi/yasomi/issues/206)). It
+  interpolated the mean distances of the units by Gaussian radial basis
+  functions without a constant term, whose surface fell towards zero
+  between the units: by about 10% of the range of the u-matrix on the
+  maps of the vignettes, and from 1 to 0.69 for neighbouring prototypes
+  all one apart.
+  [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)
+  now smooths the distances between neighbouring prototypes, placed at
+  the middles of their segments, by a Gaussian kernel of standard
+  deviation `sigma` (0.3 unit spacing by default). The surface stays
+  within the range of these distances, and its ridges lie between the
+  units whose prototypes are far apart. It has about four nodes per unit
+  spacing by default, and `form` is gone. The landscapes of
+  `som_plotly(type = "surface")` and
+  [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md),
+  the globes of spheres and the tubes of cylinders and tori carry the
+  same surface. The smooth u-matrix of
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html),
+  [`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html),
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  and
+  [`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md),
+  and these landscapes, take `sigma` too: on maps with many more units
+  than observations, a width of about one unit spacing shows the
+  landscape, where the default surrounds each observation with a ring of
+  its own
+  ([`vignette("clustering")`](https://fabrice-rossi.github.io/yasomi/articles/clustering.md)).
+
 - [`som_clust()`](https://fabrice-rossi.github.io/yasomi/reference/som_clust.md)
   codes the factors of a formula, given to
   [`fit()`](https://generics.r-lib.org/reference/fit.html) or to a
@@ -1504,48 +1533,54 @@ methods and by functions returning data frames.
   engine now codes them itself
   ([\#152](https://github.com/fabrice-rossi/yasomi/issues/152), see
   “Factors and formulas”).
+
 - With the single assignment rule, `normalised` no longer changes the
   training, as documented: the adaptive weights of the variables and of
   several dissimilarities were computed with the normalised influences,
   and with compact kernels the normalisation changed the rounding that
   breaks the ties of collapsed units, and thus the maps
   ([\#116](https://github.com/fabrice-rossi/yasomi/issues/116)).
+
 - [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)
   (was `error.kaskilagus()`) on new data is correct for relational and
   kernel maps: it used the quantisation error of all the new data
   instead of the distance of each new observation to its prototype
   ([\#28](https://github.com/fabrice-rossi/yasomi/issues/28)).
+
 - The distances between the prototypes of a kernel map are zero on the
   diagonal ([`as.matrix()`](https://rdrr.io/r/base/matrix.html) gave
   `NaN`) ([\#29](https://github.com/fabrice-rossi/yasomi/issues/29)).
+
 - The distances between the prototypes of a fitted map are given by
   [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md):
   the [`as.dist()`](https://rdrr.io/r/stats/dist.html) methods for
   fitted maps were never dispatched
   ([\#31](https://github.com/fabrice-rossi/yasomi/issues/31)).
+
 - [`as.dist()`](https://rdrr.io/r/stats/dist.html) on a kernel matrix
   gives the distances induced by the kernel: the method was never
   dispatched
   ([\#31](https://github.com/fabrice-rossi/yasomi/issues/31)).
+
 - The hit map shows the number of observations of each unit by the area
   of its cell, as documented: `hitMap()` made the side of the cell
   proportional to it
   ([\#24](https://github.com/fabrice-rossi/yasomi/issues/24)).
-- `distance_surface(form = "full")` (was `distance.grid(mode = "full")`)
-  computes the surface of the distances between neighbouring units on
-  hexagonal grids with an even number of rows, where `distance.grid()`
-  duplicated points and failed on a singular interpolation system, and
-  on hexagonal grids of one row, where it failed
+
+- [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)
+  (was `distance.grid()`) computes the surface of the distances between
+  neighbouring units on hexagonal grids with an even number of rows,
+  where `distance.grid(mode = "full")` duplicated points and failed on a
+  singular interpolation system, and on hexagonal grids of one row,
+  where it failed
   ([\#24](https://github.com/fabrice-rossi/yasomi/issues/24)).
-- The interpolation of the surfaces of rectangular grids adapts its
-  depth to the number of interpolated points, as on hexagonal grids:
-  `distance.grid()` used the number of columns of the grid
-  ([\#24](https://github.com/fabrice-rossi/yasomi/issues/24)).
+
 - The k-means records the error of its final partition when it is not
   stable after `max_iter` iterations (`batchkmeans()` dropped it from
   `errors`), and the kernel k-means with `max_iter = 1` no longer runs
   two extra iterations
   ([\#38](https://github.com/fabrice-rossi/yasomi/issues/38)).
+
 - With the power decrease of the radii, which starts at
   `max_radius - 1`,
   [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
@@ -1555,6 +1590,7 @@ methods and by functions returning data frames.
   [`fit()`](https://generics.r-lib.org/reference/fit.html) failed with
   an unclear error on its increasing radii
   ([\#51](https://github.com/fabrice-rossi/yasomi/issues/51)).
+
 - The relational and kernel SOMs end their training as the numerical
   SOM: the fitted map holds the prototypes to which the observations
   were last assigned. When the last radius ended with an unstable
@@ -1564,10 +1600,12 @@ methods and by functions returning data frames.
   longer runs three epochs with the first radius, and a schedule of a
   single radius no longer fails in the continuous mode
   ([\#53](https://github.com/fabrice-rossi/yasomi/issues/53)).
+
 - Maps with a single unit can be fitted to dissimilarities and kernel
   matrices (the training failed), and `predict(second_unit = TRUE)`
   gives `NA` as their second best matching unit (it was 0 for vector
   data) ([\#54](https://github.com/fabrice-rossi/yasomi/issues/54)).
+
 - The training always ends with an assignment of the observations to the
   final prototypes, as in the other SOM packages: the unit of each
   observation in a fitted map is its best matching unit, as given by
@@ -1577,6 +1615,7 @@ methods and by functions returning data frames.
   observations were not assigned to their best matching unit; the units
   and the quantisation error of such maps change
   ([\#55](https://github.com/fabrice-rossi/yasomi/issues/55)).
+
 - The PCA initialisation handles data with a single principal axis, such
   as data of one variable, by laying the grid along this axis (it
   failed), and centres a grid with a single row or column on the second
@@ -1585,11 +1624,13 @@ methods and by functions returning data frames.
   [`colour_code()`](https://fabrice-rossi.github.io/yasomi/reference/colour_code.md),
   fitted on a single row, change accordingly
   ([\#42](https://github.com/fabrice-rossi/yasomi/issues/42)).
+
 - The k-means accepts clusters with a single observation (it failed on
   vector data), and an empty cluster keeps its prototype, which can
   attract observations again later: the kernel k-means gave it `NaN`
   coefficients and never used it again
   ([\#27](https://github.com/fabrice-rossi/yasomi/issues/27)).
+
 - The PCA initialisation of dissimilarities gives coefficients that sum
   to one, as the relational formula needs
   ([`initial_prototypes()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
@@ -1598,6 +1639,7 @@ methods and by functions returning data frames.
   relational map trained for a single epoch therefore keeps its initial
   prototypes, as the numerical SOM does, instead of updating them once
   ([\#26](https://github.com/fabrice-rossi/yasomi/issues/26)).
+
 - The PCA initialisations compute the same weighted principal component
   analysis for the three types of data, with the total weight as
   denominator: unit weights give the same prototypes as no weights,
@@ -1610,6 +1652,7 @@ methods and by functions returning data frames.
   with weights: the initial grid of vector data is now slightly smaller,
   by a factor `sqrt((n - 1) / n)` without weights
   ([\#13](https://github.com/fabrice-rossi/yasomi/issues/13)).
+
 - The principal axes of the PCA initialisations and of the
   `"projection"` display are oriented so that the observation farthest
   from the centre along each axis has a positive score: their signs
@@ -1618,12 +1661,14 @@ methods and by functions returning data frames.
   The vector, relational and kernel initialisations of equivalent data
   orient the axes in the same way, and give the same map (they could be
   mirror images).
+
 - In relational and kernel SOMs, a unit keeps its prototype when its
   neighbourhood holds no observation (with a compactly supported
   neighbourhood, linear or zero-one), as in the numerical SOM, and can
   attract observations again later: it got `NaN` coefficients and was
   never used again, and its prototype distances were missing
   ([\#26](https://github.com/fabrice-rossi/yasomi/issues/26)).
+
 - Maps with a single unit work: their random initialisations
   ([`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md))
   returned a vector instead of a one-row matrix, or failed, and the
@@ -1633,6 +1678,7 @@ methods and by functions returning data frames.
   error of a single unit is the mean distance between the observations
   and the prototype (it was missing). The compiled routines now check
   the shapes of their arguments.
+
 - The smooth u-matrix of a grid of one row or one column (a line or a
   ring) repeats the distances interpolated along the row over the height
   of a unit:
@@ -1642,10 +1688,12 @@ methods and by functions returning data frames.
   dropped with a warning. A map with a single unit has no surface:
   [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)
   says so.
+
 - The component planes on separate scales (`common_scale = FALSE`) of a
   map with a single unit failed; the displays of the connectivity and of
   the descriptions of the units no longer warn when they have nothing to
   draw.
+
 - New data are matched to the variables of a map by name only when the
   names of the training data are distinct and non-empty, each naming
   exactly one column of the new data; otherwise the columns are taken in

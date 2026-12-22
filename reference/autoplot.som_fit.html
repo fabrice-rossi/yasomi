@@ -231,9 +231,14 @@ the Pareto radius) or the radius of the spheres around the prototypes
 
 
 <dt id="arg-sigma">sigma<a class="anchor" aria-label="anchor" href="#arg-sigma"></a></dt>
-<dd><p>for <code>"gradient"</code>: <code>NULL</code> (default, one sixth of the number
+<dd><p>the standard deviation of a Gaussian kernel, in unit
+spacings. For <code>"gradient"</code>: <code>NULL</code> (default, one sixth of the number
 of units along the shorter side of the map, or of the diameter of a
-sphere) or the width of the kernel (see <code><a href="gradient_field.html">gradient_field()</a></code>).</p></dd>
+sphere) or the width of the kernel of the field (see
+<code><a href="gradient_field.html">gradient_field()</a></code>). For the smooth u-matrix (<code>"u_matrix"</code> with <code>form = "smooth"</code>): <code>NULL</code> (default, 0.3) or the width of the kernel that
+smooths the distances between neighbouring prototypes (see
+<code><a href="distance_surface.html">distance_surface()</a></code>); a larger value smooths their variations, as on
+maps with many more units than observations.</p></dd>
 
 
 <dt id="arg-neighbourhood">neighbourhood<a class="anchor" aria-label="anchor" href="#arg-neighbourhood"></a></dt>
@@ -356,11 +361,12 @@ documents.</p>
 rather than cells, as the smooth u-matrix and the planes of a GTM (see
 <code><a href="autoplot.gtm_fit.html">autoplot.gtm_fit()</a></code>): the values of the units are interpolated at the
 nodes of a regular grid over the map (ten per unit spacing up to 1000
-units, fewer beyond) by the radial basis functions of
-<code><a href="distance_surface.html">distance_surface()</a></code>, across the edges of a cylinder, a torus or a
-sphere, and leaving out the units without a value (the empty units of
-a summary of <code>planes</code>). The surfaces cover the units, and the borders
-of <code>borders</code> stop at their edges.</p>
+units, fewer beyond) by Gaussian radial basis functions, on
+overlapping boxes blended together (a simplified version of the
+algorithm of Pouderoux et al., 2004), across the edges of a cylinder,
+a torus or a sphere, and leaving out the units without a value (the
+empty units of a summary of <code>planes</code>). The surfaces cover the units,
+and the borders of <code>borders</code> stop at their edges.</p>
 <p>A map fitted with factors (see <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>) has one plane per variable of
 the data, and <code>variables</code> names these variables. The prototypes give
 the proportions of the levels of a factor around each unit, once their
@@ -492,6 +498,10 @@ Fast optimal leaf ordering for hierarchical clustering,
 <p>Pölzlbauer, G., Dittenbach, M. and Rauber, A. (2006) Advanced
 visualization of self-organizing maps with vector fields, <em>Neural
 Networks</em>, 19(6–7), 911–922.</p>
+<p>Pouderoux, J., Tobor, I., Gonzato, J.-C. and Guitton, P. (2004) Adaptive
+hierarchical RBF interpolation for creating smooth digital elevation
+models, in: <em>Proceedings of the Twelfth ACM International Symposium on
+Advances in Geographical Information Systems 2004</em>, pp. 232–240.</p>
 <p>Vesanto, J. (1999) SOM-based data visualization methods, <em>Intelligent
 Data Analysis</em>, 3(2), 111–126.</p>
 <p>Vesanto, J. (2002) <em>Data Exploration Process Based on the

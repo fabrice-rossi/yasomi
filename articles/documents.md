@@ -201,7 +201,7 @@ reduction
 #> • 11268 observations, 29338 variables.
 #> • 50 coordinates, holding 5.95% of the variance.
 time[["elapsed"]]
-#> [1] 2.643
+#> [1] 2.554
 ```
 
 They hold a small share of the variance: the spectrum of documents is

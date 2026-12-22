@@ -11,10 +11,21 @@ gives the data drawn by
 
 ``` r
 # S3 method for class 'som_prototype_dist'
-autoplot(object, form = c("mean", "full", "smooth", "polygon"), ...)
+autoplot(
+  object,
+  form = c("mean", "full", "smooth", "polygon"),
+  sigma = NULL,
+  ...
+)
 
 # S3 method for class 'som_prototype_dist'
-fortify(model, data, form = c("mean", "full", "smooth", "polygon"), ...)
+fortify(
+  model,
+  data,
+  form = c("mean", "full", "smooth", "polygon"),
+  sigma = NULL,
+  ...
+)
 ```
 
 ## Arguments
@@ -28,6 +39,14 @@ fortify(model, data, form = c("mean", "full", "smooth", "polygon"), ...)
 - form:
 
   `"mean"`, `"full"`, `"smooth"` or `"polygon"` (see Details).
+
+- sigma:
+
+  for `"smooth"`: `NULL` (default, 0.3) or the standard deviation of the
+  Gaussian kernel, in unit spacings (see
+  [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)).
+  A larger value smooths the variations of the distances between
+  neighbouring units, as on maps with many more units than observations.
 
 - ...:
 
@@ -61,9 +80,11 @@ There are three forms:
   size between neighbouring units, coloured by the distance between
   their prototypes.
 
-- `"smooth"`: the filled contours of the smooth surface interpolating
-  the mean distances (see
-  [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)).
+- `"smooth"`: the filled contours of the smooth surface of the distances
+  between neighbouring prototypes (see
+  [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)):
+  close to the mean distances at the units, with ridges between the
+  units whose prototypes are far apart.
 
 - `"polygon"`: a polygon for each unit, coloured as in `"mean"`, with a
   vertex in the direction of each of its neighbours (at distance 1 in
