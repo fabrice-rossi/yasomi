@@ -784,6 +784,16 @@ given by `fortify()` methods and by functions returning data frames.
   chooses the `"exact"` or the `"randomised"` axes, `"auto"` by default.
   The random start of the algorithm is fixed: the maps stay deterministic,
   and the random numbers of the session are left alone (#89).
+* `reduced_data()` reduces vector data with many variables to their
+  leading principal coordinates, computed by the same randomised algorithm
+  without forming the covariance matrix. It takes dense data and the
+  matrices of the Matrix package: a sparse matrix, such as documents
+  described by their terms, is never made dense. 100 coordinates of a
+  sparse matrix of 20000 rows and 50000 columns, with two million non-zero
+  values, take 7 s; the dense matrix would take 8 GB. `fit()` fits the map
+  of vector data to the coordinates, and `predict()` and the measures
+  reduce new data on the same axes. `fit()` refuses a matrix of the Matrix
+  package and points to `reduced_data()` (#67).
 
 ## Super-clusters
 
@@ -1279,6 +1289,12 @@ given by `fortify()` methods and by functions returning data frames.
   preservation of the neighbourhoods, the super-clusters against HDBSCAN
   on UMAP, the computing times, and a map initialised by the layout of
   UMAP (#162).
+* A new article of the website maps the 20 Newsgroups, 18773 messages
+  described by 29338 words, through their principal coordinates
+  (`reduced_data()`): the weighting of the words, the subjects and the
+  words on the map, the regions labelled by their characteristic words,
+  the groups of newer messages guessed by their units, and the number of
+  coordinates (#67).
 * The demos are removed: their content is in the vignettes and the
   articles (#9).
 * `citation("yasomi")` gives a complete citation of the package (its year

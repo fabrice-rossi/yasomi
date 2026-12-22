@@ -34,6 +34,10 @@ generics::fit
 #'   the coordinates of the approximation, for data too large for the
 #'   relational and kernel maps, whose cost grows as the square of the
 #'   number of observations;
+#' - the principal coordinates of vector data (a `"reduced_data"` object,
+#'   see [reduced_data()]): the map of vector data fitted to the
+#'   coordinates, for data with many variables, such as the sparse matrices
+#'   of documents described by their terms;
 #' - a two-dimensional contingency table (a `"table"` object): KORRESP,
 #'   which maps the rows and the columns of the table on the same grid (see
 #'   the section "Contingency tables").
@@ -224,8 +228,8 @@ generics::fit
 #' @param object a SOM specification, created by [som_model()].
 #' @param data the data: a numeric matrix, a data frame (whose factors are
 #'   coded), a `"dist"` object, a list of `"dist"` objects, a kernel matrix,
-#'   a Nyström approximation, a contingency table or a disjunctive table
-#'   (see Details).
+#'   a Nyström approximation, principal coordinates, a contingency table or
+#'   a disjunctive table (see Details).
 #' @param formula an optional one-sided formula, the variables of `data` (a
 #'   data frame) to which the map is fitted (see Details).
 #' @param ... not used.
@@ -467,7 +471,8 @@ prepare_data <- function(data, missing = FALSE, training = TRUE,
     check_contingency_table(data, call)
     return(data)
   }
-  if (multiple && inherits(data, c("disjunctive_table", "nystrom_data"))) {
+  reduced <- c("disjunctive_table", "nystrom_data", "reduced_data")
+  if (multiple && inherits(data, reduced)) {
     return(data)
   }
   dist_list <- multiple && is.list(data) && !is.data.frame(data) &&
@@ -492,6 +497,18 @@ prepare_data <- function(data, missing = FALSE, training = TRUE,
     data <- as.matrix(data)
   } else if (is.numeric(data) && is.null(dim(data))) {
     data <- as.matrix(data)
+  }
+  if (training && inherits(data, "Matrix")) {
+    cli::cli_abort(
+      c("{.arg {arg}} must be a numeric matrix or data frame, a {.cls dist}
+        object or a kernel matrix",
+        "x" = "{.arg {arg}} is a matrix of the Matrix package.",
+        "i" = "Reduce it to its principal coordinates with
+          {.fn reduced_data}, which keeps a sparse matrix sparse."
+      ),
+      class = "yasomi_error_unsupported",
+      call = call
+    )
   }
   if (!(is.matrix(data) && is.numeric(data))) {
     cli::cli_abort(
@@ -568,7 +585,8 @@ check_missing_values <- function(data, training, arg, call) {
 #' @param data the data, prepared by `prepare_data()`.
 #' @returns `data_size()` returns the number of observations, `data_type()`
 #'   `"numerical"`, `"relational"`, `"multiple"` (several dissimilarities),
-#'   `"contingency"`, `"disjunctive"`, `"kernel"` or `"nystrom"` (a
+#'   `"contingency"`, `"disjunctive"`, `"kernel"`, `"reduced"` (principal
+#'   coordinates) or `"nystrom"` (a
 #'   Nyström approximation).
 #' @noRd
 data_size <- function(data) {
@@ -576,7 +594,7 @@ data_size <- function(data) {
     sum(dim(data))
   } else if (inherits(data, "disjunctive_table")) {
     sum(dim(data$indicators))
-  } else if (inherits(data, "nystrom_data")) {
+  } else if (inherits(data, c("nystrom_data", "reduced_data"))) {
     nrow(data$coordinates)
   } else if (inherits(data, "dist_list")) {
     attr(data[[1]], "Size")
@@ -600,6 +618,8 @@ data_type <- function(data) {
     "disjunctive"
   } else if (inherits(data, "nystrom_data")) {
     "nystrom"
+  } else if (inherits(data, "reduced_data")) {
+    "reduced"
   } else if (inherits(data, "kernel_matrix")) {
     "kernel"
   } else {

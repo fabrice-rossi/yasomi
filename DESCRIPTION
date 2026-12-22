@@ -39,6 +39,7 @@ Suggests:
     knitr,
     maps,
     MASS,
+    Matrix,
     modelenv,
     parsnip,
     patchwork,

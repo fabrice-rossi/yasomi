@@ -296,7 +296,9 @@ check_wrap <- function(xdim, ydim, topology, wrap,
 #' `vignette("quality", package = "yasomi")`).
 #'
 #' @param data the data: a numeric matrix, a data frame (with factors, as
-#'   for [fit()][fit.som_model()]), a `"dist"` object or a kernel matrix.
+#'   for [fit()][fit.som_model()]), a `"dist"` object, a kernel matrix, a
+#'   Nyström approximation (see [nystrom_data()]) or principal coordinates
+#'   (see [reduced_data()]).
 #' @param units the approximate number of units of the grid, by default
 #'   \eqn{5\sqrt{n}}{5 sqrt(n)} rounded up for \eqn{n} observations.
 #' @param topology,distance the topology of the grid and the distance
@@ -343,7 +345,7 @@ suggest_grid <- function(data, units = NULL,
   )
   coding <- attr(data, "coding")
   attr(data, "coding") <- NULL
-  if (inherits(data, "nystrom_data")) {
+  if (inherits(data, c("nystrom_data", "reduced_data"))) {
     data <- data$coordinates
   }
   type <- data_type(data)

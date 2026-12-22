@@ -26,7 +26,11 @@
 #' - a map of a Nyström approximation (see [nystrom_data()]) takes the
 #'   dissimilarities or the kernel values between the landmarks (in rows)
 #'   and the new observations (in columns), from which it computes their
-#'   coordinates.
+#'   coordinates;
+#' - a map of principal coordinates (see [reduced_data()]) takes the new
+#'   observations in the original variables, as a numeric matrix or data
+#'   frame, or a matrix of the Matrix package, and reduces them on the axes
+#'   of the training data.
 #'
 #' For relational and kernel maps, the squared distances between the
 #' observations and the prototypes can be negative, when the
@@ -322,6 +326,9 @@ prepare_new_vectors <- function(object, new_data, scale = TRUE,
   force(arg)
   if (inherits(object, "som_nystrom")) {
     new_data <- nystrom_new_data(object$nystrom, new_data, arg, call)
+  }
+  if (inherits(object, "som_reduced")) {
+    new_data <- reduced_new_data(object$reduction, new_data, arg, call)
   }
   if (!is.null(object$coding)) {
     new_data <- code_new_data(object$coding, new_data, arg, call)

@@ -38,10 +38,12 @@ Cramér's
 dbscan
 D'Enza
 DT
+Deerwester
 Delaunay
 Dittenbach
 Domínguez
 Dorffner
+Dumais
 Dunod
 eigendecomposition
 ESANN
@@ -60,6 +62,7 @@ FCPS
 Ferrand
 Filosofi
 Française
+Furnas
 Garonne
 Gärtner
 GeoSOM
@@ -76,6 +79,7 @@ Guez
 Guitton
 Halko
 Harabasz
+Harshman
 Hasenfuss
 Hautes
 Hauts
@@ -87,6 +91,7 @@ Heskes’
 Hibikino
 Himberg
 Hollmén
+Honkela
 Hornik
 Hubert
 Humana
@@ -123,6 +128,7 @@ L'Île
 LabelSOM
 Lafferty
 Lagus
+Landauer
 Lassalle
 Lebart
 Lerch
@@ -166,6 +172,7 @@ Murtagh
 Mélenchon
 NX
 Neurocomputing
+NewsWeeder
 Nord
 Nyström
 Oglic
@@ -177,6 +184,7 @@ OpenMP
 Ordóñez
 Ouverte
 PACS
+Paatero
 Pagès
 PAKDD
 PMLR
@@ -206,6 +214,8 @@ Rousse
 Roussel
 Rtools
 Résultats
+Saarela
+Salojärvi
 Sander
 scikit
 SNE
@@ -258,6 +268,7 @@ Vollgraf
 Vorbrüggen
 Voronoi
 WDA
+WEBSOM
 WSCG
 WSOM
 Warshall's
@@ -303,6 +314,7 @@ gouv
 grDevices
 géographique
 htmlwidget
+idf
 igraph
 ij
 int
@@ -327,6 +339,7 @@ modelenv
 moiré
 multidimensionnelle
 neighborhood
+netnews
 nonlinear
 nonlinearly
 nonvectorial
@@ -351,6 +364,7 @@ subcompact
 suppl
 sur
 testthat
+tf
 th
 tibble
 tidiers

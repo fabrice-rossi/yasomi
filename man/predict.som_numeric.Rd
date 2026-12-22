@@ -64,7 +64,11 @@ observations in the feature space of the kernel, \eqn{K(y_j, y_j)}, in
 \item a map of a Nyström approximation (see \code{\link[=nystrom_data]{nystrom_data()}}) takes the
 dissimilarities or the kernel values between the landmarks (in rows)
 and the new observations (in columns), from which it computes their
-coordinates.
+coordinates;
+\item a map of principal coordinates (see \code{\link[=reduced_data]{reduced_data()}}) takes the new
+observations in the original variables, as a numeric matrix or data
+frame, or a matrix of the Matrix package, and reduces them on the axes
+of the training data.
 }
 
 For relational and kernel maps, the squared distances between the
