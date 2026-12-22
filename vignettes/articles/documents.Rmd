@@ -277,6 +277,36 @@ the group), and sports (`team`, `game`). Three regions get common words
 (`today` and `were`, `soon` and `too`, `michael` and `internet`): their
 messages share no word more than the others.
 
+## Interactive maps
+
+`som_plotly()` draws the same displays as interactive figures (see the
+[article on interactive displays](interactive.html)). The labels of the
+regions are those of the figure above. The tooltip of a unit gives its
+region and draws the test values of the words in the region as bars, red
+above the mean and blue below. A glyph draws 30 words at most: those of
+the largest test values of each region, here the 24 words of the labels.
+
+```{r labels-plotly}
+som_plotly(description)
+```
+
+The component planes of one word per group, in the order of the groups,
+are chosen in the menu at the top left. The tooltips draw the prototype of
+each unit as a star over these twenty words, the word shown in colour. Each
+word has its own region: `graphics` is concentrated in a single unit,
+`hockey` and `baseball` lie side by side in the lower right corner, and
+`koresh` lies just below `gun` (David Koresh led the Branch Davidians,
+besieged at Waco in 1993).
+
+```{r words-plotly}
+group_words <- c(
+  "atheism", "graphics", "windows", "scsi", "mac", "widget", "sale", "car",
+  "bike", "baseball", "hockey", "encryption", "circuit", "doctor", "space",
+  "church", "gun", "israel", "tax", "koresh"
+)
+som_plotly(map, type = "components", variables = group_words, form = "smooth")
+```
+
 ## New messages
 
 `predict()` places new messages on the map: given in the words of the
