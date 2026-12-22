@@ -802,6 +802,10 @@ given by `fortify()` methods and by functions returning data frames.
   of vector data to the coordinates, and `predict()` and the measures
   reduce new data on the same axes. `fit()` refuses a matrix of the Matrix
   package and points to `reduced_data()` (#67).
+* `reduced_data()` computes the exact principal axes by `eigen()` when
+  the data have at most 2000 variables or 2000 observations (`method`),
+  on the covariance matrix or on the scalar products of the observations,
+  and `share` keeps the coordinates holding a share of the variance.
 
 ## Super-clusters
 
