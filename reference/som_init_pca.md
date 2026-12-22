@@ -10,7 +10,7 @@ The prototypes are computed by
 ## Usage
 
 ``` r
-som_init_pca()
+som_init_pca(method = c("auto", "exact", "randomised"))
 
 som_init_random(
   method = c("observations", "partition", "uniform", "kmeans++"),
@@ -28,7 +28,9 @@ initial_prototypes(init, data, grid, weights = NULL)
 
 - method:
 
-  the random initialisation method, `"observations"` (default),
+  for `som_init_pca()`, the computation of the principal axes, `"auto"`
+  (default), `"exact"` or `"randomised"`; for `som_init_random()`, the
+  random initialisation method, `"observations"` (default),
   `"partition"`, `"uniform"` or `"kmeans++"` (see Details).
 
 - candidates:
@@ -129,6 +131,28 @@ standard deviations of the centre along each of them, its poles on the
 third axis; a missing axis (in data of one or two variables) flattens
 the ellipsoid.
 
+The exact principal axes need the eigendecomposition of a matrix whose
+size is the number of variables for vector data, and the number of
+observations for dissimilarities and kernels: its cost grows as the cube
+of that size, about 1 s for 2000 observations and half a minute for
+8000. `method = "randomised"` computes only the axes that the grid needs
+(two for a sheet or a ring, three for a cylinder or a sphere, four for a
+torus) by the randomised subspace iteration of Halko, Martinsson and
+Tropp (2011): the matrix is multiplied by random directions (ten more
+than the axes needed), four more times by the result, and the axes are
+those of the matrix restricted to the subspace found. Its cost grows as
+the square of the size only (as the product of the numbers of
+observations and of variables for vector data). Its axes are within
+\\10^{-4}\\ radian of the exact ones on the countries, whose second and
+third principal axes have close variances (0.43 and 0.40 times the first
+one): such axes converge the most slowly. The random directions are
+drawn from a fixed seed, without changing the random numbers of the
+session: the initialisation is deterministic. For a kernel, the
+randomised method does not check that the matrix is positive
+semi-definite, which needs its whole spectrum. By default,
+`method = "auto"` computes the exact axes when the matrix has at most
+2000 rows, and the randomised ones beyond.
+
 `som_init_random()` draws the prototypes at random, with one of four
 methods:
 
@@ -204,6 +228,10 @@ Arthur, D. and Vassilvitskii, S. (2007) k-means++: the advantages of
 careful seeding, in: *Proceedings of the 18th Annual ACM-SIAM Symposium
 on Discrete Algorithms (SODA 2007)*, pp. 1027–1035.
 
+Halko, N., Martinsson, P. G. and Tropp, J. A. (2011) Finding structure
+with randomness: probabilistic algorithms for constructing approximate
+matrix decompositions, *SIAM Review*, 53(2), 217–288.
+
 ## See also
 
 Other SOM fitting:
@@ -238,6 +266,10 @@ proto <- initial_prototypes(som_init_random("partition"), X, grid)
 
 # a model initialised randomly
 model <- som_model(grid, init = som_init_random())
+
+# the principal axes computed by the randomised method, for large
+# dissimilarity or kernel data
+model <- som_model(grid, init = som_init_pca("randomised"))
 
 # a map of the countries started from a layout of them in the plane,
 # here by multidimensional scaling of their Manhattan distances, and

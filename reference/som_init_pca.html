@@ -72,7 +72,7 @@ a fit.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">som_init_pca</span><span class="op">(</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">som_init_pca</span><span class="op">(</span>method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"exact"</span>, <span class="st">"randomised"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">som_init_random</span><span class="op">(</span></span>
 <span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"observations"</span>, <span class="st">"partition"</span>, <span class="st">"uniform"</span>, <span class="st">"kmeans++"</span><span class="op">)</span>,</span>
@@ -91,8 +91,11 @@ a fit.</p>
 
 
 <dl><dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
-<dd><p>the random initialisation method, <code>"observations"</code>
-(default), <code>"partition"</code>, <code>"uniform"</code> or <code>"kmeans++"</code> (see Details).</p></dd>
+<dd><p>for <code>som_init_pca()</code>, the computation of the principal
+axes, <code>"auto"</code> (default), <code>"exact"</code> or <code>"randomised"</code>; for
+<code>som_init_random()</code>,
+the random initialisation method, <code>"observations"</code> (default),
+<code>"partition"</code>, <code>"uniform"</code> or <code>"kmeans++"</code> (see Details).</p></dd>
 
 
 <dt id="arg-candidates">candidates<a class="anchor" aria-label="anchor" href="#arg-candidates"></a></dt>
@@ -186,6 +189,28 @@ cylinder three and a ring two. The units of a sphere (see
 axes, within two standard deviations of the centre along each of them,
 its poles on the third axis; a missing axis (in data of one or two
 variables) flattens the ellipsoid.</p>
+<p>The exact principal axes need the eigendecomposition of a matrix whose
+size is the number of variables for vector data, and the number of
+observations for dissimilarities and kernels: its cost grows as the cube
+of that size, about 1 s for 2000 observations and half a minute for
+8000. <code>method = "randomised"</code> computes only the axes that the grid needs
+(two
+for a sheet or a ring, three for a cylinder or a sphere, four for a
+torus) by the randomised subspace iteration of Halko, Martinsson and
+Tropp (2011): the matrix is multiplied by random directions (ten more
+than the axes needed), four more times by the result, and the axes are
+those of the matrix restricted to the subspace found. Its cost grows as
+the square of the size only (as the product of the numbers of
+observations and of variables for vector data). Its axes are within
+\(10^{-4}\) radian of the exact ones on the countries, whose
+second and third principal axes have close variances (0.43 and 0.40
+times the first one): such axes converge the most slowly. The random
+directions are drawn from a fixed seed,
+without changing the random numbers of the session: the initialisation
+is deterministic. For a kernel, the randomised method does not check
+that the matrix is positive semi-definite, which needs its whole
+spectrum. By default, <code>method = "auto"</code> computes the exact axes when the
+matrix has at most 2000 rows, and the randomised ones beyond.</p>
 <p><code>som_init_random()</code> draws the prototypes at random, with one of four
 methods:</p><ul><li><p><code>"observations"</code> (default): a random subset of the observations
 (drawn with replacement when the grid is larger than the data set).
@@ -248,6 +273,9 @@ the grid, with fewer steps (<code>max_radius</code> and <code>steps</code> of <c
     <p>Arthur, D. and Vassilvitskii, S. (2007) k-means++: the
 advantages of careful seeding, in: <em>Proceedings of the 18th Annual
 ACM-SIAM Symposium on Discrete Algorithms (SODA 2007)</em>, pp. 1027–1035.</p>
+<p>Halko, N., Martinsson, P. G. and Tropp, J. A. (2011) Finding structure
+with randomness: probabilistic algorithms for constructing approximate
+matrix decompositions, <em>SIAM Review</em>, 53(2), 217–288.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -283,6 +311,10 @@ ACM-SIAM Symposium on Discrete Algorithms (SODA 2007)</em>, pp. 1027–1035.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># a model initialised randomly</span></span></span>
 <span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span>, init <span class="op">=</span> <span class="fu">som_init_random</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># the principal axes computed by the randomised method, for large</span></span></span>
+<span class="r-in"><span><span class="co"># dissimilarity or kernel data</span></span></span>
+<span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span>, init <span class="op">=</span> <span class="fu">som_init_pca</span><span class="op">(</span><span class="st">"randomised"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># a map of the countries started from a layout of them in the plane,</span></span></span>
 <span class="r-in"><span><span class="co"># here by multidimensional scaling of their Manhattan distances, and</span></span></span>
