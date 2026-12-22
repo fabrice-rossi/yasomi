@@ -43,3 +43,5 @@
   2022](https://fabrice-rossi.github.io/yasomi/articles/departements.md):
 - [Emergent maps, UMAP, t-SNE and
   PCA](https://fabrice-rossi.github.io/yasomi/articles/emergent-maps.md):
+- [Maps of
+  documents](https://fabrice-rossi.github.io/yasomi/articles/documents.md):

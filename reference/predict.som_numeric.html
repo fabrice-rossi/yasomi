@@ -136,7 +136,11 @@ observations in the feature space of the kernel, \(K(y_j, y_j)\), in
 <li><p>a map of a Nyström approximation (see <code><a href="nystrom_data.html">nystrom_data()</a></code>) takes the
 dissimilarities or the kernel values between the landmarks (in rows)
 and the new observations (in columns), from which it computes their
-coordinates.</p></li>
+coordinates;</p></li>
+<li><p>a map of principal coordinates (see <code><a href="reduced_data.html">reduced_data()</a></code>) takes the new
+observations in the original variables, as a numeric matrix or data
+frame, or a matrix of the Matrix package, and reduces them on the axes
+of the training data.</p></li>
 </ul><p>For relational and kernel maps, the squared distances between the
 observations and the prototypes can be negative, when the
 dissimilarities are not Euclidean or the kernel is not positive

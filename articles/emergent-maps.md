@@ -878,11 +878,11 @@ that no ridge supports: Ward’s criterion needs none.
 
 rbind(digits = digits$times, clothes = clothes$times)
 #>            SOM  UMAP t-SNE   PCA
-#> digits  37.765 7.019 9.187 0.023
-#> clothes 21.835 5.386 7.956 0.013
+#> digits  18.881 4.737 5.504 0.010
+#> clothes 12.237 3.749 4.799 0.006
 ```
 
-On four threads, the map takes 38 seconds on the digits and 22 on the
+On four threads, the map takes 19 seconds on the digits and 12 on the
 clothes, against a few seconds for UMAP and t-SNE, and a fraction of a
 second for PCA. The cost of an epoch of the map grows with the product
 of the numbers of observations, of units and of variables, while UMAP
@@ -970,30 +970,30 @@ start_quality <- list(
 start_quality
 #> $digits
 #>                  time  area trustworthiness continuity ridges valleys
-#> PCA, 157 steps 37.765 0.390           0.994      0.973  0.122   0.877
-#> PCA, 20 steps   4.943 0.391           0.994      0.966  0.097   0.535
-#> UMAP, 20 steps 13.499 0.368           0.993      0.972  0.090   0.866
+#> PCA, 157 steps 18.881 0.390           0.994      0.973  0.122   0.877
+#> PCA, 20 steps   2.430 0.391           0.994      0.966  0.097   0.535
+#> UMAP, 20 steps  8.112 0.368           0.993      0.972  0.090   0.866
 #> 
 #> $clothes
 #>                  time  area trustworthiness continuity ridges valleys
-#> PCA, 157 steps 21.835 0.435           0.993      0.975  0.363   0.273
-#> PCA, 20 steps   3.237 0.430           0.993      0.966  0.486   0.299
-#> UMAP, 20 steps  9.762 0.421           0.992      0.976  0.532   0.447
+#> PCA, 157 steps 12.237 0.435           0.993      0.975  0.363   0.273
+#> PCA, 20 steps   1.682 0.430           0.993      0.966  0.486   0.299
+#> UMAP, 20 steps  6.034 0.421           0.992      0.976  0.532   0.447
 ```
 
-Started from UMAP, the map takes 13 seconds on the digits, UMAP
-included, instead of 38, and it is organised as well as the map of the
-article: as continuous, with valleys that match the digits as well. But
-it keeps the arrangement of UMAP at the small scale: its area under
-\\R\_{NX}\\ falls to about that of UMAP. The short training from PCA
-keeps the small neighbourhoods, but not the large-scale organisation:
-its continuity falls, and its valleys cut the digits. On the clothes,
-the map started from UMAP is as continuous as the map of the article,
-its area again close to that of UMAP; its valleys match the kinds better
-(an adjusted Rand index of 0.45 against 0.27), but they leave more of
-the images on the ridges (53% against 36%). On the digits, each digit
-takes a single region of the sheet, but for a few 8s, and the ridges lie
-where UMAP leaves empty space between its groups.
+Started from UMAP, the map takes 8 seconds on the digits, UMAP included,
+instead of 19, and it is organised as well as the map of the article: as
+continuous, with valleys that match the digits as well. But it keeps the
+arrangement of UMAP at the small scale: its area under \\R\_{NX}\\ falls
+to about that of UMAP. The short training from PCA keeps the small
+neighbourhoods, but not the large-scale organisation: its continuity
+falls, and its valleys cut the digits. On the clothes, the map started
+from UMAP is as continuous as the map of the article, its area again
+close to that of UMAP; its valleys match the kinds better (an adjusted
+Rand index of 0.45 against 0.27), but they leave more of the images on
+the ridges (53% against 36%). On the digits, each digit takes a single
+region of the sheet, but for a few 8s, and the ridges lie where UMAP
+leaves empty space between its groups.
 
 ``` r
 

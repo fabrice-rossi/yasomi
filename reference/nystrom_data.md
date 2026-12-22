@@ -192,6 +192,7 @@ Systems 13*, 682–688.
 Other SOM fitting:
 [`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md),
 [`fit.som_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md),
+[`reduced_data()`](https://fabrice-rossi.github.io/yasomi/reference/reduced_data.md),
 [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md),
 [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md),
 [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),

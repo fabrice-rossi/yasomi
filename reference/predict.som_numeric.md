@@ -85,7 +85,13 @@ map:
   [`nystrom_data()`](https://fabrice-rossi.github.io/yasomi/reference/nystrom_data.md))
   takes the dissimilarities or the kernel values between the landmarks
   (in rows) and the new observations (in columns), from which it
-  computes their coordinates.
+  computes their coordinates;
+
+- a map of principal coordinates (see
+  [`reduced_data()`](https://fabrice-rossi.github.io/yasomi/reference/reduced_data.md))
+  takes the new observations in the original variables, as a numeric
+  matrix or data frame, or a matrix of the Matrix package, and reduces
+  them on the axes of the training data.
 
 For relational and kernel maps, the squared distances between the
 observations and the prototypes can be negative, when the

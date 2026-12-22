@@ -6,6 +6,7 @@ articles:
   contingency: contingency.html
   articles/departements: departements.html
   dissimilarities: dissimilarities.html
+  articles/documents: documents.html
   articles/emergent-maps: emergent-maps.html
   grids: grids.html
   gtm-explained: gtm-explained.html
@@ -21,7 +22,7 @@ articles:
   articles/two-dimensions: two-dimensions.html
   vectors: vectors.html
   yasomi: yasomi.html
-last_built: 2026-12-22T10:28Z
+last_built: 2026-12-22T10:46Z
 urls:
   reference: https://fabrice-rossi.github.io/yasomi/reference
   article: https://fabrice-rossi.github.io/yasomi/articles

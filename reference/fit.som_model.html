@@ -90,8 +90,8 @@ The type of the data selects the variant of the map:</p>
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>the data: a numeric matrix, a data frame (whose factors are
 coded), a <code>"dist"</code> object, a list of <code>"dist"</code> objects, a kernel matrix,
-a Nyström approximation, a contingency table or a disjunctive table
-(see Details).</p></dd>
+a Nyström approximation, principal coordinates, a contingency table or
+a disjunctive table (see Details).</p></dd>
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
@@ -210,6 +210,10 @@ of the observations, the landmarks: the map of vector data fitted to
 the coordinates of the approximation, for data too large for the
 relational and kernel maps, whose cost grows as the square of the
 number of observations;</p></li>
+<li><p>the principal coordinates of vector data (a <code>"reduced_data"</code> object,
+see <code><a href="reduced_data.html">reduced_data()</a></code>): the map of vector data fitted to the
+coordinates, for data with many variables, such as the sparse matrices
+of documents described by their terms;</p></li>
 <li><p>a two-dimensional contingency table (a <code>"table"</code> object): KORRESP,
 which maps the rows and the columns of the table on the same grid (see
 the section "Contingency tables").</p></li>
@@ -419,6 +423,7 @@ and related Laplacian methods for social network analysis,
 <p>Other SOM fitting:
 <code><a href="as_kernel_matrix.html">as_kernel_matrix()</a></code>,
 <code><a href="nystrom_data.html">nystrom_data()</a></code>,
+<code><a href="reduced_data.html">reduced_data()</a></code>,
 <code><a href="som_batch.html">som_batch()</a></code>,
 <code><a href="som_grid.html">som_grid()</a></code>,
 <code><a href="som_init_pca.html">som_init_pca()</a></code>,

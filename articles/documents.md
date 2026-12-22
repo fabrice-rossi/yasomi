@@ -1,0 +1,444 @@
+# Maps of documents
+
+Documents are the classic data of the self-organising map: WEBSOM mapped
+seven million patent abstracts by the words they use (Kohonen et al.,
+2000). Described by their words, documents are sparse data: tens of
+thousands of variables, of which each document uses a few dozen. Their
+matrix is stored as a sparse matrix of the Matrix package, which keeps
+only the non-zero values.
+
+yasomi maps such data through their principal coordinates:
+[`reduced_data()`](https://fabrice-rossi.github.io/yasomi/reference/reduced_data.md)
+reduces the sparse matrix to its leading principal components, computed
+by a randomised algorithm without ever making the matrix dense, and the
+map is fitted to these coordinates. This is a centred version of latent
+semantic analysis (Deerwester et al., 1990). This article maps the 20
+Newsgroups, messages posted to twenty discussion groups of Usenet.
+
+``` r
+
+library(yasomi)
+library(Matrix)
+library(ggplot2)
+library(patchwork)
+```
+
+## The data
+
+The 20 Newsgroups were collected by Lang (1995) and are distributed by
+the UCI machine learning repository (Mitchell, 1997, licence CC BY 4.0).
+We use the version of Rennie, which sorts the messages by date, splits
+them into 11269 older messages for training and 7505 newer ones for
+testing, removes the duplicates and most of the headers, and gives the
+number of times each message uses each word of its vocabulary. The chunk
+below keeps the words used by at least five messages and by at most half
+of them, and saves the counts beside this article. It downloads them
+when there is no copy.
+
+``` r
+
+newsgroups_file <- "newsgroups.rds"
+if (!file.exists(newsgroups_file)) {
+  site <- "http://qwone.com/~jason/20Newsgroups/"
+  archive <- tempfile(fileext = ".tgz")
+  utils::download.file(paste0(site, "20news-bydate-matlab.tgz"), archive,
+    mode = "wb", quiet = TRUE
+  )
+  folder <- tempfile()
+  utils::untar(archive, exdir = folder)
+  matlab <- file.path(folder, "20news-bydate", "matlab")
+  ## the counts, one line "message word count" per non-zero value
+  read_part <- function(part) {
+    list(
+      counts = utils::read.table(file.path(matlab, paste0(part, ".data"))),
+      group = scan(file.path(matlab, paste0(part, ".label")), quiet = TRUE)
+    )
+  }
+  train <- read_part("train")
+  test <- read_part("test")
+  vocabulary <- readLines(paste0(site, "vocabulary.txt"))
+  groups <- utils::read.table(file.path(matlab, "train.map"))[[1]]
+  offset <- length(train$group)
+  test$counts[[1]] <- test$counts[[1]] + offset
+  counts <- rbind(train$counts, test$counts)
+  counts <- sparseMatrix(
+    i = counts[[1]], j = counts[[2]], x = counts[[3]],
+    dims = c(offset + length(test$group), length(vocabulary)),
+    dimnames = list(NULL, vocabulary)
+  )
+  messages <- colSums(counts > 0)
+  counts <- counts[, messages >= 5 & messages <= nrow(counts) / 2]
+  used <- rowSums(counts) > 0
+  saveRDS(
+    list(
+      counts = counts[used, ],
+      group = factor(groups[c(train$group, test$group)], levels = groups)[used],
+      train = (seq_along(used) <= offset)[used]
+    ),
+    newsgroups_file,
+    compress = "xz"
+  )
+}
+newsgroups <- readRDS(newsgroups_file)
+dim(newsgroups$counts)
+#> [1] 18773 29338
+length(newsgroups$counts@x)
+#> [1] 2092358
+table(newsgroups$train)
+#> 
+#> FALSE  TRUE 
+#>  7505 11268
+```
+
+A single message uses no word of the vocabulary any more. The 18,773
+messages and 29,338 words have 2,092,358 non-zero counts, 0.38% of the
+matrix: dense, it would take 4.4 GB.
+
+The twenty groups fall into six subjects, as Rennie arranges them:
+
+``` r
+
+group <- newsgroups$group
+prefix <- sub("\\..*", "", group)
+subject <- factor(
+  ifelse(prefix %in% c("alt", "soc") | group == "talk.religion.misc",
+    "religion",
+    ifelse(prefix == "talk", "politics",
+      ifelse(prefix == "comp", "computers",
+        ifelse(prefix == "rec", "recreation",
+          ifelse(prefix == "sci", "science", "for sale")
+        )
+      )
+    )
+  ),
+  levels = c(
+    "computers", "science", "for sale", "recreation", "politics",
+    "religion"
+  )
+)
+table(group, subject)[, levels(subject)]
+#>                           subject
+#> group                      computers science for sale recreation politics
+#>   alt.atheism                      0       0        0          0        0
+#>   comp.graphics                  970       0        0          0        0
+#>   comp.os.ms-windows.misc        963       0        0          0        0
+#>   comp.sys.ibm.pc.hardware       979       0        0          0        0
+#>   comp.sys.mac.hardware          958       0        0          0        0
+#>   comp.windows.x                 982       0        0          0        0
+#>   misc.forsale                     0       0      964          0        0
+#>   rec.autos                        0       0        0        987        0
+#>   rec.motorcycles                  0       0        0        993        0
+#>   rec.sport.baseball               0       0        0        991        0
+#>   rec.sport.hockey                 0       0        0        997        0
+#>   sci.crypt                        0     989        0          0        0
+#>   sci.electronics                  0     984        0          0        0
+#>   sci.med                          0     987        0          0        0
+#>   sci.space                        0     985        0          0        0
+#>   soc.religion.christian           0       0        0          0        0
+#>   talk.politics.guns               0       0        0          0      909
+#>   talk.politics.mideast            0       0        0          0      940
+#>   talk.politics.misc               0       0        0          0      773
+#>   talk.religion.misc               0       0        0          0        0
+#>                           subject
+#> group                      religion
+#>   alt.atheism                   798
+#>   comp.graphics                   0
+#>   comp.os.ms-windows.misc         0
+#>   comp.sys.ibm.pc.hardware        0
+#>   comp.sys.mac.hardware           0
+#>   comp.windows.x                  0
+#>   misc.forsale                    0
+#>   rec.autos                       0
+#>   rec.motorcycles                 0
+#>   rec.sport.baseball              0
+#>   rec.sport.hockey                0
+#>   sci.crypt                       0
+#>   sci.electronics                 0
+#>   sci.med                         0
+#>   sci.space                       0
+#>   soc.religion.christian        997
+#>   talk.politics.guns              0
+#>   talk.politics.mideast           0
+#>   talk.politics.misc              0
+#>   talk.religion.misc            627
+```
+
+## Weighting the words
+
+Before the reduction, the counts are weighted as usual in information
+retrieval (tf-idf): the logarithm of one plus the count, multiplied by
+the logarithm of the number of messages divided by the number of
+messages that use the word. A word used everywhere gets little weight, a
+rare word a large one. Each message is then divided by its norm: the
+Euclidean distance between two messages becomes a function of the cosine
+of their angle, whatever their lengths. Both operations keep the matrix
+sparse.
+
+``` r
+
+counts <- newsgroups$counts
+idf <- log(nrow(counts) / colSums(counts > 0))
+tfidf <- counts
+tfidf@x <- log1p(tfidf@x)
+tfidf <- tfidf %*% Diagonal(x = idf)
+tfidf <- Diagonal(x = 1 / sqrt(rowSums(tfidf^2))) %*% tfidf
+colnames(tfidf) <- colnames(counts)
+train <- newsgroups$train
+```
+
+## The principal coordinates
+
+[`reduced_data()`](https://fabrice-rossi.github.io/yasomi/reference/reduced_data.md)
+computes the first 50 principal coordinates of the training messages:
+
+``` r
+
+time <- system.time(reduction <- reduced_data(tfidf[train, ], rank = 50))
+reduction
+#> 
+#> ── Principal coordinates of vector data ──
+#> 
+#> • 11268 observations, 29338 variables.
+#> • 50 coordinates, holding 5.95% of the variance.
+time[["elapsed"]]
+#> [1] 2.157
+```
+
+They hold a small share of the variance: the spectrum of documents is
+flat, most of their variance coming from the words that each message
+alone uses. The leading axes gather the words that messages use
+together, which make their subjects. Fifty coordinates map the subjects
+best: the [last section](#how-many-coordinates) compares other numbers.
+
+## The map
+
+[`suggest_grid()`](https://fabrice-rossi.github.io/yasomi/reference/suggest_grid.md)
+gives the grid of the map, and
+[`fit()`](https://generics.r-lib.org/reference/fit.html) fits the map of
+vector data to the coordinates, as for any vector data:
+
+``` r
+
+grid <- suggest_grid(reduction, topology = "hexagonal")
+grid
+#> Prior structure for a self-organising map: hexagonal grid of 24 x 22 units,
+#> diameter 29.72.
+map <- fit(som_model(grid), reduction)
+map
+#> 
+#> ── Self-organising map ──
+#> 
+#> • Principal coordinates of 29338 variables: 50 coordinates, holding 5.95% of
+#> the variance.
+#> • Grid: hexagonal grid of 24 x 22 units, diameter 29.72.
+#> • Training: batch algorithm, continuous annealing with 105 radii from 19.81
+#> down to 0.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
+```
+
+Each unit can be filled by the main subject of its messages (`main()` in
+the formula of `planes`), its cell sized by the share of the messages of
+that subject. The u-matrix beside it draws the distances between
+neighbouring prototypes:
+
+``` r
+
+subjects_map <- autoplot(map,
+  type = "components", planes = ~ main(subject),
+  data = data.frame(subject = subject[train])
+)
+u_matrix_map <- autoplot(map, type = "u_matrix")
+(subjects_map + theme(strip.text = element_blank())) + u_matrix_map &
+  theme(legend.position = "bottom", legend.box = "vertical")
+```
+
+![Two maps of the same hexagonal grid side by side. On the left, each
+unit is filled by the main subject of its messages, its cell sized by
+the share of that subject: computers fill the upper left part of the
+map, science the top middle and the centre, religion the upper right
+corner, politics the right side below it, recreation the bottom middle
+and right, and for sale the bottom left corner. A band of small cells of
+mixed subjects crosses the lower left part. On the right, the u-matrix
+is dark over most of the map, a little lighter on the right side and
+along the edges, with a few bright isolated
+units.](documents_files/figure-html/map-subjects-1.png)
+
+The regions of the subjects are clear, and so are those of the groups
+within them, as the next figures show. A band of units in the lower left
+mixes the subjects. The borders between the subjects are not ridges of
+the u-matrix, whose distances between neighbouring prototypes vary
+little over the map.
+
+The words draw their own maps: the planes of the mean weights of four
+words in the messages of each unit show where each subject is discussed.
+
+``` r
+
+words <- c("windows", "space", "god", "gun")
+word_data <- as.data.frame(as.matrix(tfidf[train, words]))
+autoplot(map,
+  type = "components",
+  planes = ~ mean(windows) + mean(space) + mean(god) + mean(gun),
+  data = word_data
+) &
+  theme(legend.position = "bottom")
+```
+
+![Four maps of the mean weight of a word in the messages of each unit,
+each on its own scale: windows, space, god and gun. Each word is heavy
+in a compact region of a few dozen units and close to zero elsewhere:
+windows at the middle of the left edge, among the computers, space left
+of the centre, among the sciences, god in the upper right corner, with
+religion, and gun right of the centre, among the politics. Grey cells
+are empty units.](documents_files/figure-html/map-words-1.png)
+
+## Labels of the regions
+
+As WEBSOM, we label the regions of the map by their characteristic
+words.
+[`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md)
+groups the units into contiguous regions, and
+[`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md)
+gives the test values of the words in each region. The words are the 500
+of largest total weight, whose weights fit in a dense data frame:
+
+``` r
+
+frequent <- order(colSums(tfidf[train, ]), decreasing = TRUE)[1:500]
+frequent_data <- as.data.frame(as.matrix(tfidf[train, frequent]))
+regions <- super_cluster(map, k = 12, contiguous = TRUE)
+description <- describe_units(map, frequent_data, clusters = regions)
+autoplot(description, n = 2) +
+  theme(legend.position = "bottom")
+```
+
+![The grid of the map divided by grey borders into twelve contiguous
+regions, each labelled by its two most characteristic words: key and
+chip at the top, god and jesus in the upper right corner, windows and
+card on the left, nasa and space in the middle left, gun and people in
+the centre, today and were on the right, israel and american below them,
+sale and thanks in the lower left, dod and car at the bottom middle,
+team and game in the lower right, and soon and too, and michael and
+internet, at the bottom.](documents_files/figure-html/labels-1.png)
+
+Most regions are named by the words of a group: cryptography (`key`,
+`chip`), religion (`god`, `jesus`), Windows, space, guns, the Middle
+East (`israel`), sales, motorcycles (`dod`, for the Denizens of Doom, a
+club of the group), and sports (`team`, `game`). Three regions get
+common words (`today` and `were`, `soon` and `too`, `michael` and
+`internet`): their messages share no word more than the others.
+
+## New messages
+
+[`predict()`](https://rdrr.io/r/stats/predict.html) places new messages
+on the map: given in the words of the training data, sparse or dense,
+they are reduced on the axes of the training messages. Each newer
+message gets the main group of the training messages of its unit:
+
+``` r
+
+units <- predict(map, tfidf[!train, ])$.unit
+main_group <- tapply(
+  group[train], factor(map$unit, levels = seq_len(grid$size)),
+  function(g) names(which.max(table(g)))
+)
+main_subject <- tapply(
+  subject[train], factor(map$unit, levels = seq_len(grid$size)),
+  function(s) names(which.max(table(s)))
+)
+c(
+  group = mean(main_group[units] == group[!train], na.rm = TRUE),
+  subject = mean(main_subject[units] == subject[!train], na.rm = TRUE)
+)
+#>     group   subject 
+#> 0.6134544 0.7989856
+```
+
+The map was fitted without the groups, and its units guess them for
+messages posted later, as a classifier by the nearest prototype would.
+
+## How many coordinates?
+
+The number of coordinates sets what the map sees of the messages. The
+chunk below fits a map to 10, 50 and 200 coordinates, on the same grid,
+and measures the share of the newer messages whose group is the main one
+of their unit:
+
+``` r
+
+ranks <- c(10, 50, 200)
+reductions <- lapply(ranks, function(rank) {
+  reduced_data(tfidf[train, ], rank = rank)
+})
+maps <- lapply(reductions, function(reduction) {
+  fit(som_model(grid), reduction)
+})
+guessed <- function(map) {
+  main_group <- tapply(
+    group[train], factor(map$unit, levels = seq_len(grid$size)),
+    function(g) names(which.max(table(g)))
+  )
+  units <- predict(map, tfidf[!train, ])$.unit
+  mean(main_group[units] == group[!train], na.rm = TRUE)
+}
+data.frame(
+  coordinates = ranks,
+  variance = vapply(reductions, function(reduction) {
+    sum(reduction$sdev^2) / reduction$variance
+  }, numeric(1)),
+  guessed = vapply(maps, guessed, numeric(1))
+)
+#>   coordinates   variance   guessed
+#> 1          10 0.02224483 0.5223185
+#> 2          50 0.05946921 0.6134544
+#> 3         200 0.14668736 0.5652581
+```
+
+Fifty coordinates guess the groups of the newer messages better than 10
+and 200. The leading axes gather the words that many messages share; the
+following ones gather words that fewer messages use, which separate the
+messages more than their subjects. The maps show the same organisation
+into subjects:
+
+``` r
+
+rank_maps <- lapply(seq_along(maps), function(k) {
+  autoplot(maps[[k]],
+    type = "components", planes = ~ main(subject),
+    data = data.frame(subject = subject[train])
+  ) +
+    theme(strip.text = element_blank()) +
+    ggtitle(paste(ranks[k], "coordinates"))
+})
+wrap_plots(rank_maps, nrow = 1, guides = "collect") &
+  theme(legend.position = "bottom")
+```
+
+![Three maps side by side, of 10, 50 and 200 coordinates, each unit
+filled by the main subject of its messages. The three maps have the same
+layout: computers in the upper left, science at the top middle, religion
+in the upper right corner, politics on the right, recreation at the
+bottom, for sale in the bottom left corner. On the map of 10
+coordinates, for sale also has units at the top left, and science and
+recreation are mixed in the middle; on the map of 200 coordinates,
+science reaches the centre and politics is split by empty
+units.](documents_files/figure-html/rank-maps-1.png)
+
+## References
+
+Deerwester, S., Dumais, S. T., Furnas, G. W., Landauer, T. K. and
+Harshman, R. (1990) Indexing by latent semantic analysis, *Journal of
+the American Society for Information Science*, 41(6), 391–407.
+
+Kohonen, T., Kaski, S., Lagus, K., Salojärvi, J., Honkela, J., Paatero,
+V. and Saarela, A. (2000) Self organization of a massive document
+collection, *IEEE Transactions on Neural Networks*, 11(3), 574–585.
+
+Lang, K. (1995) NewsWeeder: learning to filter netnews, in: *Proceedings
+of the Twelfth International Conference on Machine Learning*, pp.
+331–339.
+
+Mitchell, T. (1997) Twenty Newsgroups \[data set\], UCI Machine Learning
+Repository, <https://doi.org/10.24432/C5C323>.
+
+Rennie, J. 20 Newsgroups, <http://qwone.com/~jason/20Newsgroups/>.
