@@ -29,7 +29,7 @@ an object of class \code{"summary_gtm_fit"}.}
 \code{print()} returns \code{x} invisibly and \code{format()} a character
 vector. \code{summary()} returns an object of class \code{"summary_gtm_fit"}, a
 list with components \code{model}, \code{log_likelihood}, \code{aic}, \code{bic}, \code{beta},
-\code{iterations}, \code{converged}, \code{error} (the quantisation error), \code{n} (the
+\code{trace}, \code{converged}, \code{error} (the quantisation error), \code{n} (the
 number of observations) and \code{empty} (the number of units with no
 observation).
 }

@@ -367,7 +367,7 @@ latent_jacobian <- function(object, points = NULL) {
 #' @returns `print()` returns `x` invisibly and `format()` a character
 #'   vector. `summary()` returns an object of class `"summary_gtm_fit"`, a
 #'   list with components `model`, `log_likelihood`, `aic`, `bic`, `beta`,
-#'   `iterations`, `converged`, `error` (the quantisation error), `n` (the
+#'   `trace`, `converged`, `error` (the quantisation error), `n` (the
 #'   number of observations) and `empty` (the number of units with no
 #'   observation).
 #' @family GTM
