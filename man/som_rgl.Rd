@@ -15,6 +15,7 @@ som_rgl(object, ...)
   contours = TRUE,
   relief = NULL,
   base = 0,
+  sigma = 0.3,
   ...
 )
 }
@@ -41,6 +42,10 @@ on a flat grid and 0 (no relief) on a sphere, a cylinder or a torus.}
 \item{base}{the thickness of the base below the lowest valley, as a
 fraction of the largest side of the grid; 0 (default) for a surface
 without base. Not used on a sphere, a cylinder or a torus.}
+
+\item{sigma}{the standard deviation of the Gaussian kernel that smooths
+the distances between neighbouring prototypes, in unit spacings (0.3
+by default, see \code{\link[=distance_surface]{distance_surface()}}).}
 }
 \value{
 Invisibly, a list of the identifiers of the objects of the scene
@@ -57,10 +62,10 @@ embedded in an HTML page (\code{\link[rgl:rglwidget]{rgl::rglwidget()}}) or expo
 }
 \details{
 The \code{"surface"} display draws the smooth u-matrix of \code{\link[=distance_surface]{distance_surface()}}
-as a landscape, as \code{som_plotly(type = "surface")}: the groups of similar
-units lie in valleys, and ridges separate them, in the spirit of the
-topographic maps of Thrun et al. (2016). The surface is coloured by the
-u-matrix on the viridis scale, as the u-matrix of
+(of width \code{sigma}) as a landscape, as \code{som_plotly(type = "surface")}: the
+groups of similar units lie in valleys, and ridges separate them, in the
+spirit of the topographic maps of Thrun et al. (2016). The surface is
+coloured by the u-matrix on the viridis scale, as the u-matrix of
 \link[=autoplot.som_fit]{autoplot()}, with contour lines at the levels of
 the bands of its smooth form; it is grey, from light valleys to dark
 ridges, when the observations are coloured by numbers, which take the

@@ -248,6 +248,25 @@ test_that("a flat landscape lies at height zero", {
   expect_equal(mesh_volume(mesh), 2)
 })
 
+test_that("som_rgl() smooths the u-matrix with the width given (#206)", {
+  skip_if_not_installed("rgl")
+  skip_if_not_installed("viridisLite")
+  local_rgl()
+  map <- plotly_map()
+  landscape <- landscape_data(map, NULL, rlang::current_env(), sigma = 1)
+  narrow <- landscape_data(map, NULL, rlang::current_env())
+  expect_false(isTRUE(all.equal(landscape$height, narrow$height)))
+  ids <- som_rgl(map, sigma = 1)
+  surface <- landscape$surface
+  side <- max(diff(range(surface$x)), diff(range(surface$y)))
+  elevation <- landscape_scale(surface$z, 0.3 * side)
+  centres <- rgl::rgl.attrib(ids$observations, "vertices")
+  expect_equal(
+    unname(centres[, 3]), elevation(landscape$height) + 0.06,
+    tolerance = rgl_eps
+  )
+})
+
 test_that("som_rgl() checks its arguments", {
   skip_if_not_installed("rgl")
   local_rgl()
@@ -260,6 +279,7 @@ test_that("som_rgl() checks its arguments", {
     som_rgl(map, base = -1)
     som_rgl(map, observations = NA)
     som_rgl(map, contours = "yes")
+    som_rgl(map, sigma = 0)
     som_rgl(map, values = 1:3)
     som_rgl(map, glyph = "stars")
   })

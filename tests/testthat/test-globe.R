@@ -36,8 +36,8 @@ test_that("the globe is a fine geodesic sphere turned to the map (#93)", {
   expect_equal(globe$vertices, fine$points %*% t(rotation))
   ## the radius of the sphere of the grid
   expect_equal(globe$radius, grid$diam / pi)
-  ## the smoothed u-matrix between its extremes
-  values <- u_matrix(map)$distance
+  ## the smooth u-matrix between the extreme distances of neighbours
+  values <- as.matrix(prototype_distances(map))[neighbour_pairs(grid)]
   expect_true(all(globe$value >= min(values) & globe$value <= max(values)))
   ## the observations around their units
   expect_identical(globe$unit, unname(map$unit))
@@ -53,21 +53,26 @@ test_that("the globe is a fine geodesic sphere turned to the map (#93)", {
   expect_equal(globe$height, smooth(globe$positions %*% rotation))
 })
 
-test_that("the u-matrix is smoothed over the sphere (#93)", {
+test_that("the u-matrix is smoothed over the sphere (#93, #206)", {
   map <- globe_map()
   grid <- map$model$grid
+  ## close to the mean u-matrix at the units (the sides between their
+  ## neighbours weigh about 6%)
   values <- u_matrix(map)$distance
-  ## close to the values at the units with a narrow kernel
-  narrow <- globe_smoother(map, bandwidth = 0.2)(grid$sphere)
-  expect_lt(max(abs(narrow - values)), 0.01 * diff(range(values)))
-  ## the Nadaraya-Watson estimator, by blocks
+  at_units <- globe_smoother(map)(grid$sphere)
+  expect_lt(max(abs(at_units - values)), 0.1 * diff(range(values)))
+  ## the Nadaraya-Watson estimator of the distances between neighbours, at
+  ## the middles of their arcs
+  pairs <- neighbour_pairs(grid)
+  middles <- grid$sphere[pairs[, 1], ] + grid$sphere[pairs[, 2], ]
+  middles <- middles / sqrt(rowSums(middles^2))
+  distances <- as.matrix(prototype_distances(map))[pairs]
   points <- geodesic_points(15L)$points
-  bandwidth <- 0.4 * pi / grid$diam
-  weights <- exp(-(2 - 2 * tcrossprod(points, grid$sphere)) /
-    (2 * bandwidth^2))
+  sigma <- 0.25 * pi / grid$diam
+  weights <- exp(-(2 - 2 * tcrossprod(points, middles)) / (2 * sigma^2))
   expect_equal(
-    globe_smoother(map)(points),
-    drop(weights %*% values) / rowSums(weights)
+    globe_smoother(map, sigma = 0.25)(points),
+    drop(weights %*% distances) / rowSums(weights)
   )
   ## a constant u-matrix stays constant
   flat <- map
@@ -142,6 +147,12 @@ test_that("som_plotly() draws the globe of a sphere (#93)", {
   )
   expect_equal(unlist(surface$intensity), globe$value)
   expect_identical(surface$colorscale, colour_scale())
+  ## the width of the kernel of the smooth u-matrix (#206)
+  wide <- plotly_built(som_plotly(map, type = "surface", sigma = 0.6))
+  expect_equal(
+    unlist(wide$data[[1]]$intensity),
+    globe_data(map, NULL, rlang::current_env(), sigma = 0.6)$value
+  )
   ## the contour lines just above the globe, segments separated by gaps
   lines <- figure$data[[2]]
   expect_identical(lines$mode, "lines")
@@ -190,7 +201,7 @@ test_that("som_rgl() draws the globe of a sphere (#93)", {
   local_rgl()
   map <- globe_map()
   globe <- globe_data(map, NULL, rlang::current_env())
-  scene <- globe_scene(map, NULL, 0, 0, rlang::current_env())
+  scene <- globe_scene(map, NULL, 0, 0, rlang::current_env(), 0.3)
   expect_true(is_closed(scene$mesh))
   expect_gt(mesh_volume(scene$mesh), 0)
   ids <- som_rgl(map, values = factor(map$data[, 1] > 0))

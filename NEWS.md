@@ -236,10 +236,10 @@ given by `fortify()` methods and by functions returning data frames.
   the segments between neighbouring units, at their positions on the grid
   or at any positions such as a projection of the prototypes (it replaces
   `grid2lines()`), `u_matrix()` the distances of the u-matrix (`umatrix()`
-  drew them) and `distance_surface()` an interpolated surface of these
-  distances, in long format (it replaces `distance.grid()`, with `form` for
-  `mode` and `nx` and `ny` for `nxo` and `nyo`). `fortify()` gives the data
-  of each display.
+  drew them) and `distance_surface()` a smooth surface of these distances,
+  in long format (it replaces `distance.grid()`, with `nx` and `ny` for
+  `nxo` and `nyo`, see the bug fixes for its `sigma`). `fortify()` gives the
+  data of each display.
 * Continuous values are coloured by the viridis scales, and every display
   has equal scales on both axes, so that hexagons are regular and squares
   square (#45).
@@ -1034,6 +1034,25 @@ given by `fortify()` methods and by functions returning data frames.
 
 ## Bug fixes
 
+* The smooth u-matrix no longer sags between the units (#206). It
+  interpolated the mean distances of the units by Gaussian radial basis
+  functions without a constant term, whose surface fell towards zero
+  between the units: by about 10% of the range of the u-matrix on the
+  maps of the vignettes, and from 1 to 0.69 for neighbouring prototypes
+  all one apart. `distance_surface()` now smooths the distances between
+  neighbouring prototypes, placed at the middles of their segments, by a
+  Gaussian kernel of standard deviation `sigma` (0.3 unit spacing by
+  default). The surface stays within the range of these distances, and
+  its ridges lie between the units whose prototypes are far apart. It has
+  about four nodes per unit spacing by default, and `form` is gone. The
+  landscapes of `som_plotly(type = "surface")` and `som_rgl()`, the globes
+  of spheres and the tubes of cylinders and tori carry the same surface.
+  The smooth u-matrix of `autoplot()`, `fortify()`, `som_plotly()` and
+  `som_girafe()`, and these landscapes, take `sigma` too: on maps with many
+  more units than observations, a width of about one unit spacing shows
+  the landscape, where the default surrounds each observation with a ring
+  of its own (`vignette("clustering")`).
+
 * `som_clust()` codes the factors of a formula, given to `fit()` or to a
   workflow, by the indicators of all their levels: tidyclust dropped the
   first level of each factor, the reference of treatment contrasts, which
@@ -1058,14 +1077,11 @@ given by `fortify()` methods and by functions returning data frames.
 * The hit map shows the number of observations of each unit by the area of
   its cell, as documented: `hitMap()` made the side of the cell
   proportional to it (#24).
-* `distance_surface(form = "full")` (was `distance.grid(mode = "full")`)
-  computes the surface of the distances between neighbouring units on
-  hexagonal grids with an even number of rows, where `distance.grid()`
-  duplicated points and failed on a singular interpolation system, and on
-  hexagonal grids of one row, where it failed (#24).
-* The interpolation of the surfaces of rectangular grids adapts its depth
-  to the number of interpolated points, as on hexagonal grids:
-  `distance.grid()` used the number of columns of the grid (#24).
+* `distance_surface()` (was `distance.grid()`) computes the surface of
+  the distances between neighbouring units on hexagonal grids with an even
+  number of rows, where `distance.grid(mode = "full")` duplicated points
+  and failed on a singular interpolation system, and on hexagonal grids of
+  one row, where it failed (#24).
 * The k-means records the error of its final partition when it is not
   stable after `max_iter` iterations (`batchkmeans()` dropped it from
   `errors`), and the kernel k-means with `max_iter = 1` no longer runs two

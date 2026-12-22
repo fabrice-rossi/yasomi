@@ -145,7 +145,8 @@ predict.gaussian_rbf_interp <- function(object, newdata, ...) {
 #' A simplified version of the algorithm of Pouderoux et al. (2004): the
 #' points are split into overlapping boxes (see `boxes()`), with a Gaussian
 #' radial basis function interpolant (`gaussian_rbf_interp()`) in each box,
-#' blended by `predict.terrain_interp()`. Used by `distance_surface()`.
+#' blended by `predict.terrain_interp()`. Used by the smooth component
+#' planes (see `unit_surface()`).
 #' A box that holds no point interpolates the `nearest` points closest to
 #' its centre, which it extrapolates (#162). A corner of the rectangle
 #' around the outline of a sphere (see `sphere_surface()`) is such a box.

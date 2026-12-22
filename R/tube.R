@@ -75,17 +75,18 @@ tube_shape <- function(grid) {
 
 #' Data of the tube or the torus of the u-matrix
 #'
-#' The u-matrix of the units (see [u_matrix()]) is interpolated as the
-#' smooth u-matrix of the flat displays (see [distance_surface()]), with
-#' its values continued across the edges, at about ten nodes per unit
-#' spacing over a whole period along each direction that wraps (and the
-#' range of the units along the axis of a cylinder); the nodes are placed
-#' on the tube or the torus of `tube_shape()`, the training observations
-#' around their units.
+#' The smooth u-matrix of the flat displays (see [distance_surface()]),
+#' continued across the edges, at about ten nodes per unit spacing over a
+#' whole period along each direction that wraps (and the range of the
+#' units along the axis of a cylinder); the nodes are placed on the tube or
+#' the torus of `tube_shape()`, the training observations around their
+#' units.
 #'
 #' @param object a fitted map on a cylinder or a torus.
 #' @param values `NULL` or the values of the training observations.
 #' @param call the environment of the call, for the error messages.
+#' @param sigma the standard deviation of the kernel of the smooth
+#'   u-matrix, in unit spacings (see [distance_surface()]).
 #' @returns A list: `vertices` and `normals`, the points of the surface and
 #'   its unit normals there (three-column matrices); `triangles`, a
 #'   three-column matrix of the indices of their triangles, turned outwards,
@@ -97,7 +98,7 @@ tube_shape <- function(grid) {
 #'   checked (see `check_observation_colours()`); and `torus`, whether the
 #'   map is a torus rather than a cylinder.
 #' @noRd
-tube_data <- function(object, values, call) {
+tube_data <- function(object, values, call, sigma = 0.3) {
   grid <- object$model$grid
   unit <- unname(object$unit)
   if (!is.null(values)) {
@@ -115,13 +116,8 @@ tube_data <- function(object, values, call) {
   }
   xo <- nodes(1L)
   yo <- nodes(2L)
-  um <- u_matrix(object)
-  continued <- periodic_values(grid, cbind(um$x, um$y), um$distance)
-  ## the interpolation of the smooth u-matrix of distance_surface()
-  model <- terrain_interp(
-    continued$points, continued$values,
-    choose_depth(nrow(continued$points)), 1.1
-  )
+  ## the smooth u-matrix of distance_surface()
+  smooth <- edge_smoother(prototype_distances(object), sigma)
   positions <- as.matrix(expand.grid(xo, yo))
   shape <- tube_shape(grid)
   surface <- shape$place(positions)
@@ -133,10 +129,10 @@ tube_data <- function(object, values, call) {
   list(
     vertices = surface$points, normals = surface$normals,
     triangles = facing_triangles(surface$points, surface$normals, triangles),
-    value = as.vector(stats::predict(model, positions)),
+    value = smooth(positions),
     thickness = shape$thickness, unit = unit, positions = placed$points,
     position_normals = placed$normals,
-    height = as.vector(stats::predict(model, spread)), values = values,
+    height = smooth(spread), values = values,
     torus = all(is.finite(periods))
   )
 }

@@ -522,46 +522,58 @@ u_matrix <- function(x, form = c("mean", "full")) {
 
 #' Smooth surface of the distances between the prototypes of a map
 #'
-#' `distance_surface()` turns the u-matrix of a fitted self-organising map
-#' (see [u_matrix()]) into a surface sampled on a regular grid, for displays
-#' such as [ggplot2::geom_raster()] or [ggplot2::geom_contour_filled()].
+#' `distance_surface()` turns the distances between neighbouring
+#' prototypes of a fitted self-organising map into a smooth surface sampled
+#' on a regular grid, the smooth form of its u-matrix (see [u_matrix()]),
+#' for displays such as [ggplot2::geom_raster()] or
+#' [ggplot2::geom_contour_filled()].
 #'
-#' The values of the u-matrix are given at the positions of the units and, in
-#' the `"full"` form, between neighbouring units. In a rectangular grid, they
-#' lie on a regular grid, which is returned as is unless `nx`, `ny` or
-#' `outer` asks for another one. Hexagonal grids are not regular grids: their
-#' surface is always interpolated, by default on a grid with about twice
-#' (`"mean"`) or four times (`"full"`) as many lines as the prior structure.
-#' The interpolation of a cylinder or a torus (see [som_grid()]) uses the
-#' copies of the values across the edges of the map, so that the surface
-#' continues across
-#' them. A single row of units (a line or a ring, see [som_grid()]) has no
-#' height: its values are interpolated along the row, and the surface
-#' repeats them over the height of a unit, half a unit on each side of the
-#' row (on `ny` horizontal lines, three by default). A map with a single
-#' unit has no surface.
+#' Each distance between the prototypes of two neighbouring units is placed
+#' at the middle of the segment joining them, as in the `"full"` form of
+#' [u_matrix()] (the diagonals of a square of a rectangular grid sharing
+#' their middle and their mean distance). The surface smooths these
+#' distances by a Gaussian kernel of standard deviation `sigma`, in unit
+#' spacings (Nadaraya, 1964; Watson, 1964): its value at a point is the
+#' mean of the distances weighted by the Gaussian of their distance to the
+#' point. The surface thus stays within the range of the distances
+#' around each point. With the default `sigma`, its value at a unit is
+#' close to the mean distance to its neighbours, the `"mean"` form of the
+#' u-matrix, and its ridges lie between the units whose prototypes are far
+#' apart; a smaller `sigma` sharpens the ridges, a larger one smooths the
+#' variations of the distances between neighbours.
 #'
-#' The interpolation uses radial basis functions on a decomposition of the
-#' set of points into overlapping boxes, which avoids solving large linear
-#' systems: this is a simplified version of the algorithm of Pouderoux et al.
-#' (2004).
+#' The surface of a cylinder or a torus (see [som_grid()]) uses the
+#' copies of the distances across the edges of the map, so that it
+#' continues across them, and that of a sphere (see [som_sphere()]) is
+#' smoothed on the sphere, with the chords of the sphere on which
+#' neighbouring units are one apart on average; its nodes outside the
+#' outline of the map are `NA`. A single row of units (a line or a ring,
+#' see [som_grid()]) has no height: the surface repeats its values along
+#' the row over the height of a unit, half a unit on each side of the row
+#' (on `ny` horizontal lines, three by default). A map with a single unit
+#' has no surface.
 #'
 #' @inheritParams u_matrix
 #' @param nx,ny `NULL` (default) or the number of vertical and horizontal
-#'   lines of the regular grid of the interpolated surface (see Details).
+#'   lines of the regular grid of the surface: by default, about four per
+#'   distance between neighbouring units, over the range of the positions
+#'   of the units (see Details for a single row).
 #' @param outer whether the surface extends half a unit beyond the positions
-#'   of the units on every side, by extrapolation (default `FALSE`).
+#'   of the units on every side (default `FALSE`).
+#' @param sigma the standard deviation of the Gaussian kernel, in unit
+#'   spacings (0.3 by default).
 #' @returns A data frame with one row per node of the regular grid, ordered
 #'   by `y` then `x`, and columns `x`, `y` (in the coordinates of the prior
 #'   structure) and `distance`.
-#' @references Ultsch, A. and Siemon, H. P. (1990) Kohonen's self organizing
-#'   feature maps for exploratory data analysis, in: *Proceedings of the
+#' @references Nadaraya, E. A. (1964) On estimating regression. *Theory of
+#'   Probability and Its Applications*, 9(1), 141--142.
+#'
+#'   Ultsch, A. and Siemon, H. P. (1990) Kohonen's self organizing feature
+#'   maps for exploratory data analysis, in: *Proceedings of the
 #'   International Neural Network Conference (INNC'90)*.
 #'
-#'   Pouderoux, J., Tobor, I., Gonzato, J.-C. and Guitton, P. (2004) Adaptive
-#'   hierarchical RBF interpolation for creating smooth digital elevation
-#'   models, in: *Proceedings of the Twelfth ACM International Symposium on
-#'   Advances in Geographical Information Systems 2004*, pp. 232--240.
+#'   Watson, G. S. (1964) Smooth regression analysis. *Sankhya, Series A*,
+#'   26(4), 359--372.
 #' @seealso [autoplot.som_prototype_dist()] to display it.
 #' @family plotting data
 #' @examples
@@ -575,10 +587,9 @@ u_matrix <- function(x, form = c("mean", "full")) {
 #'   geom_contour_filled() +
 #'   coord_equal()
 #' @export
-distance_surface <- function(x, form = c("mean", "full"), nx = NULL,
-                             ny = NULL, outer = FALSE) {
+distance_surface <- function(x, nx = NULL, ny = NULL, outer = FALSE,
+                             sigma = 0.3) {
   pd <- data_layer_distances(x)
-  form <- match.arg(form)
   if (!is.null(nx)) {
     check_count(nx)
   }
@@ -586,6 +597,7 @@ distance_surface <- function(x, form = c("mean", "full"), nx = NULL,
     check_count(ny)
   }
   check_flag(outer)
+  check_number(sigma, positive = TRUE)
   grid <- attr(pd, "grid")
   if (grid$size < 2L) {
     cli::cli_abort(
@@ -596,77 +608,97 @@ distance_surface <- function(x, form = c("mean", "full"), nx = NULL,
     )
   }
   if (is_sphere(grid)) {
-    surface <- sphere_surface(pd, form, nx, ny)
+    surface <- sphere_surface(pd, nx, ny, sigma)
     surface$distance[!surface$inside] <- NA
     surface$inside <- NULL
     return(surface)
   }
-  ## a single row of units (a line or a ring, a column being laid out as a
-  ## row) has no height
-  single_row <- all(grid$pts[, 2] == grid$pts[1, 2])
-  rows <- if (is.null(ny)) 3L else ny
-  values <- u_matrix(pd, form = form)
-  if (grid$topology == "rectangular") {
-    lattice_x <- sort(unique(values$x))
-    lattice_y <- sort(unique(values$y))
-    if (is.null(nx) && is.null(ny) && !outer) {
-      values <- values[order(values$y, values$x), ]
-      return(data.frame(
-        x = values$x, y = values$y, distance = values$distance,
-        row.names = NULL
-      ))
-    }
-    xo <- if (is.null(nx)) {
-      lattice_x
-    } else {
-      seq(min(lattice_x), max(lattice_x), length.out = nx)
-    }
-    yo <- if (is.null(ny)) {
-      lattice_y
-    } else {
-      seq(min(lattice_y), max(lattice_y), length.out = ny)
-    }
-  } else {
-    refinement <- if (form == "mean") 2 else 4
-    if (is.null(nx)) {
-      nx <- refinement * grid$xdim + 1
-    }
-    if (is.null(ny)) {
-      ny <- refinement * grid$ydim + 1
-    }
-    xlim <- range(grid$pts[, 1])
-    ylim <- range(grid$pts[, 2])
-    xo <- seq(xlim[1], xlim[2], length.out = nx)
-    yo <- seq(ylim[1], ylim[2], length.out = ny)
-  }
+  nodes <- surface_nodes(grid, 4)
+  xlim <- range(grid$pts[, 1])
+  ylim <- range(grid$pts[, 2])
+  xo <- seq(xlim[1], xlim[2], length.out = nx %||% nodes[1])
+  yo <- seq(ylim[1], ylim[2], length.out = ny %||% nodes[2])
   if (outer) {
     xo <- c(min(xo) - 0.5, xo, max(xo) + 0.5)
     yo <- c(min(yo) - 0.5, yo, max(yo) + 0.5)
   }
-  if (single_row) {
-    ## the values interpolated along the row, repeated over the height of a
-    ## unit
+  smooth <- edge_smoother(pd, sigma)
+  ## a single row of units (a line or a ring, a column being laid out as a
+  ## row) has no height: its values along the row, repeated
+  if (all(grid$pts[, 2] == grid$pts[1, 2])) {
+    rows <- if (is.null(ny)) 3L else ny
     yo <- grid$pts[1, 2] +
       if (rows > 1L) seq(-0.5, 0.5, length.out = rows) else 0
-  }
-  continued <- periodic_values(
-    grid, cbind(values$x, values$y), values$distance
-  )
-  points <- continued$points
-  distances <- continued$values
-  surface <- interpolate_surface(points, distances, xo,
-    if (single_row) grid$pts[1, 2] else yo,
-    delta = if (form == "mean") 1.1 else 0.6,
-    depth = choose_depth(nrow(points))
-  )
-  if (single_row) {
-    surface <- rep(surface, times = length(yo))
+    profile <- smooth(cbind(xo, grid$pts[1, 2]))
+    surface <- rep(profile, times = length(yo))
+  } else {
+    surface <- smooth(as.matrix(expand.grid(xo, yo)))
   }
   data.frame(
     x = rep(xo, times = length(yo)),
     y = rep(yo, each = length(xo)),
     distance = surface
   )
+}
+
+#' Standard deviation of the kernel of a smooth u-matrix
+#'
+#' @param sigma `NULL` or the standard deviation given to a display, in unit
+#'   spacings.
+#' @param call the environment of the call, for the error messages.
+#' @returns `sigma`, checked, or 0.3, the default of [distance_surface()].
+#' @noRd
+surface_sigma <- function(sigma, call = rlang::caller_env()) {
+  if (is.null(sigma)) {
+    return(0.3)
+  }
+  check_number(sigma, positive = TRUE, call = call)
+  sigma
+}
+
+#' Smoother of the distances between neighbouring prototypes
+#'
+#' The distances between the prototypes of neighbouring units, at the
+#' middles of their segments (see [distance_surface()]), smoothed by a
+#' Gaussian kernel (see `kernel_smooth()`).
+#'
+#' @param pd the distances between the prototypes.
+#' @param sigma the standard deviation of the Gaussian, in unit spacings.
+#' @returns A function of points, which gives the smoothed distances at
+#'   them: positions on a flat map (a two-column matrix), at most one unit
+#'   spacing away from the range of the positions of the units, with the
+#'   copies of the middles across the edges of a cylinder or a torus (see
+#'   `periodic_values()`) as far as the kernel reaches; points of the unit
+#'   sphere (a three-column matrix) for a sphere, whose middles are those
+#'   of the arcs between neighbouring units, with the chords of the sphere
+#'   on which neighbouring units are one apart on average.
+#' @noRd
+edge_smoother <- function(pd, sigma) {
+  grid <- attr(pd, "grid")
+  if (is_sphere(grid)) {
+    pairs <- neighbour_pairs(grid)
+    middles <- grid$sphere[pairs[, 1], , drop = FALSE] +
+      grid$sphere[pairs[, 2], , drop = FALSE]
+    middles <- middles / sqrt(rowSums(middles^2))
+    distances <- matrix(as.matrix(pd)[pairs])
+    scale <- grid$diam / pi
+    return(function(points) {
+      as.vector(
+        kernel_smooth(points * scale, middles * scale, distances, sigma)
+      )
+    })
+  }
+  um <- u_matrix(pd, form = "full")
+  between <- is.na(um$unit)
+  continued <- periodic_values(
+    grid, cbind(um$x, um$y)[between, , drop = FALSE], um$distance[between],
+    margin = 1 + 6 * sigma
+  )
+  function(points) {
+    as.vector(kernel_smooth(
+      points, continued$points, matrix(continued$values), sigma
+    ))
+  }
 }
 
 #' Copies of points around a cylinder or a torus
@@ -705,17 +737,19 @@ wrap_copies <- function(grid, points, margin) {
 #' @param points a two-column matrix of positions in the coordinates of the
 #'   grid, such as those of the values of the u-matrix.
 #' @param values the value at each position.
+#' @param margin the distance from the positions of the units within which
+#'   the copies are kept (2 by default).
 #' @returns A list with `points` and `values`: on a cylinder or a torus, the
 #'   positions and the values plus their copies translated by the periods
-#'   of the grid within two units of it (see `wrap_copies()`), each position
+#'   of the grid within `margin` of it (see `wrap_copies()`), each position
 #'   once (the values on the edges of the `"full"` form of the u-matrix are
 #'   already copied); otherwise, `points` and `values` unchanged.
 #' @noRd
-periodic_values <- function(grid, points, values) {
+periodic_values <- function(grid, points, values, margin = 2) {
   if (!is_wrapped(grid)) {
     return(list(points = points, values = values))
   }
-  copies <- wrap_copies(grid, points, margin = 2)
+  copies <- wrap_copies(grid, points, margin = margin)
   points <- rbind(points, copies$points)
   values <- c(values, values[copies$index])
   unique_points <- !duplicated(round(points, 6))
@@ -723,24 +757,6 @@ periodic_values <- function(grid, points, values) {
     points = points[unique_points, , drop = FALSE],
     values = values[unique_points]
   )
-}
-
-#' Interpolate a surface on a regular grid
-#'
-#' @param points a two-column matrix of the points where the surface is
-#'   known.
-#' @param values the values of the surface at `points`.
-#' @param xo,yo the positions of the vertical and horizontal lines of the
-#'   regular grid.
-#' @param delta the overlap of the boxes of `terrain_interp()`.
-#' @param depth the subdivision depth of `terrain_interp()`.
-#' @returns The interpolated values at the nodes of the regular grid, `x`
-#'   varying fastest.
-#' @noRd
-interpolate_surface <- function(points, values, xo, yo, delta, depth) {
-  model <- terrain_interp(points, values, depth, delta)
-  nodes <- as.matrix(expand.grid(xo, yo))
-  as.vector(stats::predict(model, nodes))
 }
 
 #' Subdivision depth of the interpolation of a surface

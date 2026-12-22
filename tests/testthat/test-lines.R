@@ -88,14 +88,15 @@ test_that("the surface of a single row repeats its profile", {
     expect_equal(range(outer$x), range(grid$pts[, 1]) + c(-0.5, 0.5))
     expect_equal(unique(distance_surface(map, nx = 11, ny = 1)$y), row)
   }
-  ## the profile goes through the values of the u-matrix at the units
+  ## the profile is close to the values of the u-matrix at the units: the
+  ## middles of the next sides are three standard deviations further
   map <- fit(som_model(som_grid(6, 1)), X)
   surface <- distance_surface(map, nx = 6, ny = 3)
-  expect_equal(surface$distance[1:6], u_matrix(map)$distance, tolerance = 1e-6)
-  ## the regular grid of a rectangular map is returned as is
-  expect_equal(nrow(distance_surface(map)), 6)
+  expect_equal(surface$distance[1:6], u_matrix(map)$distance, tolerance = 1e-4)
+  ## about four nodes per unit spacing along the row, three lines
+  expect_equal(nrow(distance_surface(map)), 25 * 3)
   hexagonal <- fit(som_model(som_grid(6, 1, topology = "hexagonal")), X)
-  expect_equal(length(unique(distance_surface(hexagonal, "full")$y)), 3)
+  expect_equal(length(unique(distance_surface(hexagonal)$y)), 3)
   expect_error(
     distance_surface(fit(som_model(som_grid(1, 1)), X)),
     class = "yasomi_error_dimension"

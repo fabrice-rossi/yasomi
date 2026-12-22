@@ -310,19 +310,14 @@ test_that("the u-matrix of a sphere uses the neighbours of its units (#93)", {
   inside <- inside_polygon(cbind(surface$x, surface$y), outline)
   expect_identical(is.na(surface$distance), !inside)
   expect_equal(range(surface$x), range(outline[, 1]))
-  full_surface <- distance_surface(map, form = "full")
-  expect_true(any(!is.na(full_surface$distance)))
-  # on finer spheres, the corners of the rectangle around the outline
-  # hold boxes of the interpolation without points (#162)
+  # on finer spheres too, with the default nodes
   for (f in c(4, 8)) {
     finer <- fit(som_model(som_sphere(f)), sphere_data())
-    for (form in c("mean", "full")) {
-      surface <- distance_surface(finer, form = form)
-      inside <- inside_polygon(
-        cbind(surface$x, surface$y), sphere_outline(finer$model$grid)
-      )
-      expect_identical(is.na(surface$distance), !inside)
-    }
+    surface <- distance_surface(finer)
+    inside <- inside_polygon(
+      cbind(surface$x, surface$y), sphere_outline(finer$model$grid)
+    )
+    expect_identical(is.na(surface$distance), !inside)
   }
   sides <- apply(outline, 2, function(x) diff(range(x)))
   expect_identical(surface_nodes(grid, 2), 2 * ceiling(sides) + 1)
@@ -434,7 +429,7 @@ test_that("the smooth u-matrix of a sphere stops at its outline (#93)", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("vdiffr")
   map <- fit(som_model(som_sphere(3)), sphere_data())
-  surface <- sphere_surface(prototype_distances(map), "mean", 81, 41)
+  surface <- sphere_surface(prototype_distances(map), 81, 41, sigma = 0.3)
   contours <- sphere_contours(surface, map$model$grid)
   outline <- sphere_outline(map$model$grid)
   expect_true(all(inside_polygon(
@@ -470,7 +465,8 @@ test_that("the plotly displays of a sphere are built (#93)", {
   contour <- built$data[[1]]
   nodes <- surface_nodes(map$model$grid, 10)
   surface <- sphere_surface(
-    prototype_distances(map), "mean", nodes[1], nodes[2]
+    prototype_distances(map), nodes[1], nodes[2],
+    sigma = 0.3
   )
   breaks <- pretty(range(surface$distance[surface$inside]), 10)
   expect_identical(contour$contours$start, breaks[1])

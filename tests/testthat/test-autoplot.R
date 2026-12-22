@@ -92,6 +92,33 @@ test_that("the u-matrix display uses the prototype distances", {
   expect_error(ggplot2::autoplot(pd, colour = "red"), class = "rlib_error_dots")
 })
 
+test_that("the smooth u-matrix takes the width of its kernel (#206)", {
+  skip_if_not_installed("ggplot2")
+  map <- fit_reference_map("numeric", grid = "rect")
+  pd <- prototype_distances(map)
+  wide <- distance_surface(pd, nx = 31, ny = 31, sigma = 1)
+  expect_equal(ggplot2::fortify(pd, form = "smooth", sigma = 1), wide)
+  expect_equal(
+    ggplot2::fortify(map, type = "u_matrix", form = "smooth", sigma = 1),
+    wide
+  )
+  expect_equal(
+    ggplot2::fortify(pd, form = "smooth", sigma = NULL),
+    ggplot2::fortify(pd, form = "smooth")
+  )
+  ## a wider kernel smooths the differences between neighbours
+  narrow <- ggplot2::fortify(pd, form = "smooth")
+  expect_lt(stats::sd(wide$distance), stats::sd(narrow$distance))
+  expect_s3_class(ggplot2::autoplot(pd, form = "smooth", sigma = 1), "ggplot")
+  expect_no_warning(
+    ggplot2::autoplot(map, type = "u_matrix", form = "smooth", sigma = 1)
+  )
+  expect_snapshot(error = TRUE, {
+    ggplot2::fortify(pd, form = "smooth", sigma = 0)
+    ggplot2::autoplot(map, type = "u_matrix", form = "smooth", sigma = "a")
+  })
+})
+
 test_that("the component planes can be ordered by their correlations", {
   skip_if_not_installed("ggplot2")
   # two groups of correlated variables, interleaved

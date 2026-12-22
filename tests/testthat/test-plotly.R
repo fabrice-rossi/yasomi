@@ -597,6 +597,12 @@ test_that("som_plotly() draws the u-matrix as a landscape", {
     unlist(points$hovertext)[3],
     paste0("<b>flower 3&amp;</b><br>unit ", map$unit[3])
   )
+  ## the width of the kernel of the smooth u-matrix (#206)
+  wide <- plotly_built(som_plotly(map, type = "surface", sigma = 1))
+  expect_equal(
+    as.vector(t(wide$data[[1]]$z)),
+    distance_surface(map, nx = 71, ny = 51, sigma = 1)$distance
+  )
   ## the glyph of the unit of each observation
   expect_identical(points$hoverinfo, "none")
   expect_equal(unlist(points$customdata[[3]]), glyph_ref(map)[map$unit[3], ])

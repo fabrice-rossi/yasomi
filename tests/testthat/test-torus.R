@@ -368,7 +368,7 @@ test_that("the displays draw the wrap at the edges of the map (#85)", {
   full <- u_matrix(map, form = "full")
   expect_identical(nrow(full), as.integer(9 * 11))
   expect_false(anyNA(full$distance))
-  surface <- distance_surface(map, form = "full")
+  surface <- distance_surface(map)
   expect_false(anyNA(surface$distance))
   # the same middles at both ends of each row and on the top and bottom
   # edges of a hexagonal torus
@@ -393,7 +393,7 @@ test_that("the displays draw the wrap at the edges of the map (#85)", {
   row <- function(y) periodic$distance[abs(periodic$y - y) < 1e-8]
   expect_lt(max(abs(column(0.5) - column(5.5))), 0.05)
   expect_lt(max(abs(row(0.5) - row(4.5))), 0.05)
-  expect_false(anyNA(distance_surface(hexagonal, form = "full")$distance))
+  expect_false(anyNA(distance_surface(hexagonal)$distance))
   # the polygons have a vertex towards every neighbour
   pd <- prototype_distances(map)
   polygons <- distance_polygons(pd)
@@ -866,7 +866,7 @@ test_that("the displays of a cylinder wrap along one direction only", {
     values[order(values$x), ]
   }
   expect_equal(edge(max(full$y)), edge(min(full$y)), ignore_attr = TRUE)
-  expect_false(anyNA(distance_surface(hexagonal, form = "full")$distance))
+  expect_false(anyNA(distance_surface(hexagonal)$distance))
 })
 
 test_that("the training uses the distances of the cylinder", {
@@ -1057,6 +1057,12 @@ test_that("som_plotly() draws the tube of a cylinder or a torus (#92)", {
     unname(tube$triangles) - 1L
   )
   expect_equal(unlist(surface$intensity), tube$value)
+  ## the width of the kernel of the smooth u-matrix (#206)
+  wide <- plotly_built(som_plotly(map, type = "surface", sigma = 0.6))
+  expect_equal(
+    unlist(wide$data[[1]]$intensity),
+    tube_data(map, NULL, rlang::current_env(), sigma = 0.6)$value
+  )
   ## the contour lines and the observations just above the surface
   expect_identical(figure$data[[2]]$mode, "lines")
   dots <- figure$data[[3]]
@@ -1086,7 +1092,7 @@ test_that("som_rgl() draws the tube of a cylinder or a torus (#92)", {
   local_rgl()
   map <- tube_map(som_grid(8, 5, wrap = "both"))
   tube <- tube_data(map, NULL, rlang::current_env())
-  scene <- tube_scene(map, NULL, 0, 0, rlang::current_env())
+  scene <- tube_scene(map, NULL, 0, 0, rlang::current_env(), 0.3)
   expect_true(is_closed(scene$mesh))
   expect_gt(mesh_volume(scene$mesh), 0)
   ids <- som_rgl(map, values = factor(map$data[, 3] > 0))
@@ -1118,7 +1124,7 @@ test_that("som_rgl() draws the tube of a cylinder or a torus (#92)", {
     class = "yasomi_warning_unused_argument"
   )
   map <- tube_map(som_grid(6, 4, wrap = "horizontal"))
-  scene <- tube_scene(map, NULL, 0, 0, rlang::current_env())
+  scene <- tube_scene(map, NULL, 0, 0, rlang::current_env(), 0.3)
   expect_false(is_closed(scene$mesh))
   expect_identical(scene$phi, 20)
 })

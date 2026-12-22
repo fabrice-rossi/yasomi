@@ -6,7 +6,7 @@
 #' Data of the globe of the u-matrix
 #'
 #' The globe is a geodesic sphere finer than the grid of the map, whose
-#' vertices carry the u-matrix smoothed over the sphere (see
+#' vertices carry the smooth u-matrix of the sphere (see
 #' `globe_smoother()`); the training observations are spread around their
 #' units. Everything is turned so that the centre of the map of the sphere
 #' (see [with_projection()]) is on the first axis and its north on the
@@ -15,6 +15,8 @@
 #' @param object a fitted map on a sphere.
 #' @param values `NULL` or the values of the training observations.
 #' @param call the environment of the call, for the error messages.
+#' @param sigma the standard deviation of the kernel of the smooth
+#'   u-matrix, in unit spacings (see [distance_surface()]).
 #' @returns A list: `vertices`, the directions of the vertices of the
 #'   globe (a three-column matrix of unit vectors); `triangles`, a
 #'   three-column matrix of the indices of their triangles, turned
@@ -25,7 +27,7 @@
 #'   at these directions; and `values`, checked (see
 #'   `check_observation_colours()`).
 #' @noRd
-globe_data <- function(object, values, call) {
+globe_data <- function(object, values, call, sigma = 0.3) {
   grid <- object$model$grid
   unit <- unname(object$unit)
   if (!is.null(values)) {
@@ -33,7 +35,7 @@ globe_data <- function(object, values, call) {
   }
   radius <- grid$diam / pi
   geodesic <- geodesic_points(min(6L * grid$subdivisions, 64L))
-  smooth <- globe_smoother(object)
+  smooth <- globe_smoother(object, sigma)
   positions <- spread_on_sphere(unit, grid$sphere, 0.35 / radius)
   turn <- t(grid$projection$rotation)
   list(
@@ -47,36 +49,18 @@ globe_data <- function(object, values, call) {
 
 #' Smoother of the u-matrix of a map on a sphere
 #'
-#' As for the landscape of a flat grid, the values of the u-matrix at the
-#' units (see [u_matrix()]) are smoothed by a Gaussian kernel on the sphere
-#' (Nadaraya-Watson), whose standard deviation is `bandwidth` times the
-#' mean distance between neighbouring units: close to an interpolation at
-#' the units, smooth between them.
+#' As for the smooth u-matrix of the map (see [distance_surface()]), the
+#' distances between neighbouring prototypes are smoothed on the sphere by
+#' a Gaussian kernel (see `edge_smoother()`).
 #'
 #' @param object a fitted map on a sphere.
-#' @param bandwidth the standard deviation of the kernel, as a fraction of
-#'   the mean distance between neighbouring units.
+#' @param sigma the standard deviation of the kernel, in unit spacings, as
+#'   in [distance_surface()].
 #' @returns A function of a three-column matrix of points of the unit
 #'   sphere, which gives the smoothed u-matrix at these points.
 #' @noRd
-globe_smoother <- function(object, bandwidth = 0.4) {
-  grid <- object$model$grid
-  points <- grid$sphere
-  values <- u_matrix(object)$distance
-  bandwidth <- bandwidth * pi / grid$diam
-  function(targets) {
-    n <- nrow(targets)
-    result <- numeric(n)
-    ## by blocks, to keep the matrices of weights small
-    for (rows in split(seq_len(n), (seq_len(n) - 1L) %/% 2000L)) {
-      ## squared chords, close to the squared angles at this scale
-      cosines <- tcrossprod(targets[rows, , drop = FALSE], points)
-      chords <- pmax(2 - 2 * cosines, 0)
-      weights <- exp(-chords / (2 * bandwidth^2))
-      result[rows] <- drop(weights %*% values) / rowSums(weights)
-    }
-    result
-  }
+globe_smoother <- function(object, sigma = 0.3) {
+  edge_smoother(prototype_distances(object), sigma)
 }
 
 #' Positions of the observations around their units on a sphere

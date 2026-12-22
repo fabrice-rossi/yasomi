@@ -67,7 +67,10 @@ glyph available by default.}
 \item{radius, borders}{the options of the displays (see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
 
-\item{sigma, neighbourhood}{the options of the gradient fields (see
+\item{sigma}{the width of the kernel of the gradient fields and of the
+smooth u-matrix, also that of \code{"surface"} (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
+
+\item{neighbourhood}{the kernel of the gradient fields (see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
 
 \item{link}{\code{NULL} (default) or a \link[crosstalk:SharedData]{crosstalk::SharedData} object, with
@@ -188,13 +191,13 @@ The observations of the \code{"surface"} display have tooltips too: their
 name and unit, \code{values}, and the prototype of their unit.
 
 The \code{"surface"} display draws the smooth u-matrix of \code{\link[=distance_surface]{distance_surface()}}
-as a landscape: the groups of similar units lie in valleys, and ridges
-separate them, in the spirit of the topographic maps of Thrun et al.
-(2016). The surface is coloured by the u-matrix on the viridis scale, as
-the u-matrix of \link[=autoplot.som_fit]{autoplot()}, with contour lines at
-the levels of the bands of its smooth form; it is grey, from light
-valleys to dark ridges, when the observations are coloured by numbers,
-which take the viridis scale. Each training observation is a point on
+(of width \code{sigma}) as a landscape: the groups of similar units lie in
+valleys, and ridges separate them, in the spirit of the topographic maps
+of Thrun et al. (2016). The surface is coloured by the u-matrix on the
+viridis scale, as the u-matrix of \link[=autoplot.som_fit]{autoplot()}, with
+contour lines at the levels of the bands of its smooth form; it is grey,
+from light valleys to dark ridges, when the observations are coloured by
+numbers, which take the viridis scale. Each training observation is a point on
 the surface, spread with the other observations of its unit around the
 position of the unit, and coloured by \code{values} when they are given: one
 value per training observation, numerical or a factor (a character or
@@ -291,8 +294,8 @@ Every element follows its units: the cells, the glyphs, the borders,
 the labels, the observations of a linked map, the groups of the editor
 and the variable highlighted on the glyphs. A hexagonal cylinder that
 wraps vertically moves by two rows, as its rows alternate. The smooth
-u-matrix and the smooth component planes, interpolated between the
-units of the figure, do not rotate.
+u-matrix and the smooth component planes, computed between the units of
+the figure, do not rotate.
 }
 
 \section{Animation of the training}{

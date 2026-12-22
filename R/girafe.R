@@ -78,7 +78,9 @@
 #'   the options of the displays (see [autoplot.som_fit()]).
 #' @param smoothing,radius the options of the density displays (see
 #'   [autoplot.som_fit()]).
-#' @param sigma,neighbourhood the options of the gradient fields (see
+#' @param sigma the width of the kernel of the gradient fields and of the
+#'   smooth u-matrix (see [autoplot.som_fit()]).
+#' @param neighbourhood the kernel of the gradient fields (see
 #'   [autoplot.som_fit()]).
 #' @param borders the borders between groups of units (see
 #'   [autoplot.som_fit()]).

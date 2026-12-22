@@ -23,6 +23,79 @@ surface_as_long <- function(surface) {
   )
 }
 
+## The surface of the u-matrix interpolated as distance_surface() did
+## before #206: the recorded surfaces of distance.grid() check this
+## interpolation (terrain_interp(), still used by the smooth component
+## planes), while distance_surface() smooths the distances between
+## neighbouring prototypes since #206.
+interpolated_surface <- function(pd, form = "mean", nx = NULL, ny = NULL,
+                                 outer = FALSE) {
+  grid <- attr(pd, "grid")
+  single_row <- all(grid$pts[, 2] == grid$pts[1, 2])
+  rows <- if (is.null(ny)) 3L else ny
+  values <- u_matrix(pd, form = form)
+  if (grid$topology == "rectangular") {
+    lattice_x <- sort(unique(values$x))
+    lattice_y <- sort(unique(values$y))
+    if (is.null(nx) && is.null(ny) && !outer) {
+      values <- values[order(values$y, values$x), ]
+      return(data.frame(
+        x = values$x, y = values$y, distance = values$distance,
+        row.names = NULL
+      ))
+    }
+    xo <- if (is.null(nx)) {
+      lattice_x
+    } else {
+      seq(min(lattice_x), max(lattice_x), length.out = nx)
+    }
+    yo <- if (is.null(ny)) {
+      lattice_y
+    } else {
+      seq(min(lattice_y), max(lattice_y), length.out = ny)
+    }
+  } else {
+    refinement <- if (form == "mean") 2 else 4
+    xo <- seq(min(grid$pts[, 1]), max(grid$pts[, 1]),
+      length.out = nx %||% (refinement * grid$xdim + 1)
+    )
+    yo <- seq(min(grid$pts[, 2]), max(grid$pts[, 2]),
+      length.out = ny %||% (refinement * grid$ydim + 1)
+    )
+  }
+  if (outer) {
+    xo <- c(min(xo) - 0.5, xo, max(xo) + 0.5)
+    yo <- c(min(yo) - 0.5, yo, max(yo) + 0.5)
+  }
+  if (single_row) {
+    yo <- grid$pts[1, 2] +
+      if (rows > 1L) seq(-0.5, 0.5, length.out = rows) else 0
+  }
+  continued <- periodic_values(
+    grid, cbind(values$x, values$y), values$distance
+  )
+  surface <- interpolated_nodes(
+    continued$points, continued$values, xo,
+    if (single_row) grid$pts[1, 2] else yo,
+    delta = if (form == "mean") 1.1 else 0.6,
+    depth = choose_depth(nrow(continued$points))
+  )
+  if (single_row) {
+    surface <- rep(surface, times = length(yo))
+  }
+  data.frame(
+    x = rep(xo, times = length(yo)),
+    y = rep(yo, each = length(xo)),
+    distance = surface
+  )
+}
+
+## values interpolated by terrain_interp() at the nodes of a regular grid
+interpolated_nodes <- function(points, values, xo, yo, delta, depth) {
+  model <- terrain_interp(points, values, depth, delta)
+  as.vector(stats::predict(model, as.matrix(expand.grid(xo, yo))))
+}
+
 ## the recorded surfaces of a single row changed deliberately
 single_row_changes <- function() {
   c(
@@ -94,7 +167,7 @@ test_that("u_matrix() accepts fitted maps", {
   expect_snapshot(u_matrix(map$model$grid), error = TRUE)
 })
 
-test_that("distance_surface() reproduces distance.grid()", {
+test_that("the interpolation of the u-matrix reproduces distance.grid()", {
   calls <- list(
     mean = list(form = "mean"),
     full = list(form = "full"),
@@ -120,7 +193,7 @@ test_that("distance_surface() reproduces distance.grid()", {
       }
       expected <- case$surfaces[[call]]
       expect_false(inherits(expected, "reference_error"))
-      actual <- do.call(distance_surface, c(list(pd), calls[[call]]))
+      actual <- do.call(interpolated_surface, c(list(pd), calls[[call]]))
       expect_equal(actual, surface_as_long(expected),
         tolerance = 1e-10, label = paste0(name, "/", call)
       )
@@ -145,7 +218,7 @@ test_that("the surfaces of a single row repeat the recorded profile", {
     ## line, all at the height of the row, but the lines of the outer band
     expected <- case$surfaces[[parts[2]]]
     profile <- expected$z[, which(abs(expected$y - row) < 1e-9)[1]]
-    actual <- do.call(distance_surface, c(list(pd), calls[[parts[2]]]))
+    actual <- do.call(interpolated_surface, c(list(pd), calls[[parts[2]]]))
     lines <- if (is.null(calls[[parts[2]]]$ny)) 3 else calls[[parts[2]]]$ny
     expect_equal(unique(actual$y), row + seq(-0.5, 0.5, length.out = lines),
       label = change
@@ -163,7 +236,7 @@ test_that("the recorded failures of distance.grid() are fixed", {
     case <- reference[[name]]
     expect_s3_class(case$surfaces$full, "reference_error")
     pd <- graphics_reference_distances(case)
-    surface <- distance_surface(pd, form = "full")
+    surface <- interpolated_surface(pd, form = "full")
     grid <- attr(pd, "grid")
     ## a single row spreads over three lines
     lines <- if (grid$ydim == 1) 3 else 4 * grid$ydim + 1
@@ -179,13 +252,13 @@ test_that("the depth of the interpolation follows the number of points", {
   ## 63 points: the base graphics used the depth of 9 points, the number of
   ## columns of the full u-matrix
   um <- u_matrix(pd, form = "full")
-  old_depth <- interpolate_surface(cbind(um$x, um$y), um$distance,
+  old_depth <- interpolated_nodes(cbind(um$x, um$y), um$distance,
     unique(expected$x), unique(expected$y),
     delta = 0.6, depth = choose_depth(9)
   )
   expect_equal(old_depth, expected$distance, tolerance = 1e-10)
   expect_equal(choose_depth(63), 2)
-  actual <- distance_surface(pd, form = "full", nx = 11)
+  actual <- interpolated_surface(pd, form = "full", nx = 11)
   expect_equal(actual[c("x", "y")], expected[c("x", "y")])
   expect_false(isTRUE(all.equal(actual$distance, expected$distance)))
 })
@@ -267,6 +340,138 @@ test_that("grid_cells() scales the cells", {
   )
 })
 
+## The smooth u-matrix written directly (#206): the distances between
+## neighbouring prototypes at the middles of their segments (one mean
+## distance at the middle of the diagonals of a square), with all their
+## copies across the edges of a cylinder or a torus, smoothed by a Gaussian
+## of all of them.
+naive_surface <- function(pd, nodes, sigma = 0.3) {
+  grid <- attr(pd, "grid")
+  pairs <- neighbour_pairs(grid, diagonals = TRUE)
+  middles <- (grid$pts[pairs[, 1], , drop = FALSE] +
+    grid$pts[pairs[, 2], , drop = FALSE] + attr(pairs, "shift")) / 2
+  ## the middles brought back within a period of the first unit, so that
+  ## the diagonals of a square across the edges meet
+  periods <- grid_periods(grid)
+  for (k in which(is.finite(periods))) {
+    middles[, k] <- grid$pts[1, k] +
+      (middles[, k] - grid$pts[1, k]) %% periods[k]
+  }
+  key <- paste(round(middles[, 1], 6), round(middles[, 2], 6))
+  distances <- tapply(as.matrix(pd)[pairs], key, mean)
+  middles <- middles[match(names(distances), key), , drop = FALSE]
+  shifts <- as.matrix(expand.grid(
+    if (is.finite(periods[1])) periods[1] * (-3:3) else 0,
+    if (is.finite(periods[2])) periods[2] * (-3:3) else 0
+  ))
+  sums <- weights <- numeric(nrow(nodes))
+  for (k in seq_len(nrow(shifts))) {
+    copies <- sweep(middles, 2, shifts[k, ], "+")
+    squared <- outer(nodes[, 1], copies[, 1], "-")^2 +
+      outer(nodes[, 2], copies[, 2], "-")^2
+    w <- exp(-squared / (2 * sigma^2))
+    sums <- sums + drop(w %*% distances)
+    weights <- weights + rowSums(w)
+  }
+  sums / weights
+}
+
+test_that("distance_surface() smooths the distances between neighbours (#206)", {
+  X <- scale(iris[1:4])
+  grids <- list(
+    som_grid(6, 5, topology = "hexagonal"), som_grid(6, 5),
+    som_grid(6, 4, topology = "hexagonal", wrap = "both"),
+    som_grid(5, 4, wrap = "horizontal"), som_grid(5, 4, wrap = "both"),
+    som_grid(4, 6, topology = "hexagonal", wrap = "vertical")
+  )
+  for (grid in grids) {
+    map <- fit(som_model(grid), X)
+    pd <- prototype_distances(map)
+    surface <- distance_surface(map, nx = 23, ny = 17)
+    expect_equal(unique(surface$x), seq(
+      min(grid$pts[, 1]), max(grid$pts[, 1]),
+      length.out = 23
+    ))
+    expect_equal(unique(surface$y), seq(
+      min(grid$pts[, 2]), max(grid$pts[, 2]),
+      length.out = 17
+    ))
+    expect_equal(surface$distance,
+      naive_surface(pd, cbind(surface$x, surface$y)),
+      tolerance = 1e-7
+    )
+    ## another standard deviation, about four nodes per unit spacing by
+    ## default, half a unit more on every side with outer
+    wide <- distance_surface(pd, sigma = 0.5, outer = TRUE)
+    expect_equal(nrow(wide), prod(4 * c(grid$xdim, grid$ydim) + 3))
+    expect_equal(range(wide$x), range(grid$pts[, 1]) + c(-0.5, 0.5))
+    expect_equal(wide$distance,
+      naive_surface(pd, cbind(wide$x, wide$y), sigma = 0.5),
+      tolerance = 1e-7
+    )
+  }
+})
+
+test_that("the smooth u-matrix does not sag between the units (#206)", {
+  ## all the neighbouring prototypes one apart: a flat surface
+  grid <- som_grid(8, 6, topology = "hexagonal")
+  pd <- new_som_prototype_dist(c(stats::dist(grid$pts)), grid)
+  surface <- distance_surface(pd, nx = 50, ny = 40, outer = TRUE)
+  expect_equal(surface$distance, rep(1, nrow(surface)))
+  ## within the range of the distances, close to the mean u-matrix at the
+  ## units
+  map <- fit(som_model(grid), scale(iris[1:4]))
+  pd <- prototype_distances(map)
+  pairs <- neighbour_pairs(grid)
+  distances <- as.matrix(pd)[pairs]
+  surface <- distance_surface(pd, nx = 50, ny = 40)
+  expect_true(all(surface$distance >= min(distances) &
+    surface$distance <= max(distances)))
+  um <- u_matrix(pd)
+  at_units <- edge_smoother(pd, 0.3)(cbind(um$x, um$y))
+  expect_lt(
+    max(abs(at_units - um$distance)), 0.05 * diff(range(um$distance))
+  )
+})
+
+test_that("the smooth u-matrix of a single row repeats the row (#206)", {
+  X <- scale(iris[1:4])
+  for (grid in list(som_grid(6, 1), som_grid(1, 6), som_grid(7, 1, wrap = "horizontal"))) {
+    pd <- prototype_distances(fit(som_model(grid), X))
+    row <- unname(grid$pts[1, 2])
+    surface <- distance_surface(pd, nx = 31)
+    expect_equal(unique(surface$y), row + c(-0.5, 0, 0.5))
+    profile <- naive_surface(pd, cbind(unique(surface$x), row))
+    expect_equal(surface$distance, rep(profile, 3), tolerance = 1e-7)
+    expect_equal(unique(distance_surface(pd, ny = 1)$y), row)
+  }
+})
+
+test_that("the smooth u-matrix of a sphere is smoothed on the sphere (#206)", {
+  grid <- som_sphere(2)
+  map <- fit(som_model(grid), scale(iris[1:4]))
+  pd <- prototype_distances(map)
+  surface <- distance_surface(map, nx = 30, ny = 16)
+  outline <- sphere_outline(grid)
+  nodes <- cbind(surface$x, surface$y)
+  inside <- inside_polygon(nodes, outline)
+  expect_identical(!is.na(surface$distance), inside)
+  ## the Gaussian of the chords to the middles of the arcs, on the sphere
+  ## where neighbouring units are one apart on average
+  pairs <- neighbour_pairs(grid)
+  middles <- grid$sphere[pairs[, 1], ] + grid$sphere[pairs[, 2], ]
+  middles <- middles / sqrt(rowSums(middles^2))
+  points <- sphere_unmap(grid, nodes[inside, ])
+  scale <- grid$diam / pi
+  chords <- (2 - 2 * tcrossprod(points, middles)) * scale^2
+  weights <- exp(-chords / (2 * 0.3^2))
+  expect_equal(
+    surface$distance[inside],
+    drop(weights %*% as.matrix(pd)[pairs]) / rowSums(weights),
+    tolerance = 1e-7
+  )
+})
+
 test_that("u_matrix() and distance_surface() handle small grids", {
   pd <- new_som_prototype_dist(numeric(0), som_grid(1, 1))
   expect_equal(nrow(u_matrix(pd, form = "full")), 1)
@@ -278,7 +483,7 @@ test_that("u_matrix() and distance_surface() handle small grids", {
     {
       distance_surface(pd, nx = 0)
       distance_surface(pd, outer = NA)
-      distance_surface(pd, form = "other")
+      distance_surface(pd, sigma = 0)
     },
     error = TRUE
   )

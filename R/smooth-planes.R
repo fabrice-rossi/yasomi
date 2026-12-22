@@ -5,16 +5,16 @@
 #' Smooth surfaces of values of the units of a map
 #'
 #' The values of the units are interpolated at the nodes of the smooth
-#' displays of a GTM (see `surface_grid()`), by the radial basis functions
-#' of the smooth u-matrix (see [distance_surface()]): from the positions of
-#' the units, continued across the edges of a cylinder or a torus (see
-#' `wrap_copies()`) or of the map of a sphere (see `sphere_edge_copies()`),
-#' and along the row of a line or a ring, over the height of a unit. A
-#' unit without a value (`NA`) is left out of the interpolation of its
-#' column, whose boxes still cover all the units. The values are centred
-#' on their mean before the interpolation, which is linear: the Gaussian
-#' functions have no constant term, and the surface of values far from 0
-#' would dip between the units and away from them.
+#' displays of a GTM (see `surface_grid()`), by Gaussian radial basis
+#' functions on overlapping boxes (see `terrain_interp()`): from the
+#' positions of the units, continued across the edges of a cylinder or a
+#' torus (see `wrap_copies()`) or of the map of a sphere (see
+#' `sphere_edge_copies()`), and along the row of a line or a ring, over the
+#' height of a unit. A unit without a value (`NA`) is left out of the
+#' interpolation of its column, whose boxes still cover all the units. The
+#' values are centred on their mean before the interpolation, which is
+#' linear: the Gaussian functions have no constant term, and the surface
+#' of values far from 0 would dip between the units and away from them.
 #'
 #' @param grid the prior structure.
 #' @param values a matrix of values, one row per unit and one column per
