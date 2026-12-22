@@ -2,11 +2,12 @@
 #'
 #' `gtm_model()` specifies a generative topographic mapping (GTM, Bishop,
 #' Svensén and Williams, 1998), the probabilistic counterpart of the
-#' self-organising map, which [fit()] then fits to vector data
-#' ([fit.gtm_model()]). The units of the prior structure are the points of
-#' a latent space, mapped smoothly into the space of the data; each one is
-#' the centre of a Gaussian of the data, and the fitted mapping is a map of
-#' the data, displayed and measured as a self-organising map.
+#' self-organising map, which [fit()] then fits to vector data,
+#' dissimilarities or a kernel ([fit.gtm_model()]). The units of the prior
+#' structure are the points of a latent space, mapped smoothly into the
+#' space of the data; each one is the centre of a Gaussian of the data, and
+#' the fitted mapping is a map of the data, displayed and measured as a
+#' self-organising map.
 #'
 #' @section The model:
 #' Each unit \eqn{k} of the prior structure `grid` is a point \eqn{x_k} of
@@ -35,7 +36,10 @@
 #' The prior of the weights shrinks the mapping towards the mean of the
 #' data (they are centred during the fit): its strength depends on the
 #' scale of the data, which should be scaled (`scaling = "unit_variance"`)
-#' unless their variables are comparable.
+#' unless their variables are comparable. Dissimilarities and kernels are
+#' scaled as a whole (see the section "Dissimilarities and kernels" of
+#' [fit.gtm_model()]): unless they are scaled already, they should be scaled
+#' too.
 #'
 #' @section Prior structures:
 #' The latent points are the positions of the units of `grid` in the
@@ -116,10 +120,18 @@
 #'   [som_init_given()], or a matrix of initial prototypes.
 #' @param scaling the scaling of the variables before the fit, as for
 #'   [som_model()]: `"none"` (default), `"centre"` or `"unit_variance"`.
+#'   Dissimilarities and kernels take `"none"` or `"unit_variance"`, which
+#'   scales them as a whole (see the section "Dissimilarities and kernels"
+#'   of [fit.gtm_model()]).
+#' @param dimension for dissimilarities and kernels, the dimension of the
+#'   space of the data, or `NULL` for the rank of their embedding in a
+#'   Euclidean space (see the section "Dissimilarities and kernels" of
+#'   [fit.gtm_model()]). Vector data refuse it: their dimension is their
+#'   number of variables.
 #' @returns An object of class `"gtm_model"`, a list with components `grid`,
 #'   `basis` (the prior structure of the basis functions, the default one
 #'   when `basis` is `NULL`), `width`, `regularisation`, `max_iter`, `tol`,
-#'   `init` and `scaling`.
+#'   `init`, `scaling` and `dimension`.
 #' @references Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998)
 #'   GTM: the generative topographic mapping, *Neural Computation*, 10(1),
 #'   215--234.
@@ -141,10 +153,13 @@
 #' update(model, basis = som_grid(3, 3), width = 2)
 #' # on a torus, a basis that wraps in both directions
 #' gtm_model(som_grid(12, 8, topology = "hexagonal", wrap = "both"))
+#' # for dissimilarities, scaled as a whole
+#' gtm_model(som_grid(14, 10), scaling = "unit_variance")
 #' @export
 gtm_model <- function(grid, basis = NULL, width = 1, regularisation = 0.001,
                       max_iter = 500, tol = 1e-4, init = som_init_pca(),
-                      scaling = c("none", "centre", "unit_variance")) {
+                      scaling = c("none", "centre", "unit_variance"),
+                      dimension = NULL) {
   check_som_grid(grid)
   if (grid$size < 2L) {
     cli::cli_abort(
@@ -156,7 +171,8 @@ gtm_model <- function(grid, basis = NULL, width = 1, regularisation = 0.001,
   scaling <- rlang::arg_match(scaling)
   args <- list(
     basis = basis, width = width, regularisation = regularisation,
-    max_iter = max_iter, tol = tol, init = init, scaling = scaling
+    max_iter = max_iter, tol = tol, init = init, scaling = scaling,
+    dimension = dimension
   )
   if (is.null(basis)) {
     basis <- default_basis(grid)
@@ -168,6 +184,9 @@ gtm_model <- function(grid, basis = NULL, width = 1, regularisation = 0.001,
   check_number(regularisation)
   check_count(max_iter)
   check_number(tol)
+  if (!is.null(dimension)) {
+    check_count(dimension)
+  }
   init <- as_som_init(init)
   if (inherits(init, "som_init_given")) {
     check_dimension(init$prototypes, grid$size,
@@ -179,7 +198,7 @@ gtm_model <- function(grid, basis = NULL, width = 1, regularisation = 0.001,
     list(
       grid = grid, basis = basis, width = width,
       regularisation = regularisation, max_iter = max_iter, tol = tol,
-      init = init, scaling = scaling, args = args
+      init = init, scaling = scaling, dimension = dimension, args = args
     ),
     class = "gtm_model"
   )
@@ -243,21 +262,40 @@ print.gtm_model <- function(x, ...) {
 #' Emits cli list items, in a `cli::cli_format_method()` context.
 #'
 #' @param model a GTM specification.
+#' @param type `NULL` for a specification, or the type of the data of a
+#'   fitted GTM (see `som_type()`).
+#' @param dimension,scale the dimension of the space of the data and the
+#'   factor dividing the dissimilarities of a fitted GTM.
 #' @returns The value of the last cli call, used for its side effect.
 #' @noRd
-gtm_cli_items <- function(model) {
+gtm_cli_items <- function(model, type = NULL, dimension = NULL, scale = 1) {
   # nolint start: object_usage_linter. Used in a cli message.
   sigma <- signif(latent_basis(model)$sigma, 4)
   functions <- model$basis$size
+  embedded <- !is.null(type) && type != "numerical"
   # nolint end
   cli::cli_li("Grid: {grid_description(model$grid)}.")
+  if (embedded) {
+    cli::cli_li("Data: {type_description(type)}, embedded in {dimension}
+                 dimension{?s}.")
+  } else if (is.null(type) && !is.null(model$dimension)) {
+    cli::cli_li("Dimension of dissimilarities and kernels:
+                 {model$dimension}.")
+  }
   cli::cli_li("Basis: {functions} Gaussian function{?s} and a constant, on
                a {grid_description(model$basis)}, standard deviation
                {.val {sigma}} (width {.val {model$width}}).")
   cli::cli_li("Regularisation: {.val {model$regularisation}}.")
   if (model$scaling != "none") {
     # nolint next: object_usage_linter. Used in a cli message.
-    description <- if (model$scaling == "centre") {
+    description <- if (embedded) {
+      divisor <- if (type == "kernel") scale^2 else scale
+      paste(
+        if (type == "kernel") "kernel" else "dissimilarities",
+        "divided by", signif(divisor, 4), "(unit mean variance along the
+        axes of the embedding)"
+      )
+    } else if (model$scaling == "centre") {
       "centred variables"
     } else {
       "centred variables of unit variance"
@@ -486,7 +524,9 @@ basis_positions <- function(grid, basis) {
 #'
 #' The [fit()] method for the specifications created by [gtm_model()]:
 #' fits the generative topographic mapping to vector data by the EM
-#' algorithm (Bishop, Svensén and Williams, 1998).
+#' algorithm (Bishop, Svensén and Williams, 1998), or to dissimilarities or
+#' a kernel (Gisbrecht, Mokbel and Hammer, 2011; see the section
+#' "Dissimilarities and kernels").
 #'
 #' Each iteration computes the responsibilities of the units for the
 #' observations given the current mapping (E step), then the weights of the
@@ -505,7 +545,12 @@ basis_positions <- function(grid, basis) {
 #' for the mapping, with a warning of class `"yasomi_warning_coarse_grid"`,
 #' when the prototypes of neighbouring units are more than three standard
 #' deviations of the noise apart (the median over the pairs of neighbours,
-#' `prototype_step` in [glance()][glance.gtm_fit()]).
+#' `prototype_step` in [glance()][glance.gtm_fit()]). It warns that the
+#' mapping is nearly constant, with a warning of class
+#' `"yasomi_warning_collapsed_mapping"`, when all the prototypes lie within
+#' half a standard deviation of the noise of their mean: the prior of the
+#' mapping is then too strong for the scale of the data, which should be
+#' scaled.
 #'
 #' The optional `weights` of the observations act as replication counts, as
 #' for the self-organising map. Missing values (`NA`) are integrated out by
@@ -519,8 +564,55 @@ basis_positions <- function(grid, basis) {
 #' that [predict()][predict.som_numeric()], the quality measures and the
 #' displays of a self-organising map apply.
 #'
+#' @section Dissimilarities and kernels:
+#' The relational GTM of Gisbrecht, Mokbel and Hammer (2011) fits the
+#' mapping to dissimilarities (a `"dist"` object), and the kernel GTM to a
+#' kernel matrix (see [as_kernel_matrix()]). Its prototypes are
+#' combinations of the observations, as those of the relational and kernel
+#' self-organising maps (see [fit()]): `prototypes` holds their
+#' coefficients, one row per unit and one column per observation, which sum
+#' to one. The relational formula gives the squared distances between the
+#' observations and the prototypes from the squared dissimilarities, or from
+#' the distances in the feature space of the kernel. On the Euclidean
+#' distances between vectors, or on the kernel of their inner products, the
+#' fit is that of the GTM of the vectors.
+#'
+#' The Gaussians of the model live in a Euclidean space in which the
+#' observations are embedded. Its dimension enters the update of the
+#' variance and the log-likelihood: `dimension` in [gtm_model()], or by
+#' default the rank of the embedding, the number of positive eigenvalues of
+#' the doubly centred matrix of the squared dissimilarities (or of the
+#' centred kernel) larger than \eqn{10^{-10}}{1e-10} times the largest one.
+#' A kernel of full rank, such as a Gaussian kernel, embeds the observations
+#' in almost as many dimensions as there are observations, most of which
+#' hold little of their variance: the fitted variance is then small and the
+#' responsibilities concentrated. A smaller `dimension`, such as the number
+#' of axes holding most of the variance, gives the residuals to fewer
+#' dimensions, hence a larger variance.
+#'
+#' Dissimilarities that are not Euclidean have negative eigenvalues: the
+#' relational formula can give negative squared distances, replaced by zero
+#' with a single warning of class `"yasomi_warning_negative"`, and the
+#' magnification factors ignore the directions of negative squared length.
+#' [as_kernel_matrix()] corrects their spectrum (`spectrum`).
+#'
+#' With `scaling = "unit_variance"` in [gtm_model()], the fit runs on the
+#' dissimilarities divided by the square root of the mean variance along
+#' the axes of the embedding (with the correction of unbiased variances),
+#' as the variables of vector data scaled to unit variance; a kernel is
+#' divided by the square of this factor. The fitted mapping is then
+#' expressed in the units of the data: `beta`, the trace and the distances
+#' between the observations and the prototypes are those of the
+#' dissimilarities given, and new observations are given unscaled.
+#'
+#' The prototypes are not vectors: the displays `"components"`,
+#' `"prototypes"` (without `values`) and `"projection"` of
+#' [autoplot()][autoplot.gtm_fit()] need a GTM of vector data, and
+#' [augment()][augment.som_fit()] the data of the observations.
+#'
 #' @param object a GTM specification, created by [gtm_model()].
-#' @param data the data: a numeric matrix or data frame.
+#' @param data the data: a numeric matrix or data frame, a `"dist"` object
+#'   or a kernel matrix (see the section "Dissimilarities and kernels").
 #' @param ... not used.
 #' @param weights optional weights of the observations (see Details).
 #' @param keep_data whether the data are stored in the fitted mapping,
@@ -531,9 +623,12 @@ basis_positions <- function(grid, basis) {
 #' @param verbose whether to report the fit at its end, in a message of
 #'   class `"yasomi_message_training"`.
 #' @returns A fitted mapping, an object of class `"gtm_fit"` (and
-#'   `"gtm_numeric"`, `"som_numeric"` and `"som_fit"`): a list with the
-#'   components of a self-organising map fitted to vector data (see
-#'   [fit()]), whose `trace` has one row per E step, with columns
+#'   `"gtm_numeric"`, `"som_numeric"` and `"som_fit"` for vector data,
+#'   `"gtm_relational"`, `"som_relational"` and `"som_fit"` for
+#'   dissimilarities, `"gtm_kernel"`, `"som_kernel"` and `"som_fit"` for a
+#'   kernel): a list with the components of a self-organising map fitted to
+#'   the same type of data (see [fit()]), whose `trace` has one row per E
+#'   step, with columns
 #'   `iteration` (0 for the initial mapping), `log_likelihood`,
 #'   `penalised_log_likelihood`, `beta`, `error` (the quantisation error of
 #'   the best matching units) and `stable` (whether they did not change),
@@ -541,8 +636,15 @@ basis_positions <- function(grid, basis) {
 #'
 #'   - `mapping`: the weights \eqn{W} of the mapping, one row per basis
 #'     function (the last one for the constant) and one column per variable,
-#'     named as the variables;
+#'     named as the variables, or one column per observation for
+#'     dissimilarities and kernels (the coefficients of the prototypes being
+#'     \eqn{\Phi W}{Phi W});
 #'   - `beta`: the inverse of the variance of the Gaussians;
+#'   - `dimension`: the dimension of the space of the data, the number of
+#'     variables of vector data (see the section "Dissimilarities and
+#'     kernels");
+#'   - `scale`: for dissimilarities and kernels, the factor dividing the
+#'     dissimilarities during the fit (1 without scaling);
 #'   - `converged`: whether the fit converged before `max_iter` iterations.
 #' @references Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998)
 #'   GTM: the generative topographic mapping, *Neural Computation*, 10(1),
@@ -551,6 +653,10 @@ basis_positions <- function(grid, basis) {
 #'   Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998b)
 #'   Developments of the generative topographic mapping, *Neurocomputing*,
 #'   21(1--3), 203--224.
+#'
+#'   Gisbrecht, A., Mokbel, B. and Hammer, B. (2011) Relational generative
+#'   topographic mapping, *Neurocomputing*, 74(9), 1359--1371,
+#'   \doi{10.1016/j.neucom.2010.12.011}.
 #' @family GTM
 #' @examples
 #' X <- scale(iris[1:4])
@@ -559,6 +665,14 @@ basis_positions <- function(grid, basis) {
 #' summary(gtm)
 #' logLik(gtm)
 #' table(predict(gtm, X)$.unit == gtm$unit)
+#' # the same mapping from the Euclidean distances
+#' relational <- fit(
+#'   gtm_model(som_grid(20, 20, topology = "hexagonal")), dist(X)
+#' )
+#' relational
+#' all.equal(relational$prototypes %*% X, gtm$prototypes,
+#'   check.attributes = FALSE
+#' )
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' ggplot2::autoplot(gtm, colour = iris$Species)
 #' @export
@@ -571,11 +685,13 @@ fit.gtm_model <- function(object, data, ..., weights = NULL,
   check_flag(verbose)
   call <- rlang::current_env()
   data <- prepare_data(data, missing = TRUE, multiple = TRUE)
-  if (data_type(data) != "numerical") {
+  type <- data_type(data)
+  if (!type %in% c("numerical", "relational", "kernel")) {
     # nolint next: object_usage_linter. Used in a cli message.
-    what <- type_description(data_type(data))
+    what <- type_description(type)
     cli::cli_abort(
-      c("The GTM is implemented for vector data only",
+      c("The GTM is implemented for vector data, dissimilarities and
+        kernels",
         "x" = "{.arg data} holds {what}.",
         "i" = "Fit a self-organising map with {.fn som_model}."
       ),
@@ -583,18 +699,14 @@ fit.gtm_model <- function(object, data, ..., weights = NULL,
     )
   }
   if (!is.null(weights)) {
-    check_weights(weights, nrow(data))
+    check_weights(weights, data_size(data))
   }
-  scaling <- data_scaling(data, weights, object$scaling)
-  data <- apply_scaling(data, scaling)
-  prototypes <- compute_init(object$init, data, object$grid, weights,
-    call = call
-  )$prototypes
-  phi <- latent_basis(object)$phi
-  start <- gtm_start(data, weights, object, phi, prototypes)
-  result <- gtm_em(
-    data, weights, object, phi, start$mapping, start$beta, keep_history
-  )
+  fitted <- if (type == "numerical") {
+    gtm_fit_vectors(object, data, weights, keep_history, call)
+  } else {
+    gtm_fit_coefficients(object, data, weights, keep_history, call)
+  }
+  result <- fitted$result
   if (verbose) {
     report_gtm(result$trace, result$converged)
   }
@@ -608,14 +720,18 @@ fit.gtm_model <- function(object, data, ..., weights = NULL,
     )
   }
   map <- new_som_fit(object, result$prototypes, result$unit, result$trace,
-    data = if (keep_data) data, weights = weights,
-    history = result$history,
-    class = c("gtm_numeric", "gtm_fit", "som_numeric")
+    data = if (keep_data) fitted$data, weights = weights,
+    cache = fitted$cache, history = result$history,
+    class = fitted$class
   )
-  map$scaling <- scaling
+  map$scaling <- fitted$scaling
   map$mapping <- result$mapping
   map$beta <- result$beta
+  map$dimension <- fitted$dimension
+  map$scale <- fitted$scale
   map$converged <- result$converged
+  map$metric_weights <- fitted$metric_weights
+  check_gtm_spread(map)
   step <- prototype_step(map)
   if (step > 3) {
     # nolint next: object_usage_linter. Used in a cli message.
@@ -633,6 +749,46 @@ fit.gtm_model <- function(object, data, ..., weights = NULL,
   map
 }
 
+#' Fit a GTM to vector data
+#'
+#' @param model the GTM specification.
+#' @param data the data, prepared by `prepare_data()`.
+#' @param weights the weights of the observations, or `NULL`.
+#' @param keep_history whether to keep the prototypes of each iteration.
+#' @param call the environment of the call, for the error messages.
+#' @returns A list with components `result` (see `gtm_em()`), `data` (the
+#'   scaled data), `class`, `scaling`, `dimension` (the number of
+#'   variables), `cache` (empty) and `metric_weights` (`NULL`).
+#' @noRd
+gtm_fit_vectors <- function(model, data, weights, keep_history, call) {
+  if (!is.null(model$dimension)) {
+    cli::cli_abort(
+      c("{.arg dimension} is for dissimilarities and kernels only",
+        "i" = "The dimension of vector data is their number of variables."
+      ),
+      class = "yasomi_error_unsupported",
+      call = call
+    )
+  }
+  scaling <- data_scaling(data, weights, model$scaling)
+  data <- apply_scaling(data, scaling)
+  prototypes <- compute_init(model$init, data, model$grid, weights,
+    call = call
+  )$prototypes
+  phi <- latent_basis(model)$phi
+  space <- vector_space(data, weights)
+  sdev <- weighted_pca(fill_missing_means(data, weights), weights)$sdev
+  start <- gtm_start(space, model, phi, prototypes, sdev)
+  list(
+    result = gtm_em(
+      space, model, phi, start$mapping, start$beta,
+      keep_history
+    ),
+    data = data, class = c("gtm_numeric", "gtm_fit", "som_numeric"),
+    scaling = scaling, dimension = ncol(data), cache = list()
+  )
+}
+
 #' Distance between the prototypes of neighbouring units of a GTM
 #'
 #' The latent points sample the latent space finely enough when the
@@ -645,42 +801,96 @@ fit.gtm_model <- function(object, data, ..., weights = NULL,
 #' @noRd
 prototype_step <- function(map) {
   pairs <- neighbour_pairs(map$model$grid)
-  differences <- map$prototypes[pairs[, 1], , drop = FALSE] -
-    map$prototypes[pairs[, 2], , drop = FALSE]
-  stats::median(sqrt(rowSums(differences^2))) * sqrt(map$beta)
+  squared <- if (inherits(map, "som_numeric")) {
+    differences <- map$prototypes[pairs[, 1], , drop = FALSE] -
+      map$prototypes[pairs[, 2], , drop = FALSE]
+    rowSums(differences^2)
+  } else {
+    coefficient_steps(map$prototypes, map$cache, pairs)
+  }
+  stats::median(sqrt(squared)) * sqrt(map$beta)
+}
+
+#' Warn that the mapping of a GTM collapsed
+#'
+#' The prior of the mapping shrinks it towards the mean of the data, the
+#' more so as the data are large: a mapping whose prototypes all lie within
+#' half a standard deviation of the noise of their mean is nearly constant.
+#'
+#' @param map a fitted GTM.
+#' @returns `NULL` invisibly, after a warning of class
+#'   `"yasomi_warning_collapsed_mapping"` when the mapping collapsed.
+#' @noRd
+check_gtm_spread <- function(map) {
+  prototypes <- map$prototypes
+  units <- nrow(prototypes)
+  squared <- if (inherits(map, "som_numeric")) {
+    rowSums(sweep(prototypes, 2, colMeans(prototypes))^2)
+  } else {
+    ## the mean prototype as an extra row
+    products <- map$cache$Dalpha %||% map$cache$Kp
+    extended <- list(cbind(products, rowMeans(products)))
+    names(extended) <- if (is.null(map$cache$Kp)) "Dalpha" else "Kp"
+    coefficient_steps(
+      rbind(prototypes, colMeans(prototypes)), extended,
+      cbind(seq_len(units), units + 1L)
+    )
+  }
+  spread <- sqrt(max(squared) * map$beta)
+  if (spread < 0.5) {
+    # nolint next: object_usage_linter. Used in a cli message.
+    value <- signif(spread, 2)
+    cli::cli_warn(
+      c("The fitted mapping is nearly constant",
+        "x" = "Its prototypes lie within {value} standard deviation{?s} of
+          the noise of their mean.",
+        "i" = "The prior of the mapping may be too strong for the scale of
+          the data: scale them ({.code scaling = \"unit_variance\"}) or
+          lower {.arg regularisation} in {.fn gtm_model}."
+      ),
+      class = "yasomi_warning_collapsed_mapping",
+      call = rlang::caller_env()
+    )
+  }
+  invisible(NULL)
 }
 
 #' Initial mapping of a GTM
 #'
-#' @param data a numeric matrix, possibly with missing values.
-#' @param weights the weights of the observations, or `NULL`.
+#' @param space the operations of the space of the data (see
+#'   `vector_space()` and `coefficient_space()`).
 #' @param model the GTM specification.
 #' @param phi the values of the basis functions at the latent points (see
 #'   `latent_basis()`).
 #' @param prototypes the initial prototypes.
+#' @param sdev the standard deviations of the data along their principal
+#'   axes.
 #' @returns A list with components `mapping`, the weights fitted to the
 #'   prototypes by least squares, regularised as in the fit (on the
 #'   prototypes centred on the mean of the data, then the mean added to the
 #'   weights of the constant), and `beta`, the inverse of the initial
 #'   variance (see `initial_variance()`).
 #' @noRd
-gtm_start <- function(data, weights, model, phi, prototypes) {
-  centre <- data_scaling(data, weights, "centre")$centre
+gtm_start <- function(space, model, phi, prototypes, sdev) {
   mapping <- solve_regularised(
-    crossprod(phi), crossprod(phi, sweep(prototypes, 2, centre)),
+    crossprod(phi), crossprod(phi, space$centre_prototypes(prototypes)),
     model$regularisation
   )
-  mapping[nrow(mapping), ] <- mapping[nrow(mapping), ] + centre
+  mapping <- space$uncentre_mapping(mapping)
   list(
     mapping = mapping,
-    beta = 1 / initial_variance(data, weights, model$grid, phi %*% mapping)
+    beta = 1 / initial_variance(sdev, space$steps(phi %*% mapping, model$grid))
   )
 }
 
 #' EM algorithm of the GTM
 #'
-#' @param data a numeric matrix, possibly with missing values.
-#' @param weights the weights of the observations, or `NULL`.
+#' The iterations shared by every type of data: the space of the data
+#' provides the E step, the targets of the M step, the residuals of the
+#' update of the variance and the penalty of the mapping.
+#'
+#' @param space the operations of the space of the data (see
+#'   `vector_space()` and `coefficient_space()`).
 #' @param model the GTM specification.
 #' @param phi the values of the basis functions at the latent points (see
 #'   `latent_basis()`).
@@ -690,22 +900,14 @@ gtm_start <- function(data, weights, model, phi, prototypes) {
 #' @returns A list with components `prototypes`, `mapping`, `beta`, `unit`,
 #'   `trace`, `history` and `converged` (see `fit.gtm_model()`).
 #' @noRd
-gtm_em <- function(data, weights, model, phi, mapping, beta, keep_history) {
-  if (is.null(weights)) {
-    weights <- rep(1, nrow(data))
-  }
-  total <- sum(weights)
-  dimension <- ncol(data)
+gtm_em <- function(space, model, phi, mapping, beta, keep_history) {
+  total <- space$total
+  dimension <- space$dimension
   regularisation <- model$regularisation
   ## the EM runs on the data centred on their (weighted) means, which keeps
   ## the sums of squares of the update of beta accurate; the mapping then
   ## has the mean in the weights of the constant
-  centre <- data_scaling(data, weights, "centre")$centre
-  centred <- sweep(data, 2, centre)
-  observed <- if (anyNA(centred)) !is.na(centred)
-  centred[is.na(centred)] <- 0
-  last <- nrow(mapping)
-  mapping[last, ] <- mapping[last, ] - centre
+  mapping <- space$centre_mapping(mapping)
   current <- phi %*% mapping
   history <- list()
   rows <- list()
@@ -714,12 +916,11 @@ gtm_em <- function(data, weights, model, phi, mapping, beta, keep_history) {
   converged <- FALSE
   iteration <- 0L
   repeat {
-    expectation <- gtm_expectation(centred, observed, current, beta, weights)
+    expectation <- space$expectation(current, beta)
     penalised <- expectation$log_likelihood -
-      regularisation / 2 * sum(mapping^2)
-    prototypes <- sweep(current, 2, centre, "+")
-    dimnames(prototypes) <- list(NULL, colnames(data))
-    assignment <- bmu(prototypes, data, weights)
+      regularisation / 2 * space$penalty(mapping)
+    prototypes <- space$prototypes(current)
+    assignment <- space$assign(prototypes, expectation)
     rows[[length(rows) + 1L]] <- data.frame(
       iteration = iteration,
       log_likelihood = expectation$log_likelihood,
@@ -740,30 +941,95 @@ gtm_em <- function(data, weights, model, phi, mapping, beta, keep_history) {
     }
     previous <- penalised
     iteration <- iteration + 1L
-    ## M step: the expected values of the missing coordinates given each
-    ## unit are those of its prototype
-    missing <- if (is.null(observed)) 0 else expectation$g - expectation$gd
-    targets <- expectation$rt + missing * current
     mapping <- solve_regularised(
-      crossprod(phi, phi * expectation$g), crossprod(phi, targets),
+      crossprod(phi, phi * expectation$g),
+      crossprod(phi, space$targets(expectation, current)),
       regularisation / beta
     )
     updated <- phi %*% mapping
-    gd <- if (is.null(observed)) expectation$g else expectation$gd
-    residuals <- expectation$sum_squares - 2 * sum(expectation$rt * updated) +
-      sum(gd * updated^2) + sum(missing * ((current - updated)^2 + 1 / beta))
+    residuals <- space$residuals(expectation, current, updated, beta)
     beta <- total * dimension /
       max(residuals, total * dimension * .Machine$double.eps)
     current <- updated
   }
-  trace <- do.call(rbind, rows)
-  mapping[nrow(mapping), ] <- mapping[nrow(mapping), ] + centre
-  dimnames(mapping) <- list(NULL, colnames(data))
   list(
-    prototypes = prototypes, mapping = mapping, beta = beta, unit = units,
-    trace = trace, converged = converged,
-    history = if (keep_history) {
-      array(unlist(history), c(dim(prototypes), length(history)),
+    prototypes = prototypes, mapping = space$restore_mapping(mapping),
+    beta = beta, unit = units, trace = do.call(rbind, rows),
+    converged = converged,
+    history = if (keep_history) space$history(history)
+  )
+}
+
+#' The space of vector data for the EM algorithm of the GTM
+#'
+#' The operations of `gtm_em()` on vector data, possibly with missing
+#' values: the EM runs on the data centred on their weighted means.
+#'
+#' @param data a numeric matrix, possibly with missing values.
+#' @param weights the weights of the observations, or `NULL`.
+#' @returns A list with `total` (the total weight), `dimension` (the number
+#'   of variables) and the functions `centre_prototypes()`,
+#'   `uncentre_mapping()`, `centre_mapping()`, `restore_mapping()`,
+#'   `steps()`, `expectation()`, `penalty()`, `prototypes()`, `assign()`,
+#'   `targets()`, `residuals()` and `history()`.
+#' @noRd
+vector_space <- function(data, weights) {
+  if (is.null(weights)) {
+    weights <- rep(1, nrow(data))
+  }
+  centre <- data_scaling(data, weights, "centre")$centre
+  centred <- sweep(data, 2, centre)
+  observed <- if (anyNA(centred)) !is.na(centred)
+  centred[is.na(centred)] <- 0
+  last_row <- function(mapping, shift) {
+    mapping[nrow(mapping), ] <- mapping[nrow(mapping), ] + shift
+    mapping
+  }
+  ## M step: the expected values of the missing coordinates given each
+  ## unit are those of its prototype
+  missing_part <- function(expectation) {
+    if (is.null(observed)) 0 else expectation$g - expectation$gd
+  }
+  list(
+    total = sum(weights),
+    dimension = ncol(data),
+    centre_prototypes = function(prototypes) sweep(prototypes, 2, centre),
+    uncentre_mapping = function(mapping) last_row(mapping, centre),
+    centre_mapping = function(mapping) last_row(mapping, -centre),
+    restore_mapping = function(mapping) {
+      mapping <- last_row(mapping, centre)
+      dimnames(mapping) <- list(NULL, colnames(data))
+      mapping
+    },
+    steps = function(prototypes, grid) {
+      pairs <- neighbour_pairs(grid)
+      steps <- prototypes[pairs[, 1], , drop = FALSE] -
+        prototypes[pairs[, 2], , drop = FALSE]
+      rowSums(steps^2)
+    },
+    expectation = function(current, beta) {
+      gtm_expectation(centred, observed, current, beta, weights)
+    },
+    penalty = function(mapping) sum(mapping^2),
+    prototypes = function(current) {
+      prototypes <- sweep(current, 2, centre, "+")
+      dimnames(prototypes) <- list(NULL, colnames(data))
+      prototypes
+    },
+    assign = function(prototypes, expectation) {
+      bmu(prototypes, data, weights)
+    },
+    targets = function(expectation, current) {
+      expectation$rt + missing_part(expectation) * current
+    },
+    residuals = function(expectation, current, updated, beta) {
+      missing <- missing_part(expectation)
+      gd <- if (is.null(observed)) expectation$g else expectation$gd
+      expectation$sum_squares - 2 * sum(expectation$rt * updated) +
+        sum(gd * updated^2) + sum(missing * ((current - updated)^2 + 1 / beta))
+    },
+    history = function(history) {
+      array(unlist(history), c(dim(history[[1]]), length(history)),
         dimnames = list(NULL, colnames(data), NULL)
       )
     }
@@ -772,28 +1038,18 @@ gtm_em <- function(data, weights, model, phi, mapping, beta, keep_history) {
 
 #' Initial variance of a GTM
 #'
-#' @param data the data, possibly with missing values.
-#' @param weights the weights of the observations.
-#' @param grid the prior structure.
-#' @param prototypes the initial prototypes.
+#' @param sdev the standard deviations of the data along their principal
+#'   axes (missing values replaced by the means of their variables).
+#' @param steps the squared distances between the initial prototypes of
+#'   the pairs of neighbouring units.
 #' @returns The larger of the variance along the third principal axis of
-#'   the data (missing values replaced by the means of their variables) and
-#'   half the mean squared distance between the prototypes of neighbouring
-#'   units, or the mean variance of the variables when both are zero (1 for
-#'   constant data).
+#'   the data and half the mean squared distance between the prototypes of
+#'   neighbouring units, or the mean variance of the principal axes when
+#'   both are zero (1 for constant data).
 #' @noRd
-initial_variance <- function(data, weights, grid, prototypes) {
-  filled <- fill_missing_means(data, weights)
-  sdev <- weighted_pca(filled, weights)$sdev
+initial_variance <- function(sdev, steps) {
   third <- if (length(sdev) >= 3L) sdev[3]^2 else 0
-  pairs <- neighbour_pairs(grid)
-  spread <- if (nrow(pairs) > 0L) {
-    steps <- prototypes[pairs[, 1], , drop = FALSE] -
-      prototypes[pairs[, 2], , drop = FALSE]
-    mean(rowSums(steps^2)) / 2
-  } else {
-    0
-  }
+  spread <- if (length(steps) > 0L) mean(steps) / 2 else 0
   variance <- max(third, spread)
   if (variance <= 0) {
     variance <- mean(sdev^2)
@@ -904,6 +1160,23 @@ gtm_posterior <- function(data, observed, prototypes, beta) {
     dimension <- rowSums(observed)
   }
   distances <- distances - 2 * tcrossprod(data, prototypes)
+  distance_posterior(distances, beta, dimension, nrow(prototypes))
+}
+
+#' Responsibilities and log-likelihood from squared distances
+#'
+#' @param distances the squared distances between the observations and the
+#'   prototypes (observations x units); negative values are replaced by
+#'   zero.
+#' @param beta the inverse of the variance of the Gaussians.
+#' @param dimension the dimension of the space of the data, a number or one
+#'   per observation (its observed variables).
+#' @param units the number of units.
+#' @returns A list with components `responsibilities` (observations x
+#'   units) and `log_likelihood` (the log-likelihood of each observation),
+#'   computed by the log-sum-exp of the exponents.
+#' @noRd
+distance_posterior <- function(distances, beta, dimension, units) {
   exponents <- -beta / 2 * pmax(distances, 0)
   largest <- exponents[cbind(
     seq_len(nrow(exponents)), max.col(exponents, ties.method = "first")
@@ -912,7 +1185,7 @@ gtm_posterior <- function(data, observed, prototypes, beta) {
   sums <- rowSums(responsibilities)
   list(
     responsibilities = responsibilities / sums,
-    log_likelihood = largest + log(sums) - log(nrow(prototypes)) +
+    log_likelihood = largest + log(sums) - log(units) +
       dimension / 2 * log(beta / (2 * pi))
   )
 }

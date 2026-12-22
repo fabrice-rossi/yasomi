@@ -31,7 +31,11 @@ The areas of the map are measured in the units of the distances between
 the units of the prior structure (the distance between neighbouring
 units being 1, for the mean neighbour on a sphere), along its tangent
 plane on a sphere; the areas in the space of the data in the units of
-the data, scaled if the specification scales them.
+the data, scaled if the specification scales them. For a GTM of
+dissimilarities or of a kernel, the space of the data is that of the
+observations embedded in a Euclidean space (pseudo-Euclidean for
+dissimilarities that are not Euclidean, whose directions of negative
+squared length are then ignored).
 }
 \examples{
 X <- scale(iris[1:4])

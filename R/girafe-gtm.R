@@ -261,8 +261,10 @@ unit_points <- function(grid) {
 gtm_responsibility_hover <- function(object, options, unit_tooltips, cells,
                                      call) {
   grid <- object$model$grid
-  responsibilities <- gtm_responsibilities(object, options$new_data, call)$
-    responsibilities
+  responsibilities <- gtm_responsibilities(
+    object, options$new_data,
+    call = call
+  )$responsibilities
   names <- rownames(responsibilities)
   index <- observation_index(
     options$observation, names, nrow(responsibilities), call
@@ -343,8 +345,10 @@ gtm_components_hover <- function(object, data, tips) {
 #' @noRd
 gtm_means_hover <- function(object, points, options, tips, groups, call) {
   parts <- options$tooltip
-  responsibilities <- gtm_responsibilities(object, options$new_data, call)$
-    responsibilities
+  responsibilities <- gtm_responsibilities(
+    object, options$new_data,
+    call = call
+  )$responsibilities
   n <- nrow(responsibilities)
   names <- tooltip_names(rownames(responsibilities), n)
   largest <- responsibilities[cbind(seq_len(n), points$unit)]

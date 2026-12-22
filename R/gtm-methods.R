@@ -19,10 +19,16 @@
 #'
 #' @param object a fitted GTM, an object of class `"gtm_fit"` (see
 #'   [fit.gtm_model()]).
-#' @param new_data optional new observations, a numeric matrix or data frame
-#'   with the variables of the data (see [predict()][predict.som_numeric()]);
-#'   by default, the observations used to fit the map, which must have been
-#'   kept (`keep_data = TRUE`).
+#' @param new_data optional new observations, represented as for
+#'   [predict()][predict.som_numeric()]: for a GTM of vector data, a numeric
+#'   matrix or data frame with the variables of the data, for a GTM of
+#'   dissimilarities, their dissimilarities with the observations used to
+#'   fit the map (in rows), for a GTM of a kernel, its values; by default,
+#'   the observations used to fit the map, which must have been kept
+#'   (`keep_data = TRUE`) for vector data and kernels.
+#' @param ... for a GTM of a kernel with `new_data`, `new_data_norms`: the
+#'   squared norms of the new observations in the feature space of the
+#'   kernel (see [predict()][predict.som_numeric()]).
 #' @returns `responsibilities()` returns a matrix with one row per
 #'   observation and one column per unit, whose rows sum to one.
 #'   `posterior_means()` returns a data frame with one row per observation
@@ -46,17 +52,17 @@
 #' # the responsibilities for the first observation
 #' autoplot(gtm, type = "responsibilities", observation = 1)
 #' @export
-responsibilities <- function(object, new_data = NULL) {
+responsibilities <- function(object, new_data = NULL, ...) {
   check_gtm_fit(object)
-  gtm_responsibilities(object, new_data, call = rlang::current_env())$
+  gtm_responsibilities(object, new_data, ..., call = rlang::current_env())$
     responsibilities
 }
 
 #' @rdname responsibilities
 #' @export
-posterior_means <- function(object, new_data = NULL) {
+posterior_means <- function(object, new_data = NULL, ...) {
   check_gtm_fit(object)
-  posterior <- gtm_responsibilities(object, new_data,
+  posterior <- gtm_responsibilities(object, new_data, ...,
     call = rlang::current_env()
   )
   latent_means(object$model$grid, posterior$responsibilities)
@@ -88,11 +94,26 @@ check_gtm_fit <- function(object, arg = rlang::caller_arg(object),
 #' @param object a fitted GTM.
 #' @param new_data `NULL` for the training observations, or new
 #'   observations.
+#' @param ... `new_data_norms` for a GTM of a kernel.
 #' @param call the environment of the call, for the error messages.
-#' @returns The list returned by `gtm_posterior()`, for all the
+#' @returns The list returned by `gtm_posterior()` (vector data) or
+#'   `distance_posterior()` (dissimilarities and kernels), for all the
 #'   observations.
 #' @noRd
-gtm_responsibilities <- function(object, new_data, call) {
+gtm_responsibilities <- function(object, new_data, ..., call) {
+  if (!inherits(object, "som_numeric")) {
+    distances <- observation_distances(object, new_data, ...,
+      what = "The posterior distribution of the observations", call = call
+    )
+    posterior <- distance_posterior(
+      distances, object$beta, object$dimension, ncol(distances)
+    )
+    dimnames(posterior$responsibilities) <- list(
+      rownames(distances), as.character(seq_len(ncol(distances)))
+    )
+    return(posterior)
+  }
+  rlang::check_dots_empty(call = call)
   if (is.null(new_data)) {
     if (is.null(object$data)) {
       abort_missing_data("The posterior distribution of the observations",
@@ -193,7 +214,15 @@ latent_means <- function(grid, responsibilities) {
 #' that of new observations is not weighted. The number of parameters,
 #' `df`, is the number of weights of the mapping (the number of basis
 #' functions, plus one, times the number of variables), plus one for
-#' \eqn{\beta}{beta}, without accounting for the regularisation.
+#' \eqn{\beta}{beta}, without accounting for the regularisation. For a
+#' GTM of dissimilarities or of a kernel, the number of variables is the
+#' dimension of the space of the data (see the section "Dissimilarities and
+#' kernels" of [fit.gtm_model()]).
+#'
+#' The log-likelihood of a GTM of dissimilarities or of a kernel is that of
+#' the observations embedded in a Euclidean space of this dimension: it is
+#' the log-likelihood of the vector GTM when the dissimilarities are the
+#' Euclidean distances between vectors.
 #'
 #' The log-likelihood of new data measures how well the map generalises,
 #' to compare maps of different sizes or basis functions.
@@ -201,7 +230,8 @@ latent_means <- function(grid, responsibilities) {
 #' @param object a fitted GTM, an object of class `"gtm_fit"` (see
 #'   [fit.gtm_model()]).
 #' @param new_data optional new observations (see [posterior_means()]).
-#' @param ... not used.
+#' @param ... for a GTM of a kernel with `new_data`, `new_data_norms` (see
+#'   [posterior_means()]).
 #' @returns An object of class `"logLik"`.
 #' @family GTM
 #' @examples
@@ -215,8 +245,8 @@ latent_means <- function(grid, responsibilities) {
 #' c(logLik(smooth, X[-train, ]), logLik(flexible, X[-train, ]))
 #' @export
 logLik.gtm_fit <- function(object, new_data = NULL, ...) {
-  rlang::check_dots_empty()
   if (is.null(new_data)) {
+    rlang::check_dots_empty()
     value <- object$trace$log_likelihood[nrow(object$trace)]
     n <- if (is.null(object$weights)) {
       length(object$unit)
@@ -224,14 +254,15 @@ logLik.gtm_fit <- function(object, new_data = NULL, ...) {
       sum(object$weights)
     }
   } else {
-    posterior <- gtm_responsibilities(object, new_data,
+    posterior <- gtm_responsibilities(object, new_data, ...,
       call = rlang::current_env()
     )
     value <- sum(posterior$log_likelihood)
     n <- length(posterior$log_likelihood)
   }
+  variables <- object$dimension %||% ncol(object$mapping)
   structure(value,
-    df = length(object$mapping) + 1L, nobs = n, class = "logLik"
+    df = nrow(object$mapping) * variables + 1L, nobs = n, class = "logLik"
   )
 }
 
@@ -253,7 +284,11 @@ logLik.gtm_fit <- function(object, new_data = NULL, ...) {
 #' the units of the prior structure (the distance between neighbouring
 #' units being 1, for the mean neighbour on a sphere), along its tangent
 #' plane on a sphere; the areas in the space of the data in the units of
-#' the data, scaled if the specification scales them.
+#' the data, scaled if the specification scales them. For a GTM of
+#' dissimilarities or of a kernel, the space of the data is that of the
+#' observations embedded in a Euclidean space (pseudo-Euclidean for
+#' dissimilarities that are not Euclidean, whose directions of negative
+#' squared length are then ignored).
 #'
 #' @param object a fitted GTM, an object of class `"gtm_fit"` (see
 #'   [fit.gtm_model()]).
@@ -334,7 +369,10 @@ latent_jacobian <- function(object, points = NULL) {
   model <- object$model
   basis <- latent_basis(model, points)
   functions <- seq_len(ncol(basis$phi) - 1L)
-  weights <- object$mapping[functions, , drop = FALSE]
+  ## a GTM of dissimilarities or of a kernel measures the derivatives by
+  ## the weights of its metric (see `metric_weights()`)
+  weights <- object$metric_weights %||%
+    object$mapping[functions, , drop = FALSE]
   values <- basis$phi[, functions, drop = FALSE] / basis$sigma^2
   ## the derivative of a Gaussian of the distance to its centre along a
   ## direction is its value times the offset towards the centre along this
@@ -367,9 +405,12 @@ latent_jacobian <- function(object, points = NULL) {
 #' @returns `print()` returns `x` invisibly and `format()` a character
 #'   vector. `summary()` returns an object of class `"summary_gtm_fit"`, a
 #'   list with components `model`, `log_likelihood`, `aic`, `bic`, `beta`,
-#'   `iterations`, `converged`, `error` (the quantisation error), `n` (the
-#'   number of observations) and `empty` (the number of units with no
-#'   observation).
+#'   `trace`, `converged`, `error` (the quantisation error), `n` (the
+#'   number of observations), `empty` (the number of units with no
+#'   observation), `type` (the type of the data: `"numerical"`,
+#'   `"relational"` or `"kernel"`), `dimension` (the dimension of the space
+#'   of the data) and `scale` (the factor dividing the dissimilarities, 1
+#'   for vector data).
 #' @family GTM
 #' @examples
 #' X <- scale(iris[1:4])
@@ -382,7 +423,7 @@ format.gtm_fit <- function(x, ...) {
   cli::cli_format_method({
     cli::cli_h2("Generative topographic mapping")
     cli::cli_ul()
-    gtm_cli_items(x$model)
+    gtm_cli_items(x$model, som_type(x), x$dimension, x$scale %||% 1)
     gtm_fit_items(x$trace, x$converged, x$beta)
     cli::cli_end()
   })
@@ -408,7 +449,9 @@ summary.gtm_fit <- function(object, ...) {
       converged = object$converged,
       error = object$trace$error[nrow(object$trace)],
       n = length(object$unit),
-      empty = object$model$grid$size - length(unique(object$unit))
+      empty = object$model$grid$size - length(unique(object$unit)),
+      type = som_type(object), dimension = object$dimension,
+      scale = object$scale %||% 1
     ),
     class = "summary_gtm_fit"
   )
@@ -429,7 +472,7 @@ format.summary_gtm_fit <- function(x, ...) {
     cli::cli_li("Quantisation error: {.val {signif(x$error, 6)}}.")
     cli::cli_li("{.val {x$n}} observation{?s}, {.val {x$empty}} empty
                  unit{?s}.")
-    gtm_cli_items(x$model)
+    gtm_cli_items(x$model, x$type %||% "numerical", x$dimension, x$scale %||% 1)
     gtm_fit_items(x$trace, x$converged, x$beta)
     cli::cli_end()
   })

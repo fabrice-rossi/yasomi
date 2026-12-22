@@ -460,8 +460,10 @@ gtm_magnification_plotly <- function(object, display, unit_hover) {
 gtm_responsibility_plotly <- function(object, display, options, unit_hover,
                                       call) {
   grid <- object$model$grid
-  responsibilities <- gtm_responsibilities(object, options$new_data, call)$
-    responsibilities
+  responsibilities <- gtm_responsibilities(
+    object, options$new_data,
+    call = call
+  )$responsibilities
   names <- rownames(responsibilities)
   index <- observation_index(
     options$observation, names, nrow(responsibilities), call
@@ -637,8 +639,10 @@ gtm_means_plotly <- function(object, display, options, tips, groups, link,
                              call) {
   grid <- object$model$grid
   points <- display$data
-  responsibilities <- gtm_responsibilities(object, options$new_data, call)$
-    responsibilities
+  responsibilities <- gtm_responsibilities(
+    object, options$new_data,
+    call = call
+  )$responsibilities
   n <- nrow(points)
   names <- tooltip_names(rownames(responsibilities), n)
   largest <- responsibilities[cbind(seq_len(n), points$unit)]

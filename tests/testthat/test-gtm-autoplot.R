@@ -669,3 +669,47 @@ test_that("the filled contours of a GTM are drawn (#157)", {
     ggplot2::autoplot(sphere, type = "components", variables = 1)
   )
 })
+
+test_that("relational and kernel GTMs have the displays of their posterior (#157)", {
+  skip_if_not_installed("ggplot2")
+  data <- gtm_data()
+  rownames(data) <- paste0("flower ", seq_len(nrow(data)))
+  grid <- som_grid(8, 6, topology = "hexagonal")
+  vector <- small_gtm(grid, data)
+  maps <- list(
+    small_gtm(grid, dist(data)),
+    small_gtm(grid, as_kernel_matrix(tcrossprod(data)))
+  )
+  for (map in maps) {
+    for (type in c("means", "magnification", "mass")) {
+      expect_equal(
+        ggplot2::fortify(map, type = type),
+        ggplot2::fortify(vector, type = type),
+        tolerance = 1e-8
+      )
+    }
+    expect_equal(
+      ggplot2::fortify(map, type = "responsibilities", observation = 3),
+      ggplot2::fortify(vector, type = "responsibilities", observation = 3),
+      tolerance = 1e-8
+    )
+    expect_equal(
+      ggplot2::fortify(map, type = "training"),
+      ggplot2::fortify(vector, type = "training"),
+      tolerance = 1e-8
+    )
+  }
+  expect_snapshot(error = TRUE, {
+    ggplot2::autoplot(maps[[1]], type = "components")
+    ggplot2::autoplot(maps[[2]], type = "prototypes")
+    ggplot2::autoplot(maps[[1]], type = "projection")
+  })
+  # the glyphs of values given for the units
+  shown <- ggplot2::fortify(maps[[1]],
+    type = "prototypes", values = vector$prototypes
+  )
+  expect_equal(
+    shown,
+    ggplot2::fortify(vector, type = "prototypes", values = vector$prototypes)
+  )
+})
