@@ -18,7 +18,7 @@ relational_keep_positive <- function(val, with.warning = TRUE) {
   if (with.warning && valmin < -sqrt(.Machine$double.eps)) {
     cli::cli_warn(
       c("Negative squared dissimilarities replaced by zero",
-        "i" = "The smallest value is {.val {valmin}}: the
+        "i" = "The smallest value is {.val {signif(valmin, 3)}}: the
                      dissimilarities may not be Euclidean."
       ),
       class = "yasomi_warning_negative", value = valmin
@@ -51,8 +51,8 @@ with_negative_summary <- function(expr, call) {
     cli::cli_warn(
       c("Negative squared dissimilarities replaced by zero during the
          training",
-        "i" = "The smallest value is {.val {smallest}}: the dissimilarities
-               may not be Euclidean."
+        "i" = "The smallest value is {.val {signif(smallest, 3)}}: the
+               dissimilarities may not be Euclidean."
       ),
       class = "yasomi_warning_negative", value = smallest, call = call
     )
