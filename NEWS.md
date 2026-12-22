@@ -970,7 +970,9 @@ given by `fortify()` methods and by functions returning data frames.
   of a map of vector data, in their original units, or any variables. Its
   `autoplot()` method writes the characteristic variables on the map, over
   a light grid and light borders between the super-clusters (#80), or
-  draws the test values as a heat map (#66).
+  draws the test values as a heat map (#66). The labels of a super-cluster
+  are written where its region is widest, as large as the region allows,
+  so that they stay legible on large maps.
 * `variable_importance()` measures the importance of the variables of a
   map of vector data by permutation, as the proportion of the observations
   assigned to another unit and as the increase of the quantisation error

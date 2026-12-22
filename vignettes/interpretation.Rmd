@@ -123,16 +123,18 @@ the skewed ones).
 ### Labels on the map
 
 `autoplot()` writes the most characteristic variables of each
-super-cluster on the map, in the cell of its central unit, preceded by `+`
-when the mean of the super-cluster is above the overall mean and by `-`
-otherwise; `n` and `threshold` choose the number of labels and their
-minimal test value.
+super-cluster on the map, preceded by `+` when the mean of the
+super-cluster is above the overall mean and by `-` otherwise; `n` and
+`threshold` choose the number of labels and their minimal test value. The
+labels are written where the region of the super-cluster is widest, as
+large as it allows.
 
 ```{r describe-clusters}
 #| fig.alt: >
 #|   The hexagonal grid of 48 units with thick borders between four
-#|   super-clusters and three labels written in the middle of each of them,
-#|   in red for the variables above the mean and in blue for those below.
+#|   super-clusters and three labels written in each of them, in red for
+#|   the variables above the mean and in blue for those below, larger in
+#|   the large super-cluster 1.
 #|   Super-cluster 1, on the left, has the labels -infant_mortality,
 #|   +over_65 and +gdp_per_capita; super-cluster 2, in the middle,
 #|   +electricity, -over_65 and -renewable_energy; super-cluster 3, on the

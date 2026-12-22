@@ -28,7 +28,8 @@ labels.}
 \code{autoplot()} returns a ggplot object. \code{fortify()} returns a data
 frame: for \code{"labels"}, one row per label, with columns \code{group},
 \code{label}, \code{sign} (\code{"+"} or \code{"-"}), \code{test_value}, \code{unit} (where the
-label is written), \code{x} and \code{y} (its position); for \code{"heatmap"}, the
+label is written), \code{x} and \code{y} (its position) and \code{size} (its font
+size, in millimetres); for \code{"heatmap"}, the
 description with a \code{label} column (the variable or the level).
 }
 \description{
@@ -44,9 +45,12 @@ levels, written \code{variable=level}) of largest test values in absolute
 value, if above \code{threshold}, preceded by \code{+} when the mean of the
 group is above the overall mean and by \code{-} otherwise, in two colours,
 as the labels of LabelSOM (Rauber and Merkl, 1999). The labels of a
-unit are written in its cell; those of a super-cluster in the cell of
-its unit closest to the centre of its units, the borders between the
-super-clusters being drawn.
+unit are written in its cell. The labels of a super-cluster are
+written where its region is widest, the borders between the
+super-clusters being drawn: they are stacked in a block centred on
+the unit of the super-cluster where the block can be largest without
+covering the cells of other super-clusters, and sized to fill it (at
+most 3.5 mm), so that large regions have larger labels.
 \item \code{"heatmap"}: the test values of all the variables or levels (rows, in
 the order of the data) and groups (columns), as tiles coloured from
 blue (negative) to red (positive).

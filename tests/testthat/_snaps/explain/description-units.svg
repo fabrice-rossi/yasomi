@@ -69,9 +69,9 @@
 <g clip-path='url(#cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA=)'>
 <rect x='617.68' y='273.89' width='96.84' height='45.52' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
 <rect x='623.16' y='279.37' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #EBEBEB;' />
-<text x='631.80' y='291.44' text-anchor='middle' style='font-size: 9.96px; fill: #B2182B; font-family: sans;' textLength='5.54px' lengthAdjust='spacingAndGlyphs'>a</text>
+<text x='631.80' y='291.80' text-anchor='middle' style='font-size: 11.00px; fill: #B2182B; font-family: sans;' textLength='6.12px' lengthAdjust='spacingAndGlyphs'>a</text>
 <rect x='623.16' y='296.65' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #EBEBEB;' />
-<text x='631.80' y='308.72' text-anchor='middle' style='font-size: 9.96px; fill: #2166AC; font-family: sans;' textLength='5.54px' lengthAdjust='spacingAndGlyphs'>a</text>
+<text x='631.80' y='309.08' text-anchor='middle' style='font-size: 11.00px; fill: #2166AC; font-family: sans;' textLength='6.12px' lengthAdjust='spacingAndGlyphs'>a</text>
 <text x='645.92' y='291.04' style='font-size: 8.80px; font-family: sans;' textLength='63.12px' lengthAdjust='spacingAndGlyphs'>above the mean</text>
 <text x='645.92' y='308.32' style='font-size: 8.80px; font-family: sans;' textLength='62.14px' lengthAdjust='spacingAndGlyphs'>below the mean</text>
 <text x='5.48' y='62.97' style='font-size: 13.20px; font-family: sans;' textLength='95.40px' lengthAdjust='spacingAndGlyphs'>description units</text>

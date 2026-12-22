@@ -216,12 +216,85 @@ test_that("the association of variables with the map is tested (#66)", {
   expect_error(som_association(d$map, data, n_perm = -1))
 })
 
+#' The largest font sizes of blocks of labels, by bisection over all the
+#' units
+naive_block_scales <- function(pts, members, others, half, corners) {
+  vapply(members, function(unit) {
+    centre <- pts[unit, ]
+    fits <- function(size) {
+      inside <- all(centre - size * half >= corners[1, ]) &&
+        all(centre + size * half <= corners[2, ])
+      covered <- others &
+        abs(pts[, 1] - centre[1]) < size * half[1] + 0.5 &
+        abs(pts[, 2] - centre[2]) < size * half[2] + 0.5
+      inside && !any(covered)
+    }
+    low <- 0
+    high <- 100
+    for (step in 1:60) {
+      middle <- (low + high) / 2
+      if (fits(middle)) low <- middle else high <- middle
+    }
+    low
+  }, numeric(1))
+}
+
+test_that("the labels of a region fill its widest part", {
+  for (topology in c("rectangular", "hexagonal")) {
+    grid <- som_grid(12, 8, topology = topology)
+    pts <- unname(grid$pts)
+    # the four left columns and the top row, and the rest
+    top <- abs(pts[, 2] - max(pts[, 2])) < 1e-8
+    groups <- ifelse(pts[, 1] < 3.9 | top, 1L, 2L)
+    corners <- rbind(apply(pts, 2, min) - 0.5, apply(pts, 2, max) + 0.5)
+    for (g in 1:2) {
+      members <- which(groups == g)
+      for (half in list(c(0.3, 0.1), c(0.05, 0.4))) {
+        expect_equal(
+          block_scales(pts, members, groups != g, half, corners),
+          naive_block_scales(pts, members, groups != g, half, corners),
+          tolerance = 1e-8
+        )
+      }
+    }
+  }
+  # on a wide map, the labels of the narrow region are smaller
+  for (topology in c("rectangular", "hexagonal")) {
+    grid <- som_grid(40, 20, topology = topology)
+    pts <- unname(grid$pts)
+    top <- abs(pts[, 2] - max(pts[, 2])) < 1e-8
+    groups <- ifelse(pts[, 1] < 3.9 | top, 1L, 2L)
+    labels <- c("+first", "+second", "-third", "+wide")
+    placed <- region_labels(c(1, 1, 1, 2), labels, grid, groups)
+    # the block of the first region is in its columns, not in its arm
+    expect_true(all(pts[placed$unit[1:3], 1] < 3.9))
+    expect_false(top[placed$unit[1]])
+    expect_identical(placed$x[1:3], rep(pts[placed$unit[1], 1], 3))
+    expect_equal(mean(placed$y[1:3]), pts[placed$unit[1], 2])
+    expect_true(all(diff(placed$y[1:3]) < 0))
+    expect_identical(placed$size[1:3], rep(placed$size[1], 3))
+    # the larger region has larger labels
+    expect_gt(placed$size[4], placed$size[1])
+    expect_true(all(placed$size >= 1.5 & placed$size <= 3.5))
+  }
+  # a region without neighbours is bounded by the map only
+  grid <- som_grid(3, 2)
+  expect_equal(
+    block_scales(grid$pts, 1:6, rep(FALSE, 6), c(1, 1), rbind(c(0, 0), c(3, 2))),
+    pmin(
+      grid$pts[, 1], 3 - grid$pts[, 1], grid$pts[, 2], 2 - grid$pts[, 2]
+    )
+  )
+})
+
 test_that("the descriptions are drawn (#66)", {
   skip_if_not_installed("ggplot2")
   d <- explain_data()
   description <- describe_units(d$map)
   labels <- ggplot2::fortify(description, n = 1, threshold = 3)
-  expect_named(labels, c("group", "label", "sign", "test_value", "unit", "x", "y"))
+  expect_named(
+    labels, c("group", "label", "sign", "test_value", "unit", "x", "y", "size")
+  )
   expect_lte(max(table(labels$group)), 1)
   expect_true(all(abs(labels$test_value) >= 3))
   expect_identical(labels$unit, as.integer(labels$group))
@@ -235,7 +308,7 @@ test_that("the descriptions are drawn (#66)", {
       )]
     )
   )
-  # the labels of a super-cluster are written in its central unit
+  # the labels of a super-cluster are written in one of its units
   clusters <- super_cluster(d$map, k = 3)
   by_cluster <- describe_units(d$map, iris["Species"], clusters)
   cluster_labels <- ggplot2::fortify(by_cluster, n = 3)
@@ -244,6 +317,7 @@ test_that("the descriptions are drawn (#66)", {
     unname(clusters$cluster[cluster_labels$unit]),
     as.integer(cluster_labels$group)
   )
+  expect_true(all(cluster_labels$size >= 1.5 & cluster_labels$size <= 3.5))
   heatmap <- ggplot2::fortify(by_cluster, type = "heatmap")
   expect_identical(
     levels(heatmap$label), rev(paste0("Species=", levels(iris$Species)))
