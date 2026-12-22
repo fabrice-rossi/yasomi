@@ -110,9 +110,12 @@ an object of class <code>"summary_gtm_fit"</code>.</p></dd>
     <p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> returns <code>x</code> invisibly and <code><a href="https://rdrr.io/r/base/format.html" class="external-link">format()</a></code> a character
 vector. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> returns an object of class <code>"summary_gtm_fit"</code>, a
 list with components <code>model</code>, <code>log_likelihood</code>, <code>aic</code>, <code>bic</code>, <code>beta</code>,
-<code>iterations</code>, <code>converged</code>, <code>error</code> (the quantisation error), <code>n</code> (the
-number of observations) and <code>empty</code> (the number of units with no
-observation).</p>
+<code>trace</code>, <code>converged</code>, <code>error</code> (the quantisation error), <code>n</code> (the
+number of observations), <code>empty</code> (the number of units with no
+observation), <code>type</code> (the type of the data: <code>"numerical"</code>,
+<code>"relational"</code> or <code>"kernel"</code>), <code>dimension</code> (the dimension of the space
+of the data) and <code>scale</code> (the factor dividing the dissimilarities, 1
+for vector data).</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

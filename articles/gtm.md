@@ -493,6 +493,102 @@ the lower middle and low income ones towards the left and right edges,
 which meet on the sphere, in darker
 regions.](gtm_files/figure-html/sphere-means-1.png)
 
+## Dissimilarities
+
+[`fit()`](https://generics.r-lib.org/reference/fit.html) fits a GTM to
+dissimilarities too (Gisbrecht, Mokbel and Hammer, 2011): as those of a
+relational SOM (see
+[`vignette("dissimilarities")`](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.md)),
+its prototypes are combinations of the countries. On the Euclidean
+distances between the rows of `X`, it is the GTM above. The Manhattan
+distance sums the absolute differences of the indicators: a country far
+from the others on a single indicator is less isolated than with the
+Euclidean distance.
+
+The Gaussians of the GTM live in a Euclidean space in which the
+countries are embedded according to their distances. The Manhattan
+distances are not Euclidean: the doubly centred matrix of their squares
+has negative eigenvalues, the directions of negative squared length of
+the embedding, which the fit ignores.
+
+``` r
+
+distances <- dist(X, method = "manhattan")
+n <- nrow(X)
+centring <- diag(n) - 1 / n
+values <- eigen(-centring %*% as.matrix(distances)^2 %*% centring / 2,
+  symmetric = TRUE, only.values = TRUE
+)$values
+positive <- values[values > 1e-10 * max(values)]
+c(positive = length(positive), negative = sum(values < 0))
+#> positive negative 
+#>       54       66
+round(sum(positive[1:19]) / sum(positive), 2)
+#> [1] 0.95
+```
+
+The dimension of the embedding sets the variance of the noise: by
+default, it is the number of directions of positive variance, 54 here,
+against 19 indicators. Most of these directions hold little variance:
+the first 19 hold 95% of it. Spread over 54 dimensions, the noise would
+be small and the responsibilities sharp, so we give the GTM the
+dimension of the indicators. `scaling = "unit_variance"` scales the
+distances as a whole, as the standardised indicators, and the fit warns
+that the relational formula gave negative squared distances, replaced by
+zero.
+
+``` r
+
+manhattan <- fit(
+  gtm_model(grid, scaling = "unit_variance", dimension = 19), distances
+)
+#> Warning in fit(gtm_model(grid, scaling = "unit_variance", dimension = 19), : Negative squared dissimilarities replaced by zero during the training
+#> ℹ The smallest value is -3.6: the dissimilarities may not be Euclidean.
+manhattan
+#> 
+#> ── Generative topographic mapping ──
+#> 
+#> • Grid: hexagonal grid of 24 x 18 units, diameter 27.73.
+#> • Data: dissimilarities, embedded in 19 dimensions.
+#> • Basis: 9 Gaussian functions and a constant, on a hexagonal grid of 3 x 3
+#> units, diameter 2.646, standard deviation 8.984 (width 1).
+#> • Regularisation: 0.001.
+#> • Scaling: dissimilarities divided by 3.929 (unit mean variance along the axes
+#> of the embedding).
+#> • Training: EM algorithm, 168 iterations, converged.
+#> • Variance of the Gaussians: 1.499.
+```
+
+The displays of the posterior apply, side by side here without the
+magnification factors, whose units differ between the two distances:
+
+``` r
+
+euclidean_means <- autoplot(gtm, colour = income, background = "none") +
+  ggtitle("Euclidean")
+manhattan_means <- autoplot(manhattan, colour = income, background = "none") +
+  ggtitle("Manhattan")
+euclidean_means + manhattan_means + plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
+```
+
+![Two panels side by side, the GTMs of the Euclidean and of the
+Manhattan distances, each showing a point for each country at its
+posterior mean, coloured by its income group, within the outline of the
+map. On both maps, the high income countries are on the left and the low
+income ones on the right edge. On the Euclidean map, the upper middle
+income countries fill the centre from top to bottom, and the lower
+middle income ones are right of them. On the Manhattan map, the high
+income countries also line the bottom edge, and the middle income ones
+gather in the centre and in the upper right corner, among the low income
+ones.](gtm_files/figure-html/manhattan-means-1.png)
+
+The two maps order the countries alike, from the high incomes to the low
+ones: the horizontal coordinates of their posterior means correlate at
+0.9. The component planes, the prototypes and the projection need
+vectors: the prototypes of the relational GTM are combinations of the
+countries.
+
 ## References
 
 Bishop, C. M., Svensén, M. and Williams, C. K. I. (1997) Magnification
@@ -501,3 +597,6 @@ International Conference on Artificial Neural Networks*, pp. 64–69.
 
 Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998) GTM: the
 generative topographic mapping, *Neural Computation*, 10(1), 215–234.
+
+Gisbrecht, A., Mokbel, B. and Hammer, B. (2011) Relational generative
+topographic mapping, *Neurocomputing*, 74(9), 1359–1371.

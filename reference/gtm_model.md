@@ -4,7 +4,7 @@
 Svensén and Williams, 1998), the probabilistic counterpart of the
 self-organising map, which
 [`fit()`](https://generics.r-lib.org/reference/fit.html) then fits to
-vector data
+vector data, dissimilarities or a kernel
 ([`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)).
 The units of the prior structure are the points of a latent space,
 mapped smoothly into the space of the data; each one is the centre of a
@@ -22,7 +22,8 @@ gtm_model(
   max_iter = 500,
   tol = 1e-04,
   init = som_init_pca(),
-  scaling = c("none", "centre", "unit_variance")
+  scaling = c("none", "centre", "unit_variance"),
+  dimension = NULL
 )
 
 # S3 method for class 'gtm_model'
@@ -80,7 +81,18 @@ update(object, ...)
 
   the scaling of the variables before the fit, as for
   [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md):
-  `"none"` (default), `"centre"` or `"unit_variance"`.
+  `"none"` (default), `"centre"` or `"unit_variance"`. Dissimilarities
+  and kernels take `"none"` or `"unit_variance"`, which scales them as a
+  whole (see the section "Dissimilarities and kernels" of
+  [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)).
+
+- dimension:
+
+  for dissimilarities and kernels, the dimension of the space of the
+  data, or `NULL` for the rank of their embedding in a Euclidean space
+  (see the section "Dissimilarities and kernels" of
+  [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)).
+  Vector data refuse it: their dimension is their number of variables.
 
 - object:
 
@@ -96,8 +108,8 @@ update(object, ...)
 
 An object of class `"gtm_model"`, a list with components `grid`, `basis`
 (the prior structure of the basis functions, the default one when
-`basis` is `NULL`), `width`, `regularisation`, `max_iter`, `tol`, `init`
-and `scaling`.
+`basis` is `NULL`), `width`, `regularisation`, `max_iter`, `tol`,
+`init`, `scaling` and `dimension`.
 
 ## The model
 
@@ -131,7 +143,10 @@ and its magnification factors
 The prior of the weights shrinks the mapping towards the mean of the
 data (they are centred during the fit): its strength depends on the
 scale of the data, which should be scaled (`scaling = "unit_variance"`)
-unless their variables are comparable.
+unless their variables are comparable. Dissimilarities and kernels are
+scaled as a whole (see the section "Dissimilarities and kernels" of
+[`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)):
+unless they are scaled already, they should be scaled too.
 
 ## Prior structures
 
@@ -266,6 +281,18 @@ gtm_model(som_grid(12, 8, topology = "hexagonal", wrap = "both"))
 #> • Basis: 12 Gaussian functions and a constant, on a hexagonal grid of 3 x 4
 #> units, wrapped into a torus, diameter 2, standard deviation 3.097 (width 1).
 #> • Regularisation: 0.001.
+#> • Training: EM algorithm, at most 500 iterations, tolerance 1e-04.
+#> • Initialisation: principal component analysis.
+# for dissimilarities, scaled as a whole
+gtm_model(som_grid(14, 10), scaling = "unit_variance")
+#> 
+#> ── Generative topographic mapping specification ──
+#> 
+#> • Grid: rectangular grid of 14 x 10 units, diameter 17.2.
+#> • Basis: 4 Gaussian functions and a constant, on a rectangular grid of 2 x 2
+#> units, diameter 2.828, standard deviation 11 (width 1).
+#> • Regularisation: 0.001.
+#> • Scaling: centred variables of unit variance.
 #> • Training: EM algorithm, at most 500 iterations, tolerance 1e-04.
 #> • Initialisation: principal component analysis.
 ```

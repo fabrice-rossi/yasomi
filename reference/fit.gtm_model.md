@@ -4,7 +4,9 @@ The [`fit()`](https://generics.r-lib.org/reference/fit.html) method for
 the specifications created by
 [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md):
 fits the generative topographic mapping to vector data by the EM
-algorithm (Bishop, Svensén and Williams, 1998).
+algorithm (Bishop, Svensén and Williams, 1998), or to dissimilarities or
+a kernel (Gisbrecht, Mokbel and Hammer, 2011; see the section
+"Dissimilarities and kernels").
 
 ## Usage
 
@@ -30,7 +32,8 @@ fit(
 
 - data:
 
-  the data: a numeric matrix or data frame.
+  the data: a numeric matrix or data frame, a `"dist"` object or a
+  kernel matrix (see the section "Dissimilarities and kernels").
 
 - ...:
 
@@ -61,8 +64,10 @@ fit(
 ## Value
 
 A fitted mapping, an object of class `"gtm_fit"` (and `"gtm_numeric"`,
-`"som_numeric"` and `"som_fit"`): a list with the components of a
-self-organising map fitted to vector data (see
+`"som_numeric"` and `"som_fit"` for vector data, `"gtm_relational"`,
+`"som_relational"` and `"som_fit"` for dissimilarities, `"gtm_kernel"`,
+`"som_kernel"` and `"som_fit"` for a kernel): a list with the components
+of a self-organising map fitted to the same type of data (see
 [`fit()`](https://generics.r-lib.org/reference/fit.html)), whose `trace`
 has one row per E step, with columns `iteration` (0 for the initial
 mapping), `log_likelihood`, `penalised_log_likelihood`, `beta`, `error`
@@ -71,9 +76,18 @@ mapping), `log_likelihood`, `penalised_log_likelihood`, `beta`, `error`
 
 - `mapping`: the weights \\W\\ of the mapping, one row per basis
   function (the last one for the constant) and one column per variable,
-  named as the variables;
+  named as the variables, or one column per observation for
+  dissimilarities and kernels (the coefficients of the prototypes being
+  \\\Phi W\\);
 
 - `beta`: the inverse of the variance of the Gaussians;
+
+- `dimension`: the dimension of the space of the data, the number of
+  variables of vector data (see the section "Dissimilarities and
+  kernels");
+
+- `scale`: for dissimilarities and kernels, the factor dividing the
+  dissimilarities during the fit (1 without scaling);
 
 - `converged`: whether the fit converged before `max_iter` iterations.
 
@@ -99,6 +113,11 @@ warning of class `"yasomi_warning_coarse_grid"`, when the prototypes of
 neighbouring units are more than three standard deviations of the noise
 apart (the median over the pairs of neighbours, `prototype_step` in
 [glance()](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)).
+It warns that the mapping is nearly constant, with a warning of class
+`"yasomi_warning_collapsed_mapping"`, when all the prototypes lie within
+half a standard deviation of the noise of their mean: the prior of the
+mapping is then too strong for the scale of the data, which should be
+scaled.
 
 The optional `weights` of the observations act as replication counts, as
 for the self-organising map. Missing values (`NA`) are integrated out by
@@ -113,6 +132,60 @@ that
 [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md),
 the quality measures and the displays of a self-organising map apply.
 
+## Dissimilarities and kernels
+
+The relational GTM of Gisbrecht, Mokbel and Hammer (2011) fits the
+mapping to dissimilarities (a `"dist"` object), and the kernel GTM to a
+kernel matrix (see
+[`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md)).
+Its prototypes are combinations of the observations, as those of the
+relational and kernel self-organising maps (see
+[`fit()`](https://generics.r-lib.org/reference/fit.html)): `prototypes`
+holds their coefficients, one row per unit and one column per
+observation, which sum to one. The relational formula gives the squared
+distances between the observations and the prototypes from the squared
+dissimilarities, or from the distances in the feature space of the
+kernel. On the Euclidean distances between vectors, or on the kernel of
+their inner products, the fit is that of the GTM of the vectors.
+
+The Gaussians of the model live in a Euclidean space in which the
+observations are embedded. Its dimension enters the update of the
+variance and the log-likelihood: `dimension` in
+[`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md),
+or by default the rank of the embedding, the number of positive
+eigenvalues of the doubly centred matrix of the squared dissimilarities
+(or of the centred kernel) larger than \\10^{-10}\\ times the largest
+one. A kernel of full rank, such as a Gaussian kernel, embeds the
+observations in almost as many dimensions as there are observations,
+most of which hold little of their variance: the fitted variance is then
+small and the responsibilities concentrated. A smaller `dimension`, such
+as the number of axes holding most of the variance, gives the residuals
+to fewer dimensions, hence a larger variance.
+
+Dissimilarities that are not Euclidean have negative eigenvalues: the
+relational formula can give negative squared distances, replaced by zero
+with a single warning of class `"yasomi_warning_negative"`, and the
+magnification factors ignore the directions of negative squared length.
+[`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md)
+corrects their spectrum (`spectrum`).
+
+With `scaling = "unit_variance"` in
+[`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md),
+the fit runs on the dissimilarities divided by the square root of the
+mean variance along the axes of the embedding (with the correction of
+unbiased variances), as the variables of vector data scaled to unit
+variance; a kernel is divided by the square of this factor. The fitted
+mapping is then expressed in the units of the data: `beta`, the trace
+and the distances between the observations and the prototypes are those
+of the dissimilarities given, and new observations are given unscaled.
+
+The prototypes are not vectors: the displays `"components"`,
+`"prototypes"` (without `values`) and `"projection"` of
+[autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md)
+need a GTM of vector data, and
+[augment()](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
+the data of the observations.
+
 ## References
 
 Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998) GTM: the
@@ -121,6 +194,11 @@ generative topographic mapping, *Neural Computation*, 10(1), 215–234.
 Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998b) Developments
 of the generative topographic mapping, *Neurocomputing*, 21(1–3),
 203–224.
+
+Gisbrecht, A., Mokbel, B. and Hammer, B. (2011) Relational generative
+topographic mapping, *Neurocomputing*, 74(9), 1359–1371,
+[doi:10.1016/j.neucom.2010.12.011](https://doi.org/10.1016/j.neucom.2010.12.011)
+.
 
 ## See also
 
@@ -167,5 +245,24 @@ table(predict(gtm, X)$.unit == gtm$unit)
 #> 
 #> TRUE 
 #>  150 
+# the same mapping from the Euclidean distances
+relational <- fit(
+  gtm_model(som_grid(20, 20, topology = "hexagonal")), dist(X)
+)
+relational
+#> 
+#> ── Generative topographic mapping ──
+#> 
+#> • Grid: hexagonal grid of 20 x 20 units, diameter 25.51.
+#> • Data: dissimilarities, embedded in 4 dimensions.
+#> • Basis: 9 Gaussian functions and a constant, on a hexagonal grid of 3 x 3
+#> units, diameter 2.646, standard deviation 8.616 (width 1).
+#> • Regularisation: 0.001.
+#> • Training: EM algorithm, 118 iterations, converged.
+#> • Variance of the Gaussians: 0.03602.
+all.equal(relational$prototypes %*% X, gtm$prototypes,
+  check.attributes = FALSE
+)
+#> [1] TRUE
 ggplot2::autoplot(gtm, colour = iris$Species)
 ```

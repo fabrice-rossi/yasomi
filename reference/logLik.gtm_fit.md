@@ -28,7 +28,8 @@ logLik(object, new_data = NULL, ...)
 
 - ...:
 
-  not used.
+  for a GTM of a kernel with `new_data`, `new_data_norms` (see
+  [`posterior_means()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)).
 
 ## Value
 
@@ -45,7 +46,15 @@ the penalty of the prior of the mapping; that of new observations is not
 weighted. The number of parameters, `df`, is the number of weights of
 the mapping (the number of basis functions, plus one, times the number
 of variables), plus one for \\\beta\\, without accounting for the
-regularisation.
+regularisation. For a GTM of dissimilarities or of a kernel, the number
+of variables is the dimension of the space of the data (see the section
+"Dissimilarities and kernels" of
+[`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)).
+
+The log-likelihood of a GTM of dissimilarities or of a kernel is that of
+the observations embedded in a Euclidean space of this dimension: it is
+the log-likelihood of the vector GTM when the dissimilarities are the
+Euclidean distances between vectors.
 
 The log-likelihood of new data measures how well the map generalises, to
 compare maps of different sizes or basis functions.

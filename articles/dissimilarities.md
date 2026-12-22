@@ -60,8 +60,7 @@ map.
 grid <- som_grid(4, 3, topology = "hexagonal")
 cities <- fit(som_model(grid), eurodist)
 #> Warning in fit(som_model(grid), eurodist): Negative squared dissimilarities replaced by zero during the training
-#> ℹ The smallest value is -259340.451038972: the dissimilarities may not be
-#>   Euclidean.
+#> ℹ The smallest value is -259000: the dissimilarities may not be Euclidean.
 cities
 #> 
 #> ── Relational self-organising map (dissimilarity data) ──
@@ -171,8 +170,7 @@ new <- c("Lisbon", "Stockholm", "Vienna")
 known <- setdiff(labels(eurodist), new)
 map <- fit(som_model(grid), as.dist(distances[known, known]))
 #> Warning in fit(som_model(grid), as.dist(distances[known, known])): Negative squared dissimilarities replaced by zero during the training
-#> ℹ The smallest value is -329823.808669469: the dissimilarities may not be
-#>   Euclidean.
+#> ℹ The smallest value is -330000: the dissimilarities may not be Euclidean.
 split(known, map$unit)
 #> $`1`
 #> [1] "Calais"    "Cherbourg" "Paris"    

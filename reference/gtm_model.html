@@ -7,17 +7,19 @@
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Specify a generative topographic mapping — gtm_model"><meta name="description" content="gtm_model() specifies a generative topographic mapping (GTM, Bishop,
 Svensén and Williams, 1998), the probabilistic counterpart of the
-self-organising map, which fit() then fits to vector data
-(fit.gtm_model()). The units of the prior structure are the points of
-a latent space, mapped smoothly into the space of the data; each one is
-the centre of a Gaussian of the data, and the fitted mapping is a map of
-the data, displayed and measured as a self-organising map."><meta property="og:description" content="gtm_model() specifies a generative topographic mapping (GTM, Bishop,
+self-organising map, which fit() then fits to vector data,
+dissimilarities or a kernel (fit.gtm_model()). The units of the prior
+structure are the points of a latent space, mapped smoothly into the
+space of the data; each one is the centre of a Gaussian of the data, and
+the fitted mapping is a map of the data, displayed and measured as a
+self-organising map."><meta property="og:description" content="gtm_model() specifies a generative topographic mapping (GTM, Bishop,
 Svensén and Williams, 1998), the probabilistic counterpart of the
-self-organising map, which fit() then fits to vector data
-(fit.gtm_model()). The units of the prior structure are the points of
-a latent space, mapped smoothly into the space of the data; each one is
-the centre of a Gaussian of the data, and the fitted mapping is a map of
-the data, displayed and measured as a self-organising map."><meta property="og:image" content="https://fabrice-rossi.github.io/yasomi/logo.svg"></head><body>
+self-organising map, which fit() then fits to vector data,
+dissimilarities or a kernel (fit.gtm_model()). The units of the prior
+structure are the points of a latent space, mapped smoothly into the
+space of the data; each one is the centre of a Gaussian of the data, and
+the fitted mapping is a map of the data, displayed and measured as a
+self-organising map."><meta property="og:image" content="https://fabrice-rossi.github.io/yasomi/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -72,11 +74,12 @@ the data, displayed and measured as a self-organising map."><meta property="og:i
     <div class="ref-description section level2">
     <p><code>gtm_model()</code> specifies a generative topographic mapping (GTM, Bishop,
 Svensén and Williams, 1998), the probabilistic counterpart of the
-self-organising map, which <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> then fits to vector data
-(<code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>). The units of the prior structure are the points of
-a latent space, mapped smoothly into the space of the data; each one is
-the centre of a Gaussian of the data, and the fitted mapping is a map of
-the data, displayed and measured as a self-organising map.</p>
+self-organising map, which <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> then fits to vector data,
+dissimilarities or a kernel (<code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>). The units of the prior
+structure are the points of a latent space, mapped smoothly into the
+space of the data; each one is the centre of a Gaussian of the data, and
+the fitted mapping is a map of the data, displayed and measured as a
+self-organising map.</p>
     </div>
 
     <div class="section level2">
@@ -89,7 +92,8 @@ the data, displayed and measured as a self-organising map.</p>
 <span>  max_iter <span class="op">=</span> <span class="fl">500</span>,</span>
 <span>  tol <span class="op">=</span> <span class="fl">1e-04</span>,</span>
 <span>  init <span class="op">=</span> <span class="fu"><a href="som_init_pca.html">som_init_pca</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"centre"</span>, <span class="st">"unit_variance"</span><span class="op">)</span></span>
+<span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"centre"</span>, <span class="st">"unit_variance"</span><span class="op">)</span>,</span>
+<span>  dimension <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'gtm_model'</span></span>
@@ -140,7 +144,18 @@ an object created by <code><a href="som_init_pca.html">som_init_pca()</a></code>
 
 <dt id="arg-scaling">scaling<a class="anchor" aria-label="anchor" href="#arg-scaling"></a></dt>
 <dd><p>the scaling of the variables before the fit, as for
-<code><a href="som_model.html">som_model()</a></code>: <code>"none"</code> (default), <code>"centre"</code> or <code>"unit_variance"</code>.</p></dd>
+<code><a href="som_model.html">som_model()</a></code>: <code>"none"</code> (default), <code>"centre"</code> or <code>"unit_variance"</code>.
+Dissimilarities and kernels take <code>"none"</code> or <code>"unit_variance"</code>, which
+scales them as a whole (see the section "Dissimilarities and kernels"
+of <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>).</p></dd>
+
+
+<dt id="arg-dimension">dimension<a class="anchor" aria-label="anchor" href="#arg-dimension"></a></dt>
+<dd><p>for dissimilarities and kernels, the dimension of the
+space of the data, or <code>NULL</code> for the rank of their embedding in a
+Euclidean space (see the section "Dissimilarities and kernels" of
+<code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>). Vector data refuse it: their dimension is their
+number of variables.</p></dd>
 
 
 <dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
@@ -157,7 +172,7 @@ name; <code>NULL</code> restores the default value of an argument.</p></dd>
     <p>An object of class <code>"gtm_model"</code>, a list with components <code>grid</code>,
 <code>basis</code> (the prior structure of the basis functions, the default one
 when <code>basis</code> is <code>NULL</code>), <code>width</code>, <code>regularisation</code>, <code>max_iter</code>, <code>tol</code>,
-<code>init</code> and <code>scaling</code>.</p>
+<code>init</code>, <code>scaling</code> and <code>dimension</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="the-model">The model<a class="anchor" aria-label="anchor" href="#the-model"></a></h2>
@@ -186,7 +201,10 @@ factors (<code><a href="magnification.html">magnification()</a></code>).</p>
 <p>The prior of the weights shrinks the mapping towards the mean of the
 data (they are centred during the fit): its strength depends on the
 scale of the data, which should be scaled (<code>scaling = "unit_variance"</code>)
-unless their variables are comparable.</p>
+unless their variables are comparable. Dissimilarities and kernels are
+scaled as a whole (see the section "Dissimilarities and kernels" of
+<code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>): unless they are scaled already, they should be scaled
+too.</p>
     </div>
     <div class="section level2">
     <h2 id="prior-structures">Prior structures<a class="anchor" aria-label="anchor" href="#prior-structures"></a></h2>
@@ -312,6 +330,18 @@ self-organising map.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Basis: 12 Gaussian functions and a constant, on a hexagonal grid of 3 x 4</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> units, wrapped into a torus, diameter 2, standard deviation <span style="color: #0000BB;">3.097</span> (width <span style="color: #0000BB;">1</span>).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Regularisation: <span style="color: #0000BB;">0.001</span>.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Training: EM algorithm, at most 500 iterations, tolerance <span style="color: #0000BB;">1e-04</span>.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Initialisation: principal component analysis.</span>
+<span class="r-in"><span><span class="co"># for dissimilarities, scaled as a whole</span></span></span>
+<span class="r-in"><span><span class="fu">gtm_model</span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">14</span>, <span class="fl">10</span><span class="op">)</span>, scaling <span class="op">=</span> <span class="st">"unit_variance"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Generative topographic mapping specification</span> ──</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Grid: rectangular grid of 14 x 10 units, diameter 17.2.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Basis: 4 Gaussian functions and a constant, on a rectangular grid of 2 x 2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> units, diameter 2.828, standard deviation <span style="color: #0000BB;">11</span> (width <span style="color: #0000BB;">1</span>).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Regularisation: <span style="color: #0000BB;">0.001</span>.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Scaling: centred variables of unit variance.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Training: EM algorithm, at most 500 iterations, tolerance <span style="color: #0000BB;">1e-04</span>.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Initialisation: principal component analysis.</span>
 </code></pre></div>

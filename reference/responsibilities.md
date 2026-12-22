@@ -10,9 +10,9 @@ put them on the units.
 ## Usage
 
 ``` r
-responsibilities(object, new_data = NULL)
+responsibilities(object, new_data = NULL, ...)
 
-posterior_means(object, new_data = NULL)
+posterior_means(object, new_data = NULL, ...)
 ```
 
 ## Arguments
@@ -24,11 +24,20 @@ posterior_means(object, new_data = NULL)
 
 - new_data:
 
-  optional new observations, a numeric matrix or data frame with the
-  variables of the data (see
-  [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md));
-  by default, the observations used to fit the map, which must have been
-  kept (`keep_data = TRUE`).
+  optional new observations, represented as for
+  [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md):
+  for a GTM of vector data, a numeric matrix or data frame with the
+  variables of the data, for a GTM of dissimilarities, their
+  dissimilarities with the observations used to fit the map (in rows),
+  for a GTM of a kernel, its values; by default, the observations used
+  to fit the map, which must have been kept (`keep_data = TRUE`) for
+  vector data and kernels.
+
+- ...:
+
+  for a GTM of a kernel with `new_data`, `new_data_norms`: the squared
+  norms of the new observations in the feature space of the kernel (see
+  [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)).
 
 ## Value
 

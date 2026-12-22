@@ -434,6 +434,79 @@ map on the opposite meridian.</p>
 <p><img src="gtm_files/figure-html/sphere-means-1.png" class="r-plt" alt="The posterior means of the countries on a spherical GTM, drawn with the Equal Earth projection, coloured by their income group, over its magnification factors in grey bands: the high income countries in light regions, of small magnification, in the middle of the map, surrounded by the upper middle income ones, which also line the top and bottom edges, the lower middle and low income ones towards the left and right edges, which meet on the sphere, in darker regions." width="100%"></p>
 </div>
 <div class="section level2">
+<h2 id="dissimilarities">Dissimilarities<a class="anchor" aria-label="anchor" href="#dissimilarities"></a>
+</h2>
+<p><code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> fits a GTM to dissimilarities too (Gisbrecht,
+Mokbel and Hammer, 2011): as those of a relational SOM (see
+<code><a href="../articles/dissimilarities.html">vignette("dissimilarities")</a></code>), its prototypes are
+combinations of the countries. On the Euclidean distances between the
+rows of <code>X</code>, it is the GTM above. The Manhattan distance sums
+the absolute differences of the indicators: a country far from the
+others on a single indicator is less isolated than with the Euclidean
+distance.</p>
+<p>The Gaussians of the GTM live in a Euclidean space in which the
+countries are embedded according to their distances. The Manhattan
+distances are not Euclidean: the doubly centred matrix of their squares
+has negative eigenvalues, the directions of negative squared length of
+the embedding, which the fit ignores.</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">distances</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">X</span>, method <span class="op">=</span> <span class="st">"manhattan"</span><span class="op">)</span></span>
+<span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span></span>
+<span><span class="va">centring</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span> <span class="op">/</span> <span class="va">n</span></span>
+<span><span class="va">values</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/eigen.html" class="external-link">eigen</a></span><span class="op">(</span><span class="op">-</span><span class="va">centring</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">distances</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="va">centring</span> <span class="op">/</span> <span class="fl">2</span>,</span>
+<span>  symmetric <span class="op">=</span> <span class="cn">TRUE</span>, only.values <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span><span class="op">$</span><span class="va">values</span></span>
+<span><span class="va">positive</span> <span class="op">&lt;-</span> <span class="va">values</span><span class="op">[</span><span class="va">values</span> <span class="op">&gt;</span> <span class="fl">1e-10</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">values</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>positive <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">positive</span><span class="op">)</span>, negative <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">values</span> <span class="op">&lt;</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; positive negative </span></span>
+<span><span class="co">#&gt;       54       66</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">positive</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">19</span><span class="op">]</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">positive</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 0.95</span></span></code></pre></div>
+<p>The dimension of the embedding sets the variance of the noise: by
+default, it is the number of directions of positive variance, 54 here,
+against 19 indicators. Most of these directions hold little variance:
+the first 19 hold 95% of it. Spread over 54 dimensions, the noise would
+be small and the responsibilities sharp, so we give the GTM the
+dimension of the indicators. <code>scaling = "unit_variance"</code>
+scales the distances as a whole, as the standardised indicators, and the
+fit warns that the relational formula gave negative squared distances,
+replaced by zero.</p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">manhattan</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="va">grid</span>, scaling <span class="op">=</span> <span class="st">"unit_variance"</span>, dimension <span class="op">=</span> <span class="fl">19</span><span class="op">)</span>, <span class="va">distances</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning in fit(gtm_model(grid, scaling = "unit_variance", dimension = 19), : Negative squared dissimilarities replaced by zero during the training</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> The smallest value is <span style="color: #0000BB;">-3.6</span>: the dissimilarities may not be Euclidean.</span></span>
+<span><span class="va">manhattan</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; ── <span style="font-weight: bold;">Generative topographic mapping</span> ──</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; • Grid: hexagonal grid of 24 x 18 units, diameter 27.73.</span></span>
+<span><span class="co">#&gt; • Data: dissimilarities, embedded in 19 dimensions.</span></span>
+<span><span class="co">#&gt; • Basis: 9 Gaussian functions and a constant, on a hexagonal grid of 3 x 3</span></span>
+<span><span class="co">#&gt; units, diameter 2.646, standard deviation <span style="color: #0000BB;">8.984</span> (width <span style="color: #0000BB;">1</span>).</span></span>
+<span><span class="co">#&gt; • Regularisation: <span style="color: #0000BB;">0.001</span>.</span></span>
+<span><span class="co">#&gt; • Scaling: dissimilarities divided by 3.929 (unit mean variance along the axes</span></span>
+<span><span class="co">#&gt; of the embedding).</span></span>
+<span><span class="co">#&gt; • Training: EM algorithm, 168 iterations, converged.</span></span>
+<span><span class="co">#&gt; • Variance of the Gaussians: <span style="color: #0000BB;">1.499</span>.</span></span></code></pre></div>
+<p>The displays of the posterior apply, side by side here without the
+magnification factors, whose units differ between the two distances:</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">euclidean_means</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>, colour <span class="op">=</span> <span class="va">income</span>, background <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="st">"Euclidean"</span><span class="op">)</span></span>
+<span><span class="va">manhattan_means</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">manhattan</span>, colour <span class="op">=</span> <span class="va">income</span>, background <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="st">"Manhattan"</span><span class="op">)</span></span>
+<span><span class="va">euclidean_means</span> <span class="op">+</span> <span class="va">manhattan_means</span> <span class="op">+</span> <span class="fu"><a href="https://patchwork.data-imaginist.com/reference/plot_layout.html" class="external-link">plot_layout</a></span><span class="op">(</span>guides <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span> <span class="op">&amp;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="gtm_files/figure-html/manhattan-means-1.png" class="r-plt" alt="Two panels side by side, the GTMs of the Euclidean and of the Manhattan distances, each showing a point for each country at its posterior mean, coloured by its income group, within the outline of the map. On both maps, the high income countries are on the left and the low income ones on the right edge. On the Euclidean map, the upper middle income countries fill the centre from top to bottom, and the lower middle income ones are right of them. On the Manhattan map, the high income countries also line the bottom edge, and the middle income ones gather in the centre and in the upper right corner, among the low income ones." width="100%"></p>
+<p>The two maps order the countries alike, from the high incomes to the
+low ones: the horizontal coordinates of their posterior means correlate
+at 0.9. The component planes, the prototypes and the projection need
+vectors: the prototypes of the relational GTM are combinations of the
+countries.</p>
+</div>
+<div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <p>Bishop, C. M., Svensén, M. and Williams, C. K. I. (1997)
@@ -443,6 +516,8 @@ pp. 64–69.</p>
 <p>Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998) GTM: the
 generative topographic mapping, <em>Neural Computation</em>, 10(1),
 215–234.</p>
+<p>Gisbrecht, A., Mokbel, B. and Hammer, B. (2011) Relational generative
+topographic mapping, <em>Neurocomputing</em>, 74(9), 1359–1371.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

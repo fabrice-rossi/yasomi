@@ -7,9 +7,13 @@
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Fit a generative topographic mapping to data — fit.gtm_model"><meta name="description" content="The fit() method for the specifications created by gtm_model():
 fits the generative topographic mapping to vector data by the EM
-algorithm (Bishop, Svensén and Williams, 1998)."><meta property="og:description" content="The fit() method for the specifications created by gtm_model():
+algorithm (Bishop, Svensén and Williams, 1998), or to dissimilarities or
+a kernel (Gisbrecht, Mokbel and Hammer, 2011; see the section
+&quot;Dissimilarities and kernels&quot;)."><meta property="og:description" content="The fit() method for the specifications created by gtm_model():
 fits the generative topographic mapping to vector data by the EM
-algorithm (Bishop, Svensén and Williams, 1998)."><meta property="og:image" content="https://fabrice-rossi.github.io/yasomi/logo.svg"></head><body>
+algorithm (Bishop, Svensén and Williams, 1998), or to dissimilarities or
+a kernel (Gisbrecht, Mokbel and Hammer, 2011; see the section
+&quot;Dissimilarities and kernels&quot;)."><meta property="og:image" content="https://fabrice-rossi.github.io/yasomi/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -64,7 +68,9 @@ algorithm (Bishop, Svensén and Williams, 1998)."><meta property="og:image" cont
     <div class="ref-description section level2">
     <p>The <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> method for the specifications created by <code><a href="gtm_model.html">gtm_model()</a></code>:
 fits the generative topographic mapping to vector data by the EM
-algorithm (Bishop, Svensén and Williams, 1998).</p>
+algorithm (Bishop, Svensén and Williams, 1998), or to dissimilarities or
+a kernel (Gisbrecht, Mokbel and Hammer, 2011; see the section
+"Dissimilarities and kernels").</p>
     </div>
 
     <div class="section level2">
@@ -90,7 +96,8 @@ algorithm (Bishop, Svensén and Williams, 1998).</p>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
-<dd><p>the data: a numeric matrix or data frame.</p></dd>
+<dd><p>the data: a numeric matrix or data frame, a <code>"dist"</code> object
+or a kernel matrix (see the section "Dissimilarities and kernels").</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -120,16 +127,26 @@ class <code>"yasomi_message_training"</code>.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A fitted mapping, an object of class <code>"gtm_fit"</code> (and
-<code>"gtm_numeric"</code>, <code>"som_numeric"</code> and <code>"som_fit"</code>): a list with the
-components of a self-organising map fitted to vector data (see
-<code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>), whose <code>trace</code> has one row per E step, with columns
+<code>"gtm_numeric"</code>, <code>"som_numeric"</code> and <code>"som_fit"</code> for vector data,
+<code>"gtm_relational"</code>, <code>"som_relational"</code> and <code>"som_fit"</code> for
+dissimilarities, <code>"gtm_kernel"</code>, <code>"som_kernel"</code> and <code>"som_fit"</code> for a
+kernel): a list with the components of a self-organising map fitted to
+the same type of data (see <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>), whose <code>trace</code> has one row per E
+step, with columns
 <code>iteration</code> (0 for the initial mapping), <code>log_likelihood</code>,
 <code>penalised_log_likelihood</code>, <code>beta</code>, <code>error</code> (the quantisation error of
 the best matching units) and <code>stable</code> (whether they did not change),
 and the components</p><ul><li><p><code>mapping</code>: the weights \(W\) of the mapping, one row per basis
 function (the last one for the constant) and one column per variable,
-named as the variables;</p></li>
+named as the variables, or one column per observation for
+dissimilarities and kernels (the coefficients of the prototypes being
+\(\Phi W\));</p></li>
 <li><p><code>beta</code>: the inverse of the variance of the Gaussians;</p></li>
+<li><p><code>dimension</code>: the dimension of the space of the data, the number of
+variables of vector data (see the section "Dissimilarities and
+kernels");</p></li>
+<li><p><code>scale</code>: for dissimilarities and kernels, the factor dividing the
+dissimilarities during the fit (1 without scaling);</p></li>
 <li><p><code>converged</code>: whether the fit converged before <code>max_iter</code> iterations.</p></li>
 </ul></div>
     <div class="section level2">
@@ -150,7 +167,12 @@ structures" of <code><a href="gtm_model.html">gtm_model()</a></code>): the fit w
 for the mapping, with a warning of class <code>"yasomi_warning_coarse_grid"</code>,
 when the prototypes of neighbouring units are more than three standard
 deviations of the noise apart (the median over the pairs of neighbours,
-<code>prototype_step</code> in <a href="tidiers.html">glance()</a>).</p>
+<code>prototype_step</code> in <a href="tidiers.html">glance()</a>). It warns that the
+mapping is nearly constant, with a warning of class
+<code>"yasomi_warning_collapsed_mapping"</code>, when all the prototypes lie within
+half a standard deviation of the noise of their mean: the prior of the
+mapping is then too strong for the scale of the data, which should be
+scaled.</p>
 <p>The optional <code>weights</code> of the observations act as replication counts, as
 for the self-organising map. Missing values (<code>NA</code>) are integrated out by
 the EM algorithm (Bishop, Svensén and Williams, 1998b): the
@@ -163,6 +185,51 @@ that <a href="predict.som_numeric.html">predict()</a>, the quality measures and 
 displays of a self-organising map apply.</p>
     </div>
     <div class="section level2">
+    <h2 id="dissimilarities-and-kernels">Dissimilarities and kernels<a class="anchor" aria-label="anchor" href="#dissimilarities-and-kernels"></a></h2>
+
+
+<p>The relational GTM of Gisbrecht, Mokbel and Hammer (2011) fits the
+mapping to dissimilarities (a <code>"dist"</code> object), and the kernel GTM to a
+kernel matrix (see <code><a href="as_kernel_matrix.html">as_kernel_matrix()</a></code>). Its prototypes are
+combinations of the observations, as those of the relational and kernel
+self-organising maps (see <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>): <code>prototypes</code> holds their
+coefficients, one row per unit and one column per observation, which sum
+to one. The relational formula gives the squared distances between the
+observations and the prototypes from the squared dissimilarities, or from
+the distances in the feature space of the kernel. On the Euclidean
+distances between vectors, or on the kernel of their inner products, the
+fit is that of the GTM of the vectors.</p>
+<p>The Gaussians of the model live in a Euclidean space in which the
+observations are embedded. Its dimension enters the update of the
+variance and the log-likelihood: <code>dimension</code> in <code><a href="gtm_model.html">gtm_model()</a></code>, or by
+default the rank of the embedding, the number of positive eigenvalues of
+the doubly centred matrix of the squared dissimilarities (or of the
+centred kernel) larger than \(10^{-10}\) times the largest one.
+A kernel of full rank, such as a Gaussian kernel, embeds the observations
+in almost as many dimensions as there are observations, most of which
+hold little of their variance: the fitted variance is then small and the
+responsibilities concentrated. A smaller <code>dimension</code>, such as the number
+of axes holding most of the variance, gives the residuals to fewer
+dimensions, hence a larger variance.</p>
+<p>Dissimilarities that are not Euclidean have negative eigenvalues: the
+relational formula can give negative squared distances, replaced by zero
+with a single warning of class <code>"yasomi_warning_negative"</code>, and the
+magnification factors ignore the directions of negative squared length.
+<code><a href="as_kernel_matrix.html">as_kernel_matrix()</a></code> corrects their spectrum (<code>spectrum</code>).</p>
+<p>With <code>scaling = "unit_variance"</code> in <code><a href="gtm_model.html">gtm_model()</a></code>, the fit runs on the
+dissimilarities divided by the square root of the mean variance along
+the axes of the embedding (with the correction of unbiased variances),
+as the variables of vector data scaled to unit variance; a kernel is
+divided by the square of this factor. The fitted mapping is then
+expressed in the units of the data: <code>beta</code>, the trace and the distances
+between the observations and the prototypes are those of the
+dissimilarities given, and new observations are given unscaled.</p>
+<p>The prototypes are not vectors: the displays <code>"components"</code>,
+<code>"prototypes"</code> (without <code>values</code>) and <code>"projection"</code> of
+<a href="autoplot.gtm_fit.html">autoplot()</a> need a GTM of vector data, and
+<a href="tidiers.html">augment()</a> the data of the observations.</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998)
 GTM: the generative topographic mapping, <em>Neural Computation</em>, 10(1),
@@ -170,6 +237,10 @@ GTM: the generative topographic mapping, <em>Neural Computation</em>, 10(1),
 <p>Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998b)
 Developments of the generative topographic mapping, <em>Neurocomputing</em>,
 21(1–3), 203–224.</p>
+<p>Gisbrecht, A., Mokbel, B. and Hammer, B. (2011) Relational generative
+topographic mapping, <em>Neurocomputing</em>, 74(9), 1359–1371,
+<a href="https://doi.org/10.1016/j.neucom.2010.12.011" class="external-link">doi:10.1016/j.neucom.2010.12.011</a>
+.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -216,6 +287,25 @@ Developments of the generative topographic mapping, <em>Neurocomputing</em>,
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> TRUE </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  150 </span>
+<span class="r-in"><span><span class="co"># the same mapping from the Euclidean distances</span></span></span>
+<span class="r-in"><span><span class="va">relational</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">20</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">relational</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Generative topographic mapping</span> ──</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Grid: hexagonal grid of 20 x 20 units, diameter 25.51.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Data: dissimilarities, embedded in 4 dimensions.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Basis: 9 Gaussian functions and a constant, on a hexagonal grid of 3 x 3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> units, diameter 2.646, standard deviation <span style="color: #0000BB;">8.616</span> (width <span style="color: #0000BB;">1</span>).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Regularisation: <span style="color: #0000BB;">0.001</span>.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Training: EM algorithm, 118 iterations, converged.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Variance of the Gaussians: <span style="color: #0000BB;">0.03602</span>.</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">relational</span><span class="op">$</span><span class="va">prototypes</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="va">X</span>, <span class="va">gtm</span><span class="op">$</span><span class="va">prototypes</span>,</span></span>
+<span class="r-in"><span>  check.attributes <span class="op">=</span> <span class="cn">FALSE</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-in"><span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>, colour <span class="op">=</span> <span class="va">iris</span><span class="op">$</span><span class="va">Species</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="fit.gtm_model-1.png" alt="" width="700" height="433"></span>
 </code></pre></div>

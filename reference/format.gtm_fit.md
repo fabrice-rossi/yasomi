@@ -44,9 +44,12 @@ print(x, ...)
 [`format()`](https://rdrr.io/r/base/format.html) a character vector.
 [`summary()`](https://rdrr.io/r/base/summary.html) returns an object of
 class `"summary_gtm_fit"`, a list with components `model`,
-`log_likelihood`, `aic`, `bic`, `beta`, `iterations`, `converged`,
-`error` (the quantisation error), `n` (the number of observations) and
-`empty` (the number of units with no observation).
+`log_likelihood`, `aic`, `bic`, `beta`, `trace`, `converged`, `error`
+(the quantisation error), `n` (the number of observations), `empty` (the
+number of units with no observation), `type` (the type of the data:
+`"numerical"`, `"relational"` or `"kernel"`), `dimension` (the dimension
+of the space of the data) and `scale` (the factor dividing the
+dissimilarities, 1 for vector data).
 
 ## See also
 
