@@ -217,9 +217,9 @@ The words draw their own maps. The prototypes of a map fitted to reduced
 data are expressed in the original variables, here the weights of the
 words: the component planes of four words show where each subject is
 discussed. They are drawn as smooth surfaces (`form = "smooth"`),
-interpolated between the units as the smooth u-matrix:
+interpolated between the units:
 
-```{r map-words, fig.height = 4.6}
+```{r map-words, fig.height = 6.3}
 #| fig.alt: >
 #|   Four smooth maps of the weight of a word in the prototypes, each on
 #|   its own scale: windows, space, god and gun. Each word is heavy in a
