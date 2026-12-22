@@ -178,9 +178,8 @@ map
 
 Each unit can be filled by the main subject of its messages (`main()` in
 the formula of `planes`), its cell sized by the share of the messages of
-that subject. The map beside it draws the borderlines of the gradient
-field of Pölzlbauer, Dittenbach and Rauber (2006) over the u-matrix,
-whose shades of grey are the distances between neighbouring prototypes:
+that subject. The u-matrix beside it draws the distances between
+neighbouring prototypes:
 
 ```{r map-subjects, fig.height = 3.6}
 #| fig.alt: >
@@ -191,17 +190,15 @@ whose shades of grey are the distances between neighbouring prototypes:
 #|   corner, politics the right side below it, recreation the bottom
 #|   middle and right, and for sale the bottom left corner. A band of
 #|   small cells of mixed subjects crosses the lower left part. On the
-#|   right, the u-matrix is a light grey of little contrast, darker in a
-#|   few isolated units, under orange borderlines. The thickest ones draw
-#|   a vertical line right of the middle, from a quarter of the height of
-#|   the map down to its bottom, and two horizontal lines on the left,
-#|   along the upper and lower edges of the band of mixed subjects.
+#|   right, the u-matrix is dark over most of the map, a little lighter on
+#|   the right side and along the edges, with a few bright isolated
+#|   units.
 subjects_map <- autoplot(map,
   type = "components", planes = ~ main(subject),
   data = data.frame(subject = subject[train])
 )
-gradient_map <- autoplot(map, type = "gradient", form = "borderlines")
-(subjects_map + theme(strip.text = element_blank())) + gradient_map &
+u_matrix_map <- autoplot(map, type = "u_matrix")
+(subjects_map + theme(strip.text = element_blank())) + u_matrix_map &
   theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
@@ -209,17 +206,12 @@ The regions of the subjects are clear, and so are those of the groups
 within them, as the next figures show. A band of units in the lower left
 mixes the subjects. The borders between the subjects are not ridges of the
 u-matrix, whose distances between neighbouring prototypes vary little over
-the map.
-
-The gradient field compares each prototype with those of all the units
-around it, weighted by a Gaussian of the distance on the grid, here of
-standard deviation 3.7 units, a sixth of the shorter side of the map. Its
-borderlines are thick where the prototypes on one side of a unit differ
-much more from its own than those on the other side. They draw the
-borders that the u-matrix misses: a line between science and politics,
-which goes on down between the motor vehicles and the sports of the
-recreation groups, and lines along the upper and lower edges of the band
-of mixed units.
+the map. The Euclidean distance does not tell the subjects apart: two
+neighbouring units on either side of a border are no farther apart than
+two neighbouring units of the same subject. The angles between the
+prototypes would mark the borders better, as the cosine similarity used
+for documents, which yasomi does not offer yet
+([#202](https://github.com/fabrice-rossi/yasomi/issues/202)).
 
 The words draw their own maps. The prototypes of a map fitted to reduced
 data are expressed in the original variables, here the weights of the
@@ -409,9 +401,5 @@ of the Twelfth International Conference on Machine Learning*, pp.
 
 Mitchell, T. (1997) Twenty Newsgroups [data set], UCI Machine Learning
 Repository, <https://doi.org/10.24432/C5C323>.
-
-Pölzlbauer, G., Dittenbach, M. and Rauber, A. (2006) Advanced
-visualization of self-organizing maps with vector fields, *Neural
-Networks*, 19(6–7), 911–922.
 
 Rennie, J. 20 Newsgroups, <http://qwone.com/~jason/20Newsgroups/>.
