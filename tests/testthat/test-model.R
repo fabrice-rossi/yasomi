@@ -166,6 +166,8 @@ test_that("the building blocks describe themselves", {
     som_batch("stepwise")
     som_batch("stepwise", max_iter = 1)
     som_init_pca()
+    som_init_pca("exact")
+    som_init_pca("randomised")
     som_init_random()
     som_init_given(matrix(0, 12, 4))
   })
@@ -249,6 +251,96 @@ test_that("som_init_pca() lays the first axis along the longest side", {
       initial_prototypes(som_init_pca(), typed, wide)
     )
   }
+})
+
+test_that("the randomised PCA gives the exact initialisation (#89)", {
+  X <- scale(na.omit(countries[, 8:26]))
+  weights <- withr::with_seed(4, stats::runif(nrow(X)))
+  grids <- list(
+    som_grid(8, 6, topology = "hexagonal"),
+    som_grid(8, 1, wrap = "horizontal"),
+    som_grid(8, 6, wrap = "vertical"),
+    som_grid(8, 6, topology = "hexagonal", wrap = "both"),
+    som_sphere(2)
+  )
+  typed <- list(X, dist(X), as_kernel_matrix(tcrossprod(X)))
+  for (grid in grids) {
+    for (data in typed) {
+      for (w in list(NULL, weights)) {
+        expect_equal(
+          initial_prototypes(som_init_pca("randomised"), data, grid, w),
+          initial_prototypes(som_init_pca(), data, grid, w),
+          tolerance = 1e-4
+        )
+      }
+    }
+  }
+  # the axes themselves, on the countries, whose second and third
+  # eigenvalues are close
+  exact <- weighted_pca(X, weights)
+  randomised <- weighted_pca(X, weights, axes = 4)
+  expect_equal(randomised$sdev, exact$sdev[1:4])
+  expect_equal(randomised$rotation, exact$rotation[, 1:4], tolerance = 1e-4)
+  # a small matrix: the subspace is the whole space
+  small <- randomised_eigen(function(v) diag(3:1) %*% v, 3, 2)
+  expect_equal(small$values, c(3, 2))
+  expect_equal(abs(small$vectors), diag(3)[, 1:2])
+})
+
+test_that("som_init_pca() is randomised above 2000 rows by default (#89)", {
+  grid <- som_grid(4, 3)
+  wide <- matrix(0, 3, 2001)
+  narrow <- matrix(0, 3, 2000)
+  expect_identical(pca_axes(som_init_pca(), wide, grid), 2L)
+  expect_null(pca_axes(som_init_pca(), narrow, grid))
+  expect_null(pca_axes(som_init_pca("exact"), wide, grid))
+  expect_identical(pca_axes(som_init_pca("randomised"), narrow, grid), 2L)
+  # the number of observations of dissimilarities and kernels
+  large <- dist(seq_len(2001))
+  expect_identical(pca_axes(som_init_pca(), large, som_sphere(2)), 3L)
+  expect_null(pca_axes(som_init_pca(), dist(seq_len(2000)), grid))
+  # an initialisation created before the argument method
+  former <- structure(list(), class = c("som_init_pca", "som_init"))
+  expect_identical(pca_axes(former, wide, grid), 2L)
+  expect_identical(init_description(former), init_description(som_init_pca()))
+})
+
+test_that("the randomised PCA does not change the random numbers (#89)", {
+  X <- reference_data()$train
+  grid <- som_grid(4, 3)
+  first <- withr::with_seed(3, {
+    initial_prototypes(som_init_pca("randomised"), X, grid)
+    stats::runif(2)
+  })
+  expect_identical(first, withr::with_seed(3, stats::runif(2)))
+  # the same initialisation whatever the generator of the session
+  sample_init <- withr::with_seed(
+    3,
+    initial_prototypes(som_init_pca("randomised"), dist(X), grid),
+    .rng_kind = "L'Ecuyer-CMRG", .rng_normal_kind = "Box-Muller"
+  )
+  expect_identical(
+    sample_init,
+    initial_prototypes(som_init_pca("randomised"), dist(X), grid)
+  )
+  # without a seed, none is left
+  withr::local_preserve_seed()
+  if (exists(".Random.seed", globalenv())) {
+    rm(".Random.seed", envir = globalenv())
+  }
+  initial_prototypes(som_init_pca("randomised"), X, grid)
+  expect_false(exists(".Random.seed", globalenv()))
+})
+
+test_that("the randomised PCA does not check the kernel (#89)", {
+  K <- as_kernel_matrix(eurodist)
+  grid <- som_grid(3, 2)
+  expect_warning(
+    initial_prototypes(som_init_pca(), K, grid),
+    class = "yasomi_warning_negative"
+  )
+  expect_no_warning(initial_prototypes(som_init_pca("randomised"), K, grid))
+  expect_snapshot(error = TRUE, som_init_pca("lanczos"))
 })
 
 #' The plane of som_init_layout(), computed from its definition: the
