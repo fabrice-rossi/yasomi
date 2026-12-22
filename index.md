@@ -35,8 +35,8 @@ two dimensions.
   values](https://fabrice-rossi.github.io/yasomi/articles/vectors.html),
   [factors, through
   formulas](https://fabrice-rossi.github.io/yasomi/articles/mixed-data.html),
-  [dissimilarities and
-  kernels](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.html),
+  [dissimilarities and kernels, large ones through the Nyström
+  approximation](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.html),
   [contingency tables and
   surveys](https://fabrice-rossi.github.io/yasomi/articles/contingency.html).
 - **Visualisation.** Displays of the maps with ggplot2: hit maps and

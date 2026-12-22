@@ -79,7 +79,13 @@ map:
   \\K(x_i, y_j)\\, where \\x_i\\ is the i-th training observation and
   \\y_j\\ the j-th new observation, and the squared norms of the new
   observations in the feature space of the kernel, \\K(y_j, y_j)\\, in
-  `new_data_norms`.
+  `new_data_norms`;
+
+- a map of a Nyström approximation (see
+  [`nystrom_data()`](https://fabrice-rossi.github.io/yasomi/reference/nystrom_data.md))
+  takes the dissimilarities or the kernel values between the landmarks
+  (in rows) and the new observations (in columns), from which it
+  computes their coordinates.
 
 For relational and kernel maps, the squared distances between the
 observations and the prototypes can be negative, when the
@@ -116,24 +122,24 @@ model <- som_model(som_grid(5, 5, topology = "hexagonal"))
 map <- fit(model, X[train, ])
 head(predict(map, X[-train, ]))
 #>   .unit .distance
-#> 1    21 0.2903625
-#> 2    21 0.6292581
-#> 3    21 0.6397934
-#> 4    12 0.3300989
-#> 5    16 0.2663013
-#> 6    21 0.0990369
+#> 1    16 0.3289285
+#> 2     6 0.2326349
+#> 3    16 0.1353965
+#> 4     2 0.4898250
+#> 5    16 0.2915070
+#> 6     2 0.5706197
 
 # dissimilarities: between the training and the new observations
 rmap <- fit(model, dist(X[train, ]))
 cross <- as.matrix(dist(X))[train, -train]
 head(predict(rmap, cross, second_unit = TRUE))
 #>   .unit .distance .second_unit
-#> 1    21 0.2903625           16
-#> 2    21 0.6292581           16
-#> 3    21 0.6397934           16
-#> 4    12 0.3300989           16
-#> 5    16 0.2663013           11
-#> 6    21 0.0990369           16
+#> 1    16 0.3289285           21
+#> 2     6 0.2326349           11
+#> 3    16 0.1353965           21
+#> 4     2 0.4898250            6
+#> 5    16 0.2915070           21
+#> 6     2 0.5706197            1
 
 # linear kernel
 kmap <- fit(model, as_kernel_matrix(tcrossprod(X[train, ])))
@@ -141,10 +147,10 @@ head(predict(kmap, tcrossprod(X[train, ], X[-train, ]),
   new_data_norms = rowSums(X[-train, ]^2)
 ))
 #>   .unit .distance
-#> 1    21 0.2903625
-#> 2    21 0.6292581
-#> 3    21 0.6397934
-#> 4    12 0.3300989
-#> 5    16 0.2663013
-#> 6    21 0.0990369
+#> 1    16 0.3289285
+#> 2     6 0.2326349
+#> 3    16 0.1353965
+#> 4     2 0.4898250
+#> 5    16 0.2915070
+#> 6     2 0.5706197
 ```

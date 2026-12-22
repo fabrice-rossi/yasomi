@@ -1004,6 +1004,24 @@ methods and by functions returning data frames.
   kernel matrix of non-Euclidean dissimilarities or of an indefinite
   kernel by clipping, flipping or shifting them (Schleif and Tino, 2015)
   ([\#65](https://github.com/fabrice-rossi/yasomi/issues/65)).
+- [`nystrom_data()`](https://fabrice-rossi.github.io/yasomi/reference/nystrom_data.md)
+  approximates dissimilarities or a kernel from a subset of the
+  observations, the landmarks, by the Nyström method: landmark
+  multidimensional scaling for dissimilarities (de Silva and Tenenbaum,
+  2004; Platt, 2005), the Nyström features for a kernel (Williams and
+  Seeger, 2001).
+  [`fit()`](https://generics.r-lib.org/reference/fit.html) fits the map
+  of vector data to the coordinates of the observations, whose cost is
+  linear in the number of observations, where the relational and kernel
+  maps cost its square at each iteration. The landmarks are drawn by
+  k-means++ (Oglic and Gärtner, 2017) or at random, or given; for large
+  data, only the dissimilarities between the landmarks and the
+  observations are needed. The eigenvalues below a thousandth of the
+  largest one are dropped (`tolerance`): they magnify the part of the
+  dissimilarities that the landmarks do not explain.
+  [`predict()`](https://rdrr.io/r/stats/predict.html) and the measures
+  take the dissimilarities of new observations to the landmarks
+  ([\#89](https://github.com/fabrice-rossi/yasomi/issues/89)).
 
 ### Speed
 

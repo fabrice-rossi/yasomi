@@ -32,7 +32,8 @@ fit(
 
   the data: a numeric matrix, a data frame (whose factors are coded), a
   `"dist"` object, a list of `"dist"` objects, a kernel matrix, a
-  contingency table or a disjunctive table (see Details).
+  Nyström approximation, a contingency table or a disjunctive table (see
+  Details).
 
 - formula:
 
@@ -174,6 +175,14 @@ with components
   al., 2008), which (implicitly) fits a map in the feature space of the
   kernel, whose prototypes are also linear combinations of the
   observations;
+
+- a Nyström approximation of dissimilarities or of a kernel (a
+  `"nystrom_data"` object, see
+  [`nystrom_data()`](https://fabrice-rossi.github.io/yasomi/reference/nystrom_data.md)),
+  computed from a subset of the observations, the landmarks: the map of
+  vector data fitted to the coordinates of the approximation, for data
+  too large for the relational and kernel maps, whose cost grows as the
+  square of the number of observations;
 
 - a two-dimensional contingency table (a `"table"` object): KORRESP,
   which maps the rows and the columns of the table on the same grid (see
@@ -426,6 +435,7 @@ for its quality.
 
 Other SOM fitting:
 [`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md),
+[`nystrom_data()`](https://fabrice-rossi.github.io/yasomi/reference/nystrom_data.md),
 [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md),
 [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md),
 [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),

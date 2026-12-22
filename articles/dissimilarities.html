@@ -100,9 +100,10 @@ of the observations. yasomi implements the batch version of both
 variants: <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> chooses the variant according to the class
 of the data, a <code>"dist"</code> object for the relational SOM and a
 <code>"kernel_matrix"</code> object for the kernel SOM. It also
-implements the median SOM, whose prototypes are observations, and the
-SOM of several dissimilarities between the same observations. The
-specification of the map is the same as for vector data (see
+implements the median SOM, whose prototypes are observations, the SOM of
+several dissimilarities between the same observations, and an
+approximation for large data. The specification of the map is the same
+as for vector data (see
 <code><a href="../articles/yasomi.html">vignette("yasomi", package = "yasomi")</a></code> and
 <code><a href="../articles/grids.html">vignette("grids", package = "yasomi")</a></code>).</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
@@ -452,6 +453,139 @@ training observations:</p>
 <span><span class="co">#&gt; 3     1 0.2888914</span></span></code></pre></div>
 </div>
 <div class="section level2">
+<h2 id="large-data-the-nyström-approximation">Large data: the Nyström approximation<a class="anchor" aria-label="anchor" href="#large-data-the-nystr%C3%B6m-approximation"></a>
+</h2>
+<p>The relational and kernel SOMs need the dissimilarities, or the
+kernel values, between all the pairs of observations: their memory grows
+as the square of the number <span class="math inline">\(N\)</span> of
+observations, and each iteration costs <span class="math inline">\(N^2\)</span> operations per unit. The Nyström
+method (Williams and Seeger, 2001) approximates them from <span class="math inline">\(m\)</span> of the observations, the
+<em>landmarks</em>. <code><a href="../reference/nystrom_data.html">nystrom_data()</a></code> gives each observation
+coordinates computed from its dissimilarities to the landmarks only.
+These are the coordinates of landmark multidimensional scaling (de Silva
+and Tenenbaum, 2004): the classical multidimensional scaling of the
+landmarks, which every other observation joins through its
+dissimilarities to them (Platt, 2005). <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> then fits the
+map of vector data to the coordinates, at a cost linear in <span class="math inline">\(N\)</span>. With all the observations as landmarks
+and Euclidean distances, this map is the relational map. The landmarks
+are drawn by the seeding of k-means++, which spreads them over the data
+(Oglic and Gärtner, 2017).</p>
+<p>Forty landmarks approximate the Gower dissimilarity of the 172
+countries. The dissimilarity is not Euclidean: the negative eigenvalues
+of the landmarks are dropped, as <code>spectrum = "clip"</code> does in
+<code><a href="../reference/as_kernel_matrix.html">as_kernel_matrix()</a></code>. The approximation is therefore compared
+with the dissimilarity clipped in the same way. The positive eigenvalues
+below a thousandth of the largest one are dropped too. The coordinates
+of a country that is not a landmark are its projections divided by the
+square roots of the eigenvalues: the small ones would magnify the part
+of its dissimilarities that the landmarks do not explain, and fold the
+map. With <code>tolerance = 0</code>, the approximation keeps them, and
+it reproduces the clipped dissimilarity exactly when all the countries
+are landmarks.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">approximation</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nystrom_data.html">nystrom_data</a></span><span class="op">(</span><span class="va">gower</span>, landmarks <span class="op">=</span> <span class="fl">40</span><span class="op">)</span></span>
+<span><span class="va">approximation</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; ── <span style="font-weight: bold;">Nyström approximation of dissimilarities</span> ──</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; • <span style="color: #0000BB;">172</span> observations, <span style="color: #0000BB;">40</span> landmarks.</span></span>
+<span><span class="co">#&gt; • <span style="color: #0000BB;">20</span> coordinates.</span></span>
+<span><span class="co">#&gt; • <span style="color: #0000BB;">17</span> negative eigenvalues, dropped.</span></span>
+<span><span class="co">#&gt; • <span style="color: #0000BB;">2</span> small eigenvalues, below 0.001 times the largest one, dropped.</span></span>
+<span><span class="va">clipped</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist</a></span><span class="op">(</span><span class="fu"><a href="../reference/as_kernel_matrix.html">as_kernel_matrix</a></span><span class="op">(</span><span class="va">gower</span>, spectrum <span class="op">=</span> <span class="st">"clip"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">clipped</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">approximation</span><span class="op">$</span><span class="va">coordinates</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 0.986553</span></span></code></pre></div>
+<p>The relational map of the clipped dissimilarity and the map of the
+approximation are fitted on the same grid.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">nystrom_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">6</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">nystrom_maps</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  relational <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">nystrom_model</span>, <span class="va">clipped</span><span class="op">)</span>,</span>
+<span>  <span class="st">"Nyström, 40 landmarks"</span> <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">nystrom_model</span>, <span class="va">approximation</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">region_plots</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">nystrom_maps</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">nystrom_maps</span><span class="op">[[</span><span class="va">name</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>    type <span class="op">=</span> <span class="st">"components"</span>, planes <span class="op">=</span> <span class="op">~</span> <span class="fu">main</span><span class="op">(</span><span class="va">region</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">countries</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="va">name</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">wrap_plots</a></span><span class="op">(</span><span class="va">region_plots</span>, guides <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span> <span class="op">&amp;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"main region"</span><span class="op">)</span> <span class="op">&amp;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guides.html" class="external-link">guides</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guide_legend.html" class="external-link">guide_legend</a></span><span class="op">(</span>ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">&amp;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span>, strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="dissimilarities_files/figure-html/nystrom-maps-1.png" class="r-plt" alt="Two hexagonal grids of 6 rows of 8 cells side by side, the relational map and the map of the approximation, each cell coloured by the main region of the countries of its unit, its area proportional to the share of that region. On both maps, Europe and Central Asia fill the left side, sub-Saharan Africa the right side and Latin America and the Caribbean the centre, East Asia and the Pacific being scattered between them. The map of the approximation is nearly the relational map upside down. On the relational map, Latin America is in the top rows, the Middle East and North Africa fill the bottom row and South Asia two units of the fourth and fifth rows. On the map of the approximation, Latin America is in the third and fourth rows, the Middle East and North Africa fill the top row, East Asia and the Pacific most of the bottom row, and no unit is mainly South Asian." width="100%"></p>
+<p>The correlation between the distances of the pairs of countries on
+the two grids measures how far the two maps agree.</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">grid_distances</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">map</span><span class="op">$</span><span class="va">model</span><span class="op">$</span><span class="va">grid</span><span class="op">$</span><span class="va">pts</span><span class="op">[</span><span class="va">map</span><span class="op">$</span><span class="va">unit</span>, <span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">agreement</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu">grid_distances</span><span class="op">(</span><span class="va">nystrom_maps</span><span class="op">$</span><span class="va">relational</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu">grid_distances</span><span class="op">(</span><span class="va">nystrom_maps</span><span class="op">[[</span><span class="fl">2</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">agreement</span></span>
+<span><span class="co">#&gt; [1] 0.9200871</span></span></code></pre></div>
+<p>The map of the approximation is nearly the relational map upside
+down, which preserves the distances on the grid. The two maps agree on
+the main structure: Europe and Central Asia on one side, sub-Saharan
+Africa on the other, Latin America between them and the Middle East and
+North Africa along an edge. They differ on the smaller regions, East
+Asia and the Pacific and South Asia, whose countries are spread over the
+map. The positions of the countries on the two maps correlate at 0.92,
+and at about 0.97 with 100 landmarks.</p>
+<p>For large data, <code><a href="../reference/nystrom_data.html">nystrom_data()</a></code> takes the matrix of the
+dissimilarities between the landmarks, in rows, and all the
+observations, in columns, with the indices of the landmarks. The 53940
+diamonds of ggplot2 are described by four numerical variables and three
+ordered factors, which Gower’s dissimilarity compares together: the
+absolute difference of two values (or of the ranks of two levels),
+divided by the range of the variable, averaged over the variables. The
+matrix of all their dissimilarities would hold 1,454,734,830 values;
+<code>gower_to_landmarks()</code> computes those to 100 landmarks drawn
+at random. <code>rank</code> keeps the 10 leading coordinates.</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">gower_to_landmarks</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span>, <span class="va">landmarks</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">total</span> <span class="op">&lt;-</span> <span class="fl">0</span></span>
+<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">x</span> <span class="kw">in</span> <span class="va">data</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">is.factor</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>      <span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
+<span>    <span class="op">}</span></span>
+<span>    <span class="va">total</span> <span class="op">&lt;-</span> <span class="va">total</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span><span class="va">landmarks</span><span class="op">]</span>, <span class="va">x</span>, <span class="st">"-"</span><span class="op">)</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="va">total</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">gems</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="va"><a href="https://ggplot2.tidyverse.org/reference/diamonds.html" class="external-link">diamonds</a></span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"carat"</span>, <span class="st">"cut"</span>, <span class="st">"color"</span>, <span class="st">"clarity"</span>, <span class="st">"depth"</span>, <span class="st">"price"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">landmarks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">gems</span><span class="op">)</span>, <span class="fl">100</span><span class="op">)</span></span>
+<span><span class="va">gem_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nystrom_data.html">nystrom_data</a></span><span class="op">(</span><span class="fu">gower_to_landmarks</span><span class="op">(</span><span class="va">gems</span>, <span class="va">landmarks</span><span class="op">)</span>, <span class="va">landmarks</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"dissimilarities"</span>, rank <span class="op">=</span> <span class="fl">10</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">gem_map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">8</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span>, <span class="va">gem_data</span><span class="op">)</span></span>
+<span><span class="va">gem_map</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; ── <span style="font-weight: bold;">Self-organising map</span> ──</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; • Nyström approximation of dissimilarities: <span style="color: #0000BB;">100</span> landmarks, <span style="color: #0000BB;">10</span> coordinates.</span></span>
+<span><span class="co">#&gt; • Grid: hexagonal grid of 10 x 8 units, diameter 11.27.</span></span>
+<span><span class="co">#&gt; • Training: batch algorithm, continuous annealing with 43 radii from <span style="color: #0000BB;">7.513</span> down</span></span>
+<span><span class="co">#&gt; to <span style="color: #0000BB;">0</span>.</span></span>
+<span><span class="co">#&gt; • Neighbourhood: gaussian kernel, normalised, single assignment rule.</span></span></code></pre></div>
+<p>The component planes of the map summarise the diamonds of each
+unit.</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gem_map</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"components"</span>, data <span class="op">=</span> <span class="va">gems</span>,</span>
+<span>  planes <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">carat</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10</a></span><span class="op">(</span><span class="va">price</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span> <span class="fu">main</span><span class="op">(</span><span class="va">cut</span><span class="op">)</span> <span class="op">+</span> <span class="fu">main</span><span class="op">(</span><span class="va">clarity</span><span class="op">)</span></span>
+<span><span class="op">)</span> <span class="op">&amp;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span>, legend.box <span class="op">=</span> <span class="st">"vertical"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="dissimilarities_files/figure-html/nystrom-diamond-planes-1.png" class="r-plt" alt="Four hexagonal grids of 8 rows of 10 cells: the mean carat and the mean logarithm of the price of the diamonds of each unit, each from its minimum to its maximum, then the main cut and the main clarity, each cell coloured by the main level, its area proportional to its share. Two units on the left of the second and third rows from the bottom are empty, in grey. The left half holds the light and cheap diamonds, about half a carat; the weight and the price increase to the right, up to two carats on the right edge. The ideal cut fills the upper left part and the top right corner, the premium cut a band through the centre, the very good and good cuts the bottom right part. The purest clarities, IF, VVS1 and VVS2, are on the left edge; SI1 and SI2 fill the centre, VS1 and VS2 the rest." width="100%"></p>
+<p>The map orders the diamonds by their weight, from about half a carat
+on the left to two carats on the right, their price following. The cut
+and the clarity sort the light diamonds: those of the best cut on the
+top left, and those of the purest clarities on the left edge.</p>
+</div>
+<div class="section level2">
 <h2 id="several-dissimilarities">Several dissimilarities<a class="anchor" aria-label="anchor" href="#several-dissimilarities"></a>
 </h2>
 <p>The observations can be described by several dissimilarities,
@@ -506,7 +640,7 @@ have the same total dispersion. Their adaptive weights then compare the
 shares of their dispersions left within the neighbourhoods of the map,
 and the map with weights 1 gives them the same importance. The West Bank
 and Gaza is left out: its capital has no coordinates in the data.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">great_circle</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">longitude</span>, <span class="va">latitude</span>, <span class="va">radius</span> <span class="op">=</span> <span class="fl">6371</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">lon</span> <span class="op">&lt;-</span> <span class="va">longitude</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">/</span> <span class="fl">180</span></span>
 <span>  <span class="va">lat</span> <span class="op">&lt;-</span> <span class="va">latitude</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">/</span> <span class="fl">180</span></span>
@@ -541,7 +675,7 @@ each source alone and of both with weights 1 show what the combination
 does. The main region of the countries of each unit (<code>main()</code>
 in the formula of the component planes) shows how each map arranges the
 world.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">multiple_maps</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  indicators <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">multiple_model</span>, <span class="va">sources</span><span class="op">$</span><span class="va">indicators</span><span class="op">)</span>,</span>
 <span>  geography <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">multiple_model</span>, <span class="va">sources</span><span class="op">$</span><span class="va">geography</span><span class="op">)</span>,</span>
@@ -556,7 +690,7 @@ world.</p>
 <span>      <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="va">name</span><span class="op">)</span></span>
 <span>  <span class="op">}</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">wrap_plots</a></span><span class="op">(</span><span class="fu">plot_maps</span><span class="op">(</span><span class="op">~</span> <span class="fu">main</span><span class="op">(</span><span class="va">region</span><span class="op">)</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">2</span>, guides <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span> <span class="op">&amp;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"main region"</span><span class="op">)</span> <span class="op">&amp;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guides.html" class="external-link">guides</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guide_legend.html" class="external-link">guide_legend</a></span><span class="op">(</span>ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">&amp;</span></span>
@@ -569,7 +703,7 @@ weights, which favour the geography, gather the Middle East and North
 Africa and South Asia more than the weights 1. The mean logarithm of the
 GDP per capita of the countries of each unit shows what the indicators
 bring.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gdp_plots</span> <span class="op">&lt;-</span> <span class="fu">plot_maps</span><span class="op">(</span><span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">gdp_per_capita</span><span class="op">)</span>, common_scale <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">wrap_plots</a></span><span class="op">(</span><span class="fu"><a href="../reference/share_scales.html">share_scales</a></span><span class="op">(</span><span class="va">gdp_plots</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">2</span>, guides <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span> <span class="op">&amp;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"GDP per capita\n(logarithm)"</span><span class="op">)</span> <span class="op">&amp;</span></span>
@@ -590,7 +724,7 @@ then equivalent to the relational SOM of the dissimilarities, even when
 they are not Euclidean (the kernel matrix is then not positive
 semi-definite, and its initialisation by principal component analysis
 warns about it).</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">kernel_cities</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span>, <span class="fu"><a href="../reference/as_kernel_matrix.html">as_kernel_matrix</a></span><span class="op">(</span><span class="va">eurodist</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
@@ -607,7 +741,7 @@ Euclidean distance computed on a group of variables, the map of the list
 with adaptive weights is the map of the vectors with the adaptive
 weights of the groups (with <code>cut = 0</code>). Here, the indicators
 of the countries observed completely form three groups:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">observed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">na.omit</a></span><span class="op">(</span><span class="va">profiles</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">groups</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  population <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
@@ -681,6 +815,9 @@ SOM and related Laplacian methods for social network analysis,
 <p>de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016) Batch
 SOM algorithms for interval-valued data with automatic weighting of the
 variables, <em>Neurocomputing</em>, 182, 66–81.</p>
+<p>de Silva, V. and Tenenbaum, J. B. (2004) <em>Sparse multidimensional
+scaling using landmark points</em>, technical report, Stanford
+University.</p>
 <p>Gower, J. C. (1971) A general coefficient of similarity and some of
 its properties, <em>Biometrics</em>, 27(4), 857–871.</p>
 <p>Hammer, B. and Hasenfuss, A. (2010) Topographic mapping of large
@@ -691,8 +828,14 @@ strings, <em>Neurocomputing</em>, 21(1–3), 19–30.</p>
 <p>Kohonen, T. and Somervuo, P. (2002) How to make large self-organizing
 maps for nonvectorial data, <em>Neural Networks</em>, 15(8–9),
 945–952.</p>
+<p>Oglic, D. and Gärtner, T. (2017) Nyström method with kernel k-means++
+samples as landmarks, <em>Proceedings of the 34th International
+Conference on Machine Learning</em>, PMLR 70, 2652–2660.</p>
 <p>Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
 multiple relational SOM, <em>Neurocomputing</em>, 147, 15–30.</p>
+<p>Platt, J. C. (2005) FastMap, MetricMap, and Landmark MDS are all
+Nyström algorithms, <em>Proceedings of the Tenth International Workshop
+on Artificial Intelligence and Statistics</em>, PMLR R5, 261–268.</p>
 <p>Rossi, F. (2014) How many dissimilarity/kernel self organizing map
 variants do we need?, in: T. Villmann, F.-M. Schleif, M. Kaden and M.
 Lange (eds.), <em>Advances in Self-Organizing Maps and Learning Vector
@@ -700,6 +843,9 @@ Quantization (WSOM 2014)</em>, vol. 295 of Advances in Intelligent
 Systems and Computing, Springer, pp. 3–23.</p>
 <p>Schleif, F.-M. and Tino, P. (2015) Indefinite proximity learning: a
 review, <em>Neural Computation</em>, 27(10), 2039–2096.</p>
+<p>Williams, C. K. I. and Seeger, M. (2001) Using the Nyström method to
+speed up kernel machines, <em>Advances in Neural Information Processing
+Systems 13</em>, 682–688.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

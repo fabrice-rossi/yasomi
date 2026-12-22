@@ -664,7 +664,8 @@ present:
 - [Maps of dissimilarity and kernel
   data](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.md)
   (`"dissimilarities"`): maps of data described by dissimilarities,
-  several of them, or by a kernel;
+  several of them, or by a kernel, and their approximation for large
+  data;
 - [Maps of contingency and disjunctive
   tables](https://fabrice-rossi.github.io/yasomi/articles/contingency.md)
   (`"contingency"`): maps of the rows and the columns of a contingency

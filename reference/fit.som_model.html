@@ -90,7 +90,8 @@ The type of the data selects the variant of the map:</p>
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>the data: a numeric matrix, a data frame (whose factors are
 coded), a <code>"dist"</code> object, a list of <code>"dist"</code> objects, a kernel matrix,
-a contingency table or a disjunctive table (see Details).</p></dd>
+a Nyström approximation, a contingency table or a disjunctive table
+(see Details).</p></dd>
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
@@ -203,6 +204,12 @@ holding all the evaluations of a positive semi-definite kernel on pairs
 of observations: the <em>kernel</em> self-organising map (Boulet et al., 2008),
 which (implicitly) fits a map in the feature space of the kernel, whose
 prototypes are also linear combinations of the observations;</p></li>
+<li><p>a Nyström approximation of dissimilarities or of a kernel (a
+<code>"nystrom_data"</code> object, see <code><a href="nystrom_data.html">nystrom_data()</a></code>), computed from a subset
+of the observations, the landmarks: the map of vector data fitted to
+the coordinates of the approximation, for data too large for the
+relational and kernel maps, whose cost grows as the square of the
+number of observations;</p></li>
 <li><p>a two-dimensional contingency table (a <code>"table"</code> object): KORRESP,
 which maps the rows and the columns of the table on the same grid (see
 the section "Contingency tables").</p></li>
@@ -411,6 +418,7 @@ and related Laplacian methods for social network analysis,
 <code><a href="quantisation_error.html">quantisation_error()</a></code> for its quality.</p>
 <p>Other SOM fitting:
 <code><a href="as_kernel_matrix.html">as_kernel_matrix()</a></code>,
+<code><a href="nystrom_data.html">nystrom_data()</a></code>,
 <code><a href="som_batch.html">som_batch()</a></code>,
 <code><a href="som_grid.html">som_grid()</a></code>,
 <code><a href="som_init_pca.html">som_init_pca()</a></code>,

@@ -740,9 +740,9 @@ that no ridge supports: Ward’s criterion needs none.</p>
 <div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>digits <span class="op">=</span> <span class="va">digits</span><span class="op">$</span><span class="va">times</span>, clothes <span class="op">=</span> <span class="va">clothes</span><span class="op">$</span><span class="va">times</span><span class="op">)</span></span>
 <span><span class="co">#&gt;            SOM  UMAP t-SNE   PCA</span></span>
-<span><span class="co">#&gt; digits  17.712 4.520 4.816 0.009</span></span>
-<span><span class="co">#&gt; clothes 11.071 3.484 4.168 0.006</span></span></code></pre></div>
-<p>On four threads, the map takes 18 seconds on the digits and 11 on the
+<span><span class="co">#&gt; digits  31.289 6.814 8.295 0.020</span></span>
+<span><span class="co">#&gt; clothes 21.589 5.218 7.140 0.013</span></span></code></pre></div>
+<p>On four threads, the map takes 31 seconds on the digits and 22 on the
 clothes, against a few seconds for UMAP and t-SNE, and a fraction of a
 second for PCA. The cost of an epoch of the map grows with the product
 of the numbers of observations, of units and of variables, while UMAP
@@ -823,17 +823,17 @@ out.</p>
 <span><span class="va">start_quality</span></span>
 <span><span class="co">#&gt; $digits</span></span>
 <span><span class="co">#&gt;                  time  area trustworthiness continuity ridges valleys</span></span>
-<span><span class="co">#&gt; PCA, 157 steps 17.712 0.390           0.994      0.973  0.122   0.877</span></span>
-<span><span class="co">#&gt; PCA, 20 steps   2.435 0.391           0.994      0.966  0.097   0.535</span></span>
-<span><span class="co">#&gt; UMAP, 20 steps  7.669 0.368           0.993      0.972  0.090   0.866</span></span>
+<span><span class="co">#&gt; PCA, 157 steps 31.289 0.390           0.994      0.973  0.122   0.877</span></span>
+<span><span class="co">#&gt; PCA, 20 steps   4.362 0.391           0.994      0.966  0.097   0.535</span></span>
+<span><span class="co">#&gt; UMAP, 20 steps 12.548 0.368           0.993      0.972  0.090   0.866</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $clothes</span></span>
 <span><span class="co">#&gt;                  time  area trustworthiness continuity ridges valleys</span></span>
-<span><span class="co">#&gt; PCA, 157 steps 11.071 0.435           0.993      0.975  0.363   0.273</span></span>
-<span><span class="co">#&gt; PCA, 20 steps   1.577 0.430           0.993      0.966  0.486   0.299</span></span>
-<span><span class="co">#&gt; UMAP, 20 steps  5.796 0.421           0.992      0.976  0.532   0.447</span></span></code></pre></div>
-<p>Started from UMAP, the map takes 8 seconds on the digits, UMAP
-included, instead of 18, and it is organised as well as the map of the
+<span><span class="co">#&gt; PCA, 157 steps 21.589 0.435           0.993      0.975  0.363   0.273</span></span>
+<span><span class="co">#&gt; PCA, 20 steps   3.185 0.430           0.993      0.966  0.486   0.299</span></span>
+<span><span class="co">#&gt; UMAP, 20 steps  9.463 0.421           0.992      0.976  0.532   0.447</span></span></code></pre></div>
+<p>Started from UMAP, the map takes 13 seconds on the digits, UMAP
+included, instead of 31, and it is organised as well as the map of the
 article: as continuous, with valleys that match the digits as well. But
 it keeps the arrangement of UMAP at the small scale: its area under
 <span class="math inline">\(R_{NX}\)</span> falls to about that of UMAP.

@@ -10,9 +10,10 @@ yasomi implements the batch version of both variants:
 [`fit()`](https://generics.r-lib.org/reference/fit.html) chooses the
 variant according to the class of the data, a `"dist"` object for the
 relational SOM and a `"kernel_matrix"` object for the kernel SOM. It
-also implements the median SOM, whose prototypes are observations, and
-the SOM of several dissimilarities between the same observations. The
-specification of the map is the same as for vector data (see
+also implements the median SOM, whose prototypes are observations, the
+SOM of several dissimilarities between the same observations, and an
+approximation for large data. The specification of the map is the same
+as for vector data (see
 [`vignette("yasomi", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/yasomi.md)
 and
 [`vignette("grids", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/grids.md)).
@@ -433,6 +434,188 @@ predict(kernel_map, K[, c(1, 51, 101)], new_data_norms = rep(1, 3))
 #> 3     1 0.2888914
 ```
 
+## Large data: the Nyström approximation
+
+The relational and kernel SOMs need the dissimilarities, or the kernel
+values, between all the pairs of observations: their memory grows as the
+square of the number \\N\\ of observations, and each iteration costs
+\\N^2\\ operations per unit. The Nyström method (Williams and Seeger,
+2001) approximates them from \\m\\ of the observations, the *landmarks*.
+[`nystrom_data()`](https://fabrice-rossi.github.io/yasomi/reference/nystrom_data.md)
+gives each observation coordinates computed from its dissimilarities to
+the landmarks only. These are the coordinates of landmark
+multidimensional scaling (de Silva and Tenenbaum, 2004): the classical
+multidimensional scaling of the landmarks, which every other observation
+joins through its dissimilarities to them (Platt, 2005).
+[`fit()`](https://generics.r-lib.org/reference/fit.html) then fits the
+map of vector data to the coordinates, at a cost linear in \\N\\. With
+all the observations as landmarks and Euclidean distances, this map is
+the relational map. The landmarks are drawn by the seeding of k-means++,
+which spreads them over the data (Oglic and Gärtner, 2017).
+
+Forty landmarks approximate the Gower dissimilarity of the 172
+countries. The dissimilarity is not Euclidean: the negative eigenvalues
+of the landmarks are dropped, as `spectrum = "clip"` does in
+[`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md).
+The approximation is therefore compared with the dissimilarity clipped
+in the same way. The positive eigenvalues below a thousandth of the
+largest one are dropped too. The coordinates of a country that is not a
+landmark are its projections divided by the square roots of the
+eigenvalues: the small ones would magnify the part of its
+dissimilarities that the landmarks do not explain, and fold the map.
+With `tolerance = 0`, the approximation keeps them, and it reproduces
+the clipped dissimilarity exactly when all the countries are landmarks.
+
+``` r
+
+set.seed(1)
+approximation <- nystrom_data(gower, landmarks = 40)
+approximation
+#> 
+#> ── Nyström approximation of dissimilarities ──
+#> 
+#> • 172 observations, 40 landmarks.
+#> • 20 coordinates.
+#> • 17 negative eigenvalues, dropped.
+#> • 2 small eigenvalues, below 0.001 times the largest one, dropped.
+clipped <- as.dist(as_kernel_matrix(gower, spectrum = "clip"))
+cor(c(clipped), c(dist(approximation$coordinates)))
+#> [1] 0.986553
+```
+
+The relational map of the clipped dissimilarity and the map of the
+approximation are fitted on the same grid.
+
+``` r
+
+nystrom_model <- som_model(som_grid(8, 6, topology = "hexagonal"))
+nystrom_maps <- list(
+  relational = fit(nystrom_model, clipped),
+  "Nyström, 40 landmarks" = fit(nystrom_model, approximation)
+)
+region_plots <- lapply(names(nystrom_maps), function(name) {
+  autoplot(nystrom_maps[[name]],
+    type = "components", planes = ~ main(region), data = countries
+  ) +
+    ggtitle(name)
+})
+wrap_plots(region_plots, guides = "collect") &
+  labs(fill = "main region") &
+  guides(fill = guide_legend(ncol = 2)) &
+  theme(legend.position = "bottom", strip.text = element_blank())
+```
+
+![Two hexagonal grids of 6 rows of 8 cells side by side, the relational
+map and the map of the approximation, each cell coloured by the main
+region of the countries of its unit, its area proportional to the share
+of that region. On both maps, Europe and Central Asia fill the left
+side, sub-Saharan Africa the right side and Latin America and the
+Caribbean the centre, East Asia and the Pacific being scattered between
+them. The map of the approximation is nearly the relational map upside
+down. On the relational map, Latin America is in the top rows, the
+Middle East and North Africa fill the bottom row and South Asia two
+units of the fourth and fifth rows. On the map of the approximation,
+Latin America is in the third and fourth rows, the Middle East and North
+Africa fill the top row, East Asia and the Pacific most of the bottom
+row, and no unit is mainly South
+Asian.](dissimilarities_files/figure-html/nystrom-maps-1.png)
+
+The correlation between the distances of the pairs of countries on the
+two grids measures how far the two maps agree.
+
+``` r
+
+grid_distances <- function(map) dist(map$model$grid$pts[map$unit, ])
+agreement <- cor(
+  c(grid_distances(nystrom_maps$relational)),
+  c(grid_distances(nystrom_maps[[2]]))
+)
+agreement
+#> [1] 0.9200871
+```
+
+The map of the approximation is nearly the relational map upside down,
+which preserves the distances on the grid. The two maps agree on the
+main structure: Europe and Central Asia on one side, sub-Saharan Africa
+on the other, Latin America between them and the Middle East and North
+Africa along an edge. They differ on the smaller regions, East Asia and
+the Pacific and South Asia, whose countries are spread over the map. The
+positions of the countries on the two maps correlate at 0.92, and at
+about 0.97 with 100 landmarks.
+
+For large data,
+[`nystrom_data()`](https://fabrice-rossi.github.io/yasomi/reference/nystrom_data.md)
+takes the matrix of the dissimilarities between the landmarks, in rows,
+and all the observations, in columns, with the indices of the landmarks.
+The 53940 diamonds of ggplot2 are described by four numerical variables
+and three ordered factors, which Gower’s dissimilarity compares
+together: the absolute difference of two values (or of the ranks of two
+levels), divided by the range of the variable, averaged over the
+variables. The matrix of all their dissimilarities would hold
+1,454,734,830 values; `gower_to_landmarks()` computes those to 100
+landmarks drawn at random. `rank` keeps the 10 leading coordinates.
+
+``` r
+
+gower_to_landmarks <- function(data, landmarks) {
+  total <- 0
+  for (x in data) {
+    if (is.factor(x)) {
+      x <- as.integer(x)
+    }
+    total <- total + abs(outer(x[landmarks], x, "-")) / diff(range(x))
+  }
+  total / length(data)
+}
+gems <- as.data.frame(
+  ggplot2::diamonds[c("carat", "cut", "color", "clarity", "depth", "price")]
+)
+landmarks <- sample(nrow(gems), 100)
+gem_data <- nystrom_data(gower_to_landmarks(gems, landmarks), landmarks,
+  type = "dissimilarities", rank = 10
+)
+gem_map <- fit(som_model(som_grid(10, 8, topology = "hexagonal")), gem_data)
+gem_map
+#> 
+#> ── Self-organising map ──
+#> 
+#> • Nyström approximation of dissimilarities: 100 landmarks, 10 coordinates.
+#> • Grid: hexagonal grid of 10 x 8 units, diameter 11.27.
+#> • Training: batch algorithm, continuous annealing with 43 radii from 7.513 down
+#> to 0.
+#> • Neighbourhood: gaussian kernel, normalised, single assignment rule.
+```
+
+The component planes of the map summarise the diamonds of each unit.
+
+``` r
+
+autoplot(gem_map,
+  type = "components", data = gems,
+  planes = ~ mean(carat) + mean(log10(price)) + main(cut) + main(clarity)
+) &
+  theme(legend.position = "bottom", legend.box = "vertical")
+```
+
+![Four hexagonal grids of 8 rows of 10 cells: the mean carat and the
+mean logarithm of the price of the diamonds of each unit, each from its
+minimum to its maximum, then the main cut and the main clarity, each
+cell coloured by the main level, its area proportional to its share. Two
+units on the left of the second and third rows from the bottom are
+empty, in grey. The left half holds the light and cheap diamonds, about
+half a carat; the weight and the price increase to the right, up to two
+carats on the right edge. The ideal cut fills the upper left part and
+the top right corner, the premium cut a band through the centre, the
+very good and good cuts the bottom right part. The purest clarities, IF,
+VVS1 and VVS2, are on the left edge; SI1 and SI2 fill the centre, VS1
+and VS2 the
+rest.](dissimilarities_files/figure-html/nystrom-diamond-planes-1.png)
+
+The map orders the diamonds by their weight, from about half a carat on
+the left to two carats on the right, their price following. The cut and
+the clarity sort the light diamonds: those of the best cut on the top
+left, and those of the purest clarities on the left edge.
+
 ## Several dissimilarities
 
 The observations can be described by several dissimilarities, computed
@@ -713,6 +896,9 @@ de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016) Batch SOM
 algorithms for interval-valued data with automatic weighting of the
 variables, *Neurocomputing*, 182, 66–81.
 
+de Silva, V. and Tenenbaum, J. B. (2004) *Sparse multidimensional
+scaling using landmark points*, technical report, Stanford University.
+
 Gower, J. C. (1971) A general coefficient of similarity and some of its
 properties, *Biometrics*, 27(4), 857–871.
 
@@ -725,8 +911,16 @@ strings, *Neurocomputing*, 21(1–3), 19–30.
 Kohonen, T. and Somervuo, P. (2002) How to make large self-organizing
 maps for nonvectorial data, *Neural Networks*, 15(8–9), 945–952.
 
+Oglic, D. and Gärtner, T. (2017) Nyström method with kernel k-means++
+samples as landmarks, *Proceedings of the 34th International Conference
+on Machine Learning*, PMLR 70, 2652–2660.
+
 Olteanu, M. and Villa-Vialaneix, N. (2015) On-line relational and
 multiple relational SOM, *Neurocomputing*, 147, 15–30.
+
+Platt, J. C. (2005) FastMap, MetricMap, and Landmark MDS are all Nyström
+algorithms, *Proceedings of the Tenth International Workshop on
+Artificial Intelligence and Statistics*, PMLR R5, 261–268.
 
 Rossi, F. (2014) How many dissimilarity/kernel self organizing map
 variants do we need?, in: T. Villmann, F.-M. Schleif, M. Kaden and M.
@@ -736,3 +930,7 @@ and Computing, Springer, pp. 3–23.
 
 Schleif, F.-M. and Tino, P. (2015) Indefinite proximity learning: a
 review, *Neural Computation*, 27(10), 2039–2096.
+
+Williams, C. K. I. and Seeger, M. (2001) Using the Nyström method to
+speed up kernel machines, *Advances in Neural Information Processing
+Systems 13*, 682–688.

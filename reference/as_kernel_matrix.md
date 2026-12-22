@@ -130,6 +130,7 @@ review, *Neural Computation*, 27(10), 2039–2096.
 
 Other SOM fitting:
 [`fit.som_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md),
+[`nystrom_data()`](https://fabrice-rossi.github.io/yasomi/reference/nystrom_data.md),
 [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md),
 [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md),
 [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),

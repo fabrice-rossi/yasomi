@@ -50,6 +50,8 @@ matrix, assigning new data to its units and describing it.
 - [`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md)
   [`as.dist(`*`<kernel_matrix>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md)
   : Turn a matrix or a dissimilarity matrix into a kernel matrix
+- [`nystrom_data()`](https://fabrice-rossi.github.io/yasomi/reference/nystrom_data.md)
+  : Approximate dissimilarities or a kernel from landmarks (Nyström)
 - [`disjunctive_table()`](https://fabrice-rossi.github.io/yasomi/reference/disjunctive_table.md)
   [`format(`*`<disjunctive_table>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/disjunctive_table.md)
   [`print(`*`<disjunctive_table>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/disjunctive_table.md)
