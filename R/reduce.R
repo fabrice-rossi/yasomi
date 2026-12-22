@@ -535,13 +535,39 @@ reduction_cli_item <- function(reduction) {
 #'   named after the variables (see `original_variable_names()`).
 #' @noRd
 original_prototypes <- function(object, columns = NULL) {
+  prototypes <- original_values(object, object$prototypes, columns)
+  if (!is.null(object$reduction)) {
+    dimnames(prototypes) <- list(
+      rownames(object$prototypes), original_variable_names(object)[
+        columns %||% seq_len(nrow(object$reduction$rotation))
+      ]
+    )
+  }
+  prototypes
+}
+
+#' Rows of a map in its original variables
+#'
+#' For a map fitted to reduced data, the rows given in its principal
+#' coordinates, such as its prototypes or the coordinates of the
+#' observations, are expressed in the original variables, \eqn{c + R v}:
+#' those of the observations are their projections on the principal axes.
+#' The rows of other maps are returned as they are.
+#'
+#' @param object a fitted map of vector data.
+#' @param values a matrix of rows in the variables of the map.
+#' @param columns `NULL` for all the original variables, or the indices of
+#'   the variables to compute, in their order.
+#' @returns A matrix with one row per row of `values` and one column per
+#'   variable, without names for a map of reduced data.
+#' @noRd
+original_values <- function(object, values, columns = NULL) {
   reduction <- object$reduction
   if (is.null(reduction)) {
-    prototypes <- object$prototypes
     if (is.null(columns)) {
-      return(prototypes)
+      return(values)
     }
-    return(prototypes[, columns, drop = FALSE])
+    return(values[, columns, drop = FALSE])
   }
   rotation <- reduction$rotation
   centre <- reduction$centre
@@ -549,15 +575,7 @@ original_prototypes <- function(object, columns = NULL) {
     rotation <- rotation[columns, , drop = FALSE]
     centre <- centre[columns]
   }
-  prototypes <- sweep(
-    unname(object$prototypes) %*% t(unname(rotation)), 2, unname(centre), "+"
-  )
-  dimnames(prototypes) <- list(
-    rownames(object$prototypes), original_variable_names(object)[
-      columns %||% seq_len(nrow(reduction$rotation))
-    ]
-  )
-  prototypes
+  sweep(unname(values) %*% t(unname(rotation)), 2, unname(centre), "+")
 }
 
 #' Names of the original variables of a map

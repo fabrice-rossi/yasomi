@@ -811,7 +811,14 @@ given by `fortify()` methods and by functions returning data frames.
   `gradient_field()`, `prototype_images()` and `tidy()` use them, as for
   a map fitted to the data themselves. Reducing smaller data to the
   coordinates that hold most of their variance thus changes the fit, not
-  the displays.
+  the displays. The observations drawn in the glyphs of the tooltips
+  (`"data"`) are their projections on the principal axes.
+* The glyphs of the tooltips of `som_plotly()` and `som_girafe()` draw the
+  prototypes on at most 100 variables: on a map of more variables, such as
+  documents, the component planes draw the glyphs of the variables of
+  their planes, and the other displays leave the glyph out (with a warning
+  when `tooltip` asks for it). The tooltips of a map of 29338 words held
+  all its prototypes, 60 MB per figure.
 
 ## Super-clusters
 

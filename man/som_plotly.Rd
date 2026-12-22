@@ -165,12 +165,17 @@ shown, in colour. The \code{"prototypes"} and \code{"data"} displays draw instea
 glyphs of the unit as they do, larger and rescaled as them: its
 prototype or its row of \code{values}, its observations, or the counts of
 the levels of a factor, the dashed line being their mean over all the
-units. \code{glyph_size} sets the size of the glyphs;
+units. \code{glyph_size} sets the size of the glyphs. A glyph of a prototype
+draws at most 100 variables: on a map of more variables, such as
+documents, the component planes draw the glyphs of the variables of
+their planes, and the other displays leave the glyph out;
 \item \code{"data"}: with \code{"glyph"}, the glyph of the prototype also draws the
 observations of the unit, lighter and behind it (ticks across the
 bars), to show how much they spread around it: at most 50 of them,
 evenly spread among them, rescaled with the prototypes to the range of
-the observations. It needs the training data (\code{keep_data = TRUE} in
+the observations. Those of a map of \code{\link[=reduced_data]{reduced_data()}} are their
+projections on its principal axes, in the original variables as the
+prototypes. It needs the training data (\code{keep_data = TRUE} in
 \code{\link[=fit]{fit()}}); the figure holds the observations once, whatever the number
 of its points in each unit. The \code{"data"} display and the
 \code{"prototypes"} display of other \code{values} ignore it: the glyphs of the

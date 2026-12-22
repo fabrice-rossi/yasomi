@@ -514,7 +514,9 @@ girafe_display <- function(object, type, options, given,
   }
   ## the tooltips of the displays of glyphs draw the glyphs of the units
   drawn <- if (type %in% c("prototypes", "data")) display
-  tips <- unit_tips(object, options, given, groups, call, drawn = drawn)
+  tips <- unit_tips(object, options, given, groups, call,
+    drawn = drawn, shown = shown_variables(type, display, size)
+  )
   units <- seq_len(size)
   hover <- switch(type,
     hits = unit_hover(grid, girafe_tooltips(
@@ -673,7 +675,7 @@ components_hover <- function(object, display, tips, split = FALSE) {
   units <- seq_len(grid$size)
   planes <- plane_tips(display, grid$size)
   labels <- vapply(planes, `[[`, "", "label")
-  axes <- match(labels, original_variable_names(object))
+  axes <- match(labels, tips$variables %||% original_variable_names(object))
   cells <- grid_cells(grid)
   pieces <- Map(function(plane, axis) {
     tooltips <- girafe_tooltips(
