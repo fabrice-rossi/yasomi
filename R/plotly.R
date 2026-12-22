@@ -108,11 +108,11 @@
 #' viridis scale, as the u-matrix of [autoplot()][autoplot.som_fit()], with
 #' contour lines at the levels of the bands of its smooth form; it is grey,
 #' from light valleys to dark ridges, when the observations are coloured by
-#' numbers, which take the viridis scale. Each training observation is a point on
-#' the surface, spread with the other observations of its unit around the
-#' position of the unit, and coloured by `values` when they are given: one
-#' value per training observation, numerical or a factor (a character or
-#' logical vector is turned into a factor). On a sphere (see
+#' numbers, which take the viridis scale. Each training observation is a
+#' point on the surface, spread with the other observations of its unit
+#' around the position of the unit, and coloured by `values` when they are
+#' given: one value per training observation, numerical or a factor (a
+#' character or logical vector is turned into a factor). On a sphere (see
 #' [som_sphere()]), the surface is a globe without relief, whose centre
 #' faces the viewer, its north upwards, as on the map of the sphere (see
 #' [with_projection()]): the u-matrix of its units is smoothed over the
