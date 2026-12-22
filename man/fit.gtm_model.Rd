@@ -17,8 +17,10 @@
 \arguments{
 \item{object}{a GTM specification, created by \code{\link[=gtm_model]{gtm_model()}}.}
 
-\item{data}{the data: a numeric matrix or data frame, a \code{"dist"} object
-or a kernel matrix (see the section "Dissimilarities and kernels").}
+\item{data}{the data: a numeric matrix or data frame, the principal
+coordinates of vector data (see the section "Principal coordinates"),
+a \code{"dist"} object or a kernel matrix (see the section "Dissimilarities
+and kernels").}
 
 \item{...}{not used.}
 
@@ -37,6 +39,7 @@ class \code{"yasomi_message_training"}.}
 \value{
 A fitted mapping, an object of class \code{"gtm_fit"} (and
 \code{"gtm_numeric"}, \code{"som_numeric"} and \code{"som_fit"} for vector data,
+after \code{"som_reduced"} for principal coordinates,
 \code{"gtm_relational"}, \code{"som_relational"} and \code{"som_fit"} for
 dissimilarities, \code{"gtm_kernel"}, \code{"som_kernel"} and \code{"som_fit"} for a
 kernel): a list with the components of a self-organising map fitted to
@@ -58,6 +61,8 @@ variables of vector data (see the section "Dissimilarities and
 kernels");
 \item \code{scale}: for dissimilarities and kernels, the factor dividing the
 dissimilarities during the fit (1 without scaling);
+\item \code{reduction}: for principal coordinates, the \code{rotation}, \code{centre},
+\code{sdev} and \code{variance} of the reduction (see \code{\link[=reduced_data]{reduced_data()}});
 \item \code{converged}: whether the fit converged before \code{max_iter} iterations.
 }
 }
@@ -151,6 +156,27 @@ The prototypes are not vectors: the displays \code{"components"},
 \code{"prototypes"} (without \code{values}) and \code{"projection"} of
 \link[=autoplot.gtm_fit]{autoplot()} need a GTM of vector data, and
 \link[=augment.som_fit]{augment()} the data of the observations.
+}
+
+\section{Principal coordinates}{
+
+The GTM of the principal coordinates of vector data (see
+\code{\link[=reduced_data]{reduced_data()}}) is the GTM of vector data fitted to the coordinates:
+the cost of an iteration grows with their number, not with the number of
+variables. Its mapping and its Gaussians live in the subspace of the
+principal axes, so that its log-likelihood is that of the coordinates.
+Its prototypes are shown in the original variables, as those of a
+self-organising map of principal coordinates: the component planes and
+the glyphs of \link[=autoplot.gtm_fit]{autoplot()}, \code{\link[=som_plotly]{som_plotly()}} and
+\code{\link[=som_girafe]{som_girafe()}} draw the original variables. The original observations
+are not kept: the R squared in the titles of the planes is the share of
+the variance of the projections of the observations on the principal
+axes. \link[=predict.som_numeric]{predict()}, \code{\link[=responsibilities]{responsibilities()}},
+\code{\link[=posterior_means]{posterior_means()}} and \link[=logLik.gtm_fit]{logLik()} take new data in
+the original variables. The magnification factors are those of the
+mapping in the space of the original variables, as the principal axes
+are orthonormal. The data cannot be scaled by \code{scaling} in
+\code{\link[=gtm_model]{gtm_model()}}: scale them before their reduction.
 }
 
 \examples{

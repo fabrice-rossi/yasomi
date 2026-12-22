@@ -172,7 +172,9 @@ gtm_plotly_display <- function(object, type, options, given,
     drawn <- display
     drawn$glyphs <- vapply(displays, `[[`, "", "glyph")
   }
-  tips <- unit_tips(object, options, given, groups, call, drawn = drawn)
+  tips <- unit_tips(object, options, given, groups, call,
+    drawn = drawn, shown = gtm_shown_variables(type, display)
+  )
   units <- seq_len(size)
   unit_hover <- function(value, scale = NULL) {
     hover_trace(
@@ -496,6 +498,20 @@ mean_marker <- function() {
   )
 }
 
+#' Variables drawn by a display of a GTM
+#'
+#' @param type the type of the display.
+#' @param display the display (see `gtm_display()`).
+#' @returns The names of the variables of the component planes, whose
+#'   glyphs the tooltips of a wide map draw (see `unit_tips()`), or `NULL`
+#'   for the other displays.
+#' @noRd
+gtm_shown_variables <- function(type, display) {
+  if (type == "components") {
+    levels(display$data$variable)
+  }
+}
+
 #' Interactive component planes of a GTM
 #'
 #' The smooth planes are heatmaps, one per variable, shown one at a time
@@ -517,11 +533,15 @@ gtm_components_plotly <- function(object, display, options, tips) {
   }
   grid <- object$model$grid
   variables <- levels(data$variable)
-  axes <- match(variables, prototype_variable_names(object$prototypes))
+  prototypes <- original_prototypes(
+    object, match(variables, original_variable_names(object))
+  )
+  ## the variables highlighted on the glyphs of the tooltips
+  axes <- match(variables, tips$variables %||% original_variable_names(object))
   texts <- lapply(seq_along(variables), function(k) {
     paste0(
       "<b>", html_escape(variables[k]), ": ",
-      format_values(object$prototypes[, axes[k]]), "</b>"
+      format_values(prototypes[, k]), "</b>"
     )
   })
   fade <- if (!is.null(data$density)) {

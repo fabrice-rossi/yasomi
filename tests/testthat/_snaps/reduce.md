@@ -119,6 +119,40 @@
       0.7482, 0.6303, 0.5204, 0.4178, 0.3222, ..., 0.07232, and 0.
       * Neighbourhood: gaussian kernel, normalised, single assignment rule.
 
+# the GTM of all the axes is the GTM of the data
+
+    Code
+      small
+    Output
+      
+      -- Generative topographic mapping --
+      
+      * Principal coordinates of 4 variables: 2 coordinates, holding 96.7% of the
+      variance.
+      * Grid: hexagonal grid of 8 x 6 units, diameter 8.66.
+      * Basis: 4 Gaussian functions and a constant, on a hexagonal grid of 2 x 2
+      units, diameter 1.732, standard deviation 5 (width 1).
+      * Regularisation: 0.001.
+      * Training: EM algorithm, 64 iterations, converged.
+      * Variance of the Gaussians: 0.02996.
+    Code
+      summary(small)
+    Output
+      
+      -- Generative topographic mapping --
+      
+      * Log-likelihood: -130.48, AIC 282.96, BIC 303.992.
+      * Quantisation error: 0.0438826.
+      * 50 observations, 23 empty units.
+      * Principal coordinates of 4 variables: 2 coordinates, holding 96.7% of the
+      variance.
+      * Grid: hexagonal grid of 8 x 6 units, diameter 8.66.
+      * Basis: 4 Gaussian functions and a constant, on a hexagonal grid of 2 x 2
+      units, diameter 1.732, standard deviation 5 (width 1).
+      * Regularisation: 0.001.
+      * Training: EM algorithm, 64 iterations, converged.
+      * Variance of the Gaussians: 0.02996.
+
 # new data are reduced on the axes of the map (#67)
 
     Code
@@ -155,7 +189,20 @@
       Error in `fit()`:
       ! Only vector data can be scaled
       x `scaling` is "unit_variance", but the data are a reduction of vector data.
-      i Use `scaling = "none"`.
+      i Use `scaling = "none"`, and scale the data before `reduced_data()`.
+    Code
+      fit(gtm_model(grid, scaling = "unit_variance"), reduction)
+    Condition
+      Error in `fit()`:
+      ! Only vector data can be scaled
+      x `scaling` is "unit_variance", but the data are a reduction of vector data.
+      i Use `scaling = "none"`, and scale the data before `reduced_data()`.
+    Code
+      fit(gtm_model(grid, dimension = 2), reduction)
+    Condition
+      Error in `fit()`:
+      ! `dimension` is for dissimilarities and kernels only
+      i The dimension of vector data, or of their principal coordinates, is their number of columns.
 
 ---
 

@@ -303,6 +303,39 @@ test_that("the component planes of a GTM switch variables by a menu (#157)", {
   )
 })
 
+test_that("the planes of a GTM of principal coordinates give the variables", {
+  skip_if_not_installed("plotly")
+  data <- gtm_data()
+  grid <- som_grid(8, 6, topology = "hexagonal")
+  ## all the axes: the figure of the GTM of the data
+  map <- small_gtm(grid, reduced_data(data, rank = 4))
+  reference <- small_gtm(grid, data)
+  for (form in c("smooth", "cells")) {
+    expect_equal(
+      plotly_built(som_plotly(map, type = "components", form = form))$data,
+      plotly_built(som_plotly(reference, type = "components", form = form))$
+        data
+    )
+  }
+  ## a wide map: the glyphs of the variables of the planes
+  withr::local_seed(1)
+  x <- matrix(stats::rnorm(200 * 120), 200)
+  x[, 1:3] <- x[, 1:3] + rep(c(0, 4), each = 100)
+  colnames(x) <- paste0("w", 1:120)
+  wide <- small_gtm(som_grid(6, 5), reduced_data(x, rank = 3))
+  figure <- plotly_built(
+    som_plotly(wide, type = "components", variables = c("w7", "w2"))
+  )
+  hover <- figure$data[[length(figure$data)]]
+  expect_identical(unlist(hover$meta$variables), c("w7", "w2"))
+  expect_identical(hover$meta$highlight, 1L)
+  expect_match(unlist(hover$hovertext)[1], paste0(
+    "<b>w7: ", format_values(original_prototypes(wide, 7)[1, 1]), "</b>"
+  ), fixed = TRUE)
+  button <- figure$layout$updatemenus[[1]]$buttons[[2]]
+  expect_identical(button$args[[1]]$meta[[3]]$highlight, 2L)
+})
+
 test_that("the posterior means of a GTM describe the observations (#157)", {
   skip_if_not_installed("plotly")
   map <- plotly_gtm()

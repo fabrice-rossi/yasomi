@@ -15,7 +15,8 @@ posterior_means(object, new_data = NULL, ...)
 
 \item{new_data}{optional new observations, represented as for
 \link[=predict.som_numeric]{predict()}: for a GTM of vector data, a numeric
-matrix or data frame with the variables of the data, for a GTM of
+matrix or data frame with the variables of the data (the original
+variables for principal coordinates, see \code{\link[=reduced_data]{reduced_data()}}), for a GTM of
 dissimilarities, their dissimilarities with the observations used to
 fit the map (in rows), for a GTM of a kernel, its values; by default,
 the observations used to fit the map, which must have been kept

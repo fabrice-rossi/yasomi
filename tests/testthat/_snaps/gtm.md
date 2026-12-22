@@ -241,7 +241,7 @@
       fit(model, list(dist(data), dist(data)))
     Condition
       Error in `fit()`:
-      ! The GTM is implemented for vector data, dissimilarities and kernels
+      ! The GTM is implemented for vector data, their principal coordinates, dissimilarities and kernels
       x `data` holds several dissimilarities.
       i Fit a self-organising map with `som_model()`.
     Code
@@ -249,7 +249,7 @@
     Condition
       Error in `fit()`:
       ! `dimension` is for dissimilarities and kernels only
-      i The dimension of vector data is their number of variables.
+      i The dimension of vector data, or of their principal coordinates, is their number of columns.
     Code
       fit(update(model, scaling = "centre"), dist(data))
     Condition

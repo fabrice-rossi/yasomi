@@ -192,7 +192,9 @@ empty unit of a self-organising map): with \code{fade = TRUE} (default,
 when the map keeps its data), the planes are faded there, from half
 the mean density of the observations over the map to none. The
 density is the posterior mass of the units (see \code{"mass"}) smoothed
-over a unit spacing.
+over a unit spacing. A GTM of principal coordinates draws the planes
+of the original variables (see the section "Principal coordinates" of
+\code{\link[=fit.gtm_model]{fit.gtm_model()}}).
 \item \code{"prototypes"} and \code{"projection"}: the mapping, as for a
 self-organising map (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}): the prototypes drawn
 as glyphs, and the map in the space of the data.

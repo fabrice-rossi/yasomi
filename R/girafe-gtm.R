@@ -185,7 +185,9 @@ gtm_girafe_display <- function(object, type, options, given,
   }
   ## the tooltips of the display of the prototypes draw its glyphs
   drawn <- if (type == "prototypes") display
-  tips <- unit_tips(object, options, given, groups, call, drawn = drawn)
+  tips <- unit_tips(object, options, given, groups, call,
+    drawn = drawn, shown = gtm_shown_variables(type, display)
+  )
   units <- seq_len(size)
   cells <- type != "prototypes" &&
     match.arg(options$form, c("smooth", "cells")) == "cells"
@@ -309,13 +311,17 @@ tooltip_names <- function(names, n) {
 #' @noRd
 gtm_components_hover <- function(object, data, tips) {
   variables <- levels(data$variable)
-  axes <- match(variables, prototype_variable_names(object$prototypes))
+  prototypes <- original_prototypes(
+    object, match(variables, original_variable_names(object))
+  )
+  ## the variables highlighted on the glyphs of the tooltips
+  axes <- match(variables, tips$variables %||% original_variable_names(object))
   grid <- object$model$grid
   units <- seq_len(grid$size)
   points <- do.call(rbind, lapply(seq_along(variables), function(k) {
     value <- paste0(
       "<b>", html_escape(variables[k]), ": ",
-      format_values(object$prototypes[, axes[k]]), "</b>"
+      format_values(prototypes[, k]), "</b>"
     )
     plane <- unit_points(grid)
     plane$variable <- factor(variables[k], levels = variables)
