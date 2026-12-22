@@ -68,8 +68,9 @@ factor).}
 \code{"smooth"} or \code{"polygon"} (see \code{\link[=autoplot.som_prototype_dist]{autoplot.som_prototype_dist()}}). For
 \code{"gradient"}: \code{NULL} or \code{"arrows"} (default), \code{"borderlines"},
 \code{"both"} or \code{"difference"} (see Details). For \code{"components"}: \code{NULL}
-(default) or the planes of the factors, \code{"bars"}, \code{"main"} or
-\code{"props"} (see Details).}
+(default) or the form of the numerical planes, \code{"cells"} (default) or
+\code{"smooth"}, and that of the factors, \code{"bars"}, \code{"main"} or \code{"props"},
+one of each at most (see Details).}
 
 \item{variables}{for \code{"components"}: \code{NULL} (default, all the variables)
 or the names or indices of the variables to display (the variables of
@@ -164,7 +165,11 @@ variable), with columns \code{group} (the polygon),
 \code{kind} (\code{"value"}, \code{"main"} or \code{"bars"}) and \code{level} (the level of
 the main level or of the bar), \code{value} being the proportion of the
 main level or the count (or the proportion in the prototype) of the
-bar;
+bar. With \code{form = "smooth"}, the numerical planes are the nodes of
+their surfaces, with columns \code{x}, \code{y}, \code{variable}, \code{value} and
+\code{relative} (rescaled over the nodes), \code{NA} outside the map of a
+sphere (and \code{unit}, \code{group} and \code{level} missing among planes of
+several kinds);
 \item \code{"prototypes"} and \code{"data"}: one row per point of each glyph, with
 columns \code{group} (the glyph), \code{unit}, \code{variable} and \code{x} and \code{y} for
 lines and stars, or \code{xmin}, \code{xmax}, \code{ymin} and \code{ymax} for bars;
@@ -244,11 +249,22 @@ distances \eqn{1 - r} between them, \eqn{r} being the correlation of
 two variables over the prototypes. Maps fitted to vector data only,
 but with \code{planes}.
 
+With \code{form = "smooth"}, the numerical planes are smooth surfaces
+rather than cells, as the smooth u-matrix and the planes of a GTM (see
+\code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}): the values of the units are interpolated at the
+nodes of a regular grid over the map (ten per unit spacing up to 1000
+units, fewer beyond) by the radial basis functions of
+\code{\link[=distance_surface]{distance_surface()}}, across the edges of a cylinder, a torus or a
+sphere, and leaving out the units without a value (the empty units of
+a summary of \code{planes}). The surfaces cover the units, and the borders
+of \code{borders} stop at their edges.
+
 A map fitted with factors (see \code{\link[=fit]{fit()}}) has one plane per variable of
 the data, and \code{variables} names these variables. The prototypes give
 the proportions of the levels of a factor around each unit, once their
 scaling is undone: its indicators averaged over the neighbourhood.
-\code{form} chooses how a factor is drawn:
+\code{form} chooses how a factor is drawn, together with \code{"cells"} or
+\code{"smooth"} for the numerical planes (e.g. \code{form = c("smooth", "main")}):
 \itemize{
 \item \code{"bars"}: bars of the proportions, on a common scale from 0 to 1.
 The default up to six levels: the bars of more levels are too thin.

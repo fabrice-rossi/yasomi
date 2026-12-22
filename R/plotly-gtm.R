@@ -516,31 +516,17 @@ gtm_components_plotly <- function(object, display, options, tips) {
     return(fade_cells(figure, object, data))
   }
   grid <- object$model$grid
-  units <- seq_len(grid$size)
   variables <- levels(data$variable)
   axes <- match(variables, prototype_variable_names(object$prototypes))
-  first <- data[data$variable == variables[1], ]
-  nodes <- plotly_nodes(first$x, first$y)
-  common <- if (options$common_scale) scale_limits(data$value)
-  heatmaps <- lapply(seq_along(variables), function(k) {
-    values <- data$value[data$variable == variables[k]][nodes$rows]
-    limits <- common %||% scale_limits(values)
-    title <- if (options$common_scale) "value" else variables[k]
-    heatmap <- surface_heatmap(nodes, values, title, limits)
-    heatmap$visible <- k == 1L
-    heatmap
-  })
-  ## the tooltips of each variable, those of the first one in the trace
-  tooltips <- lapply(seq_along(variables), function(k) {
-    tip_attributes(tips, units,
-      tip_text(tips, units, paste0(
-        "<b>", html_escape(variables[k]), ": ",
-        format_values(object$prototypes[, axes[k]]), "</b>"
-      )),
-      highlight = axes[k]
+  texts <- lapply(seq_along(variables), function(k) {
+    paste0(
+      "<b>", html_escape(variables[k]), ": ",
+      format_values(object$prototypes[, axes[k]]), "</b>"
     )
   })
   fade <- if (!is.null(data$density)) {
+    first <- data[data$variable == variables[1], ]
+    nodes <- plotly_nodes(first$x, first$y)
     density <- first$density[nodes$rows]
     list(c(
       surface_heatmap(nodes, fade_alpha(density),
@@ -552,12 +538,6 @@ gtm_components_plotly <- function(object, display, options, tips) {
       list(name = "fade")
     ))
   }
-  hover <- hover_trace(grid$pts, tooltips[[1]])
-  traces <- c(heatmaps, fade, list(hover))
-  ## the menu restyles the heatmaps and the tooltips, the last trace (null
-  ## leaves the tooltips of the heatmaps out)
-  restyled <- c(seq_along(heatmaps), length(traces)) - 1L
-  blank <- rep(list(NULL), length(heatmaps))
   r_squared <- if (!is.null(data$r_squared)) {
     data$r_squared[match(variables, data$variable)]
   }
@@ -566,6 +546,58 @@ gtm_components_plotly <- function(object, display, options, tips) {
   } else {
     sprintf("%s (R\u00b2 %.2f)", variables, r_squared)
   }
+  smooth_planes_plotly(
+    grid, data, texts, axes, options$common_scale, tips, labels, fade
+  )
+}
+
+#' Interactive smooth component planes
+#'
+#' The planes are heatmaps, one per plane, shown one at a time with their
+#' tooltips by a menu.
+#'
+#' @param grid the prior structure.
+#' @param data the nodes of the planes (see `smooth_planes_data()`), the
+#'   planes in the order of the levels of `variable`.
+#' @param texts the HTML texts of the value of each plane in the tooltips
+#'   of the units (see `tip_text()`), a list over the planes.
+#' @param axes the column of the prototypes highlighted on the glyphs of
+#'   the tooltips of each plane, `NA` for none.
+#' @param common_scale whether the planes share their scale.
+#' @param tips the tooltips of the units (see `unit_tips()`).
+#' @param labels the label of each plane in the menu.
+#' @param extra `NULL`, or a list of traces drawn over the heatmaps and
+#'   under the tooltips (the fade of a GTM).
+#' @returns A plotly figure.
+#' @noRd
+smooth_planes_plotly <- function(grid, data, texts, axes, common_scale,
+                                 tips, labels = levels(data$variable),
+                                 extra = NULL) {
+  units <- seq_len(grid$size)
+  variables <- levels(data$variable)
+  first <- data[data$variable == variables[1], ]
+  nodes <- plotly_nodes(first$x, first$y)
+  common <- if (common_scale) scale_limits(data$value)
+  heatmaps <- lapply(seq_along(variables), function(k) {
+    values <- data$value[data$variable == variables[k]][nodes$rows]
+    limits <- common %||% scale_limits(values)
+    title <- if (common_scale) "value" else variables[k]
+    heatmap <- surface_heatmap(nodes, values, title, limits)
+    heatmap$visible <- k == 1L
+    heatmap
+  })
+  ## the tooltips of each plane, those of the first one in the trace
+  tooltips <- lapply(seq_along(variables), function(k) {
+    tip_attributes(tips, units, tip_text(tips, units, texts[[k]]),
+      highlight = axes[k]
+    )
+  })
+  hover <- hover_trace(grid$pts, tooltips[[1]])
+  traces <- c(heatmaps, extra, list(hover))
+  ## the menu restyles the heatmaps and the tooltips, the last trace (null
+  ## leaves the tooltips of the heatmaps out)
+  restyled <- c(seq_along(heatmaps), length(traces)) - 1L
+  blank <- rep(list(NULL), length(heatmaps))
   buttons <- lapply(seq_along(variables), function(k) {
     restyle <- list(
       visible = I(c(seq_along(variables) == k, TRUE)),

@@ -122,7 +122,9 @@ The planes are those of \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}: the
 planes of \code{planes} evaluated in \code{data}. A numerical plane has its own
 colour scale, or a scale common to all the numerical planes when
 \code{common_scale} is \code{TRUE}. A factor is drawn as its bars or its main
-level, as \code{form} chooses, with a colour bar of one band per level.
+level, as \code{form} chooses, with a colour bar of one band per level. With
+\code{form = "smooth"}, the numerical planes are heatmaps of their smooth
+surfaces, as those of a GTM, and cannot be mixed with factors.
 
 The \code{"prototypes"} and \code{"data"} displays highlight a variable (or a
 level of a factor) across their glyphs, to compare it between the units.
@@ -284,8 +286,8 @@ Every element follows its units: the cells, the glyphs, the borders,
 the labels, the observations of a linked map, the groups of the editor
 and the variable highlighted on the glyphs. A hexagonal cylinder that
 wraps vertically moves by two rows, as its rows alternate. The smooth
-u-matrix, interpolated between the units of the figure, does not
-rotate.
+u-matrix and the smooth component planes, interpolated between the
+units of the figure, do not rotate.
 }
 
 \section{Animation of the training}{

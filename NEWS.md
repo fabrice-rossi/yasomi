@@ -149,6 +149,14 @@ given by `fortify()` methods and by functions returning data frames.
   shows the bars or the main level of a factor, with a colour bar of one
   band per level. The displays of super-clusters take `planes` and `data`
   too (#153).
+* The component planes can be smooth surfaces rather than cells (`form =
+  "smooth"` in `autoplot()`, `som_plotly()` and `som_girafe()`), as the
+  smooth u-matrix and the planes of a GTM. The values of the units are
+  interpolated over the map, across the edges of cylinders, tori and
+  spheres, leaving out the units without a value (the empty units of a
+  summary of `planes`). `form` takes the form of the numerical planes and
+  that of the factors together, e.g. `form = c("smooth", "main")`;
+  `som_plotly()` draws the smooth planes as heatmaps, without factors.
 * `share_scales()` gives several plots, such as the displays of several
   maps, the same limits for the scales of their fills and colours (the
   range of their limits, or the union of the levels of factors), each
@@ -970,7 +978,9 @@ given by `fortify()` methods and by functions returning data frames.
   of a map of vector data, in their original units, or any variables. Its
   `autoplot()` method writes the characteristic variables on the map, over
   a light grid and light borders between the super-clusters (#80), or
-  draws the test values as a heat map (#66).
+  draws the test values as a heat map (#66). The labels of a super-cluster
+  are written where its region is widest, as large as the region allows,
+  so that they stay legible on large maps.
 * `variable_importance()` measures the importance of the variables of a
   map of vector data by permutation, as the proportion of the observations
   assigned to another unit and as the increase of the quantisation error

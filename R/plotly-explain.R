@@ -99,8 +99,8 @@ som_plotly.som_description <- function(object,
   grid <- attr(object, "grid")
   unit_groups <- attr(object, "unit_groups")
   labels <- display$data
-  ## the font size of ggplot2 (in mm) in pixels of 1/96 inch
-  font <- max(6, display$size * 96 / 25.4)
+  ## the font sizes of ggplot2 (in mm) in pixels of 1/96 inch
+  font <- pmax(6, labels$size * 96 / 25.4)
   signs <- list(
     list(sign = "+", name = "above the mean", colour = "#B2182B"),
     list(sign = "-", name = "below the mean", colour = "#2166AC")
@@ -115,7 +115,8 @@ som_plotly.som_description <- function(object,
       list(
         type = "scatter", mode = "text", x = labels$x[rows],
         y = labels$y[rows], text = html_escape(labels$label[rows]),
-        textfont = list(size = font, color = sign$colour), name = sign$name
+        textfont = list(size = font[rows], color = sign$colour),
+        name = sign$name
       ),
       tip_attributes(tips, unit, tips$text[unit])
     )

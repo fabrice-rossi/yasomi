@@ -167,11 +167,23 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   two variables over the prototypes. Maps fitted to vector data only,
 #'   but with `planes`.
 #'
+#'   With `form = "smooth"`, the numerical planes are smooth surfaces
+#'   rather than cells, as the smooth u-matrix and the planes of a GTM (see
+#'   [autoplot.gtm_fit()]): the values of the units are interpolated at the
+#'   nodes of a regular grid over the map (ten per unit spacing up to 1000
+#'   units, fewer beyond) by the radial basis functions of
+#'   [distance_surface()], across the edges of a cylinder, a torus or a
+#'   sphere, and leaving out the units without a value (the empty units of
+#'   a summary of `planes`). The surfaces cover the units, and the borders
+#'   of `borders` stop at their edges.
+#'
 #'   A map fitted with factors (see [fit()]) has one plane per variable of
 #'   the data, and `variables` names these variables. The prototypes give
 #'   the proportions of the levels of a factor around each unit, once their
 #'   scaling is undone: its indicators averaged over the neighbourhood.
-#'   `form` chooses how a factor is drawn:
+#'   `form` chooses how a factor is drawn, together with `"cells"` or
+#'   `"smooth"` for the numerical planes (e.g. `form = c("smooth",
+#'   "main")`):
 #'   - `"bars"`: bars of the proportions, on a common scale from 0 to 1.
 #'     The default up to six levels: the bars of more levels are too thin.
 #'   - `"main"`: the level of the largest proportion, with the area of its
@@ -313,8 +325,9 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   `"smooth"` or `"polygon"` (see [autoplot.som_prototype_dist()]). For
 #'   `"gradient"`: `NULL` or `"arrows"` (default), `"borderlines"`,
 #'   `"both"` or `"difference"` (see Details). For `"components"`: `NULL`
-#'   (default) or the planes of the factors, `"bars"`, `"main"` or
-#'   `"props"` (see Details).
+#'   (default) or the form of the numerical planes, `"cells"` (default) or
+#'   `"smooth"`, and that of the factors, `"bars"`, `"main"` or `"props"`,
+#'   one of each at most (see Details).
 #' @param variables for `"components"`: `NULL` (default, all the variables)
 #'   or the names or indices of the variables to display (the variables of
 #'   the data for a map fitted with factors). For
@@ -388,7 +401,11 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'     `kind` (`"value"`, `"main"` or `"bars"`) and `level` (the level of
 #'     the main level or of the bar), `value` being the proportion of the
 #'     main level or the count (or the proportion in the prototype) of the
-#'     bar;
+#'     bar. With `form = "smooth"`, the numerical planes are the nodes of
+#'     their surfaces, with columns `x`, `y`, `variable`, `value` and
+#'     `relative` (rescaled over the nodes), `NA` outside the map of a
+#'     sphere (and `unit`, `group` and `level` missing among planes of
+#'     several kinds);
 #'   - `"prototypes"` and `"data"`: one row per point of each glyph, with
 #'     columns `group` (the glyph), `unit`, `variable` and `x` and `y` for
 #'     lines and stars, or `xmin`, `xmax`, `ymin` and `ymax` for bars;
@@ -1044,12 +1061,11 @@ labels_display <- function(object, values, call) {
 #' @param unit the unit of each label.
 #' @param labels the labels.
 #' @param grid the prior structure.
-#' @param room the number of cells that a label may span.
 #' @returns A list with components `x` and `y` (the position of each
 #'   label) and `size` (the font size, from the most crowded cell and from
 #'   the longest label).
 #' @noRd
-stacked_labels <- function(unit, labels, grid, room = 1) {
+stacked_labels <- function(unit, labels, grid) {
   rank <- stats::ave(seq_along(unit), unit, FUN = seq_along)
   counts <- tabulate(unit, grid$size)
   spacing <- min(0.25, 0.7 / max(counts - 1, 1))
@@ -1058,7 +1074,7 @@ stacked_labels <- function(unit, labels, grid, room = 1) {
   # of usual width about 130 mm for the width of the grid
   width <- diff(range(grid$pts[, 1])) + 1
   longest <- max(nchar(labels), 1)
-  size <- min(3.5, 14 / max(counts, 1), 220 * room / (width * longest))
+  size <- min(3.5, 14 / max(counts, 1), 220 / (width * longest))
   list(
     x = unname(grid$pts[unit, 1]), y = unname(grid$pts[unit, 2]) + offset,
     size = max(size, 1.5)
@@ -1076,12 +1092,16 @@ stacked_labels <- function(unit, labels, grid, room = 1) {
 #'   observations (see `with_observations()`).
 #' @param planes,data `NULL`, or the planes chosen by a formula and the data
 #'   of their summaries (see `planes_display()`).
-#' @param form `NULL`, or the planes of the factors (see `planes_display()`).
-#' @returns A list with `data` and `draw` (see the top of the file).
+#' @param form `NULL`, or the forms of the numerical planes and of the
+#'   factors (see `plane_forms()`).
+#' @returns A list with `data` and `draw` (see the top of the file). The
+#'   smooth planes (see `smooth_prototype_planes()`) add `outline` and
+#'   `planes`.
 #' @noRd
 components_display <- function(object, variables, common_scale, order,
                                call, grey = FALSE, planes = NULL,
                                data = NULL, form = NULL) {
+  forms <- plane_forms(form, call)
   if (!is.null(planes)) {
     if (!is.null(variables)) {
       cli::cli_abort(
@@ -1094,7 +1114,7 @@ components_display <- function(object, variables, common_scale, order,
     terms <- plane_terms(planes, call)
     return(planes_display(
       object, terms, rlang::f_env(planes), data, common_scale, order, call,
-      grey, form
+      grey, forms
     ))
   }
   if (!is.null(data)) {
@@ -1119,7 +1139,7 @@ components_display <- function(object, variables, common_scale, order,
     selected <- select_variables(variables, names, call)
     return(planes_display(
       object, rlang::syms(names[selected]), rlang::empty_env(), NULL,
-      common_scale, order, call, grey, form
+      common_scale, order, call, grey, forms
     ))
   }
   prototypes <- object$prototypes
@@ -1128,6 +1148,14 @@ components_display <- function(object, variables, common_scale, order,
   if (order == "correlation") {
     planes <- prototypes[, selected, drop = FALSE]
     selected <- selected[correlation_order(planes)]
+  }
+  if (forms$smooth) {
+    values <- prototypes[, selected, drop = FALSE]
+    return(smooth_unit_planes(
+      object$model$grid, lapply(seq_along(selected), function(j) {
+        unname(values[, j])
+      }), names[selected], common_scale, grey, call
+    ))
   }
   cells <- grid_cells(object)
   pieces <- lapply(selected, function(j) {

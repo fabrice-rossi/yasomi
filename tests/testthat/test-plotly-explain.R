@@ -46,6 +46,11 @@ test_that("som_plotly() draws the labels of a description", {
     expect_equal(data[[k]]$x, labels$x[rows])
     expect_equal(data[[k]]$y, labels$y[rows])
     expect_identical(unlist(data[[k]]$text), labels$label[rows])
+    ## the font sizes of ggplot2 in pixels
+    expect_equal(
+      unlist(data[[k]]$textfont$size),
+      pmax(6, labels$size[rows] * 96 / 25.4)
+    )
   }
   ## the tooltips of the units: their group
   hover <- data[[5]]

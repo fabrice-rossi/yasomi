@@ -37,7 +37,9 @@
 #' planes of `planes` evaluated in `data`. A numerical plane has its own
 #' colour scale, or a scale common to all the numerical planes when
 #' `common_scale` is `TRUE`. A factor is drawn as its bars or its main
-#' level, as `form` chooses, with a colour bar of one band per level.
+#' level, as `form` chooses, with a colour bar of one band per level. With
+#' `form = "smooth"`, the numerical planes are heatmaps of their smooth
+#' surfaces, as those of a GTM, and cannot be mixed with factors.
 #'
 #' The `"prototypes"` and `"data"` displays highlight a variable (or a
 #' level of a factor) across their glyphs, to compare it between the units.
@@ -192,8 +194,8 @@
 #' the labels, the observations of a linked map, the groups of the editor
 #' and the variable highlighted on the glyphs. A hexagonal cylinder that
 #' wraps vertically moves by two rows, as its rows alternate. The smooth
-#' u-matrix, interpolated between the units of the figure, does not
-#' rotate.
+#' u-matrix and the smooth component planes, interpolated between the
+#' units of the figure, do not rotate.
 #'
 #' @section Animation of the training:
 #' With `animate = TRUE`, the `"projection"` display replays the training
@@ -487,7 +489,7 @@ plotly_display <- function(object, type, options, given,
     u_star_matrix = density_plotly(object, display, tips),
     gradient = gradient_plotly(object, display, tips),
     components = components_plotly(
-      object, display, options$common_scale, tips
+      object, display, options$common_scale, tips, call
     ),
     prototypes = ,
     data = glyphs_plotly(object, displays, tips),
@@ -511,10 +513,10 @@ plotly_display <- function(object, type, options, given,
     ))
   } else if (editable) {
     borders <- if (is.null(partitions)) {
-      list(borders_trace(grid, groups))
+      list(borders_trace(grid, groups, display$outline))
     } else {
       partition_traces(lapply(partitions$clusters, function(cluster) {
-        list(borders_trace(grid, cluster))
+        list(borders_trace(grid, cluster, display$outline))
       }), partitions$start)
     }
     figure$x$data <- c(figure$x$data, compact_list(borders))
@@ -554,8 +556,9 @@ plotly_display <- function(object, type, options, given,
   }
   figure <- with_link(figure, link)
   ## the displays on the grid of a ring, a cylinder or a torus rotate,
-  ## but the smooth u-matrix, drawn over the units only
-  if (editable && !identical(form, "smooth")) {
+  ## but the smooth u-matrix and the smooth planes, drawn over the units
+  ## only
+  if (editable && !identical(form, "smooth") && !isTRUE(display$smooth)) {
     figure <- with_rotation(figure, grid)
   }
   with_tooltip_script(figure, tips)
@@ -768,16 +771,20 @@ outline_mask <- function(outline) {
 #' main level in each unit or its bars, filled with the colours of its
 #' levels, which a colour bar of one band per level names. All of them are
 #' shapes, one polygon each, so that the rotation moves them (see
-#' `with_rotation()`).
+#' `with_rotation()`). Smooth planes are heatmaps (see
+#' `smooth_planes_plotly()`), which do not rotate, and they cannot be
+#' mixed with factors.
 #'
 #' @param object a fitted map.
 #' @param display the display of the component planes (see
 #'   `components_display()`).
 #' @param common_scale whether the numerical planes share a scale.
 #' @param tips the tooltips of the units (see `unit_tips()`).
+#' @param call the environment of the call, for the error messages.
 #' @returns A plotly figure, without the borders of the groups.
 #' @noRd
-components_plotly <- function(object, display, common_scale, tips) {
+components_plotly <- function(object, display, common_scale, tips,
+                              call = rlang::caller_env()) {
   data <- display$data
   grid <- object$model$grid
   units <- seq_len(grid$size)
@@ -786,6 +793,21 @@ components_plotly <- function(object, display, common_scale, tips) {
   kinds <- vapply(planes, `[[`, "", "kind")
   ## the variables highlighted on the glyphs of the tooltips
   axes <- match(labels, prototype_variable_names(object$prototypes))
+  if (isTRUE(display$smooth)) {
+    if (any(kinds != "value")) {
+      cli::cli_abort(
+        c("The smooth planes of {.fn som_plotly} are numerical only",
+          "x" = "The planes include factors.",
+          "i" = "Draw the planes in cells ({.code form = \"cells\"}), or
+                 the factors in a figure of their own."
+        ),
+        class = "yasomi_error_unsupported", call = call
+      )
+    }
+    return(smooth_planes_plotly(
+      grid, data, lapply(planes, `[[`, "value"), axes, common_scale, tips
+    ))
+  }
   numerical <- data$variable %in% labels[kinds == "value"]
   common <- if (common_scale) scale_limits(data$value[numerical])
   cells <- grid_cells(grid)
@@ -951,9 +973,12 @@ plane_tips <- function(display, size) {
     name <- html_escape(label)
     value <- character(size)
     if (plane$kind == "value") {
-      first <- !duplicated(pieces$unit)
-      values <- rep(NA_real_, size)
-      values[pieces$unit[first]] <- pieces$value[first]
+      values <- plane$values
+      if (is.null(values)) {
+        first <- !duplicated(pieces$unit)
+        values <- rep(NA_real_, size)
+        values[pieces$unit[first]] <- pieces$value[first]
+      }
       value <- paste0("<b>", name, ": ", format_values(values), "</b>")
     } else if (plane$kind == "main") {
       first <- pieces[!duplicated(pieces$unit), ]
@@ -2419,14 +2444,20 @@ segments_trace <- function(segments, colour, width = 1) {
 #'
 #' @param grid the prior structure of the map.
 #' @param groups `NULL` or the group of each unit.
+#' @param outline `NULL`, or the outline of a map drawn without its cells,
+#'   to which the borders are clipped (see `with_borders()`).
 #' @returns A plotly trace of the borders (see [grid_borders()]), or `NULL`
 #'   without groups or borders.
 #' @noRd
-borders_trace <- function(grid, groups) {
+borders_trace <- function(grid, groups, outline = NULL) {
   if (is.null(groups)) {
     return(NULL)
   }
-  segments_trace(grid_borders(grid, groups), "#000000", width = 3)
+  segments <- grid_borders(grid, groups)
+  if (!is.null(outline)) {
+    segments <- clip_segments(segments, outline)
+  }
+  segments_trace(segments, "#000000", width = 3)
 }
 
 #' Keep the ranges given to the axes of a plotly figure

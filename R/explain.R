@@ -529,9 +529,12 @@ cramer_v <- function(x, group, w) {
 #'   value, if above `threshold`, preceded by `+` when the mean of the
 #'   group is above the overall mean and by `-` otherwise, in two colours,
 #'   as the labels of LabelSOM (Rauber and Merkl, 1999). The labels of a
-#'   unit are written in its cell; those of a super-cluster in the cell of
-#'   its unit closest to the centre of its units, the borders between the
-#'   super-clusters being drawn.
+#'   unit are written in its cell. The labels of a super-cluster are
+#'   written where its region is widest, the borders between the
+#'   super-clusters being drawn: they are stacked in a block centred on
+#'   the unit of the super-cluster where the block can be largest without
+#'   covering the cells of other super-clusters, and sized to fill it (at
+#'   most 3.5 mm), so that large regions have larger labels.
 #' - `"heatmap"`: the test values of all the variables or levels (rows, in
 #'   the order of the data) and groups (columns), as tiles coloured from
 #'   blue (negative) to red (positive).
@@ -551,7 +554,8 @@ cramer_v <- function(x, group, w) {
 #' @returns `autoplot()` returns a ggplot object. `fortify()` returns a data
 #'   frame: for `"labels"`, one row per label, with columns `group`,
 #'   `label`, `sign` (`"+"` or `"-"`), `test_value`, `unit` (where the
-#'   label is written), `x` and `y` (its position); for `"heatmap"`, the
+#'   label is written), `x` and `y` (its position) and `size` (its font
+#'   size, in millimetres); for `"heatmap"`, the
 #'   description with a `label` column (the variable or the level).
 #' @references Rauber, A. and Merkl, D. (1999) Automatic labeling of
 #'   self-organizing maps: making a treasure-map reveal its secrets, in: N.
@@ -597,8 +601,7 @@ fortify.som_description <- function(model, data,
 #' @param n the maximal number of labels of each group.
 #' @param threshold the minimal absolute test value of the labels.
 #' @param call the environment of the call, for the error messages.
-#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`),
-#'   and for `"labels"`, the `size` of the labels (in millimetres).
+#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`).
 #' @noRd
 description_display <- function(object, type, n, threshold,
                                 call = rlang::caller_env()) {
@@ -626,19 +629,24 @@ description_display <- function(object, type, n, threshold,
   ), ]
   rank <- stats::ave(seq_len(nrow(selected)), selected$group, FUN = seq_along)
   selected <- selected[rank <= n, ]
-  anchors <- group_anchors(grid, unit_groups)
-  unit <- unname(anchors[as.character(selected$group)])
   sign <- ifelse(selected$test_value > 0, "+", "-")
   text <- paste0(sign, selected$label)
-  ## the labels of a super-cluster may overflow the cell of its central
-  ## unit, as they are the only ones in the region of the super-cluster
   clustered <- !identical(as.vector(unit_groups), seq_len(grid$size))
-  stacked <- stacked_labels(unit, text, grid, room = if (clustered) 2 else 1)
+  if (clustered) {
+    ## the labels of a super-cluster fill the widest part of its region
+    stacked <- region_labels(selected$group, text, grid, unit_groups)
+    unit <- stacked$unit
+  } else {
+    anchors <- group_anchors(grid, unit_groups)
+    unit <- unname(anchors[as.character(selected$group)])
+    stacked <- stacked_labels(unit, text, grid)
+    stacked$size <- rep(stacked$size, length(text))
+  }
   labels <- data.frame(
     group = selected$group, label = text,
     sign = factor(sign, levels = c("+", "-")),
     test_value = selected$test_value, unit = unit,
-    x = stacked$x, y = stacked$y
+    x = stacked$x, y = stacked$y, size = stacked$size
   )
   draw <- function() {
     plot <- ggplot2::ggplot(labels, ggplot2::aes(.data$x, .data$y)) +
@@ -657,10 +665,10 @@ description_display <- function(object, type, n, threshold,
     ## no label when no test value reaches the threshold
     if (nrow(labels) > 0L) {
       plot <- plot +
-        ggplot2::geom_text(
-          ggplot2::aes(label = .data$label, colour = .data$sign),
-          size = stacked$size
-        ) +
+        ggplot2::geom_text(ggplot2::aes(
+          label = .data$label, colour = .data$sign, size = .data$size
+        )) +
+        ggplot2::scale_size_identity() +
         ggplot2::scale_colour_manual(
           values = c("+" = "#B2182B", "-" = "#2166AC"), drop = FALSE,
           labels = c("+" = "above the mean", "-" = "below the mean")
@@ -669,7 +677,7 @@ description_display <- function(object, type, n, threshold,
     }
     plot + map_layers()
   }
-  list(data = labels, draw = draw, size = stacked$size)
+  list(data = labels, draw = draw)
 }
 
 #' Order of the labels of a description
@@ -681,6 +689,108 @@ description_display <- function(object, type, n, threshold,
 description_order <- function(object) {
   labels <- attr(object, "labels")
   unique(c(labels[labels %in% object$label], object$label))
+}
+
+#' Positions and sizes of the labels of the regions of a map
+#'
+#' The labels of each region are stacked in a block as wide as its longest
+#' label, centred on the unit of the region where the block can be largest
+#' (see `block_scales()`; ties go to the unit closest to the centre of the
+#' region), and written at the largest size that fits in the block, at most
+#' 3.5 mm. The labels of small regions may overflow onto their neighbours:
+#' their size is at least that of labels spanning two cells (as
+#' `stacked_labels()`, with the largest number of labels of a region), and
+#' 1.5 mm. As in `stacked_labels()`, the display is taken to be about 130
+#' mm wide, a character 0.6 times as wide as the font size and a line 1.2
+#' times as high.
+#'
+#' @param group the group of each label, the labels of a group in their
+#'   order from the top.
+#' @param labels the labels.
+#' @param grid the prior structure.
+#' @param unit_groups the group of each unit.
+#' @returns A list with components `unit` (the unit on which the labels of
+#'   the group are centred), `x`, `y` (the position of the label) and `size`
+#'   (its font size, in millimetres), with one value per label.
+#' @noRd
+region_labels <- function(group, labels, grid, unit_groups) {
+  pts <- unname(grid$pts)
+  width <- diff(range(pts[, 1])) + 1
+  ## millimetres per unit spacing
+  scale <- 130 / width
+  smallest <- min(
+    3.5, 14 / max(table(group), 1), 440 / (width * max(nchar(labels), 1))
+  )
+  corners <- rbind(apply(pts, 2, min) - 0.5, apply(pts, 2, max) + 0.5)
+  unit_groups <- as.character(as.vector(unit_groups))
+  group <- as.character(group)
+  result <- list(
+    unit = integer(length(labels)), x = numeric(length(labels)),
+    y = numeric(length(labels)), size = numeric(length(labels))
+  )
+  for (name in unique(group)) {
+    rows <- which(group == name)
+    count <- length(rows)
+    ## the half-sides of the block per millimetre of font size
+    half <- c(0.6 * max(nchar(labels[rows]), 1), 1.2 * count) / (2 * scale)
+    members <- which(unit_groups == name)
+    sizes <- block_scales(pts, members, unit_groups != name, half, corners)
+    centre <- colMeans(pts[members, , drop = FALSE])
+    distances <- rowSums(sweep(pts[members, , drop = FALSE], 2, centre)^2)
+    best <- members[order(-round(sizes, 8), distances)[1]]
+    size <- min(max(0.9 * max(sizes), smallest, 1.5), 3.5)
+    line <- 1.2 * size / scale
+    result$unit[rows] <- best
+    result$x[rows] <- pts[best, 1]
+    offsets <- (count - 1) / 2 - seq_len(count) + 1
+    result$y[rows] <- pts[best, 2] + line * offsets
+    result$size[rows] <- size
+  }
+  result
+}
+
+#' Largest blocks of labels centred on the units of a region
+#'
+#' The cells of the units are counted as squares of side 1 centred on them.
+#' A block centred on a unit of the region grows with the font size until it
+#' covers the cell of a unit of another region or leaves the map. Only the
+#' units of other regions within 1.5 of the bounding box of the region can
+#' stop it: beyond, the block would first cover a cell between them.
+#'
+#' @param pts the positions of the units.
+#' @param members the units of the region.
+#' @param others whether each unit belongs to another region.
+#' @param half the half-width and half-height of the block per millimetre of
+#'   font size, in unit spacings.
+#' @param corners a two-row matrix, the lower left and upper right corners
+#'   of the map.
+#' @returns For each unit of `members`, the largest font size (in
+#'   millimetres) of the block centred on it.
+#' @noRd
+block_scales <- function(pts, members, others, half, corners) {
+  centres <- pts[members, , drop = FALSE]
+  sizes <- pmin(
+    (centres[, 1] - corners[1, 1]) / half[1],
+    (corners[2, 1] - centres[, 1]) / half[1],
+    (centres[, 2] - corners[1, 2]) / half[2],
+    (corners[2, 2] - centres[, 2]) / half[2]
+  )
+  low <- apply(centres, 2, min) - 1.5
+  high <- apply(centres, 2, max) + 1.5
+  inside <- pts[, 1] >= low[1] & pts[, 1] <= high[1] &
+    pts[, 2] >= low[2] & pts[, 2] <= high[2]
+  near <- which(others & inside)
+  if (length(near) == 0L) {
+    return(pmax(sizes, 0))
+  }
+  ## by blocks of members, to bound the memory on emergent maps
+  for (block in split(seq_along(members), (seq_along(members) - 1L) %/% 256L)) {
+    dx <- abs(outer(centres[block, 1], pts[near, 1], "-")) - 0.5
+    dy <- abs(outer(centres[block, 2], pts[near, 2], "-")) - 0.5
+    free <- pmax(dx / half[1], dy / half[2])
+    sizes[block] <- pmin(sizes[block], apply(free, 1, min))
+  }
+  pmax(sizes, 0)
 }
 
 #' Units where the labels of groups of units are written
