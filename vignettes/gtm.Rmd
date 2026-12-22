@@ -383,6 +383,37 @@ which leaves the most extreme countries away from it: its prototypes are
 an image of the latent grid by a smooth mapping, and its neighbouring
 units stay close in the data space.
 
+The component planes of a SOM can be smooth surfaces too (`form =
+"smooth"`): the values of its units are interpolated over the map, as
+those of its smooth u-matrix. The planes of the two maps can then be
+compared directly:
+
+```{r comparison-planes, fig.height = 4.6}
+#| fig.alt: >
+#|   Four smooth component planes in two rows, the SOM above and the GTM
+#|   below, GDP per capita on the left and trade on the right, each from
+#|   its minimum in dark blue to its maximum in yellow. On both maps GDP
+#|   per capita decreases from left to right: smoothly on the GTM, with
+#|   small bumps on the SOM. Trade is highest on the left of both maps and
+#|   lowest on their right; on the GTM it is highest in the top left
+#|   corner, while the SOM has a bright patch left of the middle and
+#|   several small dark and bright spots elsewhere.
+variables <- c("gdp_per_capita", "trade")
+som_planes <- autoplot(som,
+  type = "components", variables = variables, form = "smooth"
+)
+gtm_planes <- autoplot(gtm,
+  type = "components", variables = variables, fade = FALSE
+)
+(som_planes + ggtitle("SOM")) / (gtm_planes + ggtitle("GTM")) +
+  plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
+```
+
+The planes of the SOM follow the prototypes of its units, which stay
+close to the countries: they have more detail than those of the GTM,
+whose mapping is as smooth as its basis functions allow.
+
 ## Missing values
 
 The EM algorithm integrates the missing values out: the responsibilities
