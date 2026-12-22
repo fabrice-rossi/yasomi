@@ -202,6 +202,20 @@ methods and by functions returning data frames.
   bar of one band per level. The displays of super-clusters take
   `planes` and `data` too
   ([\#153](https://github.com/fabrice-rossi/yasomi/issues/153)).
+- The component planes can be smooth surfaces rather than cells
+  (`form = "smooth"` in
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html),
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  and
+  [`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md)),
+  as the smooth u-matrix and the planes of a GTM. The values of the
+  units are interpolated over the map, across the edges of cylinders,
+  tori and spheres, leaving out the units without a value (the empty
+  units of a summary of `planes`). `form` takes the form of the
+  numerical planes and that of the factors together,
+  e.g. `form = c("smooth", "main")`;
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  draws the smooth planes as heatmaps, without factors.
 - [`share_scales()`](https://fabrice-rossi.github.io/yasomi/reference/share_scales.md)
   gives several plots, such as the displays of several maps, the same
   limits for the scales of their fills and colours (the range of their
@@ -1402,7 +1416,9 @@ methods and by functions returning data frames.
   grid and light borders between the super-clusters
   ([\#80](https://github.com/fabrice-rossi/yasomi/issues/80)), or draws
   the test values as a heat map
-  ([\#66](https://github.com/fabrice-rossi/yasomi/issues/66)).
+  ([\#66](https://github.com/fabrice-rossi/yasomi/issues/66)). The
+  labels of a super-cluster are written where its region is widest, as
+  large as the region allows, so that they stay legible on large maps.
 - [`variable_importance()`](https://fabrice-rossi.github.io/yasomi/reference/variable_importance.md)
   measures the importance of the variables of a map of vector data by
   permutation, as the proportion of the observations assigned to another

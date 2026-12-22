@@ -194,14 +194,14 @@ description of the map are those of the training, in their own units
 <h3 id="labels-on-the-map">Labels on the map<a class="anchor" aria-label="anchor" href="#labels-on-the-map"></a>
 </h3>
 <p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> writes the most characteristic variables of
-each super-cluster on the map, in the cell of its central unit, preceded
-by <code>+</code> when the mean of the super-cluster is above the
-overall mean and by <code>-</code> otherwise; <code>n</code> and
-<code>threshold</code> choose the number of labels and their minimal
-test value.</p>
+each super-cluster on the map, preceded by <code>+</code> when the mean
+of the super-cluster is above the overall mean and by <code>-</code>
+otherwise; <code>n</code> and <code>threshold</code> choose the number
+of labels and their minimal test value. The labels are written where the
+region of the super-cluster is widest, as large as it allows.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">description</span>, n <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
-<p><img src="interpretation_files/figure-html/describe-clusters-1.png" class="r-plt" alt="The hexagonal grid of 48 units with thick borders between four super-clusters and three labels written in the middle of each of them, in red for the variables above the mean and in blue for those below. Super-cluster 1, on the left, has the labels -infant_mortality, +over_65 and +gdp_per_capita; super-cluster 2, in the middle, +electricity, -over_65 and -renewable_energy; super-cluster 3, on the right, +infant_mortality, -internet and -gdp_per_capita; super-cluster 4, at the bottom right, -drinking_water, -electricity and +fertility." width="100%"></p>
+<p><img src="interpretation_files/figure-html/describe-clusters-1.png" class="r-plt" alt="The hexagonal grid of 48 units with thick borders between four super-clusters and three labels written in each of them, in red for the variables above the mean and in blue for those below, larger in the large super-cluster 1. Super-cluster 1, on the left, has the labels -infant_mortality, +over_65 and +gdp_per_capita; super-cluster 2, in the middle, +electricity, -over_65 and -renewable_energy; super-cluster 3, on the right, +infant_mortality, -internet and -gdp_per_capita; super-cluster 4, at the bottom right, -drinking_water, -electricity and +fertility." width="100%"></p>
 <p>The heat map of the test values shows all the variables. The
 development gradient of the map is clear: from super-cluster 4 to
 super-cluster 1, the variables of health, education and infrastructure

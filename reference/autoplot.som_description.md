@@ -53,8 +53,9 @@ returns a ggplot object.
 [`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
 returns a data frame: for `"labels"`, one row per label, with columns
 `group`, `label`, `sign` (`"+"` or `"-"`), `test_value`, `unit` (where
-the label is written), `x` and `y` (its position); for `"heatmap"`, the
-description with a `label` column (the variable or the level).
+the label is written), `x` and `y` (its position) and `size` (its font
+size, in millimetres); for `"heatmap"`, the description with a `label`
+column (the variable or the level).
 
 ## Details
 
@@ -65,9 +66,12 @@ The display is chosen by `type`:
   value, if above `threshold`, preceded by `+` when the mean of the
   group is above the overall mean and by `-` otherwise, in two colours,
   as the labels of LabelSOM (Rauber and Merkl, 1999). The labels of a
-  unit are written in its cell; those of a super-cluster in the cell of
-  its unit closest to the centre of its units, the borders between the
-  super-clusters being drawn.
+  unit are written in its cell. The labels of a super-cluster are
+  written where its region is widest, the borders between the
+  super-clusters being drawn: they are stacked in a block centred on the
+  unit of the super-cluster where the block can be largest without
+  covering the cells of other super-clusters, and sized to fill it (at
+  most 3.5 mm), so that large regions have larger labels.
 
 - `"heatmap"`: the test values of all the variables or levels (rows, in
   the order of the data) and groups (columns), as tiles coloured from

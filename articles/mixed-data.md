@@ -418,14 +418,14 @@ autoplot(description, n = 3)
 ```
 
 ![The hexagonal grid of 48 units with thick borders between six
-super-clusters and three labels in the middle of each, in red above the
-mean and in blue below. At the top left, +log(trade), +income=high and
-+log(gdp_per_capita); at the bottom left, +over_65, +income=high and
--log(infant_mortality); in the middle, +income=upper middle,
--population_growth and -income=high; at the top right, -female_labour,
-+region=South Asia and +income=lower middle; on the right,
-+region=Sub-Saharan Africa, -electricity and -drinking_water; at the
-bottom right, +forest, +region=Latin America and
+super-clusters and three labels in each, in red above the mean and in
+blue below, larger in the larger super-clusters. At the top left,
++log(trade), +income=high and +log(gdp_per_capita); at the bottom left,
++over_65, +income=high and -log(infant_mortality); at the top of the
+middle, +income=upper middle, -population_growth and -income=high; at
+the top right, -female_labour, +region=South Asia and +income=lower
+middle; at the bottom right, +region=Sub-Saharan Africa, -electricity
+and -drinking_water; left of them, +forest, +region=Latin America and
 -over_65.](mixed-data_files/figure-html/describe-map-1.png)
 
 [`variable_importance()`](https://fabrice-rossi.github.io/yasomi/reference/variable_importance.md)

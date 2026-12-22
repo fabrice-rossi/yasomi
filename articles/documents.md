@@ -201,7 +201,7 @@ reduction
 #> • 11268 observations, 29338 variables.
 #> • 50 coordinates, holding 5.95% of the variance.
 time[["elapsed"]]
-#> [1] 2.157
+#> [1] 2.735
 ```
 
 They hold a small share of the variance: the spectrum of documents is
@@ -315,11 +315,11 @@ autoplot(description, n = 2) +
 ![The grid of the map divided by grey borders into twelve contiguous
 regions, each labelled by its two most characteristic words: key and
 chip at the top, god and jesus in the upper right corner, windows and
-card on the left, nasa and space in the middle left, gun and people in
-the centre, today and were on the right, israel and american below them,
-sale and thanks in the lower left, dod and car at the bottom middle,
-team and game in the lower right, and soon and too, and michael and
-internet, at the bottom.](documents_files/figure-html/labels-1.png)
+card in the upper left, nasa and space in the middle left, gun and
+people in the centre, today and were on the right, israel and american
+below them, sale and thanks in the lower left, dod and car at the bottom
+middle, team and game in the lower right, and soon and too, and michael
+and internet, at the bottom.](documents_files/figure-html/labels-1.png)
 
 Most regions are named by the words of a group: cryptography (`key`,
 `chip`), religion (`god`, `jesus`), Windows, space, guns, the Middle

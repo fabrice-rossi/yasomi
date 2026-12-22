@@ -125,10 +125,10 @@ description of the map are those of the training, in their own units
 
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 writes the most characteristic variables of each super-cluster on the
-map, in the cell of its central unit, preceded by `+` when the mean of
-the super-cluster is above the overall mean and by `-` otherwise; `n`
-and `threshold` choose the number of labels and their minimal test
-value.
+map, preceded by `+` when the mean of the super-cluster is above the
+overall mean and by `-` otherwise; `n` and `threshold` choose the number
+of labels and their minimal test value. The labels are written where the
+region of the super-cluster is widest, as large as it allows.
 
 ``` r
 
@@ -136,13 +136,13 @@ autoplot(description, n = 3)
 ```
 
 ![The hexagonal grid of 48 units with thick borders between four
-super-clusters and three labels written in the middle of each of them,
-in red for the variables above the mean and in blue for those below.
-Super-cluster 1, on the left, has the labels -infant_mortality, +over_65
-and +gdp_per_capita; super-cluster 2, in the middle, +electricity,
--over_65 and -renewable_energy; super-cluster 3, on the right,
-+infant_mortality, -internet and -gdp_per_capita; super-cluster 4, at
-the bottom right, -drinking_water, -electricity and
+super-clusters and three labels written in each of them, in red for the
+variables above the mean and in blue for those below, larger in the
+large super-cluster 1. Super-cluster 1, on the left, has the labels
+-infant_mortality, +over_65 and +gdp_per_capita; super-cluster 2, in the
+middle, +electricity, -over_65 and -renewable_energy; super-cluster 3,
+on the right, +infant_mortality, -internet and -gdp_per_capita;
+super-cluster 4, at the bottom right, -drinking_water, -electricity and
 +fertility.](interpretation_files/figure-html/describe-clusters-1.png)
 
 The heat map of the test values shows all the variables. The development

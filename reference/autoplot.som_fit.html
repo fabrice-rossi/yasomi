@@ -148,8 +148,9 @@ factor).</p></dd>
 <code>"smooth"</code> or <code>"polygon"</code> (see <code><a href="autoplot.som_prototype_dist.html">autoplot.som_prototype_dist()</a></code>). For
 <code>"gradient"</code>: <code>NULL</code> or <code>"arrows"</code> (default), <code>"borderlines"</code>,
 <code>"both"</code> or <code>"difference"</code> (see Details). For <code>"components"</code>: <code>NULL</code>
-(default) or the planes of the factors, <code>"bars"</code>, <code>"main"</code> or
-<code>"props"</code> (see Details).</p></dd>
+(default) or the form of the numerical planes, <code>"cells"</code> (default) or
+<code>"smooth"</code>, and that of the factors, <code>"bars"</code>, <code>"main"</code> or <code>"props"</code>,
+one of each at most (see Details).</p></dd>
 
 
 <dt id="arg-variables">variables<a class="anchor" aria-label="anchor" href="#arg-variables"></a></dt>
@@ -274,7 +275,11 @@ variable), with columns <code>group</code> (the polygon),
 <code>kind</code> (<code>"value"</code>, <code>"main"</code> or <code>"bars"</code>) and <code>level</code> (the level of
 the main level or of the bar), <code>value</code> being the proportion of the
 main level or the count (or the proportion in the prototype) of the
-bar;</p></li>
+bar. With <code>form = "smooth"</code>, the numerical planes are the nodes of
+their surfaces, with columns <code>x</code>, <code>y</code>, <code>variable</code>, <code>value</code> and
+<code>relative</code> (rescaled over the nodes), <code>NA</code> outside the map of a
+sphere (and <code>unit</code>, <code>group</code> and <code>level</code> missing among planes of
+several kinds);</p></li>
 <li><p><code>"prototypes"</code> and <code>"data"</code>: one row per point of each glyph, with
 columns <code>group</code> (the glyph), <code>unit</code>, <code>variable</code> and <code>x</code> and <code>y</code> for
 lines and stars, or <code>xmin</code>, <code>xmax</code>, <code>ymin</code> and <code>ymax</code> for bars;</p></li>
@@ -344,11 +349,21 @@ scale, the values are rescaled to [0, 1] variable by variable, unless
 distances \(1 - r\) between them, \(r\) being the correlation of
 two variables over the prototypes. Maps fitted to vector data only,
 but with <code>planes</code>.</p>
+<p>With <code>form = "smooth"</code>, the numerical planes are smooth surfaces
+rather than cells, as the smooth u-matrix and the planes of a GTM (see
+<code><a href="autoplot.gtm_fit.html">autoplot.gtm_fit()</a></code>): the values of the units are interpolated at the
+nodes of a regular grid over the map (ten per unit spacing up to 1000
+units, fewer beyond) by the radial basis functions of
+<code><a href="distance_surface.html">distance_surface()</a></code>, across the edges of a cylinder, a torus or a
+sphere, and leaving out the units without a value (the empty units of
+a summary of <code>planes</code>). The surfaces cover the units, and the borders
+of <code>borders</code> stop at their edges.</p>
 <p>A map fitted with factors (see <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>) has one plane per variable of
 the data, and <code>variables</code> names these variables. The prototypes give
 the proportions of the levels of a factor around each unit, once their
 scaling is undone: its indicators averaged over the neighbourhood.
-<code>form</code> chooses how a factor is drawn:</p><ul><li><p><code>"bars"</code>: bars of the proportions, on a common scale from 0 to 1.
+<code>form</code> chooses how a factor is drawn, together with <code>"cells"</code> or
+<code>"smooth"</code> for the numerical planes (e.g. <code>form = c("smooth", "main")</code>):</p><ul><li><p><code>"bars"</code>: bars of the proportions, on a common scale from 0 to 1.
 The default up to six levels: the bars of more levels are too thin.</p></li>
 <li><p><code>"main"</code>: the level of the largest proportion, with the area of its
 cell proportional to this proportion. The default beyond six levels.</p></li>

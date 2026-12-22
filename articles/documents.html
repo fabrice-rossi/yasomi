@@ -277,7 +277,7 @@ coordinates of the training messages:</p>
 <span><span class="co">#&gt; • <span style="color: #0000BB;">11268</span> observations, <span style="color: #0000BB;">29338</span> variables.</span></span>
 <span><span class="co">#&gt; • <span style="color: #0000BB;">50</span> coordinates, holding 5.95% of the variance.</span></span>
 <span><span class="va">time</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="co">#&gt; [1] 2.157</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 2.735</span></span></code></pre></div>
 <p>They hold a small share of the variance: the spectrum of documents is
 flat, most of their variance coming from the words that each message
 alone uses. The leading axes gather the words that messages use
@@ -354,7 +354,7 @@ whose weights fit in a dense data frame:</p>
 <span><span class="va">description</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/describe_units.html">describe_units</a></span><span class="op">(</span><span class="va">map</span>, <span class="va">frequent_data</span>, clusters <span class="op">=</span> <span class="va">regions</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">description</span>, n <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="documents_files/figure-html/labels-1.png" class="r-plt" alt="The grid of the map divided by grey borders into twelve contiguous regions, each labelled by its two most characteristic words: key and chip at the top, god and jesus in the upper right corner, windows and card on the left, nasa and space in the middle left, gun and people in the centre, today and were on the right, israel and american below them, sale and thanks in the lower left, dod and car at the bottom middle, team and game in the lower right, and soon and too, and michael and internet, at the bottom." width="100%"></p>
+<p><img src="documents_files/figure-html/labels-1.png" class="r-plt" alt="The grid of the map divided by grey borders into twelve contiguous regions, each labelled by its two most characteristic words: key and chip at the top, god and jesus in the upper right corner, windows and card in the upper left, nasa and space in the middle left, gun and people in the centre, today and were on the right, israel and american below them, sale and thanks in the lower left, dod and car at the bottom middle, team and game in the lower right, and soon and too, and michael and internet, at the bottom." width="100%"></p>
 <p>Most regions are named by the words of a group: cryptography
 (<code>key</code>, <code>chip</code>), religion (<code>god</code>,
 <code>jesus</code>), Windows, space, guns, the Middle East

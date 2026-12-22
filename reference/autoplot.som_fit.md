@@ -88,8 +88,9 @@ fortify(
   [`autoplot.som_prototype_dist()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md)).
   For `"gradient"`: `NULL` or `"arrows"` (default), `"borderlines"`,
   `"both"` or `"difference"` (see Details). For `"components"`: `NULL`
-  (default) or the planes of the factors, `"bars"`, `"main"` or
-  `"props"` (see Details).
+  (default) or the form of the numerical planes, `"cells"` (default) or
+  `"smooth"`, and that of the factors, `"bars"`, `"main"` or `"props"`,
+  one of each at most (see Details).
 
 - variables:
 
@@ -230,7 +231,11 @@ observations drawn over the displays on the grid):
   the term or the variable), with columns `group` (the polygon), `kind`
   (`"value"`, `"main"` or `"bars"`) and `level` (the level of the main
   level or of the bar), `value` being the proportion of the main level
-  or the count (or the proportion in the prototype) of the bar;
+  or the count (or the proportion in the prototype) of the bar. With
+  `form = "smooth"`, the numerical planes are the nodes of their
+  surfaces, with columns `x`, `y`, `variable`, `value` and `relative`
+  (rescaled over the nodes), `NA` outside the map of a sphere (and
+  `unit`, `group` and `level` missing among planes of several kinds);
 
 - `"prototypes"` and `"data"`: one row per point of each glyph, with
   columns `group` (the glyph), `unit`, `variable` and `x` and `y` for
@@ -326,12 +331,26 @@ The display is chosen by `type`:
   variables over the prototypes. Maps fitted to vector data only, but
   with `planes`.
 
+  With `form = "smooth"`, the numerical planes are smooth surfaces
+  rather than cells, as the smooth u-matrix and the planes of a GTM (see
+  [`autoplot.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md)):
+  the values of the units are interpolated at the nodes of a regular
+  grid over the map (ten per unit spacing up to 1000 units, fewer
+  beyond) by the radial basis functions of
+  [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md),
+  across the edges of a cylinder, a torus or a sphere, and leaving out
+  the units without a value (the empty units of a summary of `planes`).
+  The surfaces cover the units, and the borders of `borders` stop at
+  their edges.
+
   A map fitted with factors (see
   [`fit()`](https://generics.r-lib.org/reference/fit.html)) has one
   plane per variable of the data, and `variables` names these variables.
   The prototypes give the proportions of the levels of a factor around
   each unit, once their scaling is undone: its indicators averaged over
-  the neighbourhood. `form` chooses how a factor is drawn:
+  the neighbourhood. `form` chooses how a factor is drawn, together with
+  `"cells"` or `"smooth"` for the numerical planes (e.g.
+  `form = c("smooth", "main")`):
 
   - `"bars"`: bars of the proportions, on a common scale from 0 to 1.
     The default up to six levels: the bars of more levels are too thin.
