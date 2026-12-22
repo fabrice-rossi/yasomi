@@ -1,3 +1,13 @@
+# the fit warns that the mapping collapsed (#157)
+
+    Code
+      invisible(fit(gtm_model(som_grid(4, 3)), cbind(c(-1, 1), c(1, -1)) * 1e+05))
+    Condition
+      Warning in `fit()`:
+      The fitted mapping is nearly constant
+      x Its prototypes lie within <spread> standard deviations of the noise of their mean.
+      i The prior of the mapping may be too strong for the scale of the data: scale them (`scaling = "unit_variance"`) or lower `regularisation` in `gtm_model()`.
+
 # relational and kernel GTMs are described (#157)
 
     Code

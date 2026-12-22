@@ -298,6 +298,28 @@ test_that("a relational GTM warns once about negative distances (#157)", {
   expect_identical(classes, "yasomi_warning_negative")
 })
 
+test_that("the fit warns that the mapping collapsed (#157)", {
+  grid <- som_grid(8, 6)
+  expect_warning(
+    fit(gtm_model(grid), gtm_data() * 1e4),
+    class = "yasomi_warning_collapsed_mapping"
+  )
+  expect_warning(
+    without_negative_warning(fit(gtm_model(grid), eurodist)),
+    class = "yasomi_warning_collapsed_mapping"
+  )
+  expect_no_warning(
+    without_coarse_warning(fit(gtm_model(grid), gtm_data()))
+  )
+  ## the spread of a collapsed mapping is a rounding error
+  expect_snapshot(
+    invisible(fit(gtm_model(som_grid(4, 3)), cbind(c(-1, 1), c(1, -1)) * 1e5)),
+    transform = function(lines) {
+      sub("within [0-9.e+-]+ standard", "within <spread> standard", lines)
+    }
+  )
+})
+
 test_that("relational and kernel GTMs are described (#157)", {
   data <- gtm_data()
   grid <- som_grid(6, 5)

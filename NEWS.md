@@ -534,6 +534,10 @@ given by `fortify()` methods and by functions returning data frames.
   their units. The displays of the posterior, the magnification factors,
   the measures and the tidiers apply; the component planes, the
   prototypes and the projection need vectors (#157).
+* `fit()` warns that the mapping of a GTM is nearly constant when its
+  prototypes all lie within half a standard deviation of the noise of their
+  mean: the prior of the mapping is then too strong for the scale of the
+  data, which should be scaled (#157).
 
 ## Grids and preprocessing
 

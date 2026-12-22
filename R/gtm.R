@@ -545,7 +545,12 @@ basis_positions <- function(grid, basis) {
 #' for the mapping, with a warning of class `"yasomi_warning_coarse_grid"`,
 #' when the prototypes of neighbouring units are more than three standard
 #' deviations of the noise apart (the median over the pairs of neighbours,
-#' `prototype_step` in [glance()][glance.gtm_fit()]).
+#' `prototype_step` in [glance()][glance.gtm_fit()]). It warns that the
+#' mapping is nearly constant, with a warning of class
+#' `"yasomi_warning_collapsed_mapping"`, when all the prototypes lie within
+#' half a standard deviation of the noise of their mean: the prior of the
+#' mapping is then too strong for the scale of the data, which should be
+#' scaled.
 #'
 #' The optional `weights` of the observations act as replication counts, as
 #' for the self-organising map. Missing values (`NA`) are integrated out by
@@ -726,6 +731,7 @@ fit.gtm_model <- function(object, data, ..., weights = NULL,
   map$scale <- fitted$scale
   map$converged <- result$converged
   map$metric_weights <- fitted$metric_weights
+  check_gtm_spread(map)
   step <- prototype_step(map)
   if (step > 3) {
     # nolint next: object_usage_linter. Used in a cli message.
@@ -803,6 +809,50 @@ prototype_step <- function(map) {
     coefficient_steps(map$prototypes, map$cache, pairs)
   }
   stats::median(sqrt(squared)) * sqrt(map$beta)
+}
+
+#' Warn that the mapping of a GTM collapsed
+#'
+#' The prior of the mapping shrinks it towards the mean of the data, the
+#' more so as the data are large: a mapping whose prototypes all lie within
+#' half a standard deviation of the noise of their mean is nearly constant.
+#'
+#' @param map a fitted GTM.
+#' @returns `NULL` invisibly, after a warning of class
+#'   `"yasomi_warning_collapsed_mapping"` when the mapping collapsed.
+#' @noRd
+check_gtm_spread <- function(map) {
+  prototypes <- map$prototypes
+  units <- nrow(prototypes)
+  squared <- if (inherits(map, "som_numeric")) {
+    rowSums(sweep(prototypes, 2, colMeans(prototypes))^2)
+  } else {
+    ## the mean prototype as an extra row
+    products <- map$cache$Dalpha %||% map$cache$Kp
+    extended <- list(cbind(products, rowMeans(products)))
+    names(extended) <- if (is.null(map$cache$Kp)) "Dalpha" else "Kp"
+    coefficient_steps(
+      rbind(prototypes, colMeans(prototypes)), extended,
+      cbind(seq_len(units), units + 1L)
+    )
+  }
+  spread <- sqrt(max(squared) * map$beta)
+  if (spread < 0.5) {
+    # nolint next: object_usage_linter. Used in a cli message.
+    value <- signif(spread, 2)
+    cli::cli_warn(
+      c("The fitted mapping is nearly constant",
+        "x" = "Its prototypes lie within {value} standard deviation{?s} of
+          the noise of their mean.",
+        "i" = "The prior of the mapping may be too strong for the scale of
+          the data: scale them ({.code scaling = \"unit_variance\"}) or
+          lower {.arg regularisation} in {.fn gtm_model}."
+      ),
+      class = "yasomi_warning_collapsed_mapping",
+      call = rlang::caller_env()
+    )
+  }
+  invisible(NULL)
 }
 
 #' Initial mapping of a GTM

@@ -86,7 +86,12 @@ structures" of \code{\link[=gtm_model]{gtm_model()}}): the fit warns that the gr
 for the mapping, with a warning of class \code{"yasomi_warning_coarse_grid"},
 when the prototypes of neighbouring units are more than three standard
 deviations of the noise apart (the median over the pairs of neighbours,
-\code{prototype_step} in \link[=glance.gtm_fit]{glance()}).
+\code{prototype_step} in \link[=glance.gtm_fit]{glance()}). It warns that the
+mapping is nearly constant, with a warning of class
+\code{"yasomi_warning_collapsed_mapping"}, when all the prototypes lie within
+half a standard deviation of the noise of their mean: the prior of the
+mapping is then too strong for the scale of the data, which should be
+scaled.
 
 The optional \code{weights} of the observations act as replication counts, as
 for the self-organising map. Missing values (\code{NA}) are integrated out by
