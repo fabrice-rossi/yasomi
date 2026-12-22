@@ -260,16 +260,23 @@ test_that("smooth component planes are drawn", {
     )
   )
   vdiffr::expect_doppelganger(
-    "smooth components of a sphere",
-    ggplot2::autoplot(smooth_map(som_sphere(3)),
-      type = "components", form = "smooth", common_scale = TRUE
-    )
-  )
-  vdiffr::expect_doppelganger(
     "smooth planes with a factor",
     ggplot2::autoplot(map,
       type = "components", planes = ~ mean(Sepal.Length) + main(Species),
       data = datasets::iris, form = c("smooth", "main")
+    )
+  )
+})
+
+test_that("the smooth planes of a sphere are drawn", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("vdiffr")
+  # isoband starts its polygons differently with libc++ (see test-autoplot.R)
+  skip_on_os("mac")
+  vdiffr::expect_doppelganger(
+    "smooth components of a sphere",
+    ggplot2::autoplot(smooth_map(som_sphere(3)),
+      type = "components", form = "smooth", common_scale = TRUE
     )
   )
 })
