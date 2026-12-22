@@ -954,60 +954,13 @@ smooth_components_display <- function(object, options, call) {
   surface <- latent_surface(object, function(points) {
     mapping_at(object, points)[, selected, drop = FALSE]
   })
-  inside <- surface$inside %||% rep(TRUE, nrow(surface))
-  pieces <- lapply(seq_along(selected), function(j) {
-    value <- surface[[paste0("value", j)]]
-    limits <- range(value[inside])
-    relative <- if (limits[2] > limits[1]) {
-      (value - limits[1]) / (limits[2] - limits[1])
-    } else {
-      rep(0.5, length(value))
-    }
-    data.frame(
-      x = surface$x, y = surface$y, variable = names[selected[j]],
-      value = value, relative = relative, inside = inside
-    )
-  })
   ## the values outside the map of a sphere continue it, for its bands
-  full <- do.call(rbind, pieces)
-  full$variable <- factor(full$variable, levels = names[selected])
-  data <- full[c("x", "y", "variable", "value", "relative")]
-  data$value[!full$inside] <- NA
-  data$relative[!full$inside] <- NA
+  full <- smooth_planes_frame(surface, names[selected])
   draw <- function() {
-    column <- if (common_scale) "value" else "relative"
-    scale <- if (common_scale) {
-      ggplot2::scale_fill_viridis_c(na.value = NA)
-    } else {
-      ## the limits keep the breaks when every value is 0.5
-      ggplot2::scale_fill_viridis_c(
-        limits = c(0, 1), breaks = c(0, 1), labels = c("min", "max"),
-        na.value = NA
-      )
-    }
-    layer <- if (is_sphere(grid)) {
-      ## the edges in the colour of the band hide the seams between bands
-      ggplot2::geom_polygon(
-        ggplot2::aes(
-          group = .data$group, subgroup = .data$subgroup, fill = .data$fill,
-          colour = ggplot2::after_scale(.data$fill)
-        ),
-        data = plane_bands(full, grid, column), linewidth = 0.2
-      )
-    } else {
-      ggplot2::geom_raster(ggplot2::aes(fill = .data[[column]]),
-        data = data
-      )
-    }
-    ggplot2::ggplot(mapping = ggplot2::aes(.data$x, .data$y)) +
-      layer +
-      ggplot2::facet_wrap(ggplot2::vars(.data$variable)) +
-      scale +
-      ggplot2::labs(fill = "value") +
-      map_layers()
+    smooth_planes_plot(full, grid, common_scale)
   }
   list(
-    data = data, draw = draw,
+    data = smooth_planes_data(full), draw = draw,
     outline = latent_outline(grid)
   )
 }

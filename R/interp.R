@@ -95,17 +95,19 @@ boxes <- function(pts, depth, delta) {
 #' Gaussian radial basis function interpolation
 #'
 #' @param pts a two-column matrix of points.
-#' @param z the values at the points.
+#' @param z the values at the points: a vector, or a matrix with one row
+#'   per point and one column per surface.
 #' @param sigma the width of the radial basis functions.
 #' @returns An object of class `"gaussian_rbf_interp"`, a list with the
-#'   coefficients of the interpolant (`coeffs`), `pts` (as `points`) and
-#'   `sigma`, for `predict.gaussian_rbf_interp()`.
+#'   coefficients of the interpolant (`coeffs`, a matrix with one column per
+#'   surface), `pts` (as `points`) and `sigma`, for
+#'   `predict.gaussian_rbf_interp()`.
 #' @noRd
 gaussian_rbf_interp <- function(pts, z, sigma = 0.5) {
   ptdist <- as.matrix(dist(pts), diag = 0)
   A <- rbf_gaussian(ptdist, sigma)
   coeffs <- tryCatch(
-    solve(A, as.vector(z)),
+    solve(A, as.matrix(z)),
     error = function(e) {
       cli::cli_abort(
         c("The interpolation of the distances between prototypes
@@ -128,7 +130,8 @@ gaussian_rbf_interp <- function(pts, z, sigma = 0.5) {
 #' @param object an object of class `"gaussian_rbf_interp"`.
 #' @param newdata a two-column matrix of points.
 #' @param ... not used.
-#' @returns The values of the interpolant at `newdata`.
+#' @returns The values of the interpolant at `newdata`, a matrix with one
+#'   row per point and one column per surface.
 #' @noRd
 #' @export
 predict.gaussian_rbf_interp <- function(object, newdata, ...) {
@@ -150,14 +153,20 @@ predict.gaussian_rbf_interp <- function(object, newdata, ...) {
 #' @inheritParams gaussian_rbf_interp
 #' @inheritParams boxes
 #' @param nearest the number of points of the interpolant of an empty box.
+#' @param region the points whose bounding box the boxes cover, by default
+#'   `pts`: those of all the units when the values of some are missing (see
+#'   `unit_surface()`).
 #' @returns An object of class `"terrain_interp"`, a list with the interpolant
-#'   of each box (`models`) and the boxes (`boxes`).
+#'   of each box (`models`), the boxes (`boxes`) and whether `z` is a
+#'   vector (`vector`).
 #' @noRd
-terrain_interp <- function(pts, z, depth, delta, sigma = 0.5, nearest = 10) {
-  z <- as.vector(z)
+terrain_interp <- function(pts, z, depth, delta, sigma = 0.5, nearest = 10,
+                           region = pts) {
+  vector <- is.null(dim(z))
+  z <- as.matrix(z)
   nb_boxes <- (2^depth)^2
   ## build boxes
-  myboxes <- boxes(pts, depth, delta)
+  myboxes <- boxes(region, depth, delta)
   ## assign points to boxes
   membership <- box_members(myboxes, pts)
   ## compute a rbf model for each box
@@ -170,11 +179,13 @@ terrain_interp <- function(pts, z, depth, delta, sigma = 0.5, nearest = 10) {
       members <- order(squared)[seq_len(min(nearest, nrow(pts)))]
     }
     models[[i]] <- gaussian_rbf_interp(pts[members, , drop = FALSE],
-      z[members],
+      z[members, , drop = FALSE],
       sigma = sigma
     )
   }
-  structure(list(models = models, boxes = myboxes), class = "terrain_interp")
+  structure(list(models = models, boxes = myboxes, vector = vector),
+    class = "terrain_interp"
+  )
 }
 
 #' Evaluate a hierarchical radial basis function interpolant
@@ -185,11 +196,13 @@ terrain_interp <- function(pts, z, depth, delta, sigma = 0.5, nearest = 10) {
 #' @returns The values of the interpolant at `newdata`: the mean of the
 #'   values of the interpolants of the boxes that contain each point,
 #'   weighted by the blending function `v_two()` of the position of the
-#'   point in each box.
+#'   point in each box. A vector when the interpolant was built on a vector,
+#'   otherwise a matrix with one row per point and one column per surface.
 #' @noRd
 #' @export
 predict.terrain_interp <- function(object, newdata, ...) {
-  result <- rep(0, nrow(newdata))
+  surfaces <- ncol(object$models[[1]]$coeffs)
+  result <- matrix(0, nrow(newdata), surfaces)
   weights <- rep(0, nrow(newdata))
   nb_boxes <- nrow(object$boxes)
   membership <- box_members(object$boxes, newdata)
@@ -201,8 +214,9 @@ predict.terrain_interp <- function(object, newdata, ...) {
     predicted <- predict(object$models[[i]], points)
     ## weights
     delta <- v_two(dbox(object$boxes[i, ], points))
-    result[members] <- result[members] + delta * predicted
+    result[members, ] <- result[members, ] + delta * predicted
     weights[members] <- weights[members] + delta
   }
-  result / weights
+  result <- result / weights
+  if (object$vector) as.vector(result) else result
 }

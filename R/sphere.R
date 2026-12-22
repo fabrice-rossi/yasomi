@@ -1081,16 +1081,10 @@ sphere_surface <- function(pd, form, nx, ny) {
   }
   points <- cbind(values$x, values$y)
   distances <- values$distance
-  ## the values within three edges of the edge of the map are copied on the
-  ## other edge, so that the surface continues across it
-  lon <- sphere_lonlat(grid, positions)$lon
-  near_edge <- which(abs(lon) > pi - 3 * pi / grid$diam)
-  if (length(near_edge) > 0L) {
-    copies <- sphere_map(grid, positions[near_edge, , drop = FALSE],
-      around = lon[near_edge] - sign(lon[near_edge]) * 2 * pi
-    )
-    points <- rbind(points, copies)
-    distances <- c(distances, distances[near_edge])
+  copies <- sphere_edge_copies(grid, positions)
+  if (length(copies$index) > 0L) {
+    points <- rbind(points, copies$points)
+    distances <- c(distances, distances[copies$index])
   }
   outline <- sphere_outline(grid)
   refinement <- if (form == "mean") 2 else 4
@@ -1108,6 +1102,26 @@ sphere_surface <- function(pd, form, nx, ny) {
     distance = as.vector(surface),
     inside = inside_polygon(grid_nodes, outline)
   )
+}
+
+#' Copies of points across the edge of the map of a sphere
+#'
+#' The points within three edges of the edge of the map are copied on the
+#' other edge, so that a surface interpolated from them continues across
+#' it.
+#'
+#' @param grid a spherical prior structure, with its projection.
+#' @param positions the points, as unit vectors (one per row).
+#' @returns A list with `points`, the positions of the copies on the map,
+#'   and `index`, the row of `positions` of each copy.
+#' @noRd
+sphere_edge_copies <- function(grid, positions) {
+  lon <- sphere_lonlat(grid, positions)$lon
+  near_edge <- which(abs(lon) > pi - 3 * pi / grid$diam)
+  copies <- sphere_map(grid, positions[near_edge, , drop = FALSE],
+    around = lon[near_edge] - sign(lon[near_edge]) * 2 * pi
+  )
+  list(points = copies, index = near_edge)
 }
 
 #' Filled contours of the smooth u-matrix of a sphere

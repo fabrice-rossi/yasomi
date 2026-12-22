@@ -19,35 +19,37 @@
 #' @param call the environment of the call, for the error messages.
 #' @param grey whether the cells of the numerical planes are in shades of
 #'   grey, under the observations (see `with_observations()`).
-#' @param form `NULL` or the planes of a factor that is not summarised by
-#'   a function: `"bars"`, `"main"` or `"props"` (see `factor_form()`).
+#' @param forms the forms of the planes (see `plane_forms()`): whether the
+#'   numerical planes are smooth, and the planes of a factor that is not
+#'   summarised by a function (see `factor_form()`).
 #' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`),
-#'   and `planes`. `data` holds the polygons of every plane, with columns
-#'   `x`, `y`, `group`, `unit`, `variable` (the plane), `kind` (`"value"`,
-#'   `"main"` or `"bars"`), `value`, `relative` and `level`. `draw()`
+#'   `planes`, `smooth` and `outline`. `data` holds the polygons of every
+#'   plane, with columns `x`, `y`, `group`, `unit`, `variable` (the plane),
+#'   `kind` (`"value"`, `"main"` or `"bars"`), `value`, `relative` and
+#'   `level`; the smooth numerical planes hold the nodes of their surfaces
+#'   instead (see `smooth_nodes()`), and `smooth` is then `TRUE`. The
+#'   borders are clipped to the `outline` of the smooth planes when they
+#'   are all numerical, or on a sphere (see `smooth_unit_planes()`). `draw()`
 #'   returns one ggplot, a facet per plane, when the planes are all
 #'   numerical or when there is only one; otherwise one ggplot per plane,
 #'   in the order of the formula, combined by patchwork, the numerical ones
 #'   sharing their scale (see `share_scales()`). `planes` describes each
 #'   plane for the interactive displays, named by its label: its `kind`,
 #'   the title of the `legend` and the `levels` of a factor (`NULL` for a
-#'   numerical plane), and whether its bars are `proportions` (those of the
-#'   prototypes) rather than counts.
+#'   numerical plane), whether its bars are `proportions` (those of the
+#'   prototypes) rather than counts, and the `values` of the units of a
+#'   numerical plane.
 #' @noRd
 planes_display <- function(object, terms, env, data, common_scale, order,
-                           call, grey = FALSE, form = NULL) {
+                           call, grey = FALSE,
+                           forms = list(smooth = FALSE, factor = NULL)) {
   check_flag(common_scale, call = call)
   order <- rlang::arg_match(order, c("data", "correlation"),
     error_call = call
   )
-  if (!is.null(form)) {
-    form <- rlang::arg_match(form, c("bars", "main", "props"),
-      error_call = call
-    )
-  }
   grid <- object$model$grid
   context <- plane_context(object, terms, data, env, call)
-  context$form <- form
+  context$form <- forms$factor
   specs <- unlist(lapply(terms, function(term) {
     plane_spec(term, context, call)
   }), recursive = FALSE)
@@ -57,9 +59,21 @@ planes_display <- function(object, terms, env, data, common_scale, order,
     values <- vapply(specs[numerical], `[[`, numeric(grid$size), "value")
     specs[numerical] <- specs[numerical][correlation_order(values)]
   }
+  smooth <- forms$smooth && any(numerical)
+  if (smooth) {
+    surfaces <- smooth_unit_planes(
+      grid,
+      lapply(specs[numerical], `[[`, "value"),
+      vapply(specs[numerical], `[[`, "", "label"), common_scale, grey, call
+    )
+  }
   data <- do.call(rbind, lapply(specs, function(spec) {
     switch(spec$kind,
-      value = value_planes(list(spec), grid),
+      value = if (smooth) {
+        smooth_nodes(surfaces, spec$label)
+      } else {
+        value_planes(list(spec), grid)
+      },
       main = main_plane(spec, grid),
       bars = bars_plane(spec, grid)
     )
@@ -69,10 +83,19 @@ planes_display <- function(object, terms, env, data, common_scale, order,
   rownames(data) <- NULL
   draw <- function() {
     if (all(numerical)) {
+      if (smooth) {
+        return(surfaces$draw())
+      }
       return(value_plot(data, common_scale, grey))
     }
     plots <- lapply(specs, function(spec) {
       piece <- data[data$variable == spec$label, ]
+      if (spec$kind == "value" && smooth) {
+        full <- surfaces$full
+        return(smooth_planes_plot(
+          full[full$variable == spec$label, ], grid, common_scale, grey
+        ))
+      }
       if (spec$kind == "value") {
         return(value_plot(piece, common_scale, grey))
       }
@@ -99,11 +122,35 @@ planes_display <- function(object, terms, env, data, common_scale, order,
   planes <- lapply(specs, function(spec) {
     list(
       kind = spec$kind, legend = spec$legend, levels = spec$levels,
-      proportions = isTRUE(spec$proportions)
+      proportions = isTRUE(spec$proportions),
+      values = if (spec$kind == "value") spec$value
     )
   })
   names(planes) <- vapply(specs, `[[`, "", "label")
-  list(data = data, draw = draw, planes = planes)
+  list(
+    data = data, draw = draw, planes = planes, smooth = smooth,
+    outline = if (smooth && (all(numerical) || is_sphere(grid))) {
+      surfaces$outline
+    }
+  )
+}
+
+#' Nodes of a smooth numerical plane among planes of several kinds
+#'
+#' @param surfaces the smooth planes (see `smooth_unit_planes()`).
+#' @param label the label of the plane.
+#' @returns The nodes of the plane (see `smooth_planes_data()`), with the
+#'   columns of the polygons of the other planes (see `value_planes()`):
+#'   `unit`, `group` and `level` missing, `kind` `"value"`.
+#' @noRd
+smooth_nodes <- function(surfaces, label) {
+  nodes <- surfaces$data[surfaces$data$variable == label, ]
+  nodes$variable <- as.character(nodes$variable)
+  data.frame(
+    unit = NA_integer_, x = nodes$x, y = nodes$y, group = NA_integer_,
+    variable = nodes$variable, kind = "value", value = nodes$value,
+    relative = nodes$relative, level = NA_character_
+  )
 }
 
 #' Terms of the formula of the planes
