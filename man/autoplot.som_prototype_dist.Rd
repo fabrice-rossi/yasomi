@@ -5,9 +5,20 @@
 \alias{fortify.som_prototype_dist}
 \title{Plot the distances between the prototypes of a self-organising map}
 \usage{
-\method{autoplot}{som_prototype_dist}(object, form = c("mean", "full", "smooth", "polygon"), ...)
+\method{autoplot}{som_prototype_dist}(
+  object,
+  form = c("mean", "full", "smooth", "polygon"),
+  sigma = NULL,
+  ...
+)
 
-\method{fortify}{som_prototype_dist}(model, data, form = c("mean", "full", "smooth", "polygon"), ...)
+\method{fortify}{som_prototype_dist}(
+  model,
+  data,
+  form = c("mean", "full", "smooth", "polygon"),
+  sigma = NULL,
+  ...
+)
 }
 \arguments{
 \item{object, model}{the distances between the prototypes of a fitted map,
@@ -16,6 +27,12 @@ an object of class \code{"som_prototype_dist"} returned by
 
 \item{form}{\code{"mean"}, \code{"full"}, \code{"smooth"} or \code{"polygon"} (see
 Details).}
+
+\item{sigma}{for \code{"smooth"}: \code{NULL} (default, 0.3) or the standard
+deviation of the Gaussian kernel, in unit spacings (see
+\code{\link[=distance_surface]{distance_surface()}}). A larger value smooths the variations of the
+distances between neighbouring units, as on maps with many more units
+than observations.}
 
 \item{...}{not used.}
 
@@ -43,8 +60,10 @@ its neighbours (see \code{\link[=u_matrix]{u_matrix()}}).
 \item \code{"full"}: the cells of \code{"mean"} at half size, with cells of the same
 size between neighbouring units, coloured by the distance between their
 prototypes.
-\item \code{"smooth"}: the filled contours of the smooth surface interpolating the
-mean distances (see \code{\link[=distance_surface]{distance_surface()}}).
+\item \code{"smooth"}: the filled contours of the smooth surface of the distances
+between neighbouring prototypes (see \code{\link[=distance_surface]{distance_surface()}}): close to
+the mean distances at the units, with ridges between the units whose
+prototypes are far apart.
 \item \code{"polygon"}: a polygon for each unit, coloured as in \code{"mean"}, with a
 vertex in the direction of each of its neighbours (at distance 1 in the
 prior structure). The vertex is at the middle of the segment joining

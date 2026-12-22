@@ -800,11 +800,9 @@ mass_density <- function(object, points) {
 #' @param points points of the latent space (see `latent_basis()`).
 #' @param sd the standard deviation of the Gaussian, in unit spacings.
 #' @returns A matrix with one row per point and one column per column of
-#'   `values`: the values smoothed by a Gaussian (Nadaraya-Watson, on the
-#'   distances of the basis functions of the GTM: chords along the axes
-#'   that wrap, chords of the sphere). The points are taken by tiles, each
-#'   with the units closer than six standard deviations to it (see
-#'   `near_units()`): the others weigh less than 1.5e-8.
+#'   `values`: the values smoothed by a Gaussian (see `kernel_smooth()`) of
+#'   the distances of the basis functions of the GTM: chords along the axes
+#'   that wrap, chords of the sphere.
 #' @noRd
 latent_smooth <- function(object, values, points, sd) {
   grid <- object$model$grid
@@ -818,69 +816,7 @@ latent_smooth <- function(object, values, points, sd) {
     centres <- lattice_positions(grid$xdim, grid$ydim, grid$topology)
     periods <- grid_periods(grid)
   }
-  tiles <- split(
-    seq_len(nrow(points)),
-    lapply(seq_len(ncol(points)), function(axis) floor(points[, axis] / 8)),
-    drop = TRUE
-  )
-  smoothed <- matrix(0, nrow(points), ncol(values))
-  for (tile in tiles) {
-    units <- near_units(points[tile, , drop = FALSE], centres, periods, 6 * sd)
-    for (block in observation_blocks(length(tile), length(units))) {
-      rows <- tile[block]
-      squared <- 0
-      for (axis in seq_len(ncol(points))) {
-        squared <- squared + chord(
-          outer(-points[rows, axis], centres[units, axis], "+"), periods[axis]
-        )^2
-      }
-      weights <- exp(-squared / (2 * sd^2))
-      smoothed[rows, ] <- (weights %*% values[units, , drop = FALSE]) /
-        rowSums(weights)
-    }
-  }
-  smoothed
-}
-
-#' Units close to a group of points of the latent space
-#'
-#' @param points the points, in the coordinates of `centres`.
-#' @param centres the positions of the units.
-#' @param periods the period of each axis, `Inf` when it does not wrap.
-#' @param cutoff the distance.
-#' @returns The indices of the units whose distance (see `chord()`) to the
-#'   box of the points is at most `cutoff`: the others are farther from
-#'   every point.
-#' @noRd
-near_units <- function(points, centres, periods, cutoff) {
-  squared <- 0
-  for (axis in seq_along(periods)) {
-    low <- min(points[, axis])
-    high <- max(points[, axis])
-    ## the copies of the units on an axis that wraps (the points of a
-    ## shifted map lie less than a period away from the units)
-    copies <- if (is.finite(periods[axis])) periods[axis] * (-2:2) else 0
-    gaps <- lapply(copies, function(copy) {
-      pmax(low - centres[, axis] - copy, centres[, axis] + copy - high, 0)
-    })
-    squared <- squared + chord(Reduce(pmin, gaps), periods[axis])^2
-  }
-  which(squared <= cutoff^2)
-}
-
-#' Distances along an axis of the latent space
-#'
-#' @param differences differences of coordinates.
-#' @param period the period of the axis, `Inf` when it does not wrap.
-#' @returns The differences, or on an axis that wraps the chords of the
-#'   circle of perimeter `period` (as in `latent_basis()`), in absolute
-#'   value: increasing with the absolute difference up to half a period.
-#' @noRd
-chord <- function(differences, period) {
-  if (!is.finite(period)) {
-    return(differences)
-  }
-  period / pi * abs(sin(pi * differences / period))
+  kernel_smooth(points, centres, values, sd, periods)
 }
 
 #' Latent points of a GTM

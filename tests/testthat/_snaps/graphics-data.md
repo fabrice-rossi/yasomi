@@ -78,10 +78,11 @@
       ! `outer` must be `TRUE` or `FALSE`
       x `outer` is NA.
     Code
-      distance_surface(pd, form = "other")
+      distance_surface(pd, sigma = 0)
     Condition
-      Error in `match.arg()`:
-      ! 'arg' should be one of "mean", "full"
+      Error in `distance_surface()`:
+      ! `sigma` must be a positive number
+      x `sigma` is 0.
 
 # the borders are the sides shared by cells of different groups
 

@@ -53,7 +53,10 @@ displays without glyphs (see \code{\link[=som_plotly]{som_plotly()}}).}
 \item{smoothing, radius}{the options of the density displays (see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
 
-\item{sigma, neighbourhood}{the options of the gradient fields (see
+\item{sigma}{the width of the kernel of the gradient fields and of the
+smooth u-matrix (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
+
+\item{neighbourhood}{the kernel of the gradient fields (see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}).}
 
 \item{borders}{the borders between groups of units (see

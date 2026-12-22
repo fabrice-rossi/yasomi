@@ -8,6 +8,8 @@
 #' @param object a fitted map.
 #' @param values `NULL` or the values of the training observations.
 #' @param call the environment of the call, for the error messages.
+#' @param sigma the standard deviation of the kernel of the smooth
+#'   u-matrix, in unit spacings (see [distance_surface()]).
 #' @returns A list: `surface`, the smooth u-matrix (see
 #'   `surface_matrix()`), ten points per unit along each side of the grid;
 #'   `unit`, the unit of each training observation; `positions`, their
@@ -15,14 +17,14 @@
 #'   height of the surface at these positions; and `values`, checked (see
 #'   `check_observation_colours()`).
 #' @noRd
-landscape_data <- function(object, values, call) {
+landscape_data <- function(object, values, call, sigma = 0.3) {
   grid <- object$model$grid
   unit <- unname(object$unit)
   if (!is.null(values)) {
     values <- check_observation_colours(values, length(unit), call)
   }
   surface <- surface_matrix(distance_surface(object,
-    nx = 10 * grid$xdim + 1, ny = 10 * grid$ydim + 1
+    nx = 10 * grid$xdim + 1, ny = 10 * grid$ydim + 1, sigma = sigma
   ))
   positions <- spread_positions(unit, grid$pts, radius = 0.35)
   list(

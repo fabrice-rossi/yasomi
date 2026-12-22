@@ -11,10 +11,10 @@
 #' [som_plotly()], whose 3D displays are interactive plotly figures.
 #'
 #' The `"surface"` display draws the smooth u-matrix of [distance_surface()]
-#' as a landscape, as `som_plotly(type = "surface")`: the groups of similar
-#' units lie in valleys, and ridges separate them, in the spirit of the
-#' topographic maps of Thrun et al. (2016). The surface is coloured by the
-#' u-matrix on the viridis scale, as the u-matrix of
+#' (of width `sigma`) as a landscape, as `som_plotly(type = "surface")`: the
+#' groups of similar units lie in valleys, and ridges separate them, in the
+#' spirit of the topographic maps of Thrun et al. (2016). The surface is
+#' coloured by the u-matrix on the viridis scale, as the u-matrix of
 #' [autoplot()][autoplot.som_fit()], with contour lines at the levels of
 #' the bands of its smooth form; it is grey, from light valleys to dark
 #' ridges, when the observations are coloured by numbers, which take the
@@ -79,6 +79,9 @@
 #' @param base the thickness of the base below the lowest valley, as a
 #'   fraction of the largest side of the grid; 0 (default) for a surface
 #'   without base. Not used on a sphere, a cylinder or a torus.
+#' @param sigma the standard deviation of the Gaussian kernel that smooths
+#'   the distances between neighbouring prototypes, in unit spacings (0.3
+#'   by default, see [distance_surface()]).
 #' @param ... arguments of the methods; not used by the method for fitted
 #'   maps.
 #' @returns Invisibly, a list of the identifiers of the objects of the scene
@@ -129,6 +132,7 @@ som_rgl.som_fit <- function(object,
                             contours = TRUE,
                             relief = NULL,
                             base = 0,
+                            sigma = 0.3,
                             ...) {
   rlang::check_dots_empty()
   ## the label must be taken before the argument is evaluated
@@ -145,13 +149,14 @@ som_rgl.som_fit <- function(object,
     check_number(relief, call = call)
   }
   check_number(base, call = call)
+  check_number(sigma, positive = TRUE, call = call)
   rlang::check_installed("rgl", reason = "to draw 3D displays.")
   scene <- if (sphere) {
-    globe_scene(object, values, relief, base, call)
+    globe_scene(object, values, relief, base, call, sigma)
   } else if (tube) {
-    tube_scene(object, values, relief, base, call)
+    tube_scene(object, values, relief, base, call, sigma)
   } else {
-    landscape_scene(object, values, relief, base, call)
+    landscape_scene(object, values, relief, base, call, sigma)
   }
   if (rgl::cur3d() == 0L) {
     rgl::open3d(windowRect = c(50, 50, 850, 650))
@@ -214,6 +219,8 @@ warn_base <- function(base, where, what, call) {
 #' @param base the thickness of the base, as a fraction of the largest
 #'   side of the grid.
 #' @param call the environment of the call, for the error messages.
+#' @param sigma the standard deviation of the kernel of the smooth
+#'   u-matrix, in unit spacings (see [distance_surface()]).
 #' @returns A list: `mesh`, the landscape (see `landscape_mesh()`),
 #'   coloured by `vertex_colours()`, with the normals of its vertices
 #'   when it has no base; `contours`, its contour lines (see
@@ -223,8 +230,8 @@ warn_base <- function(base, where, what, call) {
 #'   elevation of the view: seen from the bottom of the grid, as the flat
 #'   displays; and `zoom`, its zoom.
 #' @noRd
-landscape_scene <- function(object, values, relief, base, call) {
-  landscape <- landscape_data(object, values, call)
+landscape_scene <- function(object, values, relief, base, call, sigma) {
+  landscape <- landscape_data(object, values, call, sigma)
   surface <- landscape$surface
   side <- landscape_side(surface)
   elevation <- landscape_scale(surface$z, relief * side)
@@ -270,9 +277,9 @@ landscape_scene <- function(object, values, relief, base, call) {
 #' @returns A list as `landscape_scene()`, `phi` being 0; the zoom leaves
 #'   room for the legend, in the upper right corner.
 #' @noRd
-globe_scene <- function(object, values, relief, base, call) {
+globe_scene <- function(object, values, relief, base, call, sigma) {
   warn_base(base, "a sphere", "The globe is a closed solid.", call)
-  globe <- globe_data(object, values, call)
+  globe <- globe_data(object, values, call, sigma)
   relief_mesh <- globe_mesh(globe, relief)
   ## the centre of the map towards the viewer, its north upwards
   view <- function(points) points[, c(2, 3, 1), drop = FALSE]
@@ -317,12 +324,12 @@ globe_scene <- function(object, values, relief, base, call) {
 #'   positive.
 #' @returns A list as `landscape_scene()`.
 #' @noRd
-tube_scene <- function(object, values, relief, base, call) {
+tube_scene <- function(object, values, relief, base, call, sigma) {
   warn_base(
     base, "a cylinder or a torus",
     "The tube or the torus is drawn without a base.", call
   )
-  tube <- tube_data(object, values, call)
+  tube <- tube_data(object, values, call, sigma)
   relief_mesh <- tube_mesh(tube, relief)
   ## the centre of the map towards the viewer, the third axis upwards
   view <- function(points) cbind(points[, 1], points[, 3], -points[, 2])

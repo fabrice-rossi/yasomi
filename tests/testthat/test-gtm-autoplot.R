@@ -107,7 +107,7 @@ test_that("the units close to points are all kept (#157)", {
   for (case in 1:20) {
     corner <- stats::runif(2, low, high)
     points <- sweep(matrix(stats::runif(20, 0, 8), 10), 2, corner, "+")
-    kept <- near_units(points, centres, periods, 3)
+    kept <- near_centres(points, centres, periods, 3)
     squared <- 0
     for (axis in 1:2) {
       squared <- squared + chord(
@@ -120,7 +120,7 @@ test_that("the units close to points are all kept (#157)", {
   # without wrapping, the distance to the box of the points
   points <- rbind(c(0, 0), c(2, 1))
   centres <- rbind(c(1, 0.5), c(5, 1), c(2, 4.5), c(-3, -4))
-  expect_identical(near_units(points, centres, c(Inf, Inf), 3), 1:2)
+  expect_identical(near_centres(points, centres, c(Inf, Inf), 3), 1:2)
 })
 
 test_that("the distances along an axis are chords where it wraps (#157)", {

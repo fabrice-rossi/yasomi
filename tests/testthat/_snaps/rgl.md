@@ -25,6 +25,12 @@
       ! `contours` must be `TRUE` or `FALSE`
       x `contours` is "yes".
     Code
+      som_rgl(map, sigma = 0)
+    Condition
+      Error in `som_rgl()`:
+      ! `sigma` must be a positive number
+      x `sigma` is 0.
+    Code
       som_rgl(map, values = 1:3)
     Condition
       Error in `som_rgl()`:

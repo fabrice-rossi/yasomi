@@ -11,7 +11,7 @@
     Condition
       Warning in `som_plotly()`:
       The argument `edit_groups` is ignored by the "surface" display.
-      i The "surface" display uses `values`, `tooltip`, `glyph`, `glyph_size`, `global_scale`, `clock`, and `link`.
+      i The "surface" display uses `values`, `sigma`, `tooltip`, `glyph`, `glyph_size`, `global_scale`, `clock`, and `link`.
 
 ---
 

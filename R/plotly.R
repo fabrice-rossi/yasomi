@@ -102,13 +102,13 @@
 #' name and unit, `values`, and the prototype of their unit.
 #'
 #' The `"surface"` display draws the smooth u-matrix of [distance_surface()]
-#' as a landscape: the groups of similar units lie in valleys, and ridges
-#' separate them, in the spirit of the topographic maps of Thrun et al.
-#' (2016). The surface is coloured by the u-matrix on the viridis scale, as
-#' the u-matrix of [autoplot()][autoplot.som_fit()], with contour lines at
-#' the levels of the bands of its smooth form; it is grey, from light
-#' valleys to dark ridges, when the observations are coloured by numbers,
-#' which take the viridis scale. Each training observation is a point on
+#' (of width `sigma`) as a landscape: the groups of similar units lie in
+#' valleys, and ridges separate them, in the spirit of the topographic maps
+#' of Thrun et al. (2016). The surface is coloured by the u-matrix on the
+#' viridis scale, as the u-matrix of [autoplot()][autoplot.som_fit()], with
+#' contour lines at the levels of the bands of its smooth form; it is grey,
+#' from light valleys to dark ridges, when the observations are coloured by
+#' numbers, which take the viridis scale. Each training observation is a point on
 #' the surface, spread with the other observations of its unit around the
 #' position of the unit, and coloured by `values` when they are given: one
 #' value per training observation, numerical or a factor (a character or
@@ -199,8 +199,8 @@
 #' the labels, the observations of a linked map, the groups of the editor
 #' and the variable highlighted on the glyphs. A hexagonal cylinder that
 #' wraps vertically moves by two rows, as its rows alternate. The smooth
-#' u-matrix and the smooth component planes, interpolated between the
-#' units of the figure, do not rotate.
+#' u-matrix and the smooth component planes, computed between the units of
+#' the figure, do not rotate.
 #'
 #' @section Animation of the training:
 #' With `animate = TRUE`, the `"projection"` display replays the training
@@ -245,7 +245,9 @@
 #'   the options of the displays (see [autoplot.som_fit()]).
 #' @param radius,borders the options of the displays (see
 #'   [autoplot.som_fit()]).
-#' @param sigma,neighbourhood the options of the gradient fields (see
+#' @param sigma the width of the kernel of the gradient fields and of the
+#'   smooth u-matrix, also that of `"surface"` (see [autoplot.som_fit()]).
+#' @param neighbourhood the kernel of the gradient fields (see
 #'   [autoplot.som_fit()]).
 #' @param glyph,global_scale,clock the glyphs of the displays (see
 #'   [autoplot.som_fit()]), and of the tooltips, stars by default on the
@@ -432,7 +434,8 @@ plotly_display <- function(object, type, options, given,
     link <- linked_observations(object, options$link, call)
     tips <- unit_tips(object, options, given, call = call)
     figure <- surface_plotly(
-      object, options$values, options$values_label, tips, call, link
+      object, options$values, options$values_label, tips, call, link,
+      surface_sigma(options$sigma, call)
     )
     figure <- with_link(figure, link, three_d = TRUE)
     return(with_tooltip_script(figure, tips))
@@ -1411,20 +1414,22 @@ mds_plotly <- function(object, display, fill, fill_label, tips) {
 #' @param call the environment of the call, for the error messages.
 #' @param link `NULL` or the keys and the group of the observations (see
 #'   `linked_observations()`).
+#' @param sigma the standard deviation of the kernel of the smooth
+#'   u-matrix, in unit spacings (see [distance_surface()]).
 #' @returns A plotly figure.
 #' @noRd
 surface_plotly <- function(object, values, values_label, tips, call,
-                           link = NULL) {
+                           link = NULL, sigma = 0.3) {
   ## the colour bar of the surface above that or the legend of the points
   upper_half <- list(len = 0.45, y = 1, yanchor = "top")
   lower_half <- list(len = 0.45, y = 0.45, yanchor = "top")
   grid <- object$model$grid
   scene <- if (is_sphere(grid)) {
-    globe_plotly_scene(object, values, call, upper_half)
+    globe_plotly_scene(object, values, call, upper_half, sigma)
   } else if (is_tube(grid)) {
-    tube_plotly_scene(object, values, call, upper_half)
+    tube_plotly_scene(object, values, call, upper_half, sigma)
   } else {
-    landscape_plotly_scene(object, values, call, upper_half)
+    landscape_plotly_scene(object, values, call, upper_half, sigma)
   }
   unit <- scene$unit
   values <- scene$values
@@ -1488,14 +1493,17 @@ surface_plotly <- function(object, values, values_label, tips, call,
 #' @param values `NULL` or the values of the training observations.
 #' @param call the environment of the call, for the error messages.
 #' @param colorbar the position of the colour bar of the surface.
+#' @param sigma the standard deviation of the kernel of the smooth
+#'   u-matrix, in unit spacings (see [distance_surface()]).
 #' @returns A list: `surface`, the traces of the surface (with its contour
 #'   lines); `unit`, `values` (see `landscape_data()`); `positions`, the
 #'   coordinates of the observations, just above the surface (a
 #'   three-column matrix); `view`, the attributes of the scene that set
 #'   the aspect and the camera.
 #' @noRd
-landscape_plotly_scene <- function(object, values, call, colorbar) {
-  landscape <- landscape_data(object, values, call)
+landscape_plotly_scene <- function(object, values, call, colorbar,
+                                   sigma) {
+  landscape <- landscape_data(object, values, call, sigma)
   surface <- landscape$surface
   ## the points lie just above the surface
   height <- landscape$height + 0.01 * diff(range(surface$z))
@@ -1539,8 +1547,8 @@ landscape_plotly_scene <- function(object, values, call, colorbar) {
 #' @param object a fitted map on a sphere.
 #' @returns A list as `landscape_plotly_scene()`.
 #' @noRd
-globe_plotly_scene <- function(object, values, call, colorbar) {
-  globe <- globe_data(object, values, call)
+globe_plotly_scene <- function(object, values, call, colorbar, sigma) {
+  globe <- globe_data(object, values, call, sigma)
   points <- globe$radius * globe$vertices
   ## the points and the contour lines lie just above the surface
   positions <- 1.01 * globe$radius * globe$positions
@@ -1577,8 +1585,8 @@ globe_plotly_scene <- function(object, values, call, colorbar) {
 #' @param object a fitted map on a cylinder or a torus.
 #' @returns A list as `landscape_plotly_scene()`.
 #' @noRd
-tube_plotly_scene <- function(object, values, call, colorbar) {
-  tube <- tube_data(object, values, call)
+tube_plotly_scene <- function(object, values, call, colorbar, sigma) {
+  tube <- tube_data(object, values, call, sigma)
   points <- tube$vertices
   ## the points and the contour lines lie just above the surface
   lift <- 0.01 * tube$thickness

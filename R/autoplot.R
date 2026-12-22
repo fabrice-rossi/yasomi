@@ -174,11 +174,12 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   rather than cells, as the smooth u-matrix and the planes of a GTM (see
 #'   [autoplot.gtm_fit()]): the values of the units are interpolated at the
 #'   nodes of a regular grid over the map (ten per unit spacing up to 1000
-#'   units, fewer beyond) by the radial basis functions of
-#'   [distance_surface()], across the edges of a cylinder, a torus or a
-#'   sphere, and leaving out the units without a value (the empty units of
-#'   a summary of `planes`). The surfaces cover the units, and the borders
-#'   of `borders` stop at their edges.
+#'   units, fewer beyond) by Gaussian radial basis functions, on
+#'   overlapping boxes blended together (a simplified version of the
+#'   algorithm of Pouderoux et al., 2004), across the edges of a cylinder,
+#'   a torus or a sphere, and leaving out the units without a value (the
+#'   empty units of a summary of `planes`). The surfaces cover the units,
+#'   and the borders of `borders` stop at their edges.
 #'
 #'   A map fitted with factors (see [fit()]) has one plane per variable of
 #'   the data, and `variables` names these variables. The prototypes give
@@ -372,9 +373,15 @@ grid_display <- function(grid, fill, labels, fill_label,
 #' @param radius for `"p_matrix"` and `"u_star_matrix"`: `NULL` (default,
 #'   the Pareto radius) or the radius of the spheres around the prototypes
 #'   (see [p_matrix()]).
-#' @param sigma for `"gradient"`: `NULL` (default, one sixth of the number
+#' @param sigma the standard deviation of a Gaussian kernel, in unit
+#'   spacings. For `"gradient"`: `NULL` (default, one sixth of the number
 #'   of units along the shorter side of the map, or of the diameter of a
-#'   sphere) or the width of the kernel (see [gradient_field()]).
+#'   sphere) or the width of the kernel of the field (see
+#'   [gradient_field()]). For the smooth u-matrix (`"u_matrix"` with `form
+#'   = "smooth"`): `NULL` (default, 0.3) or the width of the kernel that
+#'   smooths the distances between neighbouring prototypes (see
+#'   [distance_surface()]); a larger value smooths their variations, as on
+#'   maps with many more units than observations.
 #' @param neighbourhood for `"gradient"`: the kernel, `"gaussian"`
 #'   (default), `"linear"` or `"zero_one"` (see [gradient_field()]).
 #' @param borders for the displays on the grid: `NULL` (default) or a group
@@ -432,6 +439,11 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   Pölzlbauer, G., Dittenbach, M. and Rauber, A. (2006) Advanced
 #'   visualization of self-organizing maps with vector fields, *Neural
 #'   Networks*, 19(6--7), 911--922.
+#'
+#'   Pouderoux, J., Tobor, I., Gonzato, J.-C. and Guitton, P. (2004) Adaptive
+#'   hierarchical RBF interpolation for creating smooth digital elevation
+#'   models, in: *Proceedings of the Twelfth ACM International Symposium on
+#'   Advances in Geographical Information Systems 2004*, pp. 232--240.
 #'
 #'   Vesanto, J. (1999) SOM-based data visualization methods, *Intelligent
 #'   Data Analysis*, 3(2), 111--126.
@@ -680,7 +692,10 @@ som_fit_display <- function(object, type, options, given,
     hits = hits_display(object, options$fill, options$fill_label, call,
       grey = grey
     ),
-    u_matrix = distances_display(prototype_distances(object), form, grey),
+    u_matrix = distances_display(
+      prototype_distances(object), form, grey,
+      surface_sigma(options$sigma, call)
+    ),
     components = components_display(
       object, options$variables, options$common_scale, options$order, call,
       grey, options$planes, options$data, options$form
@@ -823,7 +838,7 @@ observation_size <- function(grid, units, radius) {
 display_used <- function(type) {
   switch(type,
     hits = c("fill", "values", "borders"),
-    u_matrix = c("form", "values", "borders"),
+    u_matrix = c("form", "sigma", "values", "borders"),
     components = c(
       "variables", "planes", "data", "common_scale", "order", "form",
       "values", "borders"
@@ -836,7 +851,7 @@ display_used <- function(type) {
     p_matrix = ,
     u_star_matrix = c("radius", "values", "borders"),
     gradient = c("form", "variables", "sigma", "neighbourhood", "borders"),
-    surface = ,
+    surface = c("values", "sigma"),
     selection = "values",
     projection = ,
     training = character()
@@ -2130,8 +2145,10 @@ classical_scaling <- function(d) {
 #' - `"full"`: the cells of `"mean"` at half size, with cells of the same
 #'   size between neighbouring units, coloured by the distance between their
 #'   prototypes.
-#' - `"smooth"`: the filled contours of the smooth surface interpolating the
-#'   mean distances (see [distance_surface()]).
+#' - `"smooth"`: the filled contours of the smooth surface of the distances
+#'   between neighbouring prototypes (see [distance_surface()]): close to
+#'   the mean distances at the units, with ridges between the units whose
+#'   prototypes are far apart.
 #' - `"polygon"`: a polygon for each unit, coloured as in `"mean"`, with a
 #'   vertex in the direction of each of its neighbours (at distance 1 in the
 #'   prior structure). The vertex is at the middle of the segment joining
@@ -2153,6 +2170,11 @@ classical_scaling <- function(d) {
 #' @param data not used (an argument of the generic).
 #' @param form `"mean"`, `"full"`, `"smooth"` or `"polygon"` (see
 #'   Details).
+#' @param sigma for `"smooth"`: `NULL` (default, 0.3) or the standard
+#'   deviation of the Gaussian kernel, in unit spacings (see
+#'   [distance_surface()]). A larger value smooths the variations of the
+#'   distances between neighbouring units, as on maps with many more units
+#'   than observations.
 #' @param ... not used.
 #' @returns `autoplot()` returns a ggplot object. `fortify()` returns a data
 #'   frame: for `"mean"`, `"full"` and `"polygon"`, one row per vertex of
@@ -2180,9 +2202,12 @@ autoplot.som_prototype_dist <- function(object,
                                         form = c(
                                           "mean", "full", "smooth", "polygon"
                                         ),
+                                        sigma = NULL,
                                         ...) {
   rlang::check_dots_empty()
-  distances_display(object, match.arg(form))$draw()
+  distances_display(object, match.arg(form),
+    sigma = surface_sigma(sigma)
+  )$draw()
 }
 
 #' @rdname autoplot.som_prototype_dist
@@ -2191,9 +2216,12 @@ fortify.som_prototype_dist <- function(model, data,
                                        form = c(
                                          "mean", "full", "smooth", "polygon"
                                        ),
+                                       sigma = NULL,
                                        ...) {
   rlang::check_dots_empty()
-  distances_display(model, match.arg(form))$data
+  distances_display(model, match.arg(form),
+    sigma = surface_sigma(sigma)
+  )$data
 }
 
 #' Display of the u-matrix
@@ -2202,13 +2230,15 @@ fortify.som_prototype_dist <- function(model, data,
 #' @param form `"mean"`, `"full"`, `"smooth"` or `"polygon"`.
 #' @param grey whether the cells are in shades of grey, under the
 #'   observations (see `with_observations()`).
+#' @param sigma the standard deviation of the kernel of the smooth form, in
+#'   unit spacings (see [distance_surface()]).
 #' @returns A list with `data` and `draw` (see the top of the file).
 #' @noRd
-distances_display <- function(pd, form, grey = FALSE) {
+distances_display <- function(pd, form, grey = FALSE, sigma = 0.3) {
   grid <- attr(pd, "grid")
   if (form == "smooth" && is_sphere(grid)) {
     nodes <- surface_nodes(grid, 10)
-    surface <- sphere_surface(pd, "mean", nodes[1], nodes[2])
+    surface <- sphere_surface(pd, nodes[1], nodes[2], sigma)
     data <- surface[c("x", "y", "distance")]
     data$distance[!surface$inside] <- NA
     draw <- function() {
@@ -2228,7 +2258,7 @@ distances_display <- function(pd, form, grey = FALSE) {
   }
   if (form == "smooth") {
     nodes <- surface_nodes(grid, 10)
-    data <- distance_surface(pd, nx = nodes[1], ny = nodes[2])
+    data <- distance_surface(pd, nx = nodes[1], ny = nodes[2], sigma = sigma)
     draw <- function() {
       ggplot2::ggplot(data, ggplot2::aes(.data$x, .data$y,
         z = .data$distance

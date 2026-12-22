@@ -1074,49 +1074,31 @@ sphere_segments <- function(grid, from, to) {
 
 #' Smooth surface of the u-matrix of a sphere
 #'
-#' The values of the u-matrix are interpolated on a regular grid of nodes
+#' The distances between neighbouring prototypes are smoothed on the
+#' sphere (see `edge_smoother()`) at the points of a regular grid of nodes
 #' that covers the map, its outside included (see [distance_surface()],
-#' which sets the nodes outside the map to `NA`). The interpolation also
-#' uses copies of the values near the edge of the map, placed on the other
-#' edge.
+#' which sets the nodes outside the map to `NA`): the nodes outside it
+#' continue it across its outline (see `sphere_unmap()`).
 #'
 #' @param pd the distances between the prototypes of a map on a sphere.
-#' @param form `"mean"` or `"full"`.
-#' @param nx,ny the numbers of nodes along each axis, or `NULL`.
+#' @param nx,ny the numbers of nodes along each axis, or `NULL` (about four
+#'   per unit spacing).
+#' @param sigma the standard deviation of the Gaussian, in unit spacings.
 #' @returns A data frame with columns `x`, `y`, `distance` and `inside`,
 #'   whether the node is on the map.
 #' @noRd
-sphere_surface <- function(pd, form, nx, ny) {
+sphere_surface <- function(pd, nx, ny, sigma) {
   grid <- attr(pd, "grid")
-  values <- u_matrix(pd, form = form)
-  positions <- grid$sphere
-  if (form == "full") {
-    finer <- sphere_finer(grid)
-    positions <- rbind(
-      positions, finer$grid$sphere[finer$pairs, , drop = FALSE]
-    )
-  }
-  points <- cbind(values$x, values$y)
-  distances <- values$distance
-  copies <- sphere_edge_copies(grid, positions)
-  if (length(copies$index) > 0L) {
-    points <- rbind(points, copies$points)
-    distances <- c(distances, distances[copies$index])
-  }
   outline <- sphere_outline(grid)
-  refinement <- if (form == "mean") 2 else 4
-  nodes <- surface_nodes(grid, refinement)
+  nodes <- surface_nodes(grid, 4)
   xo <- seq(min(outline[, 1]), max(outline[, 1]), length.out = nx %||% nodes[1])
   yo <- seq(min(outline[, 2]), max(outline[, 2]), length.out = ny %||% nodes[2])
-  surface <- interpolate_surface(points, distances, xo, yo,
-    delta = if (form == "mean") 1.1 else 0.6,
-    depth = choose_depth(nrow(points))
-  )
   grid_nodes <- as.matrix(expand.grid(xo, yo))
+  smooth <- edge_smoother(pd, sigma)
   data.frame(
     x = rep(xo, times = length(yo)),
     y = rep(yo, each = length(xo)),
-    distance = as.vector(surface),
+    distance = smooth(sphere_unmap(grid, grid_nodes)),
     inside = inside_polygon(grid_nodes, outline)
   )
 }

@@ -145,7 +145,8 @@ predict.gaussian_rbf_interp <- function(object, newdata, ...) {
 #' A simplified version of the algorithm of Pouderoux et al. (2004): the
 #' points are split into overlapping boxes (see `boxes()`), with a Gaussian
 #' radial basis function interpolant (`gaussian_rbf_interp()`) in each box,
-#' blended by `predict.terrain_interp()`. Used by `distance_surface()`.
+#' blended by `predict.terrain_interp()`. Used by the smooth component
+#' planes (see `unit_surface()`).
 #' A box that holds no point interpolates the `nearest` points closest to
 #' its centre, which it extrapolates (#162). A corner of the rectangle
 #' around the outline of a sphere (see `sphere_surface()`) is such a box.
@@ -219,4 +220,92 @@ predict.terrain_interp <- function(object, newdata, ...) {
   }
   result <- result / weights
   if (object$vector) as.vector(result) else result
+}
+
+#' Values smoothed by a Gaussian kernel
+#'
+#' The Nadaraya-Watson estimate: at each target, the mean of the values
+#' weighted by a Gaussian of the distances from the target to their
+#' centres. The targets are taken by tiles of side 8, each with the centres
+#' closer than six standard deviations to it (see `near_centres()`): the
+#' others weigh less than 1.5e-8 times a centre at the target.
+#'
+#' @param targets the points where the values are smoothed, one per row.
+#' @param centres the points of the values, in the coordinates of
+#'   `targets`.
+#' @param values a matrix of values, one row per centre.
+#' @param sd the standard deviation of the Gaussian.
+#' @param periods the period of each axis, `Inf` when it does not wrap: the
+#'   distances along an axis that wraps are chords (see `chord()`).
+#' @returns A matrix with one row per target and one column per column of
+#'   `values`.
+#' @noRd
+kernel_smooth <- function(targets, centres, values, sd,
+                          periods = rep(Inf, ncol(targets))) {
+  tiles <- split(
+    seq_len(nrow(targets)),
+    lapply(seq_len(ncol(targets)), function(axis) floor(targets[, axis] / 8)),
+    drop = TRUE
+  )
+  smoothed <- matrix(0, nrow(targets), ncol(values))
+  for (tile in tiles) {
+    near <- near_centres(
+      targets[tile, , drop = FALSE], centres, periods, 6 * sd
+    )
+    for (block in observation_blocks(length(tile), length(near))) {
+      rows <- tile[block]
+      squared <- 0
+      for (axis in seq_len(ncol(targets))) {
+        squared <- squared + chord(
+          outer(-targets[rows, axis], centres[near, axis], "+"), periods[axis]
+        )^2
+      }
+      weights <- exp(-squared / (2 * sd^2))
+      smoothed[rows, ] <- (weights %*% values[near, , drop = FALSE]) /
+        rowSums(weights)
+    }
+  }
+  smoothed
+}
+
+#' Centres close to a group of points
+#'
+#' @param points the points, in the coordinates of `centres`.
+#' @param centres the centres, one per row.
+#' @param periods the period of each axis, `Inf` when it does not wrap.
+#' @param cutoff the distance.
+#' @returns The indices of the centres whose distance (see `chord()`) to
+#'   the box of the points is at most `cutoff`: the others are farther from
+#'   every point.
+#' @noRd
+near_centres <- function(points, centres, periods, cutoff) {
+  squared <- 0
+  for (axis in seq_along(periods)) {
+    low <- min(points[, axis])
+    high <- max(points[, axis])
+    ## the copies of the centres on an axis that wraps (the points of a
+    ## shifted map lie less than a period away from the units)
+    copies <- if (is.finite(periods[axis])) periods[axis] * (-2:2) else 0
+    gaps <- lapply(copies, function(copy) {
+      pmax(low - centres[, axis] - copy, centres[, axis] + copy - high, 0)
+    })
+    squared <- squared + chord(Reduce(pmin, gaps), periods[axis])^2
+  }
+  which(squared <= cutoff^2)
+}
+
+#' Distances along an axis
+#'
+#' @param differences differences of coordinates.
+#' @param period the period of the axis, `Inf` when it does not wrap.
+#' @returns The differences, or on an axis that wraps the chords of the
+#'   circle of perimeter `period` (as in `latent_basis()` of a GTM), in
+#'   absolute value: increasing with the absolute difference up to half a
+#'   period.
+#' @noRd
+chord <- function(differences, period) {
+  if (!is.finite(period)) {
+    return(differences)
+  }
+  period / pi * abs(sin(pi * differences / period))
 }

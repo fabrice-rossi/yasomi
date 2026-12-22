@@ -32,6 +32,21 @@
       ! Objects of class <list> are not supported by autoplot.
       i Have you loaded the required package?
 
+# the smooth u-matrix takes the width of its kernel (#206)
+
+    Code
+      ggplot2::fortify(pd, form = "smooth", sigma = 0)
+    Condition
+      Error in `ggplot2::fortify()`:
+      ! `sigma` must be a positive number
+      x `sigma` is 0.
+    Code
+      ggplot2::autoplot(map, type = "u_matrix", form = "smooth", sigma = "a")
+    Condition
+      Error in `ggplot2::autoplot()`:
+      ! `sigma` must be a positive number
+      x `sigma` is "a".
+
 # the component planes can be ordered by their correlations
 
     Code
@@ -194,7 +209,7 @@
     Condition
       Warning in `ggplot2::autoplot()`:
       The argument `fill` is ignored by the "u_matrix" display.
-      i The "u_matrix" display uses `form`, `values`, and `borders`.
+      i The "u_matrix" display uses `form`, `sigma`, `values`, and `borders`.
     Code
       plot <- ggplot2::autoplot(map, type = "prototypes", clock = TRUE)
     Condition
