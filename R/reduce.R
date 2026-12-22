@@ -1,24 +1,38 @@
 #' Reduce vector data to their principal coordinates
 #'
-#' `reduced_data()` reduces vector data with many variables, dense or
-#' sparse, to their leading principal coordinates (the scores of a
-#' principal component analysis), computed by a randomised algorithm.
+#' `reduced_data()` reduces vector data, dense or sparse, to their leading
+#' principal coordinates (the scores of a principal component analysis).
 #' [fit()] fits a map of vector data to these coordinates: its cost then
 #' grows with their number, not with the number of variables. Sparse
 #' matrices of the Matrix package, such as documents described by their
-#' terms, are mapped this way, without ever being made dense.
+#' terms, are mapped this way, without ever being made dense. The map
+#' still shows its prototypes in the original variables (see below).
 #'
 #' The principal axes are the leading eigenvectors of the covariance matrix
-#' of the data, computed by the randomised subspace iteration of Halko,
-#' Martinsson and Tropp (2011), as in [som_init_pca()]: `rank` plus ten
-#' random directions, four power iterations, then a Rayleigh-Ritz step. The
-#' covariance matrix is never formed: each iteration multiplies the data
-#' twice by a matrix of `rank + 10` columns, and the data are centred
-#' implicitly, through their column means, so that a sparse matrix stays
-#' sparse. The cost grows linearly with the number of non-zero values. The
-#' axes are exact with at most `rank + 10` variables. The random directions
-#' are drawn from a fixed seed: the result does not depend on the random
-#' numbers of the session, and leaves them unchanged.
+#' of the data. `method` chooses how they are computed:
+#'
+#' - `"exact"`: by [eigen()], on the covariance matrix when there are no
+#'   more variables than observations, otherwise on the matrix of the
+#'   scalar products of the centred observations, whose eigenvectors give
+#'   the axes (the dual form of the analysis). The matrix is dense: its
+#'   size is the square of the smaller dimension of the data.
+#' - `"randomised"`: by the randomised subspace iteration of Halko,
+#'   Martinsson and Tropp (2011), as in [som_init_pca()]: `rank` plus ten
+#'   random directions, four power iterations, then a Rayleigh-Ritz step.
+#'   The covariance matrix is never formed: each iteration multiplies the
+#'   data twice by a matrix of `rank + 10` columns, and the data are
+#'   centred implicitly, through their column means, so that a sparse
+#'   matrix stays sparse. The cost grows linearly with the number of
+#'   non-zero values. The axes are exact with at most `rank + 10`
+#'   variables. The random directions are drawn from a fixed seed: the
+#'   result does not depend on the random numbers of the session, and
+#'   leaves them unchanged.
+#' - `"auto"` (default): exact when the data have at most 2000 variables
+#'   or at most 2000 observations, randomised otherwise.
+#'
+#' `share` keeps the smallest number of leading axes whose variances add
+#' up to at least this share of the total variance, at most `rank` of
+#' them: a warning says when `rank` axes hold less.
 #'
 #' The coordinates are the projections of the centred observations on the
 #' axes. The distances between the coordinates are those between the
@@ -37,11 +51,19 @@
 #' angle; both keep the matrix sparse.
 #'
 #' A map fitted to the result has class `"som_reduced"`, before those of a
-#' map of vector data, whose variables are the coordinates. [predict()] and
-#' the quality measures take new data in the original variables, dense or
-#' sparse, and reduce them on the same axes. A prototype \eqn{p} is
-#' expressed in the original variables by \eqn{c + R p}, with \eqn{c} the
-#' `centre` and \eqn{R} the `rotation` of the reduction: see the examples.
+#' map of vector data. It is fitted to the coordinates, but its prototypes
+#' are shown in the original variables: a prototype \eqn{p} is expressed
+#' in the original variables by \eqn{c + R p}, with \eqn{c} the `centre`
+#' and \eqn{R} the `rotation` of the reduction. The component planes and
+#' the glyphs of the prototypes of [autoplot()], [som_plotly()] and
+#' [som_girafe()], their `variables`, the training variables of `planes`,
+#' the variables of [gradient_field()], [prototype_images()] and [tidy()]
+#' use these original variables, as for a map fitted to the data
+#' themselves: give `variables` when there are many of them. The
+#' observations are known by their coordinates only, which the other
+#' displays, [augment()] and the descriptions of the units use.
+#' [predict()] and the quality measures take new data in the original
+#' variables, dense or sparse, and reduce them on the same axes.
 #'
 #' @param data the data: a numeric matrix or data frame, or a matrix of the
 #'   Matrix package, sparse (such as a `"dgCMatrix"`) or dense, with one
@@ -49,6 +71,11 @@
 #'   not allowed.
 #' @param rank the number of coordinates, 100 by default; at most the
 #'   number of variables and the number of observations minus one.
+#' @param share `NULL` (default), or the share of the variance to keep,
+#'   between 0 and 1: the smallest number of leading coordinates whose
+#'   variances add up to it, at most `rank`.
+#' @param method the computation of the principal axes: `"auto"`
+#'   (default), `"exact"` or `"randomised"` (see Details).
 #' @returns An object of class `"reduced_data"`, a list with components
 #'
 #'   - `coordinates`: a matrix with one row per observation and one column
@@ -68,7 +95,7 @@
 #' @family SOM fitting
 #' @examples
 #' X <- scale(iris[1:4])
-#' reduction <- reduced_data(X, rank = 2)
+#' reduction <- reduced_data(X, share = 0.95)
 #' reduction
 #' map <- fit(som_model(som_grid(5, 4)), reduction)
 #' map
@@ -81,6 +108,7 @@
 #'   map$prototypes %*% t(reduction$rotation), 2, reduction$centre, "+"
 #' )
 #' head(prototypes)
+#' head(tidy(map))
 #'
 #' # a sparse matrix is never made dense
 #' if (requireNamespace("Matrix", quietly = TRUE)) {
@@ -89,9 +117,25 @@
 #'   reduced_data(sparse, rank = 20)
 #' }
 #' @export
-reduced_data <- function(data, rank = 100) {
+reduced_data <- function(data, rank = 100, share = NULL,
+                         method = c("auto", "exact", "randomised")) {
   call <- rlang::current_env()
   check_count(rank)
+  if (!is.null(share)) {
+    check_number(share, positive = TRUE)
+    if (share > 1) {
+      # nolint next: object_usage_linter. Used in a cli message.
+      arg <- "share"
+      value <- share
+      cli::cli_abort(
+        c("{.arg share} must be a share of the variance, at most 1",
+          "x" = wrong_value_bullet(value)
+        ),
+        call = call
+      )
+    }
+  }
+  method <- rlang::arg_match(method)
   source <- reduction_source(data, call)
   x <- source$data
   n <- nrow(x)
@@ -113,9 +157,19 @@ reduced_data <- function(data, rank = 100) {
     (source$cross_product(x, products) - outer(offset, colSums(products))) /
       (n - 1)
   }
-  decomposition <- randomised_eigen(covariance, p, min(rank, p, n - 1L))
+  rank <- min(rank, p, n - 1L)
+  exact <- method == "exact" || (method == "auto" && min(n, p) <= 2000L)
+  decomposition <- if (exact) {
+    exact_eigen(source, rank)
+  } else {
+    randomised_eigen(covariance, p, rank)
+  }
   values <- decomposition$values
-  kept <- values > 1e-10 * max(values)
+  kept <- which(values > 1e-10 * max(values))
+  if (!is.null(share)) {
+    kept <- kept[seq_len(share_axes(values[kept], source$variance, share))]
+  }
+  values <- values[kept]
   rotation <- decomposition$vectors[, kept, drop = FALSE]
   coordinates <- centred(rotation)
   rotation <- orient_axes(rotation, coordinates)
@@ -127,11 +181,85 @@ reduced_data <- function(data, rank = 100) {
   names(centre) <- colnames(x)
   structure(
     list(
-      coordinates = coordinates, sdev = sqrt(values[kept]),
+      coordinates = coordinates, sdev = sqrt(values),
       rotation = rotation, centre = centre, variance = source$variance
     ),
     class = "reduced_data"
   )
+}
+
+#' Exact principal axes of the data of a reduction
+#'
+#' The leading eigenvalues and eigenvectors of the covariance matrix of the
+#' data, by [eigen()]: on the covariance matrix when there are no more
+#' variables than observations, otherwise on the matrix of the scalar
+#' products of the centred observations, whose eigenvectors \eqn{u} give
+#' the axes \eqn{X_c^T u / \sqrt{(n - 1) \lambda}}{t(Xc) u / sqrt((n - 1)
+#' lambda)} (the dual form). The centring is implicit for the matrices of
+#' the Matrix package, as in `reduced_data()`.
+#'
+#' @param source the operations on the data (see `reduction_source()`).
+#' @param rank the number of axes.
+#' @returns A list with `values`, the `rank` largest eigenvalues (those of
+#'   the dual form that are positive), and `vectors`, the corresponding
+#'   axes, one per column, as `randomised_eigen()`.
+#' @noRd
+exact_eigen <- function(source, rank) {
+  x <- source$data
+  n <- nrow(x)
+  offset <- source$offset
+  first <- seq_len(rank)
+  if (ncol(x) <= n) {
+    covariance <- (source$square(x) - n * outer(offset, offset)) / (n - 1)
+    decomposition <- eigen(covariance, symmetric = TRUE)
+    return(list(
+      values = decomposition$values[first],
+      vectors = decomposition$vectors[, first, drop = FALSE]
+    ))
+  }
+  shifts <- drop(source$product(x, offset))
+  scalar <- source$outer_square(x) - outer(shifts, rep(1, n)) -
+    outer(rep(1, n), shifts) + sum(offset^2)
+  decomposition <- eigen(scalar / (n - 1), symmetric = TRUE)
+  values <- decomposition$values[first]
+  positive <- which(values > 0)
+  u <- decomposition$vectors[, positive, drop = FALSE]
+  axes <- source$cross_product(x, u) - outer(offset, colSums(u))
+  list(
+    values = values[positive],
+    vectors = sweep(axes, 2, sqrt((n - 1) * values[positive]), "/")
+  )
+}
+
+#' Number of principal axes holding a share of the variance
+#'
+#' @param values the variances of the axes, in decreasing order.
+#' @param variance the total variance of the data.
+#' @param share the share of the variance to hold.
+#' @param call the environment of the call, for the warning.
+#' @returns The smallest number of leading axes whose variances add up to
+#'   `share` of `variance`, or all of them with a warning when they hold
+#'   less.
+#' @noRd
+share_axes <- function(values, variance, share,
+                       call = rlang::caller_env()) {
+  held <- cumsum(values) / variance
+  ## the rounding of the sums must not ask for one more axis
+  enough <- which(held >= share * (1 - 1e-10))
+  if (length(enough) > 0L) {
+    return(enough[1])
+  }
+  # nolint next: object_usage_linter. Used in a cli message.
+  percent <- paste0(signif(100 * held[length(held)], 3), "%")
+  cli::cli_warn(
+    c("The coordinates hold less than {.arg share} of the variance",
+      "x" = "The {length(values)} coordinate{?s} computed hold{?s/} {percent}
+             of the variance.",
+      "i" = "Raise {.arg rank} to keep more of them."
+    ),
+    class = "yasomi_warning_share", call = call
+  )
+  length(values)
 }
 
 #' The operations on the data of `reduced_data()`
@@ -150,7 +278,8 @@ reduced_data <- function(data, rank = 100) {
 #'   the Matrix object), `centre` (the means of the variables), `offset`
 #'   (the means to subtract from the products: zero for dense data),
 #'   `variance` (the total variance), and the functions `product(x, v)`
-#'   (\eqn{X v}) and `cross_product(x, u)` (\eqn{X^T u}), which return
+#'   (\eqn{X v}), `cross_product(x, u)` (\eqn{X^T u}), `square(x)`
+#'   (\eqn{X^T X}) and `outer_square(x)` (\eqn{X X^T}), which return
 #'   base R matrices.
 #' @noRd
 reduction_source <- function(data, call) {
@@ -170,7 +299,9 @@ reduction_source <- function(data, call) {
         0
       },
       product = function(x, v) as.matrix(x %*% v),
-      cross_product = function(x, u) as.matrix(Matrix::crossprod(x, u))
+      cross_product = function(x, u) as.matrix(Matrix::crossprod(x, u)),
+      square = function(x) as.matrix(Matrix::crossprod(x)),
+      outer_square = function(x) as.matrix(Matrix::tcrossprod(x))
     )
   } else {
     if (inherits(data, c("dist", "kernel_matrix"))) {
@@ -191,7 +322,9 @@ reduction_source <- function(data, call) {
       data = data, centre = centre, offset = numeric(ncol(data)),
       variance = sum(data^2) / (nrow(data) - 1),
       product = function(x, v) x %*% v,
-      cross_product = function(x, u) crossprod(x, u)
+      cross_product = function(x, u) crossprod(x, u),
+      square = function(x) crossprod(x),
+      outer_square = function(x) tcrossprod(x)
     )
   }
   if (nrow(source$data) < 2L) {
@@ -386,4 +519,76 @@ reduction_cli_item <- function(reduction) {
     cli::cli_li("Principal coordinates of {.val {p}} variable{?s}:
       {.val {r}} coordinate{?s}, holding {share} of the variance.")
   }
+}
+
+#' Prototypes of a map in its original variables
+#'
+#' The prototypes of a map fitted to reduced data are expressed in the
+#' original variables, \eqn{c + R p} (see `reduced_data()`); those of other
+#' maps are returned as they are.
+#'
+#' @param object a fitted map of vector data.
+#' @param columns `NULL` for all the variables, or the indices of the
+#'   variables to compute, in their order: a map of documents has as many
+#'   variables as words.
+#' @returns A matrix with one row per unit and one column per variable,
+#'   named after the variables (see `original_variable_names()`).
+#' @noRd
+original_prototypes <- function(object, columns = NULL) {
+  prototypes <- original_values(object, object$prototypes, columns)
+  if (!is.null(object$reduction)) {
+    dimnames(prototypes) <- list(
+      rownames(object$prototypes), original_variable_names(object)[
+        columns %||% seq_len(nrow(object$reduction$rotation))
+      ]
+    )
+  }
+  prototypes
+}
+
+#' Rows of a map in its original variables
+#'
+#' For a map fitted to reduced data, the rows given in its principal
+#' coordinates, such as its prototypes or the coordinates of the
+#' observations, are expressed in the original variables, \eqn{c + R v}:
+#' those of the observations are their projections on the principal axes.
+#' The rows of other maps are returned as they are.
+#'
+#' @param object a fitted map of vector data.
+#' @param values a matrix of rows in the variables of the map.
+#' @param columns `NULL` for all the original variables, or the indices of
+#'   the variables to compute, in their order.
+#' @returns A matrix with one row per row of `values` and one column per
+#'   variable, without names for a map of reduced data.
+#' @noRd
+original_values <- function(object, values, columns = NULL) {
+  reduction <- object$reduction
+  if (is.null(reduction)) {
+    if (is.null(columns)) {
+      return(values)
+    }
+    return(values[, columns, drop = FALSE])
+  }
+  rotation <- reduction$rotation
+  centre <- reduction$centre
+  if (!is.null(columns)) {
+    rotation <- rotation[columns, , drop = FALSE]
+    centre <- centre[columns]
+  }
+  sweep(unname(values) %*% t(unname(rotation)), 2, unname(centre), "+")
+}
+
+#' Names of the original variables of a map
+#'
+#' @param object a fitted map of vector data.
+#' @returns The names of the original variables of a map fitted to reduced
+#'   data, otherwise those of the columns of its prototypes (`V1`, `V2`,
+#'   ... when they have none).
+#' @noRd
+original_variable_names <- function(object) {
+  rotation <- object$reduction$rotation
+  if (is.null(rotation)) {
+    return(prototype_variable_names(object$prototypes))
+  }
+  rownames(rotation) %||% paste0("V", seq_len(nrow(rotation)))
 }

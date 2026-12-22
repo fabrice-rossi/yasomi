@@ -80,12 +80,17 @@
 #'   glyphs of the unit as they do, larger and rescaled as them: its
 #'   prototype or its row of `values`, its observations, or the counts of
 #'   the levels of a factor, the dashed line being their mean over all the
-#'   units. `glyph_size` sets the size of the glyphs;
+#'   units. `glyph_size` sets the size of the glyphs. A glyph of a prototype
+#'   draws at most 100 variables: on a map of more variables, such as
+#'   documents, the component planes draw the glyphs of the variables of
+#'   their planes, and the other displays leave the glyph out;
 #' * `"data"`: with `"glyph"`, the glyph of the prototype also draws the
 #'   observations of the unit, lighter and behind it (ticks across the
 #'   bars), to show how much they spread around it: at most 50 of them,
 #'   evenly spread among them, rescaled with the prototypes to the range of
-#'   the observations. It needs the training data (`keep_data = TRUE` in
+#'   the observations. Those of a map of [reduced_data()] are their
+#'   projections on its principal axes, in the original variables as the
+#'   prototypes. It needs the training data (`keep_data = TRUE` in
 #'   [fit()]); the figure holds the observations once, whatever the number
 #'   of its points in each unit. The `"data"` display and the
 #'   `"prototypes"` display of other `values` ignore it: the glyphs of the
@@ -471,7 +476,9 @@ plotly_display <- function(object, type, options, given,
     drawn <- display
     drawn$glyphs <- vapply(displays, `[[`, "", "glyph")
   }
-  tips <- unit_tips(object, options, given, groups, call, drawn = drawn)
+  tips <- unit_tips(object, options, given, groups, call,
+    drawn = drawn, shown = shown_variables(type, display, size)
+  )
   ## the form of the u-matrix (the gradient fields have their own)
   form <- if (type == "u_matrix") {
     match.arg(options$form, c("mean", "full", "smooth", "polygon"))
@@ -792,7 +799,7 @@ components_plotly <- function(object, display, common_scale, tips,
   labels <- vapply(planes, `[[`, "", "label")
   kinds <- vapply(planes, `[[`, "", "kind")
   ## the variables highlighted on the glyphs of the tooltips
-  axes <- match(labels, prototype_variable_names(object$prototypes))
+  axes <- match(labels, tips$variables %||% original_variable_names(object))
   if (isTRUE(display$smooth)) {
     if (any(kinds != "value")) {
       cli::cli_abort(
@@ -1721,20 +1728,46 @@ tooltip_parts <- function(tooltip,
 #'   place of the prototypes.
 #' @param max_names the largest number of observations named.
 #' @param max_variables the largest number of variables listed.
+#' @param shown `NULL`, or the names of the variables that the display
+#'   draws (the component planes).
+#' @param max_glyph the largest number of variables of the glyphs of the
+#'   prototypes: the glyphs of a map of more variables draw those of
+#'   `shown`, when there are at most `max_glyph` of them, or are left out.
+#'   Each glyph holds all its variables, and a map of documents has as
+#'   many as words.
 #' @returns A list: `parts`, the parts of the tooltips; `text`, the HTML text
 #'   of the tooltip of each unit (its index, its number of observations,
 #'   its group and the names of its observations, as requested);
 #'   `prototype`, the HTML text of the values of the prototype of each unit
 #'   or empty strings; `glyphs`, `NULL` or the glyphs of the units (see
-#'   `tooltip_glyphs()`).
+#'   `tooltip_glyphs()`); `variables`, `NULL` or the names of the variables
+#'   of the glyphs of the prototypes, in their order.
 #' @noRd
 unit_tips <- function(object, options, given, groups = NULL,
                       call = rlang::caller_env(), drawn = NULL,
-                      max_names = 4L, max_variables = 8L) {
+                      max_names = 4L, max_variables = 8L, shown = NULL,
+                      max_glyph = 100L) {
   parts <- options$tooltip
   numeric <- inherits(object, "som_numeric")
   size <- object$model$grid$size
   glyphs <- NULL
+  variables <- NULL
+  columns <- NULL
+  if ("glyph" %in% parts && numeric && is.null(drawn)) {
+    variables <- original_variable_names(object)
+    if (length(variables) > max_glyph) {
+      columns <- match(shown, variables)
+      columns <- columns[!is.na(columns)]
+      if (length(columns) == 0L || length(columns) > max_glyph) {
+        warn_wide_glyphs(length(variables), max_glyph, given, call)
+        parts <- setdiff(parts, "glyph")
+        variables <- NULL
+        columns <- NULL
+      } else {
+        variables <- variables[columns]
+      }
+    }
+  }
   if ("glyph" %in% parts && (numeric || !is.null(drawn))) {
     check_number(options$glyph_size,
       positive = TRUE, arg = "glyph_size", call = call
@@ -1749,7 +1782,8 @@ unit_tips <- function(object, options, given, groups = NULL,
       check_flag(options$global_scale, arg = "global_scale", call = call)
       check_flag(options$clock, arg = "clock", call = call)
       drawn <- list(
-        glyph = glyph, values = object$prototypes, units = seq_len(size),
+        glyph = glyph, values = original_prototypes(object, columns),
+        units = seq_len(size),
         global_scale = options$global_scale, prototypes = TRUE
       )
     }
@@ -1764,7 +1798,11 @@ unit_tips <- function(object, options, given, groups = NULL,
           call = call
         )
       }
-      members <- list(values = completed_data(object), units = object$unit)
+      ## those of a map of reduced data are their projections
+      members <- list(
+        values = original_values(object, completed_data(object), columns),
+        units = object$unit
+      )
     }
     glyphs <- tooltip_glyphs(
       drawn$values, drawn$units, size, drawn$glyphs %||% drawn$glyph,
@@ -1794,22 +1832,66 @@ unit_tips <- function(object, options, given, groups = NULL,
   }
   prototype <- rep("", size)
   if ("prototype" %in% parts && numeric) {
-    prototype <- prototype_lines(object$prototypes, max_variables)
+    prototype <- prototype_lines(object, max_variables)
   }
-  list(parts = parts, text = text, prototype = prototype, glyphs = glyphs)
+  list(
+    parts = parts, text = text, prototype = prototype, glyphs = glyphs,
+    variables = variables
+  )
+}
+
+#' Variables drawn by a display of a map
+#'
+#' @param type the type of the display.
+#' @param display the display.
+#' @param size the number of units.
+#' @returns The labels of the planes of the component planes (see
+#'   `plane_tips()`), `NULL` for the other displays.
+#' @noRd
+shown_variables <- function(type, display, size) {
+  if (type == "components") {
+    vapply(plane_tips(display, size), `[[`, "", "label")
+  }
+}
+
+#' Warn that the tooltips leave the glyphs of a wide map out
+#'
+#' @param n the number of variables of the map.
+#' @param max_glyph the largest number of variables of a glyph.
+#' @param given the names of the arguments that were given: the warning
+#'   is given only when `tooltip` was, the glyphs being left out of the
+#'   default tooltips silently.
+#' @param call the environment of the call, for the warning.
+#' @returns `NULL`, invisibly.
+#' @noRd
+warn_wide_glyphs <- function(n, max_glyph, given, call) {
+  if ("tooltip" %in% given) {
+    cli::cli_warn(
+      c("The tooltips leave the glyphs of the prototypes out.",
+        "x" = "The prototypes have {n} variables, more than {max_glyph}.",
+        "i" = "The component planes of at most {max_glyph} {.arg variables}
+               draw the glyphs of these variables."
+      ),
+      class = "yasomi_warning_wide_glyphs",
+      call = call
+    )
+  }
+  invisible()
 }
 
 #' Values of the prototypes listed in their tooltips
 #'
-#' @param prototypes the prototypes of a map.
+#' @param object a fitted map of vector data, whose prototypes are listed
+#'   in their original variables (see `original_prototypes()`).
 #' @param max_variables the largest number of variables listed.
 #' @returns The HTML text listing the first variables of each prototype,
 #'   after an empty line.
 #' @noRd
-prototype_lines <- function(prototypes, max_variables) {
-  variables <- html_escape(prototype_variable_names(prototypes))
-  shown <- seq_len(min(ncol(prototypes), max_variables))
-  hidden <- ncol(prototypes) - length(shown)
+prototype_lines <- function(object, max_variables) {
+  variables <- html_escape(original_variable_names(object))
+  shown <- seq_len(min(length(variables), max_variables))
+  hidden <- length(variables) - length(shown)
+  prototypes <- original_prototypes(object, shown)
   values <- vapply(seq_len(nrow(prototypes)), function(k) {
     paste0("<br>", variables[shown], ": ",
       format_values(prototypes[k, shown]),

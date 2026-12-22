@@ -43,6 +43,54 @@ test_that("the principal coordinates are those of prcomp() (#67)", {
   expect_equal(reduced_data(iris[1:4], 2), reduced_data(as.matrix(iris[1:4]), 2))
 })
 
+test_that("the exact principal coordinates are those of prcomp()", {
+  # more variables than observations: the dual form
+  wide <- withr::with_seed(1, matrix(stats::rnorm(30 * 200), 30))
+  pca <- prcomp(wide, rank. = 10)
+  for (method in c("auto", "exact")) {
+    reduction <- reduced_data(wide, rank = 10, method = method)
+    expect_equal(reduction$sdev, pca$sdev[1:10])
+    expect_equal(reduction$coordinates, orient_axes(pca$x, pca$x),
+      ignore_attr = TRUE
+    )
+    expect_equal(reduction$rotation, orient_axes(pca$rotation, pca$x),
+      ignore_attr = TRUE
+    )
+  }
+  # all the axes of the dual form, but the null one
+  expect_identical(ncol(reduced_data(wide, rank = 50)$coordinates), 29L)
+  # the randomised axes of a flat spectrum are only approximate
+  randomised <- reduced_data(wide, rank = 10, method = "randomised")
+  expect_gt(max(abs(randomised$sdev - pca$sdev[1:10])), 1e-3)
+})
+
+test_that("the share of the variance chooses the coordinates", {
+  X <- scale(as.matrix(iris[1:4]))
+  variances <- prcomp(X)$sdev^2
+  held <- cumsum(variances) / sum(variances)
+  for (share in c(0.5, held[2], 0.95, 0.99, 1)) {
+    reduction <- reduced_data(X, share = share)
+    expect_identical(
+      ncol(reduction$coordinates), which(held >= share - 1e-12)[1]
+    )
+    expect_equal(reduction$coordinates, reduced_data(X,
+      rank = ncol(reduction$coordinates)
+    )$coordinates)
+  }
+  # rank bounds the number of coordinates
+  expect_warning(
+    reduction <- reduced_data(X, rank = 2, share = 0.99),
+    class = "yasomi_warning_share"
+  )
+  expect_identical(ncol(reduction$coordinates), 2L)
+  expect_snapshot(reduced_data(X, rank = 2, share = 0.99))
+  expect_snapshot(error = TRUE, {
+    reduced_data(X, share = 0)
+    reduced_data(X, share = 1.5)
+    reduced_data(X, method = "svd")
+  })
+})
+
 test_that("the rank is bounded by the data (#67)", {
   X <- as.matrix(iris[1:4])
   expect_identical(ncol(reduced_data(X)$coordinates), 4L)
@@ -57,12 +105,20 @@ test_that("sparse and dense data give the same coordinates (#67)", {
   skip_if_not_installed("Matrix")
   sparse <- topic_documents()
   dense <- as.matrix(sparse)
-  for (rank in c(3, 30)) {
-    reduction <- reduced_data(sparse, rank = rank)
-    expect_equal(reduction, reduced_data(dense, rank = rank))
-    expect_identical(rownames(reduction$coordinates), rownames(sparse))
-    expect_identical(rownames(reduction$rotation), colnames(sparse))
+  for (method in c("exact", "randomised")) {
+    for (rank in c(3, 30)) {
+      reduction <- reduced_data(sparse, rank = rank, method = method)
+      expect_equal(reduction, reduced_data(dense, rank, method = method))
+      expect_identical(rownames(reduction$coordinates), rownames(sparse))
+      expect_identical(rownames(reduction$rotation), colnames(sparse))
+    }
   }
+  # more observations than variables
+  tall <- Matrix::t(sparse)
+  expect_equal(
+    reduced_data(tall, rank = 5, method = "exact"),
+    reduced_data(as.matrix(tall), rank = 5, method = "exact")
+  )
   # other classes of the Matrix package
   pattern <- sparse != 0
   expect_equal(
@@ -78,7 +134,7 @@ test_that("sparse and dense data give the same coordinates (#67)", {
 test_that("the randomised axes are close to the exact ones (#67)", {
   skip_if_not_installed("Matrix")
   dense <- as.matrix(topic_documents())
-  reduction <- reduced_data(dense, rank = 4)
+  reduction <- reduced_data(dense, rank = 4, method = "randomised")
   pca <- prcomp(dense, rank. = 4)
   # the four axes of the topics are separated by a gap from the others,
   # but their variances are close: the subspace is well determined, not
@@ -97,10 +153,10 @@ test_that("the reduction is deterministic and keeps the random numbers (#67)", {
   X <- as.matrix(iris[1:4])
   set.seed(5)
   state <- .Random.seed
-  first <- reduced_data(X, rank = 2)
+  first <- reduced_data(X, rank = 2, method = "randomised")
   expect_identical(.Random.seed, state)
   set.seed(6)
-  expect_identical(reduced_data(X, rank = 2), first)
+  expect_identical(reduced_data(X, rank = 2, method = "randomised"), first)
 })
 
 test_that("reduced_data() checks its arguments (#67)", {
@@ -167,6 +223,79 @@ test_that("the map of all the axes is the map of the data (#67)", {
   expect_identical(class(map), c("som_reduced", class(plain)))
   expect_identical(
     suggest_grid(reduction), suggest_grid(reduction$coordinates)
+  )
+})
+
+test_that("maps of reduced data show the original variables", {
+  skip_if_not_installed("ggplot2")
+  X <- scale(as.matrix(iris[1:4]))
+  model <- som_model(som_grid(5, 4, topology = "hexagonal"))
+  map <- fit(model, reduced_data(X, rank = 4))
+  reference <- fit(model, X)
+  expect_equal(original_prototypes(map), reference$prototypes)
+  expect_equal(
+    original_prototypes(map, c(3, 1)),
+    reference$prototypes[, c(3, 1)]
+  )
+  expect_identical(original_variable_names(map), colnames(X))
+  expect_equal(tidy(map), tidy(reference))
+  for (form in c("cells", "smooth")) {
+    expect_equal(
+      ggplot2::fortify(map,
+        type = "components", variables = c("Petal.Width", "Sepal.Length"),
+        form = form
+      ),
+      ggplot2::fortify(reference,
+        type = "components", variables = c("Petal.Width", "Sepal.Length"),
+        form = form
+      )
+    )
+  }
+  expect_equal(
+    ggplot2::fortify(map, type = "components", order = "correlation"),
+    ggplot2::fortify(reference, type = "components", order = "correlation")
+  )
+  expect_equal(
+    ggplot2::fortify(map, type = "prototypes"),
+    ggplot2::fortify(reference, type = "prototypes")
+  )
+  expect_equal(
+    ggplot2::fortify(map,
+      type = "components", planes = ~ Petal.Length + mean(Petal.Length),
+      data = as.data.frame(X)
+    ),
+    ggplot2::fortify(reference,
+      type = "components", planes = ~ Petal.Length + mean(Petal.Length),
+      data = as.data.frame(X)
+    )
+  )
+  variables <- list(c("Sepal.Length", "Sepal.Width"), "Petal.Length")
+  expect_equal(
+    gradient_field(map, variables = variables),
+    gradient_field(reference, variables = variables)
+  )
+  expect_equal(
+    prototype_images(map, width = 2),
+    prototype_images(reference, width = 2)
+  )
+  expect_identical(
+    prototype_lines(map, 3), prototype_lines(reference, 3)
+  )
+  # fewer coordinates: the prototypes in the subspace
+  reduction <- reduced_data(X, rank = 2)
+  small <- fit(model, reduction)
+  prototypes <- sweep(
+    small$prototypes %*% t(reduction$rotation), 2, reduction$centre, "+"
+  )
+  expect_equal(original_prototypes(small), prototypes)
+  planes <- ggplot2::fortify(small, type = "components")
+  expect_identical(levels(planes$variable), colnames(X))
+  first <- planes[planes$variable == "Sepal.Length" & !duplicated(planes$unit), ]
+  expect_equal(first$value[order(first$unit)], unname(prototypes[, 1]))
+  # the observations keep their coordinates
+  expect_identical(
+    names(augment(fit(model, reduction, keep_data = TRUE)))[1:2],
+    c("axis_1", "axis_2")
   )
 })
 

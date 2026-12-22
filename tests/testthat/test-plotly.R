@@ -852,6 +852,70 @@ test_that("the glyphs of the tooltips draw the observations of the units", {
   expect_snapshot(som_plotly(map, tooltip = parts), error = TRUE)
 })
 
+test_that("the glyphs of the tooltips of wide maps draw the variables shown", {
+  skip_if_not_installed("plotly")
+  withr::local_seed(1)
+  x <- matrix(stats::rnorm(200 * 120), 200)
+  x[, 1:3] <- x[, 1:3] + rep(c(0, 4), each = 100)
+  colnames(x) <- paste0("w", 1:120)
+  map <- fit(som_model(som_grid(5, 4)), reduced_data(x, rank = 3))
+  ## the trace of the tooltips
+  tips <- function(figure) {
+    Filter(function(trace) !is.null(trace$hovertext), plotly_built(figure)$data)[[1]]
+  }
+  ## more than 100 variables: no glyph, silently unless asked for
+  hover <- tips(som_plotly(map))
+  expect_identical(hover$hoverinfo, "text")
+  expect_null(hover$meta$tooltip)
+  expect_snapshot(
+    figure <- som_plotly(map, tooltip = c("glyph", "prototype"))
+  )
+  hover <- tips(figure)
+  expect_null(hover$meta$tooltip)
+  expect_match(unlist(hover$hovertext)[1], "<br>w1: ")
+  ## the component planes draw the glyphs of their variables
+  figure <- som_plotly(map, type = "components", variables = c("w7", "w2"))
+  hover <- tips(figure)
+  expect_identical(unlist(hover$meta$variables), c("w7", "w2"))
+  expect_identical(hover$meta$highlight, 1L)
+  prototypes <- original_prototypes(map, c(7, 2))
+  scaled <- round(1000 * unname(sweep(
+    sweep(prototypes, 2, apply(prototypes, 2, min)), 2,
+    apply(prototypes, 2, function(v) diff(range(v))), "/"
+  )))
+  expect_equal(
+    do.call(rbind, lapply(hover$customdata, unlist)), scaled,
+    ignore_attr = TRUE
+  )
+  ## too many planes for a glyph
+  wide <- som_plotly(map, type = "components", variables = colnames(x)[1:101])
+  expect_null(tips(wide)$meta$tooltip)
+  ## the variables of the data keep their glyphs
+  small <- fit(som_model(som_grid(5, 4)), x[, 1:100])
+  hover <- tips(som_plotly(small))
+  expect_length(hover$meta$mean, 100)
+})
+
+test_that("the glyphs of maps of reduced data draw the projections (#67)", {
+  skip_if_not_installed("plotly")
+  ## all the principal axes: the projections are the observations
+  X <- scale(iris[1:4])
+  model <- som_model(som_grid(5, 4))
+  map <- fit(model, X)
+  reduced <- fit(model, reduced_data(X, rank = 4))
+  members <- function(map) {
+    figure <- som_plotly(map, tooltip = c("glyph", "data"))
+    members <- plotly_built(figure)$layout$meta$members
+    do.call(rbind, lapply(unlist(members, recursive = FALSE), unlist))
+  }
+  ## in thousandths of their ranges, rounded
+  expect_lte(max(abs(members(reduced) - members(map))), 1)
+  expect_identical(nrow(members(reduced)), nrow(X))
+  ## the projections on two axes
+  two <- fit(model, reduced_data(X, rank = 2))
+  expect_identical(ncol(members(two)), 4L)
+})
+
 test_that("the scales of the colours handle missing and equal values", {
   skip_if_not_installed("viridisLite")
   expect_identical(scale_limits(c(NA, NA)), c(0, 1))

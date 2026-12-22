@@ -25,7 +25,8 @@ Details).}
 \item{variables}{\code{NULL} (default: all the variables, or the distances of
 any map), the names or indices of the variables of the field, or a
 list of disjoint groups of such names or indices, one field per group
-(maps fitted to vector data only).}
+(maps fitted to vector data only; the original variables of a map
+fitted to reduced data, see \code{\link[=reduced_data]{reduced_data()}}).}
 }
 \value{
 A data frame with one row per unit (and per group of

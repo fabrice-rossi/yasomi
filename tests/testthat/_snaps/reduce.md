@@ -1,3 +1,39 @@
+# the share of the variance chooses the coordinates
+
+    Code
+      reduced_data(X, rank = 2, share = 0.99)
+    Condition
+      Warning in `reduced_data()`:
+      The coordinates hold less than `share` of the variance
+      x The 2 coordinates computed hold 95.8% of the variance.
+      i Raise `rank` to keep more of them.
+    Output
+      
+      -- Principal coordinates of vector data --
+      
+      * 150 observations, 4 variables.
+      * 2 coordinates, holding 95.8% of the variance.
+
+---
+
+    Code
+      reduced_data(X, share = 0)
+    Condition
+      Error in `reduced_data()`:
+      ! `share` must be a positive number
+      x `share` is 0.
+    Code
+      reduced_data(X, share = 1.5)
+    Condition
+      Error in `reduced_data()`:
+      ! `share` must be a share of the variance, at most 1
+      x `share` is 1.5.
+    Code
+      reduced_data(X, method = "svd")
+    Condition
+      Error in `reduced_data()`:
+      ! `method` must be one of "auto", "exact", or "randomised", not "svd".
+
 # reduced_data() checks its arguments (#67)
 
     Code

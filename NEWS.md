@@ -802,6 +802,23 @@ given by `fortify()` methods and by functions returning data frames.
   of vector data to the coordinates, and `predict()` and the measures
   reduce new data on the same axes. `fit()` refuses a matrix of the Matrix
   package and points to `reduced_data()` (#67).
+* `reduced_data()` computes the exact principal axes by `eigen()` when
+  the data have at most 2000 variables or 2000 observations (`method`),
+  on the covariance matrix or on the scalar products of the observations,
+  and `share` keeps the coordinates holding a share of the variance. A map
+  fitted to reduced data shows its prototypes in the original variables:
+  its component planes and glyphs, the training variables of `planes`,
+  `gradient_field()`, `prototype_images()` and `tidy()` use them, as for
+  a map fitted to the data themselves. Reducing smaller data to the
+  coordinates that hold most of their variance thus changes the fit, not
+  the displays. The observations drawn in the glyphs of the tooltips
+  (`"data"`) are their projections on the principal axes.
+* The glyphs of the tooltips of `som_plotly()` and `som_girafe()` draw the
+  prototypes on at most 100 variables: on a map of more variables, such as
+  documents, the component planes draw the glyphs of the variables of
+  their planes, and the other displays leave the glyph out (with a warning
+  when `tooltip` asks for it). The tooltips of a map of 29338 words held
+  all its prototypes, 60 MB per figure.
 
 ## Super-clusters
 

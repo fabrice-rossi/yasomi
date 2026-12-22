@@ -135,6 +135,15 @@ test_that("the map of a sphere has neighbours at distance 1 (#93)", {
   expect_false(any(angles$lon < -pi + 1e-6))
 })
 
+test_that("the units on the edge of a sphere are on its right edge (#93)", {
+  ## atan2() of a point on the edge, from different math libraries
+  ulp <- 2 * pi * .Machine$double.eps
+  edge <- c(pi, pi - ulp, pi + ulp, -pi, -pi + ulp, -pi - ulp)
+  expect_identical(edge_longitudes(edge), rep(pi, 6))
+  inside <- c(pi - 1e-8, -pi + 1e-8, 0, 1, -1)
+  expect_identical(edge_longitudes(inside), inside)
+})
+
 test_that("with_projection() changes the map of a sphere (#93)", {
   grid <- som_sphere(3)
   polar <- with_projection(grid, centre = c(0, 90))

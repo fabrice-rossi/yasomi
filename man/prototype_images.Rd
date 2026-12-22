@@ -18,7 +18,9 @@ default), from the top left corner, or column by column.}
 
 \item{rebuild}{an optional function of the matrix of the prototypes that
 returns their pixels, one row per unit and \code{width * height} columns;
-by default, the prototypes themselves, for a map of vector data.}
+by default, the prototypes themselves, for a map of vector data, in
+the original variables for a map fitted to reduced data (see
+\code{\link[=reduced_data]{reduced_data()}}).}
 }
 \value{
 An object of class \code{"som_prototype_images"}, a list with

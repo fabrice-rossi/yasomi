@@ -4,7 +4,12 @@
 \alias{reduced_data}
 \title{Reduce vector data to their principal coordinates}
 \usage{
-reduced_data(data, rank = 100)
+reduced_data(
+  data,
+  rank = 100,
+  share = NULL,
+  method = c("auto", "exact", "randomised")
+)
 }
 \arguments{
 \item{data}{the data: a numeric matrix or data frame, or a matrix of the
@@ -14,6 +19,13 @@ not allowed.}
 
 \item{rank}{the number of coordinates, 100 by default; at most the
 number of variables and the number of observations minus one.}
+
+\item{share}{\code{NULL} (default), or the share of the variance to keep,
+between 0 and 1: the smallest number of leading coordinates whose
+variances add up to it, at most \code{rank}.}
+
+\item{method}{the computation of the principal axes: \code{"auto"}
+(default), \code{"exact"} or \code{"randomised"} (see Details).}
 }
 \value{
 An object of class \code{"reduced_data"}, a list with components
@@ -31,26 +43,41 @@ of the variables.
 The variances have the denominator \eqn{n - 1}, as \code{\link[stats:prcomp]{stats::prcomp()}}.
 }
 \description{
-\code{reduced_data()} reduces vector data with many variables, dense or
-sparse, to their leading principal coordinates (the scores of a
-principal component analysis), computed by a randomised algorithm.
+\code{reduced_data()} reduces vector data, dense or sparse, to their leading
+principal coordinates (the scores of a principal component analysis).
 \code{\link[=fit]{fit()}} fits a map of vector data to these coordinates: its cost then
 grows with their number, not with the number of variables. Sparse
 matrices of the Matrix package, such as documents described by their
-terms, are mapped this way, without ever being made dense.
+terms, are mapped this way, without ever being made dense. The map
+still shows its prototypes in the original variables (see below).
 }
 \details{
 The principal axes are the leading eigenvectors of the covariance matrix
-of the data, computed by the randomised subspace iteration of Halko,
+of the data. \code{method} chooses how they are computed:
+\itemize{
+\item \code{"exact"}: by \code{\link[=eigen]{eigen()}}, on the covariance matrix when there are no
+more variables than observations, otherwise on the matrix of the
+scalar products of the centred observations, whose eigenvectors give
+the axes (the dual form of the analysis). The matrix is dense: its
+size is the square of the smaller dimension of the data.
+\item \code{"randomised"}: by the randomised subspace iteration of Halko,
 Martinsson and Tropp (2011), as in \code{\link[=som_init_pca]{som_init_pca()}}: \code{rank} plus ten
-random directions, four power iterations, then a Rayleigh-Ritz step. The
-covariance matrix is never formed: each iteration multiplies the data
-twice by a matrix of \code{rank + 10} columns, and the data are centred
-implicitly, through their column means, so that a sparse matrix stays
-sparse. The cost grows linearly with the number of non-zero values. The
-axes are exact with at most \code{rank + 10} variables. The random directions
-are drawn from a fixed seed: the result does not depend on the random
-numbers of the session, and leaves them unchanged.
+random directions, four power iterations, then a Rayleigh-Ritz step.
+The covariance matrix is never formed: each iteration multiplies the
+data twice by a matrix of \code{rank + 10} columns, and the data are
+centred implicitly, through their column means, so that a sparse
+matrix stays sparse. The cost grows linearly with the number of
+non-zero values. The axes are exact with at most \code{rank + 10}
+variables. The random directions are drawn from a fixed seed: the
+result does not depend on the random numbers of the session, and
+leaves them unchanged.
+\item \code{"auto"} (default): exact when the data have at most 2000 variables
+or at most 2000 observations, randomised otherwise.
+}
+
+\code{share} keeps the smallest number of leading axes whose variances add
+up to at least this share of the total variance, at most \code{rank} of
+them: a warning says when \code{rank} axes hold less.
 
 The coordinates are the projections of the centred observations on the
 axes. The distances between the coordinates are those between the
@@ -69,15 +96,23 @@ distance between two documents depends only on the cosine of their
 angle; both keep the matrix sparse.
 
 A map fitted to the result has class \code{"som_reduced"}, before those of a
-map of vector data, whose variables are the coordinates. \code{\link[=predict]{predict()}} and
-the quality measures take new data in the original variables, dense or
-sparse, and reduce them on the same axes. A prototype \eqn{p} is
-expressed in the original variables by \eqn{c + R p}, with \eqn{c} the
-\code{centre} and \eqn{R} the \code{rotation} of the reduction: see the examples.
+map of vector data. It is fitted to the coordinates, but its prototypes
+are shown in the original variables: a prototype \eqn{p} is expressed
+in the original variables by \eqn{c + R p}, with \eqn{c} the \code{centre}
+and \eqn{R} the \code{rotation} of the reduction. The component planes and
+the glyphs of the prototypes of \code{\link[ggplot2:autoplot]{autoplot()}}, \code{\link[=som_plotly]{som_plotly()}} and
+\code{\link[=som_girafe]{som_girafe()}}, their \code{variables}, the training variables of \code{planes},
+the variables of \code{\link[=gradient_field]{gradient_field()}}, \code{\link[=prototype_images]{prototype_images()}} and \code{\link[=tidy]{tidy()}}
+use these original variables, as for a map fitted to the data
+themselves: give \code{variables} when there are many of them. The
+observations are known by their coordinates only, which the other
+displays, \code{\link[=augment]{augment()}} and the descriptions of the units use.
+\code{\link[=predict]{predict()}} and the quality measures take new data in the original
+variables, dense or sparse, and reduce them on the same axes.
 }
 \examples{
 X <- scale(iris[1:4])
-reduction <- reduced_data(X, rank = 2)
+reduction <- reduced_data(X, share = 0.95)
 reduction
 map <- fit(som_model(som_grid(5, 4)), reduction)
 map
@@ -90,6 +125,7 @@ prototypes <- sweep(
   map$prototypes \%*\% t(reduction$rotation), 2, reduction$centre, "+"
 )
 head(prototypes)
+head(tidy(map))
 
 # a sparse matrix is never made dense
 if (requireNamespace("Matrix", quietly = TRUE)) {

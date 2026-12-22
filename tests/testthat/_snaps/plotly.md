@@ -8,6 +8,16 @@
       x The map was fitted with `keep_data = FALSE`.
       i Fit the map with `keep_data = TRUE`, or leave "data" out of `tooltip`.
 
+# the glyphs of the tooltips of wide maps draw the variables shown
+
+    Code
+      figure <- som_plotly(map, tooltip = c("glyph", "prototype"))
+    Condition
+      Warning in `som_plotly()`:
+      The tooltips leave the glyphs of the prototypes out.
+      x The prototypes have 120 variables, more than 100.
+      i The component planes of at most 100 `variables` draw the glyphs of these variables.
+
 # som_plotly() checks its arguments
 
     Code

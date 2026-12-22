@@ -94,6 +94,9 @@ formula are its terms, e.g. \code{log(x)}. The factors (see the section
 \verb{<variable>_<level>}, the mean of its indicator: the proportion of the
 level among the observations around the unit, weighted by the
 neighbourhood. An ordered factor coded by integers has its mean code.
+The prototypes of a map fitted to reduced data (see \code{\link[=reduced_data]{reduced_data()}})
+are given in the original variables, its observations by their
+principal coordinates.
 
 The distances are computed as in \link[=predict.som_numeric]{predict()}: for
 relational and kernel maps, negative squared distances are replaced by

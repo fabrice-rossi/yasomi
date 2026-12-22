@@ -199,7 +199,7 @@ plane_terms <- function(planes, call) {
 #' @noRd
 plane_context <- function(object, terms, data, env, call) {
   numeric <- inherits(object, "som_numeric")
-  names <- if (numeric) prototype_variable_names(object$prototypes)
+  names <- if (numeric) original_variable_names(object)
   columns <- if (numeric) variable_columns(object)
   factors <- Filter(
     function(variable) variable$kind == "factor",
@@ -310,7 +310,7 @@ plane_spec <- function(term, context, call) {
 prototype_plane <- function(column, context) {
   list(
     kind = "value", label = context$names[column],
-    value = unname(context$prototypes[, column])
+    value = unname(original_prototypes(context$object, column)[, 1])
   )
 }
 
