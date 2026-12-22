@@ -28,7 +28,9 @@
 #'   default), from the top left corner, or column by column.
 #' @param rebuild an optional function of the matrix of the prototypes that
 #'   returns their pixels, one row per unit and `width * height` columns;
-#'   by default, the prototypes themselves, for a map of vector data.
+#'   by default, the prototypes themselves, for a map of vector data, in
+#'   the original variables for a map fitted to reduced data (see
+#'   [reduced_data()]).
 #' @returns An object of class `"som_prototype_images"`, a list with
 #'   components `pixels` (a matrix with one row per unit and one column per
 #'   pixel, row by row from the top left corner whatever `byrow`), `width`,
@@ -84,7 +86,7 @@ prototype_images <- function(x, width, height = width, byrow = TRUE,
         class = "yasomi_error_unsupported"
       )
     }
-    pixels <- x$prototypes
+    pixels <- original_prototypes(x)
   } else {
     if (!is.function(rebuild)) {
       cli::cli_abort(

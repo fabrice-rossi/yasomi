@@ -792,7 +792,7 @@ components_plotly <- function(object, display, common_scale, tips,
   labels <- vapply(planes, `[[`, "", "label")
   kinds <- vapply(planes, `[[`, "", "kind")
   ## the variables highlighted on the glyphs of the tooltips
-  axes <- match(labels, prototype_variable_names(object$prototypes))
+  axes <- match(labels, original_variable_names(object))
   if (isTRUE(display$smooth)) {
     if (any(kinds != "value")) {
       cli::cli_abort(
@@ -1749,7 +1749,8 @@ unit_tips <- function(object, options, given, groups = NULL,
       check_flag(options$global_scale, arg = "global_scale", call = call)
       check_flag(options$clock, arg = "clock", call = call)
       drawn <- list(
-        glyph = glyph, values = object$prototypes, units = seq_len(size),
+        glyph = glyph, values = original_prototypes(object),
+        units = seq_len(size),
         global_scale = options$global_scale, prototypes = TRUE
       )
     }
@@ -1794,22 +1795,24 @@ unit_tips <- function(object, options, given, groups = NULL,
   }
   prototype <- rep("", size)
   if ("prototype" %in% parts && numeric) {
-    prototype <- prototype_lines(object$prototypes, max_variables)
+    prototype <- prototype_lines(object, max_variables)
   }
   list(parts = parts, text = text, prototype = prototype, glyphs = glyphs)
 }
 
 #' Values of the prototypes listed in their tooltips
 #'
-#' @param prototypes the prototypes of a map.
+#' @param object a fitted map of vector data, whose prototypes are listed
+#'   in their original variables (see `original_prototypes()`).
 #' @param max_variables the largest number of variables listed.
 #' @returns The HTML text listing the first variables of each prototype,
 #'   after an empty line.
 #' @noRd
-prototype_lines <- function(prototypes, max_variables) {
-  variables <- html_escape(prototype_variable_names(prototypes))
-  shown <- seq_len(min(ncol(prototypes), max_variables))
-  hidden <- ncol(prototypes) - length(shown)
+prototype_lines <- function(object, max_variables) {
+  variables <- html_escape(original_variable_names(object))
+  shown <- seq_len(min(length(variables), max_variables))
+  hidden <- length(variables) - length(shown)
+  prototypes <- original_prototypes(object, shown)
   values <- vapply(seq_len(nrow(prototypes)), function(k) {
     paste0("<br>", variables[shown], ": ",
       format_values(prototypes[k, shown]),

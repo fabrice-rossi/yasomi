@@ -165,7 +165,10 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   (Bar-Joseph et al., 2001) of the average-linkage tree of the
 #'   distances \eqn{1 - r} between them, \eqn{r} being the correlation of
 #'   two variables over the prototypes. Maps fitted to vector data only,
-#'   but with `planes`.
+#'   but with `planes`. A map fitted to reduced data (see
+#'   [reduced_data()]) shows the planes of the original variables, which
+#'   `variables` names: give it when there are many, such as the words of
+#'   documents.
 #'
 #'   With `form = "smooth"`, the numerical planes are smooth surfaces
 #'   rather than cells, as the smooth u-matrix and the planes of a GTM (see
@@ -231,7 +234,8 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'   places.
 #' - `"prototypes"`: one glyph per unit, representing its prototype, or the
 #'   row of `values` given for the unit. Maps fitted to vector data, or any
-#'   map with `values`.
+#'   map with `values`; the prototypes of a map fitted to reduced data are
+#'   drawn in the original variables.
 #' - `"data"`: glyphs inside each unit for the observations assigned to it,
 #'   or for `values` given for each training observation. A numerical
 #'   `values` gives one glyph per observation, whether it is a vector, a
@@ -1142,26 +1146,27 @@ components_display <- function(object, variables, common_scale, order,
       common_scale, order, call, grey, forms
     ))
   }
-  prototypes <- object$prototypes
-  names <- prototype_variable_names(prototypes)
+  ## the original variables of a map of reduced data
+  names <- original_variable_names(object)
   selected <- select_variables(variables, names, call)
+  prototypes <- original_prototypes(object, selected)
   if (order == "correlation") {
-    planes <- prototypes[, selected, drop = FALSE]
-    selected <- selected[correlation_order(planes)]
+    ordered <- correlation_order(prototypes)
+    selected <- selected[ordered]
+    prototypes <- prototypes[, ordered, drop = FALSE]
   }
   if (forms$smooth) {
-    values <- prototypes[, selected, drop = FALSE]
     return(smooth_unit_planes(
-      object$model$grid, lapply(seq_along(selected), function(j) {
-        unname(values[, j])
+      object$model$grid, lapply(seq_along(selected), function(k) {
+        unname(prototypes[, k])
       }), names[selected], common_scale, grey, call
     ))
   }
   cells <- grid_cells(object)
-  pieces <- lapply(selected, function(j) {
-    value <- unname(prototypes[, j])
+  pieces <- lapply(seq_along(selected), function(k) {
+    value <- unname(prototypes[, k])
     data.frame(cells,
-      variable = names[j],
+      variable = names[selected[k]],
       value = value[cells$unit],
       relative = rescale_unit(value)[cells$unit]
     )
@@ -1689,7 +1694,7 @@ glyph_display <- function(object, type, options, given, call,
       if (!inherits(object, "som_numeric")) {
         abort_not_numerical(object, arg = "object", call = call)
       }
-      values <- object$prototypes
+      values <- original_prototypes(object)
     } else {
       values <- check_glyph_values(values, grid$size, "one row per unit",
         arg = "values", call = call

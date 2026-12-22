@@ -39,6 +39,9 @@ generics::glance
 #' `<variable>_<level>`, the mean of its indicator: the proportion of the
 #' level among the observations around the unit, weighted by the
 #' neighbourhood. An ordered factor coded by integers has its mean code.
+#' The prototypes of a map fitted to reduced data (see [reduced_data()])
+#' are given in the original variables, its observations by their
+#' principal coordinates.
 #'
 #' The distances are computed as in [predict()][predict.som_numeric()]: for
 #' relational and kernel maps, negative squared distances are replaced by
@@ -185,8 +188,10 @@ tidy.som_fit <- function(x, ...) {
     size = tabulate(x$unit, grid$size)
   )
   if (inherits(x, "som_numeric")) {
-    prototypes <- as.data.frame(undo_scaling(x$prototypes, x$scaling))
-    if (is.null(colnames(x$prototypes))) {
+    prototypes <- as.data.frame(
+      undo_scaling(original_prototypes(x), x$scaling)
+    )
+    if (is.null(colnames(x$prototypes)) && is.null(x$reduction)) {
       names(prototypes) <- paste0("V", seq_len(ncol(prototypes)))
     }
     result <- cbind(result, prototypes)

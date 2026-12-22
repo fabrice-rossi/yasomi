@@ -5,7 +5,8 @@
 #' [fit()] fits a map of vector data to these coordinates: its cost then
 #' grows with their number, not with the number of variables. Sparse
 #' matrices of the Matrix package, such as documents described by their
-#' terms, are mapped this way, without ever being made dense.
+#' terms, are mapped this way, without ever being made dense. The map
+#' still shows its prototypes in the original variables (see below).
 #'
 #' The principal axes are the leading eigenvectors of the covariance matrix
 #' of the data. `method` chooses how they are computed:
@@ -50,11 +51,19 @@
 #' angle; both keep the matrix sparse.
 #'
 #' A map fitted to the result has class `"som_reduced"`, before those of a
-#' map of vector data, whose variables are the coordinates. [predict()] and
-#' the quality measures take new data in the original variables, dense or
-#' sparse, and reduce them on the same axes. A prototype \eqn{p} is
-#' expressed in the original variables by \eqn{c + R p}, with \eqn{c} the
-#' `centre` and \eqn{R} the `rotation` of the reduction: see the examples.
+#' map of vector data. It is fitted to the coordinates, but its prototypes
+#' are shown in the original variables: a prototype \eqn{p} is expressed
+#' in the original variables by \eqn{c + R p}, with \eqn{c} the `centre`
+#' and \eqn{R} the `rotation` of the reduction. The component planes and
+#' the glyphs of the prototypes of [autoplot()], [som_plotly()] and
+#' [som_girafe()], their `variables`, the training variables of `planes`,
+#' the variables of [gradient_field()], [prototype_images()] and [tidy()]
+#' use these original variables, as for a map fitted to the data
+#' themselves: give `variables` when there are many of them. The
+#' observations are known by their coordinates only, which the other
+#' displays, [augment()] and the descriptions of the units use.
+#' [predict()] and the quality measures take new data in the original
+#' variables, dense or sparse, and reduce them on the same axes.
 #'
 #' @param data the data: a numeric matrix or data frame, or a matrix of the
 #'   Matrix package, sparse (such as a `"dgCMatrix"`) or dense, with one
@@ -99,6 +108,7 @@
 #'   map$prototypes %*% t(reduction$rotation), 2, reduction$centre, "+"
 #' )
 #' head(prototypes)
+#' head(tidy(map))
 #'
 #' # a sparse matrix is never made dense
 #' if (requireNamespace("Matrix", quietly = TRUE)) {
@@ -509,4 +519,58 @@ reduction_cli_item <- function(reduction) {
     cli::cli_li("Principal coordinates of {.val {p}} variable{?s}:
       {.val {r}} coordinate{?s}, holding {share} of the variance.")
   }
+}
+
+#' Prototypes of a map in its original variables
+#'
+#' The prototypes of a map fitted to reduced data are expressed in the
+#' original variables, \eqn{c + R p} (see `reduced_data()`); those of other
+#' maps are returned as they are.
+#'
+#' @param object a fitted map of vector data.
+#' @param columns `NULL` for all the variables, or the indices of the
+#'   variables to compute, in their order: a map of documents has as many
+#'   variables as words.
+#' @returns A matrix with one row per unit and one column per variable,
+#'   named after the variables (see `original_variable_names()`).
+#' @noRd
+original_prototypes <- function(object, columns = NULL) {
+  reduction <- object$reduction
+  if (is.null(reduction)) {
+    prototypes <- object$prototypes
+    if (is.null(columns)) {
+      return(prototypes)
+    }
+    return(prototypes[, columns, drop = FALSE])
+  }
+  rotation <- reduction$rotation
+  centre <- reduction$centre
+  if (!is.null(columns)) {
+    rotation <- rotation[columns, , drop = FALSE]
+    centre <- centre[columns]
+  }
+  prototypes <- sweep(
+    unname(object$prototypes) %*% t(unname(rotation)), 2, unname(centre), "+"
+  )
+  dimnames(prototypes) <- list(
+    rownames(object$prototypes), original_variable_names(object)[
+      columns %||% seq_len(nrow(reduction$rotation))
+    ]
+  )
+  prototypes
+}
+
+#' Names of the original variables of a map
+#'
+#' @param object a fitted map of vector data.
+#' @returns The names of the original variables of a map fitted to reduced
+#'   data, otherwise those of the columns of its prototypes (`V1`, `V2`,
+#'   ... when they have none).
+#' @noRd
+original_variable_names <- function(object) {
+  rotation <- object$reduction$rotation
+  if (is.null(rotation)) {
+    return(prototype_variable_names(object$prototypes))
+  }
+  rownames(rotation) %||% paste0("V", seq_len(nrow(rotation)))
 }

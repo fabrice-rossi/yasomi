@@ -226,6 +226,79 @@ test_that("the map of all the axes is the map of the data (#67)", {
   )
 })
 
+test_that("maps of reduced data show the original variables", {
+  skip_if_not_installed("ggplot2")
+  X <- scale(as.matrix(iris[1:4]))
+  model <- som_model(som_grid(5, 4, topology = "hexagonal"))
+  map <- fit(model, reduced_data(X, rank = 4))
+  reference <- fit(model, X)
+  expect_equal(original_prototypes(map), reference$prototypes)
+  expect_equal(
+    original_prototypes(map, c(3, 1)),
+    reference$prototypes[, c(3, 1)]
+  )
+  expect_identical(original_variable_names(map), colnames(X))
+  expect_equal(tidy(map), tidy(reference))
+  for (form in c("cells", "smooth")) {
+    expect_equal(
+      ggplot2::fortify(map,
+        type = "components", variables = c("Petal.Width", "Sepal.Length"),
+        form = form
+      ),
+      ggplot2::fortify(reference,
+        type = "components", variables = c("Petal.Width", "Sepal.Length"),
+        form = form
+      )
+    )
+  }
+  expect_equal(
+    ggplot2::fortify(map, type = "components", order = "correlation"),
+    ggplot2::fortify(reference, type = "components", order = "correlation")
+  )
+  expect_equal(
+    ggplot2::fortify(map, type = "prototypes"),
+    ggplot2::fortify(reference, type = "prototypes")
+  )
+  expect_equal(
+    ggplot2::fortify(map,
+      type = "components", planes = ~ Petal.Length + mean(Petal.Length),
+      data = as.data.frame(X)
+    ),
+    ggplot2::fortify(reference,
+      type = "components", planes = ~ Petal.Length + mean(Petal.Length),
+      data = as.data.frame(X)
+    )
+  )
+  variables <- list(c("Sepal.Length", "Sepal.Width"), "Petal.Length")
+  expect_equal(
+    gradient_field(map, variables = variables),
+    gradient_field(reference, variables = variables)
+  )
+  expect_equal(
+    prototype_images(map, width = 2),
+    prototype_images(reference, width = 2)
+  )
+  expect_identical(
+    prototype_lines(map, 3), prototype_lines(reference, 3)
+  )
+  # fewer coordinates: the prototypes in the subspace
+  reduction <- reduced_data(X, rank = 2)
+  small <- fit(model, reduction)
+  prototypes <- sweep(
+    small$prototypes %*% t(reduction$rotation), 2, reduction$centre, "+"
+  )
+  expect_equal(original_prototypes(small), prototypes)
+  planes <- ggplot2::fortify(small, type = "components")
+  expect_identical(levels(planes$variable), colnames(X))
+  first <- planes[planes$variable == "Sepal.Length" & !duplicated(planes$unit), ]
+  expect_equal(first$value[order(first$unit)], unname(prototypes[, 1]))
+  # the observations keep their coordinates
+  expect_identical(
+    names(augment(fit(model, reduction, keep_data = TRUE)))[1:2],
+    c("axis_1", "axis_2")
+  )
+})
+
 test_that("new data are reduced on the axes of the map (#67)", {
   X <- scale(as.matrix(iris[1:4]))
   reduction <- reduced_data(X, rank = 2)

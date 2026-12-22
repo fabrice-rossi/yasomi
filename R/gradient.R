@@ -112,7 +112,8 @@
 #' @param variables `NULL` (default: all the variables, or the distances of
 #'   any map), the names or indices of the variables of the field, or a
 #'   list of disjoint groups of such names or indices, one field per group
-#'   (maps fitted to vector data only).
+#'   (maps fitted to vector data only; the original variables of a map
+#'   fitted to reduced data, see [reduced_data()]).
 #' @returns A data frame with one row per unit (and per group of
 #'   variables) and columns `unit`, `x` and `y` (the position of the unit
 #'   in the coordinates of the prior structure), `dx` and `dy` (the
@@ -217,9 +218,8 @@ field_values <- function(object, sigma, neighbourhood, variables,
     groups <- NULL
   } else {
     selected <- field_variables(object, variables, arg, call)
-    prototypes <- object$prototypes
     distances <- lapply(selected, function(columns) {
-      unname(as.matrix(stats::dist(prototypes[, columns, drop = FALSE])))
+      unname(as.matrix(stats::dist(original_prototypes(object, columns))))
     })
     sizes <- lengths(selected)
     shares <- if (is.list(variables)) sizes / sum(sizes) else 1
@@ -264,7 +264,7 @@ field_variables <- function(object, variables, arg, call) {
       call = call
     )
   }
-  names <- prototype_variable_names(object$prototypes)
+  names <- original_variable_names(object)
   if (!is.list(variables)) {
     return(list(select_variables(variables, names, call)))
   }

@@ -673,7 +673,7 @@ components_hover <- function(object, display, tips, split = FALSE) {
   units <- seq_len(grid$size)
   planes <- plane_tips(display, grid$size)
   labels <- vapply(planes, `[[`, "", "label")
-  axes <- match(labels, prototype_variable_names(object$prototypes))
+  axes <- match(labels, original_variable_names(object))
   cells <- grid_cells(grid)
   pieces <- Map(function(plane, axis) {
     tooltips <- girafe_tooltips(

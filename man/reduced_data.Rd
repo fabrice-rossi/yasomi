@@ -48,7 +48,8 @@ principal coordinates (the scores of a principal component analysis).
 \code{\link[=fit]{fit()}} fits a map of vector data to these coordinates: its cost then
 grows with their number, not with the number of variables. Sparse
 matrices of the Matrix package, such as documents described by their
-terms, are mapped this way, without ever being made dense.
+terms, are mapped this way, without ever being made dense. The map
+still shows its prototypes in the original variables (see below).
 }
 \details{
 The principal axes are the leading eigenvectors of the covariance matrix
@@ -95,11 +96,19 @@ distance between two documents depends only on the cosine of their
 angle; both keep the matrix sparse.
 
 A map fitted to the result has class \code{"som_reduced"}, before those of a
-map of vector data, whose variables are the coordinates. \code{\link[=predict]{predict()}} and
-the quality measures take new data in the original variables, dense or
-sparse, and reduce them on the same axes. A prototype \eqn{p} is
-expressed in the original variables by \eqn{c + R p}, with \eqn{c} the
-\code{centre} and \eqn{R} the \code{rotation} of the reduction: see the examples.
+map of vector data. It is fitted to the coordinates, but its prototypes
+are shown in the original variables: a prototype \eqn{p} is expressed
+in the original variables by \eqn{c + R p}, with \eqn{c} the \code{centre}
+and \eqn{R} the \code{rotation} of the reduction. The component planes and
+the glyphs of the prototypes of \code{\link[ggplot2:autoplot]{autoplot()}}, \code{\link[=som_plotly]{som_plotly()}} and
+\code{\link[=som_girafe]{som_girafe()}}, their \code{variables}, the training variables of \code{planes},
+the variables of \code{\link[=gradient_field]{gradient_field()}}, \code{\link[=prototype_images]{prototype_images()}} and \code{\link[=tidy]{tidy()}}
+use these original variables, as for a map fitted to the data
+themselves: give \code{variables} when there are many of them. The
+observations are known by their coordinates only, which the other
+displays, \code{\link[=augment]{augment()}} and the descriptions of the units use.
+\code{\link[=predict]{predict()}} and the quality measures take new data in the original
+variables, dense or sparse, and reduce them on the same axes.
 }
 \examples{
 X <- scale(iris[1:4])
@@ -116,6 +125,7 @@ prototypes <- sweep(
   map$prototypes \%*\% t(reduction$rotation), 2, reduction$centre, "+"
 )
 head(prototypes)
+head(tidy(map))
 
 # a sparse matrix is never made dense
 if (requireNamespace("Matrix", quietly = TRUE)) {

@@ -247,7 +247,10 @@ scale, the values are rescaled to [0, 1] variable by variable, unless
 (Bar-Joseph et al., 2001) of the average-linkage tree of the
 distances \eqn{1 - r} between them, \eqn{r} being the correlation of
 two variables over the prototypes. Maps fitted to vector data only,
-but with \code{planes}.
+but with \code{planes}. A map fitted to reduced data (see
+\code{\link[=reduced_data]{reduced_data()}}) shows the planes of the original variables, which
+\code{variables} names: give it when there are many, such as the words of
+documents.
 
 With \code{form = "smooth"}, the numerical planes are smooth surfaces
 rather than cells, as the smooth u-matrix and the planes of a GTM (see
@@ -315,7 +318,8 @@ their scale with \code{common_scale = TRUE} (see \code{\link[=share_scales]{shar
 places.
 \item \code{"prototypes"}: one glyph per unit, representing its prototype, or the
 row of \code{values} given for the unit. Maps fitted to vector data, or any
-map with \code{values}.
+map with \code{values}; the prototypes of a map fitted to reduced data are
+drawn in the original variables.
 \item \code{"data"}: glyphs inside each unit for the observations assigned to it,
 or for \code{values} given for each training observation. A numerical
 \code{values} gives one glyph per observation, whether it is a vector, a

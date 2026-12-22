@@ -805,7 +805,13 @@ given by `fortify()` methods and by functions returning data frames.
 * `reduced_data()` computes the exact principal axes by `eigen()` when
   the data have at most 2000 variables or 2000 observations (`method`),
   on the covariance matrix or on the scalar products of the observations,
-  and `share` keeps the coordinates holding a share of the variance.
+  and `share` keeps the coordinates holding a share of the variance. A map
+  fitted to reduced data shows its prototypes in the original variables:
+  its component planes and glyphs, the training variables of `planes`,
+  `gradient_field()`, `prototype_images()` and `tidy()` use them, as for
+  a map fitted to the data themselves. Reducing smaller data to the
+  coordinates that hold most of their variance thus changes the fit, not
+  the displays.
 
 ## Super-clusters
 
