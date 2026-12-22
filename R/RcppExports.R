@@ -146,6 +146,24 @@ cpp_graph_paths <- function(from, to, lengths, n, sources) {
     .Call(`_yasomi_cpp_graph_paths`, from, to, lengths, n, sources)
 }
 
+#' Robust weights of the observations (compiled version)
+#'
+#' The weights of the robust updates of `som_batch()`, shared by the
+#' compiled batch loop and the R loops of the relational and kernel maps.
+#'
+#' @param squared the squared distances of the observations to the
+#'   prototypes of their units, non negative.
+#' @param weights the weights of the observations.
+#' @param robust the robust weights (1 Huber, 2 bisquare, 3 absolute).
+#' @param tuning the tuning constant of the robust weights.
+#' @returns The robust weights of the observations: the weight function
+#'   of `robust` at their distances divided by the weighted median of
+#'   these distances, all 1 when this median is 0.
+#' @noRd
+cpp_robust_weights <- function(squared, weights, robust, tuning) {
+    .Call(`_yasomi_cpp_robust_weights`, squared, weights, robust, tuning)
+}
+
 #' Batch SOM training loops for vector data (compiled version)
 #'
 #' @param prototypes the matrix of initial prototypes (not modified).

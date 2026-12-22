@@ -15,7 +15,7 @@ naive_robust <- function(model, X, weights = NULL) {
   rho <- switch(algorithm$robust,
     huber = function(u) ifelse(u <= c, 1, c / u),
     bisquare = function(u) ifelse(u < c, (1 - (u / c)^2)^2, 0),
-    absolute = function(u) 1 / pmax(u, 1e-8)
+    absolute = function(u) 1 / pmax(u, 1e-3)
   )
   prototypes <- unname(model$init$prototypes)
   reweight <- function(prototypes) {
@@ -117,9 +117,71 @@ test_that("the robust updates are described and checked", {
     "batch (continuous, huber)"
   )
   expect_snapshot(som_batch(robust = "huber", tuning = -1), error = TRUE)
-  model <- som_model(som_grid(3, 2), algorithm = som_batch(robust = "huber"))
-  expect_snapshot(fit(model, dist(iris[1:10, 1:4])), error = TRUE)
-  expect_snapshot(fit(model, as_kernel_matrix(dist(iris[1:10, 1:4]))),
-    error = TRUE
+})
+
+test_that("robust relational and kernel maps match the vector map (#63)", {
+  d <- robust_data()
+  n <- nrow(d$X)
+  grid <- som_grid(5, 4)
+  rows <- withr::with_seed(81, sample(n, 20))
+  coefficients <- selection_matrix(rows, n)
+  for (annealing in c("continuous", "stepwise")) {
+    for (robust in c("huber", "bisquare", "absolute")) {
+      algorithm <- som_batch(annealing, robust = robust, cut = 0)
+      for (weights in list(NULL, d$weights)) {
+        vector <- fit(
+          som_model(grid, init = d$X[rows, ], algorithm = algorithm), d$X,
+          weights = weights
+        )
+        relational <- fit(
+          som_model(grid, init = coefficients, algorithm = algorithm),
+          dist(d$X),
+          weights = weights
+        )
+        kernel <- fit(
+          som_model(grid, init = coefficients, algorithm = algorithm),
+          as_kernel_matrix(tcrossprod(d$X)),
+          weights = weights
+        )
+        for (map in list(relational, kernel)) {
+          expect_identical(map$unit, vector$unit)
+          expect_equal(map$prototypes %*% d$X, vector$prototypes,
+            ignore_attr = TRUE
+          )
+          expect_equal(map$robust_weights, vector$robust_weights)
+          expect_equal(map$trace$error, vector$trace$error)
+          expect_identical(map$trace$stable, vector$trace$stable)
+        }
+      }
+    }
+  }
+  # the outliers have low weights in the kernel space
+  expect_true(all(tail(kernel$robust_weights, 2) < 0.1))
+  # without robust updates, the maps have no robust weights
+  plain <- fit(som_model(grid, init = coefficients), dist(d$X))
+  expect_null(plain$robust_weights)
+})
+
+test_that("robust relational maps handle dissimilarities that are not Euclidean", {
+  d <- robust_data()
+  manhattan <- dist(d$X, method = "manhattan")
+  model <- som_model(som_grid(4, 3),
+    algorithm = som_batch(robust = "absolute")
   )
+  # the negative squared distances count as zero, with a single warning
+  expect_warning(
+    map <- fit(model, manhattan),
+    class = "yasomi_warning_negative"
+  )
+  expect_true(all(is.finite(map$robust_weights)))
+  expect_true(all(map$robust_weights > 0))
+  expect_true(all(tail(map$robust_weights, 2) < 0.2))
+  # robust weights of squared distances below zero are those of zero
+  control <- list(robust.int = 3, tuning = NA_real_)
+  expect_identical(
+    robust_update(c(-1, 0, 1, 4), NULL, control),
+    robust_update(c(0, 0, 1, 4), NULL, control)
+  )
+  expect_null(robust_update(1:3, NULL, list(robust.int = 0)))
+  expect_snapshot(cpp_robust_weights(1, 1, 4L, 1), error = TRUE)
 })

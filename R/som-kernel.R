@@ -39,13 +39,15 @@ kernelsomsecondbmu <- function(prototypes, K) {
 #' @param previous the state of the previous assignment (see
 #'   `prototype_state()`), whose prototypes are kept by the units whose
 #'   neighbourhood holds no observation.
+#' @param update_weights the weights of the observations in the update,
+#'   those of the robust updates (see `robust_update()`).
 #' @returns A list with components `clusters`, the new best matching units,
 #'   `error`, the (weighted) mean of the squared distances in the feature
 #'   space between the observations and the prototypes of their best matching
-#'   units, and `state`, the state of this assignment (see
-#'   `prototype_state()`): the coefficients of the prototypes, their inner
-#'   products with the observations (one row per unit) and their squared
-#'   norms.
+#'   units, `squared`, these squared distances, and `state`, the state of
+#'   this assignment (see `prototype_state()`): the coefficients of the
+#'   prototypes, their inner products with the observations (one row per
+#'   unit) and their squared norms.
 #' @noRd
 fast_kernel_bmu <- function(cluster, nclust, K, nv, previous) {
   ps <- partial_sums(cluster, nclust, K)
@@ -65,9 +67,11 @@ fast_kernel_bmu <- function(cluster, nclust, K, nv, previous) {
   pnorms <- kept$norms
   predistances <- sweep(-2 * inner_products, 1, pnorms, "+")
   bmu <- apply(predistances, 2, which.min)
-  error <- mean(predistances[cbind(bmu, seq_along(bmu))] + diag(K))
+  squared <- predistances[cbind(bmu, seq_along(bmu))] + diag(K)
+  error <- mean(squared)
   list(
-    clusters = bmu, error = error, state = prototype_state(
+    clusters = bmu, error = error, squared = squared,
+    state = prototype_state(
       assignment_prototypes(nv, cluster, NULL, previous$prototypes),
       inner_products, pnorms
     )
@@ -77,9 +81,9 @@ fast_kernel_bmu <- function(cluster, nclust, K, nv, previous) {
 #' @rdname fast_kernel_bmu
 #' @noRd
 weighted_fast_kernel_bmu <- function(cluster, nclust, K, nv, weights,
-                                     previous) {
-  ps <- weighted_partial_sums(cluster, nclust, K, weights)
-  csize <- tapply(weights, factor(cluster, levels = 1:nclust), sum)
+                                     previous, update_weights = weights) {
+  ps <- weighted_partial_sums(cluster, nclust, K, update_weights)
+  csize <- tapply(update_weights, factor(cluster, levels = 1:nclust), sum)
   csize[is.na(csize)] <- 0
   normed <- nv %*% csize
   empty <- c(normed) == 0
@@ -96,14 +100,41 @@ weighted_fast_kernel_bmu <- function(cluster, nclust, K, nv, weights,
   pnorms <- kept$norms
   predistances <- sweep(-2 * inner_products, 1, pnorms, "+")
   bmu <- apply(predistances, 2, which.min)
-  error <- sum(weights * (predistances[cbind(bmu, seq_along(bmu))] + diag(K))) /
-    sum(weights)
+  squared <- predistances[cbind(bmu, seq_along(bmu))] + diag(K)
+  error <- sum(weights * squared) / sum(weights)
   list(
-    clusters = bmu, error = error, state = prototype_state(
-      assignment_prototypes(nv, cluster, weights, previous$prototypes),
+    clusters = bmu, error = error, squared = squared,
+    state = prototype_state(
+      assignment_prototypes(nv, cluster, update_weights, previous$prototypes),
       inner_products, pnorms
     )
   )
+}
+
+#' One assignment of a kernel SOM after a batch update
+#'
+#' Chooses between `fast_kernel_bmu()` and `weighted_fast_kernel_bmu()`:
+#' the robust updates weight the update by `update_weights`, and the error
+#' by `weights`.
+#'
+#' @inheritParams weighted_fast_kernel_bmu
+#' @param weights the weights of the observations, or `NULL`.
+#' @param update_weights the weights of the update, `NULL` without robust
+#'   updates.
+#' @returns As `fast_kernel_bmu()`.
+#' @noRd
+kernel_step <- function(cluster, nclust, K, nv, weights, previous,
+                        update_weights) {
+  if (!is.null(update_weights)) {
+    weighted_fast_kernel_bmu(
+      cluster, nclust, K, nv, weights %||% rep(1, length(cluster)),
+      previous, update_weights
+    )
+  } else if (is.null(weights)) {
+    fast_kernel_bmu(cluster, nclust, K, nv, previous)
+  } else {
+    weighted_fast_kernel_bmu(cluster, nclust, K, nv, weights, previous)
+  }
 }
 
 
@@ -122,10 +153,15 @@ weighted_fast_kernel_bmu <- function(cluster, nclust, K, nv, weights,
 #'   prototypes.
 #' @param weights optional weights of the observations.
 #' @param control the training parameters given by `model_control()`.
+#' With the robust updates of `som_batch()`, each update weights the
+#' observations by their robust weights, computed from the previous
+#' assignment by `robust_update()`, as the compiled loop.
+#'
 #' @returns A list with components `prototypes`, `unit`, `trace` (see
-#'   `fit.som_model()`) and `cache`, a list with `Kp`, the inner products
+#'   `fit.som_model()`), `cache`, a list with `Kp`, the inner products
 #'   between the observations and the prototypes, and `pnorms`, the squared
-#'   norms of the prototypes.
+#'   norms of the prototypes, and `robust_weights`, the robust weights
+#'   computed from the last assignment (`NULL` without robust updates).
 #' @noRd
 kernel_som_stepwise <- function(somgrid, K, prototypes, weights, control) {
   tr <- trace_recorder(control$keep_history)
@@ -144,15 +180,12 @@ kernel_som_stepwise <- function(somgrid, K, prototypes, weights, control) {
         bmus <- kernel_bmu(prototypes, K, weights)
         state <- prototype_state(prototypes, t(bmus$Kp), bmus$pnorms)
       } else {
-        if (is.null(weights)) {
-          bmus <- fast_kernel_bmu(classif, somgrid$size, K, nv, state)
-        } else {
-          bmus <- weighted_fast_kernel_bmu(
-            classif, somgrid$size, K, nv, weights, state
-          )
-        }
+        bmus <- kernel_step(
+          classif, somgrid$size, K, nv, weights, state, robust$update
+        )
         state <- bmus$state
       }
+      robust <- robust_update(bmus$squared, weights, control)
       nclassif <- bmus$clusters
       no_change <- identical(classif, nclassif)
       has_loop <- identical(old_classif, nclassif)
@@ -193,7 +226,7 @@ kernel_som_stepwise <- function(somgrid, K, prototypes, weights, control) {
   list(
     prototypes = prototypes, unit = classif, trace = tr$get(),
     history = tr$history(),
-    cache = list(Kp = kp, pnorms = pnorms)
+    cache = list(Kp = kp, pnorms = pnorms), robust_weights = robust$rho
   )
 }
 
@@ -204,6 +237,7 @@ kernel_som_continuous <-
     tr <- trace_recorder(control$keep_history)
     ## a round of initialisation is needed
     bmus <- kernel_bmu(prototypes, K, weights)
+    robust <- robust_update(bmus$squared, weights, control)
     state <- prototype_state(prototypes, t(bmus$Kp), bmus$pnorms)
     classif <- bmus$clusters
     tr$add(1, control$radii[1], 1, bmus$error, FALSE,
@@ -215,13 +249,10 @@ kernel_som_continuous <-
     )
     for (i in seq_along(control$radii)[-1]) {
       ## assignment
-      if (is.null(weights)) {
-        bmus <- fast_kernel_bmu(classif, somgrid$size, K, nv, state)
-      } else {
-        bmus <- weighted_fast_kernel_bmu(
-          classif, somgrid$size, K, nv, weights, state
-        )
-      }
+      bmus <- kernel_step(
+        classif, somgrid$size, K, nv, weights, state, robust$update
+      )
+      robust <- robust_update(bmus$squared, weights, control)
       state <- bmus$state
       nclassif <- bmus$clusters
       no_change <- identical(classif, nclassif)
@@ -235,13 +266,10 @@ kernel_som_continuous <-
       )
     }
     ## final assignment to the updated prototypes (#55)
-    if (is.null(weights)) {
-      bmus <- fast_kernel_bmu(classif, somgrid$size, K, nv, state)
-    } else {
-      bmus <- weighted_fast_kernel_bmu(
-        classif, somgrid$size, K, nv, weights, state
-      )
-    }
+    bmus <- kernel_step(
+      classif, somgrid$size, K, nv, weights, state, robust$update
+    )
+    robust <- robust_update(bmus$squared, weights, control)
     tr$add(
       length(control$radii), control$radii[length(control$radii)], NA,
       bmus$error, identical(classif, bmus$clusters),
@@ -257,7 +285,7 @@ kernel_som_continuous <-
     list(
       prototypes = prototypes, unit = classif, trace = tr$get(),
       history = tr$history(),
-      cache = list(Kp = kp, pnorms = pnorms)
+      cache = list(Kp = kp, pnorms = pnorms), robust_weights = robust$rho
     )
   }
 
@@ -270,8 +298,8 @@ kernel_som_continuous <-
 #' @returns A list with components `clusters`, the best matching unit of each
 #'   observation, `error`, the (weighted) mean of the squared distances in
 #'   the feature space between the observations and the prototypes of their
-#'   best matching units, `Kp`, `K %*% t(prototypes)`, and `pnorms`, the
-#'   squared norms of the prototypes.
+#'   best matching units, `squared`, these squared distances, `Kp`, `K %*%
+#'   t(prototypes)`, and `pnorms`, the squared norms of the prototypes.
 #' @noRd
 kernel_bmu <- function(prototypes, K, weights) {
   ### FIXME: rename and share with kmeans
@@ -282,13 +310,16 @@ kernel_bmu <- function(prototypes, K, weights) {
   }
   predistances <- sweep(-2 * kp, 2, pnorms, "+")
   bmu <- apply(predistances, 1, which.min)
+  squared <- predistances[cbind(seq_along(bmu), bmu)] + diag(K)
   if (missing(weights) || is.null(weights)) {
-    error <- mean(predistances[cbind(seq_along(bmu), bmu)] + diag(K))
+    error <- mean(squared)
   } else {
-    bmu_distances <- predistances[cbind(seq_along(bmu), bmu)] + diag(K)
-    error <- sum(weights * bmu_distances) / sum(weights)
+    error <- sum(weights * squared) / sum(weights)
   }
-  list(clusters = bmu, error = error, Kp = kp, pnorms = pnorms)
+  list(
+    clusters = bmu, error = error, squared = squared, Kp = kp,
+    pnorms = pnorms
+  )
 }
 
 #' @rdname fit_som
@@ -302,7 +333,7 @@ fit_som.kernel_matrix <- function(data, model, weights, keep_data,
   if (model$assignment != "single") {
     abort_assignment(model$assignment, "kernel data", call = call)
   }
-  check_not_robust(model$algorithm, "kernel data", call = call)
+  check_not_adaptive(model$algorithm, "kernel data", call = call)
   control <- model_control(model, keep_history)
   prototypes <- compute_init(model$init, data, model$grid, weights,
     call = call
@@ -326,8 +357,10 @@ fit_som.kernel_matrix <- function(data, model, weights, keep_data,
   if (verbose) {
     report_training(result$trace, model)
   }
-  new_som_fit(model, result$prototypes, result$unit, result$trace,
+  map <- new_som_fit(model, result$prototypes, result$unit, result$trace,
     data = if (keep_data) data, weights = weights,
     cache = result$cache, history = result$history, class = "som_kernel"
   )
+  map$robust_weights <- result$robust_weights
+  map
 }

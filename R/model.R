@@ -514,10 +514,15 @@ update.som_model <- function(object, ...) {
 #' - `"bisquare"` (Tukey's biweight): \eqn{\rho(u) = (1 - (u/c)^2)^2} for
 #'   \eqn{u < c}, 0 otherwise: the observations too far from their
 #'   prototypes are ignored (`tuning` 7 by default);
-#' - `"absolute"`: \eqn{\rho(u) = 1 / u}{rho(u) = 1 / u}, so that the
-#'   algorithm minimises the weighted sum of the distances (not squared)
-#'   between the observations and the prototypes, whose minima are spatial
-#'   medians, by the iterations of Weiszfeld (`tuning` is not used).
+#' - `"absolute"`: \eqn{\rho(u) = 1 / \max(u, 0.001)}{rho(u) = 1 /
+#'   max(u, 0.001)}, so that the algorithm minimises the weighted sum of
+#'   the distances (not squared) between the observations and the
+#'   prototypes, whose minima are spatial medians, by the iterations of
+#'   Weiszfeld (`tuning` is not used). The bound stops an observation that
+#'   reaches its prototype from taking over the update: these weights are
+#'   those of `"huber"` with `tuning = 0.001`, up to a factor that the
+#'   updates cancel, and the prototypes are spatial medians up to a
+#'   thousandth of the median distance.
 #'
 #' For a single variable with Gaussian residuals, the default `tuning`
 #' values are close to the classical constants 1.345 (Huber) and 4.685
@@ -525,7 +530,19 @@ update.som_model <- function(object, ...) {
 #' residuals is about 0.674 standard deviations. The fitted map holds the
 #' robust weights of the observations computed from the final assignment,
 #' `robust_weights`: the observations of low weight are the outliers of the
-#' map. The robust updates are implemented for vector data only.
+#' map.
+#'
+#' The robust updates are implemented for vector, dissimilarity and kernel
+#' data, but not for contingency tables. The prototypes of dissimilarity and
+#' kernel data are combinations of the observations, whose coefficients
+#' the robust weights multiply as the weights of the observations: their
+#' maps are the robust maps of the vector data that the dissimilarities or
+#' the kernel describe. For a kernel, the prototypes are M-estimators in
+#' its feature space (Kim and Scott, 2012). The distances between the
+#' observations and the prototypes come from the relational formula, whose
+#' negative values on dissimilarities that are not Euclidean count as zero:
+#' [as_kernel_matrix()] with `spectrum` corrects such dissimilarities
+#' first.
 #'
 #' @section Adaptive weights of the variables:
 #' With `adaptive = TRUE`, the squared distances between the observations
@@ -599,6 +616,9 @@ update.som_model <- function(object, ...) {
 #'
 #'   López-Rubio, E., Palomo, E. J. and Domínguez, E. (2015) Robust
 #'   self-organization with M-estimators, *Neurocomputing*, 151, 408--423.
+#'
+#'   Kim, J. and Scott, C. D. (2012) Robust kernel density estimation,
+#'   *Journal of Machine Learning Research*, 13, 2529--2565.
 #'
 #'   de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016) Batch SOM
 #'   algorithms for interval-valued data with automatic weighting of the

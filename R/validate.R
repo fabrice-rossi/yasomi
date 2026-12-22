@@ -308,31 +308,44 @@ abort_assignment <- function(assignment, data_type,
   )
 }
 
-#' Abort on robust updates or adaptive weights for data that are not vectors
+#' Abort on robust updates or adaptive weights for unsupported data
+#'
+#' `check_not_adaptive()` refuses the adaptive weights, which need vector
+#' data or several dissimilarities. `check_not_robust()` refuses both the
+#' adaptive weights and the robust updates, implemented for vector,
+#' dissimilarity and kernel data but not for contingency tables.
 #'
 #' @param algorithm the training algorithm.
 #' @param data_type the type of data, for the message.
 #' @param call the environment of the call, for the error message.
-#' @returns `NULL` invisibly when `algorithm` has no robust updates nor
-#'   adaptive weights, or stops.
+#' @returns `NULL` invisibly when `algorithm` has none of these options, or
+#'   stops.
 #' @noRd
 check_not_robust <- function(algorithm, data_type,
                              call = rlang::caller_env()) {
+  check_not_adaptive(algorithm, data_type, call = call)
+  if (robust_code(algorithm) > 0) {
+    cli::cli_abort(
+      c("The robust updates are not implemented for {data_type}",
+        "i" = "Use {.code som_batch(robust = \"none\")}."
+      ),
+      class = "yasomi_error_unsupported",
+      call = call
+    )
+  }
+  invisible(NULL)
+}
+
+#' @rdname check_not_robust
+#' @noRd
+check_not_adaptive <- function(algorithm, data_type,
+                               call = rlang::caller_env()) {
   if (is_adaptive(algorithm$adaptive)) {
     cli::cli_abort(
       c("The adaptive weights are not implemented for {data_type}",
         "i" = "They weight the variables of vector data, or several
                dissimilarities given as a list of {.cls dist} objects.",
         "i" = "Use {.code som_batch(adaptive = FALSE)}."
-      ),
-      class = "yasomi_error_unsupported",
-      call = call
-    )
-  }
-  if (robust_code(algorithm) > 0) {
-    cli::cli_abort(
-      c("The robust updates are not implemented for {data_type}",
-        "i" = "Use {.code som_batch(robust = \"none\")}."
       ),
       class = "yasomi_error_unsupported",
       call = call

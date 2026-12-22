@@ -36,21 +36,11 @@
       ! `tuning` must be a positive number
       x `tuning` is -1.
 
----
+# robust relational maps handle dissimilarities that are not Euclidean
 
     Code
-      fit(model, dist(iris[1:10, 1:4]))
+      cpp_robust_weights(1, 1, 4L, 1)
     Condition
-      Error in `fit()`:
-      ! The robust updates are not implemented for dissimilarity data
-      i Use `som_batch(robust = "none")`.
-
----
-
-    Code
-      fit(model, as_kernel_matrix(dist(iris[1:10, 1:4])))
-    Condition
-      Error in `fit()`:
-      ! The robust updates are not implemented for kernel data
-      i Use `som_batch(robust = "none")`.
+      Error:
+      ! unknown robust weights
 

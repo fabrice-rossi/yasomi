@@ -667,11 +667,14 @@ given by `fortify()` methods and by functions returning data frames.
 ## Robust maps
 
 * `som_batch()` gains `robust` and `tuning`: the batch updates of maps of
-  vector data become those of M-estimators, computed by iteratively
-  reweighted means (López-Rubio et al., 2015), with Huber's weights,
-  Tukey's biweight or the weights of spatial medians (`"absolute"`); the
-  fitted map holds the robust weights of the observations, which point at
-  its outliers (#63).
+  vector, dissimilarity and kernel data become those of M-estimators,
+  computed by iteratively reweighted means (López-Rubio et al., 2015), with
+  Huber's weights, Tukey's biweight or the weights of spatial medians
+  (`"absolute"`); the fitted map holds the robust weights of the
+  observations, which point at its outliers (#63). For dissimilarities and
+  kernels, the robust maps are those of the vector data that the
+  dissimilarities or the kernel describe: for a kernel, the prototypes are
+  M-estimators in its feature space (Kim and Scott, 2012).
 * `som_batch()` gains `adaptive`, which adapts the weights of the
   variables of vector data during the batch training, by the closed form
   of de Carvalho et al. (2016) (weights of product 1): the variables
