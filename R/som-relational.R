@@ -147,13 +147,16 @@ complete_coefficients <- function(coefficients, weights) {
 #' @param previous the state of the previous assignment (see
 #'   `prototype_state()`), whose prototypes are kept by the units whose
 #'   neighbourhood holds no observation.
+#' @param update_weights the weights of the observations in the update,
+#'   those of the robust updates (see `robust_update()`).
 #' @returns A list with components `clusters`, the new best matching units,
 #'   `error`, the (weighted) mean of the squared dissimilarities between the
-#'   observations and the prototypes of their best matching units, and
-#'   `state`, the state of this assignment (see `prototype_state()`): the
-#'   coefficients of the prototypes, the products of the coefficients with
-#'   the dissimilarities (one row per unit) and half the squared norms of
-#'   the prototypes.
+#'   observations and the prototypes of their best matching units,
+#'   `squared`, these squared dissimilarities (negative values replaced by
+#'   zero), and `state`, the state of this assignment (see
+#'   `prototype_state()`): the coefficients of the prototypes, the products
+#'   of the coefficients with the dissimilarities (one row per unit) and
+#'   half the squared norms of the prototypes.
 #' @noRd
 fast_relational_bmu <- function(cluster, nclust, diss, nv, previous) {
   ps <- partial_sums(cluster, nclust, diss)
@@ -173,9 +176,11 @@ fast_relational_bmu <- function(cluster, nclust, diss, nv, previous) {
   nf <- kept$norms
   distances <- sweep(d_alpha, 1, nf, "-")
   bmu <- apply(distances, 2, which.min)
-  error <- mean(relational_keep_positive(distances[cbind(bmu, seq_along(bmu))]))
+  squared <- relational_keep_positive(distances[cbind(bmu, seq_along(bmu))])
+  error <- mean(squared)
   list(
-    clusters = bmu, error = error, state = prototype_state(
+    clusters = bmu, error = error, squared = squared,
+    state = prototype_state(
       assignment_prototypes(nv, cluster, NULL, previous$prototypes),
       d_alpha, nf
     )
@@ -185,9 +190,9 @@ fast_relational_bmu <- function(cluster, nclust, diss, nv, previous) {
 #' @rdname fast_relational_bmu
 #' @noRd
 weighted_fast_relational_bmu <- function(cluster, nclust, diss, nv, weights,
-                                         previous) {
-  ps <- weighted_partial_sums(cluster, nclust, diss, weights)
-  csize <- tapply(weights, factor(cluster, levels = 1:nclust), sum)
+                                         previous, update_weights = weights) {
+  ps <- weighted_partial_sums(cluster, nclust, diss, update_weights)
+  csize <- tapply(update_weights, factor(cluster, levels = 1:nclust), sum)
   csize[is.na(csize)] <- 0
   normed <- nv %*% csize
   empty <- c(normed) == 0
@@ -209,11 +214,38 @@ weighted_fast_relational_bmu <- function(cluster, nclust, diss, nv, weights,
   )
   error <- sum(weights * bmu_distances) / sum(weights)
   list(
-    clusters = bmu, error = error, state = prototype_state(
-      assignment_prototypes(nv, cluster, weights, previous$prototypes),
+    clusters = bmu, error = error, squared = bmu_distances,
+    state = prototype_state(
+      assignment_prototypes(nv, cluster, update_weights, previous$prototypes),
       d_alpha, nf
     )
   )
+}
+
+#' One assignment of a relational SOM after a batch update
+#'
+#' Chooses between `fast_relational_bmu()` and
+#' `weighted_fast_relational_bmu()`: the robust updates weight the update
+#' by `update_weights`, and the error by `weights`.
+#'
+#' @inheritParams weighted_fast_relational_bmu
+#' @param weights the weights of the observations, or `NULL`.
+#' @param update_weights the weights of the update, `NULL` without robust
+#'   updates.
+#' @returns As `fast_relational_bmu()`.
+#' @noRd
+relational_step <- function(cluster, nclust, diss, nv, weights, previous,
+                            update_weights) {
+  if (!is.null(update_weights)) {
+    weighted_fast_relational_bmu(
+      cluster, nclust, diss, nv, weights %||% rep(1, length(cluster)),
+      previous, update_weights
+    )
+  } else if (is.null(weights)) {
+    fast_relational_bmu(cluster, nclust, diss, nv, previous)
+  } else {
+    weighted_fast_relational_bmu(cluster, nclust, diss, nv, weights, previous)
+  }
 }
 
 #' Partial sums of a dissimilarity matrix over clusters
@@ -255,8 +287,9 @@ weighted_partial_sums <- function(cluster, nclust, diss, weights) {
 #' @returns A list with components `clusters`, the best matching unit of each
 #'   observation, `error`, the (weighted) mean of the squared dissimilarities
 #'   between the observations and the prototypes of their best matching
-#'   units, `Dalpha`, `diss %*% t(prototypes)`, and `nf`, half the squared
-#'   norms of the prototypes.
+#'   units, `squared`, these squared dissimilarities (negative values
+#'   replaced by zero), `Dalpha`, `diss %*% t(prototypes)`, and `nf`, half
+#'   the squared norms of the prototypes.
 #' @noRd
 relational_bmu <- function(prototypes, diss, weights) {
   ## first compute the base distances
@@ -269,17 +302,18 @@ relational_bmu <- function(prototypes, diss, weights) {
   }
   distances <- sweep(d_alpha, 2, nf, "-")
   clusters <- apply(distances, 1, which.min)
+  squared <- relational_keep_positive(
+    distances[cbind(seq_along(clusters), clusters)]
+  )
   if (missing(weights) || is.null(weights)) {
-    error <- mean(relational_keep_positive(
-      distances[cbind(seq_along(clusters), clusters)]
-    ))
+    error <- mean(squared)
   } else {
-    bmu_distances <- relational_keep_positive(
-      distances[cbind(seq_along(clusters), clusters)]
-    )
-    error <- sum(weights * bmu_distances) / sum(weights)
+    error <- sum(weights * squared) / sum(weights)
   }
-  list(clusters = clusters, error = error, Dalpha = d_alpha, nf = nf)
+  list(
+    clusters = clusters, error = error, squared = squared, Dalpha = d_alpha,
+    nf = nf
+  )
 }
 
 
@@ -307,6 +341,7 @@ relational_som_continuous <- function(somgrid, diss, prototypes,
   tr <- trace_recorder(control$keep_history)
   ## a round of initialisation is needed
   bmus <- relational_bmu(prototypes, diss, weights)
+  robust <- robust_update(bmus$squared, weights, control)
   state <- prototype_state(prototypes, t(bmus$Dalpha), bmus$nf)
   classif <- bmus$clusters
   tr$add(1, control$radii[1], 1, bmus$error, FALSE,
@@ -317,13 +352,10 @@ relational_som_continuous <- function(somgrid, diss, prototypes,
   )
   for (i in seq_along(control$radii)[-1]) {
     ## assignment
-    if (is.null(weights)) {
-      bmus <- fast_relational_bmu(classif, somgrid$size, diss, nv, state)
-    } else {
-      bmus <- weighted_fast_relational_bmu(
-        classif, somgrid$size, diss, nv, weights, state
-      )
-    }
+    bmus <- relational_step(
+      classif, somgrid$size, diss, nv, weights, state, robust$update
+    )
+    robust <- robust_update(bmus$squared, weights, control)
     state <- bmus$state
     nclassif <- bmus$clusters
     no_change <- identical(classif, nclassif)
@@ -337,13 +369,10 @@ relational_som_continuous <- function(somgrid, diss, prototypes,
     )
   }
   ## final assignment to the updated prototypes (#55)
-  if (is.null(weights)) {
-    bmus <- fast_relational_bmu(classif, somgrid$size, diss, nv, state)
-  } else {
-    bmus <- weighted_fast_relational_bmu(
-      classif, somgrid$size, diss, nv, weights, state
-    )
-  }
+  bmus <- relational_step(
+    classif, somgrid$size, diss, nv, weights, state, robust$update
+  )
+  robust <- robust_update(bmus$squared, weights, control)
   tr$add(
     length(control$radii), control$radii[length(control$radii)], NA,
     bmus$error, identical(classif, bmus$clusters),
@@ -357,7 +386,7 @@ relational_som_continuous <- function(somgrid, diss, prototypes,
   list(
     prototypes = prototypes, unit = classif, trace = tr$get(),
     history = tr$history(),
-    cache = list(Dalpha = d_alpha, nf = nf)
+    cache = list(Dalpha = d_alpha, nf = nf), robust_weights = robust$rho
   )
 }
 
@@ -377,10 +406,16 @@ relational_som_continuous <- function(somgrid, diss, prototypes,
 #'   prototypes, which sum to one.
 #' @param weights optional weights of the observations.
 #' @param control the training parameters given by `model_control()`.
+#' With the robust updates of `som_batch()`, each update weights the
+#' observations by their robust weights, computed from the previous
+#' assignment by `robust_update()`, as the compiled loop.
+#'
 #' @returns A list with components `prototypes`, `unit`, `trace` (see
-#'   `fit.som_model()`) and `cache`, a list with `Dalpha`, the matrix `diss
+#'   `fit.som_model()`), `cache`, a list with `Dalpha`, the matrix `diss
 #'   %*% t(prototypes)`, and `nf`, half the squared norms of the prototypes,
-#'   both reused by the relational formula.
+#'   both reused by the relational formula, and `robust_weights`, the
+#'   robust weights computed from the last assignment (`NULL` without
+#'   robust updates).
 #' @noRd
 relational_som_stepwise <- function(somgrid, diss, prototypes, weights,
                                     control) {
@@ -400,15 +435,12 @@ relational_som_stepwise <- function(somgrid, diss, prototypes, weights,
         bmus <- relational_bmu(prototypes, diss, weights)
         state <- prototype_state(prototypes, t(bmus$Dalpha), bmus$nf)
       } else {
-        if (is.null(weights)) {
-          bmus <- fast_relational_bmu(classif, somgrid$size, diss, nv, state)
-        } else {
-          bmus <- weighted_fast_relational_bmu(
-            classif, somgrid$size, diss, nv, weights, state
-          )
-        }
+        bmus <- relational_step(
+          classif, somgrid$size, diss, nv, weights, state, robust$update
+        )
         state <- bmus$state
       }
+      robust <- robust_update(bmus$squared, weights, control)
       nclassif <- bmus$clusters
       no_change <- identical(classif, nclassif)
       has_loop <- identical(old_classif, nclassif)
@@ -447,7 +479,7 @@ relational_som_stepwise <- function(somgrid, diss, prototypes, weights,
   list(
     prototypes = prototypes, unit = classif, trace = tr$get(),
     history = tr$history(),
-    cache = list(Dalpha = d_alpha, nf = nf)
+    cache = list(Dalpha = d_alpha, nf = nf), robust_weights = robust$rho
   )
 }
 
@@ -460,7 +492,7 @@ fit_som.dist <- function(data, model, weights, keep_data, keep_history,
   if (model$assignment != "single") {
     abort_assignment(model$assignment, "dissimilarity data", call = call)
   }
-  check_not_robust(model$algorithm, "dissimilarity data", call = call)
+  check_not_adaptive(model$algorithm, "dissimilarity data", call = call)
   control <- model_control(model, keep_history)
   init <- compute_init(model$init, data, model$grid, weights, call = call)
   prototypes <- init$prototypes
@@ -504,8 +536,10 @@ fit_som.dist <- function(data, model, weights, keep_data, keep_history,
   if (verbose) {
     report_training(result$trace, model)
   }
-  new_som_fit(model, result$prototypes, result$unit, result$trace,
+  map <- new_som_fit(model, result$prototypes, result$unit, result$trace,
     data = if (keep_data) data, weights = weights,
     cache = result$cache, history = result$history, class = "som_relational"
   )
+  map$robust_weights <- result$robust_weights
+  map
 }

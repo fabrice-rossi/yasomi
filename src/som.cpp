@@ -37,6 +37,43 @@ double weighted_median(const std::vector<double> &x, const double *w,
 // Robust weight functions of the M-estimators, coded as in som_batch()
 enum robust_type { not_robust = 0, huber = 1, bisquare = 2, absolute = 3 };
 
+// The robust weights rho(u) of the n observations, from their squared
+// distances to the prototypes of their units: u is the distance divided by
+// the weighted median of the distances, and the weights are all 1 when
+// this median is 0.
+void robust_weights(const double *squared, const double *weights, int n,
+                    int robust, double tuning, double *rho) {
+  std::vector<double> residual(n);
+  for (int i = 0; i < n; i++) {
+    residual[i] = std::sqrt(squared[i]);
+  }
+  const double scale = weighted_median(residual, weights, n);
+  for (int i = 0; i < n; i++) {
+    double w = 1;
+    if (scale > 0) {
+      const double u = residual[i] / scale;
+      switch (robust) {
+      case huber:
+        w = u <= tuning ? 1 : tuning / u;
+        break;
+      case bisquare: {
+        const double v = u / tuning;
+        w = v < 1 ? (1 - v * v) * (1 - v * v) : 0;
+        break;
+      }
+      default:
+        // absolute: Weiszfeld's weights, bounded for the observations
+        // close to their prototype (at least a thousandth of the median
+        // distance): the weights are then those of Huber with tuning
+        // 1e-3, up to a factor, and the relational and kernel formulas
+        // resolve these distances
+        w = 1 / std::max(u, 1e-3);
+      }
+    }
+    rho[i] = w;
+  }
+}
+
 // Work buffers and fixed inputs of the batch SOM training loops.
 struct BatchSom {
   double *proto;
@@ -134,35 +171,10 @@ struct BatchSom {
     if (robust == not_robust) {
       return;
     }
-    std::vector<double> residual(ndata);
+    robust_weights(squared.data(), weights, ndata, robust, tuning,
+                   robust_weight.data());
     for (int i = 0; i < ndata; i++) {
-      residual[i] = std::sqrt(squared[i]);
-    }
-    const double scale = weighted_median(residual, weights, ndata);
-    for (int i = 0; i < ndata; i++) {
-      double w = 1;
-      if (scale > 0) {
-        const double u = residual[i] / scale;
-        switch (robust) {
-        case huber:
-          w = u <= tuning ? 1 : tuning / u;
-          break;
-        case bisquare: {
-          const double v = u / tuning;
-          w = v < 1 ? (1 - v * v) * (1 - v * v) : 0;
-          break;
-        }
-        default:
-          // absolute: Weiszfeld's weights, bounded for the observations
-          // close to their prototype (at least a thousandth of the median
-          // distance), which would otherwise take over the update: the
-          // weights are then those of Huber with tuning 1e-3, up to a
-          // factor
-          w = 1 / std::max(u, 1e-3);
-        }
-      }
-      robust_weight[i] = w;
-      update_weight[i] = weights[i] * w;
+      update_weight[i] = weights[i] * robust_weight[i];
     }
   }
 
@@ -313,6 +325,34 @@ struct BatchSom {
 };
 
 } // namespace
+
+//' Robust weights of the observations (compiled version)
+//'
+//' The weights of the robust updates of `som_batch()`, shared by the
+//' compiled batch loop and the R loops of the relational and kernel maps.
+//'
+//' @param squared the squared distances of the observations to the
+//'   prototypes of their units, non negative.
+//' @param weights the weights of the observations.
+//' @param robust the robust weights (1 Huber, 2 bisquare, 3 absolute).
+//' @param tuning the tuning constant of the robust weights.
+//' @returns The robust weights of the observations: the weight function
+//'   of `robust` at their distances divided by the weighted median of
+//'   these distances, all 1 when this median is 0.
+//' @noRd
+// [[Rcpp::export]]
+NumericVector cpp_robust_weights(NumericVector squared, NumericVector weights,
+                                 int robust, double tuning) {
+  check_shape(squared.size() == weights.size(),
+              "one weight per observation is needed");
+  if (robust < huber || robust > absolute) {
+    stop("unknown robust weights");
+  }
+  NumericVector rho(squared.size());
+  robust_weights(squared.begin(), weights.begin(), squared.size(), robust,
+                 tuning, rho.begin());
+  return rho;
+}
 
 //' Batch SOM training loops for vector data (compiled version)
 //'

@@ -138,6 +138,34 @@ assignment_prototypes <- function(nv, unit, weights, previous) {
   prototypes
 }
 
+#' Weights of the next robust update of a relational or kernel map
+#'
+#' The robust weights of `som_batch()` computed by the compiled
+#' `cpp_robust_weights()`, as in the batch loop of vector data, from the
+#' squared distances between the observations and the prototypes of their
+#' units. Negative values, given by the relational formula on
+#' dissimilarities that are not Euclidean, count as zero.
+#'
+#' @param squared the squared distances of the observations to the
+#'   prototypes of their units.
+#' @param weights the weights of the observations, or `NULL`.
+#' @param control the training parameters given by `model_control()`.
+#' @returns `NULL` without robust updates, otherwise a list with components
+#'   `rho`, the robust weights of the observations, and `update`, the
+#'   weights of the next update: the products of `weights` and `rho`.
+#' @noRd
+robust_update <- function(squared, weights, control) {
+  if (control$robust.int == 0) {
+    return(NULL)
+  }
+  weights <- weights %||% rep(1, length(squared))
+  rho <- cpp_robust_weights(
+    pmax(squared, 0), as.double(weights), as.integer(control$robust.int),
+    as.double(control$tuning)
+  )
+  list(rho = rho, update = weights * rho)
+}
+
 #' State of the training of a relational or kernel SOM
 #'
 #' The prototypes used by an assignment, with the quantities from which the
