@@ -760,6 +760,14 @@ given by `fortify()` methods and by functions returning data frames.
   training is faster when the first variables vary least, as the blank
   border pixels of images: 25 s instead of 35 s on the 5620 digits of
   optdigits (64 pixels), on a torus of 4000 units and four threads.
+* `som_init_pca()` computes the principal axes of more than 2000
+  observations of dissimilarities or of a kernel, or of more than 2000
+  variables, by a randomised algorithm (Halko, Martinsson and Tropp,
+  2011), within 1e-4 radian of the exact axes: 2.8 s instead of 35 s on
+  the Manhattan distances of 8000 pen digits. Its new argument `method`
+  chooses the `"exact"` or the `"randomised"` axes, `"auto"` by default.
+  The random start of the algorithm is fixed: the maps stay deterministic,
+  and the random numbers of the session are left alone (#89).
 
 ## Super-clusters
 

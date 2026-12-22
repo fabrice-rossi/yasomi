@@ -47,6 +47,29 @@
 #' its poles on the third axis; a missing axis (in data of one or two
 #' variables) flattens the ellipsoid.
 #'
+#' The exact principal axes need the eigendecomposition of a matrix whose
+#' size is the number of variables for vector data, and the number of
+#' observations for dissimilarities and kernels: its cost grows as the cube
+#' of that size, about 1 s for 2000 observations and half a minute for
+#' 8000. `method = "randomised"` computes only the axes that the grid needs
+#' (two
+#' for a sheet or a ring, three for a cylinder or a sphere, four for a
+#' torus) by the randomised subspace iteration of Halko, Martinsson and
+#' Tropp (2011): the matrix is multiplied by random directions (ten more
+#' than the axes needed), four more times by the result, and the axes are
+#' those of the matrix restricted to the subspace found. Its cost grows as
+#' the square of the size only (as the product of the numbers of
+#' observations and of variables for vector data). Its axes are within
+#' \eqn{10^{-4}}{1e-4} radian of the exact ones on the countries, whose
+#' second and third principal axes have close variances (0.43 and 0.40
+#' times the first one): such axes converge the most slowly. The random
+#' directions are drawn from a fixed seed,
+#' without changing the random numbers of the session: the initialisation
+#' is deterministic. For a kernel, the randomised method does not check
+#' that the matrix is positive semi-definite, which needs its whole
+#' spectrum. By default, `method = "auto"` computes the exact axes when the
+#' matrix has at most 2000 rows, and the randomised ones beyond.
+#'
 #' `som_init_random()` draws the prototypes at random, with one of four
 #' methods:
 #'
@@ -108,8 +131,11 @@
 #' smaller radius than the default, for instance a tenth of the diameter of
 #' the grid, with fewer steps (`max_radius` and `steps` of [som_model()]).
 #'
-#' @param method the random initialisation method, `"observations"`
-#'   (default), `"partition"`, `"uniform"` or `"kmeans++"` (see Details).
+#' @param method for `som_init_pca()`, the computation of the principal
+#'   axes, `"auto"` (default), `"exact"` or `"randomised"`; for
+#'   `som_init_random()`,
+#'   the random initialisation method, `"observations"` (default),
+#'   `"partition"`, `"uniform"` or `"kmeans++"` (see Details).
 #' @param candidates for `"kmeans++"`, the number of observations drawn at
 #'   each step: 1 (default) for the original algorithm, more for the greedy
 #'   variant (see Details).
@@ -126,6 +152,10 @@
 #' @references Arthur, D. and Vassilvitskii, S. (2007) k-means++: the
 #'   advantages of careful seeding, in: *Proceedings of the 18th Annual
 #'   ACM-SIAM Symposium on Discrete Algorithms (SODA 2007)*, pp. 1027--1035.
+#'
+#'   Halko, N., Martinsson, P. G. and Tropp, J. A. (2011) Finding structure
+#'   with randomness: probabilistic algorithms for constructing approximate
+#'   matrix decompositions, *SIAM Review*, 53(2), 217--288.
 #' @family SOM fitting
 #' @examples
 #' X <- cbind(rnorm(500), rnorm(500))
@@ -143,6 +173,10 @@
 #' # a model initialised randomly
 #' model <- som_model(grid, init = som_init_random())
 #'
+#' # the principal axes computed by the randomised method, for large
+#' # dissimilarity or kernel data
+#' model <- som_model(grid, init = som_init_pca("randomised"))
+#'
 #' # a map of the countries started from a layout of them in the plane,
 #' # here by multidimensional scaling of their Manhattan distances, and
 #' # trained from a smaller radius
@@ -154,8 +188,9 @@
 #' )
 #' fit(started, X)
 #' @export
-som_init_pca <- function() {
-  structure(list(), class = c("som_init_pca", "som_init"))
+som_init_pca <- function(method = c("auto", "exact", "randomised")) {
+  method <- rlang::arg_match(method)
+  structure(list(method = method), class = c("som_init_pca", "som_init"))
 }
 
 #' @rdname som_init_pca
@@ -300,7 +335,10 @@ compute_init <- function(init, data, grid, weights,
                          call = rlang::caller_env()) {
   data <- fill_missing_means(data, weights)
   if (inherits(init, "som_init_pca")) {
-    init_pca(data, grid, weights, call = call)
+    init_pca(data, grid, weights,
+      axes = pca_axes(init, data, grid),
+      call = call
+    )
   } else if (inherits(init, "som_init_random")) {
     list(prototypes = init_random(
       data, grid, random_method(init), weights, init$candidates %||% 1L
@@ -338,7 +376,11 @@ compute_init <- function(init, data, grid, weights,
 #' @noRd
 init_description <- function(init) {
   if (inherits(init, "som_init_pca")) {
-    "principal component analysis"
+    switch(init$method %||% "auto",
+      auto = "principal component analysis",
+      exact = "exact principal component analysis",
+      randomised = "randomised principal component analysis"
+    )
   } else if (inherits(init, "som_init_random")) {
     candidates <- init$candidates %||% 1L
     if (candidates > 1L) {
@@ -495,13 +537,17 @@ print.som_init <- function(x, ...) {
 #'   `"prototypes"`, `"random"` or `"cluster"`, or `"plus"` for k-means++
 #'   (see `random_method()`).
 #' @param candidates the number of candidates of each step of k-means++.
+#' @param axes `NULL` for the exact principal axes, otherwise the number of
+#'   leading axes computed by the randomised method (see
+#'   `randomised_eigen()`).
 #' @param call the environment of the call, for the error messages of
 #'   `init_pca()`.
 #' @returns `init_pca()` returns a list with a component `prototypes` (and,
 #'   for dissimilarities, a component `D`, see `compute_init()`);
 #'   `init_random()` returns the matrix of the prototypes.
 #' @noRd
-init_pca <- function(data, grid, weights, call = rlang::caller_env()) {
+init_pca <- function(data, grid, weights, axes = NULL,
+                     call = rlang::caller_env()) {
   UseMethod("init_pca")
 }
 
@@ -746,10 +792,10 @@ pad_axes <- function(axes, columns = 2L) {
 #' @returns A list with a component `prototypes`.
 #' @noRd
 #' @export
-init_pca.default <- function(data, grid, weights,
+init_pca.default <- function(data, grid, weights, axes = NULL,
                              call = rlang::caller_env()) {
   ## we don't scale the data
-  data_pca <- weighted_pca(as.matrix(data), weights)
+  data_pca <- weighted_pca(as.matrix(data), weights, axes)
   layout <- pca_grid_layout(data_pca$sdev, grid)
   ## map back the grid to the original space
   mapped <- tcrossprod(
@@ -774,20 +820,27 @@ init_pca.default <- function(data, grid, weights,
 #'
 #' @param data a numerical matrix.
 #' @param weights the weights of the observations, or `NULL`.
+#' @param axes `NULL` for all the principal axes, otherwise the number of
+#'   leading axes computed by the randomised method (`randomised_eigen()`).
 #' @returns A list with components `center`, the weighted mean, `sdev`, the
 #'   standard deviations of the principal components (in decreasing
 #'   order), and `rotation`, the principal axes (one per column).
 #' @noRd
-weighted_pca <- function(data, weights) {
+weighted_pca <- function(data, weights, axes = NULL) {
   if (is.null(weights)) {
     weights <- rep(1, nrow(data))
   }
   total <- sum(weights)
   center <- colSums(data * weights) / total
   centred <- sweep(data, 2, center)
-  decomposition <- eigen(crossprod(centred * sqrt(weights)) / total,
-    symmetric = TRUE
-  )
+  decomposition <- if (is.null(axes)) {
+    eigen(crossprod(centred * sqrt(weights)) / total, symmetric = TRUE)
+  } else {
+    scaled <- centred * sqrt(weights / total)
+    randomised_eigen(
+      function(v) crossprod(scaled, scaled %*% v), ncol(data), axes
+    )
+  }
   scores <- centred[weights > 0, , drop = FALSE] %*% decomposition$vectors
   list(
     center = center,
@@ -836,31 +889,147 @@ orient_axes <- function(axes, scores) {
 #'
 #' @param gram the Gram matrix of the centred points.
 #' @param weights the weights of the points, or `NULL`.
+#' @param axes `NULL` for all the principal axes, otherwise the number of
+#'   leading axes computed by the randomised method (`randomised_eigen()`).
 #' @returns A list with components `sdev`, the standard deviations of the
 #'   principal components with a positive variance, `axes`, the
 #'   coefficients of the corresponding axes over the centred points (one
 #'   axis per column), and `smallest`, the smallest eigenvalue of
 #'   \eqn{W^{1/2} G W^{1/2}}, with \eqn{W} the diagonal matrix of the
-#'   weights (the smallest eigenvalue of `gram` without weights).
+#'   weights (the smallest eigenvalue of `gram` without weights), `NULL`
+#'   with the randomised method.
 #' @noRd
-gram_pca <- function(gram, weights) {
+gram_pca <- function(gram, weights, axes = NULL) {
   if (is.null(weights)) {
     weights <- rep(1, nrow(gram))
   }
   total <- sum(weights)
   root <- sqrt(weights / total)
-  decomposition <- eigen(gram * tcrossprod(root), symmetric = TRUE)
+  scaled <- gram * tcrossprod(root)
+  exact <- is.null(axes)
+  decomposition <- if (exact) {
+    eigen(scaled, symmetric = TRUE)
+  } else {
+    randomised_eigen(function(v) scaled %*% v, nrow(gram), axes)
+  }
   positive <- decomposition$values > 0
   values <- decomposition$values[positive]
   ## the eigenvectors are the scores of the points multiplied by the
   ## square roots of their weights, up to a factor
   vectors <- decomposition$vectors[, positive, drop = FALSE]
   scores <- vectors[root > 0, , drop = FALSE] / root[root > 0]
-  axes <- orient_axes(vectors, scores) * root
+  oriented <- orient_axes(vectors, scores) * root
   list(
     sdev = sqrt(values),
-    axes = sweep(axes, 2, sqrt(values), "/"),
-    smallest = total * min(decomposition$values)
+    axes = sweep(oriented, 2, sqrt(values), "/"),
+    smallest = if (exact) total * min(decomposition$values)
+  )
+}
+
+#' Leading eigenvalues and eigenvectors by randomised subspace iteration
+#'
+#' The randomised range finder of Halko, Martinsson and Tropp (2011,
+#' algorithm 4.4): the matrix multiplies `axes + oversampling` random
+#' directions, then `iterations` times the orthonormal basis of the
+#' result; the eigenvalues and eigenvectors are those of the matrix
+#' restricted to the final subspace (Rayleigh-Ritz). Halko et al. suggest
+#' 5 or 10 additional directions and 1 or 2 iterations: on the countries,
+#' whose second and third eigenvalues are close, 10 and 4 give the first
+#' four axes within 1e-4 radian, 5 and 2 only within 0.04 radian. The
+#' eigenvalues of largest absolute value dominate the subspace; those
+#' returned are the largest ones, which a matrix that is not positive
+#' semi-definite may approximate less well. The directions come from
+#' `fixed_normals()`: the result is deterministic.
+#'
+#' @param multiply a function multiplying the symmetric matrix by a matrix
+#'   with `n` rows.
+#' @param n the size of the matrix.
+#' @param axes the number of eigenvalues needed.
+#' @param oversampling the number of additional directions.
+#' @param iterations the number of power iterations.
+#' @returns A list with components `values`, the `axes` largest
+#'   eigenvalues (at most `n`) in decreasing order, and `vectors`, the
+#'   corresponding eigenvectors (one per column, orthonormal).
+#' @noRd
+randomised_eigen <- function(multiply, n, axes, oversampling = 10L,
+                             iterations = 4L) {
+  size <- min(n, axes + oversampling)
+  basis <- multiply(fixed_normals(n, size))
+  for (i in seq_len(iterations)) {
+    basis <- multiply(qr.Q(qr(basis)))
+  }
+  basis <- qr.Q(qr(basis))
+  restricted <- crossprod(basis, multiply(basis))
+  decomposition <- eigen((restricted + t(restricted)) / 2, symmetric = TRUE)
+  kept <- seq_len(min(axes, size))
+  list(
+    values = decomposition$values[kept],
+    vectors = basis %*% decomposition$vectors[, kept, drop = FALSE]
+  )
+}
+
+#' Normal deviates from a fixed seed
+#'
+#' Draws from the seed 1 of the Mersenne-Twister generator (normal
+#' deviates by inversion), then restores the random number generator of
+#' the session, its kinds and its state: the draws are always the same,
+#' and the random numbers of the session do not change.
+#'
+#' @param n,k the dimensions of the matrix.
+#' @returns A matrix of `n` rows and `k` columns of standard normal
+#'   deviates.
+#' @noRd
+fixed_normals <- function(n, k) {
+  env <- globalenv()
+  saved <- env[[".Random.seed"]]
+  kinds <- RNGkind()
+  on.exit({
+    RNGkind(kinds[1], kinds[2], kinds[3])
+    if (is.null(saved)) {
+      rm(".Random.seed", envir = env)
+    } else {
+      env[[".Random.seed"]] <- saved
+    }
+  })
+  set.seed(1L, kind = "Mersenne-Twister", normal.kind = "Inversion")
+  matrix(stats::rnorm(n * k), n, k)
+}
+
+#' Principal axes computed by the randomised method
+#'
+#' @param init an object created by `som_init_pca()`; one created before
+#'   its argument `method` uses `"auto"`.
+#' @param data the data, prepared by `prepare_data()`.
+#' @param grid the prior structure.
+#' @returns `NULL` for the exact principal axes, otherwise the number of
+#'   axes to compute by the randomised method: always with `"randomised"`,
+#'   and with `"auto"` when the matrix to diagonalise has more than 2000
+#'   rows (the variables of vector data, the observations otherwise).
+#' @noRd
+pca_axes <- function(init, data, grid) {
+  method <- init$method %||% "auto"
+  size <- if (data_type(data) == "numerical") ncol(data) else data_size(data)
+  if (method == "randomised" || (method == "auto" && size > 2000L)) {
+    layout_axes(grid)
+  }
+}
+
+#' Number of principal axes a grid needs
+#'
+#' @param grid a `"som_grid"` object.
+#' @returns The number of principal axes of the layout of the grid by the
+#'   PCA initialisation: two for a sheet or a ring, three for a cylinder
+#'   or a sphere, four for a torus (see `pca_grid_layout()`).
+#' @noRd
+layout_axes <- function(grid) {
+  if (is_sphere(grid)) {
+    return(3L)
+  }
+  switch(wrap_shape(grid),
+    sheet = 2L,
+    ring = 2L,
+    cylinder = 3L,
+    torus = 4L
   )
 }
 
@@ -887,12 +1056,14 @@ init_random.default <- function(data, grid, method, weights,
 #'   of the squared dissimilarities.
 #' @noRd
 #' @export
-init_pca.dist <- function(data, grid, weights,
+init_pca.dist <- function(data, grid, weights, axes = NULL,
                           call = rlang::caller_env()) {
   D <- as.matrix(data^2, diag = 0)
   centring <- if (is.null(weights)) rep(1, nrow(D)) else weights
   ## classical MDS: the Gram matrix of the centred observations
-  data_pca <- gram_pca(-0.5 * weighted_double_centering(D, centring), weights)
+  data_pca <- gram_pca(
+    -0.5 * weighted_double_centering(D, centring), weights, axes
+  )
   layout <- pca_grid_layout(data_pca$sdev, grid)
   ## map back the grid to the dissimilarity space: coefficients over the
   ## observations centred on their (weighted) centre of mass, completed so
@@ -929,11 +1100,15 @@ init_random.dist <- function(data, grid, method, weights,
 #'   prototypes over the observations, which sum to one.
 #' @noRd
 #' @export
-init_pca.kernel_matrix <- function(data, grid, weights,
+init_pca.kernel_matrix <- function(data, grid, weights, axes = NULL,
                                    call = rlang::caller_env()) {
   centring <- if (is.null(weights)) rep(1, nrow(data)) else weights
-  data_pca <- gram_pca(weighted_double_centering(data, centring), weights)
-  if (data_pca$smallest < -sqrt(.Machine$double.eps)) {
+  data_pca <- gram_pca(
+    weighted_double_centering(data, centring), weights, axes
+  )
+  negative <- !is.null(data_pca$smallest) &&
+    data_pca$smallest < -sqrt(.Machine$double.eps)
+  if (negative) {
     # nolint next: object_usage_linter. Used in a cli message.
     smallest <- data_pca$smallest
     cli::cli_warn(

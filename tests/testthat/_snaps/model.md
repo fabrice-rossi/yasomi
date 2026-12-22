@@ -55,6 +55,14 @@
     Output
       Initialisation of the prototypes: principal component analysis.
     Code
+      som_init_pca("exact")
+    Output
+      Initialisation of the prototypes: exact principal component analysis.
+    Code
+      som_init_pca("randomised")
+    Output
+      Initialisation of the prototypes: randomised principal component analysis.
+    Code
       som_init_random()
     Output
       Initialisation of the prototypes: random (observations).
@@ -81,6 +89,14 @@
     Condition
       Error:
       ! `init` must be an initialisation of the prototypes
+
+# the randomised PCA does not check the kernel (#89)
+
+    Code
+      som_init_pca("lanczos")
+    Condition
+      Error in `som_init_pca()`:
+      ! `method` must be one of "auto", "exact", or "randomised", not "lanczos".
 
 # som_init_layout() starts the units from their nearest observations (#170)
 
