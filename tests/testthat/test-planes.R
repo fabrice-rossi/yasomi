@@ -203,6 +203,63 @@ test_that("planes summarise the levels of factors (#153)", {
   )
 })
 
+test_that("planes can rebalance the levels of factors (#157)", {
+  skip_if_not_installed("ggplot2")
+  map <- planes_map()
+  grid <- map$model$grid
+  # two levels of 50 and 100 flowers, and weights
+  group <- ifelse(datasets::iris$Species == "setosa", "setosa", "other")
+  frame <- data.frame(group = group)
+  table <- table(factor(map$unit, levels = seq_len(grid$size)), group)
+  totals <- colSums(table)
+  balanced <- sweep(unclass(table), 2L, mean(totals) / totals, "*")
+  empty <- rowSums(table) == 0
+  data <- ggplot2::fortify(map,
+    type = "components", data = frame,
+    planes = ~ main(group, balanced = TRUE) + counts(group, TRUE) +
+      bars(group, balanced = TRUE)
+  )
+  main <- data[data$variable == "main(group, balanced = TRUE)", ]
+  first <- main[!duplicated(main$unit), ]
+  expected <- colnames(table)[max.col(balanced, ties.method = "first")]
+  expect_identical(first$level, expected[first$unit])
+  expect_equal(
+    first$value,
+    unname((apply(balanced, 1, max) / rowSums(balanced))[first$unit])
+  )
+  # the counts of the levels as if they weighed the same
+  for (level in colnames(table)) {
+    counts <- plane_of(data, paste0("group: ", level, " (balanced)"))
+    expected <- balanced[, level]
+    expected[empty] <- NA
+    expect_equal(unname(counts), unname(expected[as.integer(names(counts))]))
+    expect_equal(sum(counts, na.rm = TRUE), 75)
+  }
+  bars <- data[data$variable == "bars(group, balanced = TRUE)", ]
+  corners <- bars[!duplicated(bars$group), ]
+  cells <- cbind(corners$unit, match(corners$level, colnames(table)))
+  expect_equal(corners$value, unname(balanced[cells]))
+  # levels of equal totals are unchanged
+  species <- data.frame(species = datasets::iris$Species)
+  expect_identical(
+    ggplot2::fortify(map,
+      type = "components", data = species,
+      planes = ~ main(species, balanced = TRUE)
+    )[c("unit", "level", "value")],
+    ggplot2::fortify(map,
+      type = "components", data = species, planes = ~ main(species)
+    )[c("unit", "level", "value")]
+  )
+  # the option is evaluated in the environment of the formula
+  option <- TRUE
+  expect_identical(
+    ggplot2::fortify(map,
+      type = "components", data = frame, planes = ~ main(group, option)
+    )$level,
+    main$level
+  )
+})
+
 test_that("planes draw several kinds with patchwork (#153)", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("patchwork")
@@ -326,6 +383,9 @@ test_that("planes check their formula and their data (#153)", {
     components(planes = ~ as.character(Species[1]))
     components(planes = ~ Sepal.Width[1:3])
     components(planes = ~ props(Species[1:3]))
+    components(planes = ~ main(Species, weighted = TRUE))
+    components(planes = ~ main())
+    components(planes = ~ props(Species, balanced = NA))
     components(planes = ~ mean(unknown))
     components(planes = ~Petal.Length, variables = "Petal.Length")
     ggplot2::fortify(map, type = "components", data = iris)

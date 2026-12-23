@@ -298,6 +298,37 @@ the population (0.09): none of its indicators depends on the size of a
 country, and the plane only shows which countries dominate each place,
 India, Pakistan and Bangladesh at its maximum.
 
+`main(region, balanced = TRUE)` rebalances the regions: the posterior
+count of each region is divided by its number of countries, as if all the
+regions had the same size. Each place of the map then takes the region
+most over-represented there, relatively to the whole data, as in the
+class landscapes of Lin et al. (2018). Side by side:
+
+```{r balanced, fig.height = 3.6}
+#| fig.alt: >
+#|   Two smooth planes of the main region side by side, the raw counts on
+#|   the left and the rebalanced counts on the right. On the right, Europe
+#|   and Central Asia holds less of the left half, North America takes the
+#|   bottom left corner, where it only touched the bottom edge on the left,
+#|   East Asia and the Pacific spreads over the centre and takes a patch
+#|   inside Europe, and South Asia takes three patches, above the centre,
+#|   at the top right of the centre and below the right of the centre. The
+#|   Middle East along the top, Latin America at the bottom middle and
+#|   Sub-Saharan Africa on the right keep their places.
+autoplot(gtm,
+  type = "components", data = properties,
+  planes = ~ main(region) + main(region, balanced = TRUE)
+) &
+  theme(legend.position = "bottom")
+```
+
+The large regions keep their places, and the small ones appear: North
+America takes the bottom left corner, next to Europe, South Asia three
+patches, and East Asia and the Pacific spreads over the centre. A region
+of a few countries is amplified most, and its landscape rests on these
+countries alone: the two countries of North America weigh as much as the
+44 of Europe and Central Asia.
+
 ## Choosing the basis functions
 
 The number of basis functions and their width set the flexibility of the

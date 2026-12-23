@@ -224,7 +224,12 @@ grid_display <- function(grid, fill, labels, fill_label,
 #'     proportion of that level; `props(x)` gives one plane per level, its
 #'     proportion in each unit, and `counts(x)` its weighted count; `bars(x)`
 #'     draws the counts of the levels in each unit as bars, on a scale
-#'     common to the units (as the `"data"` display).
+#'     common to the units (as the `"data"` display). The frequent levels
+#'     weigh most: with `balanced = TRUE`, e.g. `main(x, balanced = TRUE)`,
+#'     the counts of each level are divided by its total, then multiplied
+#'     by the mean total of the levels, as if all the levels had the same
+#'     weight. A unit then takes the level most over-represented in it,
+#'     relatively to the whole data.
 #'
 #'   The empty units have no value. When all the planes are numerical, they
 #'   are facets of one plot, as above, as is a single plane; otherwise each

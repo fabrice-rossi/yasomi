@@ -229,14 +229,13 @@ gtm_plane_spec <- function(term, context, call) {
     )))
   }
   rows <- seq_along(context$weights)
-  if (rlang::is_call(term, c("main", "props", "counts", "bars"), n = 1L)) {
-    argument <- term[[2L]]
-    legend <- paste(rlang::expr_deparse(argument, width = Inf), collapse = " ")
+  summary <- level_summary(term, label, context$env, call)
+  if (!is.null(summary)) {
     values <- plane_levels(
-      evaluate_plane(argument, rows, context, call), label, context, call
+      evaluate_plane(summary$x, rows, context, call), label, context, call
     )
     return(gtm_level_planes(
-      rlang::call_name(term), values, label, legend, context
+      summary$fun, values, label, summary$legend, context, summary$balanced
     ))
   }
   values <- evaluate_plane(term, rows, context, call)
@@ -353,18 +352,24 @@ property_r_squared <- function(responsibilities, weights, values, numerator,
 #' @param label the term.
 #' @param legend the title of the legend of the levels.
 #' @param context the context of the terms (see `gtm_plane_context()`).
+#' @param balanced whether to rebalance the counts of the levels (see
+#'   `balance_counts()`).
 #' @returns A list of planes (see `gtm_plane_spec()`), from the posterior
 #'   counts of the levels in each unit (the sums of the responsibilities of
 #'   the unit for the observations of each level, weighted by their
 #'   weights), as `level_planes()` does from the counts of the
 #'   observations of the units of a self-organising map.
 #' @noRd
-gtm_level_planes <- function(fun, values, label, legend, context) {
+gtm_level_planes <- function(fun, values, label, legend, context,
+                             balanced = FALSE) {
   levels <- levels(values)
   indicators <- outer(as.integer(values), seq_along(levels), "==")
   indicators[is.na(indicators)] <- FALSE
   counts <- crossprod(context$responsibilities, context$weights * indicators)
   dimnames(counts) <- list(NULL, levels)
+  if (balanced) {
+    counts <- balance_counts(counts)
+  }
   totals <- rowSums(counts)
   empty <- totals == 0
   if (fun == "main") {
@@ -393,7 +398,7 @@ gtm_level_planes <- function(fun, values, label, legend, context) {
     }
     value[empty] <- NA
     list(
-      kind = "value", label = paste0(legend, ": ", levels[k]),
+      kind = "value", label = level_label(legend, levels[k], balanced),
       value = value, numerator = counts[, k, drop = FALSE],
       denominator = denominator
     )

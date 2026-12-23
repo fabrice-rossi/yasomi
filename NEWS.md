@@ -139,6 +139,12 @@ given by `fortify()` methods and by functions returning data frames.
   observations of each unit (`mean(price[cut == "Ideal"])`), to compare
   subsets at an equal profile. Planes of several kinds are combined by
   patchwork (#153).
+* `main()`, `props()`, `counts()` and `bars()` take `balanced`: with
+  `balanced = TRUE`, the counts of each level are divided by its total,
+  as if all the levels had the same weight, so that a rare level shows
+  where it is over-represented instead of being hidden by the frequent
+  ones. On a GTM, these are the class landscapes of Lin et al. (2018)
+  (#157).
 * The component planes of a map fitted with factors show one plane per
   variable. A factor is drawn from the proportions of its levels in the
   prototypes: as bars up to six levels, as its main level beyond, or as

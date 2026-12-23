@@ -240,7 +240,14 @@ level), the frequent levels being favoured. Its colour fades to
 white as the share of this level in the counts decreases, where
 several levels mix. \code{props(x)} gives one plane per level, its share
 in the counts, \code{counts(x)} its posterior count, and \code{bars(x)} the
-counts of the levels of each unit as bars. \code{form} also chooses the
+counts of the levels of each unit as bars. With \code{balanced = TRUE},
+e.g. \code{main(x, balanced = TRUE)}, the counts of each level are
+divided by its total, then multiplied by the mean total of the
+levels, as if all the levels had the same weight: the class
+landscapes of Lin et al. (2018), which scale the responsibilities
+of a minority class by the ratio of the sizes of the classes. The
+map then shows where each level is over-represented, relatively to
+the whole data, even a rare one. \code{form} also chooses the
 form of a factor that is not summarised by these functions:
 \code{"main"} (default), \code{"props"} or \code{"bars"}, e.g. \code{form = c("cells", "bars")}.
 }

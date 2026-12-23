@@ -191,6 +191,44 @@ test_that("the planes of a factor come from its posterior counts", {
   expect_equal(main[columns], smooth[columns])
 })
 
+test_that("the planes of a factor can rebalance its levels", {
+  X <- gtm_data()
+  data <- plane_data()
+  data$group <- factor(ifelse(data$species == "setosa", "setosa", "other"))
+  map <- small_gtm(som_grid(6, 5, topology = "hexagonal"), X)
+  counts <- naive_level_counts(map, data$group)
+  totals <- colSums(counts)
+  balanced <- sweep(counts, 2L, mean(totals) / totals, "*")
+  levels <- levels(data$group)
+  cells <- ggplot2::fortify(map, data,
+    type = "components", form = "cells",
+    planes = ~ main(group, balanced = TRUE) + props(group, balanced = TRUE)
+  )
+  main <- cells[cells$kind == "main", ]
+  main <- main[!duplicated(main$unit), ]
+  main <- main[order(main$unit), ]
+  expect_identical(main$level, levels[max.col(balanced, "first")])
+  expect_equal(main$value, apply(balanced, 1, max) / rowSums(balanced))
+  for (k in seq_along(levels)) {
+    label <- paste0("group: ", levels[k], " (balanced)")
+    expect_equal(cell_values(cells, label), balanced[, k] / rowSums(balanced))
+  }
+  # smooth: the level of largest smoothed balanced count at each node
+  smooth <- ggplot2::fortify(map, data,
+    type = "components", planes = ~ main(group, balanced = TRUE)
+  )
+  grid <- map$model$grid
+  nodes <- surface_grid(grid, magnification_nodes(grid))
+  smoothed <- naive_smooth(map, balanced, nodes$latent, 0.5)
+  expect_identical(smooth$level, levels[max.col(smoothed, "first")])
+  expect_equal(smooth$value, apply(smoothed, 1, max) / rowSums(smoothed))
+  # the rare level takes more of the map
+  raw <- ggplot2::fortify(map, data,
+    type = "components", planes = ~ main(group)
+  )
+  expect_gt(mean(smooth$level == "setosa"), mean(raw$level == "setosa"))
+})
+
 test_that("the planes of a relational GTM are those of the vector GTM", {
   X <- gtm_data()
   data <- plane_data()

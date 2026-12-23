@@ -46,6 +46,24 @@
       ! The term `props(Species[1:3])` of `planes` must give one value per training observation
       x It gives 3 values, expected 150.
     Code
+      components(planes = ~ main(Species, weighted = TRUE))
+    Condition
+      Error in `ggplot2::fortify()`:
+      ! The term `main(Species, weighted = TRUE)` of `planes` has wrong arguments
+      i `main()` takes a factor and `balanced`, e.g. `main(region, balanced = TRUE)`.
+    Code
+      components(planes = ~ main())
+    Condition
+      Error in `ggplot2::fortify()`:
+      ! The term `main()` of `planes` has wrong arguments
+      i `main()` takes a factor and `balanced`, e.g. `main(region, balanced = TRUE)`.
+    Code
+      components(planes = ~ props(Species, balanced = NA))
+    Condition
+      Error in `ggplot2::fortify()`:
+      ! `balanced` must be `TRUE` or `FALSE`
+      x `balanced` is NA.
+    Code
       components(planes = ~ mean(unknown))
     Condition
       Error in `ggplot2::fortify()`:

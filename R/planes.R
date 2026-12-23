@@ -260,16 +260,15 @@ plane_spec <- function(term, context, call) {
       ))
     }
   }
-  factor_functions <- c("main", "props", "counts", "bars")
-  if (rlang::is_call(term, factor_functions, n = 1L)) {
-    fun <- rlang::call_name(term)
-    argument <- term[[2L]]
-    legend <- paste(rlang::expr_deparse(argument, width = Inf), collapse = " ")
+  summary <- level_summary(term, label, context$env, call)
+  if (!is.null(summary)) {
     values <- plane_levels(
-      evaluate_plane(argument, seq_along(context$weights), context, call),
+      evaluate_plane(summary$x, seq_along(context$weights), context, call),
       label, context, call
     )
-    return(level_planes(fun, values, label, legend, context))
+    return(level_planes(
+      summary$fun, values, label, summary$legend, context, summary$balanced
+    ))
   }
   values <- evaluate_plane(term, seq_along(context$weights), context, call)
   n <- length(context$weights)
@@ -451,6 +450,72 @@ plane_levels <- function(values, label, context, call) {
   if (is.factor(values)) values else factor(values)
 }
 
+#' A summary of the levels of a factor in the formula of the planes
+#'
+#' @param term a term of the formula.
+#' @param label the term deparsed, for the error messages.
+#' @param env the environment of the formula, in which `balanced` is
+#'   evaluated.
+#' @param call the environment of the call, for the error messages.
+#' @returns `NULL` when `term` is not a call to `main()`, `props()`,
+#'   `counts()` or `bars()`; otherwise a list with `fun`, the name of the
+#'   function, `x`, the expression of the factor, `legend`, this expression
+#'   deparsed, and `balanced`, a flag.
+#' @noRd
+level_summary <- function(term, label, env, call) {
+  if (!rlang::is_call(term, c("main", "props", "counts", "bars"))) {
+    return(NULL)
+  }
+  fun <- rlang::call_name(term)
+  signature <- function(x, balanced = FALSE) NULL
+  matched <- rlang::try_fetch(
+    rlang::call_args(rlang::call_match(term, signature)),
+    error = function(error) list(error = TRUE)
+  )
+  if (!identical(sort(setdiff(names(matched), "balanced")), "x")) {
+    cli::cli_abort(
+      c("The term {.code {label}} of {.arg planes} has wrong arguments",
+        "i" = "{.fn {fun}} takes a factor and {.arg balanced}, e.g.
+               {.code {fun}(region, balanced = TRUE)}."
+      ),
+      class = "yasomi_error_planes", call = call
+    )
+  }
+  balanced <- if (is.null(matched$balanced)) {
+    FALSE
+  } else {
+    rlang::eval_tidy(matched$balanced, env = env)
+  }
+  check_flag(balanced, arg = "balanced", call = call)
+  list(
+    fun = fun, x = matched$x,
+    legend = paste(rlang::expr_deparse(matched$x, width = Inf), collapse = " "),
+    balanced = balanced
+  )
+}
+
+#' Counts of the levels rebalanced to equal totals
+#'
+#' The counts of each level are divided by its total over the units, then
+#' multiplied by the mean total of the levels observed: the counts that
+#' the levels would have if they weighed the same, the total weight being
+#' kept. Lin et al. (2018) scale the responsibilities of the minority
+#' class of two by the ratio of the sizes of the classes, which gives the
+#' same proportions.
+#'
+#' @param counts the counts of the levels, one row per unit and one
+#'   column per level.
+#' @returns `counts` rebalanced; a level without observations keeps its
+#'   zero counts.
+#' @noRd
+balance_counts <- function(counts) {
+  totals <- colSums(counts)
+  present <- totals > 0
+  scale <- double(length(totals))
+  scale[present] <- mean(totals[present]) / totals[present]
+  sweep(counts, 2L, scale, "*")
+}
+
 #' Planes of the levels of a factor
 #'
 #' @param fun `"main"`, `"props"`, `"counts"` or `"bars"`.
@@ -458,13 +523,19 @@ plane_levels <- function(values, label, context, call) {
 #' @param label the term.
 #' @param legend the title of the legend of the levels.
 #' @param context the context of the terms (see `plane_context()`).
+#' @param balanced whether to rebalance the counts of the levels (see
+#'   `balance_counts()`).
 #' @returns A list of planes (see `plane_spec()`): one plane of the main
 #'   level of each unit (`"main"`) or of bars (`"bars"`), or one numerical
 #'   plane per level, its proportion in each unit (`"props"`) or its
 #'   weighted count (`"counts"`).
 #' @noRd
-level_planes <- function(fun, values, label, legend, context) {
+level_planes <- function(fun, values, label, legend, context,
+                         balanced = FALSE) {
   counts <- unit_counts(values, context)
+  if (balanced) {
+    counts <- balance_counts(counts)
+  }
   totals <- rowSums(counts)
   empty <- totals == 0
   if (fun == "main") {
@@ -490,10 +561,22 @@ level_planes <- function(fun, values, label, legend, context) {
   counts[empty, ] <- NA
   lapply(seq_len(ncol(counts)), function(k) {
     list(
-      kind = "value", label = paste0(legend, ": ", colnames(counts)[k]),
+      kind = "value",
+      label = level_label(legend, colnames(counts)[k], balanced),
       value = unname(counts[, k])
     )
   })
+}
+
+#' The label of the plane of a level
+#'
+#' @param legend the factor, deparsed.
+#' @param level the level.
+#' @param balanced whether the counts of the levels are rebalanced.
+#' @returns `"<legend>: <level>"`, followed by `" (balanced)"`.
+#' @noRd
+level_label <- function(legend, level, balanced) {
+  paste0(legend, ": ", level, if (balanced) " (balanced)")
 }
 
 #' Weighted counts of the levels in each unit
