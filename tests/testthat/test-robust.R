@@ -133,6 +133,14 @@ test_that("the robust batch SOM reweights the observations (#63)", {
 
 test_that("the prototypes can be coordinate-wise medians (#208)", {
   d <- robust_data()
+  # The medians are values of the data. On the lattice of the iris
+  # measurements, some observations are as close to two prototypes up to a
+  # few ulps, and the platforms decide these near ties differently: the
+  # reference sums the distances in long double, and clang fuses the
+  # products into the sums on macOS ARM. Jittered data have no near ties.
+  d$X <- d$X + withr::with_seed(83, matrix(
+    stats::rnorm(length(d$X), sd = 0.01), nrow(d$X)
+  ))
   model <- som_model(som_grid(5, 4),
     init = d$init, algorithm = som_batch(robust = "median")
   )
