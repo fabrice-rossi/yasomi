@@ -24,10 +24,12 @@
 \item{object, model}{an object of class \code{"som_super_cluster"} (see
 \code{\link[=super_cluster]{super_cluster()}}).}
 
-\item{type}{the display (see Details).}
+\item{type}{the display (see Details; that of the usage for the
+super-clusters of a self-organising map).}
 
 \item{...}{for the displays of the map, arguments of
-\code{\link[=autoplot.som_fit]{autoplot.som_fit()}}; nothing otherwise.}
+\code{\link[=autoplot.som_fit]{autoplot.som_fit()}}, or of \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}} for a GTM; nothing
+otherwise.}
 
 \item{data}{for \code{"components"} with \code{planes} (in \code{...}): \code{NULL}
 (default) or the data in which the planes are evaluated (see
@@ -66,6 +68,16 @@ against their number, from 1 to 20 (or to the number of units, or to
 the units of the map, the circle the chosen number.
 }
 
+The super-clusters of a generative topographic mapping (GTM) are drawn by
+its own displays (see \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}), with the borders between the
+super-clusters: \code{"means"} (default), the posterior means of the
+observations, coloured by super-cluster (unless \code{colour} is given), over
+the magnification factors; \code{"responsibilities"}, \code{"magnification"},
+\code{"mass"}, \code{"components"} and \code{"prototypes"}. A border that follows a
+stretched region of the map (dark) separates distant groups, a border in
+a light region cuts a dense group. \code{"dendrogram"} and \code{"variance"} are
+those of a map.
+
 The displays of the map need a cut of the tree; \code{"dendrogram"} and
 \code{"variance"} need a tree (not a clustering given by the user), and
 \code{"variance"} the training data of the map.
@@ -81,6 +93,10 @@ autoplot(clusters, type = "dendrogram")
 autoplot(clusters, type = "variance")
 autoplot(clusters, type = "components")
 autoplot(clusters, type = "data", values = iris$Species)
+
+# the super-clusters of a GTM
+gtm <- fit(gtm_model(som_grid(14, 10, topology = "hexagonal")), X)
+autoplot(super_cluster(gtm, k = 3))
 \dontshow{\}) # examplesIf}
 }
 \seealso{

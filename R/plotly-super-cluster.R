@@ -37,6 +37,12 @@
 #' another partition when the slider moves: the super-clusters can be
 #' corrected by hand, then given back to [super_cluster()] as `clusters`.
 #'
+#' The super-clusters of a generative topographic mapping are drawn by the
+#' displays of [som_plotly.gtm_fit()], the posterior means coloured by
+#' super-cluster by default (see [autoplot.som_super_cluster()]). They show
+#' one partition: `k` is `NULL` or one number, without a slider, and their
+#' groups cannot be edited.
+#'
 #' @param object super-clusters, an object of class `"som_super_cluster"`
 #'   (see [super_cluster()]).
 #' @param type the display of the map (see [autoplot.som_super_cluster()]).
@@ -82,10 +88,18 @@ som_plotly.som_super_cluster <- function(object,
                                          k = NULL,
                                          ...) {
   call <- rlang::current_env()
-  type <- match.arg(type)
+  gtm <- inherits(object$map, "gtm_fit")
+  type <- if (gtm) {
+    gtm_super_cluster_type(if (!missing(type)) type, trees = FALSE)
+  } else {
+    match.arg(type)
+  }
   labels <- vapply(rlang::enquos(...), argument_label, character(1))
   dots <- list(...)
   given <- rlang::names2(dots)
+  if (gtm) {
+    return(gtm_super_cluster_plotly(object, type, k, dots, labels, call))
+  }
   allowed <- c(
     setdiff(display_arguments(), "borders"), "link", "edit_groups", "tooltip",
     "glyph_size"
@@ -118,6 +132,42 @@ som_plotly.som_super_cluster <- function(object,
   options$partitions <- partitions
   with_touch(
     plotly_display(object$map, type, options, c(given, "borders"), call)
+  )
+}
+
+#' Interactive display of plotly of the super-clusters of a GTM
+#'
+#' @param object an object of class `"som_super_cluster"`, whose map is a
+#'   GTM.
+#' @param type the display.
+#' @param k `NULL` or a number of super-clusters.
+#' @param dots,labels,call see `gtm_super_cluster_options()`.
+#' @returns A plotly figure.
+#' @noRd
+gtm_super_cluster_plotly <- function(object, type, k, dots, labels, call) {
+  if (!is.null(k)) {
+    if (length(k) > 1L) {
+      cli::cli_abort(
+        c("The displays of a GTM show one number of super-clusters",
+          "x" = "{.arg k} has {length(k)} values.",
+          "i" = "The slider is for the super-clusters of a self-organising
+            map."
+        ),
+        class = "yasomi_error_unsupported",
+        call = call
+      )
+    }
+    object$cluster <- super_cluster_partitions(object, k, call)$clusters[[1]]
+    object$k <- k
+  }
+  rlang::check_installed("plotly", reason = "to draw interactive displays.")
+  display <- gtm_super_cluster_options(
+    object, type, dots, labels, "som_plotly", call
+  )
+  options <- display$options
+  options$tooltip <- tooltip_parts(options$tooltip, call = call)
+  with_touch(
+    gtm_plotly_display(object$map, type, options, display$given, call)
   )
 }
 

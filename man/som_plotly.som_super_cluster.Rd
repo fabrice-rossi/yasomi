@@ -66,6 +66,12 @@ With \code{edit_groups = TRUE} (see the section "Groups defined by hand" of
 of the partition shown, in their colours, and starts again from those of
 another partition when the slider moves: the super-clusters can be
 corrected by hand, then given back to \code{\link[=super_cluster]{super_cluster()}} as \code{clusters}.
+
+The super-clusters of a generative topographic mapping are drawn by the
+displays of \code{\link[=som_plotly.gtm_fit]{som_plotly.gtm_fit()}}, the posterior means coloured by
+super-cluster by default (see \code{\link[=autoplot.som_super_cluster]{autoplot.som_super_cluster()}}). They show
+one partition: \code{k} is \code{NULL} or one number, without a slider, and their
+groups cannot be edited.
 }
 \examples{
 \dontshow{if (requireNamespace("plotly", quietly = TRUE)) withAutoprint(\{ # examplesIf}

@@ -215,6 +215,10 @@ som_girafe.som_fit <- function(object,
 #' `"hits"` display are filled by super-cluster (unless `fill` is given), and
 #' the tooltip of each unit gives its super-cluster as its group.
 #'
+#' The super-clusters of a generative topographic mapping are drawn by the
+#' displays of [som_girafe.gtm_fit()], the posterior means coloured by
+#' super-cluster by default (see [autoplot.som_super_cluster()]).
+#'
 #' @param object super-clusters, an object of class `"som_super_cluster"`
 #'   (see [super_cluster()]), whose tree is cut.
 #' @param type the display of the map (see [autoplot.som_super_cluster()]).
@@ -222,7 +226,8 @@ som_girafe.som_fit <- function(object,
 #'   [som_girafe()][som_girafe.som_fit()] except `borders`: those of the
 #'   displays, `link` (whose menu of the groups selects the observations of
 #'   the super-clusters), `edit_groups` (whose editor starts from the
-#'   super-clusters), `tooltip` and `glyph_size`.
+#'   super-clusters), `tooltip` and `glyph_size`; for a GTM, those of
+#'   [som_girafe()][som_girafe.gtm_fit()] except `borders`.
 #' @param ggplot whether to return the ggplot object, with the interactive
 #'   layer, rather than the figure of ggiraph.
 #' @returns A figure of ggiraph (an htmlwidget, see [ggiraph::girafe()]), or
@@ -247,10 +252,18 @@ som_girafe.som_super_cluster <- function(object,
                                          ...,
                                          ggplot = FALSE) {
   call <- rlang::current_env()
-  type <- match.arg(type)
+  gtm <- inherits(object$map, "gtm_fit")
+  type <- if (gtm) {
+    gtm_super_cluster_type(if (!missing(type)) type, trees = FALSE)
+  } else {
+    match.arg(type)
+  }
   labels <- vapply(rlang::enquos(...), argument_label, character(1))
   dots <- list(...)
   given <- rlang::names2(dots)
+  if (gtm) {
+    return(gtm_super_cluster_girafe(object, type, dots, labels, ggplot, call))
+  }
   check_display_dots(
     given, c(
       setdiff(display_arguments(), "borders"), "link", "edit_groups",
@@ -304,6 +317,35 @@ som_girafe.som_super_cluster <- function(object,
   groups <- if ("borders" %in% display_used(type)) object$cluster
   figure <- with_girafe_link(figure, object$map, link, groups)
   with_girafe_editor(figure, display$editor)
+}
+
+#' Interactive display of ggiraph of the super-clusters of a GTM
+#'
+#' @param object an object of class `"som_super_cluster"`, whose map is a
+#'   GTM.
+#' @param type the display.
+#' @param dots,labels,call see `gtm_super_cluster_options()`.
+#' @param ggplot whether to return the ggplot object.
+#' @returns A figure of ggiraph, or a ggplot object.
+#' @noRd
+gtm_super_cluster_girafe <- function(object, type, dots, labels, ggplot,
+                                     call) {
+  check_flag(ggplot, call = call)
+  rlang::check_installed(c("ggplot2", "ggiraph"),
+    reason = "to draw interactive displays."
+  )
+  display <- gtm_super_cluster_options(
+    object, type, dots, labels, "som_girafe", call
+  )
+  options <- display$options
+  options$tooltip <- gtm_girafe_tooltip(
+    options$tooltip, type, "tooltip" %in% display$given, call
+  )
+  plot <- gtm_girafe_display(object$map, type, options, display$given, call)
+  if (ggplot) {
+    return(plot)
+  }
+  ggiraph::girafe(ggobj = plot, options = som_girafe_options())
 }
 
 #' Interactive displays of the descriptions with ggiraph

@@ -539,6 +539,11 @@ given by `fortify()` methods and by functions returning data frames.
   draws its responsibilities on the map, smoothed in the page. The
   component planes of `som_plotly()` show one variable at a time, chosen
   in a menu.
+* The super-clusters of a GTM are drawn by its own displays in `autoplot()`,
+  `som_plotly()` and `som_girafe()`: by default the posterior means of the
+  observations, coloured by super-cluster, over the magnification factors
+  with the borders of the super-clusters. They were drawn on the hit map
+  and the u-matrix of a SOM (#222).
 * `som_rgl()` of a GTM and the `"surface"` display of `som_plotly()` draw the
   landscape of its magnification factors, on a logarithmic scale, with the
   observations at their posterior means: a relief on a flat map, a tube on

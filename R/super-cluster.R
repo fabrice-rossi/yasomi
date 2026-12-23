@@ -704,6 +704,16 @@ explained_variance <- function(object, max_k, call) {
 #'   `k` when it is larger); the dashed line is the proportion explained by
 #'   the units of the map, the circle the chosen number.
 #'
+#' The super-clusters of a generative topographic mapping (GTM) are drawn by
+#' its own displays (see [autoplot.gtm_fit()]), with the borders between the
+#' super-clusters: `"means"` (default), the posterior means of the
+#' observations, coloured by super-cluster (unless `colour` is given), over
+#' the magnification factors; `"responsibilities"`, `"magnification"`,
+#' `"mass"`, `"components"` and `"prototypes"`. A border that follows a
+#' stretched region of the map (dark) separates distant groups, a border in
+#' a light region cuts a dense group. `"dendrogram"` and `"variance"` are
+#' those of a map.
+#'
 #' The displays of the map need a cut of the tree; `"dendrogram"` and
 #' `"variance"` need a tree (not a clustering given by the user), and
 #' `"variance"` the training data of the map.
@@ -713,9 +723,11 @@ explained_variance <- function(object, max_k, call) {
 #' @param data for `"components"` with `planes` (in `...`): `NULL`
 #'   (default) or the data in which the planes are evaluated (see
 #'   [fortify.som_fit()]).
-#' @param type the display (see Details).
+#' @param type the display (see Details; that of the usage for the
+#'   super-clusters of a self-organising map).
 #' @param ... for the displays of the map, arguments of
-#'   [autoplot.som_fit()]; nothing otherwise.
+#'   [autoplot.som_fit()], or of [autoplot.gtm_fit()] for a GTM; nothing
+#'   otherwise.
 #' @returns `autoplot()` returns a ggplot object. `fortify()` returns a data
 #'   frame: for the displays of the map, that of [fortify.som_fit()]; for
 #'   `"dendrogram"`, one row per segment of the tree, with columns `x`, `y`,
@@ -733,6 +745,10 @@ explained_variance <- function(object, max_k, call) {
 #' autoplot(clusters, type = "variance")
 #' autoplot(clusters, type = "components")
 #' autoplot(clusters, type = "data", values = iris$Species)
+#'
+#' # the super-clusters of a GTM
+#' gtm <- fit(gtm_model(som_grid(14, 10, topology = "hexagonal")), X)
+#' autoplot(super_cluster(gtm, k = 3))
 #' @exportS3Method ggplot2::autoplot
 autoplot.som_super_cluster <- function(object,
                                        type = c(
@@ -743,7 +759,11 @@ autoplot.som_super_cluster <- function(object,
                                          "u_star_matrix", "gradient"
                                        ),
                                        ...) {
-  type <- match.arg(type)
+  type <- if (inherits(object$map, "gtm_fit")) {
+    gtm_super_cluster_type(if (!missing(type)) type, trees = TRUE)
+  } else {
+    match.arg(type)
+  }
   labels <- vapply(rlang::enquos(...), argument_label, character(1))
   super_cluster_display(object, type, list(...), labels)$draw()
 }
@@ -759,7 +779,11 @@ fortify.som_super_cluster <- function(model, data,
                                         "u_star_matrix", "gradient"
                                       ),
                                       ...) {
-  type <- match.arg(type)
+  type <- if (inherits(model$map, "gtm_fit")) {
+    gtm_super_cluster_type(if (!missing(type)) type, trees = TRUE)
+  } else {
+    match.arg(type)
+  }
   labels <- vapply(rlang::enquos(...), argument_label, character(1))
   dots <- list(...)
   ## the data of the planes, the second argument of the generic
@@ -767,6 +791,70 @@ fortify.som_super_cluster <- function(model, data,
     dots$data <- data
   }
   super_cluster_display(model, type, dots, labels)$data
+}
+
+#' Display of the super-clusters of a GTM chosen by the user
+#'
+#' @param type `NULL` for the default display, or the `type` argument.
+#' @param trees whether the displays of the tree are available.
+#' @returns The display, a string.
+#' @noRd
+gtm_super_cluster_type <- function(type, trees) {
+  match.arg(type, c(
+    "means", "responsibilities", "magnification", "mass", "components",
+    "prototypes", if (trees) c("dendrogram", "variance")
+  ))
+}
+
+#' Options of a display of the super-clusters of a GTM
+#'
+#' @param object an object of class `"som_super_cluster"`, whose map is a
+#'   GTM.
+#' @param type the display.
+#' @param dots the arguments of the display of the map, a list.
+#' @param labels the expressions of these arguments, as strings.
+#' @param generic the name of the function that draws the display, whose
+#'   method for a GTM gives the arguments and their default values.
+#' @param call the environment of the call, for the error messages.
+#' @returns A list with `options`, the arguments of the display, the
+#'   borders being those of the super-clusters and the observations of the
+#'   `"means"` display being coloured by super-cluster unless `colour` is
+#'   given, and `given`, the names of those that are given.
+#' @noRd
+gtm_super_cluster_options <- function(object, type, dots, labels, generic,
+                                      call) {
+  fn <- paste0(generic, ".gtm_fit")
+  defaults <- as.list(formals(get(fn, mode = "function")))
+  defaults[c("object", "type", "borders", "ggplot", "...")] <- NULL
+  given <- rlang::names2(dots)
+  check_display_dots(given, names(defaults), fn, call)
+  check_cut(object, call = call)
+  options <- utils::modifyList(lapply(defaults, eval), dots, keep.null = TRUE)
+  options$borders <- object$cluster
+  options$values_label <- "values"
+  options$colour_label <- "super-cluster"
+  if ("colour" %in% given) {
+    options$colour_label <- labels[["colour"]]
+  } else if (type == "means") {
+    unit <- if (is.null(options$new_data)) {
+      object$map$unit
+    } else {
+      max.col(
+        gtm_responsibilities(object$map, options$new_data, call = call)$
+          responsibilities,
+        ties.method = "first"
+      )
+    }
+    options$colour <- factor(
+      object$cluster[unit], sort(unique(object$cluster))
+    )
+    given <- c(given, "colour")
+    if (!("tooltip" %in% given)) {
+      ## the tooltips give the super-cluster as the value of the colour
+      options$tooltip <- setdiff(options$tooltip, "group")
+    }
+  }
+  list(options = options, given = c(given, "borders"))
 }
 
 #' Display of super-clusters
@@ -802,6 +890,15 @@ super_cluster_display <- function(object, type, dots, labels,
       return(dendrogram_display(object))
     }
     return(variance_display(object, call))
+  }
+  if (inherits(object$map, "gtm_fit")) {
+    display <- gtm_super_cluster_options(
+      object, type, dots, labels, "autoplot", call
+    )
+    return(gtm_display(
+      object$map, type, display$options, display$given,
+      call = call
+    ))
   }
   check_cut(object, call = call)
   given <- rlang::names2(dots)
