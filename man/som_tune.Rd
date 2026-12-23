@@ -68,10 +68,12 @@ components
 \item \code{results}: a data frame with one row per fitted map, one column per
 tuned argument (the candidate values, or descriptions of them when
 they are not single numbers, strings or flags: \code{"principal component analysis"}, \code{"random (<method>)"}, \code{"layout of the observations in the plane (<n> neighbours)"} and \code{"given prototypes"} for the
-initialisations, \code{"batch (<annealing>)"} (with \code{robust} and
-\code{"adaptive"} when they are used), \code{"online"} and \code{"median (<annealing>)"} for the algorithms, the dimensions, topology and
-shape of a grid, e.g. \code{"8 x 6 hexagonal torus"}, \code{"sphere (<size> units)"}, and \code{"default"} for \code{NULL}), \code{run} (the index of
-the fit for a configuration with a random initialisation, 1
+initialisations, \code{"batch (<annealing>)"} (with the method of the
+robust updates and \code{"adaptive"} when they are used), \code{"online"}
+and \code{"median (<annealing>)"} for the algorithms, the dimensions,
+topology and shape of a grid, e.g. \code{"8 x 6 hexagonal torus"},
+\code{"sphere (<size> units)"}, and \code{"default"} for \code{NULL}), \code{run} (the
+index of the fit for a configuration with a random initialisation, 1
 otherwise), \code{criterion} (the value of the criterion, cross-validated
 with \code{folds}) and
 \code{quantisation_error}; with \code{measures}, one column per measure (by its
@@ -248,12 +250,14 @@ Other SOM fitting:
 \code{\link[=fit.som_model]{fit.som_model()}},
 \code{\link[=nystrom_data]{nystrom_data()}},
 \code{\link[=reduced_data]{reduced_data()}},
+\code{\link[=som_adaptive]{som_adaptive()}},
 \code{\link[=som_batch]{som_batch()}},
 \code{\link[=som_grid]{som_grid()}},
 \code{\link[=som_init_pca]{som_init_pca()}},
 \code{\link[=som_median]{som_median()}},
 \code{\link[=som_model]{som_model()}},
 \code{\link[=som_online]{som_online()}},
+\code{\link[=som_robust]{som_robust()}},
 \code{\link[=som_sphere]{som_sphere()}},
 \code{\link[=suggest_grid]{suggest_grid()}},
 \code{\link[=update.som_model]{update.som_model()}}

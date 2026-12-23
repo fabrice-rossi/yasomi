@@ -9,7 +9,7 @@
   object,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
     "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix",
-    "gradient"),
+    "gradient", "weights"),
   fill = NULL,
   form = NULL,
   variables = NULL,
@@ -34,7 +34,7 @@
   data,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
     "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix",
-    "gradient"),
+    "gradient", "weights"),
   fill = NULL,
   form = NULL,
   variables = NULL,
@@ -70,7 +70,8 @@ factor).}
 \code{"both"} or \code{"difference"} (see Details). For \code{"components"}: \code{NULL}
 (default) or the form of the numerical planes, \code{"cells"} (default) or
 \code{"smooth"}, and that of the factors, \code{"bars"}, \code{"main"} or \code{"props"},
-one of each at most (see Details).}
+one of each at most (see Details). For \code{"weights"}: \code{NULL} or
+\code{"history"} (default), or \code{"bars"}.}
 
 \item{variables}{for \code{"components"}: \code{NULL} (default, all the variables)
 or the names or indices of the variables to display (the variables of
@@ -189,7 +190,13 @@ columns \code{kind} (\code{"observation"} or \code{"prototype"}), \code{unit}, \
 \item \code{"mds"}: one row per unit, with columns \code{unit}, \code{x} and \code{y} (its
 coordinates), \code{size} (its number of observations) and \code{fill} when
 \code{fill} is given;
-\item \code{"training"}: see \code{\link[=fortify.som_training]{fortify.som_training()}}.
+\item \code{"training"}: see \code{\link[=fortify.som_training]{fortify.som_training()}};
+\item \code{"weights"}: one row per view and per update of the weights
+(\code{"history"}, the first row of each view giving its initial weight)
+or per view (\code{"bars"}, the final weights), with columns \code{assignment}
+(the assignment before the update, 0 for the start), \code{view} (the
+variable, group or dissimilarity), \code{weight} (the weight of the view)
+and \code{share} (its share of the dispersion).
 }
 }
 \description{
@@ -367,6 +374,14 @@ of the observations during the training, and the other quality
 measures of \code{\link[=training_quality]{training_quality()}} when the map was fitted with
 \code{keep_history = TRUE} (see \code{\link[=autoplot.som_training]{autoplot.som_training()}}). Available for
 every map.
+\item \code{"weights"}: the adaptive weights of the map (see \code{\link[=som_adaptive]{som_adaptive()}}),
+as the share of each view (a variable, a group of variables or a
+dissimilarity) in the total dispersion of the weighted data. The
+views start standardised, with equal shares. With \code{form = "history"}
+(default), the shares after each update of the training, from the
+start (assignment 0); with \code{form = "bars"}, the final shares, the
+dashed line marking equal shares. Available for maps fitted with
+adaptive weights.
 }
 
 The glyphs are chosen by \code{glyph}: parallel coordinates (\code{"lines"}, the

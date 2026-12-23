@@ -20,6 +20,8 @@ reference:
   - som_model
   - update.som_model
   - som_batch
+  - som_robust
+  - som_adaptive
   - som_online
   - som_median
   - som_init_pca

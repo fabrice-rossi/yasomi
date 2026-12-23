@@ -72,6 +72,7 @@ fit_som.dist_list <- function(data, model, weights, keep_data, keep_history,
     "dissimilarities",
     call = call
   )
+  warn_random_sparse(model, call)
   control <- model_control(model, keep_history)
   squared <- lapply(data, function(d) as.matrix(d)^2)
   # the dissimilarities start standardised, the initialisation included
@@ -94,12 +95,33 @@ fit_som.dist_list <- function(data, model, weights, keep_data, keep_history,
     report_training(result$trace, model)
   }
   names(result$alpha) <- names(data)
-  map <- new_som_fit(model, result$prototypes, result$unit, result$trace,
-    data = if (keep_data) combine_dissimilarities(data, result$alpha),
-    weights = weights, cache = result$cache, history = result$history,
-    class = "som_relational"
-  )
-  map$dissimilarity_weights <- result$alpha
+  sparse <- isTRUE(model$algorithm$adaptive$sparse)
+  if (sparse && model$algorithm$adaptive$refit) {
+    alpha <- stats::setNames(
+      refit_weights(result$chance, result$kept, floor = 0), names(data)
+    )
+    if (verbose) {
+      report_refit(result$kept, model)
+    }
+    map <- fit_som(combine_dissimilarities(data, alpha),
+      refit_model(model, result$prototypes), weights, keep_data,
+      keep_history, verbose,
+      call = call
+    )
+    map$model <- model
+  } else {
+    alpha <- result$alpha
+    map <- new_som_fit(model, result$prototypes, result$unit, result$trace,
+      data = if (keep_data) combine_dissimilarities(data, alpha),
+      weights = weights, cache = result$cache, history = result$history,
+      class = "som_relational"
+    )
+  }
+  map$dissimilarity_weights <- alpha
+  map$weight_history <- result$weight_history
+  if (sparse) {
+    map$sparse <- sparse_component(map, result, result$alpha)
+  }
   map
 }
 
@@ -166,8 +188,11 @@ combine_new_dissimilarities <- function(object, new_data, call) {
 #' @param control the training parameters given by `model_control()`.
 #' @param start the initial weights of the dissimilarities.
 #' @returns A list with components `prototypes`, `unit`, `trace`, `history`
-#'   and `cache` (as for `relational_som_continuous()`) and `alpha`, the
-#'   final weights of the dissimilarities.
+#'   and `cache` (as for `relational_som_continuous()`), `alpha`, the
+#'   final weights of the dissimilarities, `weight_history` (see
+#'   `weight_history()`) and, for sparse weights, `chance` (see
+#'   `dissimilarity_chance()`), `kept` and `ratios` (see
+#'   `sparse_weights()`, at the last update).
 #' @noRd
 multiple_relational_som <- function(somgrid, squared, prototypes, weights,
                                     control, start) {
@@ -175,7 +200,10 @@ multiple_relational_som <- function(somgrid, squared, prototypes, weights,
   if (is.null(weights)) {
     weights <- rep(1, n)
   }
-  groups <- adaptive_groups(control$adaptive)
+  groups <- control$groups
+  chance <- if (isTRUE(control$adaptive$sparse)) {
+    dissimilarity_chance(squared, weights, groups, control$adaptive$margin)
+  }
   combine <- function(alpha) Reduce(`+`, Map(`*`, alpha, squared))
   # the halves of the squared norms of the prototypes, b^T D b / 2
   half_norms <- function(coefficients, d) {
@@ -210,8 +238,27 @@ multiple_relational_som <- function(somgrid, squared, prototypes, weights,
     dispersion <- vapply(squared, function(d) {
       sum(totals * half_norms(state$coefficients, d))
     }, numeric(1))
-    state$alpha <- adaptive_weights(dispersion, state$alpha, groups)
+    if (is.null(chance)) {
+      state$alpha <- adaptive_weights(dispersion, state$alpha, groups)
+    } else {
+      # the between dispersion is the total dispersion of the
+      # neighbourhoods minus their within dispersion
+      reach <- colSums(nv)[state$unit]
+      between <- view_totals(
+        colSums(weights * reach * chance$centred) - dispersion,
+        chance$views
+      )
+      sparse <- sparse_weights(
+        between, chance, influence_sums(state$unit, weights, nv),
+        state$kept, state$alpha[chance$first],
+        floor = 0
+      )
+      state$alpha <- sparse$lambda[chance$views]
+      state$kept <- sparse$kept
+      state$ratios <- sparse$ratios
+    }
     state$diss <- combine(state$alpha)
+    state$updates <- c(state$updates, list(state$alpha))
     state
   }
   alpha <- unname(start)
@@ -219,7 +266,8 @@ multiple_relational_som <- function(somgrid, squared, prototypes, weights,
     control,
     list(
       unit = rep(1L, n), coefficients = prototypes, alpha = alpha,
-      diss = combine(alpha)
+      diss = combine(alpha), updates = list(),
+      kept = if (!is.null(chance)) rep(TRUE, nrow(chance$sums))
     ),
     assign, update
   )
@@ -229,6 +277,8 @@ multiple_relational_som <- function(somgrid, squared, prototypes, weights,
     prototypes = state$coefficients, unit = state$unit,
     trace = result$trace, history = result$history,
     cache = list(Dalpha = final$d_alpha, nf = final$nf),
-    alpha = state$alpha
+    alpha = state$alpha,
+    weight_history = weight_history(start, state$updates, names(start)),
+    chance = chance, kept = state$kept, ratios = state$ratios
   )
 }

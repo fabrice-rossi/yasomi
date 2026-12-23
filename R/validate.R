@@ -327,7 +327,7 @@ check_not_robust <- function(algorithm, data_type,
   if (robust_code(algorithm) > 0) {
     cli::cli_abort(
       c("The robust updates are not implemented for {data_type}",
-        "i" = "Use {.code som_batch(robust = \"none\")}."
+        "i" = "Use {.code som_batch(robust = FALSE)}."
       ),
       class = "yasomi_error_unsupported",
       call = call
@@ -338,7 +338,7 @@ check_not_robust <- function(algorithm, data_type,
 
 #' Abort on coordinate-wise medians for data without variables
 #'
-#' The coordinate-wise medians of `som_batch(robust = "median")` need the
+#' The coordinate-wise medians of `som_robust("median")` need the
 #' variables of vector data: dissimilarities and kernels have none, and
 #' principal coordinates rotate them.
 #'
@@ -350,14 +350,14 @@ check_not_robust <- function(algorithm, data_type,
 check_median_update <- function(algorithm, data,
                                 call = rlang::caller_env()) {
   without_variables <- data_type(data) != "numerical"
-  if (identical(algorithm$robust, "median") && without_variables) {
+  if (identical(algorithm$robust$method, "median") && without_variables) {
     # nolint next: object_usage_linter. Used in a cli message.
     what <- type_description(data_type(data))
     cli::cli_abort(
       c("The coordinate-wise medians need the variables of vector data",
         "x" = "{.arg data} holds {what}.",
-        "i" = "Use another {.arg robust} update in {.fn som_batch}, or
-          {.fn som_median} for dissimilarities."
+        "i" = "Use another method of {.fn som_robust}, or {.fn som_median}
+          for dissimilarities."
       ),
       class = "yasomi_error_unsupported",
       call = call

@@ -359,7 +359,7 @@ test_that("the indicators of a factor share an adaptive weight", {
   direct <- fit(
     update(model,
       scaling = "none",
-      algorithm = som_batch(adaptive = plain$coding$assign)
+      algorithm = grouped_batch(plain$coding$assign)
     ),
     scaled
   )
@@ -367,18 +367,18 @@ test_that("the indicators of a factor share an adaptive weight", {
   expect_equal(adaptive$variable_weights, direct$variable_weights)
   # groups of the variables, not of the columns
   groups <- c("numbers", "numbers", "colour", "levels", "levels", "levels")
-  grouped <- fit(update(model, algorithm = som_batch(adaptive = groups)), data)
+  grouped <- fit(update(model, algorithm = grouped_batch(groups)), data)
   direct <- fit(
     update(model,
       scaling = "none",
-      algorithm = som_batch(adaptive = groups[plain$coding$assign])
+      algorithm = grouped_batch(groups[plain$coding$assign])
     ),
     scaled
   )
   expect_equal(grouped$prototypes, direct$prototypes)
   columns <- rep(1:2, length.out = ncol(scaled))
   expect_error(
-    fit(update(model, algorithm = som_batch(adaptive = columns)), data),
+    fit(update(model, algorithm = grouped_batch(columns)), data),
     class = "yasomi_error_dimension"
   )
 })

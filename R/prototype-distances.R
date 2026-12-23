@@ -12,7 +12,7 @@
 #'
 #' - for vector data, the Euclidean distances between the prototypes, in
 #'   the space of the data scaled by `scaling` (see [som_model()]) and, for
-#'   a map with adaptive weights ([som_batch()]), weighted by the weights of
+#'   a map with adaptive weights ([som_adaptive()]), weighted by the weights of
 #'   the variables, which are folded into the scaling;
 #' - for a relational map, the distances given by the relational formula
 #'   (Rossi, 2014), which can give negative squared distances when the

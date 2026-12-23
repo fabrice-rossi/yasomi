@@ -280,6 +280,15 @@ test_that("som_girafe() draws figures of ggiraph", {
     length(som_girafe(map, type = "training", ggplot = TRUE)$layers),
     length(ggplot2::autoplot(map, type = "training")$layers)
   )
+  adaptive <- fit(
+    update(map$model, algorithm = som_batch(adaptive = TRUE)),
+    map$data
+  )
+  expect_s3_class(som_girafe(adaptive, type = "weights"), "girafe")
+  expect_identical(
+    length(som_girafe(adaptive, type = "weights", ggplot = TRUE)$layers),
+    1L
+  )
   options <- som_girafe_options()
   expect_true(all(vapply(options, is.list, logical(1))))
   ## the toolbar stays on touch screens, without the zoom by a rectangle

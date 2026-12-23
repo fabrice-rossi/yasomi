@@ -206,7 +206,7 @@ test_that("the maps of a Nyström approximation are described", {
   expect_s3_class(online, "som_nystrom")
   expect_s3_class(
     fit(
-      som_model(som_grid(3, 2), algorithm = som_batch(robust = "huber")),
+      som_model(som_grid(3, 2), algorithm = som_batch(robust = TRUE)),
       approximation
     ),
     "som_nystrom"

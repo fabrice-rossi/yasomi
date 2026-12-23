@@ -11,7 +11,7 @@ som_plotly(object, ...)
   object,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
     "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix",
-    "gradient", "surface", "selection"),
+    "gradient", "weights", "surface", "selection"),
   fill = NULL,
   form = NULL,
   variables = NULL,
@@ -116,9 +116,9 @@ layout shapes, under invisible points at the centres of the units, which
 carry the tooltips and the colour bar; the cells of the levels of a
 factor form one trace per level, which a click on the legend shows or
 hides; the bars of a variable form one trace too, and the lines and the
-stars of the glyphs a single trace. The \code{"training"} display is
-converted from \code{\link[=autoplot.som_fit]{autoplot.som_fit()}} by \code{\link[plotly:ggplotly]{plotly::ggplotly()}}, which needs
-ggplot2.
+stars of the glyphs a single trace. The \code{"training"} and \code{"weights"}
+displays are converted from \code{\link[=autoplot.som_fit]{autoplot.som_fit()}} by
+\code{\link[plotly:ggplotly]{plotly::ggplotly()}}, which needs ggplot2.
 
 The \code{"components"} display shows one plane at a time, chosen in a menu.
 The planes are those of \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}: the variables, or the
@@ -233,9 +233,10 @@ super-cluster (its item "no group" clears the selection), and shows the
 group selected. On the displays on the grid, the observations are
 invisible points spread around their units; on \code{"projection"}, they are
 its points, and on \code{"surface"}, its points too, selected by a click
-(plotly has no box in three dimensions). \code{"mds"} and \code{"training"}, which
-do not draw the observations, ignore \code{link}. The figure can change the
-options of the selection with \code{\link[plotly:highlight]{plotly::highlight()}}.
+(plotly has no box in three dimensions). \code{"mds"}, \code{"training"} and
+\code{"weights"}, which do not draw the observations, ignore \code{link}. The
+figure can change the options of the selection with
+\code{\link[plotly:highlight]{plotly::highlight()}}.
 
 Other plotly figures linked with \code{\link[plotly:highlight]{plotly::highlight()}} keep the box of
 their selection (plotly.js 2) and send it again whenever the selection

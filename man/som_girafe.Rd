@@ -11,7 +11,7 @@ som_girafe(object, ...)
   object,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
     "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix",
-    "gradient"),
+    "gradient", "weights"),
   fill = NULL,
   form = NULL,
   variables = NULL,

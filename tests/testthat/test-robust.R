@@ -11,8 +11,8 @@ naive_robust <- function(model, X, weights = NULL) {
   if (is.null(weights)) {
     weights <- rep(1, n)
   }
-  c <- algorithm$tuning
-  rho <- switch(algorithm$robust,
+  c <- algorithm$robust$tuning
+  rho <- switch(algorithm$robust$method,
     huber = function(u) ifelse(u <= c, 1, c / u),
     bisquare = function(u) ifelse(u < c, (1 - (u / c)^2)^2, 0),
     absolute = function(u) 1 / pmax(u, 1e-3)
@@ -101,7 +101,7 @@ test_that("the robust batch SOM reweights the observations (#63)", {
   grid <- som_grid(5, 4)
   for (robust in c("huber", "bisquare", "absolute")) {
     model <- som_model(grid,
-      init = d$init, algorithm = som_batch(robust = robust)
+      init = d$init, algorithm = som_batch(robust = som_robust(robust))
     )
     for (weights in list(NULL, d$weights)) {
       map <- fit(model, d$X, weights = weights)
@@ -117,14 +117,16 @@ test_that("the robust batch SOM reweights the observations (#63)", {
   # prototypes of the units, which the final assignment gives as usual
   model <- som_model(grid,
     init = d$init, assignment = "heskes",
-    algorithm = som_batch(robust = "huber")
+    algorithm = som_batch(robust = som_robust("huber"))
   )
   map <- fit(model, d$X)
   residual <- sqrt(rowSums((d$X - map$prototypes[map$unit, ])^2))
   u <- residual / weighted_median(residual, rep(1, nrow(d$X)))
   expect_equal(map$robust_weights, ifelse(u <= 2, 1, 2 / u))
   expect_true(all(tail(map$robust_weights, 2) < 0.1))
-  huge <- update(model, algorithm = som_batch(robust = "huber", tuning = 1e300))
+  huge <- update(model,
+    algorithm = som_batch(robust = som_robust("huber", tuning = 1e300))
+  )
   expect_identical(
     fit(huge, d$X)$prototypes,
     fit(update(model, algorithm = som_batch()), d$X)$prototypes
@@ -142,7 +144,7 @@ test_that("the prototypes can be coordinate-wise medians (#208)", {
     stats::rnorm(length(d$X), sd = 0.01), nrow(d$X)
   ))
   model <- som_model(som_grid(5, 4),
-    init = d$init, algorithm = som_batch(robust = "median")
+    init = d$init, algorithm = som_batch(robust = som_robust("median"))
   )
   incomplete <- d$X
   incomplete[c(1, 10, 100), 2] <- NA
@@ -167,7 +169,7 @@ test_that("the prototypes can be coordinate-wise medians (#208)", {
   # the stepwise annealing, Heskes' rule and the threads
   stepwise <- update(model,
     assignment = "heskes",
-    algorithm = som_batch("stepwise", robust = "median")
+    algorithm = som_batch("stepwise", robust = som_robust("median"))
   )
   map <- fit(stepwise, incomplete)
   withr::with_options(
@@ -177,7 +179,9 @@ test_that("the prototypes can be coordinate-wise medians (#208)", {
 })
 
 test_that("the coordinate-wise medians take the midpoint of ties (#208)", {
-  model <- som_model(som_grid(1, 1), algorithm = som_batch(robust = "median"))
+  model <- som_model(som_grid(1, 1),
+    algorithm = som_batch(robust = som_robust("median"))
+  )
   x <- matrix(c(1, 2, 3, 10))
   median_of <- function(weights = NULL) {
     unname(fit(model, x, weights = weights)$prototypes[1, 1])
@@ -195,11 +199,13 @@ test_that("the robust updates reduce to the batch SOM without outliers", {
   model <- som_model(som_grid(5, 4), init = d$init)
   plain <- fit(model, d$X)
   expect_null(plain$robust_weights)
-  huge <- update(model, algorithm = som_batch(robust = "huber", tuning = 1e300))
+  huge <- update(model,
+    algorithm = som_batch(robust = som_robust("huber", tuning = 1e300))
+  )
   expect_identical(fit(huge, d$X)$prototypes, plain$prototypes)
   # the stepwise annealing, with missing values and the threads
   stepwise <- update(model,
-    algorithm = som_batch("stepwise", robust = "bisquare")
+    algorithm = som_batch("stepwise", robust = som_robust("bisquare"))
   )
   incomplete <- d$X
   incomplete[c(1, 10, 100), 2] <- NA
@@ -213,20 +219,33 @@ test_that("the robust updates reduce to the batch SOM without outliers", {
 
 test_that("the robust updates are described and checked", {
   expect_snapshot({
-    som_batch(robust = "huber")
-    som_batch("stepwise", robust = "bisquare", tuning = 5)
-    som_batch(robust = "absolute")
-    som_batch(robust = "median")
-    som_model(som_grid(3, 2), algorithm = som_batch(robust = "huber"))
+    som_robust()
+    som_robust("bisquare")
+    som_robust("absolute", tuning = 3)
+    som_batch(robust = TRUE)
+    som_batch(robust = som_robust("huber"))
+    som_batch("stepwise", robust = som_robust("bisquare", tuning = 5))
+    som_batch(robust = som_robust("absolute"))
+    som_batch(robust = som_robust("median"))
+    som_model(som_grid(3, 2), algorithm = som_batch(robust = TRUE))
   })
   expect_identical(
-    tune_label(som_batch(robust = "huber")),
+    tune_label(som_batch(robust = som_robust("huber"))),
     "batch (continuous, huber)"
   )
-  expect_snapshot(som_batch(robust = "huber", tuning = -1), error = TRUE)
+  expect_identical(som_batch(robust = TRUE), som_batch(robust = som_robust()))
+  expect_null(som_batch()$robust)
+  expect_identical(som_batch(robust = FALSE), som_batch())
+  expect_snapshot(error = TRUE, {
+    som_robust("huber", tuning = -1)
+    som_robust("tukey")
+    som_batch(robust = "huber")
+  })
   # the coordinate-wise medians need variables
   X <- robust_data()$X
-  model <- som_model(som_grid(3, 2), algorithm = som_batch(robust = "median"))
+  model <- som_model(som_grid(3, 2),
+    algorithm = som_batch(robust = som_robust("median"))
+  )
   expect_snapshot(error = TRUE, {
     fit(model, dist(X))
     fit(model, as_kernel_matrix(tcrossprod(X)))
@@ -244,7 +263,7 @@ test_that("robust relational and kernel maps match the vector map (#63)", {
   coefficients <- selection_matrix(rows, n)
   for (annealing in c("continuous", "stepwise")) {
     for (robust in c("huber", "bisquare", "absolute")) {
-      algorithm <- som_batch(annealing, robust = robust, cut = 0)
+      algorithm <- som_batch(annealing, robust = som_robust(robust), cut = 0)
       for (weights in list(NULL, d$weights)) {
         vector <- fit(
           som_model(grid, init = d$X[rows, ], algorithm = algorithm), d$X,
@@ -283,7 +302,7 @@ test_that("robust relational maps handle dissimilarities that are not Euclidean"
   d <- robust_data()
   manhattan <- dist(d$X, method = "manhattan")
   model <- som_model(som_grid(4, 3),
-    algorithm = som_batch(robust = "absolute")
+    algorithm = som_batch(robust = som_robust("absolute"))
   )
   # the negative squared distances count as zero, with a single warning
   expect_warning(

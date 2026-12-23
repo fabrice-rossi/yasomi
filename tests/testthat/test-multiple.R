@@ -200,7 +200,7 @@ test_that("Euclidean distances give the vector map with groups (#16, #215)", {
     )
     vector <- fit(
       som_model(som_grid(4, 3),
-        algorithm = som_batch(adaptive = groups, cut = 0)
+        algorithm = som_batch(adaptive = som_adaptive(groups = groups), cut = 0)
       ),
       d$X,
       weights = weights
@@ -218,14 +218,14 @@ test_that("groups of dissimilarities share their weights (#16)", {
   d <- multiple_data()
   blocks <- c(d$blocks, list(third = stats::dist(d$X[, 1])))
   model <- som_model(som_grid(4, 3),
-    algorithm = som_batch(adaptive = c(1, 2, 1))
+    algorithm = som_batch(adaptive = som_adaptive(groups = c(1, 2, 1)))
   )
   map <- fit(model, blocks)
   alpha <- map$dissimilarity_weights
   expect_identical(alpha[["first"]], alpha[["third"]])
   expect_equal(alpha[["first"]] * alpha[["second"]], 1)
   expect_snapshot(
-    fit(update(model, algorithm = som_batch(adaptive = 1:2)), blocks),
+    fit(update(model, algorithm = grouped_batch(1:2)), blocks),
     error = TRUE
   )
 })

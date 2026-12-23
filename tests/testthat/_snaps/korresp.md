@@ -86,11 +86,11 @@
 ---
 
     Code
-      fit(update(model, algorithm = som_batch(robust = "huber")), table)
+      fit(update(model, algorithm = som_batch(robust = TRUE)), table)
     Condition
       Error in `fit()`:
       ! The robust updates are not implemented for contingency tables
-      i Use `som_batch(robust = "none")`.
+      i Use `som_batch(robust = FALSE)`.
 
 ---
 

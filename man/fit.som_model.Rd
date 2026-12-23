@@ -88,15 +88,29 @@ the columns of the prototypes give the variable of each column;
 \item \code{robust_weights}: with the robust updates of \code{\link[=som_batch]{som_batch()}}, the
 robust weights of the observations computed from the final
 assignment;
-\item \code{variable_weights}: with the adaptive weights of the variables of
-\code{\link[=som_batch]{som_batch()}}, the final weights of the variables, one per column of
-the prototypes, named as them (the columns of a group, or the
-indicators of a factor, sharing their weight);
+\item \code{variable_weights}: with the adaptive weights of the variables
+(\code{\link[=som_adaptive]{som_adaptive()}}), the final weights of the variables, one per
+column of the prototypes, named as them (the columns of a group, or
+the indicators of a factor, sharing their weight);
 \item \code{medians}: for the median algorithm (\code{\link[=som_median]{som_median()}}), the indices
 of the observations that are the prototypes;
 \item \code{dissimilarity_weights}: for a map fitted to several dissimilarities,
 the weights of the dissimilarities (1 without adaptive weights), named
-as the elements of the list.
+as the elements of the list;
+\item \code{weight_history}: with adaptive weights, a matrix of their values
+during the training, one row per update and one column per weight of
+\code{variable_weights} or \code{dissimilarity_weights}. The first row holds
+the initial weights, and the row \code{k + 1} the weights computed after
+the assignment \code{k} of \code{trace} (of \code{sparse$trace} for sparse weights
+refitted). \code{autoplot(map, type = "weights")} draws it;
+\item \code{sparse}: with sparse adaptive weights (\code{\link[=som_adaptive]{som_adaptive()}}), a list
+describing the sparse training: \code{weights}, the weights at its end,
+as \code{variable_weights} or \code{dissimilarity_weights}; \code{views}, a data
+frame with one row per view (variable, group or dissimilarity) and
+columns \code{view} (its name), \code{kept} (whether it is kept) and \code{ratio}
+(the ratio of its between dispersion to its threshold at the last
+update); \code{margin}; and \code{trace}, the training trace of the sparse
+training (\code{trace} being that of the refit).
 }
 }
 \description{
@@ -199,9 +213,9 @@ multiply it by \eqn{\sqrt{w}}{sqrt(w)}.
 
 With \code{som_batch(adaptive = TRUE)}, the weights are adapted during the
 training, as the weights of the variables of vector data (de Carvalho et
-al., 2016; see the section "Adaptive weights of the variables" of
-\code{\link[=som_batch]{som_batch()}}). After each update of the prototypes, they minimise the
-energy of the map under the constraint that their product is 1:
+al., 2016; see \code{\link[=som_adaptive]{som_adaptive()}}). After each update of the prototypes,
+they minimise the energy of the map under the constraint that their
+product is 1:
 \deqn{\lambda_m = \frac{(\prod_l S_l)^{1/M}}{S_m},}{lambda[m] =
 prod(S)^(1/M) / S[m],}
 where \eqn{M} is the number of dissimilarities and \eqn{S_m}{S[m]} the
@@ -217,8 +231,8 @@ computed by the relational formula from the dissimilarity \eqn{m}
 alone. Every dissimilarity then contributes the same amount,
 \eqn{\lambda_m S_m}{lambda[m] S[m]}, to the energy. A dissimilarity that
 varies little within the neighbourhoods, which the map therefore
-organises well, receives a large weight. With \code{adaptive} a vector giving
-the group of each dissimilarity, in the order of the list, the
+organises well, receives a large weight. With \code{som_adaptive(groups = )}
+giving the group of each dissimilarity, in the order of the list, the
 dissimilarities of a group share their weight.
 
 With adaptive weights, the map does not depend on the scales of the
@@ -235,14 +249,14 @@ combination with these weights. Multiplying a dissimilarity by a
 constant then changes its weight, not the map. The weights themselves
 depend on the scales: bring the dissimilarities to a common scale to
 compare them. A dissimilarity that the map makes nearly constant within
-its neighbourhoods can take almost all the weight (see the section
-"Adaptive weights of the variables" of \code{\link[=som_batch]{som_batch()}}).
+its neighbourhoods can take almost all the weight (see
+\code{\link[=som_adaptive]{som_adaptive()}}).
 
 When each dissimilarity is the Euclidean distance computed on a group of
 variables, the combination is the Euclidean distance of all the
 variables, each weighted by its group. With adaptive weights, the map is
 then the map of the vector data with the adaptive weights of these
-groups (\code{som_batch(adaptive = groups, cut = 0)}).
+groups (\code{som_batch(adaptive = som_adaptive(groups), cut = 0)}).
 
 Olteanu and Villa-Vialaneix (2015) give the weights a sum of 1 and
 update them by projected stochastic gradient steps during the online
@@ -400,12 +414,14 @@ Other SOM fitting:
 \code{\link[=as_kernel_matrix]{as_kernel_matrix()}},
 \code{\link[=nystrom_data]{nystrom_data()}},
 \code{\link[=reduced_data]{reduced_data()}},
+\code{\link[=som_adaptive]{som_adaptive()}},
 \code{\link[=som_batch]{som_batch()}},
 \code{\link[=som_grid]{som_grid()}},
 \code{\link[=som_init_pca]{som_init_pca()}},
 \code{\link[=som_median]{som_median()}},
 \code{\link[=som_model]{som_model()}},
 \code{\link[=som_online]{som_online()}},
+\code{\link[=som_robust]{som_robust()}},
 \code{\link[=som_sphere]{som_sphere()}},
 \code{\link[=som_tune]{som_tune()}},
 \code{\link[=suggest_grid]{suggest_grid()}},

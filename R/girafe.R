@@ -138,7 +138,7 @@ som_girafe.som_fit <- function(object,
                                  "prototypes", "data", "labels",
                                  "projection", "mds", "training",
                                  "smoothed_hits", "p_matrix",
-                                 "u_star_matrix", "gradient"
+                                 "u_star_matrix", "gradient", "weights"
                                ),
                                fill = NULL,
                                form = NULL,
@@ -483,7 +483,7 @@ girafe_display <- function(object, type, options, given,
   ## by the displays of glyphs
   extra <- if (type %in% c("prototypes", "data")) {
     c("link", "tooltip", "glyph_size")
-  } else if (type != "training") {
+  } else if (!type %in% c("training", "weights")) {
     c("link", "tooltip", "glyph", "glyph_size", "global_scale", "clock")
   }
   ## the displays on the grid, whose groups can be edited
@@ -501,7 +501,7 @@ girafe_display <- function(object, type, options, given,
   }
   display <- som_fit_display(object, type, shown, given, call, extra)
   plot <- display$draw()
-  if (type == "training") {
+  if (type %in% c("training", "weights")) {
     return(list(plot = plot))
   }
   grid <- object$model$grid

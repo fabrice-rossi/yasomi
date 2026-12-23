@@ -131,12 +131,12 @@
 #'     they are not single numbers, strings or flags: `"principal component
 #'     analysis"`, `"random (<method>)"`, `"layout of the observations in
 #'     the plane (<n> neighbours)"` and `"given prototypes"` for the
-#'     initialisations, `"batch (<annealing>)"` (with `robust` and
-#'     `"adaptive"` when they are used), `"online"` and `"median
-#'     (<annealing>)"` for the algorithms, the dimensions, topology and
-#'     shape of a grid, e.g. `"8 x 6 hexagonal torus"`, `"sphere (<size>
-#'     units)"`, and `"default"` for `NULL`), `run` (the index of
-#'     the fit for a configuration with a random initialisation, 1
+#'     initialisations, `"batch (<annealing>)"` (with the method of the
+#'     robust updates and `"adaptive"` when they are used), `"online"`
+#'     and `"median (<annealing>)"` for the algorithms, the dimensions,
+#'     topology and shape of a grid, e.g. `"8 x 6 hexagonal torus"`,
+#'     `"sphere (<size> units)"`, and `"default"` for `NULL`), `run` (the
+#'     index of the fit for a configuration with a random initialisation, 1
 #'     otherwise), `criterion` (the value of the criterion, cross-validated
 #'     with `folds`) and
 #'     `quantisation_error`; with `measures`, one column per measure (by its
@@ -828,7 +828,7 @@ tune_label <- function(value) {
   } else if (inherits(value, "som_init")) {
     init_description(value)
   } else if (inherits(value, "som_batch")) {
-    robust <- if (robust_code(value) > 0) paste0(", ", value$robust)
+    robust <- if (robust_code(value) > 0) paste0(", ", value$robust$method)
     adaptive <- if (is_adaptive(value$adaptive)) ", adaptive"
     paste0("batch (", value$annealing, robust, adaptive, ")")
   } else if (inherits(value, "som_online")) {

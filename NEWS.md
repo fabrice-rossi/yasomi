@@ -735,7 +735,9 @@ given by `fortify()` methods and by functions returning data frames.
 
 ## Robust maps
 
-* `som_batch()` gains `robust` and `tuning`: the batch updates of maps of
+* `som_batch()` gains `robust`, which takes the robust updates specified
+  by `som_robust(method, tuning)` (or `TRUE` for its default, #218): the
+  batch updates of maps of
   vector, dissimilarity and kernel data become those of M-estimators,
   computed by iteratively reweighted means (López-Rubio et al., 2015), with
   Huber's weights, Tukey's biweight or the weights of spatial medians
@@ -744,26 +746,40 @@ given by `fortify()` methods and by functions returning data frames.
   kernels, the robust maps are those of the vector data that the
   dissimilarities or the kernel describe: for a kernel, the prototypes are
   M-estimators in its feature space (Kim and Scott, 2012).
-* `som_batch(robust = "median")` makes the prototypes of vector data
+* `som_robust("median")` makes the prototypes of vector data
   coordinate-wise medians: each variable of a prototype is the median of
   this variable over the observations, weighted by the influences of their
   units, which minimises the sum of their absolute differences. The
   observations are still assigned by the Euclidean distance. The medians
   are computed in compiled code, from the observed values of each variable
   sorted once, in parallel over the units (#208).
-* `som_batch()` gains `adaptive`, which adapts the weights of the
+* `som_batch()` gains `adaptive`, which takes the adaptive weights
+  specified by `som_adaptive()` (or `TRUE` for its default, #218) and
+  adapts the weights of the
   variables of vector data during the batch training, by the closed form
   of de Carvalho et al. (2016) (weights of product 1): the variables
   that organise the map receive large weights. The fitted map holds them
   in `variable_weights` and lives in the space of the weighted variables,
   so that `predict()` and the quality measures use the weighted distances;
-  `adaptive` may also give the group of each variable, the variables of a
-  group sharing their weight (#64). The weights start inversely
+  `som_adaptive(groups = )` gives the group of each variable, the
+  variables of a group sharing their weight (#64). The weights start inversely
   proportional to the variances of the variables (or groups), with a
   product of 1, and the initialisation is computed on the variables
   weighted in the same way: the map does not depend on the units of the
   variables (#215). The documentation explains when a variable takes almost
   all the weight, and how to remove noise variables before the training.
+  The fitted map holds the history of the weights (`weight_history`), and
+  `autoplot(type = "weights")` draws the share of each variable, group or
+  dissimilarity in the dispersion of the weighted data, along the training
+  or at its end (#218).
+* `som_adaptive(sparse = TRUE)` leaves out the variables, groups or
+  dissimilarities that the map does not organise more than chance, such
+  as noise variables: after each update, the between dispersion of each
+  one is compared with its mean plus `margin` standard deviations under
+  random permutations of its observations, computed in closed form. The
+  map is then refitted with equal weights on the views kept, from its
+  prototypes and a narrow neighbourhood (`refit_radius`); its `sparse`
+  component describes the sparse training (#219).
 
 ## Dissimilarities
 

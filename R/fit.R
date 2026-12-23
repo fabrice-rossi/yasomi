@@ -100,9 +100,9 @@ generics::fit
 #'
 #' With `som_batch(adaptive = TRUE)`, the weights are adapted during the
 #' training, as the weights of the variables of vector data (de Carvalho et
-#' al., 2016; see the section "Adaptive weights of the variables" of
-#' [som_batch()]). After each update of the prototypes, they minimise the
-#' energy of the map under the constraint that their product is 1:
+#' al., 2016; see [som_adaptive()]). After each update of the prototypes,
+#' they minimise the energy of the map under the constraint that their
+#' product is 1:
 #' \deqn{\lambda_m = \frac{(\prod_l S_l)^{1/M}}{S_m},}{lambda[m] =
 #' prod(S)^(1/M) / S[m],}
 #' where \eqn{M} is the number of dissimilarities and \eqn{S_m}{S[m]} the
@@ -118,8 +118,8 @@ generics::fit
 #' alone. Every dissimilarity then contributes the same amount,
 #' \eqn{\lambda_m S_m}{lambda[m] S[m]}, to the energy. A dissimilarity that
 #' varies little within the neighbourhoods, which the map therefore
-#' organises well, receives a large weight. With `adaptive` a vector giving
-#' the group of each dissimilarity, in the order of the list, the
+#' organises well, receives a large weight. With `som_adaptive(groups = )`
+#' giving the group of each dissimilarity, in the order of the list, the
 #' dissimilarities of a group share their weight.
 #'
 #' With adaptive weights, the map does not depend on the scales of the
@@ -136,14 +136,14 @@ generics::fit
 #' constant then changes its weight, not the map. The weights themselves
 #' depend on the scales: bring the dissimilarities to a common scale to
 #' compare them. A dissimilarity that the map makes nearly constant within
-#' its neighbourhoods can take almost all the weight (see the section
-#' "Adaptive weights of the variables" of [som_batch()]).
+#' its neighbourhoods can take almost all the weight (see
+#' [som_adaptive()]).
 #'
 #' When each dissimilarity is the Euclidean distance computed on a group of
 #' variables, the combination is the Euclidean distance of all the
 #' variables, each weighted by its group. With adaptive weights, the map is
 #' then the map of the vector data with the adaptive weights of these
-#' groups (`som_batch(adaptive = groups, cut = 0)`).
+#' groups (`som_batch(adaptive = som_adaptive(groups), cut = 0)`).
 #'
 #' Olteanu and Villa-Vialaneix (2015) give the weights a sum of 1 and
 #' update them by projected stochastic gradient steps during the online
@@ -297,15 +297,29 @@ generics::fit
 #'   - `robust_weights`: with the robust updates of [som_batch()], the
 #'     robust weights of the observations computed from the final
 #'     assignment;
-#'   - `variable_weights`: with the adaptive weights of the variables of
-#'     [som_batch()], the final weights of the variables, one per column of
-#'     the prototypes, named as them (the columns of a group, or the
-#'     indicators of a factor, sharing their weight);
+#'   - `variable_weights`: with the adaptive weights of the variables
+#'     ([som_adaptive()]), the final weights of the variables, one per
+#'     column of the prototypes, named as them (the columns of a group, or
+#'     the indicators of a factor, sharing their weight);
 #'   - `medians`: for the median algorithm ([som_median()]), the indices
 #'     of the observations that are the prototypes;
 #'   - `dissimilarity_weights`: for a map fitted to several dissimilarities,
 #'     the weights of the dissimilarities (1 without adaptive weights), named
-#'     as the elements of the list.
+#'     as the elements of the list;
+#'   - `weight_history`: with adaptive weights, a matrix of their values
+#'     during the training, one row per update and one column per weight of
+#'     `variable_weights` or `dissimilarity_weights`. The first row holds
+#'     the initial weights, and the row `k + 1` the weights computed after
+#'     the assignment `k` of `trace` (of `sparse$trace` for sparse weights
+#'     refitted). `autoplot(map, type = "weights")` draws it;
+#'   - `sparse`: with sparse adaptive weights ([som_adaptive()]), a list
+#'     describing the sparse training: `weights`, the weights at its end,
+#'     as `variable_weights` or `dissimilarity_weights`; `views`, a data
+#'     frame with one row per view (variable, group or dissimilarity) and
+#'     columns `view` (its name), `kept` (whether it is kept) and `ratio`
+#'     (the ratio of its between dispersion to its threshold at the last
+#'     update); `margin`; and `trace`, the training trace of the sparse
+#'     training (`trace` being that of the refit).
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,
 #'   Springer Series in Information Sciences 30, Springer.
 #'
