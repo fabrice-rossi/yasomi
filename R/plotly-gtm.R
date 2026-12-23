@@ -38,7 +38,17 @@
 #' responsibilities of each observation are stored in the figure, those of
 #' at least a thousandth of its largest one, and smoothed in the page.
 #'
+#' The `"surface"` display draws the magnification factors as a landscape in
+#' three dimensions, that of [som_rgl()], with the observations at their
+#' posterior means, coloured by `colour`: the ridges are the regions that
+#' the mapping stretches. The landscape of a cylinder is a tube, that of a
+#' torus a ring torus and that of a sphere a globe.
+#'
 #' @inheritParams som_girafe.gtm_fit
+#' @param type the display: those of [autoplot.gtm_fit()], and `"surface"`
+#'   (see Details).
+#' @param colour for `"means"` and `"surface"`: `NULL` (default) or the
+#'   values used to colour the observations, one per observation.
 #' @param values,glyph,global_scale,clock the glyphs of the `"prototypes"`
 #'   display (see [autoplot.gtm_fit()]), and of the tooltips, stars by
 #'   default on the other displays (see [som_plotly()]). The glyphs of the
@@ -46,9 +56,9 @@
 #'   first one shown: lines, stars and bars by default; a single glyph
 #'   leaves the buttons out.
 #' @param link a `SharedData` object of crosstalk with one row per training
-#'   observation, which links the observations of the `"means"` and
-#'   `"projection"` displays to other views (see [som_plotly()]). Not with
-#'   `new_data`.
+#'   observation, which links the observations of the `"means"`,
+#'   `"projection"` and `"surface"` displays to other views (see
+#'   [som_plotly()]). Not with `new_data`.
 #' @param tooltip the parts of the tooltips, among `"observations"`,
 #'   `"group"`, `"value"`, `"glyph"`, `"data"` and `"prototype"` (see
 #'   [som_plotly()] and Details); `NULL` or `character()` for the index and
@@ -70,12 +80,13 @@
 #' som_plotly(gtm, colour = iris$Species)
 #' som_plotly(gtm, type = "magnification")
 #' som_plotly(gtm, type = "components")
+#' som_plotly(gtm, type = "surface", colour = iris$Species)
 #' @export
 som_plotly.gtm_fit <- function(object,
                                type = c(
                                  "means", "responsibilities", "magnification",
                                  "mass", "components", "prototypes",
-                                 "projection", "training"
+                                 "projection", "training", "surface"
                                ),
                                new_data = NULL,
                                colour = NULL,
@@ -143,9 +154,12 @@ gtm_plotly_display <- function(object, type, options, given,
     c("tooltip", "glyph", "glyph_size", "global_scale", "clock")
   }
   ## the displays that draw the observations, which link them
-  linked <- type %in% c("means", "projection")
+  linked <- type %in% c("means", "projection", "surface")
   if (linked) {
     extra <- c(extra, "link")
+  }
+  if (type == "surface") {
+    return(gtm_surface_plotly(object, options, given, extra, call))
   }
   glyphs <- type == "prototypes"
   if (glyphs) {
@@ -210,6 +224,28 @@ gtm_plotly_display <- function(object, type, options, given,
   }
   figure <- with_link(figure, link)
   with_tooltip_script(figure, tips)
+}
+
+#' Interactive landscape of the magnification factors of a GTM
+#'
+#' @inheritParams gtm_plotly_display
+#' @param extra the names of the arguments of the tooltips and `"link"`.
+#' @returns A plotly figure.
+#' @noRd
+gtm_surface_plotly <- function(object, options, given, extra, call) {
+  warn_unused_arguments("surface", given, call, extra, used = "colour")
+  colour <- options$colour
+  if (!is.null(colour)) {
+    colour <- check_observation_values(
+      colour, length(object$unit), "colour", call
+    )
+  }
+  link <- linked_observations(object, options$link, call)
+  tips <- unit_tips(object, options, given, call = call)
+  figure <- surface_plotly(
+    object, colour, options$colour_label, tips, call, link
+  )
+  with_tooltip_script(with_link(figure, link, three_d = TRUE), tips)
 }
 
 #' Linked observations of a GTM

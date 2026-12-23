@@ -1510,28 +1510,35 @@ landscape_plotly_scene <- function(object, values, call, colorbar,
                                    sigma) {
   landscape <- landscape_data(object, values, call, sigma)
   surface <- landscape$surface
-  ## the points lie just above the surface
-  height <- landscape$height + 0.01 * diff(range(surface$z))
   width <- max(diff(range(surface$x)), 1)
-  ## at least two levels, unless the surface is flat: pretty() makes
-  ## three intervals at least
-  levels <- landscape_levels(surface$z)
-  contours <- if (length(levels) > 0L) {
-    list(z = list(
-      show = TRUE, start = levels[1], end = levels[length(levels)],
-      size = levels[2] - levels[1], color = contour_colour(), width = 2
-    ))
+  if (landscape$log) {
+    drawn <- factor_landscape(landscape, colorbar)
+  } else {
+    ## at least two levels, unless the surface is flat: pretty() makes
+    ## three intervals at least
+    levels <- landscape$levels
+    contours <- if (length(levels) > 0L) {
+      list(z = list(
+        show = TRUE, start = levels[1], end = levels[length(levels)],
+        size = levels[2] - levels[1], color = contour_colour(), width = 2
+      ))
+    }
+    drawn <- list(
+      surface = list(compact_list(list(
+        type = "surface", x = surface$x, y = surface$y, z = surface$z,
+        colorscale = landscape_colours(is.numeric(landscape$values)),
+        colorbar = c(list(title = list(text = "distance")), colorbar),
+        contours = contours,
+        hovertemplate = "distance %{z:.3g}<extra></extra>"
+      ))),
+      ## the points lie just above the surface
+      height = landscape$height + 0.01 * diff(range(surface$z))
+    )
   }
   list(
-    surface = list(compact_list(list(
-      type = "surface", x = surface$x, y = surface$y, z = surface$z,
-      colorscale = landscape_colours(is.numeric(landscape$values)),
-      colorbar = c(list(title = list(text = "distance")), colorbar),
-      contours = contours,
-      hovertemplate = "distance %{z:.3g}<extra></extra>"
-    ))),
+    surface = drawn$surface,
     unit = landscape$unit, values = landscape$values,
-    positions = cbind(landscape$positions, height),
+    positions = cbind(landscape$positions, drawn$height),
     view = list(
       aspectmode = "manual",
       aspectratio = list(
@@ -1540,6 +1547,114 @@ landscape_plotly_scene <- function(object, values, call, colorbar,
       ## seen from the bottom of the grid, as the flat displays
       camera = list(eye = list(x = 0.15, y = -1.3, z = 0.85))
     )
+  )
+}
+
+#' Surface of the magnification factors of a flat GTM
+#'
+#' The logarithms of the factors are coded as integers (see
+#' `factor_scale()`), and one node in two is kept (see `plotly_nodes()`):
+#' the page is lighter. The contour lines are a trace of their own, as
+#' their levels are not evenly spaced.
+#'
+#' @param landscape the landscape (see `landscape_data()`).
+#' @param colorbar the position of the colour bar of the surface.
+#' @returns A list: `surface`, the traces of the surface and of its contour
+#'   lines, and `height`, the heights of the observations, just above it.
+#' @noRd
+factor_landscape <- function(landscape, colorbar) {
+  surface <- landscape$surface
+  nodes <- plotly_nodes(
+    rep(surface$x, times = length(surface$y)),
+    rep(surface$y, each = length(surface$x))
+  )
+  value <- as.vector(t(surface$z))[nodes$rows]
+  scale <- factor_scale(value, landscape$levels, colorbar)
+  as_rows <- function(values) {
+    matrix(values, nrow = length(nodes$y), byrow = TRUE)
+  }
+  lift <- 0.01 * diff(range(scale$code(value)))
+  points <- cbind(
+    rep(nodes$x, times = length(nodes$y)),
+    rep(nodes$y, each = length(nodes$x)), scale$code(value) + 0.3 * lift
+  )
+  contours <- mesh_contours(
+    points, grid_triangles(length(nodes$x), length(nodes$y)), value,
+    landscape$levels
+  )
+  list(
+    surface = c(
+      list(list(
+        type = "surface", x = nodes$x, y = nodes$y,
+        z = as_rows(scale$code(value)),
+        colorscale = landscape_colours(is.numeric(landscape$values)),
+        colorbar = scale$colorbar, text = as_rows(scale$text),
+        hoverinfo = "text"
+      )),
+      contour_trace(contours)
+    ),
+    height = 1000 * landscape$height + lift
+  )
+}
+
+#' Colour scale of the magnification factors in 3D
+#'
+#' plotly writes numbers with 17 significant digits: the decimal logarithms
+#' of the factors are coded as integers, in thousandths, and the factors
+#' written in the tooltips are strings.
+#'
+#' @param value the logarithms of the factors.
+#' @param levels the levels of the contour lines, which label the colour
+#'   bar.
+#' @param colorbar the position of the colour bar.
+#' @returns A list: `code`, the function that codes logarithms;
+#'   `colorbar`, the colour bar; and `text`, the tooltips.
+#' @noRd
+factor_scale <- function(value, levels, colorbar) {
+  list(
+    code = function(value) round(1000 * value),
+    colorbar = c(
+      list(
+        title = list(text = "magnification"), tickmode = "array",
+        tickvals = I(1000 * levels), ticktext = I(format_factors(10^levels))
+      ),
+      colorbar
+    ),
+    text = paste("magnification", format_factors(10^value))
+  )
+}
+
+#' Write magnification factors
+#'
+#' @param values the factors.
+#' @returns Strings: three significant digits, without exponent.
+#' @noRd
+format_factors <- function(values) {
+  format(signif(values, 3),
+    scientific = FALSE, drop0trailing = TRUE, trim = TRUE
+  )
+}
+
+#' Values at the vertices of a mesh of plotly
+#'
+#' @param data the globe or the tube (see `globe_data()` and
+#'   `tube_data()`).
+#' @param colorbar the position of the colour bar.
+#' @returns A list of the attributes of a `"mesh3d"` trace: the
+#'   intensities, the colour bar and the tooltips.
+#' @noRd
+mesh_intensity <- function(data, colorbar) {
+  if (data$log) {
+    scale <- factor_scale(data$value, data$levels, colorbar)
+    return(list(
+      intensity = scale$code(data$value), colorbar = scale$colorbar,
+      text = scale$text, hoverinfo = "text"
+    ))
+  }
+  list(
+    intensity = data$value,
+    colorbar = c(list(title = list(text = "distance")), colorbar),
+    hovertemplate = "distance %{intensity:.3g}<extra></extra>"
   )
 }
 
@@ -1558,17 +1673,16 @@ globe_plotly_scene <- function(object, values, call, colorbar, sigma) {
   ## the points and the contour lines lie just above the surface
   positions <- 1.01 * globe$radius * globe$positions
   contours <- mesh_contours(
-    1.003 * points, globe$triangles, globe$value,
-    landscape_levels(globe$value)
+    1.003 * points, globe$triangles, globe$value, globe$levels
   )
   triangles <- globe$triangles - 1L
-  surface <- list(
-    type = "mesh3d", x = points[, 1], y = points[, 2], z = points[, 3],
-    i = triangles[, 1], j = triangles[, 2], k = triangles[, 3],
-    intensity = globe$value,
-    colorscale = landscape_colours(is.numeric(globe$values)),
-    colorbar = c(list(title = list(text = "distance")), colorbar),
-    hovertemplate = "distance %{intensity:.3g}<extra></extra>"
+  surface <- c(
+    list(
+      type = "mesh3d", x = points[, 1], y = points[, 2], z = points[, 3],
+      i = triangles[, 1], j = triangles[, 2], k = triangles[, 3],
+      colorscale = landscape_colours(is.numeric(globe$values))
+    ),
+    mesh_intensity(globe, colorbar)
   )
   list(
     surface = c(list(surface), contour_trace(contours)),
@@ -1597,16 +1711,16 @@ tube_plotly_scene <- function(object, values, call, colorbar, sigma) {
   lift <- 0.01 * tube$thickness
   contours <- mesh_contours(
     points + 0.3 * lift * tube$normals, tube$triangles, tube$value,
-    landscape_levels(tube$value)
+    tube$levels
   )
   triangles <- tube$triangles - 1L
-  surface <- list(
-    type = "mesh3d", x = points[, 1], y = points[, 2], z = points[, 3],
-    i = triangles[, 1], j = triangles[, 2], k = triangles[, 3],
-    intensity = tube$value,
-    colorscale = landscape_colours(is.numeric(tube$values)),
-    colorbar = c(list(title = list(text = "distance")), colorbar),
-    hovertemplate = "distance %{intensity:.3g}<extra></extra>"
+  surface <- c(
+    list(
+      type = "mesh3d", x = points[, 1], y = points[, 2], z = points[, 3],
+      i = triangles[, 1], j = triangles[, 2], k = triangles[, 3],
+      colorscale = landscape_colours(is.numeric(tube$values))
+    ),
+    mesh_intensity(tube, colorbar)
   )
   list(
     surface = c(list(surface), contour_trace(contours)),

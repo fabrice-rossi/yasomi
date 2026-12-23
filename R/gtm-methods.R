@@ -161,17 +161,7 @@ gtm_responsibilities <- function(object, new_data, ..., call) {
 #' @noRd
 latent_means <- function(grid, responsibilities) {
   if (is_sphere(grid)) {
-    means <- responsibilities %*% grid$sphere
-    norms <- sqrt(rowSums(means^2))
-    central <- norms < 1e-12
-    means <- means / norms
-    if (any(central)) {
-      modes <- max.col(responsibilities[central, , drop = FALSE],
-        ties.method = "first"
-      )
-      means[central, ] <- grid$sphere[modes, ]
-    }
-    angles <- sphere_lonlat(grid, means)
+    angles <- sphere_lonlat(grid, sphere_means(grid, responsibilities))
     positions <- plane_coordinates(
       angles$lon, angles$lat, grid$projection$name
     ) * grid$projection$scale
@@ -197,6 +187,29 @@ latent_means <- function(grid, responsibilities) {
     x = unname(positions[, 1]), y = unname(positions[, 2]),
     row.names = rownames(responsibilities)
   )
+}
+
+#' Posterior means of a GTM on a sphere
+#'
+#' @param grid the prior structure, a sphere.
+#' @param responsibilities the responsibilities of the units for the
+#'   observations (observations x units).
+#' @returns A three-column matrix of unit vectors, the directions of the
+#'   means of the units, or the mode when the mean is the centre of the
+#'   sphere.
+#' @noRd
+sphere_means <- function(grid, responsibilities) {
+  means <- responsibilities %*% grid$sphere
+  norms <- sqrt(rowSums(means^2))
+  central <- norms < 1e-12
+  means <- means / norms
+  if (any(central)) {
+    modes <- max.col(responsibilities[central, , drop = FALSE],
+      ties.method = "first"
+    )
+    means[central, ] <- grid$sphere[modes, ]
+  }
+  means
 }
 
 #' Log-likelihood of a GTM

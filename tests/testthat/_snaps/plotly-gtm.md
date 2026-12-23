@@ -4,7 +4,7 @@
       som_plotly(map, type = "hits")
     Condition
       Error in `match.arg()`:
-      ! 'arg' should be one of "means", "responsibilities", "magnification", "mass", "components", "prototypes", "projection", "training"
+      ! 'arg' should be one of "means", "responsibilities", "magnification", "mass", "components", "prototypes", "projection", "training", "surface"
 
 # the displays of plotly of a GTM link their observations (#157)
 

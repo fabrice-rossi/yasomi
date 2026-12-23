@@ -539,6 +539,10 @@ given by `fortify()` methods and by functions returning data frames.
   draws its responsibilities on the map, smoothed in the page. The
   component planes of `som_plotly()` show one variable at a time, chosen
   in a menu.
+* `som_rgl()` of a GTM and the `"surface"` display of `som_plotly()` draw the
+  landscape of its magnification factors, on a logarithmic scale, with the
+  observations at their posterior means: a relief on a flat map, a tube on
+  a cylinder, a ring torus on a torus and a globe on a sphere (#222).
 * The component planes of a GTM take `planes` and `data`, as those of a
   SOM: a formula of training variables, drawn as the mapping, and of
   properties of the observations, drawn as the property landscapes of Lin

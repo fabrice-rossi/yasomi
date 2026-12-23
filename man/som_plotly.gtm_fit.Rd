@@ -7,7 +7,7 @@
 \method{som_plotly}{gtm_fit}(
   object,
   type = c("means", "responsibilities", "magnification", "mass", "components",
-    "prototypes", "projection", "training"),
+    "prototypes", "projection", "training", "surface"),
   new_data = NULL,
   colour = NULL,
   labels = FALSE,
@@ -35,11 +35,11 @@
 \item{object}{a fitted GTM, an object of class \code{"gtm_fit"} (see
 \code{\link[=fit.gtm_model]{fit.gtm_model()}}).}
 
-\item{type}{the display (see \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}).}
+\item{type}{the display: those of \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}, and \code{"surface"}
+(see Details).}
 
-\item{new_data, colour, labels, background, form, observation}{the options of
-the displays of the observations and of the values on the map (see
-\code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}).}
+\item{colour}{for \code{"means"} and \code{"surface"}: \code{NULL} (default) or the
+values used to colour the observations, one per observation.}
 
 \item{variables, planes, data, common_scale, order, fade}{the options of the
 component planes (see \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}).}
@@ -55,9 +55,9 @@ leaves the buttons out.}
 \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}).}
 
 \item{link}{a \code{SharedData} object of crosstalk with one row per training
-observation, which links the observations of the \code{"means"} and
-\code{"projection"} displays to other views (see \code{\link[=som_plotly]{som_plotly()}}). Not with
-\code{new_data}.}
+observation, which links the observations of the \code{"means"},
+\code{"projection"} and \code{"surface"} displays to other views (see
+\code{\link[=som_plotly]{som_plotly()}}). Not with \code{new_data}.}
 
 \item{tooltip}{the parts of the tooltips, among \code{"observations"},
 \code{"group"}, \code{"value"}, \code{"glyph"}, \code{"data"} and \code{"prototype"} (see
@@ -103,6 +103,12 @@ observation draws its responsibilities on the map, smoothed as in the
 second click on it, or a double click, draws the background again. The
 responsibilities of each observation are stored in the figure, those of
 at least a thousandth of its largest one, and smoothed in the page.
+
+The \code{"surface"} display draws the magnification factors as a landscape in
+three dimensions, that of \code{\link[=som_rgl]{som_rgl()}}, with the observations at their
+posterior means, coloured by \code{colour}: the ridges are the regions that
+the mapping stretches. The landscape of a cylinder is a tube, that of a
+torus a ring torus and that of a sphere a globe.
 }
 \examples{
 \dontshow{if (rlang::is_installed(c("plotly", "htmlwidgets"))) withAutoprint(\{ # examplesIf}
@@ -113,6 +119,7 @@ gtm <- fit(gtm_model(som_grid(14, 10, topology = "hexagonal")), X)
 som_plotly(gtm, colour = iris$Species)
 som_plotly(gtm, type = "magnification")
 som_plotly(gtm, type = "components")
+som_plotly(gtm, type = "surface", colour = iris$Species)
 \dontshow{\}) # examplesIf}
 }
 \seealso{

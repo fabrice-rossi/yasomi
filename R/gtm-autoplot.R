@@ -634,14 +634,29 @@ surface_grid <- function(grid, per_unit) {
       inside = inside_polygon(positions, outline)
     ))
   }
+  list(
+    x = x, y = y, positions = positions,
+    latent = latent_at(grid, positions)
+  )
+}
+
+#' Points of the latent space under positions of a flat map
+#'
+#' @param grid a flat prior structure.
+#' @param positions positions in the coordinates of the displays, a
+#'   two-column matrix.
+#' @returns The points of the latent space (see `latent_basis()`), a
+#'   two-column matrix: the units are laid out as the latent points,
+#'   translated by [with_shift()], and the points of a line or a ring are on
+#'   it.
+#' @noRd
+latent_at <- function(grid, positions) {
   lattice <- lattice_positions(grid$xdim, grid$ydim, grid$topology)
   offset <- grid$pts[1, ] - lattice[1, ]
-  line <- grid$ydim == 1L
-  latent <- cbind(
+  cbind(
     positions[, 1] - offset[1],
-    if (line) lattice[1, 2] else positions[, 2] - offset[2]
+    if (grid$ydim == 1L) lattice[1, 2] else positions[, 2] - offset[2]
   )
-  list(x = x, y = y, positions = positions, latent = latent)
 }
 
 #' Density of the nodes of the smooth magnification factors

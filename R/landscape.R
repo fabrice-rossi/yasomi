@@ -1,7 +1,76 @@
 ## The landscape of the u-matrix, shared by the 3D displays of plotly
 ## (som_plotly(type = "surface"), R/plotly.R) and rgl (som_rgl(),
 ## R/rgl.R): the smooth u-matrix of distance_surface() on a regular grid,
-## and the training observations spread around their units on it.
+## and the training observations spread around their units on it. For a
+## GTM, the landscape of its magnification factors, on a logarithmic scale,
+## and the observations at their posterior means.
+
+#' What the landscape of a map shows
+#'
+#' @param object a fitted map.
+#' @param sigma the standard deviation of the kernel of the smooth
+#'   u-matrix, in unit spacings (see [distance_surface()]).
+#' @param call the environment of the call, for the error messages.
+#' @returns A list: `at`, a function of points of the map (positions in the
+#'   coordinates of the displays, a two-column matrix, or on a sphere unit
+#'   vectors, a three-column matrix) giving the heights of the landscape
+#'   there, the smooth u-matrix or, for a GTM, the decimal logarithm of the
+#'   magnification factors; `positions`, the points of the training
+#'   observations: around their units or, for a GTM, their posterior means;
+#'   `levels`, a function of the heights giving the levels of the contour
+#'   lines; `log`, whether the heights are logarithms; and `per_unit`, the
+#'   number of nodes per unit spacing of the surfaces in space (a tube, a
+#'   torus or a globe): the latent grid of a GTM is fine, and its factors
+#'   are smooth.
+#' @noRd
+landscape_source <- function(object, sigma, call = rlang::caller_env()) {
+  grid <- object$model$grid
+  sphere <- is_sphere(grid)
+  if (inherits(object, "gtm_fit")) {
+    posterior <- gtm_responsibilities(object, NULL, call = call)$
+      responsibilities
+    ## a factor of zero has no logarithm
+    lowest <- max(1e-6 * max(magnification(object)), .Machine$double.xmin)
+    return(list(
+      at = function(points) {
+        points <- if (sphere) points else latent_at(grid, points)
+        log10(pmax(magnification_at(object, points), lowest))
+      },
+      positions = if (sphere) {
+        sphere_means(grid, posterior)
+      } else {
+        unname(as.matrix(latent_means(grid, posterior)))
+      },
+      levels = magnification_levels, log = TRUE, per_unit = 5L
+    ))
+  }
+  unit <- unname(object$unit)
+  list(
+    at = edge_smoother(prototype_distances(object), sigma),
+    positions = if (sphere) {
+      spread_on_sphere(unit, grid$sphere, 0.35 / (grid$diam / pi))
+    } else {
+      spread_positions(unit, grid$pts, radius = 0.35)
+    },
+    levels = landscape_levels, log = FALSE, per_unit = 10L
+  )
+}
+
+#' Levels of the contour lines of the magnification factors
+#'
+#' @param value the decimal logarithms of the factors.
+#' @returns The logarithms of the breaks of the bands of the flat display
+#'   (see `magnification_breaks()`) strictly inside the range of `value`.
+#' @noRd
+magnification_levels <- function(value) {
+  limits <- range(value)
+  if (limits[1] == limits[2]) {
+    return(numeric())
+  }
+  breaks <- magnification_breaks(10^value)
+  breaks <- log10(breaks[breaks > 0])
+  breaks[breaks > limits[1] & breaks < limits[2]]
+}
 
 #' Data of the landscape of the u-matrix
 #'
@@ -11,11 +80,13 @@
 #' @param sigma the standard deviation of the kernel of the smooth
 #'   u-matrix, in unit spacings (see [distance_surface()]).
 #' @returns A list: `surface`, the smooth u-matrix (see
-#'   `surface_matrix()`), ten points per unit along each side of the grid;
-#'   `unit`, the unit of each training observation; `positions`, their
-#'   positions around their units (see `spread_positions()`); `height`, the
-#'   height of the surface at these positions; and `values`, checked (see
-#'   `check_observation_colours()`).
+#'   `surface_matrix()`), ten points per unit along each side of the grid,
+#'   or the magnification factors of a GTM; `unit`, the unit of each
+#'   training observation; `positions`, their positions (see
+#'   `landscape_source()`); `height`, the height of the surface at these
+#'   positions; `values`, checked (see `check_observation_colours()`);
+#'   `levels`, the levels of the contour lines; and `log`, whether the
+#'   heights are logarithms.
 #' @noRd
 landscape_data <- function(object, values, call, sigma = 0.3) {
   grid <- object$model$grid
@@ -23,13 +94,21 @@ landscape_data <- function(object, values, call, sigma = 0.3) {
   if (!is.null(values)) {
     values <- check_observation_colours(values, length(unit), call)
   }
-  surface <- surface_matrix(distance_surface(object,
-    nx = 10 * grid$xdim + 1, ny = 10 * grid$ydim + 1, sigma = sigma
-  ))
-  positions <- spread_positions(unit, grid$pts, radius = 0.35)
+  source <- landscape_source(object, sigma, call)
+  surface <- if (inherits(object, "gtm_fit")) {
+    nodes <- surface_grid(grid, magnification_nodes(grid))
+    list(x = nodes$x, y = nodes$y, z = matrix(source$at(nodes$positions),
+      nrow = length(nodes$y), byrow = TRUE
+    ))
+  } else {
+    surface_matrix(distance_surface(object,
+      nx = 10 * grid$xdim + 1, ny = 10 * grid$ydim + 1, sigma = sigma
+    ))
+  }
   list(
-    surface = surface, unit = unit, positions = positions,
-    height = surface_heights(surface, positions), values = values
+    surface = surface, unit = unit, positions = source$positions,
+    height = surface_heights(surface, source$positions), values = values,
+    levels = source$levels(surface$z), log = source$log
   )
 }
 

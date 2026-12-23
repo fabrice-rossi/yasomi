@@ -76,11 +76,11 @@ tube_shape <- function(grid) {
 #' Data of the tube or the torus of the u-matrix
 #'
 #' The smooth u-matrix of the flat displays (see [distance_surface()]),
-#' continued across the edges, at about ten nodes per unit spacing over a
-#' whole period along each direction that wraps (and the range of the
-#' units along the axis of a cylinder); the nodes are placed on the tube or
-#' the torus of `tube_shape()`, the training observations around their
-#' units.
+#' continued across the edges, at about ten nodes per unit spacing (five
+#' for a GTM) over a whole period along each direction that wraps (and the
+#' range of the units along the axis of a cylinder); the nodes are placed on
+#' the tube or the torus of `tube_shape()`, the training observations around
+#' their units.
 #'
 #' @param object a fitted map on a cylinder or a torus.
 #' @param values `NULL` or the values of the training observations.
@@ -93,10 +93,12 @@ tube_shape <- function(grid) {
 #'   joined across the edges that wrap; `value`, the smooth u-matrix at
 #'   each vertex; `thickness`, the radius of the tube; `unit`, the unit of
 #'   each training observation; `positions` and `position_normals`, their
-#'   points around their units (see `spread_positions()`) and the normals
-#'   there; `height`, the smooth u-matrix at these points; `values`,
-#'   checked (see `check_observation_colours()`); and `torus`, whether the
-#'   map is a torus rather than a cylinder.
+#'   points (see `landscape_source()`) and the normals there; `height`, the
+#'   smooth u-matrix at these points; `values`, checked (see
+#'   `check_observation_colours()`); `levels` and `log`, as those of
+#'   `landscape_data()`; and `torus`, whether the map is a torus rather
+#'   than a cylinder. For a GTM, the magnification factors take the place of
+#'   the u-matrix.
 #' @noRd
 tube_data <- function(object, values, call, sigma = 0.3) {
   grid <- object$model$grid
@@ -105,34 +107,37 @@ tube_data <- function(object, values, call, sigma = 0.3) {
     values <- check_observation_colours(values, length(unit), call)
   }
   periods <- grid_periods(grid)
+  source <- landscape_source(object, sigma, call)
+  per_unit <- source$per_unit
   nodes <- function(k) {
     limits <- range(grid$pts[, k])
     if (is.finite(periods[k])) {
-      n <- ceiling(10 * periods[k])
+      n <- ceiling(per_unit * periods[k])
       limits[1] + (seq_len(n) - 1) * periods[k] / n
     } else {
-      seq(limits[1], limits[2], length.out = ceiling(10 * diff(limits)) + 1)
+      seq(limits[1], limits[2],
+        length.out = ceiling(per_unit * diff(limits)) + 1
+      )
     }
   }
   xo <- nodes(1L)
   yo <- nodes(2L)
-  ## the smooth u-matrix of distance_surface()
-  smooth <- edge_smoother(prototype_distances(object), sigma)
   positions <- as.matrix(expand.grid(xo, yo))
+  value <- source$at(positions)
   shape <- tube_shape(grid)
   surface <- shape$place(positions)
   triangles <- tube_triangles(
     length(xo), length(yo), is.finite(periods)
   )
-  spread <- spread_positions(unit, grid$pts, radius = 0.35)
-  placed <- shape$place(spread)
+  placed <- shape$place(source$positions)
   list(
     vertices = surface$points, normals = surface$normals,
     triangles = facing_triangles(surface$points, surface$normals, triangles),
-    value = smooth(positions),
+    value = value,
     thickness = shape$thickness, unit = unit, positions = placed$points,
     position_normals = placed$normals,
-    height = smooth(spread), values = values,
+    height = source$at(source$positions), values = values,
+    levels = source$levels(value), log = source$log,
     torus = all(is.finite(periods))
   )
 }
