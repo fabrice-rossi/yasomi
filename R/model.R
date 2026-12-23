@@ -448,32 +448,46 @@ default_steps <- function(algorithm, max_radius) {
 #' update(model, neighbourhood = "linear", max_radius = 3)
 #' @export
 update.som_model <- function(object, ...) {
-  changes <- list(...)
-  if (length(changes) > 0L) {
-    if (is.null(names(changes)) || any(names(changes) == "")) {
-      cli::cli_abort(
-        c("The arguments to change must be named",
-          "i" = "For instance, {.code update(model, max_radius = 3)}."
-        )
-      )
-    }
-    unknown <- setdiff(names(changes), names(formals(som_model)))
-    if (length(unknown) > 0L) {
-      cli::cli_abort(
-        c("The arguments to change must be arguments of {.fn som_model}",
-          "x" = "Unknown argument{?s}: {.arg {unknown}}."
-        )
-      )
-    }
-  }
-  args <- object$args
-  args[names(changes)] <- changes
-  ## a NULL argument takes its default value
-  args <- args[!vapply(args, is.null, logical(1))]
-  if (is.null(args$grid)) {
-    args$grid <- object$grid
-  }
+  args <- updated_arguments(
+    object$args, list(...), som_model, "som_model", "max_radius = 3"
+  )
+  args$grid <- args$grid %||% object$grid
   rlang::exec(som_model, !!!args)
+}
+
+#' Arguments of an updated specification
+#'
+#' @param args the arguments with which the specification was made, a named
+#'   list.
+#' @param changes the arguments to change, a list.
+#' @param constructor the function that makes the specification.
+#' @param name its name, for the error messages.
+#' @param example an argument to change, for the error messages.
+#' @param call the environment of the call, for the error messages.
+#' @returns The arguments changed, without those that are `NULL`, which
+#'   take their default values.
+#' @noRd
+updated_arguments <- function(args, changes, constructor, name, example,
+                              call = rlang::caller_env()) {
+  if (any(rlang::names2(changes) == "")) {
+    cli::cli_abort(
+      c("The arguments to change must be named",
+        "i" = "For instance, {.code update(model, {example})}."
+      ),
+      call = call
+    )
+  }
+  unknown <- setdiff(names(changes), names(formals(constructor)))
+  if (length(unknown) > 0L) {
+    cli::cli_abort(
+      c("The arguments to change must be arguments of {.fn {name}}",
+        "x" = "Unknown argument{?s}: {.arg {unknown}}."
+      ),
+      call = call
+    )
+  }
+  args[names(changes)] <- changes
+  args[!vapply(args, is.null, logical(1))]
 }
 
 #' Batch training algorithm of a self-organising map

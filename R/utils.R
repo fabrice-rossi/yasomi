@@ -221,6 +221,16 @@ map_observation_names <- function(object) {
   names
 }
 
+#' Units of the training observations
+#'
+#' @param object a fitted map or a k-means clustering.
+#' @returns The index of the unit, or of the cluster, of each training
+#'   observation.
+#' @noRd
+fitted_units <- function(object) {
+  if (inherits(object, "kmeans_fit")) object$cluster else object$unit
+}
+
 #' Script of the pages of the package
 #'
 #' @param name the name of a file of `inst/js`, a JavaScript function

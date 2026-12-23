@@ -39,7 +39,7 @@ neighbours.}
 
 \item{...}{additional arguments passed to
 \link[=predict.som_numeric]{predict()} with \code{new_data}: \code{new_data_norms} for
-a kernel map.}
+a kernel.}
 
 \item{data}{not used (an argument of the generic).}
 }

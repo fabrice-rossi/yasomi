@@ -711,6 +711,11 @@ given by `fortify()` methods and by functions returning data frames.
   arguments `scaling`, `factors` and `ordered` of `som_model()`, and
   `fit()` of a k-means takes a formula. The prototype of a factor holds
   the frequencies of its levels in the cluster (#181).
+* The k-means behaves as the maps where it can (#221): `update()` changes a
+  `kmeans_model()`, `quantisation_error()` takes new data and other weights,
+  and a map or a k-means starts from a fitted k-means
+  (`som_init_given()`). `fit()` refuses a contingency table, whose raw
+  counts it clustered silently.
 * New `predict()`, `augment()`, `tidy()` and `glance()` methods for the
   k-means. `predict()` assigns new observations to the clusters, coding
   and scaling them as the training data. `augment()` and `tidy()` give the

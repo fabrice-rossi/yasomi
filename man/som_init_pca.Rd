@@ -32,8 +32,8 @@ the random initialisation method, \code{"observations"} (default),
 each step: 1 (default) for the original algorithm, more for the greedy
 variant (see Details).}
 
-\item{prototypes}{a matrix of prototypes, one per row, or a fitted map,
-whose prototypes are used.}
+\item{prototypes}{a matrix of prototypes, one per row, or a fitted map
+or k-means clustering, whose prototypes are used.}
 
 \item{layout}{the coordinates of the observations in the plane, a
 numeric matrix or data frame with two columns and one row per

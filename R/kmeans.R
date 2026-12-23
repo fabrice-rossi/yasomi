@@ -45,7 +45,8 @@
 #'   their levels (`"indicators"`, default) or their integer codes
 #'   (`"integer"`).
 #' @returns An object of class `"kmeans_model"`, a list with components `k`,
-#'   `init`, `max_iter`, `scaling`, `factors` and `ordered`.
+#'   `init`, `max_iter`, `scaling`, `factors` and `ordered`. `update()`
+#'   returns the specification with some of its arguments changed.
 #' @seealso [som_model()] for self-organising maps, which provide both a
 #'   clustering and a visualisation; [stats::kmeans()] for the
 #'   implementations of the stats package.
@@ -65,6 +66,7 @@
 #'
 #' model <- kmeans_model(3)
 #' model
+#' update(model, k = 4)
 #' km <- fit(model, U)
 #' km
 #' plot(U, col = km$cluster, cex = 0.5)
@@ -121,6 +123,19 @@ kmeans_model <- function(k, init = som_init_random("kmeans++"),
   )
 }
 
+#' @rdname kmeans_model
+#' @param object a k-means specification, created by `kmeans_model()`.
+#' @param ... for `update()`, the arguments of `kmeans_model()` to change, by
+#'   name; `NULL` restores the default value of an argument.
+#' @export
+update.kmeans_model <- function(object, ...) {
+  args <- updated_arguments(
+    unclass(object), list(...), kmeans_model, "kmeans_model", "k = 4"
+  )
+  args$k <- args$k %||% object$k
+  rlang::exec(kmeans_model, !!!args)
+}
+
 #' Fit a batch k-means clustering to data
 #'
 #' The [fit()] method for the specifications created by [kmeans_model()]:
@@ -138,7 +153,8 @@ kmeans_model <- function(k, init = som_init_random("kmeans++"),
 #' one-sided formula selects and transforms the variables, without
 #' interactions, as for a map (see [fit()][fit.som_model()]); the formula
 #' can also come first, `fit(model, ~ x + y, data)`. The k-means does not
-#' accept missing values.
+#' accept missing values, nor contingency tables (`"table"` objects), which
+#' [som_model()] maps by KORRESP.
 #'
 #' @param object a k-means specification, created by [kmeans_model()].
 #' @param data the data to cluster: a numeric matrix or data frame of
@@ -200,6 +216,16 @@ fit.kmeans_model <- function(object, data, formula = NULL, ...,
   check_flag(keep_data)
   check_flag(verbose)
   arguments <- formula_first(data, formula)
+  if (inherits(arguments$data, "table")) {
+    cli::cli_abort(
+      c("The k-means cannot cluster a contingency table",
+        "i" = "Map its rows and its columns with {.fn som_model}
+          (KORRESP), or give the counts of its rows as vectors, with
+          {.fn unclass}."
+      ),
+      class = "yasomi_error_unsupported"
+    )
+  }
   data <- prepare_training_data(arguments$data, arguments$formula, object,
     missing = FALSE, multiple = FALSE
   )
@@ -618,28 +644,6 @@ kmeans_numeric_lowlevel <- function(data, prototypes, weights, max_iter,
     prototypes = prototypes, cluster = classif, trace = tr$get(),
     stable = no_change, cache = NULL
   )
-}
-
-#' @rdname quantisation_error
-#' @export
-quantisation_error.kmeans_fit <- function(object, new_data = NULL,
-                                          weights = NULL, ...) {
-  if (!is.null(new_data)) {
-    cli::cli_abort(
-      "{.fn quantisation_error} cannot use new data with a k-means
-             clustering",
-      class = "yasomi_error_unsupported"
-    )
-  }
-  rlang::check_dots_empty()
-  if (!is.null(weights)) {
-    cli::cli_abort(
-      "{.fn quantisation_error} cannot use other weights with a k-means
-       clustering",
-      class = "yasomi_error_unsupported"
-    )
-  }
-  object$trace$error[nrow(object$trace)]
 }
 
 #' Best matching units of the next kernel k-means prototypes

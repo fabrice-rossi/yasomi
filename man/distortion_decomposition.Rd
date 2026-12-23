@@ -41,7 +41,7 @@ radius of the training).}
 
 \item{...}{additional arguments passed to
 \link[=predict.som_numeric]{predict()} with \code{new_data}: \code{new_data_norms} for
-a kernel map.}
+a kernel.}
 
 \item{x}{an object of class \code{"som_distortion_decomposition"}.}
 }
@@ -174,7 +174,7 @@ and S. Kaski (eds.), \emph{Kohonen Maps}, Elsevier, pp. 303--315.
 \seealso{
 Other quality measures:
 \code{\link[=kaski_lagus_error]{kaski_lagus_error()}},
-\code{\link[=quantisation_error.kmeans_fit]{quantisation_error.kmeans_fit()}},
+\code{\link[=quantisation_error]{quantisation_error()}},
 \code{\link[=som_energy]{som_energy()}},
 \code{\link[=som_reliability]{som_reliability()}},
 \code{\link[=topographic_error]{topographic_error()}},

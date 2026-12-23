@@ -304,3 +304,94 @@ test_that("k-means++ is the default initialisation of the k-means", {
   expect_snapshot(som_init_random("partition", candidates = 2), error = TRUE)
   expect_error(som_init_random("kmeans++", candidates = 0))
 })
+
+test_that("the quantisation error of a k-means takes data and weights (#221)", {
+  X <- scale(as.matrix(iris[1:4]))
+  train <- seq(1, 150, by = 2)
+  weights <- rep(c(0.5, 1, 2), 25)
+  km <- fit(kmeans_model(4, init = X[c(1, 51, 101, 141), ]), X[train, ])
+  squared <- function(X, centres) {
+    outer(rowSums(X^2), rowSums(centres^2), "+") - 2 * tcrossprod(X, centres)
+  }
+  seen <- squared(X[train, ], km$prototypes)
+  unseen <- squared(X[-train, ], km$prototypes)
+  expect_equal(
+    quantisation_error(km, weights = weights),
+    sum(weights * apply(seen, 1, min)) / sum(weights)
+  )
+  expect_equal(quantisation_error(km, X[-train, ]), mean(apply(unseen, 1, min)))
+  expect_equal(
+    quantisation_error(km, X[-train, ], weights = weights),
+    sum(weights * apply(unseen, 1, min)) / sum(weights)
+  )
+  # as the kernel k-means with the linear kernel
+  kkm <- fit(
+    kmeans_model(4, init = diag(1, 75)[match(c(1, 51, 101, 141), train), ]),
+    as_kernel_matrix(tcrossprod(X[train, ]))
+  )
+  expect_identical(kkm$cluster, km$cluster)
+  expect_equal(
+    quantisation_error(kkm, weights = weights),
+    quantisation_error(km, weights = weights)
+  )
+  expect_equal(
+    quantisation_error(kkm, tcrossprod(X[train, ], X[-train, ]),
+      new_data_norms = rowSums(X[-train, ]^2)
+    ),
+    quantisation_error(km, X[-train, ])
+  )
+  expect_error(quantisation_error(km, weights = 1:3),
+    class = "yasomi_error_dimension"
+  )
+  light <- fit(kmeans_model(4), X, keep_data = FALSE)
+  expect_error(quantisation_error(light, weights = rep(1, 150)),
+    class = "yasomi_error_missing_data"
+  )
+})
+
+test_that("update() changes a k-means specification (#221)", {
+  model <- kmeans_model(3, max_iter = 20, scaling = "centre")
+  expect_identical(update(model), model)
+  expect_identical(
+    update(model, k = 4, scaling = "unit_variance"),
+    kmeans_model(4, max_iter = 20, scaling = "unit_variance")
+  )
+  # NULL restores the default value, but k has none
+  expect_identical(
+    update(model, max_iter = NULL, k = NULL),
+    kmeans_model(3, scaling = "centre")
+  )
+  expect_snapshot(error = TRUE, {
+    update(model, 4)
+    update(model, centers = 4)
+    update(model, k = 0)
+  })
+})
+
+test_that("a map or a k-means starts from a k-means (#221)", {
+  X <- scale(as.matrix(iris[1:4]))
+  km <- withr::with_seed(1, fit(kmeans_model(6), X))
+  expect_identical(som_init_given(km)$prototypes, km$prototypes)
+  model <- som_model(som_grid(3, 2), init = km)
+  expect_identical(
+    fit(model, X)$unit,
+    fit(update(model, init = km$prototypes), X)$unit
+  )
+  # a stable partition is not changed
+  expect_identical(fit(kmeans_model(6, init = km), X)$cluster, km$cluster)
+  # the type of the data is checked
+  kkm <- withr::with_seed(
+    1, fit(kmeans_model(6), as_kernel_matrix(tcrossprod(X)))
+  )
+  expect_identical(som_init_given(kkm)$type, "kernel")
+  expect_error(fit(update(model, init = kkm), X),
+    class = "yasomi_error_unsupported"
+  )
+})
+
+test_that("the k-means refuses a contingency table (#221)", {
+  counts <- table(iris$Species, iris$Petal.Width > 1)
+  expect_snapshot(fit(kmeans_model(2), counts), error = TRUE)
+  # its counts can be given as vectors
+  expect_length(fit(kmeans_model(2), unclass(counts))$cluster, 3)
+})

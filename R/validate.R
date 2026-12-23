@@ -218,7 +218,7 @@ measure_weights <- function(object, weights, new_data, n,
     return(if (is.null(new_data)) object$weights else NULL)
   }
   if (is.null(new_data)) {
-    check_weights(weights, length(object$unit), call = call)
+    check_weights(weights, length(fitted_units(object)), call = call)
   } else {
     check_weights(weights, n, data_arg = "new_data", call = call)
   }

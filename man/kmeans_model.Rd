@@ -2,6 +2,7 @@
 % Please edit documentation in R/kmeans.R
 \name{kmeans_model}
 \alias{kmeans_model}
+\alias{update.kmeans_model}
 \title{Specify a batch k-means clustering}
 \usage{
 kmeans_model(
@@ -12,6 +13,8 @@ kmeans_model(
   factors = c("balanced", "raw", "standardised", "famd"),
   ordered = c("indicators", "integer")
 )
+
+\method{update}{kmeans_model}(object, ...)
 }
 \arguments{
 \item{k}{the number of clusters.}
@@ -33,10 +36,16 @@ section "Factors" of \code{\link[=som_model]{som_model()}}).}
 \item{ordered}{the coding of the ordered factors: the indicators of
 their levels (\code{"indicators"}, default) or their integer codes
 (\code{"integer"}).}
+
+\item{object}{a k-means specification, created by \code{kmeans_model()}.}
+
+\item{...}{for \code{update()}, the arguments of \code{kmeans_model()} to change, by
+name; \code{NULL} restores the default value of an argument.}
 }
 \value{
 An object of class \code{"kmeans_model"}, a list with components \code{k},
-\code{init}, \code{max_iter}, \code{scaling}, \code{factors} and \code{ordered}.
+\code{init}, \code{max_iter}, \code{scaling}, \code{factors} and \code{ordered}. \code{update()}
+returns the specification with some of its arguments changed.
 }
 \description{
 \code{kmeans_model()} specifies a batch k-means clustering, which \code{\link[=fit]{fit()}} then
@@ -83,6 +92,7 @@ U <- scale(rbind(X, Y, Z \%*\% M + c(rep(0.25, 200), rep(-0.5, 200))))
 
 model <- kmeans_model(3)
 model
+update(model, k = 4)
 km <- fit(model, U)
 km
 plot(U, col = km$cluster, cex = 0.5)

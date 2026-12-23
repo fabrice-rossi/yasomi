@@ -74,7 +74,8 @@ the coding, described in the section "Factors" of \code{\link[=som_model]{som_mo
 one-sided formula selects and transforms the variables, without
 interactions, as for a map (see \link[=fit.som_model]{fit()}); the formula
 can also come first, \code{fit(model, ~ x + y, data)}. The k-means does not
-accept missing values.
+accept missing values, nor contingency tables (\code{"table"} objects), which
+\code{\link[=som_model]{som_model()}} maps by KORRESP.
 }
 \examples{
 km <- fit(kmeans_model(3), scale(iris[1:4]))

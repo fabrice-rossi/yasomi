@@ -116,7 +116,10 @@ test_that("the quality measures of new data accept weights (#13)", {
   )
   expect_snapshot(kaski_lagus_error(som, d$X, weights = 1:3), error = TRUE)
   km <- fit(kmeans_model(3), d$X)
-  expect_snapshot(quantisation_error(km, weights = d$weights), error = TRUE)
+  expect_equal(
+    quantisation_error(km, weights = d$weights),
+    quantisation_error(km, replicate_rows(d$X, d$weights))
+  )
 })
 
 test_that("weights without new data replace those of the training data", {
