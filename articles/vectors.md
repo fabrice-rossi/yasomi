@@ -355,7 +355,10 @@ prototypes, the weight of a variable is inversely proportional to its
 dispersion within the neighbourhoods of the map, the product of the
 weights being 1. A variable that varies little within the neighbourhoods
 receives a large weight: the map organises it well. The adaptive weights
-need complete data.
+need complete data. They start from the weights of a map of a single
+unit, inversely proportional to the variances of the variables, so that
+the map does not depend on the units of the variables. Here the
+variables are scaled, and their weights start from 1.
 
 ``` r
 
@@ -434,6 +437,9 @@ side.](vectors_files/figure-html/adaptive-components-1.png)
 
 The weights can also be shared by groups of variables, given by a vector
 with the group of each variable: here, the domains of the indicators.
+Each group starts with a weight inversely proportional to its total
+variance, here to its number of indicators, so that every domain starts
+with the same importance.
 
 ``` r
 
@@ -455,13 +461,23 @@ grouped <- fit(
 domain_weights <- tapply(grouped$variable_weights, domains, unique)
 round(sort(domain_weights, decreasing = TRUE), 2)
 #> infrastructure      education         health     demography    environment 
-#>           3.37           2.12           0.93           0.74           0.58 
+#>           3.45           2.18           0.88           0.69           0.60 
 #>        economy 
-#>           0.35
+#>           0.36
 ```
 
 The infrastructures and the education weigh most, the economy, whose
 indicators are heterogeneous, least.
+
+The weights favour the variables that the map makes nearly constant
+within its neighbourhoods, and this can go too far. A variable with a
+few distinct values can become constant within the units and take almost
+all the weight. Noise variables, unrelated to the others, keep a small
+weight but are not removed. The section “Adaptive weights of the
+variables” of
+[`?som_batch`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)
+explains how to detect the first case and how to remove the noise
+variables before the training.
 
 ## References
 

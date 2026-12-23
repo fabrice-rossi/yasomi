@@ -1086,7 +1086,14 @@ methods and by functions returning data frames.
   [`predict()`](https://rdrr.io/r/stats/predict.html) and the quality
   measures use the weighted distances; `adaptive` may also give the
   group of each variable, the variables of a group sharing their weight
-  ([\#64](https://github.com/fabrice-rossi/yasomi/issues/64)).
+  ([\#64](https://github.com/fabrice-rossi/yasomi/issues/64)). The
+  weights start inversely proportional to the variances of the variables
+  (or groups), with a product of 1, and the initialisation is computed
+  on the variables weighted in the same way: the map does not depend on
+  the units of the variables
+  ([\#215](https://github.com/fabrice-rossi/yasomi/issues/215)). The
+  documentation explains when a variable takes almost all the weight,
+  and how to remove noise variables before the training.
 
 ### Dissimilarities
 
@@ -1099,7 +1106,11 @@ methods and by functions returning data frames.
   `dissimilarity_weights`);
   [`predict()`](https://rdrr.io/r/stats/predict.html) then takes a list
   of matrices
-  ([\#16](https://github.com/fabrice-rossi/yasomi/issues/16)).
+  ([\#16](https://github.com/fabrice-rossi/yasomi/issues/16)). The
+  adaptive weights start inversely proportional to the total dispersions
+  of the dissimilarities, and so does the initialisation: the map does
+  not depend on the scales of the dissimilarities
+  ([\#215](https://github.com/fabrice-rossi/yasomi/issues/215)).
 - [`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md)
   gives the median training algorithm of maps of dissimilarities, whose
   prototypes are observations (generalised medians, Kohonen and

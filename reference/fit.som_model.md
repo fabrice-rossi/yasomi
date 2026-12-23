@@ -285,13 +285,19 @@ vector giving the group of each dissimilarity, in the order of the list,
 the dissimilarities of a group share their weight.
 
 With adaptive weights, the map does not depend on the scales of the
-dissimilarities: from the same initial prototypes, multiplying a
-dissimilarity by a constant changes its weight, not the map. Two things
-still depend on the scales: the weights themselves, and the
-initialisation by
-[`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
-computed from the combination with weights 1. Bring the dissimilarities
-to a common scale to compare their weights.
+dissimilarities. The weights start from those that the formula above
+gives to the total dispersions of the dissimilarities, half their
+weighted mean squares: \$\$T_m = \frac{\sum_i \sum_j w_i w_j d_m^2(x_i,
+x_j)}{2 (\sum_i w_i)^2}.\$\$ These are the dispersions of a map of a
+single unit: the initial weights are inversely proportional to them,
+with a product of 1, and the dissimilarities start standardised. The
+initialisation uses their combination with these weights. Multiplying a
+dissimilarity by a constant then changes its weight, not the map. The
+weights themselves depend on the scales: bring the dissimilarities to a
+common scale to compare them. A dissimilarity that the map makes nearly
+constant within its neighbourhoods can take almost all the weight (see
+the section "Adaptive weights of the variables" of
+[`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)).
 
 When each dissimilarity is the Euclidean distance computed on a group of
 variables, the combination is the Euclidean distance of all the

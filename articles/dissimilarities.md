@@ -715,10 +715,12 @@ to the energy. A dissimilarity receives a large weight when it varies
 little within the neighbourhoods: the map therefore organises it well.
 
 With adaptive weights, the map does not depend on the scales of the
-dissimilarities: multiplying a dissimilarity by a constant changes the
-weights, not the map. Two things still depend on the scales: the weights
-themselves, and the initialisation by principal component analysis,
-computed from the combination with weights 1.
+dissimilarities. The weights start inversely proportional to the total
+dispersions of the dissimilarities, half their weighted mean squares:
+these are the weights of a map of a single unit. The initialisation uses
+the combination with these weights, so that the dissimilarities start
+standardised. Multiplying a dissimilarity by a constant then changes its
+weight, not the map. The weights themselves still depend on the scales.
 
 The multiple relational SOM of Olteanu and Villa-Vialaneix (2015)
 combines the dissimilarities in the same way, with another constraint:
@@ -915,7 +917,7 @@ identical(by_dissimilarity$unit, by_variable$unit)
 #> [1] TRUE
 by_dissimilarity$dissimilarity_weights
 #>  population     economy environment 
-#>   0.9134623   0.4889287   2.2390502
+#>   0.9003238   0.4569841   2.4305252
 ```
 
 ## Displays and quality measures
