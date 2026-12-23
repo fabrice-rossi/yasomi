@@ -82,8 +82,7 @@ the units of the observations on the unit of the prototype (Kohonen,
 <span>  annealing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"continuous"</span>, <span class="st">"stepwise"</span><span class="op">)</span>,</span>
 <span>  max_iter <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cut <span class="op">=</span> <span class="fl">1e-07</span>,</span>
-<span>  robust <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"huber"</span>, <span class="st">"bisquare"</span>, <span class="st">"absolute"</span>, <span class="st">"median"</span><span class="op">)</span>,</span>
-<span>  tuning <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  robust <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  adaptive <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -110,30 +109,23 @@ influences).</p></dd>
 
 
 <dt id="arg-robust">robust<a class="anchor" aria-label="anchor" href="#arg-robust"></a></dt>
-<dd><p>the robust updates, <code>"none"</code> (default), <code>"huber"</code>,
-<code>"bisquare"</code> or <code>"absolute"</code> (robust weights), or <code>"median"</code>
-(coordinate-wise medians, see the section "Robust updates").</p></dd>
-
-
-<dt id="arg-tuning">tuning<a class="anchor" aria-label="anchor" href="#arg-tuning"></a></dt>
-<dd><p>the tuning constant of the robust weights (2 for
-<code>"huber"</code> and 7 for <code>"bisquare"</code> by default).</p></dd>
+<dd><p>the robust updates: <code>FALSE</code> (default), <code>TRUE</code> (Huber's
+weights, <code><a href="som_robust.html">som_robust()</a></code>) or a specification made by <code><a href="som_robust.html">som_robust()</a></code>.</p></dd>
 
 
 <dt id="arg-adaptive">adaptive<a class="anchor" aria-label="anchor" href="#arg-adaptive"></a></dt>
-<dd><p>whether the weights of the variables of vector data, or
-of several dissimilarities, are adapted during the training: <code>FALSE</code>
-(default), <code>TRUE</code> (one weight per variable or dissimilarity, the
-indicators of a factor sharing one), or a vector giving the group of
-each variable or dissimilarity (one weight per group, see the section
-"Adaptive weights of the variables").</p></dd>
+<dd><p>the adaptive weights of the variables, or of several
+dissimilarities: <code>FALSE</code> (default), <code>TRUE</code> (one weight per variable or
+dissimilarity, <code><a href="som_adaptive.html">som_adaptive()</a></code>) or a specification made by
+<code><a href="som_adaptive.html">som_adaptive()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>"som_batch"</code> and <code>"som_algorithm"</code>, a list
-with components <code>annealing</code>, <code>max_iter</code>, <code>cut</code>, <code>robust</code>, <code>tuning</code> and
-<code>adaptive</code>.</p>
+with components <code>annealing</code>, <code>max_iter</code>, <code>cut</code>, <code>robust</code> and
+<code>adaptive</code> (the specifications of the robust updates and of the
+adaptive weights, <code>NULL</code> without them).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -148,155 +140,15 @@ follows the last update of the prototypes; in the <code>"stepwise"</code> anneal
 the prototypes are not updated after the last epoch, and a final
 assignment, which repeats it, is recorded in the training trace when this
 epoch changed the assignment.</p>
-    </div>
-    <div class="section level2">
-    <h2 id="robust-updates">Robust updates<a class="anchor" aria-label="anchor" href="#robust-updates"></a></h2>
-
-
-<p>The batch algorithm minimises the weighted sum of the squared distances
-between the observations and the prototypes, weighted by the influences
-of the units: an outlier can pull the prototypes of its unit and of its
-neighbours far from the other observations. With <code>robust</code>, the updates
-are those of an M-estimator, computed by iteratively reweighted means
-(López-Rubio et al., 2015): after each assignment, every observation
-\(i\) receives a robust weight \(\rho(u_i)\), which
-multiplies its weight in the next update, where \(u_i\) is the
-distance between the observation and the prototype of its unit divided by
-the weighted median of these distances over all the observations, and
-\(c\) = <code>tuning</code>:</p><ul><li><p><code>"huber"</code> (Huber's weights): \(\rho(u) = 1\) for \(u \le c\), \(c / u\) otherwise (<code>tuning</code> 2 by default);</p></li>
-<li><p><code>"bisquare"</code> (Tukey's biweight): \(\rho(u) = (1 - (u/c)^2)^2\) for
-\(u &lt; c\), 0 otherwise: the observations too far from their
-prototypes are ignored (<code>tuning</code> 7 by default);</p></li>
-<li><p><code>"absolute"</code>: \(\rho(u) = 1 / \max(u, 0.001)\), so that the algorithm minimises the weighted sum of
-the distances (not squared) between the observations and the
-prototypes, whose minima are spatial medians, by the iterations of
-Weiszfeld (<code>tuning</code> is not used). The bound stops an observation that
-reaches its prototype from taking over the update: these weights are
-those of <code>"huber"</code> with <code>tuning = 0.001</code>, up to a factor that the
-updates cancel, and the prototypes are spatial medians up to a
-thousandth of the median distance.</p></li>
-<li><p><code>"median"</code>: each variable of a prototype is the weighted median of
-this variable over the observations, weighted by the influences of
-their units and by their weights: the coordinate-wise median, which
-minimises the weighted sum of the absolute differences between the
-observations and the prototype, variable by variable (their L1
-distances). When the cumulative weight of the sorted values reaches
-exactly half the total weight, every value between two of them is a
-median, and the update takes their midpoint. The medians are computed
-directly, without robust weights, and <code>tuning</code> is not used.</p></li>
-</ul><p>For a single variable with Gaussian residuals, the default <code>tuning</code>
-values are close to the classical constants 1.345 (Huber) and 4.685
-(bisquare) in standard deviations: the median absolute value of these
-residuals is about 0.674 standard deviations. The fitted map holds the
-robust weights of the observations computed from the final assignment,
-<code>robust_weights</code>: the observations of low weight are the outliers of the
-map.</p>
-<p>Whatever the update, the observations are assigned to the closest
-prototype in the Euclidean distance. The coordinate-wise medians are
-implemented for vector data only (with missing values, the median of a
-variable is that of its observed values): they depend on the variables,
-which principal coordinates (see <code><a href="reduced_data.html">reduced_data()</a></code> and
-<code><a href="nystrom_data.html">nystrom_data()</a></code>) rotate, and dissimilarities and kernels have none.
-The median algorithm, <code><a href="som_median.html">som_median()</a></code>, is their counterpart for
-dissimilarities.</p>
-<p>The other robust updates are implemented for vector, dissimilarity and kernel
-data, but not for contingency tables. The prototypes of dissimilarity and
-kernel data are combinations of the observations, whose coefficients the
-robust weights multiply as the weights of the observations: their maps are
-the robust maps of the vector data that the dissimilarities or the kernel
-describe. For a kernel, the prototypes are M-estimators in its feature space
-(Kim and Scott, 2012). The distances between the observations and the
-prototypes come from the relational formula, whose negative values on
-dissimilarities that are not Euclidean count as zero: <code><a href="as_kernel_matrix.html">as_kernel_matrix()</a></code>
-with <code>spectrum</code> corrects such dissimilarities first.</p>
-    </div>
-    <div class="section level2">
-    <h2 id="adaptive-weights-of-the-variables">Adaptive weights of the variables<a class="anchor" aria-label="anchor" href="#adaptive-weights-of-the-variables"></a></h2>
-
-
-<p>With <code>adaptive = TRUE</code>, the squared distances between the observations
-and the prototypes of vector data are weighted sums of the squared
-differences of their variables, \(\sum_j \lambda_j (x_j -
-m_j)^2\), whose weights are adapted
-during the training (de Carvalho et al., 2016): after each update of the
-prototypes, the weights minimise the sum over the observations and the
-units of the influences times the weighted squared distances, under the
-constraint that their product is 1, which gives
-\(\lambda_j = (\prod_l S_l)^{1/p} / S_j\), where \(S_j\) is this sum restricted to the variable
-\(j\) and \(p\) the number of variables. A variable that varies
-little within the neighbourhoods of the map, which it therefore
-organises well, receives a large weight. The fitted map holds the
-weights in its <code>variable_weights</code> component; its prototypes and data are
-in the space of the weighted variables (each variable multiplied by the
-square root of its weight), as the scaling of the data (see the
-<code>scaling</code> argument of <code><a href="som_model.html">som_model()</a></code>), which includes these weights, so
-that <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and the quality measures use the weighted distances.</p>
-<p>The weights start from those that this formula gives to the total
-dispersions of the variables, their variances weighted by the weights of
-the observations. These are the dispersions of a map of a single unit:
-the initial weights are inversely proportional to the variances, with a
-product of 1, and the variables start standardised. The initialisation
-of the model is computed on the variables weighted in the same way (given
-prototypes are used as they are). The map therefore does not depend on
-the units of the variables: multiplying a variable by a constant changes
-its weight, not the map. The weights themselves depend on the units.</p>
-<p><code>adaptive</code> can also be a vector giving the group of each variable, in
-the order of the columns of the data: a group holds for instance the
-indicators coming from the same source, or the dummy variables coding
-the same factor. The variables of a group share their weight, adapted in
-the same way from the sum of their dispersions, under the constraint that
-the product of the weights of the groups is 1. The groups start
-standardised: multiplying all the variables of a group by the same
-constant does not change the map.</p>
-<p>The variables are those of the user: with factors or a formula (see the
-section "Factors" of <code><a href="som_model.html">som_model()</a></code>), the columns of a variable, the
-indicators of a factor or the columns of a term such as <code>poly(x, 2)</code>,
-share one weight, and <code>adaptive</code> gives the group of each variable of the
-data frame or term of the formula. The <code>variable_weights</code> component of
-the map still has one weight per column.</p>
-<p>The adaptive weights are implemented for vector data without missing
-values, with the single assignment rule and without robust updates. A
-variable that is constant within the neighbourhoods would receive an
-infinite weight (it is bounded): remove the constant variables.</p>
-<p>The weights favour the variables that the map makes nearly constant
-within its neighbourhoods, and this can go too far. A variable with a
-few distinct values, such as a binary variable or the indicators of a
-factor, can become constant within the units. Its dispersion then
-approaches zero, it takes almost all the weight, and the map is
-organised by it alone. Look at the weights after the training: when one
-variable or group holds most of them, fit the map with equal weights, or
-put this variable in a group with related ones.</p>
-<p>The adaptive weights reduce the influence of noise variables, unrelated
-to the others, but do not remove it: in experiments with added noise
-variables, these kept about a tenth of the weight that equal weights
-would give them. Two approaches remove them before the training. When
-the other variables are redundant, the leading principal coordinates of
-<code><a href="reduced_data.html">reduced_data()</a></code> hold their structure and leave out most of the noise. A
-parallel analysis (Horn, 1965) chooses their number: it keeps the axes
-whose variance exceeds the variance of the same axis on copies of the
-data whose variables are permuted independently. Otherwise, fit a map
-without each variable in turn, and test the association of the variable
-with the units of that map by <code><a href="som_association.html">som_association()</a></code>: a variable that the
-other variables do not organise can be left out.</p>
-<p>The same weights combine several dissimilarities of the same
-observations, given to <a href="fit.som_model.html">fit()</a> as a list of <code>"dist"</code>
-objects: each dissimilarity takes the place of a variable, and its
-dispersion is computed by the relational formula. The section "Several
-dissimilarities" of <a href="fit.som_model.html">fit()</a> describes them.</p>
+<p>Two options change the updates. With <code>robust</code>, they are robust to the
+outliers (see <code><a href="som_robust.html">som_robust()</a></code>). With <code>adaptive</code>, the weights of the
+variables, or of several dissimilarities, are adapted during the training
+(see <code><a href="som_adaptive.html">som_adaptive()</a></code>). They cannot be combined.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Kohonen, T. (2001) <em>Self-Organizing Maps</em>, 3rd edition,
 Springer Series in Information Sciences 30, Springer.</p>
-<p>López-Rubio, E., Palomo, E. J. and Domínguez, E. (2015) Robust
-self-organization with M-estimators, <em>Neurocomputing</em>, 151, 408–423.</p>
-<p>Kim, J. and Scott, C. D. (2012) Robust kernel density estimation,
-<em>Journal of Machine Learning Research</em>, 13, 2529–2565.</p>
-<p>de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016) Batch SOM
-algorithms for interval-valued data with automatic weighting of the
-variables, <em>Neurocomputing</em>, 182, 66–81.</p>
-<p>Horn, J. L. (1965) A rationale and test for the number of factors in
-factor analysis, <em>Psychometrika</em>, 30, 179–185.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -305,11 +157,13 @@ factor analysis, <em>Psychometrika</em>, 30, 179–185.</p>
 <code><a href="fit.som_model.html">fit.som_model()</a></code>,
 <code><a href="nystrom_data.html">nystrom_data()</a></code>,
 <code><a href="reduced_data.html">reduced_data()</a></code>,
+<code><a href="som_adaptive.html">som_adaptive()</a></code>,
 <code><a href="som_grid.html">som_grid()</a></code>,
 <code><a href="som_init_pca.html">som_init_pca()</a></code>,
 <code><a href="som_median.html">som_median()</a></code>,
 <code><a href="som_model.html">som_model()</a></code>,
 <code><a href="som_online.html">som_online()</a></code>,
+<code><a href="som_robust.html">som_robust()</a></code>,
 <code><a href="som_sphere.html">som_sphere()</a></code>,
 <code><a href="som_tune.html">som_tune()</a></code>,
 <code><a href="suggest_grid.html">suggest_grid()</a></code>,
@@ -323,21 +177,12 @@ factor analysis, <em>Psychometrika</em>, 30, 179–185.</p>
 <span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">5</span><span class="op">)</span>, algorithm <span class="op">=</span> <span class="fu">som_batch</span><span class="op">(</span><span class="st">"stepwise"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># robust updates</span></span></span>
-<span class="r-in"><span><span class="fu">som_batch</span><span class="op">(</span>robust <span class="op">=</span> <span class="st">"huber"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">som_batch</span><span class="op">(</span>robust <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Batch algorithm, continuous annealing (one epoch per radius), Huber's robust</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> weights (tuning 2).</span>
-<span class="r-in"><span><span class="va">map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">5</span><span class="op">)</span>, algorithm <span class="op">=</span> <span class="fu">som_batch</span><span class="op">(</span>robust <span class="op">=</span> <span class="st">"median"</span><span class="op">)</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">map</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Self-organising map</span> ──</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Grid: rectangular grid of 6 x 5 units, diameter 7.81.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Training: batch algorithm, continuous annealing, coordinate-wise medians with</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 32 radii from <span style="color: #0000BB;">5.207</span> down to <span style="color: #0000BB;">0</span>.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Neighbourhood: gaussian kernel, normalised, single assignment rule.</span>
+<span class="r-in"><span><span class="fu">som_batch</span><span class="op">(</span>robust <span class="op">=</span> <span class="fu"><a href="som_robust.html">som_robust</a></span><span class="op">(</span><span class="st">"median"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Batch algorithm, continuous annealing (one epoch per radius), coordinate-wise</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> medians.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># adaptive weights of the variables</span></span></span>
 <span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">5</span><span class="op">)</span>,</span></span>

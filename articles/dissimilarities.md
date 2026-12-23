@@ -375,8 +375,8 @@ measures and the displays of relational maps apply to it.
 The batch update makes each prototype a weighted mean of the
 observations: an observation far from the others pulls the prototype of
 its unit, and those of the neighbouring units, towards it.
-`som_batch(robust = ...)` turns the updates into those of M-estimators,
-as for vector data (see
+`som_batch(robust = som_robust(...))` turns the updates into those of
+M-estimators, as for vector data (see
 [`vignette("vectors", package = "yasomi")`](https://fabrice-rossi.github.io/yasomi/articles/vectors.md)).
 After each assignment, each observation gets a robust weight, which
 decreases with its distance to the prototype of its unit and multiplies
@@ -395,7 +395,9 @@ biweight:
 
 euclidean_gower <- as.dist(as_kernel_matrix(gower, spectrum = "clip"))
 robust_map <- fit(
-  som_model(median_grid, algorithm = som_batch(robust = "bisquare")),
+  som_model(median_grid,
+    algorithm = som_batch(robust = som_robust("bisquare"))
+  ),
   euclidean_gower
 )
 weights <- robust_map$robust_weights
@@ -910,7 +912,9 @@ by_dissimilarity <- fit(
 )
 group_of <- rep(names(groups), lengths(groups))
 by_variable <- fit(
-  update(group_model, algorithm = som_batch(adaptive = group_of, cut = 0)),
+  update(group_model,
+    algorithm = som_batch(adaptive = som_adaptive(group_of), cut = 0)
+  ),
   observed[, unlist(groups)]
 )
 identical(by_dissimilarity$unit, by_variable$unit)

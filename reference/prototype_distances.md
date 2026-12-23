@@ -65,7 +65,7 @@ of its prototypes:
   the space of the data scaled by `scaling` (see
   [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md))
   and, for a map with adaptive weights
-  ([`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)),
+  ([`som_adaptive()`](https://fabrice-rossi.github.io/yasomi/reference/som_adaptive.md)),
   weighted by the weights of the variables, which are folded into the
   scaling;
 

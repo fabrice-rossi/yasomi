@@ -111,16 +111,16 @@ components
   `"principal component analysis"`, `"random (<method>)"`,
   `"layout of the observations in the plane (<n> neighbours)"` and
   `"given prototypes"` for the initialisations, `"batch (<annealing>)"`
-  (with `robust` and `"adaptive"` when they are used), `"online"` and
-  `"median (<annealing>)"` for the algorithms, the dimensions, topology
-  and shape of a grid, e.g. `"8 x 6 hexagonal torus"`,
-  `"sphere (<size> units)"`, and `"default"` for `NULL`), `run` (the
-  index of the fit for a configuration with a random initialisation, 1
-  otherwise), `criterion` (the value of the criterion, cross-validated
-  with `folds`) and `quantisation_error`; with `measures`, one column
-  per measure (by its name), `front` (the rank of the Pareto front of
-  the fit, `NA` with a missing value) and `pareto` (whether the fit is
-  on the first front);
+  (with the method of the robust updates and `"adaptive"` when they are
+  used), `"online"` and `"median (<annealing>)"` for the algorithms, the
+  dimensions, topology and shape of a grid, e.g.
+  `"8 x 6 hexagonal torus"`, `"sphere (<size> units)"`, and `"default"`
+  for `NULL`), `run` (the index of the fit for a configuration with a
+  random initialisation, 1 otherwise), `criterion` (the value of the
+  criterion, cross-validated with `folds`) and `quantisation_error`;
+  with `measures`, one column per measure (by its name), `front` (the
+  rank of the Pareto front of the fit, `NA` with a missing value) and
+  `pareto` (whether the fit is on the first front);
 
 - `best_index`: the row of `results` of the best map;
 
@@ -281,12 +281,14 @@ Other SOM fitting:
 [`fit.som_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md),
 [`nystrom_data()`](https://fabrice-rossi.github.io/yasomi/reference/nystrom_data.md),
 [`reduced_data()`](https://fabrice-rossi.github.io/yasomi/reference/reduced_data.md),
+[`som_adaptive()`](https://fabrice-rossi.github.io/yasomi/reference/som_adaptive.md),
 [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md),
 [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md),
 [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
 [`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md),
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
 [`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md),
+[`som_robust()`](https://fabrice-rossi.github.io/yasomi/reference/som_robust.md),
 [`som_sphere()`](https://fabrice-rossi.github.io/yasomi/reference/som_sphere.md),
 [`suggest_grid()`](https://fabrice-rossi.github.io/yasomi/reference/suggest_grid.md),
 [`update.som_model()`](https://fabrice-rossi.github.io/yasomi/reference/update.som_model.md)

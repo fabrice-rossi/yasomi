@@ -170,15 +170,29 @@ the columns of the prototypes give the variable of each column;</p></li>
 <li><p><code>robust_weights</code>: with the robust updates of <code><a href="som_batch.html">som_batch()</a></code>, the
 robust weights of the observations computed from the final
 assignment;</p></li>
-<li><p><code>variable_weights</code>: with the adaptive weights of the variables of
-<code><a href="som_batch.html">som_batch()</a></code>, the final weights of the variables, one per column of
-the prototypes, named as them (the columns of a group, or the
-indicators of a factor, sharing their weight);</p></li>
+<li><p><code>variable_weights</code>: with the adaptive weights of the variables
+(<code><a href="som_adaptive.html">som_adaptive()</a></code>), the final weights of the variables, one per
+column of the prototypes, named as them (the columns of a group, or
+the indicators of a factor, sharing their weight);</p></li>
 <li><p><code>medians</code>: for the median algorithm (<code><a href="som_median.html">som_median()</a></code>), the indices
 of the observations that are the prototypes;</p></li>
 <li><p><code>dissimilarity_weights</code>: for a map fitted to several dissimilarities,
 the weights of the dissimilarities (1 without adaptive weights), named
-as the elements of the list.</p></li>
+as the elements of the list;</p></li>
+<li><p><code>weight_history</code>: with adaptive weights, a matrix of their values
+during the training, one row per update and one column per weight of
+<code>variable_weights</code> or <code>dissimilarity_weights</code>. The first row holds
+the initial weights, and the row <code>k + 1</code> the weights computed after
+the assignment <code>k</code> of <code>trace</code> (of <code>sparse$trace</code> for sparse weights
+refitted). <code>autoplot(map, type = "weights")</code> draws it;</p></li>
+<li><p><code>sparse</code>: with sparse adaptive weights (<code><a href="som_adaptive.html">som_adaptive()</a></code>), a list
+describing the sparse training: <code>weights</code>, the weights at its end,
+as <code>variable_weights</code> or <code>dissimilarity_weights</code>; <code>views</code>, a data
+frame with one row per view (variable, group or dissimilarity) and
+columns <code>view</code> (its name), <code>kept</code> (whether it is kept) and <code>ratio</code>
+(the ratio of its between dispersion to its threshold at the last
+update); <code>margin</code>; and <code>trace</code>, the training trace of the sparse
+training (<code>trace</code> being that of the refit).</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -270,9 +284,9 @@ its root mean square. To give a dissimilarity the weight \(w\),
 multiply it by \(\sqrt{w}\).</p>
 <p>With <code>som_batch(adaptive = TRUE)</code>, the weights are adapted during the
 training, as the weights of the variables of vector data (de Carvalho et
-al., 2016; see the section "Adaptive weights of the variables" of
-<code><a href="som_batch.html">som_batch()</a></code>). After each update of the prototypes, they minimise the
-energy of the map under the constraint that their product is 1:
+al., 2016; see <code><a href="som_adaptive.html">som_adaptive()</a></code>). After each update of the prototypes,
+they minimise the energy of the map under the constraint that their
+product is 1:
 $$\lambda_m = \frac{(\prod_l S_l)^{1/M}}{S_m},$$
 where \(M\) is the number of dissimilarities and \(S_m\) the
 dispersion of the dissimilarity \(m\) within the neighbourhoods of the
@@ -286,8 +300,8 @@ computed by the relational formula from the dissimilarity \(m\)
 alone. Every dissimilarity then contributes the same amount,
 \(\lambda_m S_m\), to the energy. A dissimilarity that
 varies little within the neighbourhoods, which the map therefore
-organises well, receives a large weight. With <code>adaptive</code> a vector giving
-the group of each dissimilarity, in the order of the list, the
+organises well, receives a large weight. With <code>som_adaptive(groups = )</code>
+giving the group of each dissimilarity, in the order of the list, the
 dissimilarities of a group share their weight.</p>
 <p>With adaptive weights, the map does not depend on the scales of the
 dissimilarities. The weights start from those that the formula above
@@ -302,13 +316,13 @@ combination with these weights. Multiplying a dissimilarity by a
 constant then changes its weight, not the map. The weights themselves
 depend on the scales: bring the dissimilarities to a common scale to
 compare them. A dissimilarity that the map makes nearly constant within
-its neighbourhoods can take almost all the weight (see the section
-"Adaptive weights of the variables" of <code><a href="som_batch.html">som_batch()</a></code>).</p>
+its neighbourhoods can take almost all the weight (see
+<code><a href="som_adaptive.html">som_adaptive()</a></code>).</p>
 <p>When each dissimilarity is the Euclidean distance computed on a group of
 variables, the combination is the Euclidean distance of all the
 variables, each weighted by its group. With adaptive weights, the map is
 then the map of the vector data with the adaptive weights of these
-groups (<code>som_batch(adaptive = groups, cut = 0)</code>).</p>
+groups (<code>som_batch(adaptive = som_adaptive(groups), cut = 0)</code>).</p>
 <p>Olteanu and Villa-Vialaneix (2015) give the weights a sum of 1 and
 update them by projected stochastic gradient steps during the online
 training. yasomi adapts them in the batch algorithm only:
@@ -432,12 +446,14 @@ and related Laplacian methods for social network analysis,
 <code><a href="as_kernel_matrix.html">as_kernel_matrix()</a></code>,
 <code><a href="nystrom_data.html">nystrom_data()</a></code>,
 <code><a href="reduced_data.html">reduced_data()</a></code>,
+<code><a href="som_adaptive.html">som_adaptive()</a></code>,
 <code><a href="som_batch.html">som_batch()</a></code>,
 <code><a href="som_grid.html">som_grid()</a></code>,
 <code><a href="som_init_pca.html">som_init_pca()</a></code>,
 <code><a href="som_median.html">som_median()</a></code>,
 <code><a href="som_model.html">som_model()</a></code>,
 <code><a href="som_online.html">som_online()</a></code>,
+<code><a href="som_robust.html">som_robust()</a></code>,
 <code><a href="som_sphere.html">som_sphere()</a></code>,
 <code><a href="som_tune.html">som_tune()</a></code>,
 <code><a href="suggest_grid.html">suggest_grid()</a></code>,

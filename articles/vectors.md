@@ -243,23 +243,28 @@ them are far off; the means impute the same value to every country.
 The batch update of a prototype is the mean of the observations of the
 neighbourhood of its unit, weighted by their influences: an observation
 far from all the prototypes pulls the prototype of its unit, and those
-of the neighbouring units, towards it. With `som_batch(robust = ...)`,
-the updates become those of M-estimators (López-Rubio et al., 2015):
-after each assignment, each observation gets a robust weight computed
-from its distance to the prototype of its unit, divided by the median of
-these distances, and the updates use the product of these weights and of
-the weights of the observations. `"huber"` gives the weight 1 to the
-observations up to `tuning` times the median distance (2 by default),
-and decreasing weights beyond; `"bisquare"` (Tukey’s biweight) decreases
-smoothly to 0 at `tuning` times the median distance (7 by default);
-`"absolute"` makes the prototypes spatial medians. `"median"` computes
-coordinate-wise medians instead, without robust weights: each variable
-of a prototype is the median of this variable over the observations of
-the neighbourhood of its unit, weighted by their influences.
+of the neighbouring units, towards it. With
+`som_batch(robust = som_robust(...))`, the updates become those of
+M-estimators (López-Rubio et al., 2015): after each assignment, each
+observation gets a robust weight computed from its distance to the
+prototype of its unit, divided by the median of these distances, and the
+updates use the product of these weights and of the weights of the
+observations. The method `"huber"` (the default of
+[`som_robust()`](https://fabrice-rossi.github.io/yasomi/reference/som_robust.md))
+gives the weight 1 to the observations up to `tuning` times the median
+distance (2 by default), and decreasing weights beyond; `"bisquare"`
+(Tukey’s biweight) decreases smoothly to 0 at `tuning` times the median
+distance (7 by default); `"absolute"` makes the prototypes spatial
+medians. `"median"` computes coordinate-wise medians instead, without
+robust weights: each variable of a prototype is the median of this
+variable over the observations of the neighbourhood of its unit,
+weighted by their influences.
 
 ``` r
 
-robust <- fit(update(model, algorithm = som_batch(robust = "bisquare")), X)
+robust <- fit(
+  update(model, algorithm = som_batch(robust = som_robust("bisquare"))), X
+)
 robust
 #> 
 #> ── Self-organising map ──
@@ -325,7 +330,9 @@ medians smooth the map less.
 
 ``` r
 
-median_map <- fit(update(model, algorithm = som_batch(robust = "median")), X)
+median_map <- fit(
+  update(model, algorithm = som_batch(robust = som_robust("median"))), X
+)
 robust_maps <- list(standard = map, robust = robust, median = median_map)
 robust_plots <- lapply(names(robust_maps), function(name) {
   autoplot(robust_maps[[name]], type = "u_matrix") + ggtitle(name)
@@ -381,23 +388,24 @@ round(sort(adaptive$variable_weights, decreasing = TRUE), 2)
 #>                 0.25
 ```
 
+The `"weights"` display of
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+draws them as the share of each variable in the total dispersion of the
+weighted data. The variables start standardised, with equal shares (the
+dashed line); here, the variables being scaled, the shares are
+proportional to the weights.
+
 ``` r
 
-weights <- data.frame(
-  indicator = names(adaptive$variable_weights),
-  weight = adaptive$variable_weights
-)
-ggplot(weights, aes(weight, reorder(indicator, weight))) +
-  geom_col() +
-  geom_vline(xintercept = 1, linetype = "dashed") +
-  labs(x = "adaptive weight", y = NULL)
+autoplot(adaptive, type = "weights", form = "bars")
 ```
 
-![A horizontal bar chart of the adaptive weights of the 19 indicators,
-sorted, with a dashed line at 1. Internet, electricity, over 65 and GDP
-per capita have the largest weights, between 2 and 3; trade, female
-labour and forest the smallest ones, about
-0.3.](vectors_files/figure-html/adaptive-weights-1.png)
+![A horizontal bar chart of the shares of the 19 indicators in the
+dispersion of the weighted data, sorted, with a dashed line at the equal
+share, about 0.05. Internet, electricity, over 65 and GDP per capita
+have the largest shares, between 0.09 and 0.12; trade, female labour and
+forest the smallest ones, between 0.01 and
+0.015.](vectors_files/figure-html/adaptive-weights-1.png)
 
 The development indicators organise the map: access to the internet and
 to electricity, age of the population, income. The share of forest, the
@@ -435,11 +443,12 @@ while female labour and forest are patchier, with cells of quite
 different colours side by
 side.](vectors_files/figure-html/adaptive-components-1.png)
 
-The weights can also be shared by groups of variables, given by a vector
-with the group of each variable: here, the domains of the indicators.
-Each group starts with a weight inversely proportional to its total
-variance, here to its number of indicators, so that every domain starts
-with the same importance.
+The weights can also be shared by groups of variables, given to
+[`som_adaptive()`](https://fabrice-rossi.github.io/yasomi/reference/som_adaptive.md)
+by a vector with the group of each variable: here, the domains of the
+indicators. Each group starts with a weight inversely proportional to
+its total variance, here to its number of indicators, so that every
+domain starts with the same importance.
 
 ``` r
 
@@ -455,7 +464,9 @@ domains <- c(
   renewable_energy = "environment", forest = "environment"
 )[indicators]
 grouped <- fit(
-  update(model, algorithm = som_batch(adaptive = domains)),
+  update(model,
+    algorithm = som_batch(adaptive = som_adaptive(groups = domains))
+  ),
   complete_data
 )
 domain_weights <- tapply(grouped$variable_weights, domains, unique)
@@ -467,17 +478,110 @@ round(sort(domain_weights, decreasing = TRUE), 2)
 ```
 
 The infrastructures and the education weigh most, the economy, whose
-indicators are heterogeneous, least.
+indicators are heterogeneous, least. The history of the weights shows
+how they part from their equal start during the training. The education
+gains its share in the first assignments, while the radius is large; the
+infrastructures gain most of theirs at the end, when the radius becomes
+small.
+
+``` r
+
+autoplot(grouped, type = "weights") +
+  theme(legend.position = "bottom")
+```
+
+![Six lines giving the shares of the domains in the dispersion of the
+weighted data from the start (assignment 0) to the last update, after
+assignment 34, all starting at one sixth. Infrastructure rises to 0.20
+within ten assignments, then to 0.34 at the end, most steeply over the
+last fifteen. Education rises to about 0.21 within ten assignments and
+stays there. Health and demography decrease slowly to about 0.13,
+economy and environment steadily to about
+0.09.](vectors_files/figure-html/groups-history-1.png)
 
 The weights favour the variables that the map makes nearly constant
 within its neighbourhoods, and this can go too far. A variable with a
 few distinct values can become constant within the units and take almost
-all the weight. Noise variables, unrelated to the others, keep a small
-weight but are not removed. The section “Adaptive weights of the
-variables” of
-[`?som_batch`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)
-explains how to detect the first case and how to remove the noise
-variables before the training.
+all the weight.
+[`?som_adaptive`](https://fabrice-rossi.github.io/yasomi/reference/som_adaptive.md)
+explains how to detect it. Noise variables, unrelated to the others,
+keep a small weight but are not removed: the sparse weights remove them.
+
+### Sparse weights
+
+With `som_adaptive(sparse = TRUE)`, the weights leave out the variables
+that the map does not organise more than chance. After each update, the
+dispersion of the prototypes of each variable around its mean is
+compared with its chance level: its mean plus two standard deviations
+(`margin`) when the values of the variable are permuted at random among
+the countries, which breaks their relation with the map. This mean and
+this standard deviation have closed forms: no permutation is drawn. The
+variables below their chance level get a null weight, the others a
+weight that grows with their excess over it. The map is then refitted
+with equal weights on the variables kept, from its prototypes and with a
+narrow neighbourhood.
+
+Three variables of pure noise are added to the indicators to show it.
+
+``` r
+
+set.seed(42)
+noise <- matrix(rnorm(3 * nrow(complete_data)),
+  ncol = 3, dimnames = list(NULL, paste0("noise_", 1:3))
+)
+noisy_data <- cbind(complete_data, noise)
+sparse_model <- update(model,
+  algorithm = som_batch(adaptive = som_adaptive(sparse = TRUE))
+)
+sparse <- fit(sparse_model, noisy_data)
+views <- sparse$sparse$views
+views[views$ratio < 1.6, ]
+#>                 view  kept     ratio
+#> 6  population_growth  TRUE 1.5283651
+#> 10             trade  TRUE 1.5802665
+#> 16     female_labour  TRUE 1.3943975
+#> 19            forest  TRUE 1.1615201
+#> 20           noise_1 FALSE 0.7324172
+#> 21           noise_2 FALSE 0.7177761
+#> 22           noise_3 FALSE 0.5418679
+```
+
+The noise variables are left out: their dispersion between the
+neighbourhoods is 0.54 to 0.73 times their chance level. All the
+indicators are kept, forest being the closest to its chance level, at
+1.16 times it. The fitted map is the refit: its weights
+(`variable_weights`) are 1 on the indicators, as for standardised
+variables, and nearly zero on the noise. The `"weights"` display draws
+the weights of the sparse training, the shares of the indicators growing
+with their excess over their chance level. The adaptive weights of the
+previous section, fitted to the same data, give each noise variable a
+share close to that of forest.
+
+``` r
+
+adaptive_noisy <- fit(adaptive_model, noisy_data)
+dense_bars <- autoplot(adaptive_noisy, type = "weights", form = "bars")
+sparse_bars <- autoplot(sparse, type = "weights", form = "bars")
+(dense_bars + ggtitle("adaptive weights")) |
+  (sparse_bars + ggtitle("sparse weights"))
+```
+
+![Two horizontal bar charts of the shares of the 22 variables, 19
+indicators and 3 noise variables, in the dispersion of the weighted
+data, each sorted, with a dashed line at the equal share, about 0.045.
+On the left, the adaptive weights: internet, electricity and GDP per
+capita have the largest shares, about 0.10 to 0.11, decreasing to
+forest, about 0.013, and the three noise variables just below it, about
+0.008 to 0.01. On the right, the sparse weights: most indicators have
+shares between 0.05 and 0.072, health expenditure, population growth and
+trade about 0.03, female labour 0.02 and forest 0.01; the three noise
+variables have no bar.](vectors_files/figure-html/sparse-weights-1.png)
+
+The views kept depend on the map at the start: from random prototypes,
+the sparse weights may leave out variables that organise the map, and
+[`fit()`](https://generics.r-lib.org/reference/fit.html) warns. They
+apply to groups of variables and to several dissimilarities in the same
+way.
 
 ## References
 

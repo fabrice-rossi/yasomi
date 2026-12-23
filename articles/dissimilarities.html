@@ -405,8 +405,8 @@ measures and the displays of relational maps apply to it.</p>
 <p>The batch update makes each prototype a weighted mean of the
 observations: an observation far from the others pulls the prototype of
 its unit, and those of the neighbouring units, towards it.
-<code>som_batch(robust = ...)</code> turns the updates into those of
-M-estimators, as for vector data (see
+<code>som_batch(robust = som_robust(...))</code> turns the updates into
+those of M-estimators, as for vector data (see
 <code><a href="../articles/vectors.html">vignette("vectors", package = "yasomi")</a></code>). After each
 assignment, each observation gets a robust weight, which decreases with
 its distance to the prototype of its unit and multiplies its weight in
@@ -422,7 +422,9 @@ biweight:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">euclidean_gower</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist</a></span><span class="op">(</span><span class="fu"><a href="../reference/as_kernel_matrix.html">as_kernel_matrix</a></span><span class="op">(</span><span class="va">gower</span>, spectrum <span class="op">=</span> <span class="st">"clip"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">robust_map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">median_grid</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>robust <span class="op">=</span> <span class="st">"bisquare"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="va">median_grid</span>,</span>
+<span>    algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>robust <span class="op">=</span> <span class="fu"><a href="../reference/som_robust.html">som_robust</a></span><span class="op">(</span><span class="st">"bisquare"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span>,</span>
 <span>  <span class="va">euclidean_gower</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">weights</span> <span class="op">&lt;-</span> <span class="va">robust_map</span><span class="op">$</span><span class="va">robust_weights</span></span>
@@ -820,7 +822,9 @@ of the countries observed completely form three groups:</p>
 <span><span class="op">)</span></span>
 <span><span class="va">group_of</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">groups</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/lengths.html" class="external-link">lengths</a></span><span class="op">(</span><span class="va">groups</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">by_variable</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">group_model</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>adaptive <span class="op">=</span> <span class="va">group_of</span>, cut <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">group_model</span>,</span>
+<span>    algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>adaptive <span class="op">=</span> <span class="fu"><a href="../reference/som_adaptive.html">som_adaptive</a></span><span class="op">(</span><span class="va">group_of</span><span class="op">)</span>, cut <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
+<span>  <span class="op">)</span>,</span>
 <span>  <span class="va">observed</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">groups</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">by_dissimilarity</span><span class="op">$</span><span class="va">unit</span>, <span class="va">by_variable</span><span class="op">$</span><span class="va">unit</span><span class="op">)</span></span>

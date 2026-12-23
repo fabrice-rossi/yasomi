@@ -115,7 +115,7 @@ whereas the map keeps them scaled and coded (`map$data` and
 argument of
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
 and the adaptive weights of
-[`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)),
+[`som_adaptive()`](https://fabrice-rossi.github.io/yasomi/reference/som_adaptive.md)),
 and the variables of a formula are its terms, e.g. `log(x)`. The factors
 (see the section "Factors" of
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md))

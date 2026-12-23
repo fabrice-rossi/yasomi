@@ -273,6 +273,10 @@ initialisation of its prototypes.
   : Change the arguments of a SOM specification
 - [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)
   : Batch training algorithm of a self-organising map
+- [`som_robust()`](https://fabrice-rossi.github.io/yasomi/reference/som_robust.md)
+  : Robust updates of the batch algorithm
+- [`som_adaptive()`](https://fabrice-rossi.github.io/yasomi/reference/som_adaptive.md)
+  : Adaptive weights of the variables
 - [`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md)
   : Online training algorithm of a self-organising map
 - [`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md)

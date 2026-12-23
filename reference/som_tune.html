@@ -162,10 +162,12 @@ components</p><ul><li><p><code>best</code>: the best map according to the criter
 <li><p><code>results</code>: a data frame with one row per fitted map, one column per
 tuned argument (the candidate values, or descriptions of them when
 they are not single numbers, strings or flags: <code>"principal component analysis"</code>, <code>"random (&lt;method&gt;)"</code>, <code>"layout of the observations in the plane (&lt;n&gt; neighbours)"</code> and <code>"given prototypes"</code> for the
-initialisations, <code>"batch (&lt;annealing&gt;)"</code> (with <code>robust</code> and
-<code>"adaptive"</code> when they are used), <code>"online"</code> and <code>"median (&lt;annealing&gt;)"</code> for the algorithms, the dimensions, topology and
-shape of a grid, e.g. <code>"8 x 6 hexagonal torus"</code>, <code>"sphere (&lt;size&gt; units)"</code>, and <code>"default"</code> for <code>NULL</code>), <code>run</code> (the index of
-the fit for a configuration with a random initialisation, 1
+initialisations, <code>"batch (&lt;annealing&gt;)"</code> (with the method of the
+robust updates and <code>"adaptive"</code> when they are used), <code>"online"</code>
+and <code>"median (&lt;annealing&gt;)"</code> for the algorithms, the dimensions,
+topology and shape of a grid, e.g. <code>"8 x 6 hexagonal torus"</code>,
+<code>"sphere (&lt;size&gt; units)"</code>, and <code>"default"</code> for <code>NULL</code>), <code>run</code> (the
+index of the fit for a configuration with a random initialisation, 1
 otherwise), <code>criterion</code> (the value of the criterion, cross-validated
 with <code>folds</code>) and
 <code>quantisation_error</code>; with <code>measures</code>, one column per measure (by its
@@ -288,12 +290,14 @@ objectives.</p>
 <code><a href="fit.som_model.html">fit.som_model()</a></code>,
 <code><a href="nystrom_data.html">nystrom_data()</a></code>,
 <code><a href="reduced_data.html">reduced_data()</a></code>,
+<code><a href="som_adaptive.html">som_adaptive()</a></code>,
 <code><a href="som_batch.html">som_batch()</a></code>,
 <code><a href="som_grid.html">som_grid()</a></code>,
 <code><a href="som_init_pca.html">som_init_pca()</a></code>,
 <code><a href="som_median.html">som_median()</a></code>,
 <code><a href="som_model.html">som_model()</a></code>,
 <code><a href="som_online.html">som_online()</a></code>,
+<code><a href="som_robust.html">som_robust()</a></code>,
 <code><a href="som_sphere.html">som_sphere()</a></code>,
 <code><a href="suggest_grid.html">suggest_grid()</a></code>,
 <code><a href="update.som_model.html">update.som_model()</a></code></p></div>

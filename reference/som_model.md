@@ -334,7 +334,7 @@ fitted by the relational map of
 
 The tools that work variable by variable take the variables of the user,
 a factor as a whole: the adaptive weights of
-[`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)
+[`som_adaptive()`](https://fabrice-rossi.github.io/yasomi/reference/som_adaptive.md)
 (one weight per factor),
 [`variable_importance()`](https://fabrice-rossi.github.io/yasomi/reference/variable_importance.md)
 (a factor permuted as a whole),
@@ -372,11 +372,13 @@ Other SOM fitting:
 [`fit.som_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md),
 [`nystrom_data()`](https://fabrice-rossi.github.io/yasomi/reference/nystrom_data.md),
 [`reduced_data()`](https://fabrice-rossi.github.io/yasomi/reference/reduced_data.md),
+[`som_adaptive()`](https://fabrice-rossi.github.io/yasomi/reference/som_adaptive.md),
 [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md),
 [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md),
 [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
 [`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md),
 [`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md),
+[`som_robust()`](https://fabrice-rossi.github.io/yasomi/reference/som_robust.md),
 [`som_sphere()`](https://fabrice-rossi.github.io/yasomi/reference/som_sphere.md),
 [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md),
 [`suggest_grid()`](https://fabrice-rossi.github.io/yasomi/reference/suggest_grid.md),

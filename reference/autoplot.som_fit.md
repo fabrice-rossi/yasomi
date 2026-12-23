@@ -18,7 +18,7 @@ autoplot(
   object,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
     "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix",
-    "gradient"),
+    "gradient", "weights"),
   fill = NULL,
   form = NULL,
   variables = NULL,
@@ -44,7 +44,7 @@ fortify(
   data,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "labels",
     "projection", "mds", "training", "smoothed_hits", "p_matrix", "u_star_matrix",
-    "gradient"),
+    "gradient", "weights"),
   fill = NULL,
   form = NULL,
   variables = NULL,
@@ -90,7 +90,8 @@ fortify(
   `"both"` or `"difference"` (see Details). For `"components"`: `NULL`
   (default) or the form of the numerical planes, `"cells"` (default) or
   `"smooth"`, and that of the factors, `"bars"`, `"main"` or `"props"`,
-  one of each at most (see Details).
+  one of each at most (see Details). For `"weights"`: `NULL` or
+  `"history"` (default), or `"bars"`.
 
 - variables:
 
@@ -263,7 +264,14 @@ observations drawn over the displays on the grid):
   `fill` is given;
 
 - `"training"`: see
-  [`fortify.som_training()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_training.md).
+  [`fortify.som_training()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_training.md);
+
+- `"weights"`: one row per view and per update of the weights
+  (`"history"`, the first row of each view giving its initial weight) or
+  per view (`"bars"`, the final weights), with columns `assignment` (the
+  assignment before the update, 0 for the start), `view` (the variable,
+  group or dissimilarity), `weight` (the weight of the view) and `share`
+  (its share of the dispersion).
 
 ## Details
 
@@ -472,6 +480,16 @@ The display is chosen by `type`:
   when the map was fitted with `keep_history = TRUE` (see
   [`autoplot.som_training()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_training.md)).
   Available for every map.
+
+- `"weights"`: the adaptive weights of the map (see
+  [`som_adaptive()`](https://fabrice-rossi.github.io/yasomi/reference/som_adaptive.md)),
+  as the share of each view (a variable, a group of variables or a
+  dissimilarity) in the total dispersion of the weighted data. The views
+  start standardised, with equal shares. With `form = "history"`
+  (default), the shares after each update of the training, from the
+  start (assignment 0); with `form = "bars"`, the final shares, the
+  dashed line marking equal shares. Available for maps fitted with
+  adaptive weights.
 
 The glyphs are chosen by `glyph`: parallel coordinates (`"lines"`, the
 default), star plots (`"stars"`) or bar plots (`"bars"`, not available

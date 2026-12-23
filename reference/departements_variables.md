@@ -4,7 +4,7 @@ The group, description, unit and source of each column of
 [departements](https://fabrice-rossi.github.io/yasomi/reference/departements.md),
 in the order of its columns. The groups organise the indicators, for
 instance for the adaptive weights of groups of variables
-(`som_batch(adaptive = )`) or for a list of dissimilarities, one per
+(`som_adaptive(groups = )`) or for a list of dissimilarities, one per
 group.
 
 ## Usage

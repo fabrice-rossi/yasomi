@@ -133,8 +133,8 @@ with components
   the robust weights of the observations computed from the final
   assignment;
 
-- `variable_weights`: with the adaptive weights of the variables of
-  [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md),
+- `variable_weights`: with the adaptive weights of the variables
+  ([`som_adaptive()`](https://fabrice-rossi.github.io/yasomi/reference/som_adaptive.md)),
   the final weights of the variables, one per column of the prototypes,
   named as them (the columns of a group, or the indicators of a factor,
   sharing their weight);
@@ -145,7 +145,24 @@ with components
 
 - `dissimilarity_weights`: for a map fitted to several dissimilarities,
   the weights of the dissimilarities (1 without adaptive weights), named
-  as the elements of the list.
+  as the elements of the list;
+
+- `weight_history`: with adaptive weights, a matrix of their values
+  during the training, one row per update and one column per weight of
+  `variable_weights` or `dissimilarity_weights`. The first row holds the
+  initial weights, and the row `k + 1` the weights computed after the
+  assignment `k` of `trace` (of `sparse$trace` for sparse weights
+  refitted). `autoplot(map, type = "weights")` draws it;
+
+- `sparse`: with sparse adaptive weights
+  ([`som_adaptive()`](https://fabrice-rossi.github.io/yasomi/reference/som_adaptive.md)),
+  a list describing the sparse training: `weights`, the weights at its
+  end, as `variable_weights` or `dissimilarity_weights`; `views`, a data
+  frame with one row per view (variable, group or dissimilarity) and
+  columns `view` (its name), `kept` (whether it is kept) and `ratio`
+  (the ratio of its between dispersion to its threshold at the last
+  update); `margin`; and `trace`, the training trace of the sparse
+  training (`trace` being that of the refit).
 
 ## Details
 
@@ -266,8 +283,8 @@ mean square. To give a dissimilarity the weight \\w\\, multiply it by
 
 With `som_batch(adaptive = TRUE)`, the weights are adapted during the
 training, as the weights of the variables of vector data (de Carvalho et
-al., 2016; see the section "Adaptive weights of the variables" of
-[`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)).
+al., 2016; see
+[`som_adaptive()`](https://fabrice-rossi.github.io/yasomi/reference/som_adaptive.md)).
 After each update of the prototypes, they minimise the energy of the map
 under the constraint that their product is 1: \$\$\lambda_m =
 \frac{(\prod_l S_l)^{1/M}}{S_m},\$\$ where \\M\\ is the number of
@@ -280,9 +297,9 @@ observation and the prototype of \\u\\, computed by the relational
 formula from the dissimilarity \\m\\ alone. Every dissimilarity then
 contributes the same amount, \\\lambda_m S_m\\, to the energy. A
 dissimilarity that varies little within the neighbourhoods, which the
-map therefore organises well, receives a large weight. With `adaptive` a
-vector giving the group of each dissimilarity, in the order of the list,
-the dissimilarities of a group share their weight.
+map therefore organises well, receives a large weight. With
+`som_adaptive(groups = )` giving the group of each dissimilarity, in the
+order of the list, the dissimilarities of a group share their weight.
 
 With adaptive weights, the map does not depend on the scales of the
 dissimilarities. The weights start from those that the formula above
@@ -296,14 +313,13 @@ dissimilarity by a constant then changes its weight, not the map. The
 weights themselves depend on the scales: bring the dissimilarities to a
 common scale to compare them. A dissimilarity that the map makes nearly
 constant within its neighbourhoods can take almost all the weight (see
-the section "Adaptive weights of the variables" of
-[`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)).
+[`som_adaptive()`](https://fabrice-rossi.github.io/yasomi/reference/som_adaptive.md)).
 
 When each dissimilarity is the Euclidean distance computed on a group of
 variables, the combination is the Euclidean distance of all the
 variables, each weighted by its group. With adaptive weights, the map is
 then the map of the vector data with the adaptive weights of these
-groups (`som_batch(adaptive = groups, cut = 0)`).
+groups (`som_batch(adaptive = som_adaptive(groups), cut = 0)`).
 
 Olteanu and Villa-Vialaneix (2015) give the weights a sum of 1 and
 update them by projected stochastic gradient steps during the online
@@ -450,12 +466,14 @@ Other SOM fitting:
 [`as_kernel_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/as_kernel_matrix.md),
 [`nystrom_data()`](https://fabrice-rossi.github.io/yasomi/reference/nystrom_data.md),
 [`reduced_data()`](https://fabrice-rossi.github.io/yasomi/reference/reduced_data.md),
+[`som_adaptive()`](https://fabrice-rossi.github.io/yasomi/reference/som_adaptive.md),
 [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md),
 [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md),
 [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
 [`som_median()`](https://fabrice-rossi.github.io/yasomi/reference/som_median.md),
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
 [`som_online()`](https://fabrice-rossi.github.io/yasomi/reference/som_online.md),
+[`som_robust()`](https://fabrice-rossi.github.io/yasomi/reference/som_robust.md),
 [`som_sphere()`](https://fabrice-rossi.github.io/yasomi/reference/som_sphere.md),
 [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md),
 [`suggest_grid()`](https://fabrice-rossi.github.io/yasomi/reference/suggest_grid.md),

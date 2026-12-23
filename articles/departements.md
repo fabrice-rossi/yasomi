@@ -609,7 +609,7 @@ permuting one of them moves at most 2% of the population. The first ones
 describe the ageing of the population (the homes for the elderly, the
 persons aged 80 or more), its growth and the recent housing.
 
-The adaptive weights of `som_batch(adaptive = )` weigh the groups of
+The adaptive weights of `som_adaptive(groups = )` weigh the groups of
 indicators by how compact the units make them (de Carvalho, Bertrand and
 Simões, 2016; see
 [`vignette("vectors")`](https://fabrice-rossi.github.io/yasomi/articles/vectors.md)):
@@ -620,7 +620,7 @@ a group whose indicators the units keep close weighs more.
 groups <- as.character(variables$group[match(indicators, variables$variable)])
 names(groups) <- indicators
 grouped <- fit(
-  update(model, algorithm = som_batch(adaptive = groups)), X,
+  update(model, algorithm = som_batch(adaptive = som_adaptive(groups))), X,
   weights = weights
 )
 group_weights <- tapply(grouped$variable_weights, groups, unique)

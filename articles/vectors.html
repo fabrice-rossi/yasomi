@@ -286,22 +286,25 @@ country.</p>
 the neighbourhood of its unit, weighted by their influences: an
 observation far from all the prototypes pulls the prototype of its unit,
 and those of the neighbouring units, towards it. With
-<code>som_batch(robust = ...)</code>, the updates become those of
-M-estimators (López-Rubio et al., 2015): after each assignment, each
-observation gets a robust weight computed from its distance to the
+<code>som_batch(robust = som_robust(...))</code>, the updates become
+those of M-estimators (López-Rubio et al., 2015): after each assignment,
+each observation gets a robust weight computed from its distance to the
 prototype of its unit, divided by the median of these distances, and the
 updates use the product of these weights and of the weights of the
-observations. <code>"huber"</code> gives the weight 1 to the
-observations up to <code>tuning</code> times the median distance (2 by
-default), and decreasing weights beyond; <code>"bisquare"</code>
-(Tukey’s biweight) decreases smoothly to 0 at <code>tuning</code> times
-the median distance (7 by default); <code>"absolute"</code> makes the
-prototypes spatial medians. <code>"median"</code> computes
-coordinate-wise medians instead, without robust weights: each variable
-of a prototype is the median of this variable over the observations of
-the neighbourhood of its unit, weighted by their influences.</p>
+observations. The method <code>"huber"</code> (the default of
+<code><a href="../reference/som_robust.html">som_robust()</a></code>) gives the weight 1 to the observations up to
+<code>tuning</code> times the median distance (2 by default), and
+decreasing weights beyond; <code>"bisquare"</code> (Tukey’s biweight)
+decreases smoothly to 0 at <code>tuning</code> times the median distance
+(7 by default); <code>"absolute"</code> makes the prototypes spatial
+medians. <code>"median"</code> computes coordinate-wise medians instead,
+without robust weights: each variable of a prototype is the median of
+this variable over the observations of the neighbourhood of its unit,
+weighted by their influences.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">robust</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>robust <span class="op">=</span> <span class="st">"bisquare"</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">robust</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>robust <span class="op">=</span> <span class="fu"><a href="../reference/som_robust.html">som_robust</a></span><span class="op">(</span><span class="st">"bisquare"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span></span>
+<span><span class="op">)</span></span>
 <span><span class="va">robust</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Self-organising map</span> ──</span></span>
@@ -348,7 +351,9 @@ ignores the observations of the neighbouring units as long as those of
 the unit hold most of the weight, whereas a mean always mixes them in:
 the medians smooth the map less.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">median_map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>robust <span class="op">=</span> <span class="st">"median"</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">median_map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>robust <span class="op">=</span> <span class="fu"><a href="../reference/som_robust.html">som_robust</a></span><span class="op">(</span><span class="st">"median"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span></span>
+<span><span class="op">)</span></span>
 <span><span class="va">robust_maps</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>standard <span class="op">=</span> <span class="va">map</span>, robust <span class="op">=</span> <span class="va">robust</span>, median <span class="op">=</span> <span class="va">median_map</span><span class="op">)</span></span>
 <span><span class="va">robust_plots</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">robust_maps</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">robust_maps</span><span class="op">[[</span><span class="va">name</span><span class="op">]</span><span class="op">]</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="va">name</span><span class="op">)</span></span>
@@ -390,16 +395,14 @@ variables are scaled, and their weights start from 1.</p>
 <span><span class="co">#&gt;                 0.39                 0.36                 0.34 </span></span>
 <span><span class="co">#&gt;               forest </span></span>
 <span><span class="co">#&gt;                 0.25</span></span></code></pre></div>
+<p>The <code>"weights"</code> display of <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws
+them as the share of each variable in the total dispersion of the
+weighted data. The variables start standardised, with equal shares (the
+dashed line); here, the variables being scaled, the shares are
+proportional to the weights.</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">weights</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  indicator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">adaptive</span><span class="op">$</span><span class="va">variable_weights</span><span class="op">)</span>,</span>
-<span>  weight <span class="op">=</span> <span class="va">adaptive</span><span class="op">$</span><span class="va">variable_weights</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">weights</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">weight</span>, <span class="fu"><a href="https://rdrr.io/r/stats/reorder.factor.html" class="external-link">reorder</a></span><span class="op">(</span><span class="va">indicator</span>, <span class="va">weight</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_bar.html" class="external-link">geom_col</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_vline</a></span><span class="op">(</span>xintercept <span class="op">=</span> <span class="fl">1</span>, linetype <span class="op">=</span> <span class="st">"dashed"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"adaptive weight"</span>, y <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
-<p><img src="vectors_files/figure-html/adaptive-weights-1.png" class="r-plt" alt="A horizontal bar chart of the adaptive weights of the 19 indicators, sorted, with a dashed line at 1. Internet, electricity, over 65 and GDP per capita have the largest weights, between 2 and 3; trade, female labour and forest the smallest ones, about 0.3." width="100%"></p>
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">adaptive</span>, type <span class="op">=</span> <span class="st">"weights"</span>, form <span class="op">=</span> <span class="st">"bars"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="vectors_files/figure-html/adaptive-weights-1.png" class="r-plt" alt="A horizontal bar chart of the shares of the 19 indicators in the dispersion of the weighted data, sorted, with a dashed line at the equal share, about 0.05. Internet, electricity, over 65 and GDP per capita have the largest shares, between 0.09 and 0.12; trade, female labour and forest the smallest ones, between 0.01 and 0.015." width="100%"></p>
 <p>The development indicators organise the map: access to the internet
 and to electricity, age of the population, income. The share of forest,
 the participation of women in the labour force and the openness to trade
@@ -423,11 +426,11 @@ slightly smoother.</p>
 <span>  <span class="va">ranked</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">ranked</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">ranked</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p><img src="vectors_files/figure-html/adaptive-components-1.png" class="r-plt" alt="Two rows of four component planes, of internet, electricity, female labour and forest, coloured from dark purple (minimum) to yellow (maximum): on top for the map without weights of the complete countries, below for the adaptive map. On both maps, internet and electricity are high on most of the map and decrease smoothly towards its right edge, while female labour and forest are patchier, with cells of quite different colours side by side." width="100%"></p>
-<p>The weights can also be shared by groups of variables, given by a
-vector with the group of each variable: here, the domains of the
-indicators. Each group starts with a weight inversely proportional to
-its total variance, here to its number of indicators, so that every
-domain starts with the same importance.</p>
+<p>The weights can also be shared by groups of variables, given to
+<code><a href="../reference/som_adaptive.html">som_adaptive()</a></code> by a vector with the group of each variable:
+here, the domains of the indicators. Each group starts with a weight
+inversely proportional to its total variance, here to its number of
+indicators, so that every domain starts with the same importance.</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">domains</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  life_expectancy <span class="op">=</span> <span class="st">"health"</span>, fertility <span class="op">=</span> <span class="st">"demography"</span>,</span>
@@ -441,7 +444,9 @@ domain starts with the same importance.</p>
 <span>  renewable_energy <span class="op">=</span> <span class="st">"environment"</span>, forest <span class="op">=</span> <span class="st">"environment"</span></span>
 <span><span class="op">)</span><span class="op">[</span><span class="va">indicators</span><span class="op">]</span></span>
 <span><span class="va">grouped</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>adaptive <span class="op">=</span> <span class="va">domains</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>,</span>
+<span>    algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>adaptive <span class="op">=</span> <span class="fu"><a href="../reference/som_adaptive.html">som_adaptive</a></span><span class="op">(</span>groups <span class="op">=</span> <span class="va">domains</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span>,</span>
 <span>  <span class="va">complete_data</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">domain_weights</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">grouped</span><span class="op">$</span><span class="va">variable_weights</span>, <span class="va">domains</span>, <span class="va">unique</span><span class="op">)</span></span>
@@ -451,14 +456,79 @@ domain starts with the same importance.</p>
 <span><span class="co">#&gt;        economy </span></span>
 <span><span class="co">#&gt;           0.36</span></span></code></pre></div>
 <p>The infrastructures and the education weigh most, the economy, whose
-indicators are heterogeneous, least.</p>
+indicators are heterogeneous, least. The history of the weights shows
+how they part from their equal start during the training. The education
+gains its share in the first assignments, while the radius is large; the
+infrastructures gain most of theirs at the end, when the radius becomes
+small.</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">grouped</span>, type <span class="op">=</span> <span class="st">"weights"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="vectors_files/figure-html/groups-history-1.png" class="r-plt" alt="Six lines giving the shares of the domains in the dispersion of the weighted data from the start (assignment 0) to the last update, after assignment 34, all starting at one sixth. Infrastructure rises to 0.20 within ten assignments, then to 0.34 at the end, most steeply over the last fifteen. Education rises to about 0.21 within ten assignments and stays there. Health and demography decrease slowly to about 0.13, economy and environment steadily to about 0.09." width="100%"></p>
 <p>The weights favour the variables that the map makes nearly constant
 within its neighbourhoods, and this can go too far. A variable with a
 few distinct values can become constant within the units and take almost
-all the weight. Noise variables, unrelated to the others, keep a small
-weight but are not removed. The section “Adaptive weights of the
-variables” of <code><a href="../reference/som_batch.html">?som_batch</a></code> explains how to detect the first
-case and how to remove the noise variables before the training.</p>
+all the weight. <code><a href="../reference/som_adaptive.html">?som_adaptive</a></code> explains how to detect it.
+Noise variables, unrelated to the others, keep a small weight but are
+not removed: the sparse weights remove them.</p>
+<div class="section level3">
+<h3 id="sparse-weights">Sparse weights<a class="anchor" aria-label="anchor" href="#sparse-weights"></a>
+</h3>
+<p>With <code>som_adaptive(sparse = TRUE)</code>, the weights leave out
+the variables that the map does not organise more than chance. After
+each update, the dispersion of the prototypes of each variable around
+its mean is compared with its chance level: its mean plus two standard
+deviations (<code>margin</code>) when the values of the variable are
+permuted at random among the countries, which breaks their relation with
+the map. This mean and this standard deviation have closed forms: no
+permutation is drawn. The variables below their chance level get a null
+weight, the others a weight that grows with their excess over it. The
+map is then refitted with equal weights on the variables kept, from its
+prototypes and with a narrow neighbourhood.</p>
+<p>Three variables of pure noise are added to the indicators to show
+it.</p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
+<span><span class="va">noise</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">3</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">complete_data</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  ncol <span class="op">=</span> <span class="fl">3</span>, dimnames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="cn">NULL</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"noise_"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">noisy_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">complete_data</span>, <span class="va">noise</span><span class="op">)</span></span>
+<span><span class="va">sparse_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>,</span>
+<span>  algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>adaptive <span class="op">=</span> <span class="fu"><a href="../reference/som_adaptive.html">som_adaptive</a></span><span class="op">(</span>sparse <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">sparse</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">sparse_model</span>, <span class="va">noisy_data</span><span class="op">)</span></span>
+<span><span class="va">views</span> <span class="op">&lt;-</span> <span class="va">sparse</span><span class="op">$</span><span class="va">sparse</span><span class="op">$</span><span class="va">views</span></span>
+<span><span class="va">views</span><span class="op">[</span><span class="va">views</span><span class="op">$</span><span class="va">ratio</span> <span class="op">&lt;</span> <span class="fl">1.6</span>, <span class="op">]</span></span>
+<span><span class="co">#&gt;                 view  kept     ratio</span></span>
+<span><span class="co">#&gt; 6  population_growth  TRUE 1.5283651</span></span>
+<span><span class="co">#&gt; 10             trade  TRUE 1.5802665</span></span>
+<span><span class="co">#&gt; 16     female_labour  TRUE 1.3943975</span></span>
+<span><span class="co">#&gt; 19            forest  TRUE 1.1615201</span></span>
+<span><span class="co">#&gt; 20           noise_1 FALSE 0.7324172</span></span>
+<span><span class="co">#&gt; 21           noise_2 FALSE 0.7177761</span></span>
+<span><span class="co">#&gt; 22           noise_3 FALSE 0.5418679</span></span></code></pre></div>
+<p>The noise variables are left out: their dispersion between the
+neighbourhoods is 0.54 to 0.73 times their chance level. All the
+indicators are kept, forest being the closest to its chance level, at
+1.16 times it. The fitted map is the refit: its weights
+(<code>variable_weights</code>) are 1 on the indicators, as for
+standardised variables, and nearly zero on the noise. The
+<code>"weights"</code> display draws the weights of the sparse training,
+the shares of the indicators growing with their excess over their chance
+level. The adaptive weights of the previous section, fitted to the same
+data, give each noise variable a share close to that of forest.</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">adaptive_noisy</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">adaptive_model</span>, <span class="va">noisy_data</span><span class="op">)</span></span>
+<span><span class="va">dense_bars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">adaptive_noisy</span>, type <span class="op">=</span> <span class="st">"weights"</span>, form <span class="op">=</span> <span class="st">"bars"</span><span class="op">)</span></span>
+<span><span class="va">sparse_bars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">sparse</span>, type <span class="op">=</span> <span class="st">"weights"</span>, form <span class="op">=</span> <span class="st">"bars"</span><span class="op">)</span></span>
+<span><span class="op">(</span><span class="va">dense_bars</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="st">"adaptive weights"</span><span class="op">)</span><span class="op">)</span> <span class="op">|</span></span>
+<span>  <span class="op">(</span><span class="va">sparse_bars</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="st">"sparse weights"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="vectors_files/figure-html/sparse-weights-1.png" class="r-plt" alt="Two horizontal bar charts of the shares of the 22 variables, 19 indicators and 3 noise variables, in the dispersion of the weighted data, each sorted, with a dashed line at the equal share, about 0.045. On the left, the adaptive weights: internet, electricity and GDP per capita have the largest shares, about 0.10 to 0.11, decreasing to forest, about 0.013, and the three noise variables just below it, about 0.008 to 0.01. On the right, the sparse weights: most indicators have shares between 0.05 and 0.072, health expenditure, population growth and trade about 0.03, female labour 0.02 and forest 0.01; the three noise variables have no bar." width="100%"></p>
+<p>The views kept depend on the map at the start: from random
+prototypes, the sparse weights may leave out variables that organise the
+map, and <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> warns. They apply to groups of variables and
+to several dissimilarities in the same way.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
