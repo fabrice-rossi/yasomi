@@ -523,6 +523,15 @@ update.som_model <- function(object, ...) {
 #'   those of `"huber"` with `tuning = 0.001`, up to a factor that the
 #'   updates cancel, and the prototypes are spatial medians up to a
 #'   thousandth of the median distance.
+#' - `"median"`: each variable of a prototype is the weighted median of
+#'   this variable over the observations, weighted by the influences of
+#'   their units and by their weights: the coordinate-wise median, which
+#'   minimises the weighted sum of the absolute differences between the
+#'   observations and the prototype, variable by variable (their L1
+#'   distances). When the cumulative weight of the sorted values reaches
+#'   exactly half the total weight, every value between two of them is a
+#'   median, and the update takes their midpoint. The medians are computed
+#'   directly, without robust weights, and `tuning` is not used.
 #'
 #' For a single variable with Gaussian residuals, the default `tuning`
 #' values are close to the classical constants 1.345 (Huber) and 4.685
@@ -532,17 +541,25 @@ update.som_model <- function(object, ...) {
 #' `robust_weights`: the observations of low weight are the outliers of the
 #' map.
 #'
-#' The robust updates are implemented for vector, dissimilarity and kernel
+#' Whatever the update, the observations are assigned to the closest
+#' prototype in the Euclidean distance. The coordinate-wise medians are
+#' implemented for vector data only (with missing values, the median of a
+#' variable is that of its observed values): they depend on the variables,
+#' which principal coordinates (see [reduced_data()] and
+#' [nystrom_data()]) rotate, and dissimilarities and kernels have none.
+#' The median algorithm, [som_median()], is their counterpart for
+#' dissimilarities.
+#'
+#' The other robust updates are implemented for vector, dissimilarity and kernel
 #' data, but not for contingency tables. The prototypes of dissimilarity and
-#' kernel data are combinations of the observations, whose coefficients
-#' the robust weights multiply as the weights of the observations: their
-#' maps are the robust maps of the vector data that the dissimilarities or
-#' the kernel describe. For a kernel, the prototypes are M-estimators in
-#' its feature space (Kim and Scott, 2012). The distances between the
-#' observations and the prototypes come from the relational formula, whose
-#' negative values on dissimilarities that are not Euclidean count as zero:
-#' [as_kernel_matrix()] with `spectrum` corrects such dissimilarities
-#' first.
+#' kernel data are combinations of the observations, whose coefficients the
+#' robust weights multiply as the weights of the observations: their maps are
+#' the robust maps of the vector data that the dissimilarities or the kernel
+#' describe. For a kernel, the prototypes are M-estimators in its feature space
+#' (Kim and Scott, 2012). The distances between the observations and the
+#' prototypes come from the relational formula, whose negative values on
+#' dissimilarities that are not Euclidean count as zero: [as_kernel_matrix()]
+#' with `spectrum` corrects such dissimilarities first.
 #'
 #' @section Adaptive weights of the variables:
 #' With `adaptive = TRUE`, the squared distances between the observations
@@ -597,9 +614,9 @@ update.som_model <- function(object, ...) {
 #' @param cut the minimal influence taken into account by the SOM for vector
 #'   data (the variants for dissimilarities and kernels use all the
 #'   influences).
-#' @param robust the robust weights of the updates, `"none"` (default),
-#'   `"huber"`, `"bisquare"` or `"absolute"` (see the section "Robust
-#'   updates").
+#' @param robust the robust updates, `"none"` (default), `"huber"`,
+#'   `"bisquare"` or `"absolute"` (robust weights), or `"median"`
+#'   (coordinate-wise medians, see the section "Robust updates").
 #' @param tuning the tuning constant of the robust weights (2 for
 #'   `"huber"` and 7 for `"bisquare"` by default).
 #' @param adaptive whether the weights of the variables of vector data, or
@@ -630,6 +647,11 @@ update.som_model <- function(object, ...) {
 #'
 #' # robust updates
 #' som_batch(robust = "huber")
+#' map <- fit(
+#'   som_model(som_grid(6, 5), algorithm = som_batch(robust = "median")),
+#'   scale(iris[1:4])
+#' )
+#' map
 #'
 #' # adaptive weights of the variables
 #' model <- som_model(som_grid(6, 5),
@@ -641,7 +663,9 @@ update.som_model <- function(object, ...) {
 #' @export
 som_batch <- function(annealing = c("continuous", "stepwise"),
                       max_iter = NULL, cut = 1e-7,
-                      robust = c("none", "huber", "bisquare", "absolute"),
+                      robust = c(
+                        "none", "huber", "bisquare", "absolute", "median"
+                      ),
                       tuning = NULL, adaptive = FALSE) {
   annealing <- rlang::arg_match(annealing)
   robust <- rlang::arg_match(robust)
@@ -779,25 +803,26 @@ algorithm_description <- function(algorithm) {
   paste0(description, robust_description(algorithm), ".")
 }
 
-#' Code of the robust weights of an algorithm in the compiled code
+#' Code of the robust updates of an algorithm in the compiled code
 #'
 #' @param algorithm an object of class `"som_algorithm"`.
-#' @returns 0 without robust weights (`"none"`, or an algorithm without
+#' @returns 0 without robust updates (`"none"`, or an algorithm without
 #'   robust updates), 1 for `"huber"`, 2 for `"bisquare"`, 3 for
-#'   `"absolute"`.
+#'   `"absolute"`, 4 for `"median"` (the coordinate-wise medians, which
+#'   have no robust weights).
 #' @noRd
 robust_code <- function(algorithm) {
   robust <- algorithm$robust
   if (is.null(robust)) {
     return(0)
   }
-  match(robust, c("none", "huber", "bisquare", "absolute")) - 1
+  match(robust, c("none", "huber", "bisquare", "absolute", "median")) - 1
 }
 
-#' Describe the robust weights of a batch algorithm
+#' Describe the robust updates of a batch algorithm
 #'
 #' @param algorithm an object of class `"som_algorithm"`.
-#' @returns A character string, empty without robust weights.
+#' @returns A character string, empty without robust updates.
 #' @noRd
 robust_description <- function(algorithm) {
   robust <- algorithm$robust
@@ -817,7 +842,8 @@ robust_description <- function(algorithm) {
       ", bisquare robust weights (tuning %s)",
       algorithm$tuning
     ),
-    absolute = ", absolute robust weights (spatial medians)"
+    absolute = ", absolute robust weights (spatial medians)",
+    median = ", coordinate-wise medians"
   )
 }
 
