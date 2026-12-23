@@ -315,7 +315,11 @@ training (de Carvalho et al., 2016): after each update of the prototypes,
 the weight of a variable is inversely proportional to its dispersion within
 the neighbourhoods of the map, the product of the weights being 1. A variable
 that varies little within the neighbourhoods receives a large weight: the
-map organises it well. The adaptive weights need complete data.
+map organises it well. The adaptive weights need complete data. They start
+from the weights of a map of a single unit, inversely proportional to the
+variances of the variables, so that the map does not depend on the units
+of the variables. Here the variables are scaled, and their weights start
+from 1.
 
 ```{r adaptive}
 adaptive_model <- update(model, algorithm = som_batch(adaptive = TRUE))
@@ -374,6 +378,9 @@ compare_components(
 
 The weights can also be shared by groups of variables, given by a vector
 with the group of each variable: here, the domains of the indicators.
+Each group starts with a weight inversely proportional to its total
+variance, here to its number of indicators, so that every domain starts
+with the same importance.
 
 ```{r groups}
 domains <- c(

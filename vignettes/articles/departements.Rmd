@@ -527,17 +527,20 @@ group_weights <- tapply(grouped$variable_weights, groups, unique)
 round(sort(group_weights, decreasing = TRUE), 2)
 ```
 
-The weights multiply each indicator of a group, and their product is 1:
-the small groups, such as the three indicators of tourism, have a small
-dispersion in the units and get large weights, which balances in part
-their small number of indicators. The groups of commuting, education and
+The weights start inversely proportional to the total dispersions of the
+groups, here to their numbers of indicators, which are scaled: every
+group starts with the same importance. The weights multiply each
+indicator of a group, and their product is 1: the small groups, such as
+the three indicators of tourism, have a small dispersion in the units and
+get large weights, which balances in part their small number of
+indicators. The groups of commuting, education and
 occupations weigh more than those of the economy and of the facilities.
 
 ### With and without the adaptive weights
 
-The weights change the map little: 87 of the 96 départements are in the
-same unit with and without them, and the nine others in a neighbouring
-unit or one unit further.
+The weights change the map: 70 of the 96 départements are in the same
+unit with and without them, and 21 of the 26 others in a neighbouring
+unit.
 
 ```{r adaptive-units}
 sum(grouped$unit == map$unit)
@@ -545,9 +548,10 @@ sum(grouped$unit == map$unit)
 
 The share of the variance of an indicator between the units measures how
 well the map organises it: this is its correlation ratio (see
-`som_association()`). Averaged over the indicators of each group, it is
-the same with and without the weights, between the units and, give or take
-0.07, between the six super-clusters of each map:
+`som_association()`). Averaged over the indicators of each group, it
+changes by 0.06 at most between the units. Between the six super-clusters
+of each map, it is higher with the weights for every group but the tourism
+and the commuting:
 
 ```{r adaptive-ratios}
 grouped_clusters <- super_cluster(grouped, k = 6)
@@ -566,20 +570,34 @@ ratios <- cbind(
 round(ratios[names(sort(group_weights, decreasing = TRUE)), ], 2)
 ```
 
-The super-clusters, however, differ. Numbered as the super-clusters
-without weights they overlap most, those of the weighted map separate the
-Mediterranean départements, with the Hautes-Alpes and the Savoie (1), from
-the rest of the south and the west, which joins the north, the east and
-the centre (5), as the contiguous super-clusters did. Five départements
-around Paris and Lyon join them too: the Ain, the Eure, the Eure-et-Loir,
-the Loiret and the Oise. They leave the large cities alone in
-super-cluster 4:
+The super-clusters differ more. Those of the weighted map are numbered
+one to one as the super-clusters without weights they overlap most, the
+largest overlaps first. The weights split the south and the west (1). The
+Mediterranean départements, with Corsica, the Hautes-Alpes and the Savoie,
+form a super-cluster of their own (3, the number left over), as the
+contiguous super-clusters did. The rest of the south and the west joins 19
+départements of the north, the east and the centre, from the Manche to
+the Vosges, in a rural super-cluster (1). The départements of the north
+and the east that remain (5) are twice as dense, with half as many
+farmers. The Eure, the Eure-et-Loir, the Oise and the Haut-Rhin leave the
+large cities (4) to join them. The Rhône joins the large cities, and Paris
+the Hauts-de-Seine (2):
 
 ```{r adaptive-clusters}
 adaptive_groups <- grouped_clusters$cluster[grouped$unit]
 adaptive_overlaps <- table(adaptive = adaptive_groups, ward = ward_groups)
 adaptive_overlaps
-adaptive_matching <- apply(adaptive_overlaps, 1, which.max)
+## number the super-clusters of the weighted map one to one as those
+## without weights they overlap most, the largest overlaps first
+adaptive_matching <- integer(nrow(adaptive_overlaps))
+free <- unclass(adaptive_overlaps)
+while (any(adaptive_matching == 0)) {
+  best <- which(free == max(free), arr.ind = TRUE)[1, ]
+  adaptive_matching[best[1]] <- best[2]
+  free[best[1], ] <- -1
+  free[, best[2]] <- -1
+}
+adaptive_matching
 ```
 
 ```{r adaptive-france, fig.height = 4}
@@ -587,25 +605,29 @@ adaptive_matching <- apply(adaptive_overlaps, 1, which.max)
 #|   Two maps of France side by side, the départements coloured
 #|   by super-cluster: on the left those of the map without weights, as on
 #|   the previous maps; on the right those of the map with the adaptive
-#|   weights, numbered as the super-clusters without weights they overlap
-#|   most. On the right, the Mediterranean départements, Corsica, the
-#|   Hautes-Alpes and the Savoie form super-cluster 1 (red); the rest of the
-#|   south and the west joins the north, the east and the centre in
-#|   super-cluster 5 (blue), which covers most of France, with the Ain and
-#|   four départements near Paris; super-cluster 4 (cyan) keeps the
-#|   départements of the large cities, from the Gironde to Alsace; the
-#|   Paris region (3 and 6) and the Rhône with the Hauts-de-Seine (2) are
-#|   the same on both maps.
+#|   weights, numbered one to one as the super-clusters without weights
+#|   they overlap most. On the right, the Mediterranean départements,
+#|   Corsica, the Hautes-Alpes and the Savoie form super-cluster 3 (green).
+#|   Super-cluster 1 (red), the largest, covers the rest of the south and
+#|   the west, the Massif Central, the centre and the rural east, from the
+#|   Manche to the Vosges. Super-cluster 5 (blue) keeps the north,
+#|   Champagne, Lorraine, the Haut-Rhin and a few départements of the
+#|   centre. Super-cluster 4 (cyan) keeps the départements of the large
+#|   cities, from the Gironde to the Bas-Rhin, now with the Rhône. Paris and
+#|   the Hauts-de-Seine form super-cluster 2 (olive), the rest of the Paris
+#|   region 6 (pink), as on the left.
 france_partitions(
   "without weights" = ward_groups,
   "adaptive weights" = adaptive_matching[adaptive_groups]
 )
 ```
 
-The weights thus move the border that the bootstrap found the least
-stable, between the south and the west and the north and the east, to the
-edge of the Mediterranean départements, which the full u-matrix showed. The
-votes follow the super-clusters of the weighted map a little better:
+The weights thus replace the border that the bootstrap found the least
+stable, between the south and the west and the north and the east, by two
+others: the edge of the Mediterranean départements, which the full
+u-matrix showed, and a border between the rural départements and the
+denser ones. The votes follow the super-clusters of the weighted map
+better:
 
 ```{r adaptive-votes}
 ## the correlation ratios of the votes between the super-clusters
@@ -626,9 +648,10 @@ round(vote_comparison, 2)
 #|   candidates and of the abstention between the six super-clusters,
 #|   without weights (blue) and with the adaptive weights (red), joined by
 #|   grey lines, the votes ordered by their ratio without weights. The
-#|   largest change is for Zemmour, from 0.26 to 0.63; Macron, Poutou,
-#|   Jadot and Hidalgo rise by 0.09 to 0.15; Lassalle falls from 0.34 to
-#|   0.18; the others change by 0.06 at most.
+#|   largest change is for Zemmour, from 0.26 to 0.61; Hidalgo, the
+#|   abstention, Poutou and Macron rise by 0.14 to 0.20; Arthaud, Pécresse,
+#|   Le Pen, Jadot and Lassalle by 0.04 to 0.08; Mélenchon, Roussel and
+#|   Dupont-Aignan change by less than 0.02.
 vote_order <- rownames(vote_comparison)[order(vote_comparison$without)]
 ratios_long <- data.frame(
   vote = factor(rep(rownames(vote_comparison), 2), vote_order),
@@ -649,10 +672,9 @@ ggplot(ratios_long, aes(ratio, vote)) +
 
 The super-clusters of the weighted map explain much more of the variance
 of the votes for Éric Zemmour, whose best results were on the
-Mediterranean, and more of those for Emmanuel Macron, Anne Hidalgo,
-Philippe Poutou and Yannick Jadot, but less of those for Jean Lassalle,
-who did better in the whole of the south and the west, the first
-super-cluster without weights.
+Mediterranean, more of the abstention and of the votes for Anne Hidalgo,
+Philippe Poutou and Emmanuel Macron, and a little more, or as much, of the
+other votes.
 
 ## Missing values
 
@@ -726,9 +748,11 @@ prototypes.
 
 The groups can also be compared as dissimilarities: one per group, the
 Euclidean distances between the scaled indicators of the group, divided
-by their root mean square so that each group starts with the same weight.
-The list of dissimilarities trains a relational map, whose adaptive
-weights weigh the dissimilarities (see `vignette("dissimilarities")`):
+by their root mean square. The list of dissimilarities trains a
+relational map, whose adaptive weights weigh the dissimilarities (see
+`vignette("dissimilarities")`). These weights start from standardised
+dissimilarities, so that the division does not change the map, but it
+makes the weights comparable between the groups:
 
 ```{r dissimilarities}
 scaled <- scale(complete)
@@ -745,9 +769,8 @@ round(sort(several$dissimilarity_weights, decreasing = TRUE), 2)
 
 Each group now counts as a whole, whatever its number of indicators: the
 weights no longer favour the small groups, and measure how well the map
-fits each group. The occupations, the education and the demography come
-first, as they came close to the first in the vector map; the tourism,
-first there, is now in the middle.
+fits each group. The demography, the occupations and the education come
+first; the tourism, first in the vector map, is now in the middle.
 
 The median SOM takes its prototypes among the observations: each unit is
 represented by a département. On the distances between all the scaled
