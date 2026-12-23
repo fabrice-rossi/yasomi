@@ -154,12 +154,24 @@ square root of its weight), as the scaling of the data (see the
 \code{scaling} argument of \code{\link[=som_model]{som_model()}}), which includes these weights, so
 that \code{\link[=predict]{predict()}} and the quality measures use the weighted distances.
 
+The weights start from those that this formula gives to the total
+dispersions of the variables, their variances weighted by the weights of
+the observations. These are the dispersions of a map of a single unit:
+the initial weights are inversely proportional to the variances, with a
+product of 1, and the variables start standardised. The initialisation
+of the model is computed on the variables weighted in the same way (given
+prototypes are used as they are). The map therefore does not depend on
+the units of the variables: multiplying a variable by a constant changes
+its weight, not the map. The weights themselves depend on the units.
+
 \code{adaptive} can also be a vector giving the group of each variable, in
 the order of the columns of the data: a group holds for instance the
 indicators coming from the same source, or the dummy variables coding
 the same factor. The variables of a group share their weight, adapted in
 the same way from the sum of their dispersions, under the constraint that
-the product of the weights of the groups is 1.
+the product of the weights of the groups is 1. The groups start
+standardised: multiplying all the variables of a group by the same
+constant does not change the map.
 
 The variables are those of the user: with factors or a formula (see the
 section "Factors" of \code{\link[=som_model]{som_model()}}), the columns of a variable, the
@@ -172,6 +184,28 @@ The adaptive weights are implemented for vector data without missing
 values, with the single assignment rule and without robust updates. A
 variable that is constant within the neighbourhoods would receive an
 infinite weight (it is bounded): remove the constant variables.
+
+The weights favour the variables that the map makes nearly constant
+within its neighbourhoods, and this can go too far. A variable with a
+few distinct values, such as a binary variable or the indicators of a
+factor, can become constant within the units. Its dispersion then
+approaches zero, it takes almost all the weight, and the map is
+organised by it alone. Look at the weights after the training: when one
+variable or group holds most of them, fit the map with equal weights, or
+put this variable in a group with related ones.
+
+The adaptive weights reduce the influence of noise variables, unrelated
+to the others, but do not remove it: in experiments with added noise
+variables, these kept about a tenth of the weight that equal weights
+would give them. Two approaches remove them before the training. When
+the other variables are redundant, the leading principal coordinates of
+\code{\link[=reduced_data]{reduced_data()}} hold their structure and leave out most of the noise. A
+parallel analysis (Horn, 1965) chooses their number: it keeps the axes
+whose variance exceeds the variance of the same axis on copies of the
+data whose variables are permuted independently. Otherwise, fit a map
+without each variable in turn, and test the association of the variable
+with the units of that map by \code{\link[=som_association]{som_association()}}: a variable that the
+other variables do not organise can be left out.
 
 The same weights combine several dissimilarities of the same
 observations, given to \link[=fit.som_model]{fit()} as a list of \code{"dist"}
@@ -213,6 +247,9 @@ Kim, J. and Scott, C. D. (2012) Robust kernel density estimation,
 de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016) Batch SOM
 algorithms for interval-valued data with automatic weighting of the
 variables, \emph{Neurocomputing}, 182, 66--81.
+
+Horn, J. L. (1965) A rationale and test for the number of factors in
+factor analysis, \emph{Psychometrika}, 30, 179--185.
 }
 \seealso{
 Other SOM fitting:

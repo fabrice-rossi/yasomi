@@ -758,7 +758,12 @@ given by `fortify()` methods and by functions returning data frames.
   in `variable_weights` and lives in the space of the weighted variables,
   so that `predict()` and the quality measures use the weighted distances;
   `adaptive` may also give the group of each variable, the variables of a
-  group sharing their weight (#64).
+  group sharing their weight (#64). The weights start inversely
+  proportional to the variances of the variables (or groups), with a
+  product of 1, and the initialisation is computed on the variables
+  weighted in the same way: the map does not depend on the units of the
+  variables (#215). The documentation explains when a variable takes almost
+  all the weight, and how to remove noise variables before the training.
 
 ## Dissimilarities
 
@@ -768,7 +773,9 @@ given by `fortify()` methods and by functions returning data frames.
   combination, whose weights are adapted during the batch training with
   `som_batch(adaptive = TRUE)` (the fitted map holds them in
   `dissimilarity_weights`); `predict()` then takes a list of matrices
-  (#16).
+  (#16). The adaptive weights start inversely proportional to the total
+  dispersions of the dissimilarities, and so does the initialisation: the
+  map does not depend on the scales of the dissimilarities (#215).
 * `som_median()` gives the median training algorithm of maps of
   dissimilarities, whose prototypes are observations (generalised
   medians, Kohonen and Somervuo, 2002), with the fast computation of

@@ -1,12 +1,25 @@
+# The starting weights of the dissimilarities: inversely proportional to
+# their total dispersions (half their weighted mean), with a product of 1
+naive_start <- function(squared, weights = NULL) {
+  if (is.null(weights)) {
+    weights <- rep(1, nrow(squared[[1]]))
+  }
+  total <- vapply(squared, function(D) {
+    sum(outer(weights, weights) * D) / (2 * sum(weights)^2)
+  }, numeric(1))
+  prod(total)^(1 / length(squared)) / total
+}
+
 # Naive multiple relational SOM with adaptive weights (continuous
 # annealing): relational assignment with the combined squared
-# dissimilarities, update of the coefficients, then of the weights
+# dissimilarities, update of the coefficients, then of the weights, from
+# the starting weights of naive_start()
 naive_multiple <- function(model, squared, coefficients, weights = NULL) {
   n <- nrow(squared[[1]])
+  alpha <- naive_start(squared, weights)
   if (is.null(weights)) {
     weights <- rep(1, n)
   }
-  alpha <- rep(1, length(squared))
   combined <- function(alpha) Reduce(`+`, Map(`*`, alpha, squared))
   assign <- function(coefficients, alpha) {
     D <- combined(alpha)
@@ -139,8 +152,9 @@ test_that("the weights of several dissimilarities are adapted (#16)", {
   model <- som_model(som_grid(4, 3), algorithm = som_batch(adaptive = TRUE))
   squared <- lapply(d$blocks, function(D) as.matrix(D)^2)
   for (weights in list(NULL, d$weights)) {
+    start <- naive_start(squared, weights)
     initial <- complete_coefficients(
-      compute_init(model$init, combine_dissimilarities(d$blocks, c(1, 1)),
+      compute_init(model$init, combine_dissimilarities(d$blocks, start),
         model$grid, weights,
         call = NULL
       )$prototypes,
@@ -155,6 +169,48 @@ test_that("the weights of several dissimilarities are adapted (#16)", {
     expect_equal(prod(map$dissimilarity_weights), 1)
     combined <- sqrt(Reduce(`+`, Map(`*`, naive$alpha, squared)))
     expect_equal(as.matrix(map$data), combined, ignore_attr = TRUE)
+  }
+})
+
+test_that("the maps of several dissimilarities do not depend on their units (#215)", {
+  d <- multiple_data()
+  model <- som_model(som_grid(4, 3), algorithm = som_batch(adaptive = TRUE))
+  map <- fit(model, d$blocks, weights = d$weights)
+  rescaled <- list(first = d$blocks$first * 10, second = d$blocks$second)
+  other <- fit(model, rescaled, weights = d$weights)
+  expect_identical(other$unit, map$unit)
+  expect_equal(other$prototypes, map$prototypes)
+  ratio <- other$dissimilarity_weights * c(100, 1) / map$dissimilarity_weights
+  expect_equal(ratio[[1]], ratio[[2]])
+  # the total dispersion of a Euclidean distance is that of its variables
+  expect_equal(
+    total_dissimilarity(as.matrix(d$blocks$first)^2, d$weights),
+    sum(total_dispersions(d$X[, 1:3], d$weights))
+  )
+})
+
+test_that("Euclidean distances give the vector map with groups (#16, #215)", {
+  d <- multiple_data()
+  groups <- c(1, 1, 1, 2, 2)
+  for (weights in list(NULL, d$weights)) {
+    map <- fit(
+      som_model(som_grid(4, 3), algorithm = som_batch(adaptive = TRUE)),
+      d$blocks,
+      weights = weights
+    )
+    vector <- fit(
+      som_model(som_grid(4, 3),
+        algorithm = som_batch(adaptive = groups, cut = 0)
+      ),
+      d$X,
+      weights = weights
+    )
+    expect_identical(map$unit, vector$unit)
+    expect_equal(unname(map$dissimilarity_weights),
+      unname(vector$variable_weights[c(1, 4)]),
+      tolerance = 1e-6
+    )
+    expect_equal(map$trace$error, vector$trace$error, tolerance = 1e-6)
   }
 })
 
