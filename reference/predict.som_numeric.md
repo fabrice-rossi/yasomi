@@ -16,6 +16,9 @@ predict(object, new_data, ..., second_unit = FALSE)
 
 # S3 method for class 'som_kernel'
 predict(object, new_data, new_data_norms, ..., second_unit = FALSE)
+
+# S3 method for class 'gtm_fit'
+predict(object, new_data, ..., second_unit = FALSE)
 ```
 
 ## Arguments
@@ -54,7 +57,12 @@ A data frame with one row per new observation and columns
   this unit;
 
 - `.second_unit`: the index of the second best matching unit, when
-  `second_unit` is `TRUE`.
+  `second_unit` is `TRUE`;
+
+- for a GTM, `.x` and `.y`, the posterior mean of the observation (see
+  [`posterior_means()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)),
+  and `.log_likelihood`, its log-likelihood (see
+  [logLik()](https://fabrice-rossi.github.io/yasomi/reference/logLik.gtm_fit.md)).
 
 ## Details
 
@@ -97,6 +105,19 @@ For relational and kernel maps, the squared distances between the
 observations and the prototypes can be negative, when the
 dissimilarities are not Euclidean or the kernel is not positive
 semi-definite: they are replaced by zero, with a warning.
+
+A generative topographic mapping (see
+[`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md))
+takes the same representations of new observations as the map of its
+type of data. Its best matching unit is the unit of largest
+responsibility, and [`predict()`](https://rdrr.io/r/stats/predict.html)
+also gives the position of each new observation on the map and its
+log-likelihood, as
+[augment()](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
+does for the training observations. New observations whose
+log-likelihood is low are badly represented by the map: compare it with
+the log-likelihoods of the training observations, e.g. with their 5%
+quantile.
 
 ## See also
 
@@ -159,4 +180,15 @@ head(predict(kmap, tcrossprod(X[train, ], X[-train, ]),
 #> 4     2 0.4898250
 #> 5    16 0.2915070
 #> 6     2 0.5706197
+
+# a GTM: the positions of the new observations and their log-likelihoods
+gtm <- fit(gtm_model(som_grid(14, 10)), X[train, ])
+head(predict(gtm, X[-train, ]))
+#>   .unit .distance       .x       .y .log_likelihood
+#> 1    58 0.1057677 2.126936 4.796206       -1.143892
+#> 2    30 0.1091558 1.451752 5.955480       -1.562469
+#> 3   100 0.2345281 2.334031 4.151751       -1.661332
+#> 4    16 0.2751297 1.653359 6.758109       -2.486851
+#> 5    59 0.3182801 2.657464 4.303915       -1.785371
+#> 6     3 0.4017698 2.560305 9.576198       -3.755309
 ```

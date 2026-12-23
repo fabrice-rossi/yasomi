@@ -140,9 +140,10 @@ mapping and the mapping itself. <code><a href="https://ggplot2.tidyverse.org/ref
 
 
 <dt id="arg-new-data">new_data<a class="anchor" aria-label="anchor" href="#arg-new-data"></a></dt>
-<dd><p>for <code>"means"</code>, <code>"responsibilities"</code> and <code>"mass"</code>:
-<code>NULL</code> (default, the training observations, kept in the map) or new
-observations, represented as the training data.</p></dd>
+<dd><p>for <code>"means"</code>, <code>"responsibilities"</code>, <code>"mass"</code> and
+<code>"components"</code> with <code>planes</code>: <code>NULL</code> (default, the training
+observations, kept in the map) or new observations, represented as the
+training data.</p></dd>
 
 
 <dt id="arg-colour">colour<a class="anchor" aria-label="anchor" href="#arg-colour"></a></dt>
@@ -192,8 +193,9 @@ the observations (see Details).</p></dd>
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>for <code>"components"</code> with <code>planes</code>: <code>NULL</code> (default, the
 training data of a GTM of vector data) or a data frame with one row
-per training observation, in which the terms of <code>planes</code> are
-evaluated. For <code><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify()</a></code>, the argument of the generic.</p></dd>
+per training observation, or per new observation with <code>new_data</code>, in
+which the terms of <code>planes</code> are evaluated. For <code><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify()</a></code>, the
+argument of the generic.</p></dd>
 
 
 <dt id="arg-fade">fade<a class="anchor" aria-label="anchor" href="#arg-fade"></a></dt>
@@ -333,7 +335,14 @@ level), the frequent levels being favoured. Its colour fades to
 white as the share of this level in the counts decreases, where
 several levels mix. <code>props(x)</code> gives one plane per level, its share
 in the counts, <code>counts(x)</code> its posterior count, and <code>bars(x)</code> the
-counts of the levels of each unit as bars. <code>form</code> also chooses the
+counts of the levels of each unit as bars. With <code>balanced = TRUE</code>,
+e.g. <code>main(x, balanced = TRUE)</code>, the counts of each level are
+divided by its total, then multiplied by the mean total of the
+levels, as if all the levels had the same weight: the class
+landscapes of Lin et al. (2018), which scale the responsibilities
+of a minority class by the ratio of the sizes of the classes. The
+map then shows where each level is over-represented, relatively to
+the whole data, even a rare one. <code>form</code> also chooses the
 form of a factor that is not summarised by these functions:
 <code>"main"</code> (default), <code>"props"</code> or <code>"bars"</code>, e.g. <code>form = c("cells", "bars")</code>.</p></li>
 </ul><p>The units of a GTM share each observation by their responsibilities,
@@ -343,7 +352,16 @@ planes are faded where the observations are scarce, as above, and
 combined as those of a self-organising map: the facets of one plot
 when they are all numerical, otherwise one plot per plane combined
 by patchwork (in Suggests). A GTM of dissimilarities or of a kernel
-draws the planes of <code>data</code> only.</p></li>
+draws the planes of <code>data</code> only.</p>
+<p>With <code>new_data</code>, the terms evaluated on observations describe the new
+observations instead of the training ones: <code>data</code> gives their
+variables, one row per new observation, their responsibilities weigh
+them, and the planes fade where they are scarce. A collection of
+compounds projected onto a map gives its property landscapes in Lin et
+al. (2018); two collections stacked in <code>new_data</code>, with a factor
+telling them apart, give their comparative landscape,
+<code>main(collection, balanced = TRUE)</code>: the collection over-represented
+at each place, relatively to its size, fading where they mix.</p></li>
 <li><p><code>"prototypes"</code> and <code>"projection"</code>: the mapping, as for a
 self-organising map (see <code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>): the prototypes drawn
 as glyphs, and the map in the space of the data.</p></li>

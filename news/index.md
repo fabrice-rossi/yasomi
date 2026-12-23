@@ -185,6 +185,12 @@ methods and by functions returning data frames.
   (`mean(price[cut == "Ideal"])`), to compare subsets at an equal
   profile. Planes of several kinds are combined by patchwork
   ([\#153](https://github.com/fabrice-rossi/yasomi/issues/153)).
+- `main()`, `props()`, `counts()` and `bars()` take `balanced`: with
+  `balanced = TRUE`, the counts of each level are divided by its total,
+  as if all the levels had the same weight, so that a rare level shows
+  where it is over-represented instead of being hidden by the frequent
+  ones. On a GTM, these are the class landscapes of Lin et al. (2018)
+  ([\#157](https://github.com/fabrice-rossi/yasomi/issues/157)).
 - The component planes of a map fitted with factors show one plane per
   variable. A factor is drawn from the proportions of its levels in the
   prototypes: as bars up to six levels, as its main level beyond, or as
@@ -819,6 +825,22 @@ methods and by functions returning data frames.
   and [`logLik()`](https://rdrr.io/r/stats/logLik.html) reduce new data
   on the same axes
   ([\#157](https://github.com/fabrice-rossi/yasomi/issues/157)).
+- The component planes of a GTM take `new_data`: the terms of `planes`
+  evaluated on observations then describe new observations, whose
+  variables `data` gives, and the planes fade where they are scarce. A
+  collection projected onto the map gives its property landscapes, and
+  two collections stacked give their comparative landscape by
+  `main(collection, balanced = TRUE)` (Lin et al., 2018).
+  [`vignette("gtm")`](https://fabrice-rossi.github.io/yasomi/articles/gtm.md)
+  compares the countries with missing values with the complete ones
+  ([\#157](https://github.com/fabrice-rossi/yasomi/issues/157)).
+- [`predict()`](https://rdrr.io/r/stats/predict.html) of a GTM gives the
+  posterior mean and the log-likelihood of each new observation, besides
+  its unit, as
+  [`augment()`](https://generics.r-lib.org/reference/augment.html) does
+  for the training observations. New observations of low log-likelihood
+  are badly represented by the map
+  ([\#157](https://github.com/fabrice-rossi/yasomi/issues/157)).
 
 ### Grids and preprocessing
 
@@ -893,6 +915,12 @@ methods and by functions returning data frames.
   the PCA initialisation), corrected for the spacing of the rows of
   hexagonal grids
   ([\#86](https://github.com/fabrice-rossi/yasomi/issues/86)).
+- [`suggest_grid()`](https://fabrice-rossi.github.io/yasomi/reference/suggest_grid.md)
+  suggests cylinders and tori (`wrap`), in the proportions of the
+  ellipses and of the segment on which the PCA initialisation lays them:
+  the perimeter of the ellipse of a cylinder against its length, the
+  perimeters of the two ellipses of a torus. The dimensions are then
+  adjusted so that the grid can wrap.
 - [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
   gains `scaling`, which centres the variables of vector data
   (`"centre"`) and scales them to unit variance (`"unit_variance"`)

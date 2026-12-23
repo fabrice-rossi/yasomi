@@ -325,6 +325,39 @@ the population (0.09): none of its indicators depends on the size of a
 country, and the plane only shows which countries dominate each place,
 India, Pakistan and Bangladesh at its maximum.
 
+`main(region, balanced = TRUE)` rebalances the regions: the posterior
+count of each region is divided by its number of countries, as if all
+the regions had the same size. Each place of the map then takes the
+region most over-represented there, relatively to the whole data, as in
+the class landscapes of Lin et al. (2018). Side by side:
+
+``` r
+
+autoplot(gtm,
+  type = "components", data = properties,
+  planes = ~ main(region) + main(region, balanced = TRUE)
+) &
+  theme(legend.position = "bottom")
+```
+
+![Two smooth planes of the main region side by side, the raw counts on
+the left and the rebalanced counts on the right. On the right, Europe
+and Central Asia holds less of the left half, North America takes the
+bottom left corner, where it only touched the bottom edge on the left,
+East Asia and the Pacific spreads over the centre and takes a patch
+inside Europe, and South Asia takes three patches, above the centre, at
+the top right of the centre and below the right of the centre. The
+Middle East along the top, Latin America at the bottom middle and
+Sub-Saharan Africa on the right keep their
+places.](gtm_files/figure-html/balanced-1.png)
+
+The large regions keep their places, and the small ones appear: North
+America takes the bottom left corner, next to Europe, South Asia three
+patches, and East Asia and the Pacific spreads over the centre. A region
+of a few countries is amplified most, and its landscape rests on these
+countries alone: the two countries of North America weigh as much as the
+44 of Europe and Central Asia.
+
 ## Choosing the basis functions
 
 The number of basis functions and their width set the flexibility of the
@@ -622,6 +655,44 @@ values, circled, are spread among the
 others.](gtm_files/figure-html/missing-1.png)
 
 The countries with missing values are circled.
+
+The countries with missing values can also be projected onto the GTM of
+the complete countries, as new data. With `new_data`, the planes
+describe new observations instead of the training ones, and `data` gives
+their variables. The two collections stacked, all the countries, give
+their comparative landscape (Lin et al., 2018): the collection
+over-represented at each place of the map, relatively to its size, by
+the rebalanced main level of a factor that tells them apart.
+
+``` r
+
+projected <- scale(all_countries[indicators],
+  center = attr(X, "scaled:center"), scale = attr(X, "scaled:scale")
+)
+collection <- data.frame(
+  countries = ifelse(incomplete, "with missing values", "complete")
+)
+autoplot(gtm,
+  type = "components", new_data = projected, data = collection,
+  planes = ~ main(countries, balanced = TRUE)
+) +
+  theme(legend.position = "bottom")
+```
+
+![A smooth plane of the two collections of countries, each place
+coloured by the collection over-represented there and fading to white
+where they mix. The complete countries hold the left half of the map and
+the bottom left corner; the countries with missing values hold the right
+third, a large patch at the bottom middle, another at the top middle and
+two small patches on the left.](gtm_files/figure-html/collections-1.png)
+
+The countries with missing values are over-represented on the right of
+the map, among the low income countries, at the bottom middle, where
+Latin America lies, and at the top middle, where the Middle East lies:
+11 of the 25 countries of Latin America and the Caribbean and 19 of the
+46 of Sub-Saharan Africa have missing values, against 4 of the 48 of
+Europe and Central Asia, whose high income countries hold the left of
+the map.
 
 ## Other prior structures
 

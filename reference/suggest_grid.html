@@ -89,6 +89,7 @@ this layout regular.</p>
 <span>  units <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  topology <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rectangular"</span>, <span class="st">"hexagonal"</span><span class="op">)</span>,</span>
 <span>  distance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"euclidean"</span>, <span class="st">"manhattan"</span>, <span class="st">"maximum"</span>, <span class="st">"letremy"</span><span class="op">)</span>,</span>
+<span>  wrap <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"horizontal"</span>, <span class="st">"vertical"</span>, <span class="st">"both"</span><span class="op">)</span>,</span>
 <span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"centre"</span>, <span class="st">"unit_variance"</span><span class="op">)</span>,</span>
 <span>  factors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"balanced"</span>, <span class="st">"raw"</span>, <span class="st">"standardised"</span>, <span class="st">"famd"</span><span class="op">)</span>,</span>
 <span>  ordered <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"indicators"</span>, <span class="st">"integer"</span><span class="op">)</span>,</span>
@@ -112,9 +113,9 @@ Nyström approximation (see <code><a href="nystrom_data.html">nystrom_data()</a>
 \(5\sqrt{n}\) rounded up for \(n\) observations.</p></dd>
 
 
-<dt id="arg-topology-distance">topology, distance<a class="anchor" aria-label="anchor" href="#arg-topology-distance"></a></dt>
-<dd><p>the topology of the grid and the distance
-between its units (see <code><a href="som_grid.html">som_grid()</a></code>).</p></dd>
+<dt id="arg-topology-distance-wrap">topology, distance, wrap<a class="anchor" aria-label="anchor" href="#arg-topology-distance-wrap"></a></dt>
+<dd><p>the topology of the grid, the distance
+between its units and the edges glued together (see <code><a href="som_grid.html">som_grid()</a></code>).</p></dd>
 
 
 <dt id="arg-scaling">scaling<a class="anchor" aria-label="anchor" href="#arg-scaling"></a></dt>
@@ -155,6 +156,22 @@ per row, rounded, so that the width of the grid is about
 \(\rho\) times its height. Data with a single principal axis
 get a chain of units. The number of units of the grid is close to
 <code>units</code>, not always equal to it.</p>
+<p>A grid that wraps (see <code>wrap</code> in <code><a href="som_grid.html">som_grid()</a></code>) is laid out by the PCA
+initialisation on ellipses that span two standard deviations along
+principal axes (see <code><a href="som_init_pca.html">som_init_pca()</a></code>), and its proportions follow their
+perimeters instead. Around a cylinder, the ellipse lies along the pair
+of the first three axes whose standard deviations are the closest, and
+the cylinder runs along the remaining axis, over four standard
+deviations: \(\rho\) is the ratio of the perimeter of the ellipse
+and of this length, that of the side that wraps (the width of the grid
+for <code>"horizontal"</code>, its height for <code>"vertical"</code>) and of the other side.
+A torus lies on two ellipses, those of the first two axes and of the
+next two: \(\rho\) is the ratio of their perimeters, the longer
+side of the grid going around the first. A side that wraps has at least
+three units, and a hexagonal grid that wraps vertically an even number
+of rows, at least four. Data in a plane (two principal axes) give a
+cylinder of zero length, a ring of a single row, and so do data in
+fewer than three dimensions on a torus.</p>
 <p>The size of the grid remains a choice: <code><a href="som_tune.html">som_tune()</a></code> and <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>
 compare the quality of maps of different sizes (see
 <code><a href="../articles/quality.html">vignette("quality", package = "yasomi")</a></code>).</p>
@@ -197,6 +214,14 @@ Technology.</p>
 <span class="r-in"><span><span class="fu">suggest_grid</span><span class="op">(</span><span class="va">X</span>, units <span class="op">=</span> <span class="fl">30</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Prior structure for a self-organising map: rectangular grid of 8 x 4 units,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> diameter 8.944.</span>
+<span class="r-in"><span><span class="co"># a cylinder around the first two axes, short along the third one</span></span></span>
+<span class="r-in"><span><span class="fu">suggest_grid</span><span class="op">(</span><span class="va">X</span>, wrap <span class="op">=</span> <span class="st">"horizontal"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Prior structure for a self-organising map: rectangular grid of 31 x 2 units,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> wrapped horizontally into a cylinder, diameter 15.63.</span>
+<span class="r-in"><span><span class="co"># a torus around the first two axes and the next two</span></span></span>
+<span class="r-in"><span><span class="fu">suggest_grid</span><span class="op">(</span><span class="va">X</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span>, wrap <span class="op">=</span> <span class="st">"both"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Prior structure for a self-organising map: hexagonal grid of 16 x 4 units,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> wrapped into a torus, diameter 8.185.</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

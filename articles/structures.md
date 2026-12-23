@@ -389,6 +389,19 @@ directions, whereas the data have a single cycle: it curls the angle as
 the sheet does, and folds the height, highest on both its left and right
 edges, which are glued, and lowest in its middle.
 
+[`suggest_grid()`](https://fabrice-rossi.github.io/yasomi/reference/suggest_grid.md)
+suggests the proportions of a cylinder or a torus too (`wrap`): those of
+the ellipses and of the segment on which the PCA initialisation lays
+them, two standard deviations from the centre. For the 72 units of these
+maps, the circumference of the cylinder is about five times its length:
+
+``` r
+
+suggest_grid(tube, units = 72, topology = "hexagonal", wrap = "horizontal")
+#> Prior structure for a self-organising map: hexagonal grid of 18 x 4 units,
+#> wrapped horizontally into a cylinder, diameter 9.165.
+```
+
 ## Electricity demand
 
 The `adelaide_demand` data give the electricity demand of Adelaide

@@ -61,6 +61,7 @@ matrix, assigning new data to its units and describing it.
 - [`predict(`*`<som_numeric>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)
   [`predict(`*`<som_relational>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)
   [`predict(`*`<som_kernel>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)
+  [`predict(`*`<gtm_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)
   : Assign new observations to the units of a self-organising map
 - [`augment(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
   [`tidy(`*`<som_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)

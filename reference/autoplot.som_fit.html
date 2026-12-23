@@ -404,7 +404,12 @@ it, its cell sized as in the hit map, its area proportional to the
 proportion of that level; <code>props(x)</code> gives one plane per level, its
 proportion in each unit, and <code>counts(x)</code> its weighted count; <code>bars(x)</code>
 draws the counts of the levels in each unit as bars, on a scale
-common to the units (as the <code>"data"</code> display).</p></li>
+common to the units (as the <code>"data"</code> display). The frequent levels
+weigh most: with <code>balanced = TRUE</code>, e.g. <code>main(x, balanced = TRUE)</code>,
+the counts of each level are divided by its total, then multiplied
+by the mean total of the levels, as if all the levels had the same
+weight. A unit then takes the level most over-represented in it,
+relatively to the whole data.</p></li>
 </ul><p>The empty units have no value. When all the planes are numerical, they
 are facets of one plot, as above, as is a single plane; otherwise each
 plane is a plot, the plots being combined by patchwork (in Suggests),

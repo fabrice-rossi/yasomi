@@ -18,6 +18,7 @@ suggest_grid(
   units = NULL,
   topology = c("rectangular", "hexagonal"),
   distance = c("euclidean", "manhattan", "maximum", "letremy"),
+  wrap = c("none", "horizontal", "vertical", "both"),
   scaling = c("none", "centre", "unit_variance"),
   factors = c("balanced", "raw", "standardised", "famd"),
   ordered = c("indicators", "integer"),
@@ -41,9 +42,10 @@ suggest_grid(
   the approximate number of units of the grid, by default \\5\sqrt{n}\\
   rounded up for \\n\\ observations.
 
-- topology, distance:
+- topology, distance, wrap:
 
-  the topology of the grid and the distance between its units (see
+  the topology of the grid, the distance between its units and the edges
+  glued together (see
   [`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md)).
 
 - scaling:
@@ -86,6 +88,25 @@ rows (1 for a rectangular grid, \\\sqrt{3}/2\\ for a hexagonal one), and
 the grid is about \\\rho\\ times its height. Data with a single
 principal axis get a chain of units. The number of units of the grid is
 close to `units`, not always equal to it.
+
+A grid that wraps (see `wrap` in
+[`som_grid()`](https://fabrice-rossi.github.io/yasomi/reference/som_grid.md))
+is laid out by the PCA initialisation on ellipses that span two standard
+deviations along principal axes (see
+[`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)),
+and its proportions follow their perimeters instead. Around a cylinder,
+the ellipse lies along the pair of the first three axes whose standard
+deviations are the closest, and the cylinder runs along the remaining
+axis, over four standard deviations: \\\rho\\ is the ratio of the
+perimeter of the ellipse and of this length, that of the side that wraps
+(the width of the grid for `"horizontal"`, its height for `"vertical"`)
+and of the other side. A torus lies on two ellipses, those of the first
+two axes and of the next two: \\\rho\\ is the ratio of their perimeters,
+the longer side of the grid going around the first. A side that wraps
+has at least three units, and a hexagonal grid that wraps vertically an
+even number of rows, at least four. Data in a plane (two principal axes)
+give a cylinder of zero length, a ring of a single row, and so do data
+in fewer than three dimensions on a torus.
 
 The size of the grid remains a choice:
 [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
@@ -130,4 +151,12 @@ prcomp(X)$sdev[1:2]
 suggest_grid(X, units = 30)
 #> Prior structure for a self-organising map: rectangular grid of 8 x 4 units,
 #> diameter 8.944.
+# a cylinder around the first two axes, short along the third one
+suggest_grid(X, wrap = "horizontal")
+#> Prior structure for a self-organising map: rectangular grid of 31 x 2 units,
+#> wrapped horizontally into a cylinder, diameter 15.63.
+# a torus around the first two axes and the next two
+suggest_grid(X, topology = "hexagonal", wrap = "both")
+#> Prior structure for a self-organising map: hexagonal grid of 16 x 4 units,
+#> wrapped into a torus, diameter 8.185.
 ```

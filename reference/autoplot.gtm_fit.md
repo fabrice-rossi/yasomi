@@ -78,9 +78,9 @@ fortify(
 
 - new_data:
 
-  for `"means"`, `"responsibilities"` and `"mass"`: `NULL` (default, the
-  training observations, kept in the map) or new observations,
-  represented as the training data.
+  for `"means"`, `"responsibilities"`, `"mass"` and `"components"` with
+  `planes`: `NULL` (default, the training observations, kept in the map)
+  or new observations, represented as the training data.
 
 - colour:
 
@@ -129,7 +129,8 @@ fortify(
 
   for `"components"` with `planes`: `NULL` (default, the training data
   of a GTM of vector data) or a data frame with one row per training
-  observation, in which the terms of `planes` are evaluated. For
+  observation, or per new observation with `new_data`, in which the
+  terms of `planes` are evaluated. For
   [`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html),
   the argument of the generic.
 
@@ -300,8 +301,15 @@ and Williams, 1997). The display is chosen by `type`:
     white as the share of this level in the counts decreases, where
     several levels mix. `props(x)` gives one plane per level, its share
     in the counts, `counts(x)` its posterior count, and `bars(x)` the
-    counts of the levels of each unit as bars. `form` also chooses the
-    form of a factor that is not summarised by these functions: `"main"`
+    counts of the levels of each unit as bars. With `balanced = TRUE`,
+    e.g. `main(x, balanced = TRUE)`, the counts of each level are
+    divided by its total, then multiplied by the mean total of the
+    levels, as if all the levels had the same weight: the class
+    landscapes of Lin et al. (2018), which scale the responsibilities of
+    a minority class by the ratio of the sizes of the classes. The map
+    then shows where each level is over-represented, relatively to the
+    whole data, even a rare one. `form` also chooses the form of a
+    factor that is not summarised by these functions: `"main"`
     (default), `"props"` or `"bars"`, e.g. `form = c("cells", "bars")`.
 
   The units of a GTM share each observation by their responsibilities,
@@ -312,6 +320,16 @@ and Williams, 1997). The display is chosen by `type`:
   when they are all numerical, otherwise one plot per plane combined by
   patchwork (in Suggests). A GTM of dissimilarities or of a kernel draws
   the planes of `data` only.
+
+  With `new_data`, the terms evaluated on observations describe the new
+  observations instead of the training ones: `data` gives their
+  variables, one row per new observation, their responsibilities weigh
+  them, and the planes fade where they are scarce. A collection of
+  compounds projected onto a map gives its property landscapes in Lin et
+  al. (2018); two collections stacked in `new_data`, with a factor
+  telling them apart, give their comparative landscape,
+  `main(collection, balanced = TRUE)`: the collection over-represented
+  at each place, relatively to its size, fading where they mix.
 
 - `"prototypes"` and `"projection"`: the mapping, as for a
   self-organising map (see
