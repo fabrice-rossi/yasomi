@@ -4,6 +4,7 @@
 \alias{predict.som_numeric}
 \alias{predict.som_relational}
 \alias{predict.som_kernel}
+\alias{predict.gtm_fit}
 \title{Assign new observations to the units of a self-organising map}
 \usage{
 \method{predict}{som_numeric}(object, new_data, ..., second_unit = FALSE)
@@ -11,6 +12,8 @@
 \method{predict}{som_relational}(object, new_data, ..., second_unit = FALSE)
 
 \method{predict}{som_kernel}(object, new_data, new_data_norms, ..., second_unit = FALSE)
+
+\method{predict}{gtm_fit}(object, new_data, ..., second_unit = FALSE)
 }
 \arguments{
 \item{object}{a fitted map, an object of class \code{"som_fit"} (see \code{\link[=fit]{fit()}}).}
@@ -33,7 +36,10 @@ A data frame with one row per new observation and columns
 \item \code{.distance}: the distance between the observation and the prototype of
 this unit;
 \item \code{.second_unit}: the index of the second best matching unit, when
-\code{second_unit} is \code{TRUE}.
+\code{second_unit} is \code{TRUE};
+\item for a GTM, \code{.x} and \code{.y}, the posterior mean of the observation (see
+\code{\link[=posterior_means]{posterior_means()}}), and \code{.log_likelihood}, its log-likelihood (see
+\link[=logLik.gtm_fit]{logLik()}).
 }
 }
 \description{
@@ -75,6 +81,15 @@ For relational and kernel maps, the squared distances between the
 observations and the prototypes can be negative, when the
 dissimilarities are not Euclidean or the kernel is not positive
 semi-definite: they are replaced by zero, with a warning.
+
+A generative topographic mapping (see \code{\link[=fit.gtm_model]{fit.gtm_model()}}) takes the same
+representations of new observations as the map of its type of data. Its
+best matching unit is the unit of largest responsibility, and \code{predict()}
+also gives the position of each new observation on the map and its
+log-likelihood, as \link[=augment.gtm_fit]{augment()} does for the training
+observations. New observations whose log-likelihood is low are badly
+represented by the map: compare it with the log-likelihoods of the
+training observations, e.g. with their 5\% quantile.
 }
 \examples{
 X <- scale(iris[1:4])
@@ -95,6 +110,10 @@ kmap <- fit(model, as_kernel_matrix(tcrossprod(X[train, ])))
 head(predict(kmap, tcrossprod(X[train, ], X[-train, ]),
   new_data_norms = rowSums(X[-train, ]^2)
 ))
+
+# a GTM: the positions of the new observations and their log-likelihoods
+gtm <- fit(gtm_model(som_grid(14, 10)), X[train, ])
+head(predict(gtm, X[-train, ]))
 }
 \seealso{
 \link[=augment.som_fit]{augment()} to add the units to a data frame,

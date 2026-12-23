@@ -191,6 +191,133 @@ test_that("the planes of a factor come from its posterior counts", {
   expect_equal(main[columns], smooth[columns])
 })
 
+test_that("the planes of a factor can rebalance its levels", {
+  X <- gtm_data()
+  data <- plane_data()
+  data$group <- factor(ifelse(data$species == "setosa", "setosa", "other"))
+  map <- small_gtm(som_grid(6, 5, topology = "hexagonal"), X)
+  counts <- naive_level_counts(map, data$group)
+  totals <- colSums(counts)
+  balanced <- sweep(counts, 2L, mean(totals) / totals, "*")
+  levels <- levels(data$group)
+  cells <- ggplot2::fortify(map, data,
+    type = "components", form = "cells",
+    planes = ~ main(group, balanced = TRUE) + props(group, balanced = TRUE)
+  )
+  main <- cells[cells$kind == "main", ]
+  main <- main[!duplicated(main$unit), ]
+  main <- main[order(main$unit), ]
+  expect_identical(main$level, levels[max.col(balanced, "first")])
+  expect_equal(main$value, apply(balanced, 1, max) / rowSums(balanced))
+  for (k in seq_along(levels)) {
+    label <- paste0("group: ", levels[k], " (balanced)")
+    expect_equal(cell_values(cells, label), balanced[, k] / rowSums(balanced))
+  }
+  # smooth: the level of largest smoothed balanced count at each node
+  smooth <- ggplot2::fortify(map, data,
+    type = "components", planes = ~ main(group, balanced = TRUE)
+  )
+  grid <- map$model$grid
+  nodes <- surface_grid(grid, magnification_nodes(grid))
+  smoothed <- naive_smooth(map, balanced, nodes$latent, 0.5)
+  expect_identical(smooth$level, levels[max.col(smoothed, "first")])
+  expect_equal(smooth$value, apply(smoothed, 1, max) / rowSums(smoothed))
+  # the rare level takes more of the map
+  raw <- ggplot2::fortify(map, data,
+    type = "components", planes = ~ main(group)
+  )
+  expect_gt(mean(smooth$level == "setosa"), mean(raw$level == "setosa"))
+})
+
+test_that("the planes of a GTM describe new observations", {
+  X <- gtm_data()
+  data <- plane_data()
+  train <- seq(1, 50, by = 2)
+  map <- small_gtm(som_grid(6, 5, topology = "hexagonal"), X[train, ])
+  new_data <- X[-train, ]
+  described <- data[-train, ]
+  r <- unname(responsibilities(map, new_data))
+  # a property: the means weighted by the responsibilities of the new
+  # observations; a factor: their posterior counts
+  cells <- ggplot2::fortify(map, described,
+    new_data = new_data, type = "components", form = "cells",
+    planes = ~ ratio + counts(species)
+  )
+  sums <- crossprod(r, cbind(described$ratio, 1))
+  expect_equal(cell_values(cells, "ratio"), sums[, 1] / sums[, 2])
+  for (level in levels(described$species)) {
+    expect_equal(
+      cell_values(cells, paste0("species: ", level)),
+      colSums(r * (described$species == level))
+    )
+  }
+  # the fade follows the posterior mass of the new observations
+  grid <- map$model$grid
+  mass <- colSums(r)
+  smoothed <- naive_smooth(map, matrix(mass), latent_points(grid), 1)
+  first <- cells[cells$variable == "ratio", ]
+  first <- first[!duplicated(first$unit), ]
+  expect_equal(
+    first$density[order(first$unit)], smoothed[, 1] / mean(mass)
+  )
+  # two collections stacked: their comparative landscape
+  stacked <- rbind(X[train, ], new_data)
+  collection <- factor(rep(c("training", "new"), c(length(train), 25)))
+  compared <- ggplot2::fortify(map, data.frame(collection),
+    new_data = stacked, type = "components", form = "cells",
+    planes = ~ main(collection, balanced = TRUE)
+  )
+  r <- unname(responsibilities(map, stacked))
+  counts <- sapply(levels(collection), function(level) {
+    colSums(r * (collection == level))
+  })
+  counts <- sweep(counts, 2L, mean(colSums(counts)) / colSums(counts), "*")
+  main <- compared[!duplicated(compared$unit), ]
+  main <- main[order(main$unit), ]
+  expect_identical(main$level, levels(collection)[max.col(counts, "first")])
+  # the training variables are the mapping, whatever the new observations
+  mapping <- ggplot2::fortify(map,
+    new_data = new_data, type = "components", planes = ~Sepal.Length,
+    fade = FALSE
+  )
+  expect_identical(
+    mapping,
+    ggplot2::fortify(map,
+      type = "components", planes = ~Sepal.Length, fade = FALSE
+    )
+  )
+  # the interactive displays
+  skip_if_not_installed("ggiraph")
+  skip_if_not_installed("plotly")
+  plot <- som_girafe(map,
+    new_data = new_data, type = "components", data = described,
+    planes = ~ratio, form = "cells", ggplot = TRUE
+  )
+  tooltips <- unit_tooltips(hover_data(plot), grid$size)
+  expect_true(all(mapply(grepl,
+    paste0("ratio: ", format_values(sums[, 1] / sums[, 2])), tooltips,
+    fixed = TRUE
+  )))
+  figure <- som_plotly(map,
+    new_data = new_data, type = "components", data = described,
+    planes = ~ratio
+  )
+  expect_no_warning(plotly::plotly_build(figure))
+  expect_snapshot(error = TRUE, {
+    ggplot2::fortify(map,
+      new_data = new_data, type = "components", planes = ~ratio
+    )
+    ggplot2::fortify(map,
+      new_data = new_data, type = "components", data = data,
+      planes = ~ratio
+    )
+  })
+  expect_warning(
+    ggplot2::fortify(map, new_data = new_data, type = "components"),
+    class = "yasomi_warning_unused_argument"
+  )
+})
+
 test_that("the planes of a relational GTM are those of the vector GTM", {
   X <- gtm_data()
   data <- plane_data()

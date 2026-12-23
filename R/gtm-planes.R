@@ -11,8 +11,8 @@
 #' Component planes of a GTM chosen by a formula
 #'
 #' @param object a fitted GTM.
-#' @param options the options of the display (`planes`, `data`, `form`,
-#'   `common_scale`, `order` and `fade`).
+#' @param options the options of the display (`planes`, `data`,
+#'   `new_data`, `form`, `common_scale`, `order` and `fade`).
 #' @param call the environment of the call, for the error messages.
 #' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`),
 #'   `planes`, the description of each plane named by its label, as
@@ -38,7 +38,8 @@ gtm_planes_display <- function(object, options, call) {
   grid <- object$model$grid
   terms <- plane_terms(options$planes, call)
   context <- gtm_plane_context(
-    object, terms, options$data, rlang::f_env(options$planes), call
+    object, terms, options$data, rlang::f_env(options$planes), call,
+    new_data = options$new_data
   )
   context$form <- forms$factor %||% "main"
   specs <- unlist(lapply(terms, function(term) {
@@ -51,9 +52,10 @@ gtm_planes_display <- function(object, options, call) {
   }
   labels <- vapply(specs, `[[`, "", "label")
   names(specs) <- labels
-  fade <- fade && !is.null(object$data)
+  mass <- context$mass
+  fade <- fade && !is.null(mass %||% object$data)
   if (forms$smooth) {
-    surface <- gtm_plane_surface(object, specs, fade)
+    surface <- gtm_plane_surface(object, specs, fade, mass)
     data <- gtm_smooth_plane_data(surface, specs, grid)
   } else {
     data <- do.call(rbind, lapply(specs, function(spec) {
@@ -71,7 +73,7 @@ gtm_planes_display <- function(object, options, call) {
   }, numeric(1))
   data$r_squared <- unname(r_squared[as.integer(data$variable)])
   if (fade) {
-    data$density <- gtm_plane_density(object, data, surface)
+    data$density <- gtm_plane_density(object, data, surface, mass)
   }
   rownames(data) <- NULL
   titles <- ifelse(is.na(r_squared), labels,
@@ -80,7 +82,9 @@ gtm_planes_display <- function(object, options, call) {
   draw <- function() {
     plot <- gtm_planes_plot(data, specs, surface, grid, common_scale)
     if (fade) {
-      plot <- add_layers(plot, gtm_fade_layer(object, surface, forms$smooth))
+      plot <- add_layers(
+        plot, gtm_fade_layer(object, surface, forms$smooth, mass)
+      )
     }
     add_layers(plot, list(
       ggplot2::facet_wrap(ggplot2::vars(.data$variable),
@@ -161,20 +165,37 @@ gtm_plane_forms <- function(form, call) {
 #' @param data the argument `data` of `autoplot.gtm_fit()`.
 #' @param env the environment of the formula.
 #' @param call the environment of the call, for the error messages.
+#' @param new_data `NULL`, or new observations, which the terms evaluated
+#'   on observations describe instead of the training observations.
 #' @returns A list with the map (`object`), the names of its variables
 #'   (`names`, `NULL` for a GTM of dissimilarities or of a kernel), the
 #'   `data` (a data frame, or `NULL` when every term is a training
-#'   variable), the `weights` of the training observations, their
-#'   `responsibilities` (`NULL` when every term is a training variable) and
-#'   `env`, as `plane_context()` for `evaluate_plane()`.
+#'   variable), the `weights` of the observations described (those of the
+#'   training observations, or 1 for new ones), their `responsibilities`
+#'   (`NULL` when every term is a training variable and there are no new
+#'   observations) and `env`, as `plane_context()` for `evaluate_plane()`,
+#'   and `mass`, the posterior mass of the units for the new observations
+#'   (`NULL` without them).
 #' @noRd
-gtm_plane_context <- function(object, terms, data, env, call) {
+gtm_plane_context <- function(object, terms, data, env, call,
+                              new_data = NULL) {
   names <- if (inherits(object, "som_numeric")) {
     original_variable_names(object)
   }
   training <- vapply(terms, function(term) {
     rlang::is_symbol(term) && rlang::as_string(term) %in% names
   }, logical(1))
+  if (!is.null(new_data)) {
+    responsibilities <- gtm_responsibilities(object, new_data, call = call)$
+      responsibilities
+    n <- nrow(responsibilities)
+    return(list(
+      object = object, names = names,
+      data = if (!all(training)) new_plane_data(data, n, call),
+      weights = rep(1, n), responsibilities = responsibilities, env = env,
+      mass = colSums(responsibilities)
+    ))
+  }
   responsibilities <- NULL
   if (!all(training)) {
     if (is.null(object$data)) {
@@ -191,6 +212,35 @@ gtm_plane_context <- function(object, terms, data, env, call) {
     weights = object$weights %||% rep(1, length(object$unit)),
     responsibilities = responsibilities, env = env
   )
+}
+
+#' Variables of new observations described by the planes of a GTM
+#'
+#' @param data the argument `data` of `autoplot.gtm_fit()`.
+#' @param n the number of new observations.
+#' @param call the environment of the call, for the error messages.
+#' @returns `data` as a data frame.
+#' @noRd
+new_plane_data <- function(data, n, call) {
+  if (is.null(data)) {
+    cli::cli_abort(
+      c("{.arg data} must describe the new observations",
+        "i" = "Give their variables in {.arg data}, one row per new
+               observation of {.arg new_data}."
+      ),
+      class = "yasomi_error_missing_data", call = call
+    )
+  }
+  data <- as.data.frame(data)
+  if (nrow(data) != n) {
+    cli::cli_abort(
+      c("{.arg data} must have one row per new observation",
+        "x" = "It has {nrow(data)} row{?s}, expected {n}."
+      ),
+      class = "yasomi_error_dimension", call = call
+    )
+  }
+  data
 }
 
 #' The planes of a term of the formula of a GTM
@@ -229,14 +279,13 @@ gtm_plane_spec <- function(term, context, call) {
     )))
   }
   rows <- seq_along(context$weights)
-  if (rlang::is_call(term, c("main", "props", "counts", "bars"), n = 1L)) {
-    argument <- term[[2L]]
-    legend <- paste(rlang::expr_deparse(argument, width = Inf), collapse = " ")
+  summary <- level_summary(term, label, context$env, call)
+  if (!is.null(summary)) {
     values <- plane_levels(
-      evaluate_plane(argument, rows, context, call), label, context, call
+      evaluate_plane(summary$x, rows, context, call), label, context, call
     )
     return(gtm_level_planes(
-      rlang::call_name(term), values, label, legend, context
+      summary$fun, values, label, summary$legend, context, summary$balanced
     ))
   }
   values <- evaluate_plane(term, rows, context, call)
@@ -353,18 +402,24 @@ property_r_squared <- function(responsibilities, weights, values, numerator,
 #' @param label the term.
 #' @param legend the title of the legend of the levels.
 #' @param context the context of the terms (see `gtm_plane_context()`).
+#' @param balanced whether to rebalance the counts of the levels (see
+#'   `balance_counts()`).
 #' @returns A list of planes (see `gtm_plane_spec()`), from the posterior
 #'   counts of the levels in each unit (the sums of the responsibilities of
 #'   the unit for the observations of each level, weighted by their
 #'   weights), as `level_planes()` does from the counts of the
 #'   observations of the units of a self-organising map.
 #' @noRd
-gtm_level_planes <- function(fun, values, label, legend, context) {
+gtm_level_planes <- function(fun, values, label, legend, context,
+                             balanced = FALSE) {
   levels <- levels(values)
   indicators <- outer(as.integer(values), seq_along(levels), "==")
   indicators[is.na(indicators)] <- FALSE
   counts <- crossprod(context$responsibilities, context$weights * indicators)
   dimnames(counts) <- list(NULL, levels)
+  if (balanced) {
+    counts <- balance_counts(counts)
+  }
   totals <- rowSums(counts)
   empty <- totals == 0
   if (fun == "main") {
@@ -393,7 +448,7 @@ gtm_level_planes <- function(fun, values, label, legend, context) {
     }
     value[empty] <- NA
     list(
-      kind = "value", label = paste0(legend, ": ", levels[k]),
+      kind = "value", label = level_label(legend, levels[k], balanced),
       value = value, numerator = counts[, k, drop = FALSE],
       denominator = denominator
     )
@@ -415,6 +470,8 @@ gtm_level_planes <- function(fun, values, label, legend, context) {
 #' @param specs the planes (see `gtm_plane_spec()`).
 #' @param fade whether to compute the density of the posterior mass (see
 #'   `mass_density()`).
+#' @param mass `NULL` for the posterior mass of the training observations,
+#'   or that of new observations.
 #' @returns The nodes (see `latent_surface()`): columns `x`, `y` and
 #'   `inside`, `values`, a matrix of the values of the numerical planes
 #'   (one column per plane, in their order, `NA` where a denominator is 0),
@@ -424,7 +481,7 @@ gtm_level_planes <- function(fun, values, label, legend, context) {
 #'   `density` (or `NULL`). The values outside the map of a
 #'   sphere continue it.
 #' @noRd
-gtm_plane_surface <- function(object, specs, fade) {
+gtm_plane_surface <- function(object, specs, fade, mass = NULL) {
   numerical <- Filter(function(spec) spec$kind == "value", specs)
   main <- Filter(function(spec) spec$kind == "main", specs)
   mapping <- vapply(numerical, function(spec) !is.null(spec$column), logical(1))
@@ -480,7 +537,7 @@ gtm_plane_surface <- function(object, specs, fade) {
     x = nodes$positions[, 1], y = nodes$positions[, 2],
     inside = nodes$inside %||% rep(TRUE, nrow(points)),
     values = values, main = main,
-    density = if (fade) mass_density(object, points)
+    density = if (fade) mass_density(object, points, mass)
   )
 }
 
@@ -550,15 +607,17 @@ gtm_smooth_frame <- function(surface, specs) {
 #' @param data the data of the planes (see `gtm_planes_display()`).
 #' @param surface the surfaces of the smooth planes, with the density at
 #'   their nodes (see `gtm_plane_surface()`), or `NULL` for cells.
+#' @param mass `NULL` for the posterior mass of the training observations,
+#'   or that of new observations.
 #' @returns The density at each row (see `mass_density()`): at its node,
 #'   missing outside the map of a sphere, or at its unit (the cells, and
 #'   the bars among smooth planes).
 #' @noRd
-gtm_plane_density <- function(object, data, surface) {
+gtm_plane_density <- function(object, data, surface, mass = NULL) {
   density <- rep(NA_real_, nrow(data))
   cells <- !is.na(data$unit)
   if (any(cells)) {
-    units <- mass_density(object, latent_points(object$model$grid))
+    units <- mass_density(object, latent_points(object$model$grid), mass)
     density[cells] <- units[data$unit[cells]]
   }
   if (any(!cells)) {
@@ -748,12 +807,12 @@ filled_contours <- function(nodes, grid, value, breaks) {
 #' @returns A layer of ggplot2 covering the planes with white, more opaque
 #'   where the density is lower (see `fade_alpha()`), as `with_fade()`.
 #' @noRd
-gtm_fade_layer <- function(object, surface, smooth) {
+gtm_fade_layer <- function(object, surface, smooth, mass = NULL) {
   grid <- object$model$grid
   if (!smooth) {
     cover <- grid_cells(object)
     cover$alpha <- fade_alpha(
-      mass_density(object, latent_points(grid))[cover$unit]
+      mass_density(object, latent_points(grid), mass)[cover$unit]
     )
     return(ggplot2::geom_polygon(
       ggplot2::aes(.data$x, .data$y, group = .data$unit, alpha = .data$alpha),

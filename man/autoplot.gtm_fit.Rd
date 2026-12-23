@@ -59,9 +59,10 @@
 
 \item{type}{the display (see Details).}
 
-\item{new_data}{for \code{"means"}, \code{"responsibilities"} and \code{"mass"}:
-\code{NULL} (default, the training observations, kept in the map) or new
-observations, represented as the training data.}
+\item{new_data}{for \code{"means"}, \code{"responsibilities"}, \code{"mass"} and
+\code{"components"} with \code{planes}: \code{NULL} (default, the training
+observations, kept in the map) or new observations, represented as the
+training data.}
 
 \item{colour}{for \code{"means"}: \code{NULL} (default) or the values used to
 colour the points, one per observation (a numerical vector, a factor,
@@ -95,8 +96,9 @@ the observations (see Details).}
 
 \item{data}{for \code{"components"} with \code{planes}: \code{NULL} (default, the
 training data of a GTM of vector data) or a data frame with one row
-per training observation, in which the terms of \code{planes} are
-evaluated. For \code{fortify()}, the argument of the generic.}
+per training observation, or per new observation with \code{new_data}, in
+which the terms of \code{planes} are evaluated. For \code{fortify()}, the
+argument of the generic.}
 
 \item{fade}{for \code{"components"}: whether to fade the planes where the
 observations are scarce (default \code{TRUE}, see Details); the map must
@@ -240,7 +242,14 @@ level), the frequent levels being favoured. Its colour fades to
 white as the share of this level in the counts decreases, where
 several levels mix. \code{props(x)} gives one plane per level, its share
 in the counts, \code{counts(x)} its posterior count, and \code{bars(x)} the
-counts of the levels of each unit as bars. \code{form} also chooses the
+counts of the levels of each unit as bars. With \code{balanced = TRUE},
+e.g. \code{main(x, balanced = TRUE)}, the counts of each level are
+divided by its total, then multiplied by the mean total of the
+levels, as if all the levels had the same weight: the class
+landscapes of Lin et al. (2018), which scale the responsibilities
+of a minority class by the ratio of the sizes of the classes. The
+map then shows where each level is over-represented, relatively to
+the whole data, even a rare one. \code{form} also chooses the
 form of a factor that is not summarised by these functions:
 \code{"main"} (default), \code{"props"} or \code{"bars"}, e.g. \code{form = c("cells", "bars")}.
 }
@@ -253,6 +262,16 @@ combined as those of a self-organising map: the facets of one plot
 when they are all numerical, otherwise one plot per plane combined
 by patchwork (in Suggests). A GTM of dissimilarities or of a kernel
 draws the planes of \code{data} only.
+
+With \code{new_data}, the terms evaluated on observations describe the new
+observations instead of the training ones: \code{data} gives their
+variables, one row per new observation, their responsibilities weigh
+them, and the planes fade where they are scarce. A collection of
+compounds projected onto a map gives its property landscapes in Lin et
+al. (2018); two collections stacked in \code{new_data}, with a factor
+telling them apart, give their comparative landscape,
+\code{main(collection, balanced = TRUE)}: the collection over-represented
+at each place, relatively to its size, fading where they mix.
 \item \code{"prototypes"} and \code{"projection"}: the mapping, as for a
 self-organising map (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}): the prototypes drawn
 as glyphs, and the map in the space of the data.

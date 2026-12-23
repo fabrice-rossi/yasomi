@@ -437,6 +437,43 @@ test_that("the smooth u-matrix of a sphere stops at its outline (#93)", {
   )))
   data <- ggplot2::fortify(map, type = "u_matrix", form = "smooth")
   expect_identical(names(data), c("x", "y", "distance"))
+  # each ring starts at its leftmost vertex, without repeated vertices, and
+  # the rings of a band are numbered in the order of their first vertices
+  rings <- split(contours, list(contours$group, contours$subgroup),
+    drop = TRUE
+  )
+  for (ring in rings) {
+    points <- cbind(ring$x, ring$y)
+    steps <- abs(points - points[c(2:nrow(points), 1), ])
+    expect_true(all(apply(steps, 1, max) > 1e-8))
+    expect_identical(
+      order(round(ring$x, 6), round(ring$y, 6))[1], 1L
+    )
+  }
+  starts <- contours[!duplicated(contours[c("group", "subgroup")]), ]
+  for (group in unique(starts$group)) {
+    first <- starts[starts$group == group, ]
+    expect_identical(first$subgroup, seq_len(nrow(first)))
+    expect_false(is.unsorted(round(first$x, 6)))
+  }
+  # values moved by a few ulps give the same rings
+  for (k in c(-4, -1, 1, 4)) {
+    moved <- surface
+    moved$distance <- moved$distance * (1 + k * .Machine$double.eps)
+    moved <- sphere_contours(moved, map$model$grid)
+    columns <- c("level", "group", "subgroup")
+    expect_identical(moved[columns], contours[columns])
+    expect_equal(moved[c("x", "y")], contours[c("x", "y")], tolerance = 1e-9)
+  }
+  # repeated vertices, the last one as the first
+  ring <- rbind(c(0, 0), c(0, 0), c(1, 0), c(1, 1e-12), c(0, 1), c(0, 0))
+  expect_identical(
+    distinct_vertices(ring, 1e-9), rbind(c(0, 0), c(1, 0), c(0, 1))
+  )
+  expect_identical(
+    canonical_ring(rbind(c(1, 0), c(0, 1), c(0, 0)), 1e-9),
+    rbind(c(0, 0), c(1, 0), c(0, 1))
+  )
   # same polygons start elsewhere with libc++ (macOS) than with libstdc++
   skip_on_os("mac")
   small <- fit(som_model(som_sphere(2)), sphere_data())

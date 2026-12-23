@@ -312,7 +312,12 @@ it, its cell sized as in the hit map, its area proportional to the
 proportion of that level; \code{props(x)} gives one plane per level, its
 proportion in each unit, and \code{counts(x)} its weighted count; \code{bars(x)}
 draws the counts of the levels in each unit as bars, on a scale
-common to the units (as the \code{"data"} display).
+common to the units (as the \code{"data"} display). The frequent levels
+weigh most: with \code{balanced = TRUE}, e.g. \code{main(x, balanced = TRUE)},
+the counts of each level are divided by its total, then multiplied
+by the mean total of the levels, as if all the levels had the same
+weight. A unit then takes the level most over-represented in it,
+relatively to the whole data.
 }
 
 The empty units have no value. When all the planes are numerical, they
