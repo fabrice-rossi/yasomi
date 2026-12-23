@@ -28,9 +28,9 @@
 #' carry the tooltips and the colour bar; the cells of the levels of a
 #' factor form one trace per level, which a click on the legend shows or
 #' hides; the bars of a variable form one trace too, and the lines and the
-#' stars of the glyphs a single trace. The `"training"` display is
-#' converted from [autoplot.som_fit()] by [plotly::ggplotly()], which needs
-#' ggplot2.
+#' stars of the glyphs a single trace. The `"training"` and `"weights"`
+#' displays are converted from [autoplot.som_fit()] by
+#' [plotly::ggplotly()], which needs ggplot2.
 #'
 #' The `"components"` display shows one plane at a time, chosen in a menu.
 #' The planes are those of [autoplot.som_fit()]: the variables, or the
@@ -143,9 +143,10 @@
 #' group selected. On the displays on the grid, the observations are
 #' invisible points spread around their units; on `"projection"`, they are
 #' its points, and on `"surface"`, its points too, selected by a click
-#' (plotly has no box in three dimensions). `"mds"` and `"training"`, which
-#' do not draw the observations, ignore `link`. The figure can change the
-#' options of the selection with [plotly::highlight()].
+#' (plotly has no box in three dimensions). `"mds"`, `"training"` and
+#' `"weights"`, which do not draw the observations, ignore `link`. The
+#' figure can change the options of the selection with
+#' [plotly::highlight()].
 #'
 #' Other plotly figures linked with [plotly::highlight()] keep the box of
 #' their selection (plotly.js 2) and send it again whenever the selection
@@ -330,8 +331,8 @@ som_plotly.som_fit <- function(object,
                                  "prototypes", "data", "labels",
                                  "projection", "mds", "training",
                                  "smoothed_hits", "p_matrix",
-                                 "u_star_matrix", "gradient", "surface",
-                                 "selection"
+                                 "u_star_matrix", "gradient", "weights",
+                                 "surface", "selection"
                                ),
                                fill = NULL,
                                form = NULL,
@@ -401,7 +402,7 @@ som_plotly.som_fit <- function(object,
 #' @noRd
 plotly_display <- function(object, type, options, given,
                            call = rlang::caller_env()) {
-  converted <- type == "training"
+  converted <- type %in% c("training", "weights")
   ## the arguments of the tooltips; those of the glyphs are already used
   ## by the displays of glyphs
   extra <- if (type %in% c("prototypes", "data")) {
@@ -410,7 +411,7 @@ plotly_display <- function(object, type, options, given,
     c("tooltip", "glyph", "glyph_size", "global_scale", "clock")
   }
   ## the displays that draw the observations, which link them
-  linked <- !type %in% c("mds", "training")
+  linked <- !type %in% c("mds", "training", "weights")
   if (linked) {
     extra <- c(extra, "link")
   }

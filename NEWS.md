@@ -768,6 +768,10 @@ given by `fortify()` methods and by functions returning data frames.
   weighted in the same way: the map does not depend on the units of the
   variables (#215). The documentation explains when a variable takes almost
   all the weight, and how to remove noise variables before the training.
+  The fitted map holds the history of the weights (`weight_history`), and
+  `autoplot(type = "weights")` draws the share of each variable, group or
+  dissimilarity in the dispersion of the weighted data, along the training
+  or at its end (#218).
 
 ## Dissimilarities
 

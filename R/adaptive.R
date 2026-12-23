@@ -165,8 +165,9 @@ print.som_adaptive <- function(x, ...) {
 #' @param control the training parameters given by `model_control()`.
 #' @param start the initial weights of the variables.
 #' @returns A list with components `prototypes` (in the space of the
-#'   data), `unit`, `trace`, `history` (as for `batchsom_lowlevel()`) and
-#'   `variable_weights`, the final weights of the variables.
+#'   data), `unit`, `trace`, `history` (as for `batchsom_lowlevel()`),
+#'   `variable_weights`, the final weights of the variables, and
+#'   `weight_history` (see `weight_history()`).
 #' @noRd
 adaptive_som <- function(somgrid, data, prototypes, weights, control,
                          start) {
@@ -203,6 +204,7 @@ adaptive_som <- function(somgrid, data, prototypes, weights, control,
         2 * m * sums + norms * m^2
     )
     state$lambda <- adaptive_weights(dispersion, state$lambda, groups)
+    state$updates <- c(state$updates, list(state$lambda))
     state
   }
   prototypes <- as.matrix(prototypes)
@@ -210,7 +212,7 @@ adaptive_som <- function(somgrid, data, prototypes, weights, control,
     control,
     list(
       unit = rep(1L, n), prototypes = prototypes,
-      lambda = start
+      lambda = start, updates = list()
     ),
     assign, update
   )
@@ -224,8 +226,23 @@ adaptive_som <- function(somgrid, data, prototypes, weights, control,
   names(lambda) <- colnames(data)
   list(
     prototypes = prototypes, unit = result$state$unit,
-    trace = result$trace, history = history, variable_weights = lambda
+    trace = result$trace, history = history, variable_weights = lambda,
+    weight_history = weight_history(start, result$state$updates, colnames(data))
   )
+}
+
+#' History of adaptive weights
+#'
+#' @param start the initial weights.
+#' @param updates a list of the weights after each update.
+#' @param names the names of the weights.
+#' @returns A matrix with one row per update, the first one holding the
+#'   initial weights, and one column per weight.
+#' @noRd
+weight_history <- function(start, updates, names) {
+  history <- do.call(rbind, c(list(unname(start)), lapply(updates, unname)))
+  dimnames(history) <- list(NULL, names)
+  history
 }
 
 #' Weights of product one adapted to dispersions
@@ -494,4 +511,102 @@ fold_variable_weights <- function(scaling, lambda) {
   }
   scaling$scale <- scaling$scale / sqrt(lambda)
   scaling
+}
+
+#' Views of adaptive weights
+#'
+#' @param object a map fitted with adaptive weights.
+#' @returns A named list with one element per view (a variable of the user,
+#'   a group of variables or of dissimilarities, or a dissimilarity), the
+#'   indices of its columns in the weights of the map.
+#' @noRd
+weight_views <- function(object) {
+  alpha <- object$dissimilarity_weights
+  if (is.null(alpha)) {
+    columns <- variable_columns(object)
+  } else {
+    # the dissimilarities are always named (see `dist_list()`)
+    columns <- stats::setNames(as.list(seq_along(alpha)), names(alpha))
+  }
+  groups <- object$model$algorithm$adaptive$groups
+  if (is.null(groups)) {
+    return(columns)
+  }
+  lapply(split(seq_along(columns), factor(groups)), function(k) {
+    unlist(columns[k], use.names = FALSE)
+  })
+}
+
+#' Shares of the views in the weighted dispersion
+#'
+#' The weights start inversely proportional to the total dispersions
+#' \eqn{T_v} of the views, so that the share of the view \eqn{v} in the
+#' total dispersion of the weighted data, \eqn{\lambda_v T_v / \sum_w
+#' \lambda_w T_w}, is the ratio of its weight to its initial weight,
+#' divided by the sum of these ratios.
+#'
+#' @param object a map fitted with adaptive weights.
+#' @returns A data frame with one row per update and view (see
+#'   `weights_display()`).
+#' @noRd
+weight_shares <- function(object) {
+  history <- object$weight_history
+  views <- weight_views(object)
+  first <- vapply(views, `[[`, integer(1), 1L)
+  weights <- history[, first, drop = FALSE]
+  ratios <- sweep(weights, 2, weights[1, ], "/")
+  shares <- ratios / rowSums(ratios)
+  updates <- nrow(history)
+  data.frame(
+    assignment = rep(seq_len(updates) - 1L, times = length(views)),
+    view = factor(rep(names(views), each = updates), levels = names(views)),
+    weight = as.vector(weights),
+    share = as.vector(shares)
+  )
+}
+
+#' Display of the adaptive weights of a map
+#'
+#' @param object a fitted map.
+#' @param form `"history"` or `"bars"`, or `NULL` for the default.
+#' @param call the environment of the call, for the error messages.
+#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`).
+#' @noRd
+weights_display <- function(object, form, call) {
+  if (is.null(object$weight_history)) {
+    cli::cli_abort(
+      c("The map has no adaptive weights",
+        "i" = "Fit it with {.code som_batch(adaptive = TRUE)}."
+      ),
+      class = "yasomi_error_unsupported",
+      call = call
+    )
+  }
+  form <- match.arg(form, c("history", "bars"))
+  data <- weight_shares(object)
+  if (form == "bars") {
+    data <- data[data$assignment == max(data$assignment), ]
+    rownames(data) <- NULL
+  }
+  views <- nlevels(data$view)
+  draw <- function() {
+    if (form == "history") {
+      ggplot2::ggplot(data, ggplot2::aes(
+        .data$assignment, .data$share,
+        colour = .data$view
+      )) +
+        ggplot2::geom_line() +
+        ggplot2::labs(
+          x = "assignment", y = "share of the dispersion", colour = NULL
+        )
+    } else {
+      ggplot2::ggplot(data, ggplot2::aes(
+        .data$share, stats::reorder(.data$view, .data$share)
+      )) +
+        ggplot2::geom_col() +
+        ggplot2::geom_vline(xintercept = 1 / views, linetype = "dashed") +
+        ggplot2::labs(x = "share of the dispersion", y = NULL)
+    }
+  }
+  list(data = data, draw = draw)
 }

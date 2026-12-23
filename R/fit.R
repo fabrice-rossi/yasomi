@@ -297,15 +297,21 @@ generics::fit
 #'   - `robust_weights`: with the robust updates of [som_batch()], the
 #'     robust weights of the observations computed from the final
 #'     assignment;
-#'   - `variable_weights`: with the adaptive weights of the variables of
-#'     [som_batch()], the final weights of the variables, one per column of
-#'     the prototypes, named as them (the columns of a group, or the
-#'     indicators of a factor, sharing their weight);
+#'   - `variable_weights`: with the adaptive weights of the variables
+#'     ([som_adaptive()]), the final weights of the variables, one per
+#'     column of the prototypes, named as them (the columns of a group, or
+#'     the indicators of a factor, sharing their weight);
 #'   - `medians`: for the median algorithm ([som_median()]), the indices
 #'     of the observations that are the prototypes;
 #'   - `dissimilarity_weights`: for a map fitted to several dissimilarities,
 #'     the weights of the dissimilarities (1 without adaptive weights), named
-#'     as the elements of the list.
+#'     as the elements of the list;
+#'   - `weight_history`: with adaptive weights, a matrix of their values
+#'     during the training, one row per update and one column per weight of
+#'     `variable_weights` or `dissimilarity_weights`. The first row holds
+#'     the initial weights, and the row `k + 1` the weights computed after
+#'     the assignment `k` of `trace`. `autoplot(map, type = "weights")`
+#'     draws it.
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,
 #'   Springer Series in Information Sciences 30, Springer.
 #'

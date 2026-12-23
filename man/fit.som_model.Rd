@@ -88,15 +88,21 @@ the columns of the prototypes give the variable of each column;
 \item \code{robust_weights}: with the robust updates of \code{\link[=som_batch]{som_batch()}}, the
 robust weights of the observations computed from the final
 assignment;
-\item \code{variable_weights}: with the adaptive weights of the variables of
-\code{\link[=som_batch]{som_batch()}}, the final weights of the variables, one per column of
-the prototypes, named as them (the columns of a group, or the
-indicators of a factor, sharing their weight);
+\item \code{variable_weights}: with the adaptive weights of the variables
+(\code{\link[=som_adaptive]{som_adaptive()}}), the final weights of the variables, one per
+column of the prototypes, named as them (the columns of a group, or
+the indicators of a factor, sharing their weight);
 \item \code{medians}: for the median algorithm (\code{\link[=som_median]{som_median()}}), the indices
 of the observations that are the prototypes;
 \item \code{dissimilarity_weights}: for a map fitted to several dissimilarities,
 the weights of the dissimilarities (1 without adaptive weights), named
-as the elements of the list.
+as the elements of the list;
+\item \code{weight_history}: with adaptive weights, a matrix of their values
+during the training, one row per update and one column per weight of
+\code{variable_weights} or \code{dissimilarity_weights}. The first row holds
+the initial weights, and the row \code{k + 1} the weights computed after
+the assignment \code{k} of \code{trace}. \code{autoplot(map, type = "weights")}
+draws it.
 }
 }
 \description{

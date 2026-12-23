@@ -138,6 +138,7 @@ fit_som.default <- function(data, model, weights, keep_data, keep_history,
   map$coding <- coding
   map$robust_weights <- result$robust_weights
   map$variable_weights <- result$variable_weights
+  map$weight_history <- result$weight_history
   map
 }
 

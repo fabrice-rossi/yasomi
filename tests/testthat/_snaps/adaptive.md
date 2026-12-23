@@ -114,3 +114,12 @@
       ! The "heskes" assignment rule is not implemented for the adaptive weights of the variables
       i Use `assignment = "single"`.
 
+# the adaptive weights are drawn (#218)
+
+    Code
+      ggplot2::autoplot(fit(som_model(som_grid(3, 2)), d$X), type = "weights")
+    Condition
+      Error in `ggplot2::autoplot()`:
+      ! The map has no adaptive weights
+      i Fit it with `som_batch(adaptive = TRUE)`.
+

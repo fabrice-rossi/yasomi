@@ -100,6 +100,7 @@ fit_som.dist_list <- function(data, model, weights, keep_data, keep_history,
     class = "som_relational"
   )
   map$dissimilarity_weights <- result$alpha
+  map$weight_history <- result$weight_history
   map
 }
 
@@ -166,8 +167,9 @@ combine_new_dissimilarities <- function(object, new_data, call) {
 #' @param control the training parameters given by `model_control()`.
 #' @param start the initial weights of the dissimilarities.
 #' @returns A list with components `prototypes`, `unit`, `trace`, `history`
-#'   and `cache` (as for `relational_som_continuous()`) and `alpha`, the
-#'   final weights of the dissimilarities.
+#'   and `cache` (as for `relational_som_continuous()`), `alpha`, the
+#'   final weights of the dissimilarities, and `weight_history` (see
+#'   `weight_history()`).
 #' @noRd
 multiple_relational_som <- function(somgrid, squared, prototypes, weights,
                                     control, start) {
@@ -212,6 +214,7 @@ multiple_relational_som <- function(somgrid, squared, prototypes, weights,
     }, numeric(1))
     state$alpha <- adaptive_weights(dispersion, state$alpha, groups)
     state$diss <- combine(state$alpha)
+    state$updates <- c(state$updates, list(state$alpha))
     state
   }
   alpha <- unname(start)
@@ -219,7 +222,7 @@ multiple_relational_som <- function(somgrid, squared, prototypes, weights,
     control,
     list(
       unit = rep(1L, n), coefficients = prototypes, alpha = alpha,
-      diss = combine(alpha)
+      diss = combine(alpha), updates = list()
     ),
     assign, update
   )
@@ -229,6 +232,7 @@ multiple_relational_som <- function(somgrid, squared, prototypes, weights,
     prototypes = state$coefficients, unit = state$unit,
     trace = result$trace, history = result$history,
     cache = list(Dalpha = final$d_alpha, nf = final$nf),
-    alpha = state$alpha
+    alpha = state$alpha,
+    weight_history = weight_history(start, state$updates, names(start))
   )
 }

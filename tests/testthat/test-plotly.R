@@ -1090,6 +1090,12 @@ test_that("som_plotly() converts the training from autoplot()", {
   map <- plotly_map()
   figure <- plotly_built(som_plotly(map, type = "training"))
   expect_gt(length(figure$data), 0)
+  adaptive <- fit(
+    update(map$model, algorithm = som_batch(adaptive = TRUE)),
+    iris[1:4]
+  )
+  figure <- plotly_built(som_plotly(adaptive, type = "weights"))
+  expect_length(figure$data, 4)
 })
 
 test_that("the figures of som_plotly() can be extended", {
