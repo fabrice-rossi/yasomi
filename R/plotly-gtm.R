@@ -47,8 +47,10 @@
 #' @inheritParams som_girafe.gtm_fit
 #' @param type the display: those of [autoplot.gtm_fit()], and `"surface"`
 #'   (see Details).
-#' @param colour for `"means"` and `"surface"`: `NULL` (default) or the
-#'   values used to colour the observations, one per observation.
+#' @param new_data,colour,labels,background,form,observation the
+#'   observations, the background and the form of the displays (see
+#'   [autoplot.gtm_fit()]); `colour` also colours the observations of
+#'   `"surface"`.
 #' @param values,glyph,global_scale,clock the glyphs of the `"prototypes"`
 #'   display (see [autoplot.gtm_fit()]), and of the tooltips, stars by
 #'   default on the other displays (see [som_plotly()]). The glyphs of the

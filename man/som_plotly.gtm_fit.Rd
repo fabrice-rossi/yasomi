@@ -38,8 +38,10 @@
 \item{type}{the display: those of \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}, and \code{"surface"}
 (see Details).}
 
-\item{colour}{for \code{"means"} and \code{"surface"}: \code{NULL} (default) or the
-values used to colour the observations, one per observation.}
+\item{new_data, colour, labels, background, form, observation}{the
+observations, the background and the form of the displays (see
+\code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}); \code{colour} also colours the observations of
+\code{"surface"}.}
 
 \item{variables, planes, data, common_scale, order, fade}{the options of the
 component planes (see \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}).}
