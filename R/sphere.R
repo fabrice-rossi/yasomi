@@ -1137,10 +1137,18 @@ sphere_edge_copies <- function(grid, positions) {
 #' @param value the name of the column of the values.
 #' @param breaks the breaks of the bands, by default the `pretty()` breaks
 #'   of the values on the map.
+#' The rings are made independent of the order in which isoband traces
+#' them, and of the rounding of the values, so that the figures are the
+#' same on every platform: the vertices closer than \eqn{10^{-9}}{1e-9}
+#' times the size of the map to the previous one are dropped (clipping
+#' kept or dropped a vertex on the outline at an ulp), each ring starts at
+#' its leftmost vertex, the lowest of the leftmost, and the rings of a band
+#' are ordered by their first vertices.
+#'
 #' @returns A data frame with one row per vertex and columns `level` (an
 #'   ordered factor, as computed by [ggplot2::stat_contour_filled()]),
-#'   `group`, `subgroup` (the rings of a band, its holes included), `x` and
-#'   `y`.
+#'   `group`, `subgroup` (the rings of a band, its holes included, numbered
+#'   from 1), `x` and `y`.
 #' @noRd
 sphere_contours <- function(surface, grid, value = "distance",
                             breaks = NULL) {
@@ -1151,23 +1159,91 @@ sphere_contours <- function(surface, grid, value = "distance",
     ggplot2::geom_contour_filled(breaks = breaks)
   bands <- ggplot2::layer_data(plot)
   outline <- sphere_outline(grid)
+  tolerance <- 1e-9 * max(abs(outline))
   rings <- split(
     seq_len(nrow(bands)),
     interaction(bands$group, bands$subgroup, drop = TRUE, lex.order = TRUE)
   )
   pieces <- lapply(rings, function(rows) {
     ring <- clip_convex(cbind(bands$x[rows], bands$y[rows]), outline)
+    ring <- distinct_vertices(ring, tolerance)
     if (nrow(ring) < 3L) {
       return(NULL)
     }
+    ring <- canonical_ring(ring, tolerance)
     data.frame(
       level = bands$level[rows[1]], group = bands$group[rows[1]],
-      subgroup = bands$subgroup[rows[1]], x = ring[, 1], y = ring[, 2]
+      subgroup = 0L, x = ring[, 1], y = ring[, 2]
     )
   })
+  pieces <- Filter(Negate(is.null), pieces)
+  first <- vapply(pieces, function(piece) {
+    c(piece$group[1], snap(piece$x[1], tolerance), snap(piece$y[1], tolerance))
+  }, numeric(3))
+  pieces <- pieces[order(first[1, ], first[2, ], first[3, ])]
+  groups <- vapply(pieces, function(piece) piece$group[1], numeric(1))
+  subgroups <- stats::ave(seq_along(groups), groups, FUN = seq_along)
+  for (k in seq_along(pieces)) {
+    pieces[[k]]$subgroup <- subgroups[k]
+  }
   contours <- do.call(rbind, pieces)
   rownames(contours) <- NULL
   contours
+}
+
+#' Drop the repeated vertices of a ring
+#'
+#' @param ring a two-column matrix of the vertices of a ring, the last one
+#'   joined to the first.
+#' @param tolerance the largest difference of the coordinates of two
+#'   vertices taken as the same.
+#' @returns `ring` without the vertices within `tolerance` of the previous
+#'   vertex kept, the last one being also compared with the first.
+#' @noRd
+distinct_vertices <- function(ring, tolerance) {
+  n <- nrow(ring)
+  if (n < 2L) {
+    return(ring)
+  }
+  kept <- logical(n)
+  kept[1] <- TRUE
+  last <- ring[1, ]
+  for (i in seq_len(n)[-1]) {
+    if (max(abs(ring[i, ] - last)) > tolerance) {
+      kept[i] <- TRUE
+      last <- ring[i, ]
+    }
+  }
+  final <- max(which(kept))
+  if (final > 1L && max(abs(ring[final, ] - ring[1, ])) <= tolerance) {
+    kept[final] <- FALSE
+  }
+  ring[kept, , drop = FALSE]
+}
+
+#' Start a ring at its leftmost vertex
+#'
+#' @param ring a two-column matrix of the vertices of a ring, without
+#'   repeated vertices (see `distinct_vertices()`).
+#' @param tolerance the precision to which the coordinates are compared.
+#' @returns `ring` turned to start at its leftmost vertex, the lowest of
+#'   the leftmost ones, the coordinates compared to `tolerance`.
+#' @noRd
+canonical_ring <- function(ring, tolerance) {
+  start <- order(snap(ring[, 1], tolerance), snap(ring[, 2], tolerance))[1]
+  ring[c(seq(start, nrow(ring)), seq_len(start - 1L)), , drop = FALSE]
+}
+
+#' Coordinates rounded to a multiple of a tolerance
+#'
+#' @param x the coordinates.
+#' @param tolerance the precision.
+#' @returns `x` rounded to the nearest multiple of `100 * tolerance`, so that
+#'   values that differ by rounding errors compare equal (unless they lie
+#'   at the middle of two multiples).
+#' @noRd
+snap <- function(x, tolerance) {
+  round(x / (100 * tolerance)) * (100 * tolerance)
 }
 
 #' Clip a polygon to a convex polygon
