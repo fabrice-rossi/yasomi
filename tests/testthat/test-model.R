@@ -114,7 +114,7 @@ test_that("normalised does not change the training with the single rule (#116)",
   expect_same_training(zero_one, data$train)
   # the robust, median, online and contingency table maps
   expect_same_training(
-    som_model(grid, algorithm = som_batch(robust = som_robust("huber"))), data$train
+    som_model(grid, algorithm = som_batch(robust = TRUE)), data$train
   )
   expect_same_training(
     som_model(grid, neighbourhood = "zero_one", algorithm = som_median()),

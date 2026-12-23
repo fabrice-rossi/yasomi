@@ -1,3 +1,150 @@
+#' Adaptive weights of the variables
+#'
+#' `som_adaptive()` specifies the weights of the variables of vector data,
+#' or of several dissimilarities, adapted during the batch training, for the
+#' `adaptive` argument of [som_batch()]. A variable that the map organises
+#' well receives a large weight.
+#'
+#' The squared distances between the observations and the prototypes of
+#' vector data are weighted sums of the squared differences of their
+#' variables, \eqn{\sum_j \lambda_j (x_j -
+#' m_j)^2}{sum_j lambda[j] (x[j] - m[j])^2}, whose weights are adapted
+#' during the training (de Carvalho et al., 2016): after each update of the
+#' prototypes, the weights minimise the sum over the observations and the
+#' units of the influences times the weighted squared distances, under the
+#' constraint that their product is 1, which gives
+#' \eqn{\lambda_j = (\prod_l S_l)^{1/p} / S_j}{lambda[j] = prod(S)^(1/p) /
+#' S[j]}, where \eqn{S_j}{S[j]} is this sum restricted to the variable
+#' \eqn{j} and \eqn{p} the number of variables. A variable that varies
+#' little within the neighbourhoods of the map, which it therefore
+#' organises well, receives a large weight. The fitted map holds the
+#' weights in its `variable_weights` component; its prototypes and data are
+#' in the space of the weighted variables (each variable multiplied by the
+#' square root of its weight), as the scaling of the data (see the
+#' `scaling` argument of [som_model()]), which includes these weights, so
+#' that [predict()] and the quality measures use the weighted distances.
+#'
+#' The weights start from those that this formula gives to the total
+#' dispersions of the variables, their variances weighted by the weights of
+#' the observations. These are the dispersions of a map of a single unit:
+#' the initial weights are inversely proportional to the variances, with a
+#' product of 1, and the variables start standardised. The initialisation
+#' of the model is computed on the variables weighted in the same way (given
+#' prototypes are used as they are). The map therefore does not depend on
+#' the units of the variables: multiplying a variable by a constant changes
+#' its weight, not the map. The weights themselves depend on the units.
+#'
+#' `groups` gives the group of each variable, in the order of the columns
+#' of the data: a group holds for instance the
+#' indicators coming from the same source, or the dummy variables coding
+#' the same factor. The variables of a group share their weight, adapted in
+#' the same way from the sum of their dispersions, under the constraint that
+#' the product of the weights of the groups is 1. The groups start
+#' standardised: multiplying all the variables of a group by the same
+#' constant does not change the map.
+#'
+#' The variables are those of the user: with factors or a formula (see the
+#' section "Factors" of [som_model()]), the columns of a variable, the
+#' indicators of a factor or the columns of a term such as `poly(x, 2)`,
+#' share one weight, and `groups` gives the group of each variable of the
+#' data frame or term of the formula. The `variable_weights` component of
+#' the map still has one weight per column.
+#'
+#' The adaptive weights are implemented for vector data without missing
+#' values, with the single assignment rule and without robust updates. A
+#' variable that is constant within the neighbourhoods would receive an
+#' infinite weight (it is bounded): remove the constant variables.
+#'
+#' The weights favour the variables that the map makes nearly constant
+#' within its neighbourhoods, and this can go too far. A variable with a
+#' few distinct values, such as a binary variable or the indicators of a
+#' factor, can become constant within the units. Its dispersion then
+#' approaches zero, it takes almost all the weight, and the map is
+#' organised by it alone. Look at the weights after the training: when one
+#' variable or group holds most of them, fit the map with equal weights, or
+#' put this variable in a group with related ones.
+#'
+#' The adaptive weights reduce the influence of noise variables, unrelated
+#' to the others, but do not remove it: in experiments with added noise
+#' variables, these kept about a tenth of the weight that equal weights
+#' would give them. Two approaches remove them before the training. When
+#' the other variables are redundant, the leading principal coordinates of
+#' [reduced_data()] hold their structure and leave out most of the noise. A
+#' parallel analysis (Horn, 1965) chooses their number: it keeps the axes
+#' whose variance exceeds the variance of the same axis on copies of the
+#' data whose variables are permuted independently. Otherwise, fit a map
+#' without each variable in turn, and test the association of the variable
+#' with the units of that map by [som_association()]: a variable that the
+#' other variables do not organise can be left out.
+#'
+#' The same weights combine several dissimilarities of the same
+#' observations, given to [fit()][fit.som_model()] as a list of `"dist"`
+#' objects: each dissimilarity takes the place of a variable, and its
+#' dispersion is computed by the relational formula. The section "Several
+#' dissimilarities" of [fit()][fit.som_model()] describes them.
+#'
+#' @param groups `NULL` (default) for one weight per variable or
+#'   dissimilarity (the indicators of a factor sharing one), or a vector
+#'   giving the group of each variable or dissimilarity (character, factor
+#'   or numeric, without missing values): the members of a group share
+#'   their weight.
+#' @returns An object of class `"som_adaptive"`, a list with component
+#'   `groups`.
+#' @references de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016)
+#'   Batch SOM algorithms for interval-valued data with automatic weighting
+#'   of the variables, *Neurocomputing*, 182, 66--81.
+#'
+#'   Horn, J. L. (1965) A rationale and test for the number of factors in
+#'   factor analysis, *Psychometrika*, 30, 179--185.
+#' @family SOM fitting
+#' @examples
+#' som_adaptive()
+#' model <- som_model(som_grid(6, 5),
+#'   algorithm = som_batch(adaptive = TRUE),
+#'   scaling = "unit_variance"
+#' )
+#' map <- fit(model, iris[1:4])
+#' map$variable_weights
+#'
+#' # one weight for the sepals and one for the petals
+#' grouped <- update(model,
+#'   algorithm = som_batch(
+#'     adaptive = som_adaptive(groups = c("sepal", "sepal", "petal", "petal"))
+#'   )
+#' )
+#' fit(grouped, iris[1:4])$variable_weights
+#' @export
+som_adaptive <- function(groups = NULL) {
+  if (!is.null(groups)) {
+    vector <- is.character(groups) || is.factor(groups) || is.numeric(groups)
+    if (!vector || length(groups) == 0L || anyNA(groups)) {
+      cli::cli_abort(c(
+        "{.arg groups} must be {.code NULL} or a vector giving the group of
+         each variable or dissimilarity, without missing values",
+        "x" = "It is {.obj_type_friendly {groups}}."
+      ))
+    }
+  }
+  structure(list(groups = groups), class = "som_adaptive")
+}
+
+#' @export
+format.som_adaptive <- function(x, ...) {
+  cli::cli_format_method({
+    # nolint next: object_usage_linter. Used in a cli message.
+    description <- adaptive_description(x)
+    cli::cli_text(
+      "{toupper(substr(description, 1, 1))}{substring(description, 2)}."
+    )
+  })
+}
+
+#' @export
+print.som_adaptive <- function(x, ...) {
+  cat(format(x, ...), sep = "\n")
+  invisible(x)
+}
+
 #' Batch SOM with adaptive weights of the variables
 #'
 #' Runs the batch algorithm on vector data with the squared distances
@@ -29,7 +176,7 @@ adaptive_som <- function(somgrid, data, prototypes, weights, control,
     weights <- rep(1, n)
   }
   squares <- data^2
-  groups <- adaptive_groups(control$adaptive)
+  groups <- control$groups
   assign <- function(state) {
     root <- sqrt(state$lambda)
     winners <- cpp_bmu(
@@ -193,44 +340,61 @@ adaptive_init <- function(init, data, grid, weights, start, call) {
 
 #' Adaptive weights of an algorithm
 #'
-#' @param adaptive the `adaptive` argument of [som_batch()]: `FALSE`,
-#'   `TRUE` or a vector of groups.
+#' @param adaptive the `adaptive` component of an algorithm: `NULL` or an
+#'   object of class `"som_adaptive"`.
 #' @returns `is_adaptive()` returns whether weights are adapted,
 #'   `adaptive_groups()` the groups as integers, or `NULL` for one weight
 #'   per variable (or without adaptive weights).
 #' @noRd
 is_adaptive <- function(adaptive) {
-  !is.null(adaptive) && !isFALSE(adaptive)
+  !is.null(adaptive)
 }
 
 #' @rdname is_adaptive
 #' @noRd
 adaptive_groups <- function(adaptive) {
-  if (is.logical(adaptive)) NULL else as.integer(factor(adaptive))
+  groups <- adaptive$groups
+  if (is.null(groups)) NULL else as.integer(factor(groups))
 }
 
-#' Check the `adaptive` argument of `som_batch()`
+#' Resolve the `adaptive` argument of `som_batch()`
 #'
-#' @param adaptive `TRUE`, `FALSE` or a vector of groups (character,
-#'   factor or numeric, without missing values).
+#' @param adaptive `FALSE`, `TRUE` or an object of class `"som_adaptive"`.
 #' @param call the environment of the call, for the error message.
-#' @returns `NULL` invisibly, or stops.
+#' @returns `NULL` without adaptive weights, otherwise their specification
+#'   (`som_adaptive()` for `TRUE`).
 #' @noRd
-check_adaptive_argument <- function(adaptive, call = rlang::caller_env()) {
-  flag <- rlang::is_bool(adaptive)
-  vector <- is.character(adaptive) || is.factor(adaptive) ||
-    is.numeric(adaptive)
-  groups <- vector && length(adaptive) > 0L && !anyNA(adaptive)
-  if (!flag && !groups) {
+adaptive_specification <- function(adaptive, call = rlang::caller_env()) {
+  if (inherits(adaptive, "som_adaptive")) {
+    return(adaptive)
+  }
+  if (!rlang::is_bool(adaptive)) {
     cli::cli_abort(
-      c("{.arg adaptive} must be {.code TRUE}, {.code FALSE} or a vector
-         giving the group of each variable",
-        "x" = "It is {.obj_type_friendly {adaptive}}."
+      c("{.arg adaptive} must be {.code TRUE}, {.code FALSE} or a
+         specification made by {.fn som_adaptive}",
+        "x" = "It is {.obj_type_friendly {adaptive}}.",
+        "i" = "Give the groups of variables by
+               {.code som_adaptive(groups = )}."
       ),
       call = call
     )
   }
-  invisible(NULL)
+  if (adaptive) som_adaptive() else NULL
+}
+
+#' Describe adaptive weights
+#'
+#' @param adaptive an object of class `"som_adaptive"`.
+#' @returns A character string.
+#' @noRd
+adaptive_description <- function(adaptive) {
+  if (is.null(adaptive$groups)) {
+    return("adaptive weights of the variables")
+  }
+  sprintf(
+    "adaptive weights of %d groups of variables",
+    length(unique(adaptive$groups))
+  )
 }
 
 #' Check that the groups of adaptive weights match the data
@@ -245,7 +409,7 @@ check_groups <- function(groups, count, what, call) {
   if (!is.null(groups) && length(groups) != count) {
     cli::cli_abort(
       c("The adaptive weights must give the group of each of the {what}",
-        "x" = "{.arg adaptive} has length {length(groups)}, for {count}
+        "x" = "{.arg groups} has length {length(groups)}, for {count}
                {what}."
       ),
       class = "yasomi_error_dimension",
@@ -291,18 +455,18 @@ check_adaptive <- function(model, data, coding, call) {
 
 #' Groups of the columns sharing an adaptive weight
 #'
-#' @param adaptive the `adaptive` argument of [som_batch()]: `TRUE` or a
-#'   vector giving the group of each variable.
+#' @param adaptive the specification of the adaptive weights, an object
+#'   of class `"som_adaptive"`.
 #' @param coding the coding of the variables (see `new_coding()`), or
 #'   `NULL`.
-#' @returns `adaptive` without a coding; with one, the group of each column
-#'   of the coded data: the columns of a variable (the indicators of a
-#'   factor) share its group, each variable being its own group with
-#'   `adaptive = TRUE`.
+#' @returns The group of each column, as integers, or `NULL` for one weight
+#'   per column. Without a coding, the groups of `adaptive`; with one, the
+#'   columns of a variable (the indicators of a factor) share its group,
+#'   each variable being its own group without groups.
 #' @noRd
 adaptive_columns <- function(adaptive, coding) {
   if (is.null(coding)) {
-    return(adaptive)
+    return(adaptive_groups(adaptive))
   }
   groups <- adaptive_groups(adaptive) %||% seq_along(coding$variables)
   groups[coding$assign]

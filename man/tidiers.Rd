@@ -87,7 +87,7 @@ The observations kept in the map and the prototypes are given in the
 units of the data given to \link[=fit.som_model]{fit()}, whereas the map
 keeps them scaled and coded (\code{map$data} and \code{map$prototypes}): the
 scaling of the map is undone (the \code{scaling} argument of \code{\link[=som_model]{som_model()}},
-and the adaptive weights of \code{\link[=som_batch]{som_batch()}}), and the variables of a
+and the adaptive weights of \code{\link[=som_adaptive]{som_adaptive()}}), and the variables of a
 formula are its terms, e.g. \code{log(x)}. The factors (see the section
 "Factors" of \code{\link[=som_model]{som_model()}}) are given back as factors by \code{augment()}. In
 \code{tidy()}, a factor coded by indicators has one column per level, named

@@ -191,7 +191,7 @@ test_that("contingency tables are checked (#17)", {
     error = TRUE
   )
   expect_snapshot(
-    fit(update(model, algorithm = som_batch(robust = som_robust("huber"))), table),
+    fit(update(model, algorithm = som_batch(robust = TRUE)), table),
     error = TRUE
   )
   expect_snapshot(

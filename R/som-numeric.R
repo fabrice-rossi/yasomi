@@ -92,9 +92,9 @@ fit_som.default <- function(data, model, weights, keep_data, keep_history,
   adaptive <- is_adaptive(model$algorithm$adaptive)
   if (adaptive) {
     check_adaptive(model, data, coding, call)
-    control$adaptive <- adaptive_columns(model$algorithm$adaptive, coding)
+    control$groups <- adaptive_columns(model$algorithm$adaptive, coding)
     start <- initial_weights(
-      total_dispersions(data, weights), adaptive_groups(control$adaptive)
+      total_dispersions(data, weights), control$groups
     )
     prototypes <- adaptive_init(model$init, data, model$grid, weights, start,
       call = call

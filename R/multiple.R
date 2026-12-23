@@ -175,7 +175,7 @@ multiple_relational_som <- function(somgrid, squared, prototypes, weights,
   if (is.null(weights)) {
     weights <- rep(1, n)
   }
-  groups <- adaptive_groups(control$adaptive)
+  groups <- control$groups
   combine <- function(alpha) Reduce(`+`, Map(`*`, alpha, squared))
   # the halves of the squared norms of the prototypes, b^T D b / 2
   half_norms <- function(coefficients, d) {

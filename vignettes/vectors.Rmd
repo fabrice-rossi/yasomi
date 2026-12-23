@@ -400,7 +400,9 @@ domains <- c(
   renewable_energy = "environment", forest = "environment"
 )[indicators]
 grouped <- fit(
-  update(model, algorithm = som_batch(adaptive = domains)),
+  update(model,
+    algorithm = som_batch(adaptive = som_adaptive(groups = domains))
+  ),
   complete_data
 )
 domain_weights <- tapply(grouped$variable_weights, domains, unique)
@@ -414,9 +416,8 @@ The weights favour the variables that the map makes nearly constant within
 its neighbourhoods, and this can go too far. A variable with a few
 distinct values can become constant within the units and take almost all
 the weight. Noise variables, unrelated to the others, keep a small weight
-but are not removed. The section "Adaptive weights of the variables" of
-`?som_batch` explains how to detect the first case and how to remove the
-noise variables before the training.
+but are not removed. `?som_adaptive` explains how to detect the first case
+and how to remove the noise variables before the training.
 
 ## References
 

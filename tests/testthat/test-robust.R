@@ -124,7 +124,9 @@ test_that("the robust batch SOM reweights the observations (#63)", {
   u <- residual / weighted_median(residual, rep(1, nrow(d$X)))
   expect_equal(map$robust_weights, ifelse(u <= 2, 1, 2 / u))
   expect_true(all(tail(map$robust_weights, 2) < 0.1))
-  huge <- update(model, algorithm = som_batch(robust = som_robust("huber", tuning = 1e300)))
+  huge <- update(model,
+    algorithm = som_batch(robust = som_robust("huber", tuning = 1e300))
+  )
   expect_identical(
     fit(huge, d$X)$prototypes,
     fit(update(model, algorithm = som_batch()), d$X)$prototypes
@@ -177,7 +179,9 @@ test_that("the prototypes can be coordinate-wise medians (#208)", {
 })
 
 test_that("the coordinate-wise medians take the midpoint of ties (#208)", {
-  model <- som_model(som_grid(1, 1), algorithm = som_batch(robust = som_robust("median")))
+  model <- som_model(som_grid(1, 1),
+    algorithm = som_batch(robust = som_robust("median"))
+  )
   x <- matrix(c(1, 2, 3, 10))
   median_of <- function(weights = NULL) {
     unname(fit(model, x, weights = weights)$prototypes[1, 1])
@@ -195,7 +199,9 @@ test_that("the robust updates reduce to the batch SOM without outliers", {
   model <- som_model(som_grid(5, 4), init = d$init)
   plain <- fit(model, d$X)
   expect_null(plain$robust_weights)
-  huge <- update(model, algorithm = som_batch(robust = som_robust("huber", tuning = 1e300)))
+  huge <- update(model,
+    algorithm = som_batch(robust = som_robust("huber", tuning = 1e300))
+  )
   expect_identical(fit(huge, d$X)$prototypes, plain$prototypes)
   # the stepwise annealing, with missing values and the threads
   stepwise <- update(model,
@@ -221,7 +227,7 @@ test_that("the robust updates are described and checked", {
     som_batch("stepwise", robust = som_robust("bisquare", tuning = 5))
     som_batch(robust = som_robust("absolute"))
     som_batch(robust = som_robust("median"))
-    som_model(som_grid(3, 2), algorithm = som_batch(robust = som_robust("huber")))
+    som_model(som_grid(3, 2), algorithm = som_batch(robust = TRUE))
   })
   expect_identical(
     tune_label(som_batch(robust = som_robust("huber"))),
@@ -237,7 +243,9 @@ test_that("the robust updates are described and checked", {
   })
   # the coordinate-wise medians need variables
   X <- robust_data()$X
-  model <- som_model(som_grid(3, 2), algorithm = som_batch(robust = som_robust("median")))
+  model <- som_model(som_grid(3, 2),
+    algorithm = som_batch(robust = som_robust("median"))
+  )
   expect_snapshot(error = TRUE, {
     fit(model, dist(X))
     fit(model, as_kernel_matrix(tcrossprod(X)))

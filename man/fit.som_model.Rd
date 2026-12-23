@@ -199,8 +199,7 @@ multiply it by \eqn{\sqrt{w}}{sqrt(w)}.
 
 With \code{som_batch(adaptive = TRUE)}, the weights are adapted during the
 training, as the weights of the variables of vector data (de Carvalho et
-al., 2016; see the section "Adaptive weights of the variables" of
-\code{\link[=som_batch]{som_batch()}}). After each update of the prototypes, they minimise the
+al., 2016; see \code{\link[=som_adaptive]{som_adaptive()}}). After each update of the prototypes, they minimise the
 energy of the map under the constraint that their product is 1:
 \deqn{\lambda_m = \frac{(\prod_l S_l)^{1/M}}{S_m},}{lambda[m] =
 prod(S)^(1/M) / S[m],}
@@ -217,8 +216,8 @@ computed by the relational formula from the dissimilarity \eqn{m}
 alone. Every dissimilarity then contributes the same amount,
 \eqn{\lambda_m S_m}{lambda[m] S[m]}, to the energy. A dissimilarity that
 varies little within the neighbourhoods, which the map therefore
-organises well, receives a large weight. With \code{adaptive} a vector giving
-the group of each dissimilarity, in the order of the list, the
+organises well, receives a large weight. With \code{som_adaptive(groups = )}
+giving the group of each dissimilarity, in the order of the list, the
 dissimilarities of a group share their weight.
 
 With adaptive weights, the map does not depend on the scales of the
@@ -235,14 +234,14 @@ combination with these weights. Multiplying a dissimilarity by a
 constant then changes its weight, not the map. The weights themselves
 depend on the scales: bring the dissimilarities to a common scale to
 compare them. A dissimilarity that the map makes nearly constant within
-its neighbourhoods can take almost all the weight (see the section
-"Adaptive weights of the variables" of \code{\link[=som_batch]{som_batch()}}).
+its neighbourhoods can take almost all the weight (see
+\code{\link[=som_adaptive]{som_adaptive()}}).
 
 When each dissimilarity is the Euclidean distance computed on a group of
 variables, the combination is the Euclidean distance of all the
 variables, each weighted by its group. With adaptive weights, the map is
 then the map of the vector data with the adaptive weights of these
-groups (\code{som_batch(adaptive = groups, cut = 0)}).
+groups (\code{som_batch(adaptive = som_adaptive(groups), cut = 0)}).
 
 Olteanu and Villa-Vialaneix (2015) give the weights a sum of 1 and
 update them by projected stochastic gradient steps during the online
@@ -400,6 +399,7 @@ Other SOM fitting:
 \code{\link[=as_kernel_matrix]{as_kernel_matrix()}},
 \code{\link[=nystrom_data]{nystrom_data()}},
 \code{\link[=reduced_data]{reduced_data()}},
+\code{\link[=som_adaptive]{som_adaptive()}},
 \code{\link[=som_batch]{som_batch()}},
 \code{\link[=som_grid]{som_grid()}},
 \code{\link[=som_init_pca]{som_init_pca()}},

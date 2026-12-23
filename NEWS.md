@@ -753,14 +753,16 @@ given by `fortify()` methods and by functions returning data frames.
   observations are still assigned by the Euclidean distance. The medians
   are computed in compiled code, from the observed values of each variable
   sorted once, in parallel over the units (#208).
-* `som_batch()` gains `adaptive`, which adapts the weights of the
+* `som_batch()` gains `adaptive`, which takes the adaptive weights
+  specified by `som_adaptive()` (or `TRUE` for its default, #218) and
+  adapts the weights of the
   variables of vector data during the batch training, by the closed form
   of de Carvalho et al. (2016) (weights of product 1): the variables
   that organise the map receive large weights. The fitted map holds them
   in `variable_weights` and lives in the space of the weighted variables,
   so that `predict()` and the quality measures use the weighted distances;
-  `adaptive` may also give the group of each variable, the variables of a
-  group sharing their weight (#64). The weights start inversely
+  `som_adaptive(groups = )` gives the group of each variable, the
+  variables of a group sharing their weight (#64). The weights start inversely
   proportional to the variances of the variables (or groups), with a
   product of 1, and the initialisation is computed on the variables
   weighted in the same way: the map does not depend on the units of the

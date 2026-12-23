@@ -114,6 +114,7 @@ Other SOM fitting:
 \code{\link[=fit.som_model]{fit.som_model()}},
 \code{\link[=nystrom_data]{nystrom_data()}},
 \code{\link[=reduced_data]{reduced_data()}},
+\code{\link[=som_adaptive]{som_adaptive()}},
 \code{\link[=som_batch]{som_batch()}},
 \code{\link[=som_grid]{som_grid()}},
 \code{\link[=som_init_pca]{som_init_pca()}},

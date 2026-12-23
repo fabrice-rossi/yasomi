@@ -186,7 +186,7 @@
 #' (`cluster::daisy()`) is fitted by the relational map of [fit()].
 #'
 #' The tools that work variable by variable take the variables of the user,
-#' a factor as a whole: the adaptive weights of [som_batch()] (one weight
+#' a factor as a whole: the adaptive weights of [som_adaptive()] (one weight
 #' per factor), [variable_importance()] (a factor permuted as a whole),
 #' [describe_units()] and [som_association()] without `data` (a factor
 #' described by its levels), and [som_impute()] (a missing factor imputed
@@ -499,87 +499,7 @@ update.som_model <- function(object, ...) {
 #' Two options change the updates. With `robust`, they are robust to the
 #' outliers (see [som_robust()]). With `adaptive`, the weights of the
 #' variables, or of several dissimilarities, are adapted during the training
-#' (see the section "Adaptive weights of the variables"). They cannot be
-#' combined.
-#'
-#' @section Adaptive weights of the variables:
-#' With `adaptive = TRUE`, the squared distances between the observations
-#' and the prototypes of vector data are weighted sums of the squared
-#' differences of their variables, \eqn{\sum_j \lambda_j (x_j -
-#' m_j)^2}{sum_j lambda[j] (x[j] - m[j])^2}, whose weights are adapted
-#' during the training (de Carvalho et al., 2016): after each update of the
-#' prototypes, the weights minimise the sum over the observations and the
-#' units of the influences times the weighted squared distances, under the
-#' constraint that their product is 1, which gives
-#' \eqn{\lambda_j = (\prod_l S_l)^{1/p} / S_j}{lambda[j] = prod(S)^(1/p) /
-#' S[j]}, where \eqn{S_j}{S[j]} is this sum restricted to the variable
-#' \eqn{j} and \eqn{p} the number of variables. A variable that varies
-#' little within the neighbourhoods of the map, which it therefore
-#' organises well, receives a large weight. The fitted map holds the
-#' weights in its `variable_weights` component; its prototypes and data are
-#' in the space of the weighted variables (each variable multiplied by the
-#' square root of its weight), as the scaling of the data (see the
-#' `scaling` argument of [som_model()]), which includes these weights, so
-#' that [predict()] and the quality measures use the weighted distances.
-#'
-#' The weights start from those that this formula gives to the total
-#' dispersions of the variables, their variances weighted by the weights of
-#' the observations. These are the dispersions of a map of a single unit:
-#' the initial weights are inversely proportional to the variances, with a
-#' product of 1, and the variables start standardised. The initialisation
-#' of the model is computed on the variables weighted in the same way (given
-#' prototypes are used as they are). The map therefore does not depend on
-#' the units of the variables: multiplying a variable by a constant changes
-#' its weight, not the map. The weights themselves depend on the units.
-#'
-#' `adaptive` can also be a vector giving the group of each variable, in
-#' the order of the columns of the data: a group holds for instance the
-#' indicators coming from the same source, or the dummy variables coding
-#' the same factor. The variables of a group share their weight, adapted in
-#' the same way from the sum of their dispersions, under the constraint that
-#' the product of the weights of the groups is 1. The groups start
-#' standardised: multiplying all the variables of a group by the same
-#' constant does not change the map.
-#'
-#' The variables are those of the user: with factors or a formula (see the
-#' section "Factors" of [som_model()]), the columns of a variable, the
-#' indicators of a factor or the columns of a term such as `poly(x, 2)`,
-#' share one weight, and `adaptive` gives the group of each variable of the
-#' data frame or term of the formula. The `variable_weights` component of
-#' the map still has one weight per column.
-#'
-#' The adaptive weights are implemented for vector data without missing
-#' values, with the single assignment rule and without robust updates. A
-#' variable that is constant within the neighbourhoods would receive an
-#' infinite weight (it is bounded): remove the constant variables.
-#'
-#' The weights favour the variables that the map makes nearly constant
-#' within its neighbourhoods, and this can go too far. A variable with a
-#' few distinct values, such as a binary variable or the indicators of a
-#' factor, can become constant within the units. Its dispersion then
-#' approaches zero, it takes almost all the weight, and the map is
-#' organised by it alone. Look at the weights after the training: when one
-#' variable or group holds most of them, fit the map with equal weights, or
-#' put this variable in a group with related ones.
-#'
-#' The adaptive weights reduce the influence of noise variables, unrelated
-#' to the others, but do not remove it: in experiments with added noise
-#' variables, these kept about a tenth of the weight that equal weights
-#' would give them. Two approaches remove them before the training. When
-#' the other variables are redundant, the leading principal coordinates of
-#' [reduced_data()] hold their structure and leave out most of the noise. A
-#' parallel analysis (Horn, 1965) chooses their number: it keeps the axes
-#' whose variance exceeds the variance of the same axis on copies of the
-#' data whose variables are permuted independently. Otherwise, fit a map
-#' without each variable in turn, and test the association of the variable
-#' with the units of that map by [som_association()]: a variable that the
-#' other variables do not organise can be left out.
-#'
-#' The same weights combine several dissimilarities of the same
-#' observations, given to [fit()][fit.som_model()] as a list of `"dist"`
-#' objects: each dissimilarity takes the place of a variable, and its
-#' dispersion is computed by the relational formula. The section "Several
-#' dissimilarities" of [fit()][fit.som_model()] describes them.
+#' (see [som_adaptive()]). They cannot be combined.
 #'
 #' @param annealing the annealing mode, `"continuous"` (default) or
 #'   `"stepwise"`.
@@ -591,25 +511,16 @@ update.som_model <- function(object, ...) {
 #'   influences).
 #' @param robust the robust updates: `FALSE` (default), `TRUE` (Huber's
 #'   weights, `som_robust()`) or a specification made by [som_robust()].
-#' @param adaptive whether the weights of the variables of vector data, or
-#'   of several dissimilarities, are adapted during the training: `FALSE`
-#'   (default), `TRUE` (one weight per variable or dissimilarity, the
-#'   indicators of a factor sharing one), or a vector giving the group of
-#'   each variable or dissimilarity (one weight per group, see the section
-#'   "Adaptive weights of the variables").
+#' @param adaptive the adaptive weights of the variables, or of several
+#'   dissimilarities: `FALSE` (default), `TRUE` (one weight per variable or
+#'   dissimilarity, `som_adaptive()`) or a specification made by
+#'   [som_adaptive()].
 #' @returns An object of class `"som_batch"` and `"som_algorithm"`, a list
-#'   with components `annealing`, `max_iter`, `cut`, `robust` (the
-#'   specification of the robust updates, `NULL` without them) and
-#'   `adaptive`.
+#'   with components `annealing`, `max_iter`, `cut`, `robust` and
+#'   `adaptive` (the specifications of the robust updates and of the
+#'   adaptive weights, `NULL` without them).
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,
 #'   Springer Series in Information Sciences 30, Springer.
-#'
-#'   de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016) Batch SOM
-#'   algorithms for interval-valued data with automatic weighting of the
-#'   variables, *Neurocomputing*, 182, 66--81.
-#'
-#'   Horn, J. L. (1965) A rationale and test for the number of factors in
-#'   factor analysis, *Psychometrika*, 30, 179--185.
 #' @family SOM fitting
 #' @examples
 #' som_batch()
@@ -632,8 +543,8 @@ som_batch <- function(annealing = c("continuous", "stepwise"),
                       adaptive = FALSE) {
   annealing <- rlang::arg_match(annealing)
   robust <- robust_specification(robust)
-  check_adaptive_argument(adaptive)
-  if (is_adaptive(adaptive) && !is.null(robust)) {
+  adaptive <- adaptive_specification(adaptive)
+  if (!is.null(adaptive) && !is.null(robust)) {
     cli::cli_abort(
       c("The adaptive weights of the variables and the robust updates
          cannot be combined",
@@ -781,11 +692,7 @@ robust_code <- function(algorithm) {
 robust_description <- function(algorithm) {
   robust <- algorithm$robust
   if (is_adaptive(algorithm$adaptive)) {
-    if (isTRUE(algorithm$adaptive)) {
-      return(", adaptive weights of the variables")
-    }
-    groups <- length(unique(algorithm$adaptive))
-    return(sprintf(", adaptive weights of %d groups of variables", groups))
+    return(paste0(", ", adaptive_description(algorithm$adaptive)))
   }
   if (is.null(robust)) {
     return("")
@@ -829,6 +736,7 @@ model_control <- function(model, keep_history = FALSE) {
     robust.int = robust_code(model$algorithm),
     tuning = model$algorithm$robust$tuning %||% NA_real_,
     adaptive = model$algorithm$adaptive,
+    groups = adaptive_groups(model$algorithm$adaptive),
     kernel.int = switch(kernel,
       gaussian = 0,
       linear = 1,

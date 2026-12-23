@@ -41,7 +41,7 @@ of its prototypes:
 \itemize{
 \item for vector data, the Euclidean distances between the prototypes, in
 the space of the data scaled by \code{scaling} (see \code{\link[=som_model]{som_model()}}) and, for
-a map with adaptive weights (\code{\link[=som_batch]{som_batch()}}), weighted by the weights of
+a map with adaptive weights (\code{\link[=som_adaptive]{som_adaptive()}}), weighted by the weights of
 the variables, which are folded into the scaling;
 \item for a relational map, the distances given by the relational formula
 (Rossi, 2014), which can give negative squared distances when the

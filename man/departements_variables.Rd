@@ -30,7 +30,7 @@ departements_variables
 The group, description, unit and source of each column of
 \link{departements}, in the order of its columns. The groups organise the
 indicators, for instance for the adaptive weights of groups of
-variables (\code{som_batch(adaptive = )}) or for a list of dissimilarities,
+variables (\code{som_adaptive(groups = )}) or for a list of dissimilarities,
 one per group.
 }
 \examples{

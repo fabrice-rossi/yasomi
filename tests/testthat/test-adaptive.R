@@ -88,7 +88,8 @@ test_that("groups of variables share their adaptive weights (#64)", {
   d <- adaptive_data()
   groups <- c("sepal", "sepal", "petal", "petal", "noise")
   model <- som_model(som_grid(5, 4),
-    init = d$init, algorithm = som_batch(adaptive = groups)
+    init = d$init,
+    algorithm = som_batch(adaptive = som_adaptive(groups = groups))
   )
   for (weights in list(NULL, d$weights)) {
     map <- fit(model, d$X, weights = weights)
@@ -102,18 +103,24 @@ test_that("groups of variables share their adaptive weights (#64)", {
   expect_equal(prod(unique(lambda)), 1)
   # one group per variable is one weight per variable
   expect_equal(
-    fit(update(model, algorithm = som_batch(adaptive = 1:5)), d$X)$unit,
+    fit(update(model, algorithm = grouped_batch(1:5)), d$X)$unit,
     fit(update(model, algorithm = som_batch(adaptive = TRUE)), d$X)$unit
   )
+  expect_identical(som_batch(adaptive = TRUE)$adaptive, som_adaptive())
+  expect_null(som_batch()$adaptive)
   expect_snapshot(
     {
-      som_batch(adaptive = groups)
-      som_batch(adaptive = NA)
+      som_adaptive()
+      som_adaptive(groups = groups)
+      som_batch(adaptive = som_adaptive(groups = groups))
+      som_adaptive(groups = NA)
     },
     error = TRUE
   )
+  expect_snapshot(som_batch(adaptive = groups), error = TRUE)
+  expect_snapshot(som_adaptive(groups = list(1, 2)), error = TRUE)
   expect_snapshot(
-    fit(update(model, algorithm = som_batch(adaptive = 1:3)), d$X),
+    fit(update(model, algorithm = grouped_batch(1:3)), d$X),
     error = TRUE
   )
   expect_equal(adaptive_weights(c(1, 3, 4), c(1, 1, 1), c(1, 1, 2)), c(1, 1, 1))
@@ -125,7 +132,10 @@ test_that("the adaptive maps do not depend on the units of the variables (#215)"
   # a view (a variable or a group) multiplied as a whole by a constant
   cases <- list(
     list(adaptive = TRUE, factors = c(1, 10, 1, 0.25, 7)),
-    list(adaptive = c(1, 1, 2, 2, 3), factors = c(10, 10, 0.25, 0.25, 7))
+    list(
+      adaptive = som_adaptive(groups = c(1, 1, 2, 2, 3)),
+      factors = c(10, 10, 0.25, 0.25, 7)
+    )
   )
   for (case in cases) {
     adaptive <- case$adaptive
@@ -165,7 +175,7 @@ test_that("the adaptive weights start from those of a map of a single unit (#215
     ignore_attr = TRUE
   )
   groups <- c(1, 1, 2, 2, 3)
-  grouped <- fit(update(single, algorithm = som_batch(adaptive = groups)), X,
+  grouped <- fit(update(single, algorithm = grouped_batch(groups)), X,
     weights = d$weights
   )
   sums <- as.vector(tapply(total, groups, sum))

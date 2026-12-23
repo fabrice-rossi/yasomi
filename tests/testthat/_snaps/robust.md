@@ -38,7 +38,7 @@
       Batch algorithm, continuous annealing (one epoch per radius), coordinate-wise
       medians.
     Code
-      som_model(som_grid(3, 2), algorithm = som_batch(robust = som_robust("huber")))
+      som_model(som_grid(3, 2), algorithm = som_batch(robust = TRUE))
     Output
       
       -- Self-organising map specification --
