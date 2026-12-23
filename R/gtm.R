@@ -610,9 +610,30 @@ basis_positions <- function(grid, basis) {
 #' [autoplot()][autoplot.gtm_fit()] need a GTM of vector data, and
 #' [augment()][augment.som_fit()] the data of the observations.
 #'
+#' @section Principal coordinates:
+#' The GTM of the principal coordinates of vector data (see
+#' [reduced_data()]) is the GTM of vector data fitted to the coordinates:
+#' the cost of an iteration grows with their number, not with the number of
+#' variables. Its mapping and its Gaussians live in the subspace of the
+#' principal axes, so that its log-likelihood is that of the coordinates.
+#' Its prototypes are shown in the original variables, as those of a
+#' self-organising map of principal coordinates: the component planes and
+#' the glyphs of [autoplot()][autoplot.gtm_fit()], [som_plotly()] and
+#' [som_girafe()] draw the original variables. The original observations
+#' are not kept: the R squared in the titles of the planes is the share of
+#' the variance of the projections of the observations on the principal
+#' axes. [predict()][predict.som_numeric()], [responsibilities()],
+#' [posterior_means()] and [logLik()][logLik.gtm_fit()] take new data in
+#' the original variables. The magnification factors are those of the
+#' mapping in the space of the original variables, as the principal axes
+#' are orthonormal. The data cannot be scaled by `scaling` in
+#' [gtm_model()]: scale them before their reduction.
+#'
 #' @param object a GTM specification, created by [gtm_model()].
-#' @param data the data: a numeric matrix or data frame, a `"dist"` object
-#'   or a kernel matrix (see the section "Dissimilarities and kernels").
+#' @param data the data: a numeric matrix or data frame, the principal
+#'   coordinates of vector data (see the section "Principal coordinates"),
+#'   a `"dist"` object or a kernel matrix (see the section "Dissimilarities
+#'   and kernels").
 #' @param ... not used.
 #' @param weights optional weights of the observations (see Details).
 #' @param keep_data whether the data are stored in the fitted mapping,
@@ -624,6 +645,7 @@ basis_positions <- function(grid, basis) {
 #'   class `"yasomi_message_training"`.
 #' @returns A fitted mapping, an object of class `"gtm_fit"` (and
 #'   `"gtm_numeric"`, `"som_numeric"` and `"som_fit"` for vector data,
+#'   after `"som_reduced"` for principal coordinates,
 #'   `"gtm_relational"`, `"som_relational"` and `"som_fit"` for
 #'   dissimilarities, `"gtm_kernel"`, `"som_kernel"` and `"som_fit"` for a
 #'   kernel): a list with the components of a self-organising map fitted to
@@ -645,6 +667,8 @@ basis_positions <- function(grid, basis) {
 #'     kernels");
 #'   - `scale`: for dissimilarities and kernels, the factor dividing the
 #'     dissimilarities during the fit (1 without scaling);
+#'   - `reduction`: for principal coordinates, the `rotation`, `centre`,
+#'     `sdev` and `variance` of the reduction (see [reduced_data()]);
 #'   - `converged`: whether the fit converged before `max_iter` iterations.
 #' @references Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998)
 #'   GTM: the generative topographic mapping, *Neural Computation*, 10(1),
@@ -686,12 +710,12 @@ fit.gtm_model <- function(object, data, ..., weights = NULL,
   call <- rlang::current_env()
   data <- prepare_data(data, missing = TRUE, multiple = TRUE)
   type <- data_type(data)
-  if (!type %in% c("numerical", "relational", "kernel")) {
+  if (!type %in% c("numerical", "reduced", "relational", "kernel")) {
     # nolint next: object_usage_linter. Used in a cli message.
     what <- type_description(type)
     cli::cli_abort(
-      c("The GTM is implemented for vector data, dissimilarities and
-        kernels",
+      c("The GTM is implemented for vector data, their principal
+        coordinates, dissimilarities and kernels",
         "x" = "{.arg data} holds {what}.",
         "i" = "Fit a self-organising map with {.fn som_model}."
       ),
@@ -703,6 +727,8 @@ fit.gtm_model <- function(object, data, ..., weights = NULL,
   }
   fitted <- if (type == "numerical") {
     gtm_fit_vectors(object, data, weights, keep_history, call)
+  } else if (type == "reduced") {
+    gtm_fit_reduced(object, data, weights, keep_history, call)
   } else {
     gtm_fit_coefficients(object, data, weights, keep_history, call)
   }
@@ -731,6 +757,7 @@ fit.gtm_model <- function(object, data, ..., weights = NULL,
   map$scale <- fitted$scale
   map$converged <- result$converged
   map$metric_weights <- fitted$metric_weights
+  map$reduction <- fitted$reduction
   check_gtm_spread(map)
   step <- prototype_step(map)
   if (step > 3) {
@@ -764,7 +791,8 @@ gtm_fit_vectors <- function(model, data, weights, keep_history, call) {
   if (!is.null(model$dimension)) {
     cli::cli_abort(
       c("{.arg dimension} is for dissimilarities and kernels only",
-        "i" = "The dimension of vector data is their number of variables."
+        "i" = "The dimension of vector data, or of their principal
+          coordinates, is their number of columns."
       ),
       class = "yasomi_error_unsupported",
       call = call
@@ -787,6 +815,27 @@ gtm_fit_vectors <- function(model, data, weights, keep_history, call) {
     data = data, class = c("gtm_numeric", "gtm_fit", "som_numeric"),
     scaling = scaling, dimension = ncol(data), cache = list()
   )
+}
+
+#' Fit a GTM to principal coordinates
+#'
+#' The GTM of vector data fitted to the coordinates, with class
+#' `"som_reduced"` first and the reduction, which expresses the prototypes
+#' in the original variables and reduces new data.
+#'
+#' @inheritParams gtm_fit_vectors
+#' @param data the principal coordinates, a `"reduced_data"` object.
+#' @returns The list of `gtm_fit_vectors()`, with `class` starting with
+#'   `"som_reduced"` and the component `reduction`.
+#' @noRd
+gtm_fit_reduced <- function(model, data, weights, keep_history, call) {
+  check_scaling(model, data, call)
+  fitted <- gtm_fit_vectors(
+    model, data$coordinates, weights, keep_history, call
+  )
+  fitted$class <- c("som_reduced", fitted$class)
+  fitted$reduction <- data[c("rotation", "centre", "sdev", "variance")]
+  fitted
 }
 
 #' Distance between the prototypes of neighbouring units of a GTM

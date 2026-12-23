@@ -33,8 +33,9 @@ list with components \code{model}, \code{log_likelihood}, \code{aic}, \code{bic}
 number of observations), \code{empty} (the number of units with no
 observation), \code{type} (the type of the data: \code{"numerical"},
 \code{"relational"} or \code{"kernel"}), \code{dimension} (the dimension of the space
-of the data) and \code{scale} (the factor dividing the dissimilarities, 1
-for vector data).
+of the data), \code{scale} (the factor dividing the dissimilarities, 1
+for vector data) and \code{reduction} (the reduction of principal
+coordinates, see \code{\link[=reduced_data]{reduced_data()}}, or \code{NULL}).
 }
 \description{
 Print and summary methods for fitted generative topographic mappings.

@@ -108,7 +108,10 @@ themselves: give \code{variables} when there are many of them. The
 observations are known by their coordinates only, which the other
 displays, \code{\link[=augment]{augment()}} and the descriptions of the units use.
 \code{\link[=predict]{predict()}} and the quality measures take new data in the original
-variables, dense or sparse, and reduce them on the same axes.
+variables, dense or sparse, and reduce them on the same axes. A
+generative topographic mapping is fitted to principal coordinates in
+the same way (see the section "Principal coordinates" of
+\code{\link[=fit.gtm_model]{fit.gtm_model()}}).
 }
 \examples{
 X <- scale(iris[1:4])

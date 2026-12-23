@@ -226,6 +226,60 @@ test_that("the map of all the axes is the map of the data (#67)", {
   )
 })
 
+test_that("the GTM of all the axes is the GTM of the data", {
+  X <- gtm_data()
+  reduction <- reduced_data(X, rank = 4)
+  model <- gtm_model(som_grid(8, 6, topology = "hexagonal"))
+  gtm <- without_coarse_warning(fit(model, reduction))
+  reference <- without_coarse_warning(fit(model, X))
+  expect_identical(class(gtm), c("som_reduced", class(reference)))
+  expect_identical(gtm$reduction, reduction[
+    c("rotation", "centre", "sdev", "variance")
+  ])
+  expect_equal(original_prototypes(gtm), reference$prototypes)
+  expect_identical(gtm$unit, reference$unit)
+  expect_equal(gtm$trace, reference$trace)
+  expect_equal(gtm$beta, reference$beta)
+  expect_identical(gtm$dimension, 4L)
+  expect_equal(logLik(gtm), logLik(reference))
+  expect_equal(magnification(gtm), magnification(reference))
+  expect_equal(posterior_means(gtm), posterior_means(reference))
+  expect_equal(tidy(gtm), tidy(reference))
+  expect_equal(glance(gtm), glance(reference))
+  columns <- c(".unit", ".x", ".y", ".log_likelihood")
+  expect_equal(augment(gtm)[columns], augment(reference)[columns])
+  # new data in the original variables, by name
+  new_data <- X[c(2, 30), 4:1]
+  expect_equal(
+    responsibilities(gtm, new_data), responsibilities(reference, new_data)
+  )
+  expect_equal(
+    posterior_means(gtm, new_data), posterior_means(reference, new_data)
+  )
+  expect_equal(
+    logLik(gtm, new_data = new_data), logLik(reference, new_data = new_data)
+  )
+  expect_equal(predict(gtm, new_data), predict(reference, new_data))
+  # the GTM of the coordinates themselves
+  plain <- without_coarse_warning(fit(model, reduction$coordinates))
+  expect_identical(gtm$prototypes, plain$prototypes)
+  small <- without_coarse_warning(fit(model, reduced_data(X, rank = 2)))
+  expect_snapshot({
+    small
+    summary(small)
+  })
+  skip_if_not_installed("Matrix")
+  sparse <- topic_documents()
+  sparse_gtm <- without_coarse_warning(
+    fit(gtm_model(som_grid(6, 5)), reduced_data(sparse, rank = 10))
+  )
+  expect_equal(
+    responsibilities(sparse_gtm, sparse[1:5, ]),
+    responsibilities(sparse_gtm, as.matrix(sparse[1:5, ]))
+  )
+  expect_identical(predict(sparse_gtm, sparse)$.unit, sparse_gtm$unit)
+})
+
 test_that("maps of reduced data show the original variables", {
   skip_if_not_installed("ggplot2")
   X <- scale(as.matrix(iris[1:4]))
@@ -348,6 +402,8 @@ test_that("maps of principal coordinates refuse what needs variables (#67)", {
     fit(som_model(grid, algorithm = som_median()), reduction)
     fit(som_model(grid, algorithm = som_batch(adaptive = TRUE)), reduction)
     fit(som_model(grid, scaling = "unit_variance"), reduction)
+    fit(gtm_model(grid, scaling = "unit_variance"), reduction)
+    fit(gtm_model(grid, dimension = 2), reduction)
   })
   skip_if_not_installed("Matrix")
   sparse <- Matrix::Matrix(X, sparse = TRUE)

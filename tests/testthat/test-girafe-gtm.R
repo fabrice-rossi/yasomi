@@ -220,6 +220,40 @@ test_that("the component planes of a GTM give their values at the units (#157)",
   )
 })
 
+test_that("the planes of a GTM of principal coordinates give the variables", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("ggiraph")
+  data <- gtm_data()
+  grid <- som_grid(8, 6, topology = "hexagonal")
+  ## all the axes: the tooltips of the GTM of the data
+  map <- small_gtm(grid, reduced_data(data, rank = 4))
+  reference <- small_gtm(grid, data)
+  for (form in c("smooth", "cells")) {
+    plot <- som_girafe(map,
+      type = "components", variables = c(4, 1), form = form, ggplot = TRUE
+    )
+    expected <- som_girafe(reference,
+      type = "components", variables = c(4, 1), form = form, ggplot = TRUE
+    )
+    expect_identical(hover_data(plot)$tooltip, hover_data(expected)$tooltip)
+  }
+  ## a wide map: the glyphs of the variables of the planes
+  withr::local_seed(1)
+  x <- matrix(stats::rnorm(200 * 120), 200)
+  x[, 1:3] <- x[, 1:3] + rep(c(0, 4), each = 100)
+  colnames(x) <- paste0("w", 1:120)
+  wide <- small_gtm(som_grid(6, 5), reduced_data(x, rank = 3))
+  plot <- som_girafe(wide,
+    type = "components", variables = c("w7", "w2"),
+    tooltip = c("glyph", "value"), ggplot = TRUE
+  )
+  tooltips <- hover_data(plot)$tooltip
+  expect_true(all(grepl("<svg", tooltips, fixed = TRUE)))
+  expect_match(tooltips[1], paste0(
+    "<b>w7: ", format_values(original_prototypes(wide, 7)[1, 1]), "</b>"
+  ), fixed = TRUE)
+})
+
 test_that("som_girafe() checks the arguments of the displays of a GTM (#157)", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("ggiraph")

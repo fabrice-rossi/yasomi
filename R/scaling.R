@@ -97,6 +97,9 @@ check_scaling <- function(model, data, call = rlang::caller_env()) {
     hint <- if (data_type(data) == "kernel") {
       "Use {.code scaling = \"none\"}, or normalise a kernel with
        {.code as_kernel_matrix(cosine = TRUE)}."
+    } else if (data_type(data) == "reduced") {
+      "Use {.code scaling = \"none\"}, and scale the data before
+       {.fn reduced_data}."
     } else {
       "Use {.code scaling = \"none\"}."
     }

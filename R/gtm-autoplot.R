@@ -68,7 +68,9 @@
 #'   when the map keeps its data), the planes are faded there, from half
 #'   the mean density of the observations over the map to none. The
 #'   density is the posterior mass of the units (see `"mass"`) smoothed
-#'   over a unit spacing.
+#'   over a unit spacing. A GTM of principal coordinates draws the planes
+#'   of the original variables (see the section "Principal coordinates" of
+#'   [fit.gtm_model()]).
 #' - `"prototypes"` and `"projection"`: the mapping, as for a
 #'   self-organising map (see [autoplot.som_fit()]): the prototypes drawn
 #'   as glyphs, and the map in the space of the data.
@@ -666,19 +668,18 @@ gtm_components_display <- function(object, options, call) {
   check_flag(fade, arg = "fade", call = call)
   ## the share of the variance of each variable explained by the map, in
   ## the titles of the planes, and the fade, need the data
-  r_squared <- gtm_r_squared(object, call)
+  names <- levels(display$data$variable)
+  r_squared <- gtm_r_squared(
+    object, match(names, original_variable_names(object)), call
+  )
   if (is.null(r_squared)) {
     return(display)
   }
-  all_names <- prototype_variable_names(object$prototypes)
   display$data$r_squared <- unname(
-    r_squared[match(display$data$variable, all_names)]
+    r_squared[match(display$data$variable, names)]
   )
-  names <- levels(display$data$variable)
   labels <- stats::setNames(
-    sprintf(
-      "%s (R\u00b2 %.2f)", names, r_squared[match(names, all_names)]
-    ),
+    sprintf("%s (R\u00b2 %.2f)", names, r_squared),
     names
   )
   draw <- display$draw
@@ -833,7 +834,13 @@ latent_points <- function(grid) {
 
 #' Shares of the variance of the variables explained by a GTM
 #'
+#' The variables of a GTM of principal coordinates are its original
+#' variables, whose values are the projections of the observations on the
+#' principal axes (see `original_values()`).
+#'
 #' @param object a fitted GTM.
+#' @param columns the indices of the variables, in the order of the
+#'   result, or `NULL` for all of them.
 #' @param call the environment of the call, for the error messages.
 #' @returns `NULL` when the map keeps no data, otherwise the coefficient of
 #'   determination of each variable, \eqn{1 - \sum_n w_n (t_{nj} -
@@ -843,14 +850,18 @@ latent_points <- function(grid) {
 #'   mean of the prototypes weighted by their responsibilities for it
 #'   (missing for a constant variable).
 #' @noRd
-gtm_r_squared <- function(object, call) {
-  data <- object$data
-  if (is.null(data)) {
+gtm_r_squared <- function(object, columns = NULL,
+                          call = rlang::caller_env()) {
+  if (is.null(object$data)) {
     return(NULL)
   }
+  columns <- columns %||% seq_along(original_variable_names(object))
   responsibilities <- gtm_responsibilities(object, NULL, call = call)$
     responsibilities
-  rebuilt <- responsibilities %*% object$prototypes
+  data <- original_values(object, object$data, columns)
+  rebuilt <- original_values(
+    object, responsibilities %*% object$prototypes, columns
+  )
   weights <- (object$weights %||% rep(1, nrow(data))) * !is.na(data)
   means <- colSums(weights * replace(data, is.na(data), 0)) / colSums(weights)
   residual <- colSums(weights * (data - rebuilt)^2, na.rm = TRUE)
@@ -858,7 +869,7 @@ gtm_r_squared <- function(object, call) {
   r_squared <- 1 - residual / total
   ## a constant variable has no variance to explain
   r_squared[total == 0] <- NA
-  stats::setNames(r_squared, prototype_variable_names(data))
+  stats::setNames(r_squared, original_variable_names(object)[columns])
 }
 
 #' Smooth component planes of a GTM
@@ -879,16 +890,16 @@ smooth_components_display <- function(object, options, call) {
     error_call = call
   )
   grid <- object$model$grid
-  prototypes <- object$prototypes
-  names <- prototype_variable_names(prototypes)
+  ## the original variables of a GTM of principal coordinates
+  names <- original_variable_names(object)
   selected <- select_variables(options$variables, names, call)
   if (order == "correlation") {
     selected <- selected[
-      correlation_order(prototypes[, selected, drop = FALSE])
+      correlation_order(original_prototypes(object, selected))
     ]
   }
   surface <- latent_surface(object, function(points) {
-    mapping_at(object, points)[, selected, drop = FALSE]
+    original_values(object, mapping_at(object, points), selected)
   })
   ## the values outside the map of a sphere continue it, for its bands
   full <- smooth_planes_frame(surface, names[selected])

@@ -549,6 +549,15 @@ given by `fortify()` methods and by functions returning data frames.
   prototypes all lie within half a standard deviation of the noise of their
   mean: the prior of the mapping is then too strong for the scale of the
   data, which should be scaled (#157).
+* `fit()` fits a GTM to principal coordinates (`reduced_data()`): the GTM
+  of vector data fitted to the coordinates, so that the cost of an
+  iteration grows with their number, not with the number of variables. As
+  a map of principal coordinates, it shows its prototypes in the original
+  variables: its component planes, in cells or smooth, and their tooltips
+  draw the mapping in these variables, and the R squared of the planes is
+  the share of the variance of the projections of the observations.
+  `predict()`, `responsibilities()`, `posterior_means()` and `logLik()`
+  reduce new data on the same axes (#157).
 
 ## Grids and preprocessing
 

@@ -63,7 +63,10 @@
 #' observations are known by their coordinates only, which the other
 #' displays, [augment()] and the descriptions of the units use.
 #' [predict()] and the quality measures take new data in the original
-#' variables, dense or sparse, and reduce them on the same axes.
+#' variables, dense or sparse, and reduce them on the same axes. A
+#' generative topographic mapping is fitted to principal coordinates in
+#' the same way (see the section "Principal coordinates" of
+#' [fit.gtm_model()]).
 #'
 #' @param data the data: a numeric matrix or data frame, or a matrix of the
 #'   Matrix package, sparse (such as a `"dgCMatrix"`) or dense, with one

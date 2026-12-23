@@ -21,7 +21,8 @@
 #'   [fit.gtm_model()]).
 #' @param new_data optional new observations, represented as for
 #'   [predict()][predict.som_numeric()]: for a GTM of vector data, a numeric
-#'   matrix or data frame with the variables of the data, for a GTM of
+#'   matrix or data frame with the variables of the data (the original
+#'   variables for principal coordinates, see [reduced_data()]), for a GTM of
 #'   dissimilarities, their dissimilarities with the observations used to
 #'   fit the map (in rows), for a GTM of a kernel, its values; by default,
 #'   the observations used to fit the map, which must have been kept
@@ -409,8 +410,9 @@ latent_jacobian <- function(object, points = NULL) {
 #'   number of observations), `empty` (the number of units with no
 #'   observation), `type` (the type of the data: `"numerical"`,
 #'   `"relational"` or `"kernel"`), `dimension` (the dimension of the space
-#'   of the data) and `scale` (the factor dividing the dissimilarities, 1
-#'   for vector data).
+#'   of the data), `scale` (the factor dividing the dissimilarities, 1
+#'   for vector data) and `reduction` (the reduction of principal
+#'   coordinates, see [reduced_data()], or `NULL`).
 #' @family GTM
 #' @examples
 #' X <- scale(iris[1:4])
@@ -423,6 +425,7 @@ format.gtm_fit <- function(x, ...) {
   cli::cli_format_method({
     cli::cli_h2("Generative topographic mapping")
     cli::cli_ul()
+    reduction_cli_item(x$reduction)
     gtm_cli_items(x$model, som_type(x), x$dimension, x$scale %||% 1)
     gtm_fit_items(x$trace, x$converged, x$beta)
     cli::cli_end()
@@ -451,7 +454,7 @@ summary.gtm_fit <- function(object, ...) {
       n = length(object$unit),
       empty = object$model$grid$size - length(unique(object$unit)),
       type = som_type(object), dimension = object$dimension,
-      scale = object$scale %||% 1
+      scale = object$scale %||% 1, reduction = object$reduction
     ),
     class = "summary_gtm_fit"
   )
@@ -472,6 +475,7 @@ format.summary_gtm_fit <- function(x, ...) {
     cli::cli_li("Quantisation error: {.val {signif(x$error, 6)}}.")
     cli::cli_li("{.val {x$n}} observation{?s}, {.val {x$empty}} empty
                  unit{?s}.")
+    reduction_cli_item(x$reduction)
     gtm_cli_items(x$model, x$type %||% "numerical", x$dimension, x$scale %||% 1)
     gtm_fit_items(x$trace, x$converged, x$beta)
     cli::cli_end()

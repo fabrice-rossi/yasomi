@@ -539,6 +539,61 @@ test_that("the component planes show the mapping and its fit (#157)", {
   }
 })
 
+test_that("the planes of a GTM of principal coordinates show the variables", {
+  skip_if_not_installed("ggplot2")
+  data <- gtm_data()
+  grid <- som_grid(6, 5, topology = "hexagonal")
+  reference <- small_gtm(grid, data)
+  # all the axes: the planes of the data
+  map <- small_gtm(grid, reduced_data(data, rank = 4))
+  for (form in c("smooth", "cells")) {
+    expect_equal(
+      ggplot2::fortify(map,
+        type = "components", form = form,
+        variables = c("Petal.Width", "Sepal.Length")
+      ),
+      ggplot2::fortify(reference,
+        type = "components", form = form,
+        variables = c("Petal.Width", "Sepal.Length")
+      )
+    )
+  }
+  expect_equal(
+    ggplot2::fortify(map, type = "components", order = "correlation"),
+    ggplot2::fortify(reference, type = "components", order = "correlation")
+  )
+  # two axes: the mapping and the projections in the original variables
+  reduction <- reduced_data(data, rank = 2)
+  map <- small_gtm(grid, reduction)
+  back <- function(values) {
+    sweep(values %*% t(reduction$rotation), 2, reduction$centre, "+")
+  }
+  projections <- back(reduction$coordinates)
+  rebuilt <- back(responsibilities(map) %*% map$prototypes)
+  expected <- 1 - colSums((projections - rebuilt)^2) /
+    colSums(sweep(projections, 2, colMeans(projections))^2)
+  expect_equal(gtm_r_squared(map), expected)
+  expect_equal(gtm_r_squared(map, c(4, 2)), expected[c(4, 2)])
+  planes <- ggplot2::fortify(map, type = "components", variables = c(4, 2))
+  expect_identical(
+    levels(planes$variable), c("Petal.Width", "Sepal.Width")
+  )
+  expect_equal(
+    planes$r_squared, unname(expected[c(4, 2)][as.integer(planes$variable)])
+  )
+  first <- planes[planes$variable == "Petal.Width", ]
+  points <- latent_surface(map, function(points) points)
+  points <- as.matrix(points[c("value1", "value2")])
+  expect_equal(first$value, back(mapping_at(map, points))[, 4])
+  plot <- ggplot2::autoplot(map, type = "components")
+  expect_identical(
+    unname(plot$facet$params$labeller(data.frame(
+      variable = colnames(data)
+    ))[[1]]),
+    sprintf("%s (R\u00b2 %.2f)", colnames(data), expected)
+  )
+})
+
 test_that("the GTM draws no cells behind its glyphs (#157)", {
   skip_if_not_installed("ggplot2")
   map <- small_gtm(som_grid(6, 5), gtm_data())
