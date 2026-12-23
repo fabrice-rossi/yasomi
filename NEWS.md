@@ -772,6 +772,14 @@ given by `fortify()` methods and by functions returning data frames.
   `autoplot(type = "weights")` draws the share of each variable, group or
   dissimilarity in the dispersion of the weighted data, along the training
   or at its end (#218).
+* `som_adaptive(sparse = TRUE)` leaves out the variables, groups or
+  dissimilarities that the map does not organise more than chance, such
+  as noise variables: after each update, the between dispersion of each
+  one is compared with its mean plus `margin` standard deviations under
+  random permutations of its observations, computed in closed form. The
+  map is then refitted with equal weights on the views kept, from its
+  prototypes and a narrow neighbourhood (`refit_radius`); its `sparse`
+  component describes the sparse training (#219).
 
 ## Dissimilarities
 

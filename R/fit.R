@@ -310,8 +310,16 @@ generics::fit
 #'     during the training, one row per update and one column per weight of
 #'     `variable_weights` or `dissimilarity_weights`. The first row holds
 #'     the initial weights, and the row `k + 1` the weights computed after
-#'     the assignment `k` of `trace`. `autoplot(map, type = "weights")`
-#'     draws it.
+#'     the assignment `k` of `trace` (of `sparse$trace` for sparse weights
+#'     refitted). `autoplot(map, type = "weights")` draws it;
+#'   - `sparse`: with sparse adaptive weights ([som_adaptive()]), a list
+#'     describing the sparse training: `weights`, the weights at its end,
+#'     as `variable_weights` or `dissimilarity_weights`; `views`, a data
+#'     frame with one row per view (variable, group or dissimilarity) and
+#'     columns `view` (its name), `kept` (whether it is kept) and `ratio`
+#'     (the ratio of its between dispersion to its threshold at the last
+#'     update); `margin`; and `trace`, the training trace of the sparse
+#'     training (`trace` being that of the refit).
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,
 #'   Springer Series in Information Sciences 30, Springer.
 #'

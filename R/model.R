@@ -322,6 +322,7 @@ som_model <- function(grid,
       )
     )
   }
+  check_refit_radius(algorithm, min_radius, decrease)
   if (is.null(steps)) {
     steps <- default_steps(algorithm, max_radius)
   }

@@ -83,19 +83,89 @@
 #' dispersion is computed by the relational formula. The section "Several
 #' dissimilarities" of [fit()][fit.som_model()] describes them.
 #'
+#' @section Sparse weights:
+#' With `sparse = TRUE`, the weights leave out the views that the map does
+#' not organise more than chance, such as noise variables. A view is a
+#' variable, a group of variables or a dissimilarity. After each update of
+#' the prototypes, the between dispersion of each view is compared with its
+#' chance level. The between dispersion of a view is the dispersion of the
+#' prototypes of the neighbourhoods around the centre of the data, each
+#' weighted by the total influence of its neighbourhood: \eqn{B_v = \sum_u
+#' N_u \|p_u - m\|^2}{B[v] = sum_u N[u] ||p[u] - m||^2}, computed on the
+#' variables of the view (or by the relational formula from its
+#' dissimilarity). Its chance level comes from random permutations of the
+#' observations of the view, which break its relation with the map: the
+#' threshold \eqn{s_v}{s[v]} is the mean of \eqn{B_v}{B[v]} under these
+#' permutations plus `margin` standard deviations. \eqn{B_v}{B[v]} is a
+#' Mantel statistic (Mantel, 1967), whose mean and variance under the
+#' permutations have closed forms: no permutation is drawn.
+#'
+#' The views whose between dispersion does not exceed their threshold
+#' receive a null weight (for vector data, \eqn{10^{-12}}{1e-12} times the
+#' largest weight, so that the scaling of the map stays finite). The other
+#' views receive weights proportional to their excess over the threshold,
+#' relative to their total dispersion \eqn{T_v}{T[v]}: \eqn{\lambda_v
+#' \propto (B_v - s_v) / T_v^2}{lambda[v] ~ (B[v] - s[v]) / T[v]^2}, with
+#' a product of 1 over the views kept. The share of a view in the
+#' dispersion of the weighted data, \eqn{\lambda_v T_v}{lambda[v] T[v]},
+#' is then proportional to its relative excess \eqn{(B_v - s_v) /
+#' T_v}{(B[v] - s[v]) / T[v]}, whatever the units of the views. This
+#' excess is at most 1: unlike the weights of de Carvalho et al., the
+#' sparse weights cannot give almost all the weight to a view that the map
+#' makes constant within its neighbourhoods. When no view exceeds its
+#' threshold, the weights do not change.
+#'
+#' With `refit = TRUE` (default), the map is then refitted with equal
+#' weights on the views kept. These weights are the initial weights of
+#' the views kept, those of standardised views. The training restarts from
+#' the prototypes of the sparse map, with radii decreasing from
+#' `refit_radius` (1 by default) to the final radius of the model, by the
+#' default number of radii: a narrow neighbourhood keeps the organisation
+#' of the sparse map, without the contraction of the prototypes under a
+#' large radius. The fitted map holds the weights of the refit in
+#' `variable_weights` (or `dissimilarity_weights`); its `trace` and
+#' `history` are those of the refit, and its `sparse` component describes
+#' the sparse training (see the section "Value" of
+#' [fit()][fit.som_model()]). With `refit = FALSE`, the map is the sparse
+#' map.
+#'
+#' The views kept depend on the map at the start. In experiments with
+#' added noise variables, the sparse weights started from the principal
+#' components kept all the views related to the others and left out about
+#' 97% of the noise, whereas from random prototypes, they left out 4 to 8%
+#' of the related views. [fit()][fit.som_model()] warns when sparse weights
+#' start from random prototypes (class `yasomi_warning_random_sparse`).
+#'
+#' At each update, the thresholds take a number of operations of the order
+#' of \eqn{M M_o^2}{M M_o^2}, for a map of \eqn{M} units of which \eqn{M_o}
+#' hold observations: the sparse weights suit maps of a few hundred units.
+#'
 #' @param groups `NULL` (default) for one weight per variable or
 #'   dissimilarity (the indicators of a factor sharing one), or a vector
 #'   giving the group of each variable or dissimilarity (character, factor
 #'   or numeric, without missing values): the members of a group share
 #'   their weight.
-#' @returns An object of class `"som_adaptive"`, a list with component
-#'   `groups`.
+#' @param sparse whether the weights are sparse: the views that do not
+#'   organise the map more than chance are left out (see the section
+#'   "Sparse weights").
+#' @param margin for sparse weights, the number of standard deviations of
+#'   the chance level that a view must exceed.
+#' @param refit for sparse weights, whether the map is refitted with equal
+#'   weights on the views kept (on the standardised views), from the
+#'   prototypes of the sparse map.
+#' @param refit_radius for sparse weights refitted, the initial radius of
+#'   the refit.
+#' @returns An object of class `"som_adaptive"`, a list with components
+#'   `groups`, `sparse`, `margin`, `refit` and `refit_radius`.
 #' @references de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016)
 #'   Batch SOM algorithms for interval-valued data with automatic weighting
 #'   of the variables, *Neurocomputing*, 182, 66--81.
 #'
 #'   Horn, J. L. (1965) A rationale and test for the number of factors in
 #'   factor analysis, *Psychometrika*, 30, 179--185.
+#'
+#'   Mantel, N. (1967) The detection of disease clustering and a
+#'   generalized regression approach, *Cancer Research*, 27(2), 209--220.
 #' @family SOM fitting
 #' @examples
 #' som_adaptive()
@@ -113,8 +183,17 @@
 #'   )
 #' )
 #' fit(grouped, iris[1:4])$variable_weights
+#'
+#' # sparse weights leave out a noise variable
+#' noisy <- cbind(iris[1:4], noise = stats::rnorm(150))
+#' sparse <- update(model,
+#'   algorithm = som_batch(adaptive = som_adaptive(sparse = TRUE))
+#' )
+#' map <- fit(sparse, noisy)
+#' map$sparse$views
 #' @export
-som_adaptive <- function(groups = NULL) {
+som_adaptive <- function(groups = NULL, sparse = FALSE, margin = 2,
+                         refit = TRUE, refit_radius = 1) {
   if (!is.null(groups)) {
     vector <- is.character(groups) || is.factor(groups) || is.numeric(groups)
     if (!vector || length(groups) == 0L || anyNA(groups)) {
@@ -125,7 +204,17 @@ som_adaptive <- function(groups = NULL) {
       ))
     }
   }
-  structure(list(groups = groups), class = "som_adaptive")
+  check_flag(sparse)
+  check_number(margin)
+  check_flag(refit)
+  check_number(refit_radius, positive = TRUE)
+  structure(
+    list(
+      groups = groups, sparse = sparse, margin = margin, refit = refit,
+      refit_radius = refit_radius
+    ),
+    class = "som_adaptive"
+  )
 }
 
 #' @export
@@ -166,8 +255,10 @@ print.som_adaptive <- function(x, ...) {
 #' @param start the initial weights of the variables.
 #' @returns A list with components `prototypes` (in the space of the
 #'   data), `unit`, `trace`, `history` (as for `batchsom_lowlevel()`),
-#'   `variable_weights`, the final weights of the variables, and
-#'   `weight_history` (see `weight_history()`).
+#'   `variable_weights`, the final weights of the variables,
+#'   `weight_history` (see `weight_history()`) and, for sparse weights,
+#'   `chance` (see `vector_chance()`), `kept` and `ratios` (see
+#'   `sparse_weights()`, at the last update).
 #' @noRd
 adaptive_som <- function(somgrid, data, prototypes, weights, control,
                          start) {
@@ -178,6 +269,9 @@ adaptive_som <- function(somgrid, data, prototypes, weights, control,
   }
   squares <- data^2
   groups <- control$groups
+  chance <- if (isTRUE(control$adaptive$sparse)) {
+    vector_chance(data, weights, groups, control$adaptive$margin)
+  }
   assign <- function(state) {
     root <- sqrt(state$lambda)
     winners <- cpp_bmu(
@@ -199,11 +293,28 @@ adaptive_som <- function(somgrid, data, prototypes, weights, control,
     state$prototypes[updated, ] <- (sums / norms)[updated, ]
     # the weights of the variables, for the new prototypes
     m <- state$prototypes
-    dispersion <- colSums(
-      nv %*% weighted_unit_sums(squares, state$unit, weights, units) -
-        2 * m * sums + norms * m^2
-    )
-    state$lambda <- adaptive_weights(dispersion, state$lambda, groups)
+    if (is.null(chance)) {
+      dispersion <- colSums(
+        nv %*% weighted_unit_sums(squares, state$unit, weights, units) -
+          2 * m * sums + norms * m^2
+      )
+      state$lambda <- adaptive_weights(dispersion, state$lambda, groups)
+    } else {
+      reached <- norms > 0
+      means <- sums[reached, , drop = FALSE] / norms[reached]
+      between <- view_totals(
+        colSums(norms[reached] * sweep(means, 2, chance$centre)^2),
+        chance$views
+      )
+      sparse <- sparse_weights(
+        between, chance, influence_sums(state$unit, weights, nv),
+        state$kept, state$lambda[chance$first],
+        floor = 1e-12
+      )
+      state$lambda <- sparse$lambda[chance$views]
+      state$kept <- sparse$kept
+      state$ratios <- sparse$ratios
+    }
     state$updates <- c(state$updates, list(state$lambda))
     state
   }
@@ -212,7 +323,8 @@ adaptive_som <- function(somgrid, data, prototypes, weights, control,
     control,
     list(
       unit = rep(1L, n), prototypes = prototypes,
-      lambda = start, updates = list()
+      lambda = start, updates = list(),
+      kept = if (!is.null(chance)) rep(TRUE, nrow(chance$sums))
     ),
     assign, update
   )
@@ -227,7 +339,10 @@ adaptive_som <- function(somgrid, data, prototypes, weights, control,
   list(
     prototypes = prototypes, unit = result$state$unit,
     trace = result$trace, history = history, variable_weights = lambda,
-    weight_history = weight_history(start, result$state$updates, colnames(data))
+    weight_history = weight_history(
+      start, result$state$updates, colnames(data)
+    ),
+    chance = chance, kept = result$state$kept, ratios = result$state$ratios
   )
 }
 
@@ -405,12 +520,25 @@ adaptive_specification <- function(adaptive, call = rlang::caller_env()) {
 #' @returns A character string.
 #' @noRd
 adaptive_description <- function(adaptive) {
-  if (is.null(adaptive$groups)) {
-    return("adaptive weights of the variables")
+  description <- if (is.null(adaptive$groups)) {
+    "adaptive weights of the variables"
+  } else {
+    sprintf(
+      "adaptive weights of %d groups of variables",
+      length(unique(adaptive$groups))
+    )
+  }
+  if (!isTRUE(adaptive$sparse)) {
+    return(description)
+  }
+  refit <- if (adaptive$refit) {
+    sprintf(", refitted from the radius %s", adaptive$refit_radius)
+  } else {
+    ", not refitted"
   }
   sprintf(
-    "adaptive weights of %d groups of variables",
-    length(unique(adaptive$groups))
+    "sparse %s at the chance level (margin %s%s)", description,
+    adaptive$margin, refit
   )
 }
 

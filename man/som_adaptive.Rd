@@ -4,7 +4,13 @@
 \alias{som_adaptive}
 \title{Adaptive weights of the variables}
 \usage{
-som_adaptive(groups = NULL)
+som_adaptive(
+  groups = NULL,
+  sparse = FALSE,
+  margin = 2,
+  refit = TRUE,
+  refit_radius = 1
+)
 }
 \arguments{
 \item{groups}{\code{NULL} (default) for one weight per variable or
@@ -12,10 +18,24 @@ dissimilarity (the indicators of a factor sharing one), or a vector
 giving the group of each variable or dissimilarity (character, factor
 or numeric, without missing values): the members of a group share
 their weight.}
+
+\item{sparse}{whether the weights are sparse: the views that do not
+organise the map more than chance are left out (see the section
+"Sparse weights").}
+
+\item{margin}{for sparse weights, the number of standard deviations of
+the chance level that a view must exceed.}
+
+\item{refit}{for sparse weights, whether the map is refitted with equal
+weights on the views kept (on the standardised views), from the
+prototypes of the sparse map.}
+
+\item{refit_radius}{for sparse weights refitted, the initial radius of
+the refit.}
 }
 \value{
-An object of class \code{"som_adaptive"}, a list with component
-\code{groups}.
+An object of class \code{"som_adaptive"}, a list with components
+\code{groups}, \code{sparse}, \code{margin}, \code{refit} and \code{refit_radius}.
 }
 \description{
 \code{som_adaptive()} specifies the weights of the variables of vector data,
@@ -102,6 +122,65 @@ objects: each dissimilarity takes the place of a variable, and its
 dispersion is computed by the relational formula. The section "Several
 dissimilarities" of \link[=fit.som_model]{fit()} describes them.
 }
+\section{Sparse weights}{
+
+With \code{sparse = TRUE}, the weights leave out the views that the map does
+not organise more than chance, such as noise variables. A view is a
+variable, a group of variables or a dissimilarity. After each update of
+the prototypes, the between dispersion of each view is compared with its
+chance level. The between dispersion of a view is the dispersion of the
+prototypes of the neighbourhoods around the centre of the data, each
+weighted by the total influence of its neighbourhood: \eqn{B_v = \sum_u
+N_u \|p_u - m\|^2}{B[v] = sum_u N[u] ||p[u] - m||^2}, computed on the
+variables of the view (or by the relational formula from its
+dissimilarity). Its chance level comes from random permutations of the
+observations of the view, which break its relation with the map: the
+threshold \eqn{s_v}{s[v]} is the mean of \eqn{B_v}{B[v]} under these
+permutations plus \code{margin} standard deviations. \eqn{B_v}{B[v]} is a
+Mantel statistic (Mantel, 1967), whose mean and variance under the
+permutations have closed forms: no permutation is drawn.
+
+The views whose between dispersion does not exceed their threshold
+receive a null weight (for vector data, \eqn{10^{-12}}{1e-12} times the
+largest weight, so that the scaling of the map stays finite). The other
+views receive weights proportional to their excess over the threshold,
+relative to their total dispersion \eqn{T_v}{T[v]}: \eqn{\lambda_v
+\propto (B_v - s_v) / T_v^2}{lambda[v] ~ (B[v] - s[v]) / T[v]^2}, with
+a product of 1 over the views kept. The share of a view in the
+dispersion of the weighted data, \eqn{\lambda_v T_v}{lambda[v] T[v]},
+is then proportional to its relative excess \eqn{(B_v - s_v) /
+T_v}{(B[v] - s[v]) / T[v]}, whatever the units of the views. This
+excess is at most 1: unlike the weights of de Carvalho et al., the
+sparse weights cannot give almost all the weight to a view that the map
+makes constant within its neighbourhoods. When no view exceeds its
+threshold, the weights do not change.
+
+With \code{refit = TRUE} (default), the map is then refitted with equal
+weights on the views kept. These weights are the initial weights of
+the views kept, those of standardised views. The training restarts from
+the prototypes of the sparse map, with radii decreasing from
+\code{refit_radius} (1 by default) to the final radius of the model, by the
+default number of radii: a narrow neighbourhood keeps the organisation
+of the sparse map, without the contraction of the prototypes under a
+large radius. The fitted map holds the weights of the refit in
+\code{variable_weights} (or \code{dissimilarity_weights}); its \code{trace} and
+\code{history} are those of the refit, and its \code{sparse} component describes
+the sparse training (see the section "Value" of
+\link[=fit.som_model]{fit()}). With \code{refit = FALSE}, the map is the sparse
+map.
+
+The views kept depend on the map at the start. In experiments with
+added noise variables, the sparse weights started from the principal
+components kept all the views related to the others and left out about
+97\% of the noise, whereas from random prototypes, they left out 4 to 8\%
+of the related views. \link[=fit.som_model]{fit()} warns when sparse weights
+start from random prototypes (class \code{yasomi_warning_random_sparse}).
+
+At each update, the thresholds take a number of operations of the order
+of \eqn{M M_o^2}{M M_o^2}, for a map of \eqn{M} units of which \eqn{M_o}
+hold observations: the sparse weights suit maps of a few hundred units.
+}
+
 \examples{
 som_adaptive()
 model <- som_model(som_grid(6, 5),
@@ -118,6 +197,14 @@ grouped <- update(model,
   )
 )
 fit(grouped, iris[1:4])$variable_weights
+
+# sparse weights leave out a noise variable
+noisy <- cbind(iris[1:4], noise = stats::rnorm(150))
+sparse <- update(model,
+  algorithm = som_batch(adaptive = som_adaptive(sparse = TRUE))
+)
+map <- fit(sparse, noisy)
+map$sparse$views
 }
 \references{
 de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016)
@@ -126,6 +213,9 @@ of the variables, \emph{Neurocomputing}, 182, 66--81.
 
 Horn, J. L. (1965) A rationale and test for the number of factors in
 factor analysis, \emph{Psychometrika}, 30, 179--185.
+
+Mantel, N. (1967) The detection of disease clustering and a
+generalized regression approach, \emph{Cancer Research}, 27(2), 209--220.
 }
 \seealso{
 Other SOM fitting:

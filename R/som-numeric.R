@@ -92,6 +92,7 @@ fit_som.default <- function(data, model, weights, keep_data, keep_history,
   adaptive <- is_adaptive(model$algorithm$adaptive)
   if (adaptive) {
     check_adaptive(model, data, coding, call)
+    warn_random_sparse(model, call)
     control$groups <- adaptive_columns(model$algorithm$adaptive, coding)
     start <- initial_weights(
       total_dispersions(data, weights), control$groups
@@ -120,6 +121,16 @@ fit_som.default <- function(data, model, weights, keep_data, keep_history,
   if (verbose) {
     report_training(result$trace, model)
   }
+  phase <- NULL
+  if (adaptive && isTRUE(model$algorithm$adaptive$sparse)) {
+    phase <- result
+    if (model$algorithm$adaptive$refit) {
+      result <- refit_vectors(
+        model, data, weights, phase, keep_history,
+        verbose
+      )
+    }
+  }
   if (adaptive) {
     # the map lives in the space of the weighted variables
     root <- sqrt(result$variable_weights)
@@ -139,6 +150,10 @@ fit_som.default <- function(data, model, weights, keep_data, keep_history,
   map$robust_weights <- result$robust_weights
   map$variable_weights <- result$variable_weights
   map$weight_history <- result$weight_history
+  if (!is.null(phase)) {
+    map$weight_history <- phase$weight_history
+    map$sparse <- sparse_component(map, phase, phase$variable_weights)
+  }
   map
 }
 

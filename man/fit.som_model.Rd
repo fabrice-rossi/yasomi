@@ -101,8 +101,16 @@ as the elements of the list;
 during the training, one row per update and one column per weight of
 \code{variable_weights} or \code{dissimilarity_weights}. The first row holds
 the initial weights, and the row \code{k + 1} the weights computed after
-the assignment \code{k} of \code{trace}. \code{autoplot(map, type = "weights")}
-draws it.
+the assignment \code{k} of \code{trace} (of \code{sparse$trace} for sparse weights
+refitted). \code{autoplot(map, type = "weights")} draws it;
+\item \code{sparse}: with sparse adaptive weights (\code{\link[=som_adaptive]{som_adaptive()}}), a list
+describing the sparse training: \code{weights}, the weights at its end,
+as \code{variable_weights} or \code{dissimilarity_weights}; \code{views}, a data
+frame with one row per view (variable, group or dissimilarity) and
+columns \code{view} (its name), \code{kept} (whether it is kept) and \code{ratio}
+(the ratio of its between dispersion to its threshold at the last
+update); \code{margin}; and \code{trace}, the training trace of the sparse
+training (\code{trace} being that of the refit).
 }
 }
 \description{
@@ -205,8 +213,9 @@ multiply it by \eqn{\sqrt{w}}{sqrt(w)}.
 
 With \code{som_batch(adaptive = TRUE)}, the weights are adapted during the
 training, as the weights of the variables of vector data (de Carvalho et
-al., 2016; see \code{\link[=som_adaptive]{som_adaptive()}}). After each update of the prototypes, they minimise the
-energy of the map under the constraint that their product is 1:
+al., 2016; see \code{\link[=som_adaptive]{som_adaptive()}}). After each update of the prototypes,
+they minimise the energy of the map under the constraint that their
+product is 1:
 \deqn{\lambda_m = \frac{(\prod_l S_l)^{1/M}}{S_m},}{lambda[m] =
 prod(S)^(1/M) / S[m],}
 where \eqn{M} is the number of dissimilarities and \eqn{S_m}{S[m]} the
