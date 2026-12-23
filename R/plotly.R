@@ -791,14 +791,18 @@ outline_mask <- function(outline) {
 #' @param common_scale whether the numerical planes share a scale.
 #' @param tips the tooltips of the units (see `unit_tips()`).
 #' @param call the environment of the call, for the error messages.
+#' @param planes the values of the planes in the tooltips (see
+#'   `plane_tips()`).
 #' @returns A plotly figure, without the borders of the groups.
 #' @noRd
 components_plotly <- function(object, display, common_scale, tips,
-                              call = rlang::caller_env()) {
+                              call = rlang::caller_env(),
+                              planes = plane_tips(
+                                display, object$model$grid$size
+                              )) {
   data <- display$data
   grid <- object$model$grid
   units <- seq_len(grid$size)
-  planes <- plane_tips(display, grid$size)
   labels <- vapply(planes, `[[`, "", "label")
   kinds <- vapply(planes, `[[`, "", "kind")
   ## the variables highlighted on the glyphs of the tooltips

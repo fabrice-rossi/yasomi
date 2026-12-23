@@ -241,6 +241,63 @@ population vary across the map, and are less well explained. The planes
 are faded where few countries lie, in patches on the right of the map,
 where it stretches most, and below the centre.
 
+## Property landscapes
+
+The planes also show properties of the countries that the map did not
+use, as the property landscapes that Lin et al. (2018) draw for chemical
+compounds.
+`planes` chooses them by a formula, as for a SOM (see
+`vignette("interpretation")`), and `data` gives the variables, one row per
+country of the fit. A numerical property takes at each place of the map
+the mean of its values, weighted by the responsibilities of the place for
+the countries and smoothed as the posterior mass. Its title gives the
+share of its variance explained by the map, by leave-one-out: each
+country is predicted by the landscape of the others. A factor shows its
+main level, the level of largest posterior count (the sum of the
+responsibilities for its countries), whose colour fades to white where
+several levels mix. All are faded where few countries lie, as the planes
+of the indicators.
+
+```{r properties, fig.height = 7.5}
+#| fig.alt: >
+#|   Four smooth planes in two rows. The region: Europe and Central Asia
+#|   fills the left half of the map, the Middle East the top, from the top
+#|   left corner to the middle, Latin America the bottom middle and
+#|   Sub-Saharan Africa the right part; East Asia and the Pacific takes
+#|   patches at the top left corner and around the centre, South Asia a
+#|   patch right of the top middle. The income group: high on the left,
+#|   upper middle in a band across the middle, lower middle right of it
+#|   and low along the right edge. Both fade to white along the borders
+#|   between their levels. The distance to the equator (R squared 0.70)
+#|   is highest on the left and lowest right of the centre and at the
+#|   bottom right. The logarithm of the population (R squared 0.09) is
+#|   patchy, highest right of the top middle. The planes are faded at the
+#|   bottom right and in the top right corner.
+properties <- complete[c("region", "income", "latitude", "population")]
+levels(properties$region) <- c(
+  "East Asia & Pacific", "Europe & Central Asia", "Latin America",
+  "Middle East", "North America", "South Asia", "Sub-Saharan Africa"
+)
+autoplot(gtm,
+  type = "components", data = properties,
+  planes = ~ region + income + abs(latitude) + log10(population)
+) &
+  theme(legend.position = "bottom", legend.box = "vertical")
+```
+
+The income groups follow each other from left to right, as the posterior
+means showed, and the regions take parts of the map: Europe and Central
+Asia the left half, the Middle East the top, Latin America the bottom
+middle and Sub-Saharan Africa the right. East Asia and the Pacific is
+scattered over several patches. North America, with two countries, is
+the main level only on a strip of the bottom edge, where no level
+dominates: the landscape of a factor favours its frequent levels. The map
+explains the distance to the equator well (R squared 0.70): it is
+largest on the left, among the European countries. It does not explain
+the population (0.09): none of its indicators depends on the size of a
+country, and the plane only shows which countries dominate each place,
+India, Pakistan and Bangladesh at its maximum.
+
 ## Choosing the basis functions
 
 The number of basis functions and their width set the flexibility of the
@@ -559,3 +616,7 @@ generative topographic mapping, *Neural Computation*, 10(1), 215--234.
 
 Gisbrecht, A., Mokbel, B. and Hammer, B. (2011) Relational generative
 topographic mapping, *Neurocomputing*, 74(9), 1359--1371.
+
+Lin, A., Horvath, D., Afonina, V., Marcou, G., Reymond, J.-L. and Varnek,
+A. (2018) Mapping of the available chemical space versus the chemical
+universe of lead-like compounds, *ChemMedChem*, 13, 540--554.

@@ -668,15 +668,19 @@ u_matrix_hover <- function(object, display, form, tips) {
 #' @param tips the tooltips of the units (see `unit_tips()`).
 #' @param split whether the planes are plots combined by patchwork (see
 #'   `planes_display()`), rather than the facets of one plot.
+#' @param planes the values of the planes in the tooltips (see
+#'   `plane_tips()`).
 #' @returns A layer of ggiraph, or a list of layers, one per plot, when
 #'   `split` is `TRUE`: the cells of the units in each plane, whose tooltips
 #'   give the value of the plane (see `plane_tips()`), highlighted on the
 #'   glyphs.
 #' @noRd
-components_hover <- function(object, display, tips, split = FALSE) {
+components_hover <- function(object, display, tips, split = FALSE,
+                             planes = plane_tips(
+                               display, object$model$grid$size
+                             )) {
   grid <- object$model$grid
   units <- seq_len(grid$size)
-  planes <- plane_tips(display, grid$size)
   labels <- vapply(planes, `[[`, "", "label")
   axes <- match(labels, tips$variables %||% original_variable_names(object))
   cells <- grid_cells(grid)

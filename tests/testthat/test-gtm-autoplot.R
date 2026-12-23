@@ -6,35 +6,6 @@
 ## these tests, and the examples and the vignettes draw the displays there.
 skip_on_cran()
 
-#' The values of the units of a GTM smoothed at points of its latent space,
-#' point by point over all the units, on the distances of its basis
-#' functions (chords along the axes that wrap, of the sphere)
-#' @noRd
-naive_smooth <- function(map, values, points, sd) {
-  grid <- map$model$grid
-  values <- as.matrix(values)
-  rows <- lapply(seq_len(nrow(points)), function(i) {
-    point <- points[i, ]
-    if (is_sphere(grid)) {
-      squared <- (grid$diam / pi)^2 * colSums((t(grid$sphere) - point)^2)
-    } else {
-      lattice <- lattice_positions(grid$xdim, grid$ydim, grid$topology)
-      periods <- grid_periods(grid)
-      squared <- 0
-      for (axis in 1:2) {
-        d <- lattice[, axis] - point[axis]
-        if (is.finite(periods[axis])) {
-          d <- periods[axis] / pi * sin(pi * d / periods[axis])
-        }
-        squared <- squared + d^2
-      }
-    }
-    weights <- exp(-squared / (2 * sd^2))
-    colSums(weights * values) / sum(weights)
-  })
-  do.call(rbind, rows)
-}
-
 #' Random points of the latent space of a map: in the layout of the
 #' lattice, beyond it along the axes that wrap, or on the unit sphere
 #' @noRd

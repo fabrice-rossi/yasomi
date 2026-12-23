@@ -15,6 +15,8 @@
   form = c("smooth", "cells"),
   observation = NULL,
   variables = NULL,
+  planes = NULL,
+  data = NULL,
   common_scale = FALSE,
   order = c("data", "correlation"),
   fade = TRUE,
@@ -39,8 +41,8 @@
 the displays of the observations and of the values on the map (see
 \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}).}
 
-\item{variables, common_scale, order, fade}{the options of the component
-planes (see \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}).}
+\item{variables, planes, data, common_scale, order, fade}{the options of the
+component planes (see \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}).}
 
 \item{values, glyph, global_scale, clock}{the glyphs of the \code{"prototypes"}
 display (see \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}), and of the tooltips, stars by

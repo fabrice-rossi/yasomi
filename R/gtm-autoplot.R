@@ -71,6 +71,46 @@
 #'   over a unit spacing. A GTM of principal coordinates draws the planes
 #'   of the original variables (see the section "Principal coordinates" of
 #'   [fit.gtm_model()]).
+#'
+#'   `planes`, a one-sided formula, chooses the planes, in its order, as
+#'   for a self-organising map (see [autoplot.som_fit()]): each term
+#'   separated by `+` gives one plane or more. A training variable shows
+#'   the mapping, as above. Any other term is evaluated in `data`, one row
+#'   per training observation (by default the training data of a GTM of
+#'   vector data), and drawn as a property landscape (Lin et al., 2018):
+#'   - a term giving one number per observation, such as `log(gdp)`, gives
+#'     the mean of these numbers at each unit, weighted by the
+#'     responsibilities of the unit for the observations (and their
+#'     weights), missing values left out. By default, the weighted sums are
+#'     smoothed over the map by a Gaussian of a standard deviation of half
+#'     a unit spacing, as the posterior mass, and the plane is their ratio;
+#'     with `form = "cells"`, each unit fills its cell. The title of the
+#'     plane gives the share of the variance of the numbers explained by
+#'     the map, by leave-one-out: each observation is predicted by the mean
+#'     of the values of the units weighted by its responsibilities, these
+#'     values being computed without it (the landscape of all the
+#'     observations would predict each one in part by itself). It is
+#'     negative when the predictions are worse than the mean;
+#'   - a factor (or characters or logicals), or `main(x)`, gives its main
+#'     level: at each place of the map, the level of largest posterior
+#'     count (the sum of the responsibilities for the observations of the
+#'     level), the frequent levels being favoured. Its colour fades to
+#'     white as the share of this level in the counts decreases, where
+#'     several levels mix. `props(x)` gives one plane per level, its share
+#'     in the counts, `counts(x)` its posterior count, and `bars(x)` the
+#'     counts of the levels of each unit as bars. `form` also chooses the
+#'     form of a factor that is not summarised by these functions:
+#'     `"main"` (default), `"props"` or `"bars"`, e.g. `form = c("cells",
+#'     "bars")`.
+#'
+#'   The units of a GTM share each observation by their responsibilities,
+#'   and hold none of their own: the summaries per unit of a
+#'   self-organising map, such as `n()` or `median(x)`, are refused. The
+#'   planes are faded where the observations are scarce, as above, and
+#'   combined as those of a self-organising map: the facets of one plot
+#'   when they are all numerical, otherwise one plot per plane combined
+#'   by patchwork (in Suggests). A GTM of dissimilarities or of a kernel
+#'   draws the planes of `data` only.
 #' - `"prototypes"` and `"projection"`: the mapping, as for a
 #'   self-organising map (see [autoplot.som_fit()]): the prototypes drawn
 #'   as glyphs, and the map in the space of the data.
@@ -90,7 +130,6 @@
 #'
 #' @param object,model a fitted GTM, an object of class `"gtm_fit"` (see
 #'   [fit.gtm_model()]).
-#' @param data not used (an argument of the generic).
 #' @param type the display (see Details).
 #' @param new_data for `"means"`, `"responsibilities"` and `"mass"`:
 #'   `NULL` (default, the training observations, kept in the map) or new
@@ -109,11 +148,19 @@
 #'   (default), the values computed or smoothed over the whole map (filled
 #'   contours of the magnification factors), or `"cells"`, the values of
 #'   the units in their cells (the magnification factors on a logarithmic
-#'   scale).
+#'   scale). For `"components"` with `planes`, also the form of the
+#'   factors: `"main"` (default), `"props"` or `"bars"` (see Details).
 #' @param observation for `"responsibilities"`: the observation, its index
 #'   or its name (a row name of the data).
 #' @param variables,common_scale,order for `"components"`: see
 #'   [autoplot.som_fit()].
+#' @param planes for `"components"`: `NULL` (default) or a one-sided
+#'   formula of the planes to draw, training variables or properties of
+#'   the observations (see Details).
+#' @param data for `"components"` with `planes`: `NULL` (default, the
+#'   training data of a GTM of vector data) or a data frame with one row
+#'   per training observation, in which the terms of `planes` are
+#'   evaluated. For `fortify()`, the argument of the generic.
 #' @param fade for `"components"`: whether to fade the planes where the
 #'   observations are scarce (default `TRUE`, see Details); the map must
 #'   keep its data.
@@ -146,7 +193,13 @@
 #'     [fortify.som_fit()]; in both forms, when the map keeps its data, a
 #'     column `r_squared`, the share of the variance of the variable
 #'     explained by the map, and with `fade = TRUE` a column `density`, the
-#'     density of the observations relative to its mean over the map;
+#'     density of the observations relative to its mean over the map. With
+#'     `planes`, the columns of [fortify.som_fit()] (`unit`, `x`, `y`,
+#'     `group`, `variable`, `kind`, `value`, `relative` and `level`): the
+#'     smooth planes give their nodes, `unit` and `group` missing, the main
+#'     level of a factor its share in `value`; the cells and the bars give
+#'     their polygons. `r_squared` is missing for the planes of the levels
+#'     of a factor;
 #'   - `"prototypes"` and `"projection"`: see [fortify.som_fit()];
 #'   - `"training"`: one row per iteration, with columns `iteration` and
 #'     `log_likelihood`.
@@ -158,6 +211,11 @@
 #'   Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998) GTM: the
 #'   generative topographic mapping, *Neural Computation*, 10(1), 215--234,
 #'   \doi{10.1162/089976698300017953}.
+#'
+#'   Lin, A., Horvath, D., Afonina, V., Marcou, G., Reymond, J.-L. and
+#'   Varnek, A. (2018) Mapping of the available chemical space versus the
+#'   chemical universe of lead-like compounds, *ChemMedChem*, 13(6),
+#'   540--554, \doi{10.1002/cmdc.201700561}.
 #' @seealso [autoplot.som_fit()] for the displays of the self-organising
 #'   maps.
 #' @family graphical tools
@@ -179,6 +237,12 @@
 #' some <- c(1, 51, 101)
 #' species <- as.character(iris$Species[some])
 #' autoplot(gtm, new_data = X[some, ], labels = species)
+#'
+#' # a training variable, a property and the class landscape of the species
+#' autoplot(gtm,
+#'   type = "components", data = iris,
+#'   planes = ~ Petal.Length + I(Petal.Width / Petal.Length) + Species
+#' )
 #' @exportS3Method ggplot2::autoplot
 autoplot.gtm_fit <- function(object,
                              type = c(
@@ -193,6 +257,8 @@ autoplot.gtm_fit <- function(object,
                              form = c("smooth", "cells"),
                              observation = NULL,
                              variables = NULL,
+                             planes = NULL,
+                             data = NULL,
                              common_scale = FALSE,
                              order = c("data", "correlation"),
                              fade = TRUE,
@@ -210,7 +276,8 @@ autoplot.gtm_fit <- function(object,
   options <- list(
     new_data = new_data, colour = colour, labels = labels,
     background = background, form = form, observation = observation,
-    variables = variables, common_scale = common_scale, order = order,
+    variables = variables, planes = planes, data = data,
+    common_scale = common_scale, order = order,
     fade = fade,
     values = values, glyph = glyph, global_scale = global_scale,
     clock = clock, borders = borders, colour_label = colour_label,
@@ -234,6 +301,7 @@ fortify.gtm_fit <- function(model, data,
                             form = c("smooth", "cells"),
                             observation = NULL,
                             variables = NULL,
+                            planes = NULL,
                             common_scale = FALSE,
                             order = c("data", "correlation"),
                             fade = TRUE,
@@ -249,7 +317,9 @@ fortify.gtm_fit <- function(model, data,
   options <- list(
     new_data = new_data, colour = colour, labels = labels,
     background = background, form = form, observation = observation,
-    variables = variables, common_scale = common_scale, order = order,
+    variables = variables, planes = planes,
+    data = if (!missing(data)) data, common_scale = common_scale,
+    order = order,
     fade = fade,
     values = values, glyph = glyph, global_scale = global_scale,
     clock = clock, borders = borders, colour_label = "colour",
@@ -266,8 +336,8 @@ fortify.gtm_fit <- function(model, data,
 gtm_display_arguments <- function() {
   c(
     "new_data", "colour", "labels", "background", "form", "observation",
-    "variables", "common_scale", "order", "fade", "values", "glyph",
-    "global_scale", "clock", "borders"
+    "variables", "planes", "data", "common_scale", "order", "fade",
+    "values", "glyph", "global_scale", "clock", "borders"
   )
 }
 
@@ -286,7 +356,8 @@ gtm_display_used <- function(type) {
     magnification = c("form", "borders"),
     mass = c("new_data", "form", "borders"),
     components = c(
-      "variables", "common_scale", "order", "form", "fade", "borders"
+      "variables", "planes", "data", "common_scale", "order", "form",
+      "fade", "borders"
     ),
     prototypes = c("values", "glyph", "global_scale", "clock", "borders"),
     projection = ,
@@ -653,6 +724,12 @@ band_labels <- function(levels) {
 #'   its data.
 #' @noRd
 gtm_components_display <- function(object, options, call) {
+  check_plane_arguments(
+    options$variables, options$planes, options$data, call
+  )
+  if (!is.null(options$planes)) {
+    return(gtm_planes_display(object, options, call))
+  }
   if (!inherits(object, "som_numeric")) {
     abort_not_numerical(object, arg = "object", call = call)
   }

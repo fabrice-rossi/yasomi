@@ -533,6 +533,16 @@ given by `fortify()` methods and by functions returning data frames.
   draws its responsibilities on the map, smoothed in the page. The
   component planes of `som_plotly()` show one variable at a time, chosen
   in a menu.
+* The component planes of a GTM take `planes` and `data`, as those of a
+  SOM: a formula of training variables, drawn as the mapping, and of
+  properties of the observations, drawn as the property landscapes of Lin
+  et al. (2018). A number gives its mean at each place of the map,
+  weighted by the responsibilities, with the share of its variance
+  explained by the map in the title, computed by leave-one-out. A factor
+  gives its main level, whose colour fades where the levels mix, or the
+  posterior counts of its levels (`props()`, `counts()` and `bars()`).
+  `som_girafe()` draws them too, and `som_plotly()` in cells when they
+  include factors (#157).
 * `fit()` fits a GTM to dissimilarities and to a kernel matrix too: the
   relational GTM of Gisbrecht, Mokbel and Hammer (2011), whose prototypes
   are combinations of the observations, as those of the relational and

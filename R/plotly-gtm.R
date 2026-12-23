@@ -21,7 +21,9 @@
 #' responsibility, the variable of a component plane). The units of the
 #' smooth displays only sample the latent space and are not drawn. The
 #' component planes show one variable at a time, chosen in a menu, faded
-#' as in [autoplot.gtm_fit()]. The glyphs of the prototypes are switched by
+#' as in [autoplot.gtm_fit()]; the smooth planes of `planes` must be
+#' numerical, the factors being drawn in cells (`form = "cells"`). The
+#' glyphs of the prototypes are switched by
 #' buttons, and a variable is highlighted across them, as in the
 #' `"prototypes"` display of [som_plotly()].
 #'
@@ -82,6 +84,8 @@ som_plotly.gtm_fit <- function(object,
                                form = c("smooth", "cells"),
                                observation = NULL,
                                variables = NULL,
+                               planes = NULL,
+                               data = NULL,
                                common_scale = FALSE,
                                order = c("data", "correlation"),
                                fade = TRUE,
@@ -108,7 +112,8 @@ som_plotly.gtm_fit <- function(object,
   options <- list(
     new_data = new_data, colour = colour, labels = labels,
     background = background, form = form, observation = observation,
-    variables = variables, common_scale = common_scale, order = order,
+    variables = variables, planes = planes, data = data,
+    common_scale = common_scale, order = order,
     fade = fade, values = values, glyph = glyph,
     global_scale = global_scale, clock = clock, borders = borders,
     link = link, tooltip = tooltip, glyph_size = glyph_size,
@@ -194,7 +199,7 @@ gtm_plotly_display <- function(object, type, options, given,
       object, display, gtm_mass(object, options$new_data, call), "mass",
       "posterior mass", unit_hover
     ),
-    components = gtm_components_plotly(object, display, options, tips),
+    components = gtm_components_plotly(object, display, options, tips, call),
     prototypes = glyphs_plotly(object, displays, tips),
     projection = projection_plotly(object, display, tips, link)
   )
@@ -523,27 +528,42 @@ gtm_shown_variables <- function(type, display) {
 #' @param display the display (see `gtm_components_display()`).
 #' @param options the options of the display (`common_scale`, `fade`).
 #' @param tips the tooltips of the units (see `unit_tips()`).
-#' @returns A plotly figure.
+#' @param call the environment of the call, for the error messages.
+#' @returns A plotly figure; the smooth planes of a formula must be
+#'   numerical.
 #' @noRd
-gtm_components_plotly <- function(object, display, options, tips) {
+gtm_components_plotly <- function(object, display, options, tips,
+                                  call = rlang::caller_env()) {
   data <- display$data
+  variables <- levels(data$variable)
+  planes <- if (is.null(display$specs)) {
+    prototype_plane_tips(object, variables)
+  } else {
+    gtm_plane_tips(display$specs)
+  }
   if (is.null(display$outline)) {
-    figure <- components_plotly(object, display, options$common_scale, tips)
+    figure <- components_plotly(object, display, options$common_scale, tips,
+      call = call, planes = planes
+    )
     return(fade_cells(figure, object, data))
   }
-  grid <- object$model$grid
-  variables <- levels(data$variable)
-  prototypes <- original_prototypes(
-    object, match(variables, original_variable_names(object))
-  )
-  ## the variables highlighted on the glyphs of the tooltips
-  axes <- match(variables, tips$variables %||% original_variable_names(object))
-  texts <- lapply(seq_along(variables), function(k) {
-    paste0(
-      "<b>", html_escape(variables[k]), ": ",
-      format_values(prototypes[, k]), "</b>"
+  if (any(vapply(planes, `[[`, "", "kind") != "value")) {
+    cli::cli_abort(
+      c("The smooth planes of {.fn som_plotly} are numerical only",
+        "x" = "The planes include factors.",
+        "i" = "Draw the planes in cells ({.code form = \"cells\"}), or
+               the factors in a figure of their own."
+      ),
+      class = "yasomi_error_unsupported", call = call
     )
-  })
+  }
+  grid <- object$model$grid
+  names <- if (inherits(object, "som_numeric")) {
+    original_variable_names(object)
+  }
+  ## the variables highlighted on the glyphs of the tooltips
+  axes <- match(variables, tips$variables %||% names)
+  texts <- lapply(planes, `[[`, "value")
   fade <- if (!is.null(data$density)) {
     first <- data[data$variable == variables[1], ]
     nodes <- plotly_nodes(first$x, first$y)
@@ -564,7 +584,9 @@ gtm_components_plotly <- function(object, display, options, tips) {
   labels <- if (is.null(r_squared)) {
     variables
   } else {
-    sprintf("%s (R\u00b2 %.2f)", variables, r_squared)
+    ifelse(is.na(r_squared), variables,
+      sprintf("%s (R\u00b2 %.2f)", variables, r_squared)
+    )
   }
   smooth_planes_plotly(
     grid, data, texts, axes, options$common_scale, tips, labels, fade
