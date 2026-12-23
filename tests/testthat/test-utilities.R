@@ -98,21 +98,47 @@ test_that("cross_distances() computes the distances between two sets", {
 ## rounds twice on Windows with R 4.5 (the x87 code of mingw-w64): a root
 ## just below the midpoint of two doubles, such as that of 0.25 + 3 * 2^-54,
 ## goes one ulp up, whereas the compiled code rounds once. The distances
-## are then compared to one ulp.
-expect_same_distances <- function(actual, expected) {
-  if (sqrt(0.25 + 3 * 2^-54) == 0.5 + 2^-53) {
+## are then compared to one ulp, element by element: a null distance must
+## stay null (a relative error would divide 0 by 0).
+expect_same_distances <- function(actual, expected,
+                                  rounds_once = sqrt(0.25 + 3 * 2^-54) == 0.5 + 2^-53) {
+  if (rounds_once) {
     expect_identical(actual, expected)
   } else {
     expect_identical(dimnames(actual), dimnames(expected))
     finite <- is.finite(expected)
     expect_identical(is.finite(actual), finite)
     expect_identical(actual[!finite], expected[!finite])
-    expect_lte(
-      max(abs(actual - expected)[finite] / abs(expected[finite]), 0),
-      2 * .Machine$double.eps
-    )
+    expect_identical(ulp_differences(actual, expected), integer(0))
   }
 }
+
+## The finite distances that differ by more than one ulp (relative
+## 2 * epsilon), as indices among the finite ones.
+ulp_differences <- function(actual, expected) {
+  finite <- is.finite(expected)
+  error <- abs(actual - expected)[finite]
+  which(error > 2 * .Machine$double.eps * abs(expected[finite]))
+}
+
+test_that("the comparison of distances to one ulp keeps null distances exact", {
+  # the comparison of the platforms whose sqrt() rounds twice, run here
+  points <- matrix(c(0, 3, 4, 0, 4, 3), 3)
+  d <- cross_distances_r(points, points)
+  expect_same_distances(cross_distances(points, points), d, rounds_once = FALSE)
+  expect_same_distances(
+    cross_distances(points[, 0], points[, 0]),
+    cross_distances_r(points[, 0], points[, 0]),
+    rounds_once = FALSE
+  )
+  expect_identical(ulp_differences(d * (1 + .Machine$double.eps), d), integer(0))
+  moved <- d
+  moved[2] <- d[2] * (1 + 4 * .Machine$double.eps)
+  expect_identical(ulp_differences(moved, d), 2L)
+  null <- d
+  null[1] <- 1e-300
+  expect_identical(ulp_differences(null, d), 1L)
+})
 
 test_that("cross_distances() gives the values and the names of the R loop (#169)", {
   withr::local_seed(34)
