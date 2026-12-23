@@ -202,7 +202,7 @@ reduction
 #> • 11268 observations, 29338 variables.
 #> • 50 coordinates, holding 5.95% of the variance.
 time[["elapsed"]]
-#> [1] 2.525
+#> [1] 2.814
 ```
 
 They hold a small share of the variance: the spectrum of documents is
@@ -427,7 +427,7 @@ gtm
 #> • Training: EM algorithm, 58 iterations, converged.
 #> • Variance of the Gaussians: 0.0008327.
 time[["elapsed"]]
-#> [1] 47.274
+#> [1] 53.878
 ```
 
 The GTM is a density: each message is spread over the latent points by
@@ -454,6 +454,37 @@ subjects.](documents_files/figure-html/gtm-means-1.png)
 The subjects take regions of their own, as on the self-organising map,
 and the messages of no clear subject spread along a band across the
 middle of the map.
+
+The main subject at each place of the map shows these regions as a
+landscape. `planes` chooses the planes of a GTM by a formula, as for the
+self-organising map; a factor is drawn as its main level, the subject of
+largest posterior count (the sum of the responsibilities for its
+messages), whose colour fades to white where several subjects mix:
+
+``` r
+
+autoplot(gtm,
+  type = "components", planes = ~ main(subject),
+  data = data.frame(subject = subject[train])
+) &
+  theme(strip.text = element_blank(), legend.position = "bottom")
+```
+
+![The main subject at each place of the map of the GTM, faded to white
+where several subjects mix or few messages lie: computers in the upper
+left part, science at the top middle, in a band from there down to the
+left of the centre and at the bottom middle, for sale in the lower left
+corner, recreation in a patch left of the centre and in the lower right
+part, politics in the upper right corner and right of the centre, and
+religion along the right edge. The colours are pale across the middle of
+the map, from the left edge to the
+centre.](documents_files/figure-html/gtm-subjects-1.png)
+
+The landscape draws the regions of the subjects more clearly than the
+posterior means, whose points overlap: each region keeps its colour
+where its subject dominates, and the band of mixed messages across the
+middle is pale. Science also reaches the bottom middle, along the line
+of its messages in the previous figure.
 
 Its component planes are those of the words, as for the self-organising
 map: the mapping, evaluated anywhere on the map, is expressed in the

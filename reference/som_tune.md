@@ -1,9 +1,12 @@
 # Tune the parameters of a self-organising map
 
-`som_tune()` selects the parameters of a self-organising map that
-minimise an error criterion, with a grid search: it fits a map for each
-combination of the candidate values of the arguments of
+`som_tune()` selects the parameters of a self-organising map, or of a
+generative topographic mapping, that minimise an error criterion, with a
+grid search: it fits a map for each combination of the candidate values
+of the arguments of
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
+(or
+[`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md))
 given in `...`, and keeps the best one.
 
 ## Usage
@@ -14,9 +17,10 @@ som_tune(
   data,
   ...,
   n_init = 1,
-  criterion = quantisation_error,
+  criterion = NULL,
   measures = NULL,
   weights = NULL,
+  folds = NULL,
   verbose = FALSE
 )
 
@@ -32,7 +36,9 @@ print(x, ...)
 - model:
 
   the specification of the map, created by
-  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md).
+  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
+  or
+  [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md).
 
 - data:
 
@@ -44,7 +50,9 @@ print(x, ...)
 - ...:
 
   the candidate values of arguments of
-  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
+  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
+  (or of
+  [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)),
   by name (see Details).
 
 - n_init:
@@ -54,7 +62,11 @@ print(x, ...)
 
 - criterion:
 
-  the error criterion, a function (see Details).
+  the error criterion, a function (see Details), or `NULL` (default) for
+  [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md)
+  for a self-organising map, and the negative log-likelihood per
+  observation for a GTM (see the section "Generative topographic
+  mappings").
 
 - measures:
 
@@ -68,6 +80,13 @@ print(x, ...)
 
   optional weights of the observations, as for
   [`fit()`](https://generics.r-lib.org/reference/fit.html).
+
+- folds:
+
+  `NULL` (default), or the folds of the cross-validation of the
+  criterion: a number of folds, at least 2, into which the observations
+  are split at random, or a vector giving the fold of each observation
+  (see the section "Cross-validation").
 
 - verbose:
 
@@ -97,20 +116,26 @@ components
   and shape of a grid, e.g. `"8 x 6 hexagonal torus"`,
   `"sphere (<size> units)"`, and `"default"` for `NULL`), `run` (the
   index of the fit for a configuration with a random initialisation, 1
-  otherwise), `criterion` (the value of the criterion) and
-  `quantisation_error`; with `measures`, one column per measure (by its
-  name), `front` (the rank of the Pareto front of the fit, `NA` with a
-  missing value) and `pareto` (whether the fit is on the first front);
+  otherwise), `criterion` (the value of the criterion, cross-validated
+  with `folds`) and `quantisation_error`; with `measures`, one column
+  per measure (by its name), `front` (the rank of the Pareto front of
+  the fit, `NA` with a missing value) and `pareto` (whether the fit is
+  on the first front);
 
 - `best_index`: the row of `results` of the best map;
 
 - `parameters`: the names of the tuned arguments;
 
-- `criterion`: the name of the criterion, and `is_quantisation`, whether
-  it is
-  [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md);
+- `criterion`: the name of the criterion (`"quantisation_error"` and
+  `"negative_log_likelihood"` for the defaults), and `is_quantisation`,
+  whether it is
+  [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md)
+  without `folds` (the column `criterion` of `results` then repeats
+  `quantisation_error`);
 
 - `model`: the `model` argument;
+
+- with `folds`, `folds`, the fold of each observation, from 1;
 
 - with `measures`, `objectives`, the directions (`"min"` or `"max"`) of
   the objectives of the front, named by their columns in `results`
@@ -123,7 +148,9 @@ components
 ## Details
 
 Each argument in `...` gives the candidate values of an argument of
-[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md):
+[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
+(or
+[`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)):
 a vector (e.g. `max_radius = c(2, 3, 4)` or
 `neighbourhood = c("gaussian", "linear")`) or a list (e.g.
 `init = list(som_init_pca(), som_init_random())` or
@@ -146,7 +173,7 @@ The criterion is a function that takes a fitted map and returns a
 number: `som_tune()` selects the map with the lowest value. It must not
 need new data, e.g.
 [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md)
-(default),
+(the default for a self-organising map),
 [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md),
 [`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md)
 or a combination of them. The prior structure can be tuned (with
@@ -158,6 +185,45 @@ with the size of the grid.
 This function is modelled after
 [`tune()`](https://hardhat.tidymodels.org/reference/tune.html) of the
 e1071 package.
+
+## Generative topographic mappings
+
+With a specification created by
+[`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md),
+`som_tune()` tunes its arguments, e.g. `basis`, `width` and
+`regularisation`. The default criterion is then the negative
+log-likelihood per observation (see
+[logLik()](https://fabrice-rossi.github.io/yasomi/reference/logLik.gtm_fit.md)),
+minus the log-likelihood divided by the total weight of the
+observations. On the training observations, it always favours the most
+flexible mapping: compare the mappings by the log-likelihood of
+observations left out of their fit, with `folds` (see the section
+"Cross-validation").
+
+## Cross-validation
+
+With `folds`, the criterion of each configuration is cross-validated.
+The observations are split into folds, given or drawn at random (call
+[`set.seed()`](https://rdrr.io/r/base/Random.html) first for a
+reproducible split). Each fold is left out in turn: the map is fitted to
+the other observations, the left-out ones having zero weights, which is
+exactly equivalent to removing them. The criterion is computed on the
+left-out observations, as `criterion(map, weights = )` with their
+weights, zero for the others: the criterion must accept `weights`, as
+[`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md),
+[`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md)
+and
+[`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)
+do, which then measure the left-out observations only. The criterion of
+the configuration is the mean of those of the folds, weighted by the
+total weights of their observations. Each configuration is then fitted
+to all the observations: these maps give `best`, the measures and the
+Pareto front.
+
+The held-out criterion measures how well a map generalises, chiefly the
+log-likelihood of a GTM. Held-out quantisation errors of a
+self-organising map still decrease with the size of the map (see
+[`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)).
 
 ## Pareto front
 
@@ -193,6 +259,9 @@ The measures are given by name, among:
 - `"size"`, the number of units of the map, to minimise, which puts the
   size of the map among the objectives when the prior structure is
   tuned: the quantisation error always decreases with the size;
+
+- `"log_likelihood"`, for a GTM only, the log-likelihood per observation
+  of the training observations, to maximise;
 
 or as functions that take a fitted map and return a number to minimise,
 named by the names of a list (e.g.
@@ -238,7 +307,7 @@ tuned
 #> ── Tuning of a self-organising map ──
 #> 
 #> • 5 fits, tuning `max_radius`.
-#> • Best fit: 3, with kaski_lagus_error 0.803939 and quantisation error
+#> • Best fit: 3, with Kaski and Lagus' error 0.803939 and quantisation error
 #> 0.0735785.
 #> • Best setting: `max_radius = 4`.
 #> Best map:
@@ -300,4 +369,40 @@ tuned$results
 #> 9       2.00   1  4.992971           4.992971    0.5362105     3  FALSE
 names(tuned$front_maps)
 #> [1] "1" "2" "3" "4" "5" "6" "7"
+
+# the basis functions of a GTM, by the log-likelihood of the countries
+# left out of the fits
+set.seed(1)
+tuned <- som_tune(gtm_model(som_grid(14, 10)), X,
+  basis = list(som_grid(2, 2), som_grid(3, 3)), width = c(1, 2),
+  folds = 3, measures = "log_likelihood"
+)
+tuned
+#> 
+#> ── Tuning of a generative topographic mapping ──
+#> 
+#> • 4 fits, tuning `basis` and `width`.
+#> • Criterion cross-validated over 3 folds, each map refitted to all the
+#> observations.
+#> • Best fit: 4, with negative log-likelihood (held out) 19.9255 and quantisation
+#> error 4.48589.
+#> • Best setting: `basis = "3 x 3 rectangular", width = 2`.
+#> • Pareto front of the negative log-likelihood (held out) and log-likelihood: 2
+#> of 4 fits (fits 2 and 4).
+#> Best map:
+#>   • Grid: rectangular grid of 14 x 10 units, diameter 17.2.
+#>   • Basis: 9 Gaussian functions and a constant, on a rectangular grid of 3 x 3
+#>   units, diameter 4.243, standard deviation 11 (width 2).
+#>   • Regularisation: 0.001.
+tuned$results
+#>               basis width run criterion quantisation_error log_likelihood front
+#> 1 2 x 2 rectangular     1   1  20.33294           5.120018      -18.27368     2
+#> 2 3 x 3 rectangular     1   1  20.82746           3.790263      -16.03370     1
+#> 3 2 x 2 rectangular     2   1  20.46158           5.360677      -18.50308     3
+#> 4 3 x 3 rectangular     2   1  19.92550           4.485893      -17.24054     1
+#>   pareto
+#> 1  FALSE
+#> 2   TRUE
+#> 3  FALSE
+#> 4   TRUE
 ```

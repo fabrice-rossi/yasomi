@@ -68,7 +68,7 @@ tuning
 #> ── Tuning of a self-organising map ──
 #> 
 #> • 20 fits, tuning `max_radius`.
-#> • Best fit: 17, with kaski_lagus_error 0.187618 and quantisation error
+#> • Best fit: 17, with Kaski and Lagus' error 0.187618 and quantisation error
 #> 0.00242659.
 #> • Best setting: `max_radius = 18.17954`.
 #> Best map:

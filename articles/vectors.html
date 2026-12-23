@@ -296,7 +296,10 @@ observations up to <code>tuning</code> times the median distance (2 by
 default), and decreasing weights beyond; <code>"bisquare"</code>
 (Tukey’s biweight) decreases smoothly to 0 at <code>tuning</code> times
 the median distance (7 by default); <code>"absolute"</code> makes the
-prototypes spatial medians.</p>
+prototypes spatial medians. <code>"median"</code> computes
+coordinate-wise medians instead, without robust weights: each variable
+of a prototype is the median of this variable over the observations of
+the neighbourhood of its unit, weighted by their influences.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">robust</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>robust <span class="op">=</span> <span class="st">"bisquare"</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="va">robust</span></span>
@@ -338,14 +341,21 @@ to the units of Sudan, of the Syrian Arab Republic and of Mauritania,
 which pull the prototypes of their units away from those of their
 neighbours; the robust updates lower them markedly. The rest of the two
 u-matrices is alike.</p>
+<p>The map of coordinate-wise medians differs more: its u-matrix has
+more contrast, darker on the left and brighter in the top right corner,
+in the unit of Afghanistan and of the Republic of Yemen. A median
+ignores the observations of the neighbouring units as long as those of
+the unit hold most of the weight, whereas a mean always mixes them in:
+the medians smooth the map less.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">robust_maps</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>standard <span class="op">=</span> <span class="va">map</span>, robust <span class="op">=</span> <span class="va">robust</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">median_map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>robust <span class="op">=</span> <span class="st">"median"</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
+<span><span class="va">robust_maps</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>standard <span class="op">=</span> <span class="va">map</span>, robust <span class="op">=</span> <span class="va">robust</span>, median <span class="op">=</span> <span class="va">median_map</span><span class="op">)</span></span>
 <span><span class="va">robust_plots</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">robust_maps</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">robust_maps</span><span class="op">[[</span><span class="va">name</span><span class="op">]</span><span class="op">]</span>, type <span class="op">=</span> <span class="st">"u_matrix"</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="va">name</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">wrap_plots</a></span><span class="op">(</span><span class="fu"><a href="../reference/share_scales.html">share_scales</a></span><span class="op">(</span><span class="va">robust_plots</span><span class="op">)</span>, guides <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span> <span class="op">&amp;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="vectors_files/figure-html/robust-u-matrix-1.png" class="r-plt" alt="Two u-matrices side by side, the map without robust updates on the left and the map with them on the right, coloured from dark purple (mean distance 1.6) to yellow (3.9). They are alike, dark on the left and lighter on the right, except near the top right corner: the third cell from the right of the top row and the last cell of the second row are yellow on the first map, green on the second one." width="100%"></p>
+<p><img src="vectors_files/figure-html/robust-u-matrix-1.png" class="r-plt" alt="Three u-matrices side by side, of the map without robust updates, of the map with the bisquare robust updates and of the map of coordinate-wise medians, coloured from dark purple (mean distance 1.2) to yellow (4.5). The first two are alike, dark on the left and lighter on the right, except near the top right corner: the third cell from the right of the top row and the last cell of the second row are light green on the first map, darker on the second one. The third u-matrix has more contrast: darker on the left, darkest in the bottom left corner, with light green cells at the bottom right and its only yellow cell in the top right corner." width="100%"></p>
 </div>
 <div class="section level2">
 <h2 id="adaptive-weights-of-the-variables">Adaptive weights of the variables<a class="anchor" aria-label="anchor" href="#adaptive-weights-of-the-variables"></a>

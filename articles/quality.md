@@ -907,7 +907,8 @@ radii
 #> ── Tuning of a self-organising map ──
 #> 
 #> • 21 fits, tuning `max_radius` and `min_radius`.
-#> • Best fit: 20, with kaski_lagus_error 2.99791 and quantisation error 3.80749.
+#> • Best fit: 20, with Kaski and Lagus' error 2.99791 and quantisation error
+#> 3.80749.
 #> • Best setting: `max_radius = 7, min_radius = 1`.
 #> Best map:
 #>   • Grid: hexagonal grid of 8 x 6 units, diameter 8.66.

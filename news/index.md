@@ -769,6 +769,19 @@ methods and by functions returning data frames.
   component planes of
   [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
   show one variable at a time, chosen in a menu.
+- The component planes of a GTM take `planes` and `data`, as those of a
+  SOM: a formula of training variables, drawn as the mapping, and of
+  properties of the observations, drawn as the property landscapes of
+  Lin et al. (2018). A number gives its mean at each place of the map,
+  weighted by the responsibilities, with the share of its variance
+  explained by the map in the title, computed by leave-one-out. A factor
+  gives its main level, whose colour fades where the levels mix, or the
+  posterior counts of its levels (`props()`, `counts()` and `bars()`).
+  [`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md)
+  draws them too, and
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  in cells when they include factors
+  ([\#157](https://github.com/fabrice-rossi/yasomi/issues/157)).
 - [`fit()`](https://generics.r-lib.org/reference/fit.html) fits a GTM to
   dissimilarities and to a kernel matrix too: the relational GTM of
   Gisbrecht, Mokbel and Hammer (2011), whose prototypes are combinations
@@ -1028,6 +1041,14 @@ methods and by functions returning data frames.
   data that the dissimilarities or the kernel describe: for a kernel,
   the prototypes are M-estimators in its feature space (Kim and Scott,
   2012).
+- `som_batch(robust = "median")` makes the prototypes of vector data
+  coordinate-wise medians: each variable of a prototype is the median of
+  this variable over the observations, weighted by the influences of
+  their units, which minimises the sum of their absolute differences.
+  The observations are still assigned by the Euclidean distance. The
+  medians are computed in compiled code, from the observed values of
+  each variable sorted once, in parallel over the units
+  ([\#208](https://github.com/fabrice-rossi/yasomi/issues/208)).
 - [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)
   gains `adaptive`, which adapts the weights of the variables of vector
   data during the batch training, by the closed form of de Carvalho et
@@ -1353,6 +1374,22 @@ methods and by functions returning data frames.
   draws the measures against the tuned parameters, or the front in the
   plane of two objectives (`type = "pareto"`)
   ([\#110](https://github.com/fabrice-rossi/yasomi/issues/110)).
+
+- [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
+  cross-validates the criterion with `folds`: each fold of the
+  observations is left out of a fit in turn, by zero weights, and the
+  criterion is computed on the observations left out, through their
+  weights; each configuration is then fitted to all the observations. It
+  also tunes a GTM
+  ([`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)),
+  by default by the negative log-likelihood per observation, and records
+  the log-likelihood (`"log_likelihood"`) as a measure.
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html) of a GTM takes
+  `weights`, so that it measures the observations left out. When several
+  arguments are tuned,
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  draws the measures against the first one, the values of the others in
+  colours ([\#157](https://github.com/fabrice-rossi/yasomi/issues/157)).
 
 - [`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md)
   and

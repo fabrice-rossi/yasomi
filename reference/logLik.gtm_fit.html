@@ -73,7 +73,7 @@ information criteria.</p>
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="co"># S3 method for class 'gtm_fit'</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">object</span>, new_data <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">object</span>, new_data <span class="op">=</span> <span class="cn">NULL</span>, weights <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -89,6 +89,12 @@ information criteria.</p>
 <dd><p>optional new observations (see <code><a href="responsibilities.html">posterior_means()</a></code>).</p></dd>
 
 
+<dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
+<dd><p>optional weights of the observations: of the training
+observations without <code>new_data</code> (replacing those of the fit), of the
+new observations otherwise.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>for a GTM of a kernel with <code>new_data</code>, <code>new_data_norms</code> (see
 <code><a href="responsibilities.html">posterior_means()</a></code>).</p></dd>
@@ -100,19 +106,21 @@ information criteria.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The log-likelihood of an observation is that of the mixture of the
-Gaussians centred on the prototypes, of equal priors and of variance
-\(\beta^{-1}\), on its observed variables. The
-log-likelihood of the training observations is weighted by their
-weights (the number of observations, <code>nobs</code>, being the sum of the
-weights) and does not include the penalty of the prior of the mapping;
-that of new observations is not weighted. The number of parameters,
-<code>df</code>, is the number of weights of the mapping (the number of basis
-functions, plus one, times the number of variables), plus one for
-\(\beta\), without accounting for the regularisation. For a
-GTM of dissimilarities or of a kernel, the number of variables is the
-dimension of the space of the data (see the section "Dissimilarities and
-kernels" of <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>).</p>
+    <p>The log-likelihood of an observation is that of the mixture of the Gaussians
+centred on the prototypes, of equal priors and of variance \(\beta^{-1}\), on its observed variables. The log-likelihood of the training
+observations is weighted by their weights (the number of observations,
+<code>nobs</code>, being the sum of the weights) and does not include the penalty of the
+prior of the mapping; that of new observations is not weighted by default.
+<code>weights</code> gives other weights: without new data, they replace those of the
+training observations, e.g. 1 for the observations left out of the fit by
+zero weights and 0 for the others, which gives the log-likelihood of the
+observations left out (see the section "Cross-validation" of <code><a href="som_tune.html">som_tune()</a></code>);
+with new data, they weight the new observations. The number of parameters,
+<code>df</code>, is the number of weights of the mapping (the number of basis functions,
+plus one, times the number of variables), plus one for \(\beta\),
+without accounting for the regularisation. For a GTM of dissimilarities or of
+a kernel, the number of variables is the dimension of the space of the data
+(see the section "Dissimilarities and kernels" of <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>).</p>
 <p>The log-likelihood of a GTM of dissimilarities or of a kernel is that of
 the observations embedded in a Euclidean space of this dimension: it is
 the log-likelihood of the vector GTM when the dissimilarities are the

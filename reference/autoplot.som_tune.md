@@ -50,7 +50,9 @@ returns a data frame:
 
 - with `type = "measures"`, with one row per fitted map and per measure,
   and columns `setting` (the values on the horizontal axis), `run`,
-  `measure`, `value` and `best` (whether the map is the best one);
+  `measure`, `value` and `best` (whether the map is the best one); when
+  several tuned arguments vary, `setting` holds the values of the first
+  one and `group`, drawn in colours, the values of the others;
 
 - with `type = "pareto"`, with one row per fitted map, and columns `fit`
   (the row of the map in the results), `setting`, `run`, `x` and `y`

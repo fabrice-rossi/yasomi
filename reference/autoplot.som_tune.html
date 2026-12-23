@@ -105,7 +105,9 @@ criterion and the first measure.</p></dd>
 frame:</p><ul><li><p>with <code>type = "measures"</code>, with one row per fitted map and per
 measure, and columns <code>setting</code> (the values on the horizontal axis),
 <code>run</code>, <code>measure</code>, <code>value</code> and <code>best</code> (whether the map is the best
-one);</p></li>
+one); when several tuned arguments vary, <code>setting</code> holds the values
+of the first one and <code>group</code>, drawn in colours, the values of the
+others;</p></li>
 <li><p>with <code>type = "pareto"</code>, with one row per fitted map, and columns
 <code>fit</code> (the row of the map in the results), <code>setting</code>, <code>run</code>, <code>x</code> and
 <code>y</code> (the two objectives), <code>pareto</code> (whether the map is on the

@@ -21,6 +21,8 @@ som_girafe(
   form = c("smooth", "cells"),
   observation = NULL,
   variables = NULL,
+  planes = NULL,
+  data = NULL,
   common_scale = FALSE,
   order = c("data", "correlation"),
   fade = TRUE,
@@ -54,7 +56,7 @@ som_girafe(
   the map (see
   [`autoplot.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md)).
 
-- variables, common_scale, order, fade:
+- variables, planes, data, common_scale, order, fade:
 
   the options of the component planes (see
   [`autoplot.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md)).

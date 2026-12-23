@@ -82,7 +82,7 @@ the units of the observations on the unit of the prototype (Kohonen,
 <span>  annealing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"continuous"</span>, <span class="st">"stepwise"</span><span class="op">)</span>,</span>
 <span>  max_iter <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cut <span class="op">=</span> <span class="fl">1e-07</span>,</span>
-<span>  robust <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"huber"</span>, <span class="st">"bisquare"</span>, <span class="st">"absolute"</span><span class="op">)</span>,</span>
+<span>  robust <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"huber"</span>, <span class="st">"bisquare"</span>, <span class="st">"absolute"</span>, <span class="st">"median"</span><span class="op">)</span>,</span>
 <span>  tuning <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  adaptive <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -110,9 +110,9 @@ influences).</p></dd>
 
 
 <dt id="arg-robust">robust<a class="anchor" aria-label="anchor" href="#arg-robust"></a></dt>
-<dd><p>the robust weights of the updates, <code>"none"</code> (default),
-<code>"huber"</code>, <code>"bisquare"</code> or <code>"absolute"</code> (see the section "Robust
-updates").</p></dd>
+<dd><p>the robust updates, <code>"none"</code> (default), <code>"huber"</code>,
+<code>"bisquare"</code> or <code>"absolute"</code> (robust weights), or <code>"median"</code>
+(coordinate-wise medians, see the section "Robust updates").</p></dd>
 
 
 <dt id="arg-tuning">tuning<a class="anchor" aria-label="anchor" href="#arg-tuning"></a></dt>
@@ -175,6 +175,15 @@ reaches its prototype from taking over the update: these weights are
 those of <code>"huber"</code> with <code>tuning = 0.001</code>, up to a factor that the
 updates cancel, and the prototypes are spatial medians up to a
 thousandth of the median distance.</p></li>
+<li><p><code>"median"</code>: each variable of a prototype is the weighted median of
+this variable over the observations, weighted by the influences of
+their units and by their weights: the coordinate-wise median, which
+minimises the weighted sum of the absolute differences between the
+observations and the prototype, variable by variable (their L1
+distances). When the cumulative weight of the sorted values reaches
+exactly half the total weight, every value between two of them is a
+median, and the update takes their midpoint. The medians are computed
+directly, without robust weights, and <code>tuning</code> is not used.</p></li>
 </ul><p>For a single variable with Gaussian residuals, the default <code>tuning</code>
 values are close to the classical constants 1.345 (Huber) and 4.685
 (bisquare) in standard deviations: the median absolute value of these
@@ -182,17 +191,24 @@ residuals is about 0.674 standard deviations. The fitted map holds the
 robust weights of the observations computed from the final assignment,
 <code>robust_weights</code>: the observations of low weight are the outliers of the
 map.</p>
-<p>The robust updates are implemented for vector, dissimilarity and kernel
+<p>Whatever the update, the observations are assigned to the closest
+prototype in the Euclidean distance. The coordinate-wise medians are
+implemented for vector data only (with missing values, the median of a
+variable is that of its observed values): they depend on the variables,
+which principal coordinates (see <code><a href="reduced_data.html">reduced_data()</a></code> and
+<code><a href="nystrom_data.html">nystrom_data()</a></code>) rotate, and dissimilarities and kernels have none.
+The median algorithm, <code><a href="som_median.html">som_median()</a></code>, is their counterpart for
+dissimilarities.</p>
+<p>The other robust updates are implemented for vector, dissimilarity and kernel
 data, but not for contingency tables. The prototypes of dissimilarity and
-kernel data are combinations of the observations, whose coefficients
-the robust weights multiply as the weights of the observations: their
-maps are the robust maps of the vector data that the dissimilarities or
-the kernel describe. For a kernel, the prototypes are M-estimators in
-its feature space (Kim and Scott, 2012). The distances between the
-observations and the prototypes come from the relational formula, whose
-negative values on dissimilarities that are not Euclidean count as zero:
-<code><a href="as_kernel_matrix.html">as_kernel_matrix()</a></code> with <code>spectrum</code> corrects such dissimilarities
-first.</p>
+kernel data are combinations of the observations, whose coefficients the
+robust weights multiply as the weights of the observations: their maps are
+the robust maps of the vector data that the dissimilarities or the kernel
+describe. For a kernel, the prototypes are M-estimators in its feature space
+(Kim and Scott, 2012). The distances between the observations and the
+prototypes come from the relational formula, whose negative values on
+dissimilarities that are not Euclidean count as zero: <code><a href="as_kernel_matrix.html">as_kernel_matrix()</a></code>
+with <code>spectrum</code> corrects such dissimilarities first.</p>
     </div>
     <div class="section level2">
     <h2 id="adaptive-weights-of-the-variables">Adaptive weights of the variables<a class="anchor" aria-label="anchor" href="#adaptive-weights-of-the-variables"></a></h2>
@@ -277,6 +293,18 @@ variables, <em>Neurocomputing</em>, 182, 66–81.</p>
 <span class="r-in"><span><span class="fu">som_batch</span><span class="op">(</span>robust <span class="op">=</span> <span class="st">"huber"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Batch algorithm, continuous annealing (one epoch per radius), Huber's robust</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> weights (tuning 2).</span>
+<span class="r-in"><span><span class="va">map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">5</span><span class="op">)</span>, algorithm <span class="op">=</span> <span class="fu">som_batch</span><span class="op">(</span>robust <span class="op">=</span> <span class="st">"median"</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">map</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Self-organising map</span> ──</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Grid: rectangular grid of 6 x 5 units, diameter 7.81.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Training: batch algorithm, continuous annealing, coordinate-wise medians with</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 32 radii from <span style="color: #0000BB;">5.207</span> down to <span style="color: #0000BB;">0</span>.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Neighbourhood: gaussian kernel, normalised, single assignment rule.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># adaptive weights of the variables</span></span></span>
 <span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">5</span><span class="op">)</span>,</span></span>

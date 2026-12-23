@@ -11,7 +11,7 @@ criteria.
 
 ``` r
 # S3 method for class 'gtm_fit'
-logLik(object, new_data = NULL, ...)
+logLik(object, new_data = NULL, weights = NULL, ...)
 ```
 
 ## Arguments
@@ -25,6 +25,12 @@ logLik(object, new_data = NULL, ...)
 
   optional new observations (see
   [`posterior_means()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)).
+
+- weights:
+
+  optional weights of the observations: of the training observations
+  without `new_data` (replacing those of the fit), of the new
+  observations otherwise.
 
 - ...:
 
@@ -43,12 +49,19 @@ Gaussians centred on the prototypes, of equal priors and of variance
 training observations is weighted by their weights (the number of
 observations, `nobs`, being the sum of the weights) and does not include
 the penalty of the prior of the mapping; that of new observations is not
-weighted. The number of parameters, `df`, is the number of weights of
-the mapping (the number of basis functions, plus one, times the number
-of variables), plus one for \\\beta\\, without accounting for the
-regularisation. For a GTM of dissimilarities or of a kernel, the number
-of variables is the dimension of the space of the data (see the section
-"Dissimilarities and kernels" of
+weighted by default. `weights` gives other weights: without new data,
+they replace those of the training observations, e.g. 1 for the
+observations left out of the fit by zero weights and 0 for the others,
+which gives the log-likelihood of the observations left out (see the
+section "Cross-validation" of
+[`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md));
+with new data, they weight the new observations. The number of
+parameters, `df`, is the number of weights of the mapping (the number of
+basis functions, plus one, times the number of variables), plus one for
+\\\beta\\, without accounting for the regularisation. For a GTM of
+dissimilarities or of a kernel, the number of variables is the dimension
+of the space of the data (see the section "Dissimilarities and kernels"
+of
 [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)).
 
 The log-likelihood of a GTM of dissimilarities or of a kernel is that of

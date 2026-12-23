@@ -252,7 +252,10 @@ the weights of the observations. `"huber"` gives the weight 1 to the
 observations up to `tuning` times the median distance (2 by default),
 and decreasing weights beyond; `"bisquare"` (Tukey’s biweight) decreases
 smoothly to 0 at `tuning` times the median distance (7 by default);
-`"absolute"` makes the prototypes spatial medians.
+`"absolute"` makes the prototypes spatial medians. `"median"` computes
+coordinate-wise medians instead, without robust weights: each variable
+of a prototype is the median of this variable over the observations of
+the neighbourhood of its unit, weighted by their influences.
 
 ``` r
 
@@ -313,9 +316,17 @@ which pull the prototypes of their units away from those of their
 neighbours; the robust updates lower them markedly. The rest of the two
 u-matrices is alike.
 
+The map of coordinate-wise medians differs more: its u-matrix has more
+contrast, darker on the left and brighter in the top right corner, in
+the unit of Afghanistan and of the Republic of Yemen. A median ignores
+the observations of the neighbouring units as long as those of the unit
+hold most of the weight, whereas a mean always mixes them in: the
+medians smooth the map less.
+
 ``` r
 
-robust_maps <- list(standard = map, robust = robust)
+median_map <- fit(update(model, algorithm = som_batch(robust = "median")), X)
+robust_maps <- list(standard = map, robust = robust, median = median_map)
 robust_plots <- lapply(names(robust_maps), function(name) {
   autoplot(robust_maps[[name]], type = "u_matrix") + ggtitle(name)
 })
@@ -323,13 +334,16 @@ wrap_plots(share_scales(robust_plots), guides = "collect") &
   theme(legend.position = "bottom")
 ```
 
-![Two u-matrices side by side, the map without robust updates on the
-left and the map with them on the right, coloured from dark purple (mean
-distance 1.6) to yellow (3.9). They are alike, dark on the left and
-lighter on the right, except near the top right corner: the third cell
-from the right of the top row and the last cell of the second row are
-yellow on the first map, green on the second
-one.](vectors_files/figure-html/robust-u-matrix-1.png)
+![Three u-matrices side by side, of the map without robust updates, of
+the map with the bisquare robust updates and of the map of
+coordinate-wise medians, coloured from dark purple (mean distance 1.2)
+to yellow (4.5). The first two are alike, dark on the left and lighter
+on the right, except near the top right corner: the third cell from the
+right of the top row and the last cell of the second row are light green
+on the first map, darker on the second one. The third u-matrix has more
+contrast: darker on the left, darkest in the bottom left corner, with
+light green cells at the bottom right and its only yellow cell in the
+top right corner.](vectors_files/figure-html/robust-u-matrix-1.png)
 
 ## Adaptive weights of the variables
 

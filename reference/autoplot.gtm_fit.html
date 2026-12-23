@@ -87,6 +87,8 @@ mapping and the mapping itself. <code><a href="https://ggplot2.tidyverse.org/ref
 <span>  form <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"smooth"</span>, <span class="st">"cells"</span><span class="op">)</span>,</span>
 <span>  observation <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  variables <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  planes <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  common_scale <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  order <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data"</span>, <span class="st">"correlation"</span><span class="op">)</span>,</span>
 <span>  fade <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -111,6 +113,7 @@ mapping and the mapping itself. <code><a href="https://ggplot2.tidyverse.org/ref
 <span>  form <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"smooth"</span>, <span class="st">"cells"</span><span class="op">)</span>,</span>
 <span>  observation <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  variables <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  planes <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  common_scale <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  order <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data"</span>, <span class="st">"correlation"</span><span class="op">)</span>,</span>
 <span>  fade <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -166,7 +169,8 @@ being skipped).</p></dd>
 (default), the values computed or smoothed over the whole map (filled
 contours of the magnification factors), or <code>"cells"</code>, the values of
 the units in their cells (the magnification factors on a logarithmic
-scale).</p></dd>
+scale). For <code>"components"</code> with <code>planes</code>, also the form of the
+factors: <code>"main"</code> (default), <code>"props"</code> or <code>"bars"</code> (see Details).</p></dd>
 
 
 <dt id="arg-observation">observation<a class="anchor" aria-label="anchor" href="#arg-observation"></a></dt>
@@ -177,6 +181,19 @@ or its name (a row name of the data).</p></dd>
 <dt id="arg-variables-common-scale-order">variables, common_scale, order<a class="anchor" aria-label="anchor" href="#arg-variables-common-scale-order"></a></dt>
 <dd><p>for <code>"components"</code>: see
 <code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>.</p></dd>
+
+
+<dt id="arg-planes">planes<a class="anchor" aria-label="anchor" href="#arg-planes"></a></dt>
+<dd><p>for <code>"components"</code>: <code>NULL</code> (default) or a one-sided
+formula of the planes to draw, training variables or properties of
+the observations (see Details).</p></dd>
+
+
+<dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
+<dd><p>for <code>"components"</code> with <code>planes</code>: <code>NULL</code> (default, the
+training data of a GTM of vector data) or a data frame with one row
+per training observation, in which the terms of <code>planes</code> are
+evaluated. For <code><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify()</a></code>, the argument of the generic.</p></dd>
 
 
 <dt id="arg-fade">fade<a class="anchor" aria-label="anchor" href="#arg-fade"></a></dt>
@@ -197,10 +214,6 @@ for each unit, a vector with one value per unit (see Details).</p></dd>
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>not used.</p></dd>
-
-
-<dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
-<dd><p>not used (an argument of the generic).</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -227,7 +240,13 @@ outside the map of a sphere; with <code>form = "cells"</code>, see
 <code><a href="autoplot.som_fit.html">fortify.som_fit()</a></code>; in both forms, when the map keeps its data, a
 column <code>r_squared</code>, the share of the variance of the variable
 explained by the map, and with <code>fade = TRUE</code> a column <code>density</code>, the
-density of the observations relative to its mean over the map;</p></li>
+density of the observations relative to its mean over the map. With
+<code>planes</code>, the columns of <code><a href="autoplot.som_fit.html">fortify.som_fit()</a></code> (<code>unit</code>, <code>x</code>, <code>y</code>,
+<code>group</code>, <code>variable</code>, <code>kind</code>, <code>value</code>, <code>relative</code> and <code>level</code>): the
+smooth planes give their nodes, <code>unit</code> and <code>group</code> missing, the main
+level of a factor its share in <code>value</code>; the cells and the bars give
+their polygons. <code>r_squared</code> is missing for the planes of the levels
+of a factor;</p></li>
 <li><p><code>"prototypes"</code> and <code>"projection"</code>: see <code><a href="autoplot.som_fit.html">fortify.som_fit()</a></code>;</p></li>
 <li><p><code>"training"</code>: one row per iteration, with columns <code>iteration</code> and
 <code>log_likelihood</code>.</p></li>
@@ -288,7 +307,43 @@ the mean density of the observations over the map to none. The
 density is the posterior mass of the units (see <code>"mass"</code>) smoothed
 over a unit spacing. A GTM of principal coordinates draws the planes
 of the original variables (see the section "Principal coordinates" of
-<code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>).</p></li>
+<code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>).</p>
+<p><code>planes</code>, a one-sided formula, chooses the planes, in its order, as
+for a self-organising map (see <code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>): each term
+separated by <code>+</code> gives one plane or more. A training variable shows
+the mapping, as above. Any other term is evaluated in <code>data</code>, one row
+per training observation (by default the training data of a GTM of
+vector data), and drawn as a property landscape (Lin et al., 2018):</p><ul><li><p>a term giving one number per observation, such as <code>log(gdp)</code>, gives
+the mean of these numbers at each unit, weighted by the
+responsibilities of the unit for the observations (and their
+weights), missing values left out. By default, the weighted sums are
+smoothed over the map by a Gaussian of a standard deviation of half
+a unit spacing, as the posterior mass, and the plane is their ratio;
+with <code>form = "cells"</code>, each unit fills its cell. The title of the
+plane gives the share of the variance of the numbers explained by
+the map, by leave-one-out: each observation is predicted by the mean
+of the values of the units weighted by its responsibilities, these
+values being computed without it (the landscape of all the
+observations would predict each one in part by itself). It is
+negative when the predictions are worse than the mean;</p></li>
+<li><p>a factor (or characters or logicals), or <code>main(x)</code>, gives its main
+level: at each place of the map, the level of largest posterior
+count (the sum of the responsibilities for the observations of the
+level), the frequent levels being favoured. Its colour fades to
+white as the share of this level in the counts decreases, where
+several levels mix. <code>props(x)</code> gives one plane per level, its share
+in the counts, <code>counts(x)</code> its posterior count, and <code>bars(x)</code> the
+counts of the levels of each unit as bars. <code>form</code> also chooses the
+form of a factor that is not summarised by these functions:
+<code>"main"</code> (default), <code>"props"</code> or <code>"bars"</code>, e.g. <code>form = c("cells", "bars")</code>.</p></li>
+</ul><p>The units of a GTM share each observation by their responsibilities,
+and hold none of their own: the summaries per unit of a
+self-organising map, such as <code>n()</code> or <code>median(x)</code>, are refused. The
+planes are faded where the observations are scarce, as above, and
+combined as those of a self-organising map: the facets of one plot
+when they are all numerical, otherwise one plot per plane combined
+by patchwork (in Suggests). A GTM of dissimilarities or of a kernel
+draws the planes of <code>data</code> only.</p></li>
 <li><p><code>"prototypes"</code> and <code>"projection"</code>: the mapping, as for a
 self-organising map (see <code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>): the prototypes drawn
 as glyphs, and the map in the space of the data.</p></li>
@@ -314,6 +369,11 @@ IEE International Conference on Artificial Neural Networks</em>, 64–69,
 <p>Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998) GTM: the
 generative topographic mapping, <em>Neural Computation</em>, 10(1), 215–234,
 <a href="https://doi.org/10.1162/089976698300017953" class="external-link">doi:10.1162/089976698300017953</a>
+.</p>
+<p>Lin, A., Horvath, D., Afonina, V., Marcou, G., Reymond, J.-L. and
+Varnek, A. (2018) Mapping of the available chemical space versus the
+chemical universe of lead-like compounds, <em>ChemMedChem</em>, 13(6),
+540–554, <a href="https://doi.org/10.1002/cmdc.201700561" class="external-link">doi:10.1002/cmdc.201700561</a>
 .</p>
     </div>
     <div class="section level2">
@@ -377,6 +437,13 @@ maps.</p>
 <span class="r-in"><span><span class="va">species</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">iris</span><span class="op">$</span><span class="va">Species</span><span class="op">[</span><span class="va">some</span><span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>, new_data <span class="op">=</span> <span class="va">X</span><span class="op">[</span><span class="va">some</span>, <span class="op">]</span>, labels <span class="op">=</span> <span class="va">species</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="autoplot.gtm_fit-9.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># a training variable, a property and the class landscape of the species</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>,</span></span>
+<span class="r-in"><span>  type <span class="op">=</span> <span class="st">"components"</span>, data <span class="op">=</span> <span class="va">iris</span>,</span></span>
+<span class="r-in"><span>  planes <span class="op">=</span> <span class="op">~</span> <span class="va">Petal.Length</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I</a></span><span class="op">(</span><span class="va">Petal.Width</span> <span class="op">/</span> <span class="va">Petal.Length</span><span class="op">)</span> <span class="op">+</span> <span class="va">Species</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="autoplot.gtm_fit-10.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
