@@ -369,7 +369,7 @@ test_that("the settings KDISJ does not implement are refused (#180)", {
     class = "yasomi_error_unsupported"
   )
   expect_error(
-    fit(update(model, algorithm = som_batch(robust = "huber")), table),
+    fit(update(model, algorithm = som_batch(robust = som_robust("huber"))), table),
     class = "yasomi_error_unsupported"
   )
   expect_snapshot(fit(update(model, scaling = "centre"), table), error = TRUE)

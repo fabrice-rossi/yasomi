@@ -207,7 +207,7 @@ test_that("the adaptive weights are described and checked", {
     tune_label(som_batch(adaptive = TRUE)),
     "batch (continuous, adaptive)"
   )
-  expect_snapshot(som_batch(robust = "huber", adaptive = TRUE), error = TRUE)
+  expect_snapshot(som_batch(robust = TRUE, adaptive = TRUE), error = TRUE)
   model <- som_model(som_grid(3, 2), algorithm = som_batch(adaptive = TRUE))
   expect_snapshot(fit(model, dist(iris[1:10, 1:4])), error = TRUE)
   expect_snapshot(fit(model, as_kernel_matrix(dist(iris[1:10, 1:4]))),

@@ -496,70 +496,11 @@ update.som_model <- function(object, ...) {
 #' assignment, which repeats it, is recorded in the training trace when this
 #' epoch changed the assignment.
 #'
-#' @section Robust updates:
-#' The batch algorithm minimises the weighted sum of the squared distances
-#' between the observations and the prototypes, weighted by the influences
-#' of the units: an outlier can pull the prototypes of its unit and of its
-#' neighbours far from the other observations. With `robust`, the updates
-#' are those of an M-estimator, computed by iteratively reweighted means
-#' (López-Rubio et al., 2015): after each assignment, every observation
-#' \eqn{i} receives a robust weight \eqn{\rho(u_i)}{rho(u[i])}, which
-#' multiplies its weight in the next update, where \eqn{u_i}{u[i]} is the
-#' distance between the observation and the prototype of its unit divided by
-#' the weighted median of these distances over all the observations, and
-#' \eqn{c} = `tuning`:
-#'
-#' - `"huber"` (Huber's weights): \eqn{\rho(u) = 1} for \eqn{u \le c}{u <=
-#'   c}, \eqn{c / u} otherwise (`tuning` 2 by default);
-#' - `"bisquare"` (Tukey's biweight): \eqn{\rho(u) = (1 - (u/c)^2)^2} for
-#'   \eqn{u < c}, 0 otherwise: the observations too far from their
-#'   prototypes are ignored (`tuning` 7 by default);
-#' - `"absolute"`: \eqn{\rho(u) = 1 / \max(u, 0.001)}{rho(u) = 1 /
-#'   max(u, 0.001)}, so that the algorithm minimises the weighted sum of
-#'   the distances (not squared) between the observations and the
-#'   prototypes, whose minima are spatial medians, by the iterations of
-#'   Weiszfeld (`tuning` is not used). The bound stops an observation that
-#'   reaches its prototype from taking over the update: these weights are
-#'   those of `"huber"` with `tuning = 0.001`, up to a factor that the
-#'   updates cancel, and the prototypes are spatial medians up to a
-#'   thousandth of the median distance.
-#' - `"median"`: each variable of a prototype is the weighted median of
-#'   this variable over the observations, weighted by the influences of
-#'   their units and by their weights: the coordinate-wise median, which
-#'   minimises the weighted sum of the absolute differences between the
-#'   observations and the prototype, variable by variable (their L1
-#'   distances). When the cumulative weight of the sorted values reaches
-#'   exactly half the total weight, every value between two of them is a
-#'   median, and the update takes their midpoint. The medians are computed
-#'   directly, without robust weights, and `tuning` is not used.
-#'
-#' For a single variable with Gaussian residuals, the default `tuning`
-#' values are close to the classical constants 1.345 (Huber) and 4.685
-#' (bisquare) in standard deviations: the median absolute value of these
-#' residuals is about 0.674 standard deviations. The fitted map holds the
-#' robust weights of the observations computed from the final assignment,
-#' `robust_weights`: the observations of low weight are the outliers of the
-#' map.
-#'
-#' Whatever the update, the observations are assigned to the closest
-#' prototype in the Euclidean distance. The coordinate-wise medians are
-#' implemented for vector data only (with missing values, the median of a
-#' variable is that of its observed values): they depend on the variables,
-#' which principal coordinates (see [reduced_data()] and
-#' [nystrom_data()]) rotate, and dissimilarities and kernels have none.
-#' The median algorithm, [som_median()], is their counterpart for
-#' dissimilarities.
-#'
-#' The other robust updates are implemented for vector, dissimilarity and kernel
-#' data, but not for contingency tables. The prototypes of dissimilarity and
-#' kernel data are combinations of the observations, whose coefficients the
-#' robust weights multiply as the weights of the observations: their maps are
-#' the robust maps of the vector data that the dissimilarities or the kernel
-#' describe. For a kernel, the prototypes are M-estimators in its feature space
-#' (Kim and Scott, 2012). The distances between the observations and the
-#' prototypes come from the relational formula, whose negative values on
-#' dissimilarities that are not Euclidean count as zero: [as_kernel_matrix()]
-#' with `spectrum` corrects such dissimilarities first.
+#' Two options change the updates. With `robust`, they are robust to the
+#' outliers (see [som_robust()]). With `adaptive`, the weights of the
+#' variables, or of several dissimilarities, are adapted during the training
+#' (see the section "Adaptive weights of the variables"). They cannot be
+#' combined.
 #'
 #' @section Adaptive weights of the variables:
 #' With `adaptive = TRUE`, the squared distances between the observations
@@ -648,11 +589,8 @@ update.som_model <- function(object, ...) {
 #' @param cut the minimal influence taken into account by the SOM for vector
 #'   data (the variants for dissimilarities and kernels use all the
 #'   influences).
-#' @param robust the robust updates, `"none"` (default), `"huber"`,
-#'   `"bisquare"` or `"absolute"` (robust weights), or `"median"`
-#'   (coordinate-wise medians, see the section "Robust updates").
-#' @param tuning the tuning constant of the robust weights (2 for
-#'   `"huber"` and 7 for `"bisquare"` by default).
+#' @param robust the robust updates: `FALSE` (default), `TRUE` (Huber's
+#'   weights, `som_robust()`) or a specification made by [som_robust()].
 #' @param adaptive whether the weights of the variables of vector data, or
 #'   of several dissimilarities, are adapted during the training: `FALSE`
 #'   (default), `TRUE` (one weight per variable or dissimilarity, the
@@ -660,16 +598,11 @@ update.som_model <- function(object, ...) {
 #'   each variable or dissimilarity (one weight per group, see the section
 #'   "Adaptive weights of the variables").
 #' @returns An object of class `"som_batch"` and `"som_algorithm"`, a list
-#'   with components `annealing`, `max_iter`, `cut`, `robust`, `tuning` and
+#'   with components `annealing`, `max_iter`, `cut`, `robust` (the
+#'   specification of the robust updates, `NULL` without them) and
 #'   `adaptive`.
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,
 #'   Springer Series in Information Sciences 30, Springer.
-#'
-#'   López-Rubio, E., Palomo, E. J. and Domínguez, E. (2015) Robust
-#'   self-organization with M-estimators, *Neurocomputing*, 151, 408--423.
-#'
-#'   Kim, J. and Scott, C. D. (2012) Robust kernel density estimation,
-#'   *Journal of Machine Learning Research*, 13, 2529--2565.
 #'
 #'   de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016) Batch SOM
 #'   algorithms for interval-valued data with automatic weighting of the
@@ -683,12 +616,8 @@ update.som_model <- function(object, ...) {
 #' model <- som_model(som_grid(6, 5), algorithm = som_batch("stepwise"))
 #'
 #' # robust updates
-#' som_batch(robust = "huber")
-#' map <- fit(
-#'   som_model(som_grid(6, 5), algorithm = som_batch(robust = "median")),
-#'   scale(iris[1:4])
-#' )
-#' map
+#' som_batch(robust = TRUE)
+#' som_batch(robust = som_robust("median"))
 #'
 #' # adaptive weights of the variables
 #' model <- som_model(som_grid(6, 5),
@@ -699,31 +628,19 @@ update.som_model <- function(object, ...) {
 #' map$variable_weights
 #' @export
 som_batch <- function(annealing = c("continuous", "stepwise"),
-                      max_iter = NULL, cut = 1e-7,
-                      robust = c(
-                        "none", "huber", "bisquare", "absolute", "median"
-                      ),
-                      tuning = NULL, adaptive = FALSE) {
+                      max_iter = NULL, cut = 1e-7, robust = FALSE,
+                      adaptive = FALSE) {
   annealing <- rlang::arg_match(annealing)
-  robust <- rlang::arg_match(robust)
+  robust <- robust_specification(robust)
   check_adaptive_argument(adaptive)
-  if (is_adaptive(adaptive) && robust != "none") {
+  if (is_adaptive(adaptive) && !is.null(robust)) {
     cli::cli_abort(
       c("The adaptive weights of the variables and the robust updates
          cannot be combined",
-        "i" = "Use {.code robust = \"none\"} or {.code adaptive = FALSE}."
+        "i" = "Use {.code robust = FALSE} or {.code adaptive = FALSE}."
       ),
       class = "yasomi_error_unsupported"
     )
-  }
-  if (is.null(tuning)) {
-    tuning <- switch(robust,
-      huber = 2,
-      bisquare = 7,
-      NA_real_
-    )
-  } else {
-    check_number(tuning, positive = TRUE)
   }
   if (is.null(max_iter)) {
     max_iter <- switch(annealing,
@@ -736,7 +653,7 @@ som_batch <- function(annealing = c("continuous", "stepwise"),
   structure(
     list(
       annealing = annealing, max_iter = max_iter, cut = cut,
-      robust = robust, tuning = tuning, adaptive = adaptive
+      robust = robust, adaptive = adaptive
     ),
     class = c("som_batch", "som_algorithm")
   )
@@ -843,17 +760,17 @@ algorithm_description <- function(algorithm) {
 #' Code of the robust updates of an algorithm in the compiled code
 #'
 #' @param algorithm an object of class `"som_algorithm"`.
-#' @returns 0 without robust updates (`"none"`, or an algorithm without
-#'   robust updates), 1 for `"huber"`, 2 for `"bisquare"`, 3 for
-#'   `"absolute"`, 4 for `"median"` (the coordinate-wise medians, which
-#'   have no robust weights).
+#' @returns 0 without robust updates (or for an algorithm without robust
+#'   updates), 1 for `"huber"`, 2 for `"bisquare"`, 3 for `"absolute"`, 4
+#'   for `"median"` (the coordinate-wise medians, which have no robust
+#'   weights).
 #' @noRd
 robust_code <- function(algorithm) {
-  robust <- algorithm$robust
-  if (is.null(robust)) {
+  method <- algorithm$robust$method
+  if (is.null(method)) {
     return(0)
   }
-  match(robust, c("none", "huber", "bisquare", "absolute", "median")) - 1
+  match(method, c("huber", "bisquare", "absolute", "median"))
 }
 
 #' Describe the robust updates of a batch algorithm
@@ -870,18 +787,10 @@ robust_description <- function(algorithm) {
     groups <- length(unique(algorithm$adaptive))
     return(sprintf(", adaptive weights of %d groups of variables", groups))
   }
-  if (is.null(robust) || robust == "none") {
+  if (is.null(robust)) {
     return("")
   }
-  switch(robust,
-    huber = sprintf(", Huber's robust weights (tuning %s)", algorithm$tuning),
-    bisquare = sprintf(
-      ", bisquare robust weights (tuning %s)",
-      algorithm$tuning
-    ),
-    absolute = ", absolute robust weights (spatial medians)",
-    median = ", coordinate-wise medians"
-  )
+  paste0(", ", robust_method_description(robust))
 }
 
 #' Training parameters of the low-level training loops
@@ -918,11 +827,7 @@ model_control <- function(model, keep_history = FALSE) {
     normalised = model$normalised && model$assignment == "heskes",
     assignment = model$assignment, cut = model$algorithm$cut,
     robust.int = robust_code(model$algorithm),
-    tuning = if (is.null(model$algorithm$tuning)) {
-      NA_real_
-    } else {
-      model$algorithm$tuning
-    },
+    tuning = model$algorithm$robust$tuning %||% NA_real_,
     adaptive = model$algorithm$adaptive,
     kernel.int = switch(kernel,
       gaussian = 0,

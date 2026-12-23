@@ -735,7 +735,9 @@ given by `fortify()` methods and by functions returning data frames.
 
 ## Robust maps
 
-* `som_batch()` gains `robust` and `tuning`: the batch updates of maps of
+* `som_batch()` gains `robust`, which takes the robust updates specified
+  by `som_robust(method, tuning)` (or `TRUE` for its default, #218): the
+  batch updates of maps of
   vector, dissimilarity and kernel data become those of M-estimators,
   computed by iteratively reweighted means (López-Rubio et al., 2015), with
   Huber's weights, Tukey's biweight or the weights of spatial medians
@@ -744,7 +746,7 @@ given by `fortify()` methods and by functions returning data frames.
   kernels, the robust maps are those of the vector data that the
   dissimilarities or the kernel describe: for a kernel, the prototypes are
   M-estimators in its feature space (Kim and Scott, 2012).
-* `som_batch(robust = "median")` makes the prototypes of vector data
+* `som_robust("median")` makes the prototypes of vector data
   coordinate-wise medians: each variable of a prototype is the median of
   this variable over the observations, weighted by the influences of their
   units, which minimises the sum of their absolute differences. The

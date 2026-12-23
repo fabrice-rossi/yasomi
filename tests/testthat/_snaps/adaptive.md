@@ -43,11 +43,11 @@
 ---
 
     Code
-      som_batch(robust = "huber", adaptive = TRUE)
+      som_batch(robust = TRUE, adaptive = TRUE)
     Condition
       Error in `som_batch()`:
       ! The adaptive weights of the variables and the robust updates cannot be combined
-      i Use `robust = "none"` or `adaptive = FALSE`.
+      i Use `robust = FALSE` or `adaptive = FALSE`.
 
 ---
 

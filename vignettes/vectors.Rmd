@@ -224,12 +224,13 @@ them are far off; the means impute the same value to every country.
 The batch update of a prototype is the mean of the observations of the
 neighbourhood of its unit, weighted by their influences: an observation far
 from all the prototypes pulls the prototype of its unit, and those of the
-neighbouring units, towards it. With `som_batch(robust = ...)`, the updates
-become those of M-estimators (López-Rubio et al., 2015): after each
+neighbouring units, towards it. With `som_batch(robust = som_robust(...))`,
+the updates become those of M-estimators (López-Rubio et al., 2015): after each
 assignment, each observation gets a robust weight computed from its
 distance to the prototype of its unit, divided by the median of these
 distances, and the updates use the product of these weights and of the
-weights of the observations. `"huber"` gives the weight 1 to the
+weights of the observations. The method `"huber"` (the default of
+`som_robust()`) gives the weight 1 to the
 observations up to `tuning` times the median distance (2 by default), and
 decreasing weights beyond; `"bisquare"` (Tukey's biweight) decreases
 smoothly to 0 at `tuning` times the median distance (7 by default);
@@ -239,7 +240,9 @@ a prototype is the median of this variable over the observations of the
 neighbourhood of its unit, weighted by their influences.
 
 ```{r robust}
-robust <- fit(update(model, algorithm = som_batch(robust = "bisquare")), X)
+robust <- fit(
+  update(model, algorithm = som_batch(robust = som_robust("bisquare"))), X
+)
 robust
 ```
 
@@ -297,7 +300,9 @@ smooth the map less.
 #|   u-matrix has more contrast: darker on the left, darkest in the bottom
 #|   left corner, with light green cells at the bottom right and its only
 #|   yellow cell in the top right corner.
-median_map <- fit(update(model, algorithm = som_batch(robust = "median")), X)
+median_map <- fit(
+  update(model, algorithm = som_batch(robust = som_robust("median"))), X
+)
 robust_maps <- list(standard = map, robust = robust, median = median_map)
 robust_plots <- lapply(names(robust_maps), function(name) {
   autoplot(robust_maps[[name]], type = "u_matrix") + ggtitle(name)
