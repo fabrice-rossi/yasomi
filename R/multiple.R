@@ -73,6 +73,12 @@ fit_som.dist_list <- function(data, model, weights, keep_data, keep_history,
     call = call
   )
   control <- model_control(model, keep_history)
+  squared <- lapply(data, function(d) as.matrix(d)^2)
+  # the dissimilarities start standardised, the initialisation included
+  alpha[] <- initial_weights(
+    vapply(squared, total_dissimilarity, numeric(1), weights),
+    adaptive_groups(model$algorithm$adaptive)
+  )
   prototypes <- compute_init(model$init, combine_dissimilarities(data, alpha),
     model$grid, weights,
     call = call
@@ -80,8 +86,7 @@ fit_som.dist_list <- function(data, model, weights, keep_data, keep_history,
   prototypes <- complete_initial_coefficients(prototypes, verbose)
   result <- with_negative_summary(
     multiple_relational_som(
-      model$grid, lapply(data, function(d) as.matrix(d)^2), prototypes,
-      weights, control
+      model$grid, squared, prototypes, weights, control, alpha
     ),
     call = call
   )
@@ -144,8 +149,9 @@ combine_new_dissimilarities <- function(object, new_data, call) {
 #' Batch relational SOM with adaptive weights of several dissimilarities
 #'
 #' The relational SOM of the combination \eqn{\sum_m \alpha_m D_m^2} of
-#' the squared dissimilarities, whose weights (of product 1) are updated
-#' after each update of the prototypes by the closed form of
+#' the squared dissimilarities, whose weights (of product 1) start from
+#' `initial_weights()` and are updated after each update of the prototypes
+#' by the closed form of
 #' `adaptive_som()`: the dispersion of the dissimilarities \eqn{m} is
 #' \eqn{S_m = \frac{1}{2} \sum_u n_u \beta_u^T D_m^2 \beta_u}{S[m] = 1/2
 #' sum_u n[u] t(beta[u]) D[m]^2 beta[u]}, where \eqn{\beta_u}{beta[u]} are
@@ -158,12 +164,13 @@ combine_new_dissimilarities <- function(object, new_data, call) {
 #'   to one.
 #' @param weights the weights of the observations, or `NULL`.
 #' @param control the training parameters given by `model_control()`.
+#' @param start the initial weights of the dissimilarities.
 #' @returns A list with components `prototypes`, `unit`, `trace`, `history`
 #'   and `cache` (as for `relational_som_continuous()`) and `alpha`, the
 #'   final weights of the dissimilarities.
 #' @noRd
 multiple_relational_som <- function(somgrid, squared, prototypes, weights,
-                                    control) {
+                                    control, start) {
   n <- nrow(squared[[1]])
   if (is.null(weights)) {
     weights <- rep(1, n)
@@ -207,7 +214,7 @@ multiple_relational_som <- function(somgrid, squared, prototypes, weights,
     state$diss <- combine(state$alpha)
     state
   }
-  alpha <- rep(1, length(squared))
+  alpha <- unname(start)
   result <- batch_schedule(
     control,
     list(

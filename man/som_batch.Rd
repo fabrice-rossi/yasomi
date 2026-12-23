@@ -154,12 +154,24 @@ square root of its weight), as the scaling of the data (see the
 \code{scaling} argument of \code{\link[=som_model]{som_model()}}), which includes these weights, so
 that \code{\link[=predict]{predict()}} and the quality measures use the weighted distances.
 
+The weights start from those that this formula gives to the total
+dispersions of the variables, their variances weighted by the weights of
+the observations. These are the dispersions of a map of a single unit:
+the initial weights are inversely proportional to the variances, with a
+product of 1, and the variables start standardised. The initialisation
+of the model is computed on the variables weighted in the same way (given
+prototypes are used as they are). The map therefore does not depend on
+the units of the variables: multiplying a variable by a constant changes
+its weight, not the map. The weights themselves depend on the units.
+
 \code{adaptive} can also be a vector giving the group of each variable, in
 the order of the columns of the data: a group holds for instance the
 indicators coming from the same source, or the dummy variables coding
 the same factor. The variables of a group share their weight, adapted in
 the same way from the sum of their dispersions, under the constraint that
-the product of the weights of the groups is 1.
+the product of the weights of the groups is 1. The groups start
+standardised: multiplying all the variables of a group by the same
+constant does not change the map.
 
 The variables are those of the user: with factors or a formula (see the
 section "Factors" of \code{\link[=som_model]{som_model()}}), the columns of a variable, the

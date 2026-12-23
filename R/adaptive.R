@@ -2,7 +2,8 @@
 #'
 #' Runs the batch algorithm on vector data with the squared distances
 #' \eqn{\sum_j \lambda_j (x_j - m_j)^2}, with one weight \eqn{\lambda_j} per
-#' variable. The weights have a product of 1 and are updated after each
+#' variable. The weights have a product of 1. They start from
+#' `initial_weights()` (standardised variables), and are updated after each
 #' update of the prototypes by the closed form of de Carvalho et al. (2016):
 #' \eqn{\lambda_j = (\prod_l S_l)^{1/p} / S_j}{lambda[j] = prod(S)^(1/p) /
 #' S[j]}, where \eqn{S_j} is the sum over the observations and the units of
@@ -15,11 +16,13 @@
 #' @param prototypes the initial prototypes.
 #' @param weights the weights of the observations, or `NULL`.
 #' @param control the training parameters given by `model_control()`.
+#' @param start the initial weights of the variables.
 #' @returns A list with components `prototypes` (in the space of the
 #'   data), `unit`, `trace`, `history` (as for `batchsom_lowlevel()`) and
 #'   `variable_weights`, the final weights of the variables.
 #' @noRd
-adaptive_som <- function(somgrid, data, prototypes, weights, control) {
+adaptive_som <- function(somgrid, data, prototypes, weights, control,
+                         start) {
   n <- nrow(data)
   units <- somgrid$size
   if (is.null(weights)) {
@@ -60,7 +63,7 @@ adaptive_som <- function(somgrid, data, prototypes, weights, control) {
     control,
     list(
       unit = rep(1L, n), prototypes = prototypes,
-      lambda = rep(1, ncol(data))
+      lambda = start
     ),
     assign, update
   )
@@ -107,6 +110,85 @@ adaptive_weights <- function(dispersion, previous, groups = NULL) {
   }
   dispersion <- pmax(dispersion, 1e-10 * largest)
   exp(mean(log(dispersion))) / dispersion
+}
+
+#' Initial adaptive weights
+#'
+#' The adaptive weights start from the weights that the closed form of
+#' `adaptive_weights()` gives to the total dispersions of the views, which
+#' are the dispersions of a map of a single unit: inversely proportional to
+#' the total dispersions, with a product of 1. The views (variables, groups
+#' of variables or dissimilarities) then start standardised, and the map
+#' does not depend on their units: neither the closed form nor this start
+#' change when a view is multiplied by a constant.
+#'
+#' @param dispersion the total dispersions of the variables or of the
+#'   dissimilarities, given by `total_dispersions()` or
+#'   `total_dissimilarity()`.
+#' @param groups the groups (integers from 1), or `NULL` for one weight per
+#'   dispersion.
+#' @returns The initial weights, one per dispersion.
+#' @noRd
+initial_weights <- function(dispersion, groups = NULL) {
+  adaptive_weights(dispersion, rep(1, length(dispersion)), groups)
+}
+
+#' Total dispersions of the variables
+#'
+#' @param data a numeric matrix without missing values.
+#' @param weights the weights of the observations, or `NULL`.
+#' @returns The weighted mean squared deviation of each variable from its
+#'   weighted mean, \eqn{\sum_i w_i (x_{ij} - \bar x_j)^2 / \sum_i w_i}.
+#' @noRd
+total_dispersions <- function(data, weights) {
+  if (is.null(weights)) {
+    weights <- rep(1, nrow(data))
+  }
+  centre <- colSums(weights * data) / sum(weights)
+  colSums(weights * sweep(data, 2, centre)^2) / sum(weights)
+}
+
+#' Total dispersion of a dissimilarity
+#'
+#' @param squared the matrix of the squared dissimilarities.
+#' @param weights the weights of the observations, or `NULL`.
+#' @returns Half the weighted mean of the squared dissimilarities,
+#'   \eqn{\sum_{i,k} w_i w_k d_{ik}^2 / (2 (\sum_i w_i)^2)}: the total
+#'   dispersion of `total_dispersions()`, summed over the variables, when
+#'   the dissimilarity is the Euclidean distance between vectors.
+#' @noRd
+total_dissimilarity <- function(squared, weights) {
+  if (is.null(weights)) {
+    weights <- rep(1, nrow(squared))
+  }
+  drop(weights %*% squared %*% weights) / (2 * sum(weights)^2)
+}
+
+#' Initial prototypes of a map with adaptive weights
+#'
+#' The initialisation of the model computed on the data whose variables are
+#' multiplied by the square roots of the initial weights (the standardised
+#' views), its prototypes given back in the units of the data, so that they
+#' do not depend on the units of the views either. Given prototypes are
+#' kept as they are.
+#'
+#' @param init the initialisation of the model.
+#' @param data a numeric matrix without missing values.
+#' @param grid the prior structure.
+#' @param weights the weights of the observations, or `NULL`.
+#' @param start the initial weights of the variables.
+#' @param call the environment of the call, for the error messages.
+#' @returns The matrix of the initial prototypes.
+#' @noRd
+adaptive_init <- function(init, data, grid, weights, start, call) {
+  if (inherits(init, "som_init_given")) {
+    return(compute_init(init, data, grid, weights, call = call)$prototypes)
+  }
+  root <- sqrt(start)
+  prototypes <- compute_init(init, sweep(data, 2, root, "*"), grid, weights,
+    call = call
+  )$prototypes
+  sweep(prototypes, 2, root, "/")
 }
 
 #' Adaptive weights of an algorithm

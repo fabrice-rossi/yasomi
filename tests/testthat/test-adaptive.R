@@ -1,13 +1,24 @@
 # Naive batch SOM with adaptive weights of the variables (continuous
 # annealing): assignment with the weighted distances, update of the
-# prototypes, then of the weights (de Carvalho et al., 2016)
+# prototypes, then of the weights (de Carvalho et al., 2016). The weights
+# start inversely proportional to the total dispersions of the variables
+# (or groups), with a product of 1.
 naive_adaptive <- function(model, X, weights = NULL, groups = NULL) {
   n <- nrow(X)
   if (is.null(weights)) {
     weights <- rep(1, n)
   }
+  closed_form <- function(dispersion) {
+    if (is.null(groups)) {
+      prod(dispersion)^(1 / ncol(X)) / dispersion
+    } else {
+      total <- as.vector(tapply(dispersion, groups, sum))
+      (prod(total)^(1 / length(total)) / total)[groups]
+    }
+  }
   prototypes <- unname(model$init$prototypes)
-  lambda <- rep(1, ncol(X))
+  centre <- colSums(weights * X) / sum(weights)
+  lambda <- closed_form(colSums(weights * sweep(X, 2, centre)^2))
   assign <- function(prototypes, lambda) {
     distances <- t(apply(X, 1, function(x) {
       colSums(lambda * (t(prototypes) - x)^2)
@@ -30,12 +41,7 @@ naive_adaptive <- function(model, X, weights = NULL, groups = NULL) {
     dispersion <- vapply(seq_len(ncol(X)), function(j) {
       sum(influence * outer(prototypes[, j], X[, j], "-")^2)
     }, numeric(1))
-    if (is.null(groups)) {
-      lambda <- prod(dispersion)^(1 / ncol(X)) / dispersion
-    } else {
-      total <- as.vector(tapply(dispersion, groups, sum))
-      lambda <- (prod(total)^(1 / length(total)) / total)[groups]
-    }
+    lambda <- closed_form(dispersion)
   }
   final <- assign(prototypes, lambda)
   list(
@@ -111,6 +117,62 @@ test_that("groups of variables share their adaptive weights (#64)", {
     error = TRUE
   )
   expect_equal(adaptive_weights(c(1, 3, 4), c(1, 1, 1), c(1, 1, 2)), c(1, 1, 1))
+})
+
+test_that("the adaptive maps do not depend on the units of the variables (#215)", {
+  d <- adaptive_data()
+  inits <- list(som_init_pca(), som_init_random("kmeans++"))
+  # a view (a variable or a group) multiplied as a whole by a constant
+  cases <- list(
+    list(adaptive = TRUE, factors = c(1, 10, 1, 0.25, 7)),
+    list(adaptive = c(1, 1, 2, 2, 3), factors = c(10, 10, 0.25, 0.25, 7))
+  )
+  for (case in cases) {
+    adaptive <- case$adaptive
+    factors <- case$factors
+    rescaled <- sweep(d$X, 2, factors, "*")
+    for (init in inits) {
+      model <- som_model(som_grid(5, 4),
+        init = init, algorithm = som_batch(adaptive = adaptive)
+      )
+      map <- withr::with_seed(3, fit(model, d$X, weights = d$weights))
+      other <- withr::with_seed(3, fit(model, rescaled, weights = d$weights))
+      expect_identical(other$unit, map$unit)
+      # the weights compensate the units, up to a common factor that keeps
+      # their product at 1, and so do the prototypes of the weighted space
+      ratio <- other$variable_weights * factors^2 / map$variable_weights
+      expect_equal(ratio, rep(ratio[[1]], 5), ignore_attr = TRUE)
+      expect_equal(other$prototypes, map$prototypes * sqrt(ratio[[1]]),
+        ignore_attr = TRUE
+      )
+    }
+  }
+})
+
+test_that("the adaptive weights start from those of a map of a single unit (#215)", {
+  d <- adaptive_data()
+  X <- sweep(d$X, 2, c(1, 10, 0.1, 3, 1), "*")
+  centre <- colSums(d$weights * X) / sum(d$weights)
+  total <- colSums(d$weights * sweep(X, 2, centre)^2) / sum(d$weights)
+  single <- som_model(som_grid(1, 1), algorithm = som_batch(adaptive = TRUE))
+  map <- fit(single, X, weights = d$weights)
+  # inversely proportional to the total dispersions, of product 1
+  expect_equal(map$variable_weights, prod(total)^(1 / 5) / total,
+    ignore_attr = TRUE
+  )
+  expect_equal(total_dispersions(X, d$weights), total)
+  expect_equal(initial_weights(total), map$variable_weights,
+    ignore_attr = TRUE
+  )
+  groups <- c(1, 1, 2, 2, 3)
+  grouped <- fit(update(single, algorithm = som_batch(adaptive = groups)), X,
+    weights = d$weights
+  )
+  sums <- as.vector(tapply(total, groups, sum))
+  expect_equal(grouped$variable_weights,
+    (prod(sums)^(1 / 3) / sums)[groups],
+    ignore_attr = TRUE
+  )
 })
 
 test_that("a map with adaptive weights uses the weighted distances", {

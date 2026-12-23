@@ -89,20 +89,27 @@ fit_som.default <- function(data, model, weights, keep_data, keep_history,
   control <- model_control(model, keep_history)
   scaling <- data_scaling(data, weights, model$scaling, coding)
   data <- apply_scaling(data, scaling)
-  prototypes <- compute_init(model$init, data, model$grid, weights,
-    call = call
-  )$prototypes
   adaptive <- is_adaptive(model$algorithm$adaptive)
   if (adaptive) {
     check_adaptive(model, data, coding, call)
     control$adaptive <- adaptive_columns(model$algorithm$adaptive, coding)
+    start <- initial_weights(
+      total_dispersions(data, weights), adaptive_groups(control$adaptive)
+    )
+    prototypes <- adaptive_init(model$init, data, model$grid, weights, start,
+      call = call
+    )
+  } else {
+    prototypes <- compute_init(model$init, data, model$grid, weights,
+      call = call
+    )$prototypes
   }
   result <- if (inherits(model$algorithm, "som_online")) {
     online_som_numeric(
       model$grid, data, prototypes, weights, model, keep_history
     )
   } else if (adaptive) {
-    adaptive_som(model$grid, data, prototypes, weights, control)
+    adaptive_som(model$grid, data, prototypes, weights, control, start)
   } else {
     batchsom_lowlevel(
       model$grid, data, prototypes,
