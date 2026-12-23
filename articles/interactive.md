@@ -460,6 +460,11 @@ plotly::plot_geo(shared,
   plotly::layout(geo = list(
     projection = list(type = "natural earth"), showcountries = TRUE
   ))
+#> Warning in .local(x, ...): No method asJSON S3 class: formula
+#> Warning in .local(x, ...): No method asJSON S3 class: formula
+#> Warning in .local(x, ...): No method asJSON S3 class: formula
+#> Warning in .local(x, ...): No method asJSON S3 class: formula
+#> Warning in .local(x, ...): No method asJSON S3 class: formula
 ```
 
 The landscape of the u-matrix (`type = "surface"`) and the projection

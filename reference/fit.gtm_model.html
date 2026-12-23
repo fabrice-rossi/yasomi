@@ -96,8 +96,10 @@ a kernel (Gisbrecht, Mokbel and Hammer, 2011; see the section
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
-<dd><p>the data: a numeric matrix or data frame, a <code>"dist"</code> object
-or a kernel matrix (see the section "Dissimilarities and kernels").</p></dd>
+<dd><p>the data: a numeric matrix or data frame, the principal
+coordinates of vector data (see the section "Principal coordinates"),
+a <code>"dist"</code> object or a kernel matrix (see the section "Dissimilarities
+and kernels").</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -128,6 +130,7 @@ class <code>"yasomi_message_training"</code>.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A fitted mapping, an object of class <code>"gtm_fit"</code> (and
 <code>"gtm_numeric"</code>, <code>"som_numeric"</code> and <code>"som_fit"</code> for vector data,
+after <code>"som_reduced"</code> for principal coordinates,
 <code>"gtm_relational"</code>, <code>"som_relational"</code> and <code>"som_fit"</code> for
 dissimilarities, <code>"gtm_kernel"</code>, <code>"som_kernel"</code> and <code>"som_fit"</code> for a
 kernel): a list with the components of a self-organising map fitted to
@@ -147,6 +150,8 @@ variables of vector data (see the section "Dissimilarities and
 kernels");</p></li>
 <li><p><code>scale</code>: for dissimilarities and kernels, the factor dividing the
 dissimilarities during the fit (1 without scaling);</p></li>
+<li><p><code>reduction</code>: for principal coordinates, the <code>rotation</code>, <code>centre</code>,
+<code>sdev</code> and <code>variance</code> of the reduction (see <code><a href="reduced_data.html">reduced_data()</a></code>);</p></li>
 <li><p><code>converged</code>: whether the fit converged before <code>max_iter</code> iterations.</p></li>
 </ul></div>
     <div class="section level2">
@@ -228,6 +233,28 @@ dissimilarities given, and new observations are given unscaled.</p>
 <code>"prototypes"</code> (without <code>values</code>) and <code>"projection"</code> of
 <a href="autoplot.gtm_fit.html">autoplot()</a> need a GTM of vector data, and
 <a href="tidiers.html">augment()</a> the data of the observations.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="principal-coordinates">Principal coordinates<a class="anchor" aria-label="anchor" href="#principal-coordinates"></a></h2>
+
+
+<p>The GTM of the principal coordinates of vector data (see
+<code><a href="reduced_data.html">reduced_data()</a></code>) is the GTM of vector data fitted to the coordinates:
+the cost of an iteration grows with their number, not with the number of
+variables. Its mapping and its Gaussians live in the subspace of the
+principal axes, so that its log-likelihood is that of the coordinates.
+Its prototypes are shown in the original variables, as those of a
+self-organising map of principal coordinates: the component planes and
+the glyphs of <a href="autoplot.gtm_fit.html">autoplot()</a>, <code><a href="som_plotly.html">som_plotly()</a></code> and
+<code><a href="som_girafe.html">som_girafe()</a></code> draw the original variables. The original observations
+are not kept: the R squared in the titles of the planes is the share of
+the variance of the projections of the observations on the principal
+axes. <a href="predict.som_numeric.html">predict()</a>, <code><a href="responsibilities.html">responsibilities()</a></code>,
+<code><a href="responsibilities.html">posterior_means()</a></code> and <a href="logLik.gtm_fit.html">logLik()</a> take new data in
+the original variables. The magnification factors are those of the
+mapping in the space of the original variables, as the principal axes
+are orthonormal. The data cannot be scaled by <code>scaling</code> in
+<code><a href="gtm_model.html">gtm_model()</a></code>: scale them before their reduction.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

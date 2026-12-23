@@ -13,7 +13,8 @@ reduces the sparse matrix to its leading principal components, computed
 by a randomised algorithm without ever making the matrix dense, and the
 map is fitted to these coordinates. This is a centred version of latent
 semantic analysis (Deerwester et al., 1990). This article maps the 20
-Newsgroups, messages posted to twenty discussion groups of Usenet.
+Newsgroups, messages posted to twenty discussion groups of Usenet, with
+a self-organising map and a generative topographic mapping.
 
 ``` r
 
@@ -201,7 +202,7 @@ reduction
 #> • 11268 observations, 29338 variables.
 #> • 50 coordinates, holding 5.95% of the variance.
 time[["elapsed"]]
-#> [1] 2.554
+#> [1] 2.525
 ```
 
 They hold a small share of the variance: the spectrum of documents is
@@ -399,6 +400,87 @@ c(
 The map was fitted without the groups, and its units guess them for
 messages posted later, as a classifier by the nearest prototype would.
 
+## A generative topographic mapping
+
+[`fit()`](https://generics.r-lib.org/reference/fit.html) fits a
+generative topographic mapping (GTM, Bishop, Svensén and Williams, 1998;
+see
+[`vignette("gtm")`](https://fabrice-rossi.github.io/yasomi/articles/gtm.md))
+to the same coordinates. Its latent points sample the map more finely
+than the units of a self-organising map:
+
+``` r
+
+time <- system.time(
+  gtm <- fit(gtm_model(som_grid(30, 24, topology = "hexagonal")), reduction)
+)
+gtm
+#> 
+#> ── Generative topographic mapping ──
+#> 
+#> • Principal coordinates of 29338 variables: 50 coordinates, holding 5.95% of
+#> the variance.
+#> • Grid: hexagonal grid of 30 x 24 units, diameter 35.59.
+#> • Basis: 12 Gaussian functions and a constant, on a hexagonal grid of 4 x 3
+#> units, diameter 3.464, standard deviation 9.881 (width 1).
+#> • Regularisation: 0.001.
+#> • Training: EM algorithm, 58 iterations, converged.
+#> • Variance of the Gaussians: 0.0008327.
+time[["elapsed"]]
+#> [1] 47.274
+```
+
+The GTM is a density: each message is spread over the latent points by
+their responsibilities for it, and drawn at their mean, over the
+magnification factors of the mapping:
+
+``` r
+
+autoplot(gtm, colour = subject[train]) +
+  labs(colour = "subject") +
+  theme(legend.position = "bottom", legend.box = "vertical")
+```
+
+![The posterior means of the training messages on the map of the GTM,
+coloured by subject, over grey bands of the magnification factors, light
+in the middle of the map and darker towards its edges. Computers fill
+the upper left part, science the top middle, with a line of messages
+down to the bottom middle, for sale the lower left corner, recreation
+the lower right part, politics the right side from the upper right
+corner to the middle, and religion the right edge. A band across the
+middle of the map, from the left edge to the centre, mixes all the
+subjects.](documents_files/figure-html/gtm-means-1.png)
+
+The subjects take regions of their own, as on the self-organising map,
+and the messages of no clear subject spread along a band across the
+middle of the map.
+
+Its component planes are those of the words, as for the self-organising
+map: the mapping, evaluated anywhere on the map, is expressed in the
+weights of the words. The title of each plane gives the share of the
+variance of the word that the map explains. The training messages are
+kept by their coordinates only, so this share is that of their
+projections on the principal axes:
+
+``` r
+
+autoplot(gtm, type = "components", variables = words) &
+  theme(legend.position = "bottom")
+```
+
+![Four smooth maps of the weight of a word in the mapping, each on its
+own scale, faded to white where the messages are scarce, with their R
+squared in their titles: windows (0.55) is heavy in the upper left part,
+among the computers, space (0.11) just above the centre of the map,
+below the science messages of the top middle, god (0.76) at the middle
+of the right edge, with religion, and gun (0.40) in the upper right
+corner, among the
+politics.](documents_files/figure-html/gtm-words-1.png)
+
+Each word is heavy in the region of its subject. The planes are faded
+where the messages are scarce: there the mapping only interpolates
+between the regions of the messages.
+
 ## How many coordinates?
 
 The number of coordinates sets what the map sees of the messages. The
@@ -467,6 +549,9 @@ science reaches the centre and politics is split by empty
 units.](documents_files/figure-html/rank-maps-1.png)
 
 ## References
+
+Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998) GTM: the
+generative topographic mapping, *Neural Computation*, 10(1), 215–234.
 
 Deerwester, S., Dumais, S. T., Furnas, G. W., Landauer, T. K. and
 Harshman, R. (1990) Indexing by latent semantic analysis, *Journal of

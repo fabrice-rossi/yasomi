@@ -32,8 +32,10 @@ fit(
 
 - data:
 
-  the data: a numeric matrix or data frame, a `"dist"` object or a
-  kernel matrix (see the section "Dissimilarities and kernels").
+  the data: a numeric matrix or data frame, the principal coordinates of
+  vector data (see the section "Principal coordinates"), a `"dist"`
+  object or a kernel matrix (see the section "Dissimilarities and
+  kernels").
 
 - ...:
 
@@ -64,10 +66,11 @@ fit(
 ## Value
 
 A fitted mapping, an object of class `"gtm_fit"` (and `"gtm_numeric"`,
-`"som_numeric"` and `"som_fit"` for vector data, `"gtm_relational"`,
-`"som_relational"` and `"som_fit"` for dissimilarities, `"gtm_kernel"`,
-`"som_kernel"` and `"som_fit"` for a kernel): a list with the components
-of a self-organising map fitted to the same type of data (see
+`"som_numeric"` and `"som_fit"` for vector data, after `"som_reduced"`
+for principal coordinates, `"gtm_relational"`, `"som_relational"` and
+`"som_fit"` for dissimilarities, `"gtm_kernel"`, `"som_kernel"` and
+`"som_fit"` for a kernel): a list with the components of a
+self-organising map fitted to the same type of data (see
 [`fit()`](https://generics.r-lib.org/reference/fit.html)), whose `trace`
 has one row per E step, with columns `iteration` (0 for the initial
 mapping), `log_likelihood`, `penalised_log_likelihood`, `beta`, `error`
@@ -88,6 +91,10 @@ mapping), `log_likelihood`, `penalised_log_likelihood`, `beta`, `error`
 
 - `scale`: for dissimilarities and kernels, the factor dividing the
   dissimilarities during the fit (1 without scaling);
+
+- `reduction`: for principal coordinates, the `rotation`, `centre`,
+  `sdev` and `variance` of the reduction (see
+  [`reduced_data()`](https://fabrice-rossi.github.io/yasomi/reference/reduced_data.md));
 
 - `converged`: whether the fit converged before `max_iter` iterations.
 
@@ -185,6 +192,35 @@ The prototypes are not vectors: the displays `"components"`,
 need a GTM of vector data, and
 [augment()](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
 the data of the observations.
+
+## Principal coordinates
+
+The GTM of the principal coordinates of vector data (see
+[`reduced_data()`](https://fabrice-rossi.github.io/yasomi/reference/reduced_data.md))
+is the GTM of vector data fitted to the coordinates: the cost of an
+iteration grows with their number, not with the number of variables. Its
+mapping and its Gaussians live in the subspace of the principal axes, so
+that its log-likelihood is that of the coordinates. Its prototypes are
+shown in the original variables, as those of a self-organising map of
+principal coordinates: the component planes and the glyphs of
+[autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md),
+[`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+and
+[`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md)
+draw the original variables. The original observations are not kept: the
+R squared in the titles of the planes is the share of the variance of
+the projections of the observations on the principal axes.
+[predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md),
+[`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md),
+[`posterior_means()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)
+and
+[logLik()](https://fabrice-rossi.github.io/yasomi/reference/logLik.gtm_fit.md)
+take new data in the original variables. The magnification factors are
+those of the mapping in the space of the original variables, as the
+principal axes are orthonormal. The data cannot be scaled by `scaling`
+in
+[`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md):
+scale them before their reduction.
 
 ## References
 

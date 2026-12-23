@@ -27,11 +27,13 @@ posterior_means(object, new_data = NULL, ...)
   optional new observations, represented as for
   [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md):
   for a GTM of vector data, a numeric matrix or data frame with the
-  variables of the data, for a GTM of dissimilarities, their
-  dissimilarities with the observations used to fit the map (in rows),
-  for a GTM of a kernel, its values; by default, the observations used
-  to fit the map, which must have been kept (`keep_data = TRUE`) for
-  vector data and kernels.
+  variables of the data (the original variables for principal
+  coordinates, see
+  [`reduced_data()`](https://fabrice-rossi.github.io/yasomi/reference/reduced_data.md)),
+  for a GTM of dissimilarities, their dissimilarities with the
+  observations used to fit the map (in rows), for a GTM of a kernel, its
+  values; by default, the observations used to fit the map, which must
+  have been kept (`keep_data = TRUE`) for vector data and kernels.
 
 - ...:
 

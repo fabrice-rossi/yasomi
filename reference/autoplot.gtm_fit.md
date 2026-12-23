@@ -246,7 +246,9 @@ and Williams, 1997). The display is chosen by `type`:
   (default, when the map keeps its data), the planes are faded there,
   from half the mean density of the observations over the map to none.
   The density is the posterior mass of the units (see `"mass"`) smoothed
-  over a unit spacing.
+  over a unit spacing. A GTM of principal coordinates draws the planes
+  of the original variables (see the section "Principal coordinates" of
+  [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)).
 
 - `"prototypes"` and `"projection"`: the mapping, as for a
   self-organising map (see

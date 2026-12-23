@@ -133,7 +133,10 @@ their coordinates only, which the other displays,
 descriptions of the units use.
 [`predict()`](https://rdrr.io/r/stats/predict.html) and the quality
 measures take new data in the original variables, dense or sparse, and
-reduce them on the same axes.
+reduce them on the same axes. A generative topographic mapping is fitted
+to principal coordinates in the same way (see the section "Principal
+coordinates" of
+[`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)).
 
 ## References
 

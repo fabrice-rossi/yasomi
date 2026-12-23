@@ -48,8 +48,11 @@ class `"summary_gtm_fit"`, a list with components `model`,
 (the quantisation error), `n` (the number of observations), `empty` (the
 number of units with no observation), `type` (the type of the data:
 `"numerical"`, `"relational"` or `"kernel"`), `dimension` (the dimension
-of the space of the data) and `scale` (the factor dividing the
-dissimilarities, 1 for vector data).
+of the space of the data), `scale` (the factor dividing the
+dissimilarities, 1 for vector data) and `reduction` (the reduction of
+principal coordinates, see
+[`reduced_data()`](https://fabrice-rossi.github.io/yasomi/reference/reduced_data.md),
+or `NULL`).
 
 ## See also
 

@@ -1178,6 +1178,11 @@ plotly::plot_ly() |>
     ),
     yaxis = list(visible = FALSE)
   )
+#> Warning in .local(x, ...): No method asJSON S3 class: formula
+#> Warning in .local(x, ...): No method asJSON S3 class: formula
+#> Warning in .local(x, ...): No method asJSON S3 class: formula
+#> Warning in .local(x, ...): No method asJSON S3 class: formula
+#> Warning in .local(x, ...): No method asJSON S3 class: formula
 ```
 
 The `"selection"` display describes the départements selected in any
