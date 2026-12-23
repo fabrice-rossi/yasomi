@@ -312,45 +312,62 @@ The grid must sample the latent space finely enough for each candidate:
 on the grid of the GTM, the bases of up to 4 x 4 functions have about six
 latent points or more per spacing between their centres.
 
+`som_tune()` compares them by cross-validation. With `folds = 5`, it
+splits the countries into five folds at random and fits each candidate
+five times, each fold being left out once; the criterion is minus the
+log-likelihood per country of the countries left out, to minimise. Each
+candidate is then fitted to all the countries, whose log-likelihood per
+country and BIC are recorded as measures:
+
 ```{r basis}
 set.seed(1)
-train <- sample(nrow(X), 81)
-candidates <- expand.grid(side = 2:4, width = c(1, 2))
-scores <- t(apply(candidates, 1, function(candidate) {
-  model <- gtm_model(grid,
-    basis = som_grid(candidate["side"], candidate["side"],
-      topology = "hexagonal"
-    ),
-    width = candidate["width"]
-  )
-  all <- fit(model, X)
-  part <- fit(model, X[train, ])
-  c(
-    BIC = BIC(all), train = logLik(part),
-    test = logLik(part, X[-train, ])
-  )
-}))
-cbind(candidates, round(scores, 1))
+bases <- lapply(2:4, function(side) {
+  som_grid(side, side, topology = "hexagonal")
+})
+tuned <- som_tune(model, X,
+  basis = bases, width = c(1, 2), folds = 5,
+  measures = list("log_likelihood", BIC = BIC)
+)
+tuned$results[c("basis", "width", "criterion", "log_likelihood", "BIC")]
 ```
 
 ```{r best, include = FALSE}
-best <- which.max(scores[, "test"])
-smallest <- which.min(scores[, "BIC"])
+results <- tuned$results
+best <- results[tuned$best_index, ]
+smallest <- results[which.min(results$BIC), ]
+side <- function(basis) sub(" x .*", "", basis)
 ```
 
-The log-likelihood of the training data increases with the number of
-basis functions, while that of the other countries is largest with
-`r candidates$side[best]` x `r candidates$side[best]` basis functions of
-width `r candidates$width[best]`, and decreases beyond: the larger bases
-overfit the `r length(train)` countries of the fit. The BIC of the fits
-to all the countries also favours the small bases: it is smallest with
-`r candidates$side[smallest]` x `r candidates$side[smallest]` basis
-functions of width `r candidates$width[smallest]`.
+```{r basis-tuning, fig.height = 4.5}
+#| fig.alt: >
+#|   Four panels of measures of the six candidates against their basis
+#|   functions, 2 x 2, 3 x 3 and 4 x 4, with a point per width, purple for
+#|   width 1 and green for width 2, the best candidate (3 x 3 functions
+#|   of width 2) circled in orange: the quantisation error, the held-out
+#|   negative log-likelihood, the log-likelihood and the BIC. The
+#|   quantisation error decreases with the number of functions, and the
+#|   log-likelihood of the fits increases with it, more with width 1. The
+#|   held-out negative log-likelihood is lowest for 3 x 3 functions of
+#|   width 2, and highest by far for 4 x 4 functions of width 1. The BIC
+#|   is lowest for 2 x 2 functions of width 1 and grows with the number of
+#|   functions, faster with width 2.
+autoplot(tuned) + theme(legend.position = "bottom")
+```
+
+The log-likelihood of the countries of the fit increases with the number
+of basis functions, while that of the countries left out is largest with
+`r side(best$basis)` x `r side(best$basis)` basis functions of width
+`r best$width`, and decreases beyond: the larger bases overfit the
+countries of their fits, the more so with narrow functions. The BIC also
+favours the small bases: it is smallest with
+`r side(smallest$basis)` x `r side(smallest$basis)` basis functions of
+width `r smallest$width`.
 
 The component planes show what the larger bases do. Those of GDP per
 capita and of forest are drawn without fading, each from its minimum to
 its maximum, one map per row, for bases of 2 x 2, 3 x 3 and 4 x 4
-functions of width 1 fitted to the same `r length(train)` countries:
+functions of width 1 fitted to 81 countries drawn at random, a third of
+the countries being left out:
 
 ```{r basis-planes, fig.height = 6}
 #| fig.alt: >
@@ -365,16 +382,20 @@ functions of width 1 fitted to the same `r length(train)` countries:
 #|   the bottom right corner with 3 x 3, and several small maxima along the
 #|   bottom edge and bumps elsewhere with 4 x 4; its R squared grows from
 #|   0.48 to 0.83.
+set.seed(1)
+train <- sample(nrow(X), 81)
 sides <- 2:4
-wrap_plots(lapply(sides, function(side) {
+parts <- lapply(sides, function(side) {
   model <- gtm_model(grid,
     basis = som_grid(side, side, topology = "hexagonal"), width = 1
   )
-  part <- fit(model, X[train, ])
-  autoplot(part,
+  fit(model, X[train, ])
+})
+wrap_plots(lapply(seq_along(sides), function(k) {
+  autoplot(parts[[k]],
     type = "components", variables = c("gdp_per_capita", "forest"),
     fade = FALSE
-  ) + ggtitle(paste(side, "x", side, "basis functions"))
+  ) + ggtitle(paste(sides[k], "x", sides[k], "basis functions"))
 }), ncol = 1, guides = "collect")
 ```
 
@@ -382,6 +403,58 @@ With 2 x 2 functions, the planes are simple: a gradient, a single broad
 maximum. With 4 x 4 functions, it bends to follow the countries of
 the fit, and its planes have bumps of their own, which the other
 countries do not share: the overfitting seen in their likelihood.
+
+The log-likelihood of each observation tells how well the map represents
+it: an observation far from the mapping has a low log-likelihood.
+`augment()` gives those of the observations of the fit, and `logLik()`
+that of a new observation. Lin et al. (2018) check that a map covers the
+observations left out of its fit: no more than 15% of them should have a
+log-likelihood below the 5% quantile of those of the observations of the
+fit. Below this threshold, an observation lies where the map extrapolates
+the observations of its fit, and the map represents it badly. The share
+of such countries grows with the number of basis functions:
+
+```{r coverage}
+left_out <- X[-train, ]
+below <- lapply(parts, function(part) {
+  threshold <- quantile(augment(part)$.log_likelihood, 0.05)
+  likelihood <- vapply(seq_len(nrow(left_out)), function(i) {
+    as.numeric(logLik(part, left_out[i, , drop = FALSE]))
+  }, numeric(1))
+  likelihood < threshold
+})
+setNames(vapply(below, mean, numeric(1)), paste(sides, "x", sides))
+```
+
+Only the 4 x 4 basis exceeds the limit of 15%. The posterior means of the
+countries left out show those that the 2 x 2 and 4 x 4 bases represent
+badly:
+
+```{r coverage-maps, fig.height = 4}
+#| fig.alt: >
+#|   Two maps side by side, drawn as their outlines, of the GTMs with 2 x 2
+#|   and 4 x 4 basis functions fitted to 81 countries, with the posterior
+#|   means of the 40 countries left out, in blue when their log-likelihood
+#|   is below the 5% quantile of those of the countries of the fit and in
+#|   red otherwise, the blue ones named. With 2 x 2 functions, three
+#|   countries are below it: the United States in the bottom left corner,
+#|   and Ukraine and Timor-Leste in the lower half, left and right of the
+#|   centre. With 4 x 4 functions, twelve countries are below it, spread
+#|   over the map: the same three, South Africa, Mongolia, Bangladesh,
+#|   Kenya, Angola, Fiji, Bolivia, the Maldives and Tanzania.
+coverage_map <- function(k) {
+  covered <- ifelse(below[[k]], "below", "above")
+  autoplot(parts[[k]],
+    new_data = left_out, colour = covered, background = "none",
+    labels = ifelse(below[[k]], rownames(left_out), NA)
+  ) +
+    labs(colour = "log-likelihood") +
+    ggtitle(paste(sides[k], "x", sides[k], "basis functions"))
+}
+(coverage_map(1) | coverage_map(3)) +
+  plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
+```
 
 ## Comparison with the SOM
 

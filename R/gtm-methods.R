@@ -206,19 +206,22 @@ latent_means <- function(grid, responsibilities) {
 #' object of class `"logLik"`, from which [AIC()] and [BIC()] compute the
 #' information criteria.
 #'
-#' The log-likelihood of an observation is that of the mixture of the
-#' Gaussians centred on the prototypes, of equal priors and of variance
-#' \eqn{\beta^{-1}}{1 / beta}, on its observed variables. The
-#' log-likelihood of the training observations is weighted by their
-#' weights (the number of observations, `nobs`, being the sum of the
-#' weights) and does not include the penalty of the prior of the mapping;
-#' that of new observations is not weighted. The number of parameters,
-#' `df`, is the number of weights of the mapping (the number of basis
-#' functions, plus one, times the number of variables), plus one for
-#' \eqn{\beta}{beta}, without accounting for the regularisation. For a
-#' GTM of dissimilarities or of a kernel, the number of variables is the
-#' dimension of the space of the data (see the section "Dissimilarities and
-#' kernels" of [fit.gtm_model()]).
+#' The log-likelihood of an observation is that of the mixture of the Gaussians
+#' centred on the prototypes, of equal priors and of variance \eqn{\beta^{-1}}{1
+#' / beta}, on its observed variables. The log-likelihood of the training
+#' observations is weighted by their weights (the number of observations,
+#' `nobs`, being the sum of the weights) and does not include the penalty of the
+#' prior of the mapping; that of new observations is not weighted by default.
+#' `weights` gives other weights: without new data, they replace those of the
+#' training observations, e.g. 1 for the observations left out of the fit by
+#' zero weights and 0 for the others, which gives the log-likelihood of the
+#' observations left out (see the section "Cross-validation" of [som_tune()]);
+#' with new data, they weight the new observations. The number of parameters,
+#' `df`, is the number of weights of the mapping (the number of basis functions,
+#' plus one, times the number of variables), plus one for \eqn{\beta}{beta},
+#' without accounting for the regularisation. For a GTM of dissimilarities or of
+#' a kernel, the number of variables is the dimension of the space of the data
+#' (see the section "Dissimilarities and kernels" of [fit.gtm_model()]).
 #'
 #' The log-likelihood of a GTM of dissimilarities or of a kernel is that of
 #' the observations embedded in a Euclidean space of this dimension: it is
@@ -231,6 +234,9 @@ latent_means <- function(grid, responsibilities) {
 #' @param object a fitted GTM, an object of class `"gtm_fit"` (see
 #'   [fit.gtm_model()]).
 #' @param new_data optional new observations (see [posterior_means()]).
+#' @param weights optional weights of the observations: of the training
+#'   observations without `new_data` (replacing those of the fit), of the
+#'   new observations otherwise.
 #' @param ... for a GTM of a kernel with `new_data`, `new_data_norms` (see
 #'   [posterior_means()]).
 #' @returns An object of class `"logLik"`.
@@ -245,8 +251,9 @@ latent_means <- function(grid, responsibilities) {
 #' # on the other observations
 #' c(logLik(smooth, X[-train, ]), logLik(flexible, X[-train, ]))
 #' @export
-logLik.gtm_fit <- function(object, new_data = NULL, ...) {
-  if (is.null(new_data)) {
+logLik.gtm_fit <- function(object, new_data = NULL, weights = NULL, ...) {
+  call <- rlang::current_env()
+  if (is.null(new_data) && is.null(weights)) {
     rlang::check_dots_empty()
     value <- object$trace$log_likelihood[nrow(object$trace)]
     n <- if (is.null(object$weights)) {
@@ -255,11 +262,24 @@ logLik.gtm_fit <- function(object, new_data = NULL, ...) {
       sum(object$weights)
     }
   } else {
-    posterior <- gtm_responsibilities(object, new_data, ...,
-      call = rlang::current_env()
-    )
-    value <- sum(posterior$log_likelihood)
-    n <- length(posterior$log_likelihood)
+    if (is.null(new_data)) {
+      weights <- measure_weights(object, weights, NULL, call = call)
+    }
+    posterior <- gtm_responsibilities(object, new_data, ..., call = call)
+    likelihood <- posterior$log_likelihood
+    if (!is.null(new_data)) {
+      weights <- measure_weights(object, weights, new_data,
+        length(likelihood),
+        call = call
+      )
+    }
+    if (is.null(weights)) {
+      value <- sum(likelihood)
+      n <- length(likelihood)
+    } else {
+      value <- sum(weights * likelihood)
+      n <- sum(weights)
+    }
   }
   variables <- object$dimension %||% ncol(object$mapping)
   structure(value,

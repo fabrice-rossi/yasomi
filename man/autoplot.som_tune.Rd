@@ -32,7 +32,9 @@ frame:
 \item with \code{type = "measures"}, with one row per fitted map and per
 measure, and columns \code{setting} (the values on the horizontal axis),
 \code{run}, \code{measure}, \code{value} and \code{best} (whether the map is the best
-one);
+one); when several tuned arguments vary, \code{setting} holds the values
+of the first one and \code{group}, drawn in colours, the values of the
+others;
 \item with \code{type = "pareto"}, with one row per fitted map, and columns
 \code{fit} (the row of the map in the results), \code{setting}, \code{run}, \code{x} and
 \code{y} (the two objectives), \code{pareto} (whether the map is on the

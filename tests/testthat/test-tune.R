@@ -154,6 +154,7 @@ test_that("som_tune() checks its arguments", {
     som_tune(model, data$train, criterion = "quantisation")
     som_tune(model, data$train, criterion = function(map) 1:2)
     som_tune(model, data$train, weights = 1:3)
+    som_tune(gtm_model(som_grid(5, 5)), iris, width = 1)
     som_tune(reference_grids()$hex, data$train)
   })
   expect_snapshot(som_tune(model, data$train, n_init = 2))
@@ -323,4 +324,151 @@ test_that("print() describes the Pareto front (#110)", {
     min_radius = c(0, 0.5, 1, 1.5), measures = "organisation"
   )
   expect_snapshot(print(tune))
+})
+
+test_that("som_tune() cross-validates the criterion over folds", {
+  data <- reference_data()
+  X <- data$train
+  model <- som_model(reference_grids()$hex, steps = 5)
+  radii <- c(2, 3)
+  fold <- rep_len(1:3, nrow(X))
+  tune <- som_tune(model, X, max_radius = radii, folds = fold)
+  expect_identical(tune$folds, fold)
+  expect_false(tune$is_quantisation)
+  # the folds left out of the fits, and the held-out errors of the maps
+  # fitted to the other observations
+  for (i in seq_along(radii)) {
+    errors <- sapply(1:3, function(f) {
+      map <- fit(update(model, max_radius = radii[i]), X[fold != f, ])
+      quantisation_error(map, X[fold == f, ]) * sum(fold == f)
+    })
+    expect_equal(tune$results$criterion[i], sum(errors) / nrow(X))
+    # the maps are fitted to all the observations
+    all <- fit(update(model, max_radius = radii[i]), X)
+    expect_identical(tune$results$quantisation_error[i], quantisation_error(all))
+  }
+  expect_identical(tune$best$prototypes, fit(
+    update(model, max_radius = radii[tune$best_index]), X
+  )$prototypes)
+  # weighted folds: the mean of the folds weighted by their total weights
+  weights <- rep(c(1, 3), length.out = nrow(X))
+  weighted <- som_tune(model, X,
+    max_radius = 2, folds = fold, weights = weights,
+    criterion = topographic_error
+  )
+  errors <- sapply(1:3, function(f) {
+    map <- fit(update(model, max_radius = 2), X[fold != f, ],
+      weights = weights[fold != f]
+    )
+    topographic_error(map, X[fold == f, ], weights = weights[fold == f]) *
+      sum(weights[fold == f])
+  })
+  expect_equal(weighted$results$criterion, sum(errors) / sum(weights))
+  # a number of folds draws them at random, in folds of equal sizes
+  set.seed(1)
+  random <- som_tune(model, X, folds = 4)
+  expect_setequal(random$folds, 1:4)
+  expect_lte(diff(range(table(random$folds))), 1)
+  set.seed(1)
+  expect_identical(som_tune(model, X, folds = 4)$folds, random$folds)
+  # any labels of the folds
+  labelled <- som_tune(model, X, folds = c("a", "b", "c")[fold])
+  expect_identical(labelled$folds, fold)
+  expect_snapshot(print(tune))
+})
+
+test_that("som_tune() tunes a GTM by its held-out log-likelihood (#157)", {
+  data <- reference_data()
+  X <- data$train
+  model <- gtm_model(som_grid(8, 8))
+  bases <- list(som_grid(2, 2), som_grid(3, 3))
+  fold <- rep_len(1:2, nrow(X))
+  tune <- without_coarse_warning(som_tune(model, X,
+    basis = bases, width = c(1, 2), folds = fold,
+    measures = c("log_likelihood", "organisation")
+  ))
+  expect_identical(tune$criterion, "negative_log_likelihood")
+  expect_identical(
+    as.character(tune$results$basis),
+    rep(c("2 x 2 rectangular", "3 x 3 rectangular"), 2)
+  )
+  configurations <- expand.grid(basis = 1:2, width = c(1, 2))
+  for (i in seq_len(nrow(configurations))) {
+    candidate <- update(model,
+      basis = bases[[configurations$basis[i]]],
+      width = configurations$width[i]
+    )
+    held_out <- sapply(1:2, function(f) {
+      map <- without_coarse_warning(fit(candidate, X[fold != f, ]))
+      as.numeric(logLik(map, X[fold == f, ]))
+    })
+    expect_equal(tune$results$criterion[i], -sum(held_out) / nrow(X))
+    all <- without_coarse_warning(fit(candidate, X))
+    expect_equal(
+      tune$results$log_likelihood[i],
+      as.numeric(logLik(all)) / nrow(X)
+    )
+  }
+  expect_s3_class(tune$best, "gtm_fit")
+  expect_s3_class(tune$front_maps[[1]], "gtm_fit")
+  expect_snapshot(print(tune))
+  # without folds, the log-likelihood of the training observations
+  plain <- without_coarse_warning(som_tune(model, X, width = c(1, 2)))
+  expect_equal(
+    plain$results$criterion[plain$best_index],
+    -as.numeric(logLik(plain$best)) / nrow(X)
+  )
+  expect_false(plain$is_quantisation)
+})
+
+test_that("logLik() of a GTM weights the observations (#157)", {
+  data <- reference_data()
+  X <- data$train
+  model <- gtm_model(som_grid(8, 8), basis = som_grid(2, 2))
+  weights <- rep(c(0, 1, 2), length.out = nrow(X))
+  map <- fit(model, X, weights = weights)
+  expect_equal(logLik(map, weights = weights), logLik(map))
+  # zero weights leave the observations out of the fit exactly
+  kept <- weights > 0
+  subset <- fit(model, X[kept, ], weights = weights[kept])
+  expect_equal(map$prototypes, subset$prototypes, tolerance = 1e-10)
+  left_out <- logLik(map, weights = as.numeric(!kept))
+  expect_equal(
+    as.numeric(left_out),
+    as.numeric(logLik(subset, X[!kept, ])),
+    tolerance = 1e-10
+  )
+  expect_equal(attr(left_out, "nobs"), sum(!kept))
+  # weights of new observations
+  new <- logLik(map, X[1:5, ], weights = 1:5)
+  each <- vapply(1:5, function(i) as.numeric(logLik(map, X[i, , drop = FALSE])), 1)
+  expect_equal(as.numeric(new), sum(1:5 * each))
+  expect_equal(attr(new, "nobs"), 15)
+  expect_snapshot(error = TRUE, {
+    logLik(map, weights = 1:3)
+    logLik(map, X[1:5, ], weights = -(1:5))
+  })
+})
+
+test_that("som_tune() checks its folds", {
+  data <- reference_data()
+  X <- data$train
+  model <- som_model(reference_grids()$hex, steps = 5)
+  expect_snapshot(error = TRUE, {
+    som_tune(model, X, folds = 1)
+    som_tune(model, X, folds = nrow(X) + 1)
+    som_tune(model, X, folds = 1:3)
+    som_tune(model, X, folds = rep(1, nrow(X)))
+    som_tune(model, X, folds = c(NA, rep(1:2, length.out = nrow(X) - 1)))
+    som_tune(model, X, folds = list(1, 2))
+    som_tune(model, X, folds = 2, criterion = function(map) 1)
+    som_tune(model, X, measures = "log_likelihood")
+    som_tune(gtm_model(som_grid(5, 5)), X, max_radius = 2)
+    som_tune(list(), X)
+  })
+})
+
+test_that("the tuned arguments without a label are named by their names", {
+  expect_identical(tune_axis_label("max_radius"), "Initial radius")
+  expect_identical(tune_axis_label("scaling"), "scaling")
 })

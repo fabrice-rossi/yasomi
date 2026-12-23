@@ -951,6 +951,17 @@ given by `fortify()` methods and by functions returning data frames.
   kept in `front_maps`. `autoplot()` draws the measures against the tuned
   parameters, or the front in the plane of two objectives (`type =
   "pareto"`) (#110).
+* `som_tune()` cross-validates the criterion with `folds`: each fold of
+  the observations is left out of a fit in turn, by zero weights, and the
+  criterion is computed on the observations left out, through their
+  weights; each configuration is then fitted to all the observations. It
+  also tunes a GTM
+  (`gtm_model()`), by default by the negative log-likelihood per
+  observation, and records the log-likelihood (`"log_likelihood"`) as a
+  measure. `logLik()` of a GTM takes `weights`, so that it measures the
+  observations left out. When several arguments are tuned, `autoplot()`
+  draws the measures against the first one, the values of the others in
+  colours (#157).
 
 * `co_ranking()` and `trustworthiness()` take `level`: `"prototypes"`
   compares the neighbourhoods of the prototypes, placed at their units,
