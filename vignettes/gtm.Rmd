@@ -606,6 +606,43 @@ autoplot(full, colour = all_countries$income) +
 
 The countries with missing values are circled.
 
+The countries with missing values can also be projected onto the GTM of
+the complete countries, as new data. With `new_data`, the planes describe
+new observations instead of the training ones, and `data` gives their
+variables. The two collections stacked, all the countries, give their
+comparative landscape (Lin et al., 2018): the collection over-represented
+at each place of the map, relatively to its size, by the rebalanced main
+level of a factor that tells them apart.
+
+```{r collections, fig.height = 4}
+#| fig.alt: >
+#|   A smooth plane of the two collections of countries, each place
+#|   coloured by the collection over-represented there and fading to white
+#|   where they mix. The complete countries hold the left half of the map
+#|   and the bottom left corner; the countries with missing values hold the
+#|   right third, a large patch at the bottom middle, another at the top
+#|   middle and two small patches on the left.
+projected <- scale(all_countries[indicators],
+  center = attr(X, "scaled:center"), scale = attr(X, "scaled:scale")
+)
+collection <- data.frame(
+  countries = ifelse(incomplete, "with missing values", "complete")
+)
+autoplot(gtm,
+  type = "components", new_data = projected, data = collection,
+  planes = ~ main(countries, balanced = TRUE)
+) +
+  theme(legend.position = "bottom")
+```
+
+The countries with missing values are over-represented on the right of
+the map, among the low income countries, at the bottom middle, where
+Latin America lies, and at the top middle, where the Middle East lies:
+11 of the 25 countries of Latin America and the Caribbean and 19 of the
+46 of Sub-Saharan Africa have missing values, against 4 of the 48 of
+Europe and Central Asia, whose high income countries hold the left of
+the map.
+
 ## Other prior structures
 
 Every prior structure of yasomi serves: along a direction that wraps (a

@@ -574,6 +574,14 @@ given by `fortify()` methods and by functions returning data frames.
   the share of the variance of the projections of the observations.
   `predict()`, `responsibilities()`, `posterior_means()` and `logLik()`
   reduce new data on the same axes (#157).
+* The component planes of a GTM take `new_data`: the terms of `planes`
+  evaluated on observations then describe new observations, whose
+  variables `data` gives, and the planes fade where they are scarce. A
+  collection projected onto the map gives its property landscapes, and
+  two collections stacked give their comparative landscape by
+  `main(collection, balanced = TRUE)` (Lin et al., 2018).
+  `vignette("gtm")` compares the countries with missing values with the
+  complete ones (#157).
 * `predict()` of a GTM gives the posterior mean and the log-likelihood of
   each new observation, besides its unit, as `augment()` does for the
   training observations. New observations of low log-likelihood are badly

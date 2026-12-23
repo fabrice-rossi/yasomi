@@ -1,3 +1,19 @@
+# the planes of a GTM describe new observations
+
+    Code
+      ggplot2::fortify(map, new_data = new_data, type = "components", planes = ~ratio)
+    Condition
+      Error in `ggplot2::fortify()`:
+      ! `data` must describe the new observations
+      i Give their variables in `data`, one row per new observation of `new_data`.
+    Code
+      ggplot2::fortify(map, new_data = new_data, type = "components", data = data,
+        planes = ~ratio)
+    Condition
+      Error in `ggplot2::fortify()`:
+      ! `data` must have one row per new observation
+      x It has 50 rows, expected 25.
+
 # the planes of a GTM check their arguments
 
     Code

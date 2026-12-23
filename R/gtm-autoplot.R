@@ -118,6 +118,16 @@
 #'   when they are all numerical, otherwise one plot per plane combined
 #'   by patchwork (in Suggests). A GTM of dissimilarities or of a kernel
 #'   draws the planes of `data` only.
+#'
+#'   With `new_data`, the terms evaluated on observations describe the new
+#'   observations instead of the training ones: `data` gives their
+#'   variables, one row per new observation, their responsibilities weigh
+#'   them, and the planes fade where they are scarce. A collection of
+#'   compounds projected onto a map gives its property landscapes in Lin et
+#'   al. (2018); two collections stacked in `new_data`, with a factor
+#'   telling them apart, give their comparative landscape,
+#'   `main(collection, balanced = TRUE)`: the collection over-represented
+#'   at each place, relatively to its size, fading where they mix.
 #' - `"prototypes"` and `"projection"`: the mapping, as for a
 #'   self-organising map (see [autoplot.som_fit()]): the prototypes drawn
 #'   as glyphs, and the map in the space of the data.
@@ -138,9 +148,10 @@
 #' @param object,model a fitted GTM, an object of class `"gtm_fit"` (see
 #'   [fit.gtm_model()]).
 #' @param type the display (see Details).
-#' @param new_data for `"means"`, `"responsibilities"` and `"mass"`:
-#'   `NULL` (default, the training observations, kept in the map) or new
-#'   observations, represented as the training data.
+#' @param new_data for `"means"`, `"responsibilities"`, `"mass"` and
+#'   `"components"` with `planes`: `NULL` (default, the training
+#'   observations, kept in the map) or new observations, represented as the
+#'   training data.
 #' @param colour for `"means"`: `NULL` (default) or the values used to
 #'   colour the points, one per observation (a numerical vector, a factor,
 #'   or a character or logical vector turned into a factor).
@@ -166,8 +177,9 @@
 #'   the observations (see Details).
 #' @param data for `"components"` with `planes`: `NULL` (default, the
 #'   training data of a GTM of vector data) or a data frame with one row
-#'   per training observation, in which the terms of `planes` are
-#'   evaluated. For `fortify()`, the argument of the generic.
+#'   per training observation, or per new observation with `new_data`, in
+#'   which the terms of `planes` are evaluated. For `fortify()`, the
+#'   argument of the generic.
 #' @param fade for `"components"`: whether to fade the planes where the
 #'   observations are scarce (default `TRUE`, see Details); the map must
 #'   keep its data.
@@ -363,8 +375,8 @@ gtm_display_used <- function(type) {
     magnification = c("form", "borders"),
     mass = c("new_data", "form", "borders"),
     components = c(
-      "variables", "planes", "data", "common_scale", "order", "form",
-      "fade", "borders"
+      "variables", "planes", "data", "new_data", "common_scale", "order",
+      "form", "fade", "borders"
     ),
     prototypes = c("values", "glyph", "global_scale", "clock", "borders"),
     projection = ,
@@ -737,6 +749,15 @@ gtm_components_display <- function(object, options, call) {
   if (!is.null(options$planes)) {
     return(gtm_planes_display(object, options, call))
   }
+  if (!is.null(options$new_data)) {
+    cli::cli_warn(
+      c("{.arg new_data} is not used by the component planes of the mapping",
+        "i" = "The terms of {.arg planes} evaluated on observations describe
+               new observations."
+      ),
+      class = "yasomi_warning_unused_argument", call = call
+    )
+  }
   if (!inherits(object, "som_numeric")) {
     abort_not_numerical(object, arg = "object", call = call)
   }
@@ -866,6 +887,9 @@ fade_bands <- function(surface, grid) {
 #'
 #' @param object a fitted GTM, with its data.
 #' @param points points of the latent space (see `latent_basis()`).
+#' @param mass `NULL` for the posterior masses of the units for the
+#'   training observations (see `gtm_mass()`), or other masses, such as
+#'   those of new observations.
 #' @returns The posterior masses of the units (see `gtm_mass()`) smoothed
 #'   over the map by a Gaussian of a standard deviation of one unit spacing
 #'   (see `latent_smooth()`), at each point, relative to the mean mass of a
@@ -873,8 +897,8 @@ fade_bands <- function(surface, grid) {
 #'   as they get finer, the density tends to that of the posterior
 #'   distributions of the observations over the latent space.
 #' @noRd
-mass_density <- function(object, points) {
-  mass <- gtm_mass(object, NULL, NULL)
+mass_density <- function(object, points, mass = NULL) {
+  mass <- mass %||% gtm_mass(object, NULL, NULL)
   as.vector(latent_smooth(object, matrix(mass), points, 1)) / mean(mass)
 }
 
