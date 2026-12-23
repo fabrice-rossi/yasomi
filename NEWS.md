@@ -762,7 +762,8 @@ given by `fortify()` methods and by functions returning data frames.
   proportional to the variances of the variables (or groups), with a
   product of 1, and the initialisation is computed on the variables
   weighted in the same way: the map does not depend on the units of the
-  variables (#215).
+  variables (#215). The documentation explains when a variable takes almost
+  all the weight, and how to remove noise variables before the training.
 
 ## Dissimilarities
 

@@ -234,7 +234,9 @@ dissimilarities start standardised. The initialisation uses their
 combination with these weights. Multiplying a dissimilarity by a
 constant then changes its weight, not the map. The weights themselves
 depend on the scales: bring the dissimilarities to a common scale to
-compare them.
+compare them. A dissimilarity that the map makes nearly constant within
+its neighbourhoods can take almost all the weight (see the section
+"Adaptive weights of the variables" of \code{\link[=som_batch]{som_batch()}}).
 
 When each dissimilarity is the Euclidean distance computed on a group of
 variables, the combination is the Euclidean distance of all the

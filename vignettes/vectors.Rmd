@@ -398,6 +398,14 @@ round(sort(domain_weights, decreasing = TRUE), 2)
 The infrastructures and the education weigh most, the economy, whose
 indicators are heterogeneous, least.
 
+The weights favour the variables that the map makes nearly constant within
+its neighbourhoods, and this can go too far. A variable with a few
+distinct values can become constant within the units and take almost all
+the weight. Noise variables, unrelated to the others, keep a small weight
+but are not removed. The section "Adaptive weights of the variables" of
+`?som_batch` explains how to detect the first case and how to remove the
+noise variables before the training.
+
 ## References
 
 Cottrell, M. and Letrémy, P. (2005) Missing values: processing with the

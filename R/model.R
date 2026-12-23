@@ -612,6 +612,28 @@ update.som_model <- function(object, ...) {
 #' variable that is constant within the neighbourhoods would receive an
 #' infinite weight (it is bounded): remove the constant variables.
 #'
+#' The weights favour the variables that the map makes nearly constant
+#' within its neighbourhoods, and this can go too far. A variable with a
+#' few distinct values, such as a binary variable or the indicators of a
+#' factor, can become constant within the units. Its dispersion then
+#' approaches zero, it takes almost all the weight, and the map is
+#' organised by it alone. Look at the weights after the training: when one
+#' variable or group holds most of them, fit the map with equal weights, or
+#' put this variable in a group with related ones.
+#'
+#' The adaptive weights reduce the influence of noise variables, unrelated
+#' to the others, but do not remove it: in experiments with added noise
+#' variables, these kept about a tenth of the weight that equal weights
+#' would give them. Two approaches remove them before the training. When
+#' the other variables are redundant, the leading principal coordinates of
+#' [reduced_data()] hold their structure and leave out most of the noise. A
+#' parallel analysis (Horn, 1965) chooses their number: it keeps the axes
+#' whose variance exceeds the variance of the same axis on copies of the
+#' data whose variables are permuted independently. Otherwise, fit a map
+#' without each variable in turn, and test the association of the variable
+#' with the units of that map by [som_association()]: a variable that the
+#' other variables do not organise can be left out.
+#'
 #' The same weights combine several dissimilarities of the same
 #' observations, given to [fit()][fit.som_model()] as a list of `"dist"`
 #' objects: each dissimilarity takes the place of a variable, and its
@@ -652,6 +674,9 @@ update.som_model <- function(object, ...) {
 #'   de Carvalho, F. A. T., Bertrand, P. and Simões, E. C. (2016) Batch SOM
 #'   algorithms for interval-valued data with automatic weighting of the
 #'   variables, *Neurocomputing*, 182, 66--81.
+#'
+#'   Horn, J. L. (1965) A rationale and test for the number of factors in
+#'   factor analysis, *Psychometrika*, 30, 179--185.
 #' @family SOM fitting
 #' @examples
 #' som_batch()
