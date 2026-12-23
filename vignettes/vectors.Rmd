@@ -433,9 +433,74 @@ autoplot(grouped, type = "weights") +
 The weights favour the variables that the map makes nearly constant within
 its neighbourhoods, and this can go too far. A variable with a few
 distinct values can become constant within the units and take almost all
-the weight. Noise variables, unrelated to the others, keep a small weight
-but are not removed. `?som_adaptive` explains how to detect the first case
-and how to remove the noise variables before the training.
+the weight. `?som_adaptive` explains how to detect it. Noise variables,
+unrelated to the others, keep a small weight but are not removed: the
+sparse weights remove them.
+
+### Sparse weights
+
+With `som_adaptive(sparse = TRUE)`, the weights leave out the variables
+that the map does not organise more than chance. After each update, the
+dispersion of the prototypes of each variable around its mean is compared
+with its chance level: its mean plus two standard deviations (`margin`)
+when the values of the variable are permuted at random among the
+countries, which breaks their relation with the map. This mean and this
+standard deviation have closed forms: no permutation is drawn. The
+variables below their chance level get a null weight, the others a weight
+that grows with their excess over it. The map is then refitted with equal
+weights on the variables kept, from its prototypes and with a narrow
+neighbourhood.
+
+Three variables of pure noise are added to the indicators to show it.
+
+```{r sparse}
+set.seed(42)
+noise <- matrix(rnorm(3 * nrow(complete_data)),
+  ncol = 3, dimnames = list(NULL, paste0("noise_", 1:3))
+)
+noisy_data <- cbind(complete_data, noise)
+sparse_model <- update(model,
+  algorithm = som_batch(adaptive = som_adaptive(sparse = TRUE))
+)
+sparse <- fit(sparse_model, noisy_data)
+views <- sparse$sparse$views
+views[views$ratio < 1.6, ]
+```
+
+The noise variables are left out: their dispersion between the
+neighbourhoods is 0.54 to 0.73 times their chance level. All the
+indicators are kept, forest being the closest to its chance level, at 1.16
+times it. The fitted map is the refit: its weights (`variable_weights`)
+are 1 on the indicators, as for standardised variables, and nearly zero on
+the noise. The `"weights"` display draws the weights of the sparse training,
+the shares of the indicators growing with their excess over their chance
+level. The adaptive weights of the previous section, fitted to the same
+data, give each noise variable a share close to that of forest.
+
+```{r sparse-weights}
+#| fig.height: 5
+#| fig.alt: >
+#|   Two horizontal bar charts of the shares of the 22 variables, 19
+#|   indicators and 3 noise variables, in the dispersion of the weighted
+#|   data, each sorted, with a dashed line at the equal share, about
+#|   0.045. On the left, the adaptive weights: internet, electricity and
+#|   GDP per capita have the largest shares, about 0.10 to 0.11, decreasing
+#|   to forest, about 0.013, and the three noise variables just below it,
+#|   about 0.008 to 0.01. On the right, the sparse weights: most indicators
+#|   have shares between 0.05 and 0.072, health expenditure, population
+#|   growth and trade about 0.03, female labour 0.02 and forest 0.01; the
+#|   three noise variables have no bar.
+adaptive_noisy <- fit(adaptive_model, noisy_data)
+dense_bars <- autoplot(adaptive_noisy, type = "weights", form = "bars")
+sparse_bars <- autoplot(sparse, type = "weights", form = "bars")
+(dense_bars + ggtitle("adaptive weights")) |
+  (sparse_bars + ggtitle("sparse weights"))
+```
+
+The views kept depend on the map at the start: from random prototypes,
+the sparse weights may leave out variables that organise the map, and
+`fit()` warns. They apply to groups of variables and to several
+dissimilarities in the same way.
 
 ## References
 
