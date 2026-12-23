@@ -212,6 +212,101 @@ test_that("suggest_grid() follows the principal standard deviations (#86)", {
   expect_equal(c(square$xdim, square$ydim), c(5, 5))
 })
 
+test_that("suggest_grid() follows the layouts of cylinders and tori", {
+  # the perimeter of an ellipse: exact for circles, close to the integral
+  # otherwise
+  expect_equal(ellipse_perimeter(2, 2), 4 * pi)
+  expect_lt(abs(ellipse_perimeter(2, 0) / 8 - 1), 5e-3)
+  exact <- stats::integrate(function(t) sqrt(4 * sin(t)^2 + cos(t)^2),
+    0, 2 * pi,
+    rel.tol = 1e-10
+  )$value
+  expect_lt(abs(ellipse_perimeter(2, 1) / exact - 1), 1e-3)
+  # the ratios of the layouts, spanning two standard deviations
+  expect_equal(grid_ratio(c(2, 1, 0, 0), "none"), 2)
+  expect_equal(grid_ratio(c(3, 3, 1, 1), "both"), 3)
+  # a cylinder around the first two axes, along the third one
+  expect_equal(grid_ratio(c(1, 1, 0.5, 0), "horizontal"), 2 * pi)
+  expect_equal(grid_ratio(c(1, 1, 0.5, 0), "vertical"), 1 / (2 * pi))
+  # around the second and third axes, along the first one
+  expect_equal(grid_ratio(c(4, 1, 1, 0), "horizontal"), pi / 4)
+  expect_identical(grid_ratio(c(1, 1, 0, 0), "horizontal"), Inf)
+  expect_identical(grid_ratio(c(0, 0, 0, 0), "both"), 1)
+  # a torus: a circle of radius 3 around one of radius 1, every pair of
+  # angles, so that the principal axes are exactly those of the circles
+  angles <- expand.grid(
+    theta = 2 * pi * (0:23) / 24, phi = 2 * pi * (0:7) / 8
+  )
+  torus <- with(angles, cbind(
+    3 * cos(theta), 3 * sin(theta), cos(phi), sin(phi)
+  ))
+  units <- ceiling(5 * sqrt(nrow(torus)))
+  grid <- suggest_grid(torus, wrap = "both")
+  ydim <- round(sqrt(units / 3))
+  expect_equal(c(grid$xdim, grid$ydim), c(round(units / ydim), ydim))
+  expect_identical(grid$wrap, "both")
+  # the steps between neighbouring units of the PCA initialisation are
+  # about the same around both circles, unlike those of a square torus
+  steps <- function(grid) {
+    prototypes <- initial_prototypes(som_init_pca(), torus, grid)
+    pairs <- neighbour_pairs(grid)
+    step <- sqrt(rowSums(
+      (prototypes[pairs[, 1], ] - prototypes[pairs[, 2], ])^2
+    ))
+    # along a row, or between rows
+    tapply(step, grid$pts[pairs[, 1], 2] == grid$pts[pairs[, 2], 2], mean)
+  }
+  regular <- steps(grid)
+  expect_lt(abs(log(regular[[1]] / regular[[2]])), log(1.25))
+  square <- steps(som_grid(8, 8, wrap = "both"))
+  expect_gt(abs(log(square[[1]] / square[[2]])), log(2.5))
+  # a hexagonal torus has an even number of rows
+  hex <- suggest_grid(torus, topology = "hexagonal", wrap = "both")
+  expect_identical(hex$ydim %% 2, 0)
+  # a cylinder: a circle of radius 1 along a segment
+  tube <- as.matrix(expand.grid(
+    theta = 2 * pi * (0:15) / 16, z = seq(-6, 6, length.out = 13)
+  ))
+  tube <- cbind(cos(tube[, 1]), sin(tube[, 1]), tube[, 2])
+  sdev <- prcomp(tube, scale. = FALSE)$sdev
+  ratio <- 2 * pi * sdev[2] / (2 * sdev[1])
+  units <- ceiling(5 * sqrt(nrow(tube)))
+  grid <- suggest_grid(tube, wrap = "horizontal")
+  ydim <- round(sqrt(units / ratio))
+  expect_equal(c(grid$xdim, grid$ydim), c(round(units / ydim), ydim))
+  vertical <- suggest_grid(tube, wrap = "vertical")
+  ydim <- round(sqrt(units * ratio))
+  expect_equal(c(vertical$xdim, vertical$ydim), c(round(units / ydim), ydim))
+  expect_identical(vertical$wrap, "vertical")
+  # data in a plane give a ring, whichever side wraps
+  circle <- cbind(cos(angles$theta), sin(angles$theta))
+  for (wrap in c("horizontal", "vertical", "both")) {
+    ring <- suggest_grid(circle, wrap = wrap)
+    expect_identical(c(ring$ydim, ring$wrap), c(1, "horizontal"))
+  }
+})
+
+test_that("the suggested grids can wrap", {
+  for (topology in c("rectangular", "hexagonal")) {
+    for (wrap in c("horizontal", "vertical", "both")) {
+      for (xdim in 1:8) {
+        for (ydim in 1:8) {
+          dims <- wrapped_dims(xdim, ydim, xdim * ydim, topology, wrap)
+          expect_no_error(
+            som_grid(dims[1], dims[2], topology = topology, wrap = wrap)
+          )
+          if (!inherits(try(
+            som_grid(xdim, ydim, topology = topology, wrap = wrap),
+            silent = TRUE
+          ), "try-error")) {
+            expect_equal(dims, c(xdim, ydim))
+          }
+        }
+      }
+    }
+  }
+})
+
 test_that("suggest_grid() checks its arguments", {
   X <- scale(iris[1:4])
   expect_snapshot(error = TRUE, {

@@ -641,6 +641,11 @@ given by `fortify()` methods and by functions returning data frames.
   multidimensional scaling or kernel principal component analysis, as the
   PCA initialisation), corrected for the spacing of the rows of hexagonal
   grids (#86).
+* `suggest_grid()` suggests cylinders and tori (`wrap`), in the
+  proportions of the ellipses and of the segment on which the PCA
+  initialisation lays them: the perimeter of the ellipse of a cylinder
+  against its length, the perimeters of the two ellipses of a torus. The
+  dimensions are then adjusted so that the grid can wrap.
 * `som_model()` gains `scaling`, which centres the variables of vector data
   (`"centre"`) and scales them to unit variance (`"unit_variance"`) before
   the training, with weighted means and standard deviations; the fitted

@@ -9,6 +9,7 @@ suggest_grid(
   units = NULL,
   topology = c("rectangular", "hexagonal"),
   distance = c("euclidean", "manhattan", "maximum", "letremy"),
+  wrap = c("none", "horizontal", "vertical", "both"),
   scaling = c("none", "centre", "unit_variance"),
   factors = c("balanced", "raw", "standardised", "famd"),
   ordered = c("indicators", "integer"),
@@ -24,8 +25,8 @@ Nyström approximation (see \code{\link[=nystrom_data]{nystrom_data()}}) or prin
 \item{units}{the approximate number of units of the grid, by default
 \eqn{5\sqrt{n}}{5 sqrt(n)} rounded up for \eqn{n} observations.}
 
-\item{topology, distance}{the topology of the grid and the distance
-between its units (see \code{\link[=som_grid]{som_grid()}}).}
+\item{topology, distance, wrap}{the topology of the grid, the distance
+between its units and the edges glued together (see \code{\link[=som_grid]{som_grid()}}).}
 
 \item{scaling}{the scaling of vector data, as in \code{\link[=som_model]{som_model()}}:
 \code{"none"} (default), \code{"centre"} or \code{"unit_variance"}.}
@@ -68,6 +69,23 @@ per row, rounded, so that the width of the grid is about
 get a chain of units. The number of units of the grid is close to
 \code{units}, not always equal to it.
 
+A grid that wraps (see \code{wrap} in \code{\link[=som_grid]{som_grid()}}) is laid out by the PCA
+initialisation on ellipses that span two standard deviations along
+principal axes (see \code{\link[=som_init_pca]{som_init_pca()}}), and its proportions follow their
+perimeters instead. Around a cylinder, the ellipse lies along the pair
+of the first three axes whose standard deviations are the closest, and
+the cylinder runs along the remaining axis, over four standard
+deviations: \eqn{\rho}{rho} is the ratio of the perimeter of the ellipse
+and of this length, that of the side that wraps (the width of the grid
+for \code{"horizontal"}, its height for \code{"vertical"}) and of the other side.
+A torus lies on two ellipses, those of the first two axes and of the
+next two: \eqn{\rho}{rho} is the ratio of their perimeters, the longer
+side of the grid going around the first. A side that wraps has at least
+three units, and a hexagonal grid that wraps vertically an even number
+of rows, at least four. Data in a plane (two principal axes) give a
+cylinder of zero length, a ring of a single row, and so do data in
+fewer than three dimensions on a torus.
+
 The size of the grid remains a choice: \code{\link[=som_tune]{som_tune()}} and \code{\link[=glance]{glance()}}
 compare the quality of maps of different sizes (see
 \code{vignette("quality", package = "yasomi")}).
@@ -80,6 +98,10 @@ grid
 prcomp(X)$sdev[1:2]
 # a smaller grid in the same proportions
 suggest_grid(X, units = 30)
+# a cylinder around the first two axes, short along the third one
+suggest_grid(X, wrap = "horizontal")
+# a torus around the first two axes and the next two
+suggest_grid(X, topology = "hexagonal", wrap = "both")
 }
 \references{
 Vesanto, J., Himberg, J., Alhoniemi, E. and Parhankangas, J.

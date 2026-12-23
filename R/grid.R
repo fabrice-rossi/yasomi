@@ -291,6 +291,23 @@ check_wrap <- function(xdim, ydim, topology, wrap,
 #' get a chain of units. The number of units of the grid is close to
 #' `units`, not always equal to it.
 #'
+#' A grid that wraps (see `wrap` in [som_grid()]) is laid out by the PCA
+#' initialisation on ellipses that span two standard deviations along
+#' principal axes (see [som_init_pca()]), and its proportions follow their
+#' perimeters instead. Around a cylinder, the ellipse lies along the pair
+#' of the first three axes whose standard deviations are the closest, and
+#' the cylinder runs along the remaining axis, over four standard
+#' deviations: \eqn{\rho}{rho} is the ratio of the perimeter of the ellipse
+#' and of this length, that of the side that wraps (the width of the grid
+#' for `"horizontal"`, its height for `"vertical"`) and of the other side.
+#' A torus lies on two ellipses, those of the first two axes and of the
+#' next two: \eqn{\rho}{rho} is the ratio of their perimeters, the longer
+#' side of the grid going around the first. A side that wraps has at least
+#' three units, and a hexagonal grid that wraps vertically an even number
+#' of rows, at least four. Data in a plane (two principal axes) give a
+#' cylinder of zero length, a ring of a single row, and so do data in
+#' fewer than three dimensions on a torus.
+#'
 #' The size of the grid remains a choice: [som_tune()] and [glance()]
 #' compare the quality of maps of different sizes (see
 #' `vignette("quality", package = "yasomi")`).
@@ -301,8 +318,8 @@ check_wrap <- function(xdim, ydim, topology, wrap,
 #'   (see [reduced_data()]).
 #' @param units the approximate number of units of the grid, by default
 #'   \eqn{5\sqrt{n}}{5 sqrt(n)} rounded up for \eqn{n} observations.
-#' @param topology,distance the topology of the grid and the distance
-#'   between its units (see [som_grid()]).
+#' @param topology,distance,wrap the topology of the grid, the distance
+#'   between its units and the edges glued together (see [som_grid()]).
 #' @param scaling the scaling of vector data, as in [som_model()]:
 #'   `"none"` (default), `"centre"` or `"unit_variance"`.
 #' @param factors,ordered the coding of the factors of a data frame, as in
@@ -322,12 +339,17 @@ check_wrap <- function(xdim, ydim, topology, wrap,
 #' prcomp(X)$sdev[1:2]
 #' # a smaller grid in the same proportions
 #' suggest_grid(X, units = 30)
+#' # a cylinder around the first two axes, short along the third one
+#' suggest_grid(X, wrap = "horizontal")
+#' # a torus around the first two axes and the next two
+#' suggest_grid(X, topology = "hexagonal", wrap = "both")
 #' @export
 suggest_grid <- function(data, units = NULL,
                          topology = c("rectangular", "hexagonal"),
                          distance = c(
                            "euclidean", "manhattan", "maximum", "letremy"
                          ),
+                         wrap = c("none", "horizontal", "vertical", "both"),
                          scaling = c("none", "centre", "unit_variance"),
                          factors = c(
                            "balanced", "raw", "standardised", "famd"
@@ -336,6 +358,7 @@ suggest_grid <- function(data, units = NULL,
                          weights = NULL) {
   topology <- match.arg(topology)
   distance <- match.arg(distance)
+  wrap <- match.arg(wrap)
   scaling <- rlang::arg_match(scaling)
   factors <- rlang::arg_match(factors)
   ordered <- rlang::arg_match(ordered)
@@ -372,12 +395,98 @@ suggest_grid <- function(data, units = NULL,
   if (type == "numerical") {
     data <- apply_scaling(data, data_scaling(data, weights, scaling, coding))
   }
-  sdev <- c(principal_sdev(data, weights), 0, 0)
-  ratio <- if (sdev[1] == 0) 1 else sdev[1] / sdev[2]
+  sdev <- c(principal_sdev(data, weights), 0, 0, 0)
+  ratio <- grid_ratio(sdev, wrap)
   height <- if (topology == "hexagonal") sqrt(3) / 2 else 1
   ydim <- min(units, max(1, round(sqrt(units / (ratio * height)))))
   xdim <- max(1, round(units / ydim))
-  som_grid(xdim, ydim, topology = topology, distance = distance)
+  dims <- wrapped_dims(xdim, ydim, units, topology, wrap)
+  som_grid(dims[1], dims[2],
+    topology = topology, distance = distance, wrap = wrap
+  )
+}
+
+#' Proportions of a grid suited to the principal axes of data
+#'
+#' @param sdev the standard deviations along the principal axes, in
+#'   decreasing order, padded with zeros to at least four.
+#' @param wrap the edges glued together (see [som_grid()]).
+#' @returns The ratio of the width and of the height of the grid (see
+#'   [suggest_grid()]): for a sheet, the ratio of the first two standard
+#'   deviations; for a cylinder, the ratio of the perimeter of its ellipse
+#'   and of its length, inverted when it wraps vertically; for a torus,
+#'   the ratio of the perimeters of its two ellipses. `Inf` (or 0) when
+#'   the length or the second ellipse vanish, 1 for constant data.
+#' @noRd
+grid_ratio <- function(sdev, wrap) {
+  if (sdev[1] == 0) {
+    return(1)
+  }
+  if (wrap == "none") {
+    return(sdev[1] / sdev[2])
+  }
+  if (wrap == "both") {
+    return(
+      ellipse_perimeter(sdev[1], sdev[2]) / ellipse_perimeter(sdev[3], sdev[4])
+    )
+  }
+  ## the ellipse on the pair of the closest standard deviations, as in
+  ## `cylinder_grid_layout()` (s1 / s2 <= s2 / s3, without dividing by zero)
+  first_pair <- sdev[1] * sdev[3] <= sdev[2]^2
+  ratio <- if (first_pair) {
+    ellipse_perimeter(sdev[1], sdev[2]) / (2 * sdev[3])
+  } else {
+    ellipse_perimeter(sdev[2], sdev[3]) / (2 * sdev[1])
+  }
+  if (wrap == "vertical") 1 / ratio else ratio
+}
+
+#' Perimeter of an ellipse
+#'
+#' @param a,b the semi-axes.
+#' @returns Ramanujan's first approximation of the perimeter: exact for a
+#'   circle, 0.4% short for a segment, the largest error.
+#' @noRd
+ellipse_perimeter <- function(a, b) {
+  pi * (3 * (a + b) - sqrt((3 * a + b) * (a + 3 * b)))
+}
+
+#' Dimensions of a grid that wraps
+#'
+#' @param xdim,ydim the dimensions suggested by the proportions of the
+#'   data.
+#' @param units the number of units asked.
+#' @param topology `"rectangular"` or `"hexagonal"`.
+#' @param wrap the edges glued together (see [som_grid()]).
+#' @returns The dimensions, changed as little as possible so that the grid
+#'   can wrap (see `check_wrap()`): at least three units along a side that
+#'   wraps, and an even number of rows, at least four, for a hexagonal grid
+#'   that wraps vertically. A side of a single unit does not wrap, and a
+#'   single column is laid out as a ring (see `grid_shape()`).
+#' @noRd
+wrapped_dims <- function(xdim, ydim, units, topology, wrap) {
+  vertical <- wrap %in% c("vertical", "both")
+  if (xdim == 1) {
+    if (vertical && ydim == 2) {
+      ydim <- 3
+    }
+    return(c(xdim, ydim))
+  }
+  rows <- function(ydim) {
+    if (topology == "hexagonal") max(4, 2 * round(ydim / 2)) else max(3, ydim)
+  }
+  if (vertical && ydim > 1) {
+    ydim <- rows(ydim)
+    xdim <- max(1, round(units / ydim))
+  }
+  if (wrap %in% c("horizontal", "both") && xdim == 2) {
+    xdim <- 3
+    ydim <- max(1, round(units / xdim))
+    if (vertical && ydim > 1) {
+      ydim <- rows(ydim)
+    }
+  }
+  c(xdim, ydim)
 }
 
 #' Lay out the units of a prior structure
