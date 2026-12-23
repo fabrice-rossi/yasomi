@@ -366,6 +366,29 @@ test_that("relational and kernel GTMs have the measures and tidiers (#157)", {
   )
 })
 
+test_that("predict() of relational and kernel GTMs is that of vectors (#157)", {
+  data <- gtm_data()
+  train <- seq(1, 50, by = 2)
+  grid <- som_grid(5, 4, topology = "hexagonal")
+  vector <- small_gtm(grid, data[train, ])
+  relational <- small_gtm(grid, dist(data[train, ]))
+  kernel <- without_negative_warning(
+    small_gtm(grid, as_kernel_matrix(tcrossprod(data[train, ])))
+  )
+  expected <- predict(vector, data[-train, ])
+  cross <- as.matrix(dist(data))[train, -train]
+  expect_equal(predict(relational, cross), expected, tolerance = 1e-8)
+  values <- tcrossprod(data[train, ], data[-train, ])
+  norms <- rowSums(data[-train, ]^2)
+  expect_equal(
+    without_negative_warning(
+      predict(kernel, values, new_data_norms = norms)
+    ),
+    expected,
+    tolerance = 1e-8
+  )
+})
+
 test_that("the coefficient space gives the cache of any prototypes (#157)", {
   data <- gtm_data()
   squared <- as.matrix(dist(data))^2

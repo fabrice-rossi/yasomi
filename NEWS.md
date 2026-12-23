@@ -568,6 +568,10 @@ given by `fortify()` methods and by functions returning data frames.
   the share of the variance of the projections of the observations.
   `predict()`, `responsibilities()`, `posterior_means()` and `logLik()`
   reduce new data on the same axes (#157).
+* `predict()` of a GTM gives the posterior mean and the log-likelihood of
+  each new observation, besides its unit, as `augment()` does for the
+  training observations. New observations of low log-likelihood are badly
+  represented by the map (#157).
 
 ## Grids and preprocessing
 

@@ -106,6 +106,22 @@
       x The map was fitted with `keep_data = FALSE`.
       i Give the training observations in `data`, or fit the map with `keep_data = TRUE`.
 
+# predict() places new observations on a GTM (#157)
+
+    Code
+      predict(map, new_data[, 1:3])
+    Condition
+      Error in `predict()`:
+      ! `new_data` must have one column per variable of the map
+      x `new_data` has 3 columns, expected 4.
+    Code
+      predict(map, new_data, extra = 1)
+    Condition
+      Error in `predict()`:
+      ! `...` must be empty.
+      x Problematic argument:
+      * extra = 1
+
 # the measures that need a neighbourhood refuse a GTM (#157)
 
     Code

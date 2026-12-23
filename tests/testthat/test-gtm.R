@@ -502,6 +502,51 @@ test_that("a fitted GTM is described, measured and tidied (#157)", {
   })
 })
 
+test_that("predict() places new observations on a GTM (#157)", {
+  data <- gtm_data()
+  train <- seq(1, 50, by = 2)
+  map <- small_gtm(som_grid(5, 4, topology = "hexagonal"), data[train, ])
+  new_data <- data[-train, ]
+  predicted <- predict(map, new_data, second_unit = TRUE)
+  expect_named(predicted, c(
+    ".unit", ".distance", ".second_unit", ".x", ".y", ".log_likelihood"
+  ))
+  # the units of the SOM are the modes of the responsibilities
+  expect_identical(
+    predicted[1:3],
+    predict.som_numeric(map, new_data, second_unit = TRUE)
+  )
+  expect_identical(
+    predicted$.unit, max.col(responsibilities(map, new_data), "first")
+  )
+  expect_equal(predicted[c(".x", ".y")], posterior_means(map, new_data),
+    ignore_attr = TRUE
+  )
+  expect_equal(
+    sum(predicted$.log_likelihood), as.numeric(logLik(map, new_data))
+  )
+  each <- vapply(seq_len(nrow(new_data)), function(i) {
+    as.numeric(logLik(map, new_data[i, , drop = FALSE]))
+  }, double(1))
+  expect_equal(predicted$.log_likelihood, each)
+  # the training observations as in augment()
+  expect_equal(
+    predict(map, data[train, ]), augment(map)[-(1:4)],
+    ignore_attr = TRUE
+  )
+  # missing values are integrated out
+  missing <- new_data
+  missing[1, 2] <- NA
+  expect_equal(
+    predict(map, missing)$.log_likelihood[1],
+    as.numeric(logLik(map, missing[1, , drop = FALSE]))
+  )
+  expect_snapshot(error = TRUE, {
+    predict(map, new_data[, 1:3])
+    predict(map, new_data, extra = 1)
+  })
+})
+
 test_that("the measures that need a neighbourhood refuse a GTM (#157)", {
   data <- gtm_data()
   map <- small_gtm(som_grid(5, 4), data)

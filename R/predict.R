@@ -37,6 +37,15 @@
 #' dissimilarities are not Euclidean or the kernel is not positive
 #' semi-definite: they are replaced by zero, with a warning.
 #'
+#' A generative topographic mapping (see [fit.gtm_model()]) takes the same
+#' representations of new observations as the map of its type of data. Its
+#' best matching unit is the unit of largest responsibility, and `predict()`
+#' also gives the position of each new observation on the map and its
+#' log-likelihood, as [augment()][augment.gtm_fit()] does for the training
+#' observations. New observations whose log-likelihood is low are badly
+#' represented by the map: compare it with the log-likelihoods of the
+#' training observations, e.g. with their 5% quantile.
+#'
 #' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
 #' @param new_data the new observations, whose representation depends on the
 #'   type of the map (see Details).
@@ -51,7 +60,10 @@
 #'   - `.distance`: the distance between the observation and the prototype of
 #'     this unit;
 #'   - `.second_unit`: the index of the second best matching unit, when
-#'     `second_unit` is `TRUE`.
+#'     `second_unit` is `TRUE`;
+#'   - for a GTM, `.x` and `.y`, the posterior mean of the observation (see
+#'     [posterior_means()]), and `.log_likelihood`, its log-likelihood (see
+#'     [logLik()][logLik.gtm_fit()]).
 #' @seealso [augment()][augment.som_fit()] to add the units to a data frame,
 #'   [quantisation_error()] for the mean of the squared distances.
 #' @family fitted map tools
@@ -74,6 +86,10 @@
 #' head(predict(kmap, tcrossprod(X[train, ], X[-train, ]),
 #'   new_data_norms = rowSums(X[-train, ]^2)
 #' ))
+#'
+#' # a GTM: the positions of the new observations and their log-likelihoods
+#' gtm <- fit(gtm_model(som_grid(14, 10)), X[train, ])
+#' head(predict(gtm, X[-train, ]))
 #' @export
 predict.som_numeric <- function(object, new_data, ..., second_unit = FALSE) {
   rlang::check_dots_empty()
@@ -102,6 +118,19 @@ predict.som_kernel <- function(object, new_data, new_data_norms, ...,
     second_unit = second_unit,
     call = rlang::current_env()
   )
+}
+
+#' @rdname predict.som_numeric
+#' @export
+predict.gtm_fit <- function(object, new_data, ..., second_unit = FALSE) {
+  call <- rlang::current_env()
+  result <- NextMethod()
+  posterior <- gtm_responsibilities(object, new_data, ..., call = call)
+  means <- latent_means(object$model$grid, posterior$responsibilities)
+  result$.x <- means$x
+  result$.y <- means$y
+  result$.log_likelihood <- posterior$log_likelihood
+  result
 }
 
 #' Assign new observations to the units of a map
