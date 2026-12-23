@@ -191,7 +191,9 @@ static const R_CallMethodDef CallEntries[] = {
     {NULL, NULL, 0}
 };
 
+void yasomi_force_symbols(DllInfo* dll);
 RcppExport void R_init_yasomi(DllInfo *dll) {
     R_registerRoutines(dll, NULL, CallEntries, NULL, NULL);
     R_useDynamicSymbols(dll, FALSE);
+    yasomi_force_symbols(dll);
 }
