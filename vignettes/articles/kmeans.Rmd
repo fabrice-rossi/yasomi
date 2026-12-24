@@ -1,0 +1,424 @@
+---
+title: "k-means clustering"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 5,
+  out.width = "100%"
+)
+```
+
+A k-means is a self-organising map without neighbourhood: each unit is a
+cluster, and its prototype depends on its own observations only. yasomi fits
+it with the code of its maps. A k-means therefore takes the same data and
+the same options as a map: formulas and factors, missing values,
+dissimilarities and kernels, robust updates and adaptive weights of the
+variables. It only lacks the map itself, so its displays are charts of its
+clusters, whose axes name the variables.
+
+This article fits a k-means to the `countries` data, describes its
+clusters, chooses their number and compares the results with those of other
+packages.
+
+```{r setup}
+library(yasomi)
+library(ggplot2)
+library(patchwork)
+```
+
+## The data
+
+`countries` describes 172 countries by 19 indicators of the World Bank.
+Four of them are very skewed, and are replaced by their logarithms. 121
+countries have all the indicators: the first sections use them. The names
+of the regions and of the income groups are shortened for the displays.
+
+```{r data}
+indicators <- names(countries)[8:26]
+skewed <- c("gdp_per_capita", "co2_per_capita", "trade", "infant_mortality")
+world <- countries
+world[skewed] <- log(world[skewed])
+levels(world$region) <- c(
+  "East Asia & Pacific", "Europe & Central Asia", "Latin America",
+  "Middle East", "North America", "South Asia", "Sub-Saharan Africa"
+)
+levels(world$income) <- c("low", "lower middle", "upper middle", "high")
+complete <- world[complete.cases(world[indicators]), ]
+rownames(complete) <- complete$country
+```
+
+## Fitting a k-means
+
+`kmeans_model()` specifies the clustering, and `fit()` applies it to the
+data. The indicators have different units: `scaling = "unit_variance"`
+standardises them, as for a map.
+
+```{r fit}
+model <- kmeans_model(4, scaling = "unit_variance")
+set.seed(1)
+km <- fit(model, complete[indicators])
+km
+```
+
+The result of a k-means depends on its initial prototypes, drawn at random
+by the seeding of k-means++. `fit()` therefore draws them ten times and
+keeps the clustering of lowest quantisation error. The `starts` component
+describes the ten starts:
+
+```{r starts}
+km$starts
+```
+
+Only one of the ten starts reaches the lowest error here: a single start
+would most often give a worse clustering.
+
+`summary()` measures how well the clusters separate the countries.
+
+```{r summary}
+summary(km)
+```
+
+The four clusters explain 60% of the variance of the standardised
+indicators. The analysis of variance shows which indicators they separate:
+the infant mortality, the access to the internet, the GDP per capita and
+the access to drinking water best, with more than 82% of their variance
+explained, and the forest area not at all. These statistics are
+descriptive, as the clusters are built from the same data.
+
+## Describing the clusters
+
+### Bars
+
+The default display of a k-means draws one panel per cluster, with one bar
+per variable: the difference between the mean of the cluster and the mean
+of all the countries, in standard deviations. A bar is pale when its test
+value is below 2 in absolute value, that is when the cluster does not
+differ clearly from the other countries for this variable.
+
+```{r bars, fig.height = 5.5}
+#| fig.alt: >
+#|   Four panels of horizontal bars, one per cluster, with the 19 indicators
+#|   on the vertical axis. Cluster 2, of 16 countries, has the longest
+#|   bars: about two standard deviations above the mean for the fertility,
+#|   and two below for the access to electricity and to drinking water.
+#|   Cluster 3, of 47 countries, has the opposite signs, with shorter bars.
+#|   Cluster 1, of 18 countries, has the signs of cluster 2 with bars about
+#|   half as long. The bars of cluster 4, of 40 countries, are short, and
+#|   half of them are pale.
+autoplot(km)
+```
+
+The titles give the sizes of the clusters. Cluster 2 gathers 16 countries
+far below the mean for the access to electricity, to drinking water and to
+the internet, with a high fertility. Cluster 3 is its opposite: 47
+countries with a high GDP per capita and old populations. Cluster 1 is a
+milder version of cluster 2, and cluster 4 is close to the mean for most
+indicators.
+
+The same display describes the clusters by variables that were not used to
+fit them, given in `data`: here the region and the income group of the
+countries. Each level of a factor has its bar, the difference between the
+share of the level in the cluster and its share among all the countries.
+
+```{r bars-factors, fig.height = 4}
+#| fig.alt: >
+#|   Four panels of horizontal bars, one per cluster, with the seven regions
+#|   and the four income groups on the vertical axis. In cluster 2, the bars
+#|   of Sub-Saharan Africa and of the low income group are the longest,
+#|   close to two standard deviations above the mean. In cluster 3, the
+#|   bars of Europe and Central Asia and of the high income group are above
+#|   the mean. In cluster 1, the bar of the lower middle income group is
+#|   the longest, and in cluster 4 that of the upper middle income group.
+autoplot(km, data = complete[c("region", "income")])
+```
+
+The four clusters follow the income groups of the World Bank, which were
+not used: low income countries of Sub-Saharan Africa in cluster 2, lower
+middle income in cluster 1, upper middle income in cluster 4 and high
+income in cluster 3.
+
+`describe_units()` gives the numbers behind the bars, and
+`variable_importance()` measures the role of each variable in the
+assignment of the countries, as for a map (see
+`vignette("interpretation", package = "yasomi")`).
+
+```{r describe}
+description <- describe_units(km)
+head(description[description$group == 2, c(
+  "group", "variable", "mean", "overall", "deviation", "test_value"
+)])
+```
+
+### Profiles, sizes and projection
+
+The `"profiles"` display draws the countries themselves: one line per
+country through its standardised indicators, and a thick line through the
+means of its cluster.
+
+```{r profiles, fig.height = 5.5}
+#| fig.alt: >
+#|   Four panels, one per cluster, with the 19 indicators on the vertical
+#|   axis. In each panel, thin grey lines go from top to bottom, one per
+#|   country, and a thick orange line follows the means of the cluster. The
+#|   lines of cluster 2 are spread between one and four standard deviations
+#|   below the mean for the access to electricity and to drinking water.
+#|   The lines of cluster 3 are tight around its means. One country of
+#|   cluster 4 is six standard deviations below the mean for the population
+#|   growth.
+autoplot(km, type = "profiles")
+```
+
+The clusters are not equally compact: the countries of cluster 3 follow
+its means closely, while those of cluster 2 differ much in their access to
+electricity and to drinking water. The display also shows the outliers,
+such as the country of cluster 4 whose population decreases fast.
+
+The sizes of the clusters can be split by a factor, and the `"projection"`
+display places the countries and the prototypes on the first two principal
+axes of the data.
+
+```{r sizes, fig.height = 3.6}
+#| fig.alt: >
+#|   On the left, four bars give the sizes of the clusters, 18, 16, 47 and
+#|   40 countries, each split by income group. The bar of cluster 3 is
+#|   almost entirely high income, that of cluster 4 mostly upper middle
+#|   income, that of cluster 1 mostly lower middle income, and that of
+#|   cluster 2 holds only low and lower middle income countries. On the
+#|   right, a scatter plot of the countries on the first two principal
+#|   axes, coloured by cluster, with four numbered discs at the prototypes.
+#|   The clusters follow each other along the first axis, which holds 58.8%
+#|   of the variance: 3, 4, 1 and 2 from left to right.
+sizes <- autoplot(km, type = "sizes", fill = complete$income) +
+  guides(fill = guide_legend(nrow = 2))
+projection <- autoplot(km, type = "projection")
+sizes + projection & theme(legend.position = "bottom")
+```
+
+The four clusters split one gradient, the first principal axis, which goes
+from the richest countries to the poorest ones. They are not separated by
+gaps: this questions their number.
+
+## Choosing the number of clusters
+
+The quantisation error cannot choose the number of clusters, as it always
+decreases when clusters are added, even on countries left out of the fit.
+`som_tune()` fits the k-means for several numbers of clusters and compares
+them by other measures. Its default criterion for a k-means is the average
+silhouette width, which compares the distance of each country to those of
+its cluster with its distance to those of the closest other cluster.
+
+```{r tune}
+set.seed(3)
+tuning <- som_tune(model, complete[indicators],
+  k = 2:8, measures = c("explained_variance", "pseudo_f")
+)
+tuning$results[c("k", "criterion", "explained_variance", "pseudo_f")]
+```
+
+```{r tune-plot, fig.height = 4.5}
+#| fig.alt: >
+#|   Four panels against the number of clusters, from 2 to 8. The
+#|   quantisation error decreases steadily from 10.6 to 5.6, and the
+#|   explained variance increases from 0.44 to 0.70. Minus the average
+#|   silhouette width is lowest for 2 clusters, at -0.41, jumps to -0.26
+#|   for 3 clusters, then increases slowly. The pseudo-F decreases from 92
+#|   for 2 clusters to 38 for 8. A circle marks 2 clusters in each panel.
+autoplot(tuning)
+```
+
+The criterion is minus the silhouette, as `som_tune()` minimises. The
+silhouette and the pseudo-F statistic both prefer two clusters, and no
+number of clusters stands out afterwards: the explained variance increases
+smoothly. This agrees with the projection: the countries form a gradient
+more than separate groups.
+
+`som_reliability()` asks another question: would the same clusters be found
+on other countries? It fits the k-means to bootstrap samples of the
+countries and gives, for each cluster, its mean Jaccard similarity with the
+closest cluster of each sample. A cluster below 0.5 is not found again, and
+one above 0.75 is stable, as a rule of thumb.
+
+```{r stability}
+set.seed(4)
+stability <- lapply(2:5, function(k) {
+  som_reliability(update(model, k = k), complete[indicators], n_boot = 50)
+})
+for (reliability in stability) {
+  print(round(reliability$clusters$jaccard, 2))
+}
+```
+
+```{r stability-plot, fig.height = 3.6}
+#| fig.alt: >
+#|   Two panels of box plots of the Jaccard similarities of the clusters
+#|   over 50 bootstrap samples, with dashed lines at 0.5 and 0.75. On the
+#|   left, for three clusters, the three medians are above 0.8. On the
+#|   right, for four clusters, the medians of clusters 2 and 4 are above
+#|   0.75, while the similarities of clusters 1 and 3 spread from 0.2 to 1,
+#|   with medians below 0.5.
+(autoplot(stability[[2]], type = "clusters") + ggtitle("3 clusters")) +
+  (autoplot(stability[[3]], type = "clusters") + ggtitle("4 clusters"))
+```
+
+Two and three clusters are stable. With four clusters, two of them are
+fragile: in many samples, the k-means cuts the gradient elsewhere. The
+description of four clusters above is therefore one reading of the data
+among others, whereas the opposition between the poorest countries and the
+others is robust. (The clusters are numbered by each fit: the clusters 1
+and 3 of this figure are not those of the previous section.)
+
+## Other data and options
+
+### Missing values
+
+51 countries lack some indicators. The k-means handles them as a map does:
+the distances and the means use the observed values only.
+
+```{r missing}
+set.seed(1)
+km_world <- fit(model, world[indicators])
+km_world
+with_all <- km_world$cluster[complete.cases(world[indicators])]
+table(all = with_all, complete = km$cluster)
+```
+
+The clusters are numbered differently, but 115 of the 121 complete
+countries stay together. `som_impute()` fills the missing values from the
+prototypes.
+
+### Outliers and weights of the variables
+
+The `algorithm` of a k-means is that of a map, `som_batch()`. Its robust
+updates limit the influence of the outliers, and give each country a robust
+weight, small for an outlier.
+
+```{r robust}
+set.seed(1)
+robust <- fit(
+  update(model, algorithm = som_batch(robust = TRUE)), complete[indicators]
+)
+head(sort(setNames(robust$robust_weights, complete$country)), 4)
+```
+
+These data have few outliers: three countries only have a weight below 1.
+
+The adaptive weights give more weight to the variables that the clusters
+organise well.
+
+```{r adaptive, fig.height = 4}
+#| fig.alt: >
+#|   Horizontal bars of the shares of the 19 indicators in the dispersion
+#|   of the weighted data, sorted, with a dashed line at the equal share.
+#|   The infant mortality, the internet, the GDP per capita and the access
+#|   to drinking water have the largest shares, up to twice the equal
+#|   share. The forest area, the female labour, the population growth and
+#|   the trade have the smallest ones, less than half of it.
+set.seed(1)
+adaptive <- fit(
+  update(model, algorithm = som_batch(adaptive = TRUE)), complete[indicators]
+)
+autoplot(adaptive, type = "weights", form = "bars")
+```
+
+The weights follow the analysis of variance of the first section: the
+indicators that the clusters separate best weigh most.
+
+### Factors and dissimilarities
+
+A data frame with factors is coded as for a map (see
+`vignette("mixed-data", package = "yasomi")`), and a formula selects and
+transforms the variables.
+
+```{r factors}
+set.seed(1)
+mixed <- fit(
+  model, ~ life_expectancy + fertility + gdp_per_capita + region,
+  data = complete
+)
+tidy(mixed)[1:6]
+```
+
+`fit()` also takes dissimilarities, a list of them, a kernel, a Nyström
+approximation or principal coordinates. The prototypes of a k-means of
+dissimilarities are not vectors: its clusters are described by the
+variables given in `data`.
+
+```{r dissimilarities, fig.height = 4.5}
+#| fig.alt: >
+#|   Four panels of horizontal bars, one per cluster of a k-means of
+#|   Manhattan distances, with six indicators on the vertical axis. A
+#|   cluster of 16 countries is about two standard deviations below the
+#|   mean for the access to electricity and to drinking water, and a
+#|   cluster of 47 countries is above the mean for the GDP per capita and
+#|   the internet.
+manhattan <- dist(scale(complete[indicators]), method = "manhattan")
+set.seed(1)
+km_manhattan <- fit(kmeans_model(4), manhattan)
+shown <- c(
+  "life_expectancy", "fertility", "gdp_per_capita", "internet",
+  "electricity", "drinking_water"
+)
+autoplot(km_manhattan, data = complete[shown])
+```
+
+## Interactive displays
+
+`som_girafe()` and `som_plotly()` draw the same charts as interactive
+figures. In the figure below, the tooltip of a bar gives the mean of the
+cluster, the overall mean and the test value, and the variable under the
+pointer is outlined in every cluster.
+
+```{r girafe, fig.height = 5.5}
+som_girafe(km)
+```
+
+## Other packages
+
+`stats::kmeans()` and flexclust fit the same algorithm. From the same
+initial prototypes, the three implementations give the same clusters:
+
+```{r others}
+X <- scale(complete[indicators])
+set.seed(5)
+start <- X[sample(nrow(X), 4), ]
+ours <- fit(kmeans_model(4, init = start), X)
+base <- kmeans(X, centers = start, algorithm = "Lloyd", iter.max = 100)
+flex <- flexclust::kcca(X, k = start, family = flexclust::kccaFamily("kmeans"))
+all.equal(unname(ours$prototypes), unname(base$centers))
+table(yasomi = ours$cluster, flexclust = flexclust::clusters(flex))
+```
+
+The packages differ by what surrounds the algorithm.
+
+- **stats** fits complete numerical data, by default with the algorithm
+  of Hartigan and Wong, which often reaches a lower error than Lloyd's
+  from the same start.
+- **flexclust** (Leisch, 2006) fits other centroids and distances
+  (k-medians, angles, user-defined families), neural gas and hard
+  competitive learning. It draws the centroids as bars against the overall
+  means, as the `"bars"` display here, and has shadow and stripes plots of
+  the distances to the centroids. It chooses the number of clusters by
+  repeated fits (`stepFlexclust()`) and by bootstrap (`bootFlexclust()`).
+- **yasomi** fits the k-means to the data of its maps: weighted
+  observations, missing values, factors and formulas, dissimilarities and
+  kernels, with robust updates and adaptive weights. It describes the
+  clusters by test values, also for variables left out of the fit, and
+  measures the stability of each cluster by bootstrap. A k-means and a map
+  of the same data are fitted and described by the same functions, which
+  makes their comparison direct.
+
+## References
+
+Hennig, C. (2007) Cluster-wise assessment of cluster stability,
+*Computational Statistics & Data Analysis*, 52(1), 258–271.
+
+Leisch, F. (2006) A toolbox for k-centroids cluster analysis,
+*Computational Statistics & Data Analysis*, 51(2), 526–544.
+
+Rousseeuw, P. J. (1987) Silhouettes: a graphical aid to the interpretation
+and validation of cluster analysis, *Journal of Computational and Applied
+Mathematics*, 20, 53–65.

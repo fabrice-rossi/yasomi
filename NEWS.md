@@ -759,6 +759,9 @@ given by `fortify()` methods and by functions returning data frames.
   `"explained_variance"`, `"pseudo_f"` and `"size"`. `som_reliability()`
   measures by bootstrap how often the observations of a cluster stay
   together, and the stability of each cluster (Hennig, 2007).
+* A new article of the site, "k-means clustering", fits a k-means to the
+  `countries`, describes its clusters, chooses their number and compares
+  the results with those of stats and flexclust (#224, #225).
 * The k-means behaves as the maps where it can (#221): `update()` changes a
   `kmeans_model()`, `quantisation_error()` takes new data and other weights,
   and a map or a k-means starts from a fitted k-means
