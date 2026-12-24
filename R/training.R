@@ -157,6 +157,7 @@ training_quality <- function(object, measures = NULL, diagonals = FALSE) {
       if (is_multinomial(object)) {
         ## the distances of a generalised GTM depend on its noise
         map$beta <- trace$beta[k]
+        map$nu <- trace$nu[k]
       }
       if (decompose) {
         totals <- distortion_totals(

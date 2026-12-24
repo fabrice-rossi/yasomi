@@ -42,7 +42,6 @@ gtm_fit_coefficients <- function(model, data, weights, keep_history, call) {
       call = call
     )
   }
-  init <- compute_init(model$init, data, model$grid, weights, call = call)
   squared <- if (type == "relational") {
     as.matrix(data)^2
   } else {
@@ -61,6 +60,15 @@ gtm_fit_coefficients <- function(model, data, weights, keep_history, call) {
   } else {
     1
   }
+  ## a robust GTM starts from the observations weighted by a first
+  ## Student fit (see `robust_start_weights()`)
+  start_weights <- robust_start_weights(
+    model$robust, coefficient_centre_distances(squared), weights, dimension,
+    nrow(squared)
+  )
+  init <- compute_init(model$init, data, model$grid, start_weights,
+    call = call
+  )
   phi <- latent_basis(model)$phi
   space <- coefficient_space(squared / scale^2, weights, dimension)
   prototypes <- complete_initial_coefficients(init$prototypes, FALSE)
@@ -237,6 +245,7 @@ coefficient_space <- function(squared, weights, dimension) {
   }
   list(
     total = total,
+    weights = weights,
     dimension = dimension,
     centre_prototypes = function(prototypes) sweep(prototypes, 2, centre),
     uncentre_mapping = function(mapping) last_row(mapping, centre),
@@ -248,15 +257,25 @@ coefficient_space <- function(squared, weights, dimension) {
         neighbour_pairs(grid)
       )
     },
-    expectation = function(current, beta) {
+    expectation = function(current, beta, nu = NULL) {
       values <- distances(current)$values
-      posterior <- distance_posterior(values, beta, dimension, nrow(current))
+      posterior <- distance_posterior(
+        values, beta, dimension, nrow(current), nu
+      )
       weighted <- posterior$responsibilities * weights
+      ## Student noise: the factors of the precision weight the updates
+      sums <- if (!is.null(nu)) {
+        student_sums(posterior, weights, nu, dimension)
+      }
+      if (!is.null(nu)) {
+        weighted <- sums$weighted
+      }
       g <- colSums(weighted)
       list(
         g = g, rt = t(weighted) - outer(g, centre), weighted = weighted,
         values = values,
-        log_likelihood = sum(weights * posterior$log_likelihood)
+        log_likelihood = sum(weights * posterior$log_likelihood),
+        robust_weights = sums$observations, nu_sum = sums$nu_sum
       )
     },
     penalty = function(mapping) -0.5 * sum(mapping * (mapping %*% squared)),

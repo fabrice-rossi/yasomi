@@ -56,7 +56,9 @@ and \code{\link[=som_energy]{som_energy()}}; the last three are \code{NA} when t
 observations needed to compute them were not kept); for a GTM,
 \code{log_likelihood}, \code{aic} and \code{bic} (see \link[=logLik.gtm_fit]{logLik()})
 instead of \code{energy}, then \code{beta} (the inverse of the variance of the
-Gaussians), \code{prototype_step} (the median distance between the
+Gaussians), \code{nu} (the degrees of freedom of a robust noise, see
+\code{\link[=gtm_robust]{gtm_robust()}}, infinite for Gaussians), \code{prototype_step} (the
+median distance between the
 prototypes of neighbouring units, in standard deviations of the
 noise: the grid samples the latent space well enough when it is
 about two or less, see \code{\link[=gtm_model]{gtm_model()}}), \code{iterations} and \code{converged}

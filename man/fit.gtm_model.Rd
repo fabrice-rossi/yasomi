@@ -53,15 +53,20 @@ the same type of data (see \code{\link[=fit]{fit()}}), whose \code{trace} has on
 step, with columns
 \code{iteration} (0 for the initial mapping), \code{log_likelihood},
 \code{penalised_log_likelihood}, \code{beta}, \code{error} (the quantisation error of
-the best matching units) and \code{stable} (whether they did not change),
-and the components
+the best matching units), \code{stable} (whether they did not change) and,
+with robust noise, \code{nu} (the degrees of freedom), and the components
 \itemize{
 \item \code{mapping}: the weights \eqn{W} of the mapping, one row per basis
 function (the last one for the constant) and one column per variable,
 named as the variables, or one column per observation for
 dissimilarities and kernels (the coefficients of the prototypes being
 \eqn{\Phi W}{Phi W});
-\item \code{beta}: the inverse of the variance of the Gaussians;
+\item \code{beta}: the inverse of the variance of the Gaussians, or of the
+squared scale of the Student distributions of a robust noise;
+\item \code{nu} and \code{robust_weights}: with the robust noise of \code{\link[=gtm_robust]{gtm_robust()}},
+the degrees of freedom of the Student distributions and the robust
+weight of each observation, small for the outliers (\code{NULL}
+otherwise);
 \item \code{dimension}: the dimension of the space of the data, the number of
 variables of vector data (see the section "Dissimilarities and
 kernels");
@@ -208,6 +213,36 @@ probabilities of the levels: it cannot be compared with that of a GTM
 of coded factors, a density of their indicators.
 }
 
+\section{Robust noise}{
+
+With \code{robust} in \code{\link[=gtm_model]{gtm_model()}}, the noise follows Student distributions
+in place of Gaussians, the t-GTM of Vellido (2006): their heavy tails
+make the mapping robust to outliers. \code{\link[=gtm_robust]{gtm_robust()}} describes the model,
+the estimation of its degrees of freedom, the limit under which they
+cannot go and the robust start of the map. The fitted map holds the
+degrees of freedom \code{nu} and the \code{robust_weights} of the observations,
+and its \code{beta} is the inverse of the squared scale of the
+distributions. The responsibilities, the log-likelihood and the
+predictions are those of the Student distributions.
+
+The density of a Student distribution decreases with the Euclidean
+distance to its centre, as that of a Gaussian: the distances between
+observations and prototypes and the best matching units are unchanged.
+With multinomial factors, the Student distributions are those of the
+numerical variables, and the scales change:
+\itemize{
+\item the deviance of the numerical variables replaces their squared
+Euclidean distance \eqn{d^2} by \eqn{\beta^{-1} (\nu + D)
+  \log(1 + \beta d^2 / \nu)}{(nu + D) log(1 + beta d^2 / nu) / beta},
+which is close to it for a small distance and grows slowly beyond
+the scale of the noise;
+\item the Fisher information of the centre of a Student distribution is
+that of a Gaussian of precision \eqn{\beta (\nu + D) / (\nu + D +
+  2)}{beta (nu + D) / (nu + D + 2)}, which replaces \eqn{\beta}{beta}
+in the scale of the probabilities.
+}
+}
+
 \section{Dissimilarities and kernels}{
 
 The relational GTM of Gisbrecht, Mokbel and Hammer (2011) fits the
@@ -323,11 +358,16 @@ Visualisation of heterogeneous data with the generalised generative
 topographic mapping, in: \emph{Proceedings of the 6th International
 Conference on Information Visualization Theory and Applications}, pp.
 233--238, \doi{10.5220/0005305002330238}.
+
+Vellido, A. (2006) Missing data imputation through GTM as a mixture of
+t-distributions, \emph{Neural Networks}, 19(10), 1624--1635,
+\doi{10.1016/j.neunet.2005.11.003}.
 }
 \seealso{
 Other GTM:
 \code{\link[=format.gtm_fit]{format.gtm_fit()}},
 \code{\link[=gtm_model]{gtm_model()}},
+\code{\link[=gtm_robust]{gtm_robust()}},
 \code{\link[=logLik.gtm_fit]{logLik.gtm_fit()}},
 \code{\link[=magnification]{magnification()}},
 \code{\link[=responsibilities]{responsibilities()}},
