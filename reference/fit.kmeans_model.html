@@ -151,7 +151,8 @@ the coding, described in the section "Factors" of <code><a href="som_model.html"
 one-sided formula selects and transforms the variables, without
 interactions, as for a map (see <a href="fit.som_model.html">fit()</a>); the formula
 can also come first, <code>fit(model, ~ x + y, data)</code>. The k-means does not
-accept missing values.</p>
+accept missing values, nor contingency tables (<code>"table"</code> objects), which
+<code><a href="som_model.html">som_model()</a></code> maps by KORRESP.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

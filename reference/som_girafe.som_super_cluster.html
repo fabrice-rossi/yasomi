@@ -103,7 +103,8 @@ the tooltip of each unit gives its super-cluster as its group.</p>
 <a href="som_girafe.html">som_girafe()</a> except <code>borders</code>: those of the
 displays, <code>link</code> (whose menu of the groups selects the observations of
 the super-clusters), <code>edit_groups</code> (whose editor starts from the
-super-clusters), <code>tooltip</code> and <code>glyph_size</code>.</p></dd>
+super-clusters), <code>tooltip</code> and <code>glyph_size</code>; for a GTM, those of
+<a href="som_girafe.gtm_fit.html">som_girafe()</a> except <code>borders</code>.</p></dd>
 
 
 <dt id="arg-ggplot">ggplot<a class="anchor" aria-label="anchor" href="#arg-ggplot"></a></dt>
@@ -115,6 +116,12 @@ layer, rather than the figure of ggiraph.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A figure of ggiraph (an htmlwidget, see <code><a href="https://davidgohel.github.io/ggiraph/reference/girafe.html" class="external-link">ggiraph::girafe()</a></code>), or
 with <code>ggplot = TRUE</code> a ggplot object.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The super-clusters of a generative topographic mapping are drawn by the
+displays of <code><a href="som_girafe.gtm_fit.html">som_girafe.gtm_fit()</a></code>, the posterior means coloured by
+super-cluster by default (see <code><a href="autoplot.som_super_cluster.html">autoplot.som_super_cluster()</a></code>).</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

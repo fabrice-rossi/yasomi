@@ -51,7 +51,7 @@ som_energy(object, new_data = NULL, weights = NULL, radius = NULL, ...)
 
   additional arguments passed to
   [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)
-  with `new_data`: `new_data_norms` for a kernel map.
+  with `new_data`: `new_data_norms` for a kernel.
 
 ## Value
 
@@ -103,7 +103,7 @@ Japan, pp. 11–16.
 Other quality measures:
 [`distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md),
 [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md),
-[`quantisation_error.kmeans_fit()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md),
+[`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md),
 [`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md),
 [`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md),
 [`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md)

@@ -37,13 +37,16 @@ fortify(
 
 - type:
 
-  the display (see Details).
+  the display (see Details; that of the usage for the super-clusters of
+  a self-organising map).
 
 - ...:
 
   for the displays of the map, arguments of
-  [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md);
-  nothing otherwise.
+  [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md),
+  or of
+  [`autoplot.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md)
+  for a GTM; nothing otherwise.
 
 - data:
 
@@ -88,6 +91,17 @@ The display is chosen by `type`:
   against their number, from 1 to 20 (or to the number of units, or to
   `k` when it is larger); the dashed line is the proportion explained by
   the units of the map, the circle the chosen number.
+
+The super-clusters of a generative topographic mapping (GTM) are drawn
+by its own displays (see
+[`autoplot.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md)),
+with the borders between the super-clusters: `"means"` (default), the
+posterior means of the observations, coloured by super-cluster (unless
+`colour` is given), over the magnification factors;
+`"responsibilities"`, `"magnification"`, `"mass"`, `"components"` and
+`"prototypes"`. A border that follows a stretched region of the map
+(dark) separates distant groups, a border in a light region cuts a dense
+group. `"dendrogram"` and `"variance"` are those of a map.
 
 The displays of the map need a cut of the tree; `"dendrogram"` and
 `"variance"` need a tree (not a clustering given by the user), and
@@ -144,4 +158,9 @@ autoplot(clusters, type = "variance")
 autoplot(clusters, type = "components")
 
 autoplot(clusters, type = "data", values = iris$Species)
+
+
+# the super-clusters of a GTM
+gtm <- fit(gtm_model(som_grid(14, 10, topology = "hexagonal")), X)
+autoplot(super_cluster(gtm, k = 3))
 ```

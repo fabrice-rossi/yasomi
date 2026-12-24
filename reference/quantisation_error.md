@@ -1,20 +1,17 @@
 # Quantisation error of a self-organising map
 
 `quantisation_error()` computes the quantisation error of a fitted
-self-organising map on a data set: the mean of the squared distances
-between each observation and the prototype of its best matching unit.
-The distances are Euclidean distances for vector data, are given by the
-relational formula for dissimilarities and are computed in the feature
-space for kernels, so that the three definitions agree when the
-dissimilarities are Euclidean distances and the kernel is the linear
-one.
+self-organising map, or of a k-means clustering, on a data set: the mean
+of the squared distances between each observation and the prototype of
+its best matching unit, or of its cluster. The distances are Euclidean
+distances for vector data, are given by the relational formula for
+dissimilarities and are computed in the feature space for kernels, so
+that the three definitions agree when the dissimilarities are Euclidean
+distances and the kernel is the linear one.
 
 ## Usage
 
 ``` r
-# S3 method for class 'kmeans_fit'
-quantisation_error(object, new_data = NULL, weights = NULL, ...)
-
 quantisation_error(object, new_data = NULL, weights = NULL, ...)
 ```
 
@@ -44,7 +41,7 @@ quantisation_error(object, new_data = NULL, weights = NULL, ...)
 
   additional arguments passed to
   [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)
-  with `new_data`: `new_data_norms` for a kernel map.
+  with `new_data`: `new_data_norms` for a kernel.
 
 ## Value
 
@@ -59,12 +56,12 @@ relational map.
 
 Without `new_data`, the result is the quantisation error at the end of
 the training, weighted by the weights of the observations: the last
-error of the `trace` component of a fitted map, or of the `errors`
-component of a k-means clustering (which does not handle new data nor
-other weights). With `new_data`, the best matching units are given by
+error of the `trace` component of a fitted map or of a k-means
+clustering. With `new_data`, the best matching units are given by
 [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md),
 whose documentation describes the representation of new data for each
-type of map.
+type of map, and the clusters by
+[predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.kmeans_numeric.md).
 
 `weights` weights the observations of `new_data` or, without `new_data`,
 replaces the weights of the training observations, for instance to

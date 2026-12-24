@@ -734,6 +734,33 @@ planes <- c("gdp_per_capita", "life_expectancy", "fertility", "internet")
 som_plotly(gtm, type = "components", variables = planes)
 ```
 
+The magnification factors of a GTM take the place of the u-matrix in its
+landscape: the ridges are the regions that the map stretches, and the
+countries lie at their posterior means. The heights and the colours
+follow the logarithms of the factors:
+
+``` r
+
+som_plotly(gtm, type = "surface", colour = complete$region)
+```
+
+[`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
+draws the same landscape:
+
+``` r
+
+som_rgl(gtm, values = complete$region)
+rgl::rglwidget()
+```
+
+The super-clusters of a GTM are drawn by its own displays, here over its
+posterior means:
+
+``` r
+
+som_plotly(super_cluster(gtm, k = 4))
+```
+
 With ggiraph, the tooltip of a country draws its responsibilities on a
 small map of the latent space, a disc on each unit, whose area grows
 with the responsibility. A country hovered shows its unit in each

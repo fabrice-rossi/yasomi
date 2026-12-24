@@ -29,6 +29,18 @@ som_rgl(
   sigma = 0.3,
   ...
 )
+
+# S3 method for class 'gtm_fit'
+som_rgl(
+  object,
+  type = "surface",
+  values = NULL,
+  observations = TRUE,
+  contours = TRUE,
+  relief = NULL,
+  base = 0,
+  ...
+)
 ```
 
 ## Arguments
@@ -40,7 +52,7 @@ som_rgl(
 
 - ...:
 
-  arguments of the methods; not used by the method for fitted maps.
+  arguments of the methods; not used by the methods for fitted maps.
 
 - type:
 
@@ -77,7 +89,8 @@ som_rgl(
   the standard deviation of the Gaussian kernel that smooths the
   distances between neighbouring prototypes, in unit spacings (0.3 by
   default, see
-  [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)).
+  [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md));
+  a GTM has none.
 
 ## Value
 
@@ -133,6 +146,19 @@ hole. The centre of the flat displays faces the viewer. Neither has
 relief by default: a positive `relief` raises the ridges along the
 normals of the surface, `relief` times the radius of the tube on the
 highest ridge. A ring (a single row) keeps the flat landscape.
+
+The landscape of a generative topographic mapping (see
+[`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md))
+is that of its magnification factors (see
+[`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md)),
+as a GTM has no u-matrix: the ridges are the regions that the mapping
+stretches, where the data are sparse, between the groups of close
+observations. The colours and the relief follow the logarithms of the
+factors, and the contour lines the bands of the `"magnification"`
+display of
+[autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md).
+Each observation lies at its posterior mean (see
+[`posterior_means()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)).
 
 When `base` is positive, the landscape of a flat grid is a solid: walls
 go down from its edges to a flat bottom, `base` times the largest side
@@ -214,5 +240,9 @@ som_rgl(globe, values = iris$Species)
 # a torus
 torus <- fit(som_model(som_grid(12, 8, wrap = "both")), X)
 som_rgl(torus, values = iris$Species)
+
+# the magnification factors of a GTM
+gtm <- fit(gtm_model(som_grid(14, 10, topology = "hexagonal")), X)
+som_rgl(gtm, values = iris$Species)
 rgl::close3d()
 ```

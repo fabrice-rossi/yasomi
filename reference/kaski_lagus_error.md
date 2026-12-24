@@ -49,7 +49,7 @@ kaski_lagus_error(
 
   additional arguments passed to
   [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)
-  with `new_data`: `new_data_norms` for a kernel map.
+  with `new_data`: `new_data_norms` for a kernel.
 
 ## Value
 
@@ -102,7 +102,7 @@ to use it as a tuning criterion.
 
 Other quality measures:
 [`distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/distortion_decomposition.md),
-[`quantisation_error.kmeans_fit()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md),
+[`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md),
 [`som_energy()`](https://fabrice-rossi.github.io/yasomi/reference/som_energy.md),
 [`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md),
 [`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md),

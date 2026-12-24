@@ -104,7 +104,10 @@ A one-sided formula selects and transforms the variables, without
 interactions, as for a map (see
 [fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md));
 the formula can also come first, `fit(model, ~ x + y, data)`. The
-k-means does not accept missing values.
+k-means does not accept missing values, nor contingency tables
+(`"table"` objects), which
+[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
+maps by KORRESP.
 
 ## See also
 

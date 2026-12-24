@@ -220,6 +220,45 @@ edge.](gtm_files/figure-html/magnification-1.png)
 The map stretches most on the right, among the low income countries,
 which differ more from each other than the high income ones.
 
+## Super-clusters
+
+[`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md)
+groups the units of a GTM as those of a SOM, by a hierarchical
+clustering of their prototypes (see
+[`vignette("clustering")`](https://fabrice-rossi.github.io/yasomi/articles/clustering.md)).
+The super-clusters are drawn by the displays of the GTM, by default over
+the posterior means: the countries are coloured by the super-cluster of
+their unit of largest responsibility.
+
+``` r
+
+clusters <- super_cluster(gtm, k = 4)
+autoplot(clusters)
+```
+
+![The posterior means of the countries, coloured by super-cluster, over
+the magnification factors in grey bands, with the borders of the four
+super-clusters as black lines. Super-cluster 1 covers the left of the
+map, super-cluster 2 its centre, super-clusters 3 and 4 its right, where
+the grey is darkest. The border between 1 and 2 crosses the light region
+of the left half, the two others are in darker ones. A few points lie
+just across a border from the region of their
+super-cluster.](gtm_files/figure-html/super-clusters-1.png)
+
+The first super-cluster holds 40 of the high income countries, and the
+last one eight African countries, six of them of low income. The
+magnification factors tell how to read the borders. The border between
+the first two super-clusters crosses the region where the map stretches
+least: it cuts a continuum of countries, and another method could place
+it elsewhere. The last two super-clusters lie where the map stretches
+most, and their countries differ more. The countries close to a border
+may be shared between two super-clusters: the posterior mean of a few of
+them lies on the other side of the border from their unit of largest
+responsibility.
+
+The other displays of the GTM show the borders too, e.g.
+`autoplot(clusters, type = "mass")`.
+
 ## Component planes
 
 The component planes of a SOM show the value of each variable in each

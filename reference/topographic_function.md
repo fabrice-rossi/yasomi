@@ -64,7 +64,7 @@ fortify(model, data, ...)
 
   additional arguments passed to
   [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)
-  with `new_data`: `new_data_norms` for a kernel map.
+  with `new_data`: `new_data_norms` for a kernel.
 
 - data:
 

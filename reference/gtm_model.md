@@ -72,7 +72,8 @@ update(object, ...)
   [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md):
   an object created by
   [`som_init_pca()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
-  [`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
+  [`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
+  [`som_init_layout()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
   or
   [`som_init_given()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
   or a matrix of initial prototypes.

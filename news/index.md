@@ -775,6 +775,23 @@ methods and by functions returning data frames.
   component planes of
   [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
   show one variable at a time, chosen in a menu.
+- The super-clusters of a GTM are drawn by its own displays in
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html),
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  and
+  [`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md):
+  by default the posterior means of the observations, coloured by
+  super-cluster, over the magnification factors with the borders of the
+  super-clusters. They were drawn on the hit map and the u-matrix of a
+  SOM ([\#222](https://github.com/fabrice-rossi/yasomi/issues/222)).
+- [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
+  of a GTM and the `"surface"` display of
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  draw the landscape of its magnification factors, on a logarithmic
+  scale, with the observations at their posterior means: a relief on a
+  flat map, a tube on a cylinder, a ring torus on a torus and a globe on
+  a sphere
+  ([\#222](https://github.com/fabrice-rossi/yasomi/issues/222)).
 - The component planes of a GTM take `planes` and `data`, as those of a
   SOM: a formula of training variables, drawn as the mapping, and of
   properties of the observations, drawn as the property landscapes of
@@ -1023,6 +1040,16 @@ methods and by functions returning data frames.
   k-means takes a formula. The prototype of a factor holds the
   frequencies of its levels in the cluster
   ([\#181](https://github.com/fabrice-rossi/yasomi/issues/181)).
+- The k-means behaves as the maps where it can
+  ([\#221](https://github.com/fabrice-rossi/yasomi/issues/221)):
+  [`update()`](https://rdrr.io/r/stats/update.html) changes a
+  [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md),
+  [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md)
+  takes new data and other weights, and a map or a k-means starts from a
+  fitted k-means
+  ([`som_init_given()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)).
+  [`fit()`](https://generics.r-lib.org/reference/fit.html) refuses a
+  contingency table, whose raw counts it clustered silently.
 - New [`predict()`](https://rdrr.io/r/stats/predict.html),
   [`augment()`](https://generics.r-lib.org/reference/augment.html),
   [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and

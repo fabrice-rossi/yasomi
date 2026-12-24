@@ -18,6 +18,9 @@ kmeans_model(
   factors = c("balanced", "raw", "standardised", "famd"),
   ordered = c("indicators", "integer")
 )
+
+# S3 method for class 'kmeans_model'
+update(object, ...)
 ```
 
 ## Arguments
@@ -57,10 +60,22 @@ kmeans_model(
   the coding of the ordered factors: the indicators of their levels
   (`"indicators"`, default) or their integer codes (`"integer"`).
 
+- object:
+
+  a k-means specification, created by `kmeans_model()`.
+
+- ...:
+
+  for [`update()`](https://rdrr.io/r/stats/update.html), the arguments
+  of `kmeans_model()` to change, by name; `NULL` restores the default
+  value of an argument.
+
 ## Value
 
 An object of class `"kmeans_model"`, a list with components `k`, `init`,
 `max_iter`, `scaling`, `factors` and `ordered`.
+[`update()`](https://rdrr.io/r/stats/update.html) returns the
+specification with some of its arguments changed.
 
 ## Details
 
@@ -134,6 +149,12 @@ model
 #> ── Batch k-means specification ──
 #> 
 #> • 3 clusters, at most 75 iterations.
+#> • Initialisation: random (kmeans++).
+update(model, k = 4)
+#> 
+#> ── Batch k-means specification ──
+#> 
+#> • 4 clusters, at most 75 iterations.
 #> • Initialisation: random (kmeans++).
 km <- fit(model, U)
 km

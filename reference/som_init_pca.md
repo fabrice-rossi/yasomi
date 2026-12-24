@@ -41,8 +41,8 @@ initial_prototypes(init, data, grid, weights = NULL)
 
 - prototypes:
 
-  a matrix of prototypes, one per row, or a fitted map, whose prototypes
-  are used.
+  a matrix of prototypes, one per row, or a fitted map or k-means
+  clustering, whose prototypes are used.
 
 - layout:
 

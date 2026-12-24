@@ -577,6 +577,7 @@ displays. The measures of the maps apply to it.
 Functions for the batch k-means and the kernel k-means.
 
 - [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md)
+  [`update(`*`<kmeans_model>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md)
   : Specify a batch k-means clustering
 - [`fit(`*`<kmeans_model>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/fit.kmeans_model.md)
   : Fit a batch k-means clustering to data

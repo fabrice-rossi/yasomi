@@ -42,7 +42,9 @@ som_girafe(
   except `borders`: those of the displays, `link` (whose menu of the
   groups selects the observations of the super-clusters), `edit_groups`
   (whose editor starts from the super-clusters), `tooltip` and
-  `glyph_size`.
+  `glyph_size`; for a GTM, those of
+  [som_girafe()](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.gtm_fit.md)
+  except `borders`.
 
 - ggplot:
 
@@ -54,6 +56,14 @@ som_girafe(
 A figure of ggiraph (an htmlwidget, see
 [`ggiraph::girafe()`](https://davidgohel.github.io/ggiraph/reference/girafe.html)),
 or with `ggplot = TRUE` a ggplot object.
+
+## Details
+
+The super-clusters of a generative topographic mapping are drawn by the
+displays of
+[`som_girafe.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.gtm_fit.md),
+the posterior means coloured by super-cluster by default (see
+[`autoplot.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_super_cluster.md)).
 
 ## See also
 
