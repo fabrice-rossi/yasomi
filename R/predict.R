@@ -138,8 +138,8 @@ predict.gtm_fit <- function(object, new_data, ..., second_unit = FALSE) {
 #' The computation behind the `predict()` methods, shared with the quality
 #' measures so that the errors name the function called by the user.
 #'
-#' @param object a fitted map, or a k-means clustering, whose clusters are
-#'   the units.
+#' @param object a fitted map (that of a k-means is given by
+#'   `kmeans_map()`).
 #' @param new_data the new observations, as for `predict()`.
 #' @param ... `new_data_norms` for a kernel map, nothing otherwise.
 #' @param second_unit whether to find the second best matching units.
@@ -149,7 +149,7 @@ predict.gtm_fit <- function(object, new_data, ..., second_unit = FALSE) {
 new_data_units <- function(object, new_data, ..., second_unit = FALSE,
                            call = rlang::caller_env()) {
   check_flag(second_unit, call = call)
-  if (inherits(object, c("som_kernel", "kmeans_kernel"))) {
+  if (inherits(object, "som_kernel")) {
     return(kernel_units(object, new_data, ...,
       second_unit = second_unit, call = call
     ))
@@ -237,7 +237,7 @@ observation_distances <- function(object, new_data = NULL, ..., what,
   if (is.null(object$data)) {
     abort_missing_data(paste(what, "without {.arg new_data}"), call = call)
   }
-  if (inherits(object, c("som_kernel", "kmeans_kernel"))) {
+  if (inherits(object, "som_kernel")) {
     sweep(-2 * object$cache$Kp, 2, object$cache$pnorms, "+") +
       diag(object$data)
   } else {
@@ -489,17 +489,16 @@ check_cross_matrix <- function(object, new_data, what, arg = "new_data",
 
 #' Distances between the training observations and their prototypes
 #'
-#' @param object a fitted map, or a k-means clustering with its data.
-#' @param units the unit (or the cluster) of each training observation.
+#' @param object a fitted map (that of a k-means is given by
+#'   `kmeans_map()`).
 #' @param call the environment of the call, for the error messages.
 #' @returns The distance between each training observation and the
 #'   prototype of its unit (negative squared distances are replaced by
 #'   zero, with a warning).
 #' @noRd
-training_distances <- function(object, units = object$unit,
-                               call = rlang::caller_env()) {
-  n <- length(units)
-  index <- cbind(seq_len(n), units)
+training_distances <- function(object, call = rlang::caller_env()) {
+  units <- object$unit
+  index <- cbind(seq_along(units), units)
   if (inherits(object, "som_relational")) {
     squared <- object$cache$Dalpha[index] - object$cache$nf[units]
   } else if (inherits(object, "som_korresp")) {
@@ -511,7 +510,7 @@ training_distances <- function(object, units = object$unit,
         call = call
       )
     }
-    if (inherits(object, c("som_kernel", "kmeans_kernel"))) {
+    if (inherits(object, "som_kernel")) {
       squared <- diag(object$data) - 2 * object$cache$Kp[index] +
         object$cache$pnorms[units]
     } else {

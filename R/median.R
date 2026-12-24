@@ -36,6 +36,9 @@
 #' that are the prototypes.
 #'
 #' @inheritParams som_batch
+#' @param max_iter the maximum number of epochs for one radius in the
+#'   `"stepwise"` annealing (75 by default; 1, its only meaningful value, in
+#'   the `"continuous"` annealing).
 #' @param cut the minimal total influence of the observations on a unit for
 #'   its prototype to be updated.
 #' @returns An object of class `"som_median"` and `"som_algorithm"`, a list

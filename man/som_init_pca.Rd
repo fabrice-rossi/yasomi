@@ -160,7 +160,9 @@ observations and keeps the one that lowers most the sum of the squared
 distances of the observations to their closest prototypes: the greedy
 variant of scikit-learn, whose default is \eqn{2 + \lfloor \log k
   \rfloor}{2 + floor(log(k))} candidates for \eqn{k} prototypes. It is
-the default initialisation of \code{\link[=kmeans_model]{kmeans_model()}}. Its prototypes are
+the default initialisation of \code{\link[=kmeans_model]{kmeans_model()}}, except with robust
+updates: k-means++ draws the outliers, far from the other
+observations. Its prototypes are
 observations placed on the grid in a random order: a map is better
 started by the PCA.
 }

@@ -10,7 +10,7 @@ test_that("print() describes a k-means specification and fit", {
   data <- reference_data()
   model <- kmeans_model(3, init = data$train[c(1, 20, 40), ])
   expect_snapshot(print(model))
-  expect_snapshot(print(kmeans_model(4, max_iter = 10)))
+  expect_snapshot(print(kmeans_model(4, algorithm = som_batch(max_iter = 10))))
   expect_output(expect_invisible(print(model)))
   km <- fit(model, data$train)
   expect_s3_class(km, c("kmeans_numeric", "kmeans_fit"))

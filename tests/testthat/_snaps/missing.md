@@ -31,8 +31,8 @@
       fit(kmeans_model(2), Y)
     Condition
       Error in `fit()`:
-      ! `data` must not contain missing values
-      x `data` has missing values in 5 observations.
+      ! Each variable of `data` must have an observed value
+      x Variable Petal.Length has only missing values.
 
 ---
 

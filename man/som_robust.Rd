@@ -24,7 +24,8 @@ An object of class \code{"som_robust"}, a list with components
 \description{
 \code{som_robust()} specifies the robust updates of the prototypes of the
 batch algorithm, for the \code{robust} argument of \code{\link[=som_batch]{som_batch()}}. They limit
-the influence of the outliers on the prototypes.
+the influence of the outliers on the prototypes of a map, or of a k-means
+(\code{\link[=kmeans_model]{kmeans_model()}}).
 }
 \details{
 The batch algorithm minimises the weighted sum of the squared distances

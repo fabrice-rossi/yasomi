@@ -61,8 +61,9 @@ fits to vector data by the EM algorithm (see \code{\link[=fit.gtm_model]{fit.gtm
 measures and the displays of the maps apply to it, and
 \code{\link[=responsibilities]{responsibilities()}}, \code{\link[=posterior_means]{posterior_means()}}, \link[=logLik.gtm_fit]{logLik()}
 and \code{\link[=magnification]{magnification()}} give its own outputs.
-\item \code{\link[=kmeans_model]{kmeans_model()}} specifies a batch k-means, which \code{\link[=fit]{fit()}} applies to
-vector data or to a kernel matrix.
+\item \code{\link[=kmeans_model]{kmeans_model()}} specifies a k-means, a map without neighbourhood,
+which \code{\link[=fit]{fit()}} applies to the same data as a map, tables excepted, with
+the same options of \code{\link[=som_batch]{som_batch()}} (see \code{\link[=fit.kmeans_model]{fit.kmeans_model()}}).
 }
 }
 

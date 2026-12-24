@@ -326,7 +326,8 @@ kernel_bmu <- function(prototypes, K, weights) {
     pnorms[i] <- c(prototypes[i, ] %*% kp[, i])
   }
   predistances <- sweep(-2 * kp, 2, pnorms, "+")
-  bmu <- apply(predistances, 1, which.min)
+  ## without the names of the observations, as in relational_bmu()
+  bmu <- unname(apply(predistances, 1, which.min))
   squared <- predistances[cbind(seq_along(bmu), bmu)] + diag(K)
   if (missing(weights) || is.null(weights)) {
     error <- mean(squared)

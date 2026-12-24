@@ -8,15 +8,6 @@
       x The formula has a response: `y ~ x`.
       i Use `~ x + y`.
 
-# the k-means refuses missing values and scaled kernels
-
-    Code
-      fit(kmeans_model(2), data)
-    Condition
-      Error in `fit()`:
-      ! `data` must not contain missing values
-      x `data` has missing values in 1 observation.
-
 # the scaling and the coding of the k-means are described
 
     Code
@@ -36,7 +27,7 @@
       -- Batch k-means specification --
       
       * 2 clusters, at most 75 iterations.
-      * Initialisation: random (kmeans++).
+      * Initialisation: random (kmeans++), best of 10 starts.
       * Factors: indicators weighted as in FAMD.
     Code
       fit(model, ~ x + colour + size, data = data)

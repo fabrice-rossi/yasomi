@@ -96,13 +96,13 @@
 ---
 
     Code
-      print(kmeans_model(4, max_iter = 10))
+      print(kmeans_model(4, algorithm = som_batch(max_iter = 10)))
     Output
       
       -- Batch k-means specification --
       
       * 4 clusters, at most 10 iterations.
-      * Initialisation: random (kmeans++).
+      * Initialisation: random (kmeans++), best of 10 starts.
 
 ---
 

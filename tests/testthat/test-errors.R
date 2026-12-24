@@ -116,7 +116,14 @@ test_that("kmeans_model() and its fit() check their arguments", {
   model <- kmeans_model(3)
   expect_snapshot(error = TRUE, {
     kmeans_model(0)
-    kmeans_model(3, max_iter = -1)
+    kmeans_model(3, n_init = 0)
+    kmeans_model(3, algorithm = "batch")
+    kmeans_model(3, algorithm = som_online())
+    kmeans_model(3, algorithm = som_median())
+    kmeans_model(3, algorithm = som_batch(adaptive = som_adaptive(
+      sparse = TRUE
+    )))
+    kmeans_model(3, algorithm = som_batch(cut = 0.1))
     kmeans_model(3, init = data$train[1:2, ])
     kmeans_model(3, init = som_init_pca())
     kmeans_model(3, init = "random")
@@ -127,16 +134,18 @@ test_that("kmeans_model() and its fit() check their arguments", {
     )
     fit(model, data$train, weights = 1)
     fit(model, data$train, verbose = NULL)
-    fit(model, stats::dist(data$train))
     fit(model, data$train, 3)
+    fit(update(model, scaling = "centre"), stats::dist(data$train))
     fit.kmeans_model(som_model(reference_grids()$hex), data$train)
   })
   expect_error(kmeans_model(3, init = som_init_pca()),
     class = "yasomi_error_unsupported"
   )
-  expect_error(fit(model, stats::dist(data$train)),
-    class = "yasomi_error_unsupported"
-  )
+  for (algorithm in list(som_online(), som_median(), som_batch(cut = 1))) {
+    expect_error(kmeans_model(3, algorithm = algorithm),
+      class = "yasomi_error_unsupported"
+    )
+  }
 })
 
 test_that("predict() and prototype_distances() check their arguments", {

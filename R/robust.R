@@ -2,7 +2,8 @@
 #'
 #' `som_robust()` specifies the robust updates of the prototypes of the
 #' batch algorithm, for the `robust` argument of [som_batch()]. They limit
-#' the influence of the outliers on the prototypes.
+#' the influence of the outliers on the prototypes of a map, or of a k-means
+#' ([kmeans_model()]).
 #'
 #' The batch algorithm minimises the weighted sum of the squared distances
 #' between the observations and the prototypes, weighted by the influences

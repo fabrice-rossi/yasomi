@@ -48,8 +48,9 @@
 #'   measures and the displays of the maps apply to it, and
 #'   [responsibilities()], [posterior_means()], [logLik()][logLik.gtm_fit()]
 #'   and [magnification()] give its own outputs.
-#' - [kmeans_model()] specifies a batch k-means, which [fit()] applies to
-#'   vector data or to a kernel matrix.
+#' - [kmeans_model()] specifies a k-means, a map without neighbourhood,
+#'   which [fit()] applies to the same data as a map, tables excepted, with
+#'   the same options of [som_batch()] (see [fit.kmeans_model()]).
 #'
 #' @section Vignettes:
 #'

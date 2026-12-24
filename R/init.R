@@ -97,7 +97,9 @@
 #'   distances of the observations to their closest prototypes: the greedy
 #'   variant of scikit-learn, whose default is \eqn{2 + \lfloor \log k
 #'   \rfloor}{2 + floor(log(k))} candidates for \eqn{k} prototypes. It is
-#'   the default initialisation of [kmeans_model()]. Its prototypes are
+#'   the default initialisation of [kmeans_model()], except with robust
+#'   updates: k-means++ draws the outliers, far from the other
+#'   observations. Its prototypes are
 #'   observations placed on the grid in a random order: a map is better
 #'   started by the PCA.
 #'
@@ -218,7 +220,10 @@ som_init_random <- function(
 #' @export
 som_init_given <- function(prototypes) {
   type <- NULL
-  if (inherits(prototypes, c("som_fit", "kmeans_fit"))) {
+  if (inherits(prototypes, "kmeans_fit")) {
+    prototypes <- kmeans_map(prototypes)
+  }
+  if (inherits(prototypes, "som_fit")) {
     type <- som_type(prototypes)
     prototypes <- prototypes$prototypes
   } else if (!(is.matrix(prototypes) && is.numeric(prototypes))) {

@@ -301,7 +301,9 @@ relational_bmu <- function(prototypes, diss, weights) {
     nf[i] <- 0.5 * c(prototypes[i, ] %*% d_alpha[, i])
   }
   distances <- sweep(d_alpha, 2, nf, "-")
-  clusters <- apply(distances, 1, which.min)
+  ## without the names of the observations, which the following assignments
+  ## do not have: they are compared with this one
+  clusters <- unname(apply(distances, 1, which.min))
   squared <- relational_keep_positive(
     distances[cbind(seq_along(clusters), clusters)]
   )

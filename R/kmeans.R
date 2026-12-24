@@ -1,28 +1,76 @@
 #' Specify a batch k-means clustering
 #'
-#' `kmeans_model()` specifies a batch k-means clustering, which [fit()] then
+#' `kmeans_model()` specifies a k-means clustering, which [fit()] then
 #' applies to data. The batch k-means (Lloyd's algorithm) alternates the
 #' assignment of the observations to their closest prototype and the
 #' replacement of each prototype by the centre of mass of its cluster, until
 #' the partition is stable.
 #'
-#' [fit()] implements the batch k-means for two data representations:
+#' A k-means is a self-organising map without neighbourhood: each unit is a
+#' cluster, and its prototype depends on its own observations only. The
+#' specification follows that of a map ([som_model()]), and [fit()] accepts
+#' the same data: vectors, with missing values and factors, dissimilarities,
+#' kernels, and their approximations (see [fit()][fit.kmeans_model()]).
 #'
-#' - a matrix or a data frame of observations, for the standard k-means;
-#' - a kernel matrix (a `"kernel_matrix"` object, see [as_kernel_matrix()]), for
-#'   the kernel k-means, which (implicitly) clusters the data in the feature
-#'   space induced by the kernel. The prototypes are then represented by
-#'   their coefficients over the observations.
-#'
-#' The initial prototypes are drawn at random by default, by the seeding
+#' @section Initialisation:
+#' The initial prototypes are drawn at random by default, with the seeding
 #' of k-means++ (`som_init_random("kmeans++")`, see [som_init_random()]):
 #' observations spread over the data, each drawn with a probability
 #' proportional to its squared distance to the closest one already drawn.
-#' They can also be given as a matrix (one row per cluster) or with
-#' [som_init_given()]. The other random methods of [som_init_random()] are
-#' available; the PCA initialisation, which needs a prior structure, is
-#' not.
+#' The result of a k-means depends on its initial prototypes. [fit()]
+#' therefore draws them `n_init` times and keeps the clustering of lowest
+#' quantisation error, the first one when several starts reach it. Set the
+#' seed of the random number generator of R with [set.seed()] to reproduce a
+#' clustering.
 #'
+#' With robust updates, the default is `som_init_random("observations")`:
+#' observations drawn uniformly. The outliers are far from the other
+#' observations, so that k-means++ starts from them, and the robust updates
+#' cannot move a prototype away from an outlier that is alone in its
+#' cluster.
+#'
+#' The initial prototypes can also be given, as a matrix (one row per
+#' cluster), with [som_init_given()], or as a k-means or a map fitted to
+#' the same type of data: there is then a single start. The other random
+#' methods of [som_init_random()] are available. The PCA and layout
+#' initialisations, which need a prior structure, are not.
+#'
+#' @section Algorithm:
+#' `algorithm` is the algorithm of a map, [som_batch()], whose options
+#' apply to the k-means:
+#'
+#' - `max_iter`: the maximum number of iterations, 75 by default;
+#' - `robust`: the robust updates of [som_robust()], which limit the
+#'   influence of the outliers on the prototypes. The iterations go on until
+#'   the robust weights are stable too: the sum of their changes must be at
+#'   most a ten-thousandth of their sum. The quantisation error, which
+#'   the outliers dominate, does not choose the best start: it is replaced
+#'   by a robust error (see below);
+#' - `adaptive`: the adaptive weights of the variables, of groups of
+#'   variables or of several dissimilarities ([som_adaptive()]). The k-means
+#'   minimises the quantisation error weighted by them, their product
+#'   being 1. The sparse weights (`som_adaptive(sparse = TRUE)`) are not
+#'   available: after a random start, they keep noise variables.
+#'
+#' `annealing` and `cut` concern the neighbourhood of a map: the first is
+#' not used, and the second cannot be changed. The online algorithm
+#' ([som_online()]) and the median one ([som_median()]) are not available
+#' for a k-means.
+#'
+#' The robust error of a start is \eqn{s^2 \sum_i w_i \rho(d_i / s) / \sum_i
+#' w_i}{s^2 sum_i w[i] rho(d[i] / s) / sum_i w[i]}, where \eqn{d_i}{d[i]} is
+#' the distance between the observation \eqn{i} and its prototype,
+#' \eqn{w_i}{w[i]} its weight, and \eqn{s} the weighted median of the
+#' distances (Yohai and Zamar, 1988). The loss \eqn{\rho} is that of the
+#' robust weights: \eqn{\rho(u) = u^2} for the small values of \eqn{u},
+#' then with \eqn{c} the tuning constant,
+#' \eqn{2 c u - c^2} beyond \eqn{c} for `"huber"`, and
+#' \eqn{c^2 (1 - (1 - (u / c)^2)^3) / 3}, constant beyond \eqn{c}, for
+#' `"bisquare"`. Without outliers, the robust error is thus close to the
+#' quantisation error. For `"absolute"` and `"median"`, it is the square of
+#' the mean distance.
+#'
+#' @section Scaling and factors:
 #' Vector data are scaled and their factors coded as by a map: `scaling`,
 #' `factors` and `ordered` are those of [som_model()] (see its sections
 #' "Scaling" and "Factors"), and [fit()][fit.kmeans_model()] takes a
@@ -32,9 +80,14 @@
 #'
 #' @param k the number of clusters.
 #' @param init the initialisation of the prototypes: an object created by
-#'   [som_init_random()] or [som_init_given()], or a matrix of initial
-#'   prototypes (see Details), in the space of the scaled data.
-#' @param max_iter the maximum number of iterations.
+#'   [som_init_random()] or [som_init_given()], a matrix of initial
+#'   prototypes, in the space of the scaled data, or a fitted k-means or
+#'   map. By default (`NULL`), k-means++ or, with robust updates,
+#'   observations drawn at random (see the section "Initialisation").
+#' @param n_init the number of random starts (10 by default), among which
+#'   the best clustering is kept. Given prototypes are used once.
+#' @param algorithm the algorithm, given by [som_batch()] (see the section
+#'   "Algorithm").
 #' @param scaling the scaling of vector data before the clustering:
 #'   `"none"` (default), `"centre"` or `"unit_variance"` (see the section
 #'   "Scaling" of [som_model()]).
@@ -45,14 +98,20 @@
 #'   their levels (`"indicators"`, default) or their integer codes
 #'   (`"integer"`).
 #' @returns An object of class `"kmeans_model"`, a list with components `k`,
-#'   `init`, `max_iter`, `scaling`, `factors` and `ordered`. `update()`
-#'   returns the specification with some of its arguments changed.
+#'   `init` (the initialisation, chosen when it is not given), `n_init`,
+#'   `algorithm`, `scaling`, `factors`, `ordered` and `args`, the arguments
+#'   as they were given, for `update()`, which returns the specification
+#'   with some of them changed.
 #' @seealso [som_model()] for self-organising maps, which provide both a
 #'   clustering and a visualisation; [stats::kmeans()] for the
 #'   implementations of the stats package.
 #' @references Arthur, D. and Vassilvitskii, S. (2007) k-means++: the
 #'   advantages of careful seeding, in: *Proceedings of the 18th Annual
 #'   ACM-SIAM Symposium on Discrete Algorithms (SODA 2007)*, pp. 1027--1035.
+#'
+#'   Yohai, V. J. and Zamar, R. H. (1988) High breakdown-point estimates of
+#'   regression by means of the minimization of an efficient scale,
+#'   *Journal of the American Statistical Association*, 83, 406--413.
 #' @family k-means
 #' @examples
 #' # inspired by the examples of kmeans() in the stats package
@@ -72,11 +131,10 @@
 #' plot(U, col = km$cluster, cex = 0.5)
 #' points(km$prototypes, col = 1:3, pch = 20, cex = 2)
 #'
-#' # the kernel k-means, with the linear kernel
-#' kkm <- fit(model, as_kernel_matrix(tcrossprod(U)))
-#' plot(U, col = kkm$cluster, cex = 0.5)
-#' # the prototypes in the original space
-#' points(kkm$prototypes %*% U, col = 1:3, pch = 20, cex = 2)
+#' # robust updates, and adaptive weights of the variables
+#' kmeans_model(3, algorithm = som_batch(robust = TRUE))
+#' adaptive <- fit(kmeans_model(3, algorithm = som_batch(adaptive = TRUE)), U)
+#' adaptive$variable_weights
 #'
 #' # numerical variables and a factor, scaled and coded as by a map
 #' fkm <- fit(
@@ -87,16 +145,26 @@
 #' fkm
 #' tidy(fkm)
 #' @export
-kmeans_model <- function(k, init = som_init_random("kmeans++"),
-                         max_iter = 75,
+kmeans_model <- function(k, init = NULL, n_init = 10,
+                         algorithm = som_batch(),
                          scaling = c("none", "centre", "unit_variance"),
                          factors = c("balanced", "raw", "standardised", "famd"),
                          ordered = c("indicators", "integer")) {
   check_count(k)
-  check_count(max_iter)
+  check_count(n_init)
+  check_kmeans_algorithm(algorithm)
   scaling <- rlang::arg_match(scaling)
   factors <- rlang::arg_match(factors)
   ordered <- rlang::arg_match(ordered)
+  args <- list(
+    k = k, init = init, n_init = n_init, algorithm = algorithm,
+    scaling = scaling, factors = factors, ordered = ordered
+  )
+  if (is.null(init)) {
+    # k-means++ starts from the outliers
+    robust <- !is.null(algorithm$robust)
+    init <- som_init_random(if (robust) "observations" else "kmeans++")
+  }
   init <- as_som_init(init)
   if (inherits(init, c("som_init_pca", "som_init_layout"))) {
     # nolint next: object_usage_linter. Used in a cli message.
@@ -116,11 +184,64 @@ kmeans_model <- function(k, init = som_init_random("kmeans++"),
   }
   structure(
     list(
-      k = k, init = init, max_iter = max_iter, scaling = scaling,
-      factors = factors, ordered = ordered
+      k = k, init = init, n_init = n_init, algorithm = algorithm,
+      scaling = scaling, factors = factors, ordered = ordered, args = args
     ),
     class = "kmeans_model"
   )
+}
+
+#' Check the algorithm of a k-means
+#'
+#' Refuses the algorithms and the options of a map that a k-means does not
+#' have.
+#'
+#' @param algorithm the value to check.
+#' @param call the environment of the call, for the error messages.
+#' @returns `NULL` invisibly, or stops.
+#' @noRd
+check_kmeans_algorithm <- function(algorithm, call = rlang::caller_env()) {
+  check_algorithm(algorithm, call = call)
+  if (!inherits(algorithm, "som_batch")) {
+    # nolint next: object_usage_linter. Used in a cli message.
+    name <- if (inherits(algorithm, "som_online")) "online" else "median"
+    cli::cli_abort(
+      c("The {name} algorithm is not available for a k-means",
+        "i" = "Use the batch algorithm, {.fn som_batch}."
+      ),
+      class = "yasomi_error_unsupported", call = call
+    )
+  }
+  if (isTRUE(algorithm$adaptive$sparse)) {
+    cli::cli_abort(
+      c("The sparse adaptive weights are not available for a k-means",
+        "x" = "After a random start, they keep noise variables.",
+        "i" = "Use {.code som_batch(adaptive = TRUE)}, or select the
+          variables with a map."
+      ),
+      class = "yasomi_error_unsupported", call = call
+    )
+  }
+  if (!algorithm$cut %in% c(0, som_batch()$cut)) {
+    cli::cli_abort(
+      c("{.arg cut} does not apply to a k-means",
+        "x" = "It is {.val {algorithm$cut}} in {.arg algorithm}.",
+        "i" = "Leave it to its default in {.fn som_batch}: the clusters
+          have no neighbourhood whose small influences could be ignored."
+      ),
+      class = "yasomi_error_unsupported", call = call
+    )
+  }
+  invisible(NULL)
+}
+
+#' Maximum number of iterations of a k-means
+#'
+#' @param model a k-means specification.
+#' @returns The `max_iter` of its algorithm, 75 when it was not given.
+#' @noRd
+kmeans_max_iter <- function(model) {
+  model$algorithm$max_iter %||% 75
 }
 
 #' @rdname kmeans_model
@@ -130,21 +251,36 @@ kmeans_model <- function(k, init = som_init_random("kmeans++"),
 #' @export
 update.kmeans_model <- function(object, ...) {
   args <- updated_arguments(
-    unclass(object), list(...), kmeans_model, "kmeans_model", "k = 4"
+    object$args, list(...), kmeans_model, "kmeans_model", "k = 4"
   )
   args$k <- args$k %||% object$k
   rlang::exec(kmeans_model, !!!args)
 }
 
-#' Fit a batch k-means clustering to data
+#' Fit a k-means clustering to data
 #'
-#' The [fit()] method for the specifications created by [kmeans_model()]:
-#' clusters `data` with the batch k-means or, for a kernel matrix, with the
-#' kernel k-means.
+#' The [fit()] method for the specifications created by [kmeans_model()].
+#' The type of the data selects the variant of the k-means, as for a map:
 #'
-#' A warning of class `"yasomi_warning_not_stable"` is given when the
-#' partition is not stable after `max_iter` iterations: the final partition
-#' is then the assignment of the observations to the last prototypes.
+#' - a numeric matrix or a data frame (vector data): the standard k-means,
+#'   whose prototypes are vectors;
+#' - a `"dist"` object (dissimilarities between the observations): the
+#'   *relational* k-means (Hathaway, Davenport and Bezdek, 1989), whose
+#'   prototypes are linear combinations of the observations;
+#' - a list of `"dist"` objects: the relational k-means of their
+#'   combination, whose weights can be adapted by [som_adaptive()] (see the
+#'   section "Several dissimilarities" of [fit()][fit.som_model()]);
+#' - a kernel matrix (a `"kernel_matrix"` object, see
+#'   [as_kernel_matrix()]): the *kernel* k-means, which (implicitly)
+#'   clusters the data in the feature space of the kernel;
+#' - a Nyström approximation of dissimilarities or of a kernel
+#'   ([nystrom_data()]), or the principal coordinates of vector data
+#'   ([reduced_data()]): the k-means of their coordinates.
+#'
+#' For dissimilarities and kernels, the prototypes are given by their
+#' coefficients over the observations, one row per cluster and one column
+#' per observation: the weights of the observations in the centre of mass of
+#' the cluster.
 #'
 #' The factors of a data frame, and its character and logical columns, are
 #' coded by the indicators of their levels, or by integer codes, as by a
@@ -152,58 +288,101 @@ update.kmeans_model <- function(object, ...) {
 #' the coding, described in the section "Factors" of [som_model()]. A
 #' one-sided formula selects and transforms the variables, without
 #' interactions, as for a map (see [fit()][fit.som_model()]); the formula
-#' can also come first, `fit(model, ~ x + y, data)`. The k-means does not
-#' accept missing values, nor contingency tables (`"table"` objects), which
-#' [som_model()] maps by KORRESP.
+#' can also come first, `fit(model, ~ x + y, data)`.
+#'
+#' Vector data may contain missing values, as long as each observation and
+#' each variable has an observed value: the distances and the centres of
+#' mass are computed on the observed values, as by a map.
+#'
+#' The k-means accepts neither contingency tables (`"table"` objects) nor
+#' surveys ([disjunctive_table()]), which [som_model()] maps by KORRESP and
+#' KDISJ.
+#'
+#' A cluster that loses all its observations keeps its prototype. A warning
+#' of class `"yasomi_warning_not_stable"` is given when the partition is not
+#' stable after the maximum number of iterations: the final partition is
+#' then the assignment of the observations to the last prototypes. With
+#' several starts, only the one that is kept can give this warning.
 #'
 #' @param object a k-means specification, created by [kmeans_model()].
 #' @param data the data to cluster: a numeric matrix or data frame of
-#'   observations, a data frame with factors, or a kernel matrix (see
-#'   [kmeans_model()]).
+#'   observations, a data frame with factors, dissimilarities, a kernel
+#'   matrix, or an approximation of them (see Details).
 #' @param formula `NULL` (default) or a one-sided formula of the variables
 #'   of `data` (see Details).
 #' @param ... not used.
 #' @param weights optional weights of the observations, which act as
 #'   replication counts.
 #' @param keep_data whether the data are kept in the result.
+#' @param keep_history whether the prototypes used by each assignment of
+#'   the observations are kept in the result.
 #' @param verbose whether to report the quantisation error of each iteration
 #'   at the end of the clustering, in a message of class
 #'   `"yasomi_message_training"`.
-#' @returns An object of class `"kmeans_fit"` and `"kmeans_numeric"` or
-#'   `"kmeans_kernel"`: a list with components
+#' @returns An object of class `"kmeans_fit"`, and of a class specific to
+#'   the data: `"kmeans_numeric"`, `"kmeans_relational"` or
+#'   `"kmeans_kernel"` (and `"kmeans_nystrom"` or `"kmeans_reduced"` before
+#'   `"kmeans_numeric"` for the approximations). It is a list with components
 #'
 #'   - `model`: the specification;
 #'   - `prototypes`: the prototypes, one per row (coefficients over the
-#'     observations for the kernel k-means);
+#'     observations for dissimilarities and kernels);
 #'   - `cluster`: the cluster of each observation, an integer vector;
-#'   - `trace`: the training trace, a data frame with one row per
-#'     assignment of the observations, whose `error` column holds the
-#'     quantisation error (see [quantisation_error()]);
+#'   - `trace`: the training trace of the start that is kept, a data frame
+#'     with one row per assignment of the observations and columns
+#'     `iteration` (`NA` for the final assignment when the maximum number
+#'     of iterations is reached), `error` (the quantisation error, see
+#'     [quantisation_error()]) and `stable` (whether the assignment left
+#'     the partition, and the robust weights, unchanged);
+#'   - `starts`: a data frame with one row per start and columns `error`,
+#'     its final quantisation error, `loss`, which chooses the best start
+#'     (the same error or, with robust updates, the robust error described
+#'     in [kmeans_model()]), `iterations`, `stable`, and `best`, `TRUE` for
+#'     the start that is kept;
 #'   - `data`: the data, when `keep_data` is `TRUE`, scaled and coded as
 #'     the prototypes (see [augment()][kmeans_tidiers] for the data in
 #'     their units);
 #'   - `weights`: the weights of the observations (`NULL` without weights);
 #'   - `scaling`: the centres and the scales of the variables of vector
 #'     data, `NULL` without scaling (see [kmeans_model()]);
-#'   - `cache`: for the kernel k-means, intermediate results (`Kp`, the
-#'     kernel products between the observations and the prototypes, and
-#'     `pnorms`, the squared norms of the prototypes).
+#'   - `history`: when `keep_history` is `TRUE`, the prototypes used by each
+#'     assignment, an array with one slice per row of `trace`;
+#'   - `cache`: for dissimilarities and kernels, intermediate results of
+#'     the computations of distances to the prototypes;
+#'   - `robust_weights`: with the robust weights of [som_robust()], those of
+#'     the observations, small for the outliers;
+#'   - `variable_weights`, `dissimilarity_weights` and `weight_history`:
+#'     with adaptive weights, the weights of the variables, or of several
+#'     dissimilarities, and their successive values (see the value of
+#'     [fit()][fit.som_model()]).
+#' @references Hathaway, R. J., Davenport, J. W. and Bezdek, J. C. (1989)
+#'   Relational duals of the c-means clustering algorithms, *Pattern
+#'   Recognition*, 22(2), 205--212.
 #' @seealso [predict()][predict.kmeans_numeric()] to assign new observations to
 #'   the clusters, and [tidy()][kmeans_tidiers] for the prototypes in the
 #'   units of the data.
 #' @family k-means
 #' @examples
-#' km <- fit(kmeans_model(3), scale(iris[1:4]))
+#' X <- scale(iris[1:4])
+#' km <- fit(kmeans_model(3), X)
 #' km
 #' table(km$cluster, iris$Species)
+#' # the ten starts
+#' km$starts
 #'
 #' # the species as a factor, coded by the indicators of its levels
-#' km <- fit(kmeans_model(3, scaling = "unit_variance"), iris)
-#' table(km$cluster, iris$Species)
+#' fkm <- fit(kmeans_model(3, scaling = "unit_variance"), iris)
+#' table(fkm$cluster, iris$Species)
+#'
+#' # dissimilarities, and a kernel
+#' rkm <- fit(kmeans_model(3), dist(X, method = "manhattan"))
+#' kkm <- fit(kmeans_model(3), as_kernel_matrix(tcrossprod(X)))
+#' # the prototypes in the original space
+#' kkm$prototypes %*% X
 #' @export
 fit.kmeans_model <- function(object, data, formula = NULL, ...,
                              weights = NULL, keep_data = TRUE,
-                             verbose = FALSE) {
+                             keep_history = FALSE, verbose = FALSE) {
   rlang::check_dots_empty()
   if (!inherits(object, "kmeans_model")) {
     cli::cli_abort(
@@ -214,116 +393,234 @@ fit.kmeans_model <- function(object, data, formula = NULL, ...,
     )
   }
   check_flag(keep_data)
+  check_flag(keep_history)
   check_flag(verbose)
   arguments <- formula_first(data, formula)
-  if (inherits(arguments$data, "table")) {
+  check_not_table(arguments$data)
+  data <- prepare_training_data(arguments$data, arguments$formula, object)
+  check_scaling(object, data)
+  check_median_update(object$algorithm, data)
+  if (!is.null(weights)) {
+    check_weights(weights, data_size(data))
+  }
+  km <- best_kmeans(
+    object, data, weights, keep_history,
+    call = rlang::current_env()
+  )
+  if (!keep_data) {
+    km["data"] <- list(NULL)
+  }
+  if (verbose) {
+    report_kmeans(km)
+  }
+  if (!is_stable(km)) {
+    warn_kmeans_not_stable(kmeans_max_iter(object))
+  }
+  km
+}
+
+#' Refuse the tables that only a map analyses
+#'
+#' @param data the data given to `fit()`.
+#' @param call the environment of the call, for the error message.
+#' @returns `NULL` invisibly, or stops.
+#' @noRd
+check_not_table <- function(data, call = rlang::caller_env()) {
+  if (inherits(data, "table")) {
     cli::cli_abort(
       c("The k-means cannot cluster a contingency table",
         "i" = "Map its rows and its columns with {.fn som_model}
           (KORRESP), or give the counts of its rows as vectors, with
           {.fn unclass}."
       ),
-      class = "yasomi_error_unsupported"
+      class = "yasomi_error_unsupported", call = call
     )
   }
-  data <- prepare_training_data(arguments$data, arguments$formula, object,
-    missing = FALSE, multiple = FALSE
-  )
-  if (inherits(data, "dist")) {
+  if (inherits(data, "disjunctive_table")) {
     cli::cli_abort(
-      c("The k-means cannot cluster dissimilarity data",
-        "i" = "Turn the dissimilarities into a kernel with
-          {.fn as_kernel_matrix} for the kernel k-means."
+      c("The k-means cannot cluster a disjunctive table",
+        "i" = "Map its individuals and its levels with {.fn som_model}
+          (KDISJ), or give the data frame of the factors, whose levels the
+          k-means codes by their indicators."
       ),
-      class = "yasomi_error_unsupported"
+      class = "yasomi_error_unsupported", call = call
     )
   }
-  check_scaling(object, data)
-  if (!is.null(weights)) {
-    check_weights(weights, data_size(data))
-  }
-  coding <- attr(data, "coding")
-  attr(data, "coding") <- NULL
-  kernel <- inherits(data, "kernel_matrix")
-  scaling <- if (!kernel) data_scaling(data, weights, object$scaling, coding)
-  data <- apply_scaling(data, scaling)
-  prototypes <- kmeans_init(object, data, weights)
-  loop <- if (kernel) kmeans_kernel_lowlevel else kmeans_numeric_lowlevel
-  result <- loop(data, prototypes, weights, object$max_iter)
-  if (verbose) {
-    report_kmeans(result$trace, result$stable)
-  }
-  if (!kernel) {
-    # the variables name the prototypes, whatever the initialisation
-    dimnames(result$prototypes) <- if (!is.null(colnames(data))) {
-      list(NULL, colnames(data))
-    }
-  }
-  structure(
-    list(
-      model = object, prototypes = result$prototypes,
-      cluster = as.integer(result$cluster), trace = result$trace,
-      data = if (keep_data) data, weights = weights,
-      scaling = scaling, coding = coding, cache = result$cache
-    ),
-    class = c(if (kernel) "kmeans_kernel" else "kmeans_numeric", "kmeans_fit")
-  )
+  invisible(NULL)
 }
 
-#' Initial prototypes of a k-means
+#' The best of the starts of a k-means
+#'
+#' Fits the map without neighbourhood of the specification from each random
+#' start and keeps the first one of lowest loss. A start is better only
+#' when it improves the loss beyond the rounding errors, so that the choice
+#' between equal clusterings does not depend on the platform, nor on the
+#' representation of the data.
 #'
 #' @param model a k-means specification.
-#' @param data the data, a numeric matrix or a kernel matrix.
+#' @param data the data, prepared by `prepare_training_data()`.
 #' @param weights the weights of the observations, or `NULL`.
-#' @param call the environment of the call, for the error messages.
-#' @returns The matrix of the initial prototypes.
+#' @param keep_history whether to keep the prototypes of each assignment.
+#' @param call the environment of the call, for the messages.
+#' @returns The fitted k-means, with its data.
 #' @noRd
-kmeans_init <- function(model, data, weights, call = rlang::caller_env()) {
-  init <- model$init
-  kernel <- inherits(data, "kernel_matrix")
-  if (inherits(init, "som_init_random")) {
-    method <- random_method(init)
-    candidates <- init$candidates %||% 1L
-    if (kernel) {
-      convex_prototypes_random(data, model$k, method, weights, candidates)
-    } else {
-      prototypes_random(data, model$k, method, weights, candidates)
-    }
-  } else {
-    type <- data_type(data)
-    if (!is.null(init$type) && init$type != type) {
-      cli::cli_abort(
-        c("The initial prototypes must come from a map fitted to the same
-          type of data",
-          "x" = "They come from a map fitted to {type_description(init$type)},
-          but {.arg data} holds {type_description(type)}."
-        ),
-        class = "yasomi_error_unsupported",
+best_kmeans <- function(model, data, weights, keep_history, call) {
+  som <- kmeans_som_model(model)
+  random <- inherits(model$init, "som_init_random")
+  n_starts <- if (random) model$n_init else 1L
+  starts <- vector("list", n_starts)
+  best <- NULL
+  with_negative_summary(
+    for (i in seq_len(n_starts)) {
+      map <- fit_som(data, som, weights,
+        keep_data = TRUE, keep_history = keep_history, verbose = FALSE,
         call = call
       )
-    }
-    if (kernel) {
-      check_dimension(init$prototypes, data_size(data),
-        "one column per observation of {.arg data}",
-        rows = FALSE, arg = "init", call = call
+      last <- nrow(map$trace)
+      starts[[i]] <- data.frame(
+        error = map$trace$error[last], loss = kmeans_loss(map, model$algorithm),
+        iterations = sum(!is.na(map$trace$iteration)),
+        stable = map$trace$stable[last]
       )
-    } else {
-      check_dimension(init$prototypes, ncol(data),
-        "one column per variable of {.arg data}",
-        rows = FALSE, arg = "init", call = call
-      )
-    }
-    init$prototypes
-  }
+      if (i == 1L || starts[[i]]$loss < (1 - 1e-8) * starts[[best]]$loss) {
+        best <- i
+        best_map <- map
+      }
+    },
+    call = call
+  )
+  starts <- do.call(rbind, starts)
+  starts$best <- seq_len(n_starts) == best
+  new_kmeans_fit(model, best_map, starts)
 }
 
-#' Describe a batch k-means specification or clustering
+#' The map without neighbourhood of a k-means
+#'
+#' A k-means is trained as a map whose units, in a row, do not influence each
+#' other: a zero-one neighbourhood of radius 0.5, smaller than the distance
+#' between two units, in the stepwise annealing, with a single radius. The
+#' component `kmeans` of the specification, read by `model_control()`,
+#' gives the loops the conventions of the k-means (see
+#' `batch_schedule()`).
+#'
+#' @param model a k-means specification.
+#' @returns A SOM specification.
+#' @noRd
+kmeans_som_model <- function(model) {
+  algorithm <- model$algorithm
+  algorithm$annealing <- "stepwise"
+  algorithm$max_iter <- kmeans_max_iter(model)
+  algorithm$cut <- 0
+  som <- som_model(som_grid(model$k, 1),
+    neighbourhood = "zero_one", steps = 1, init = model$init,
+    algorithm = algorithm, scaling = model$scaling, factors = model$factors,
+    ordered = model$ordered
+  )
+  som$radii <- 0.5
+  som$kmeans <- TRUE
+  som
+}
+
+#' Turn the map without neighbourhood of a k-means into a k-means, and back
+#'
+#' `new_kmeans_fit()` makes the fitted k-means from its map.
+#' `kmeans_map()` gives the map back: the functions that do not use the
+#' grid of a map then apply to a k-means.
+#'
+#' @param model the k-means specification.
+#' @param map the fitted map (see `kmeans_som_model()`).
+#' @param starts the data frame describing the starts.
+#' @returns An object of class `"kmeans_fit"`, or `"som_fit"` for
+#'   `kmeans_map()`.
+#' @noRd
+new_kmeans_fit <- function(model, map, starts) {
+  others <- c(
+    "data", "weights", "scaling", "coding", "history", "cache",
+    "robust_weights", "variable_weights", "dissimilarity_weights",
+    "weight_history", "nystrom", "reduction"
+  )
+  trace <- map$trace[c("iteration", "error", "stable")]
+  prototypes <- unname(map$prototypes)
+  # the variables name the prototypes of vector data
+  colnames(prototypes) <- if (som_type(map) == "numerical") {
+    colnames(map$prototypes)
+  }
+  structure(
+    c(
+      list(
+        model = model, prototypes = prototypes, cluster = map$unit,
+        trace = trace, starts = starts
+      ),
+      unclass(map)[intersect(others, names(map))]
+    ),
+    class = sub("^som_", "kmeans_", class(map))
+  )
+}
+
+#' @rdname new_kmeans_fit
+#' @param object a fitted k-means.
+#' @noRd
+kmeans_map <- function(object) {
+  map <- unclass(object)
+  map$model <- kmeans_som_model(object$model)
+  map$unit <- map$cluster
+  map$cluster <- NULL
+  structure(map, class = sub("^kmeans_", "som_", class(object)))
+}
+
+#' Whether the partition of a k-means is stable
+#'
+#' @param object a fitted k-means.
+#' @returns A logical value.
+#' @noRd
+is_stable <- function(object) {
+  object$trace$stable[nrow(object$trace)]
+}
+
+#' Loss that chooses the best start of a k-means
+#'
+#' The quantisation error or, with robust updates, the square of the tau
+#' scale of Yohai and Zamar (1988) of the distances to the prototypes,
+#' described in `kmeans_model()`: the quantisation error would favour the
+#' starts whose prototypes follow the outliers. The adaptive weights, of
+#' product 1, keep the quantisation errors of the starts comparable.
+#'
+#' @param map the fitted map of a start, with its data.
+#' @param algorithm the algorithm of the k-means.
+#' @returns A number.
+#' @noRd
+kmeans_loss <- function(map, algorithm) {
+  robust <- algorithm$robust
+  if (is.null(robust)) {
+    return(map$trace$error[nrow(map$trace)])
+  }
+  distances <- training_distances(map)
+  weights <- map$weights %||% rep(1, length(distances))
+  if (robust$method %in% c("absolute", "median")) {
+    return(weighted_average(distances, weights)^2)
+  }
+  scale <- weighted_median(distances, weights)
+  if (scale == 0) {
+    return(0)
+  }
+  u <- distances / scale
+  tuning <- robust$tuning
+  loss <- if (robust$method == "huber") {
+    ifelse(u <= tuning, u^2, 2 * tuning * u - tuning^2)
+  } else {
+    tuning^2 / 3 * (1 - (1 - pmin(u / tuning, 1)^2)^3)
+  }
+  scale^2 * weighted_average(loss, weights)
+}
+
+#' Describe a k-means specification or clustering
 #'
 #' Print methods for the specifications created by [kmeans_model()] and the
 #' clusterings returned by [fit()][fit.kmeans_model()]: the number of
-#' clusters and, for a clustering, of observations, the number of iterations
-#' and the final quantisation error, then the scaling of the data and the
-#' coding of their factors.
+#' clusters and, for a clustering, of observations, the final quantisation
+#' error, the number of iterations and of starts, then the robust updates or
+#' the adaptive weights, the scaling of the data and the coding of their
+#' factors.
 #'
 #' @param x a k-means specification (class `"kmeans_model"`) or clustering
 #'   (class `"kmeans_fit"`).
@@ -336,14 +633,20 @@ kmeans_init <- function(model, data, weights, call = rlang::caller_env()) {
 #' fit(model, scale(iris[1:4]))
 #' @export
 format.kmeans_model <- function(x, ...) {
+  # nolint next: object_usage_linter. Used in a cli message.
+  max_iter <- kmeans_max_iter(x)
   cli::cli_format_method({
     cli::cli_h2("Batch k-means specification")
     cli::cli_ul()
-    cli::cli_li("{.val {x$k}} clusters, at most {.val {x$max_iter}}
+    cli::cli_li("{.val {x$k}} cluster{?s}, at most {.val {max_iter}}
       iteration{?s}.")
-    cli::cli_li("Initialisation: {init_description(x$init)}.")
-    scaling_cli_item(x$scaling)
-    coding_cli_items(x, NULL)
+    if (inherits(x$init, "som_init_random")) {
+      cli::cli_li("Initialisation: {init_description(x$init)}, best of
+        {.val {x$n_init}} start{?s}.")
+    } else {
+      cli::cli_li("Initialisation: {init_description(x$init)}.")
+    }
+    kmeans_cli_items(x, NULL)
     cli::cli_end()
   })
 }
@@ -358,21 +661,49 @@ print.kmeans_model <- function(x, ...) {
 #' @rdname format.kmeans_model
 #' @export
 format.kmeans_fit <- function(x, ...) {
-  # nolint next: object_usage_linter. Used in a cli message.
-  kind <- if (inherits(x, "kmeans_kernel")) "Kernel batch" else "Batch"
-  # nolint next: object_usage_linter. Used in a cli message.
-  n_iter <- nrow(x$trace)
+  # nolint start: object_usage_linter. Used in a cli message.
+  kind <- switch(som_type(kmeans_map(x)),
+    relational = "Relational batch",
+    kernel = "Kernel batch",
+    numerical = "Batch"
+  )
+  n_iter <- sum(!is.na(x$trace$iteration))
+  n_starts <- nrow(x$starts)
+  # nolint end
   cli::cli_format_method({
     cli::cli_h2("{kind} k-means clustering")
     cli::cli_ul()
     cli::cli_li("{.val {nrow(x$prototypes)}} cluster{?s} of {.val
       {length(x$cluster)}} observation{?s}.")
     cli::cli_li("Quantisation error: {.val {signif(quantisation_error(x),
-      6)}}, after {.val {n_iter}} iteration{?s}.")
-    scaling_cli_item(x$model$scaling)
-    coding_cli_items(x$model, x$coding)
+      6)}}, after {.val {n_iter}} iteration{?s}{if (n_starts > 1)
+      sprintf(\" (best of %d starts)\", n_starts)}.")
+    nystrom_cli_item(x$nystrom)
+    reduction_cli_item(x$reduction)
+    kmeans_cli_items(x$model, x$coding)
     cli::cli_end()
   })
+}
+
+#' Describe the updates and the data of a k-means with cli
+#'
+#' @param model the specification of the k-means.
+#' @param coding the coding of the variables of a clustering, or `NULL`.
+#' @returns The value of the last cli call, used for its side effect.
+#' @noRd
+kmeans_cli_items <- function(model, coding) {
+  if (is_adaptive(model$algorithm$adaptive)) {
+    # nolint next: object_usage_linter. Used in a cli message.
+    weights <- adaptive_description(model$algorithm$adaptive)
+    cli::cli_li("Weights: {weights}.")
+  }
+  if (!is.null(model$algorithm$robust)) {
+    # nolint next: object_usage_linter. Used in a cli message.
+    robust <- robust_method_description(model$algorithm$robust)
+    cli::cli_li("Robust updates: {robust}.")
+  }
+  scaling_cli_item(model$scaling)
+  coding_cli_items(model, coding)
 }
 
 #' @rdname format.kmeans_model
@@ -396,7 +727,11 @@ print.kmeans_fit <- function(x, ...) {
 #'   factors coded, as the training data: a level unknown to the clustering
 #'   is coded as a missing value, with a warning of class
 #'   `"yasomi_warning_novel_level"`, and the observation is assigned by its
-#'   other variables;
+#'   other variables. The k-means of a Nyström approximation or of principal
+#'   coordinates takes the new data of the corresponding map;
+#' - the relational k-means takes the dissimilarities between the training
+#'   observations (in rows) and the new observations (in columns), a list
+#'   of such matrices for several dissimilarities;
 #' - the kernel k-means takes the values of the kernel between the training
 #'   observations (in rows) and the new observations (in columns), and the
 #'   squared norms of the new observations in the feature space of the
@@ -430,17 +765,28 @@ print.kmeans_fit <- function(x, ...) {
 #' head(predict(kkm, tcrossprod(X[train, ], X[-train, ]),
 #'   new_data_norms = rowSums(X[-train, ]^2)
 #' ))
+#'
+#' # the relational k-means
+#' distances <- as.matrix(dist(X))
+#' rkm <- fit(kmeans_model(3), as.dist(distances[train, train]))
+#' head(predict(rkm, distances[train, -train]))
 #' @export
 predict.kmeans_numeric <- function(object, new_data, ...) {
   rlang::check_dots_empty()
-  cluster_frame(new_data_units(object, new_data, call = rlang::current_env()))
+  cluster_frame(new_data_units(kmeans_map(object), new_data,
+    call = rlang::current_env()
+  ))
 }
+
+#' @rdname predict.kmeans_numeric
+#' @export
+predict.kmeans_relational <- predict.kmeans_numeric
 
 #' @rdname predict.kmeans_numeric
 #' @export
 predict.kmeans_kernel <- function(object, new_data, new_data_norms, ...) {
   rlang::check_dots_empty()
-  cluster_frame(new_data_units(object, new_data, new_data_norms,
+  cluster_frame(new_data_units(kmeans_map(object), new_data, new_data_norms,
     call = rlang::current_env()
   ))
 }
@@ -472,9 +818,12 @@ cluster_frame <- function(units) {
 #' the factors, and `tidy()` gives the prototype of a factor coded by
 #' indicators as one column per level, named `<variable>_<level>`, the
 #' proportion of the level in the cluster. An ordered factor coded by
-#' integers has its mean code. `augment()` needs the data kept in the
-#' clustering (`keep_data = TRUE`, the default) for the distances; for the
-#' kernel k-means, `data` gives the observations in any tabular form.
+#' integers has its mean code. The k-means of principal coordinates
+#' ([reduced_data()]) has its prototypes in the original variables, but
+#' `augment()` gives the coordinates. `augment()` needs the data kept in the
+#' clustering (`keep_data = TRUE`, the default) for the distances, except
+#' for the relational k-means; for the relational and kernel k-means, `data`
+#' gives the observations in any tabular form.
 #'
 #' @param x a k-means clustering, an object of class `"kmeans_fit"` (see
 #'   [fit()][fit.kmeans_model()]).
@@ -494,7 +843,8 @@ cluster_frame <- function(units) {
 #'   - `glance()`: one row with columns `clusters` (the number of
 #'     clusters), `observations` (the number of training observations),
 #'     `quantisation_error` (see [quantisation_error()]), `iterations` and
-#'     `stable` (whether the partition is stable).
+#'     `stable` (whether the partition is stable), for the start that is
+#'     kept.
 #' @family k-means
 #' @examples
 #' km <- fit(
@@ -512,7 +862,7 @@ NULL
 #' @export
 augment.kmeans_fit <- function(x, data = NULL, ...) {
   rlang::check_dots_empty()
-  if (is.null(x$data)) {
+  if (is.null(x$data) && !inherits(x, "kmeans_relational")) {
     cli::cli_abort(
       c("{.fn augment} needs the training data",
         "x" = "The k-means was fitted with {.code keep_data = FALSE}.",
@@ -522,11 +872,16 @@ augment.kmeans_fit <- function(x, data = NULL, ...) {
     )
   }
   if (is.null(data)) {
-    if (inherits(x, "kmeans_kernel")) {
+    if (!inherits(x, "kmeans_numeric")) {
+      # nolint start: object_usage_linter. Used in a cli message.
+      relational <- inherits(x, "kmeans_relational")
+      type <- if (relational) "relational" else "kernel"
+      source <- if (relational) "dissimilarities were" else "kernel was"
+      # nolint end
       cli::cli_abort(
-        c("{.arg data} is required for a kernel k-means",
+        c("{.arg data} is required for a {type} k-means",
           "i" = "Give the training observations, for instance the data
-            frame from which the kernel was computed."
+            frame from which the {source} computed."
         ),
         class = "yasomi_error_missing_data"
       )
@@ -549,7 +904,7 @@ augment.kmeans_fit <- function(x, data = NULL, ...) {
   )
   data <- as.data.frame(data)
   data$.cluster <- x$cluster
-  data$.distance <- training_distances(x, x$cluster)
+  data$.distance <- training_distances(kmeans_map(x))
   data
 }
 
@@ -562,8 +917,10 @@ tidy.kmeans_fit <- function(x, ...) {
     cluster = seq_len(k), size = tabulate(x$cluster, k)
   )
   if (inherits(x, "kmeans_numeric")) {
-    prototypes <- as.data.frame(undo_scaling(x$prototypes, x$scaling))
-    if (is.null(colnames(x$prototypes))) {
+    prototypes <- as.data.frame(
+      undo_scaling(original_prototypes(x), x$scaling)
+    )
+    if (is.null(colnames(x$prototypes)) && is.null(x$reduction)) {
       names(prototypes) <- paste0("V", seq_len(ncol(prototypes)))
     }
     result <- cbind(result, prototypes)
@@ -577,238 +934,30 @@ tidy.kmeans_fit <- function(x, ...) {
 #' @export
 glance.kmeans_fit <- function(x, ...) {
   rlang::check_dots_empty()
-  trace <- x$trace
-  last <- nrow(trace)
   data.frame(
     clusters = nrow(x$prototypes),
     observations = length(x$cluster),
     quantisation_error = quantisation_error(x),
-    iterations = last,
-    stable = trace$stable[last]
+    iterations = sum(!is.na(x$trace$iteration)),
+    stable = is_stable(x)
   )
 }
 
-#' Batch k-means loops
+#' Weighted median
 #'
-#' `kmeans_numeric_lowlevel()` runs the batch k-means (Lloyd's algorithm) on
-#' vector data, `kmeans_kernel_lowlevel()` the kernel k-means.
-#'
-#' @param data a numeric matrix of observations, or a kernel matrix.
-#' @param prototypes the initial prototypes, one per row (coefficients over
-#'   the observations for the kernel k-means).
-#' @param weights the weights of the observations, or `NULL`.
-#' @param max_iter the maximum number of iterations.
-#' @param call the environment of the call, for the warning.
-#' @returns A list with components `prototypes`, `cluster` (the cluster of
-#'   each observation), `trace` (the training trace, one row per
-#'   assignment), `stable` (whether the partition is stable) and `cache`
-#'   (`NULL`, or `Kp` and `pnorms` for the kernel k-means).
+#' @param x a numeric vector.
+#' @param weights the weights of its values.
+#' @returns The smallest value at which the cumulative weight of the sorted
+#'   values reaches half the total weight, as the scale of the robust
+#'   weights (`src/som.cpp`).
 #' @noRd
-kmeans_numeric_lowlevel <- function(data, prototypes, weights, max_iter,
-                                    call = rlang::caller_env()) {
-  ncenters <- nrow(prototypes)
-  if (is.null(weights)) {
-    weights <- rep(1, nrow(data))
-  }
-  classif <- rep(NA, nrow(data))
-  tr <- trace_recorder()
-  for (i in 1:max_iter) {
-    bmus <- bmu(prototypes, data, weights)
-    nclassif <- bmus$clusters
-    no_change <- identical(classif, nclassif)
-    classif <- nclassif
-    tr$add(1, NA, i, bmus$error, no_change)
-    if (no_change) {
-      break
-    }
-    ## prototypes update (this is slow); an empty cluster keeps its
-    ## prototype
-    for (j in 1:ncenters) {
-      theclass <- classif == j
-      total <- sum(weights[theclass])
-      if (total > 0) {
-        weighted <- sweep(
-          data[theclass, , drop = FALSE], 1, weights[theclass], "*"
-        )
-        prototypes[j, ] <- colSums(weighted) / total
-      }
-    }
-  }
-  if (!no_change) {
-    bmus <- bmu(prototypes, data, weights)
-    classif <- bmus$clusters
-    warn_kmeans_not_stable(max_iter, call = call)
-    tr$add(1, NA, NA, bmus$error, FALSE)
-  }
-  list(
-    prototypes = prototypes, cluster = classif, trace = tr$get(),
-    stable = no_change, cache = NULL
-  )
+weighted_median <- function(x, weights) {
+  sorted <- order(x)
+  cumulated <- cumsum(weights[sorted])
+  x[sorted][which(cumulated >= sum(weights) / 2 * (1 - 1e-12))[1L]]
 }
 
-#' Best matching units of the next kernel k-means prototypes
-#'
-#' The k-means version of `fast_kernel_bmu()`: the prototypes are the
-#' centres of mass of the clusters in the feature space, computed from
-#' partial sums of the kernel over the clusters, and an empty cluster keeps
-#' its previous prototype. `weighted_kernel_kmeans_bmu()` weights the
-#' observations.
-#'
-#' @param cluster the current cluster of each observation.
-#' @param nclust the number of clusters.
-#' @param K the kernel matrix.
-#' @param previous the previous prototypes, one row of coefficients over the
-#'   observations per cluster.
-#' @param weights the weights of the observations.
-#' @returns As `fast_kernel_bmu()`, with a component `prototypes`, the
-#'   coefficients of the prototypes.
-#' @noRd
-kernel_kmeans_bmu <- function(cluster, nclust, K, previous) {
-  ### FIXME: could be faster (e.g., only diag(ps$bips) is needed)
-  ps <- partial_sums(cluster, nclust, K)
-  csize <- table(factor(cluster, levels = 1:nclust))
-  kp <- sweep(ps$ps, 1, csize, "/")
-  pnorms <- diag(ps$bips) / (csize^2)
-  kept <- kernel_kmeans_keep_empty(kp, pnorms, csize, previous, K)
-  kp <- kept$kp
-  pnorms <- kept$pnorms
-  predistances <- sweep(-2 * kp, 1, pnorms, "+")
-  bmu <- apply(predistances, 2, which.min)
-  error <- mean(predistances[cbind(bmu, seq_along(bmu))] + diag(K))
-  list(
-    clusters = bmu, error = error, Kp = t(kp), pnorms = pnorms,
-    prototypes = kmeans_kernel_centres(cluster, nclust, NULL, previous)
-  )
-}
-
-#' @rdname kernel_kmeans_bmu
-#' @noRd
-weighted_kernel_kmeans_bmu <- function(cluster, nclust, K, weights,
-                                       previous) {
-  ### FIXME: could be faster (e.g., only diag(ps$bips) is needed)
-  ps <- weighted_partial_sums(cluster, nclust, K, weights)
-  csize <- tapply(weights, factor(cluster, levels = 1:nclust), sum)
-  csize[is.na(csize)] <- 0
-  kp <- sweep(ps$ps, 1, csize, "/")
-  pnorms <- diag(ps$bips) / (csize^2)
-  kept <- kernel_kmeans_keep_empty(kp, pnorms, csize, previous, K)
-  kp <- kept$kp
-  pnorms <- kept$pnorms
-  predistances <- sweep(-2 * kp, 1, pnorms, "+")
-  bmu <- apply(predistances, 2, which.min)
-  error <- sum(weights * (predistances[cbind(bmu, seq_along(bmu))] + diag(K))) /
-    sum(weights)
-  list(
-    clusters = bmu, error = error, Kp = t(kp), pnorms = pnorms,
-    prototypes = kmeans_kernel_centres(cluster, nclust, weights, previous)
-  )
-}
-
-#' Keep the prototypes of the empty clusters of a kernel k-means
-#'
-#' Replaces the inner products with the observations and the squared norm
-#' of the prototype of each empty cluster, undefined in the partial sums, by
-#' those of its previous prototype.
-#'
-#' @param kp the inner products of the prototypes (rows) with the images of
-#'   the observations (columns).
-#' @param pnorms the squared norms of the prototypes.
-#' @param csize the (weighted) sizes of the clusters.
-#' @param previous the previous prototypes, one row of coefficients per
-#'   cluster.
-#' @param K the kernel matrix.
-#' @returns A list with components `kp` and `pnorms`, corrected.
-#' @noRd
-kernel_kmeans_keep_empty <- function(kp, pnorms, csize, previous, K) {
-  empty <- which(csize == 0)
-  for (j in empty) {
-    kp[j, ] <- c(previous[j, ] %*% K)
-    pnorms[j] <- c(previous[j, ] %*% kp[j, ])
-  }
-  list(kp = kp, pnorms = pnorms)
-}
-
-#' Prototypes of a kernel k-means
-#'
-#' @param cluster the cluster of each observation.
-#' @param nclust the number of clusters.
-#' @param weights the weights of the observations, or `NULL`.
-#' @param previous the previous prototypes, kept for the empty clusters.
-#' @returns The coefficients of the prototypes over the observations, one
-#'   row per cluster: the centres of mass of the clusters.
-#' @noRd
-kmeans_kernel_centres <- function(cluster, nclust, weights, previous) {
-  if (is.null(weights)) {
-    weights <- rep(1, length(cluster))
-  }
-  prototypes <- previous
-  for (j in seq_len(nclust)) {
-    mask <- cluster == j
-    total <- sum(weights[mask])
-    if (total > 0) {
-      prototypes[j, ] <- ifelse(mask, weights / total, 0)
-    }
-  }
-  prototypes
-}
-
-
-#' @rdname kmeans_numeric_lowlevel
-#' @noRd
-kmeans_kernel_lowlevel <- function(data, prototypes, weights, max_iter,
-                                   call = rlang::caller_env()) {
-  ncenters <- nrow(prototypes)
-  classif <- rep(NA, nrow(data))
-  tr <- trace_recorder()
-  ## initialisation round
-  bmus <- kernel_bmu(prototypes, data, weights)
-  classif <- bmus$clusters
-  tr$add(1, NA, 1, bmus$error, FALSE)
-  no_change <- FALSE
-  for (i in seq_len(max_iter - 1L) + 1L) {
-    if (is.null(weights)) {
-      bmus <- kernel_kmeans_bmu(classif, ncenters, data, prototypes)
-    } else {
-      bmus <- weighted_kernel_kmeans_bmu(
-        classif, ncenters, data, weights, prototypes
-      )
-    }
-    prototypes <- bmus$prototypes
-    nclassif <- bmus$clusters
-    no_change <- identical(classif, nclassif)
-    classif <- nclassif
-    tr$add(1, NA, i, bmus$error, no_change)
-    if (no_change) {
-      break
-    }
-  }
-  ## for latter use
-  prototypes <- kmeans_kernel_centres(classif, ncenters, weights, prototypes)
-  ### FIXME: this is slow
-  kp <- tcrossprod(data, prototypes)
-  pnorms <- double(nrow(prototypes))
-  for (i in seq_along(pnorms)) {
-    pnorms[i] <- c(prototypes[i, ] %*% kp[, i])
-  }
-  if (!no_change) {
-    if (is.null(weights)) {
-      bmus <- kernel_kmeans_bmu(classif, ncenters, data, prototypes)
-    } else {
-      bmus <- weighted_kernel_kmeans_bmu(
-        classif, ncenters, data, weights, prototypes
-      )
-    }
-    classif <- bmus$clusters
-    warn_kmeans_not_stable(max_iter, call = call)
-    tr$add(1, NA, NA, bmus$error, FALSE)
-  }
-  list(
-    prototypes = prototypes, cluster = classif, trace = tr$get(),
-    stable = no_change, cache = list(Kp = kp, pnorms = pnorms)
-  )
-}
-
-#' Warn that a batch k-means did not reach a stable partition
+#' Warn that a k-means did not reach a stable partition
 #'
 #' @param max_iter the maximal number of iterations.
 #' @param call the environment of the call, for the warning message.
@@ -817,32 +966,36 @@ kmeans_kernel_lowlevel <- function(data, prototypes, weights, max_iter,
 warn_kmeans_not_stable <- function(max_iter, call = rlang::caller_env()) {
   cli::cli_warn(
     c("The clustering did not reach a stable partition",
-      "i" = "The partition still changed after {max_iter}
-                           iteration{?s}: increase {.arg max_iter} in
-                           {.fn kmeans_model}."
+      "i" = "It still changed after {max_iter} iteration{?s}: increase
+        {.arg max_iter} in the {.fn som_batch} algorithm of
+        {.fn kmeans_model}."
     ),
     class = "yasomi_warning_not_stable", call = call
   )
   invisible(NULL)
 }
 
-#' Report the progress of a batch k-means
+#' Report the iterations of a k-means
 #'
-#' @param trace the trace of the clustering, recorded by `trace_recorder()`
-#'   with one step and one row per iteration.
-#' @param converged whether the clustering reached a stable partition.
+#' @param object a fitted k-means.
 #' @returns `NULL`, invisibly.
 #' @noRd
-report_kmeans <- function(trace, converged) {
+report_kmeans <- function(object) {
+  trace <- object$trace
+  starts <- object$starts
   epochs <- trace[!is.na(trace$iteration), ]
   lines <- paste0(
     "Iteration ", epochs$iteration, ": error ",
     vapply(epochs$error, format, character(1), digits = 6)
   )
+  # nolint next: object_usage_linter. Used in a cli message.
+  status <- if (is_stable(object)) "stable" else "not stable"
   cli::cli_inform(
     c(
-      "i" = "Batch k-means, {nrow(epochs)} iteration{?s}{if (converged)
-               \" (stable)\" else \" (not stable)\"}.",
+      "i" = "Batch k-means, {nrow(epochs)} iteration{?s} ({status}).",
+      if (nrow(starts) > 1L) {
+        c("i" = "Best of {nrow(starts)} starts: start {which(starts$best)}.")
+      },
       rlang::set_names(lines, rep("*", length(lines))),
       "v" = "Final quantisation error:
                {format(trace$error[nrow(trace)], digits = 6)}."

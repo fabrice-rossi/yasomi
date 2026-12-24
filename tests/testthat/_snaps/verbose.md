@@ -231,7 +231,16 @@
     Condition
       Warning in `fit()`:
       The clustering did not reach a stable partition
-      i The partition still changed after 1 iteration: increase `max_iter` in `kmeans_model()`.
+      i It still changed after 1 iteration: increase `max_iter` in the `som_batch()` algorithm of `kmeans_model()`.
+
+---
+
+    Code
+      km <- suppressWarnings(fit(model, data$train, verbose = TRUE))
+    Message
+      i Batch k-means, 1 iteration (not stable).
+      * Iteration 1: error 8.25776
+      v Final quantisation error: 1.83094.
 
 # som_tune() reports the best configuration
 

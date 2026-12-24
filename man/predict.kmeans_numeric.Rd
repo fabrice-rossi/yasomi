@@ -2,10 +2,13 @@
 % Please edit documentation in R/kmeans.R
 \name{predict.kmeans_numeric}
 \alias{predict.kmeans_numeric}
+\alias{predict.kmeans_relational}
 \alias{predict.kmeans_kernel}
 \title{Assign new observations to the clusters of a k-means}
 \usage{
 \method{predict}{kmeans_numeric}(object, new_data, ...)
+
+\method{predict}{kmeans_relational}(object, new_data, ...)
 
 \method{predict}{kmeans_kernel}(object, new_data, new_data_norms, ...)
 }
@@ -40,7 +43,11 @@ of the training data, selected by name when they can be, as for a map
 factors coded, as the training data: a level unknown to the clustering
 is coded as a missing value, with a warning of class
 \code{"yasomi_warning_novel_level"}, and the observation is assigned by its
-other variables;
+other variables. The k-means of a Nyström approximation or of principal
+coordinates takes the new data of the corresponding map;
+\item the relational k-means takes the dissimilarities between the training
+observations (in rows) and the new observations (in columns), a list
+of such matrices for several dissimilarities;
 \item the kernel k-means takes the values of the kernel between the training
 observations (in rows) and the new observations (in columns), and the
 squared norms of the new observations in the feature space of the
@@ -64,6 +71,11 @@ kkm <- fit(kmeans_model(3), as_kernel_matrix(tcrossprod(X[train, ])))
 head(predict(kkm, tcrossprod(X[train, ], X[-train, ]),
   new_data_norms = rowSums(X[-train, ]^2)
 ))
+
+# the relational k-means
+distances <- as.matrix(dist(X))
+rkm <- fit(kmeans_model(3), as.dist(distances[train, train]))
+head(predict(rkm, distances[train, -train]))
 }
 \seealso{
 Other k-means:

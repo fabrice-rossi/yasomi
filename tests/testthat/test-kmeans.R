@@ -85,10 +85,8 @@ test_that("the k-means takes a formula", {
   )
 })
 
-test_that("the k-means refuses missing values and scaled kernels", {
+test_that("the k-means refuses scaled kernels", {
   data <- mixed_data()
-  data$colour[3] <- NA
-  expect_snapshot(fit(kmeans_model(2), data), error = TRUE)
   kernel <- as_kernel_matrix(tcrossprod(as.matrix(data[1:2])))
   expect_error(
     fit(kmeans_model(2, scaling = "centre"), kernel),
@@ -279,7 +277,7 @@ test_that("k-means++ draws spread observations", {
 
 test_that("k-means++ is the default initialisation of the k-means", {
   X <- scale(iris[1:4])
-  model <- kmeans_model(3)
+  model <- kmeans_model(3, n_init = 1)
   expect_identical(model$init, som_init_random("kmeans++"))
   seeds <- withr::with_seed(8, naive_plus_plus(as.matrix(dist(X))^2, 3))
   expect_identical(
@@ -350,15 +348,16 @@ test_that("the quantisation error of a k-means takes data and weights (#221)", {
 })
 
 test_that("update() changes a k-means specification (#221)", {
-  model <- kmeans_model(3, max_iter = 20, scaling = "centre")
+  short <- som_batch(max_iter = 20)
+  model <- kmeans_model(3, algorithm = short, scaling = "centre")
   expect_identical(update(model), model)
   expect_identical(
     update(model, k = 4, scaling = "unit_variance"),
-    kmeans_model(4, max_iter = 20, scaling = "unit_variance")
+    kmeans_model(4, algorithm = short, scaling = "unit_variance")
   )
   # NULL restores the default value, but k has none
   expect_identical(
-    update(model, max_iter = NULL, k = NULL),
+    update(model, algorithm = NULL, k = NULL),
     kmeans_model(3, scaling = "centre")
   )
   expect_snapshot(error = TRUE, {
