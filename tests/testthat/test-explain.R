@@ -184,7 +184,13 @@ test_that("the association of variables with the map is tested (#66)", {
   data$petal[5] <- NA
   withr::local_seed(4)
   association <- som_association(d$map, data, n_perm = 99)
-  expect_named(association, c("variable", "type", "association", "p_value"))
+  expect_named(
+    association, c("variable", "type", "association", "chance", "p_value")
+  )
+  # the mean association under the permutations
+  expect_true(all(association$chance >= 0 & association$chance <= 1))
+  expect_lt(association$chance[1], association$association[1])
+  expect_identical(association$chance[4:5], c(0, 0))
   expect_identical(
     association$type,
     c("categorical", "numerical", "numerical", "numerical", "categorical")

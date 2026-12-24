@@ -678,6 +678,26 @@ given by `fortify()` methods and by functions returning data frames.
   saliencies are for numerical variables with Gaussian noise.
   `vignette("gtm")` shows them on the countries with five added noise
   variables, beside the sparse weights of a self-organising map (#229).
+* The functions shared with the self-organising maps use the
+  responsibilities of a GTM, where they placed each observation in its
+  most probable unit (#230):
+  - `describe_units()` and `som_association()` share each observation
+    among the units, or the super-clusters, by its responsibilities: the
+    sizes, means and test values of the groups are weighted by them, and
+    so are the correlation ratio and Cramér's V. With the most probable
+    units, a variable of pure noise had a mean correlation ratio of 0.54
+    with the 192 units of a GTM of iris, against 0.10 now. Both need the
+    training data (`keep_data = TRUE`);
+  - `responsibilities()` of the super-clusters of a GTM gives their
+    probabilities for each observation, the sums of the responsibilities
+    of their units. The super-cluster of an observation is its most
+    probable one, which is not always that of its most probable unit: in
+    `predict()` (with the new column `.probability`), `summary()`,
+    `describe_units()` and the colours of the posterior means.
+* `som_association()` has a new column `chance`, the mean association
+  under the permutations of its test, for every map: an association is
+  read against it, as many small groups explain much of the variance of
+  any variable (#230).
 
 ## Grids and preprocessing
 

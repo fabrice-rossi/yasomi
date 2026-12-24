@@ -28,7 +28,8 @@ observations, or new weights (see \code{\link[=quantisation_error]{quantisation_
 \value{
 A data frame with one row per variable and columns \code{variable},
 \code{type} (\code{"numerical"} or \code{"categorical"}), \code{association} (the
-correlation ratio or Cramér's V) and \code{p_value}.
+correlation ratio or Cramér's V), \code{chance} (its mean under the
+permutations) and \code{p_value}.
 }
 \description{
 \code{som_association()} measures and tests the association of variables
@@ -48,7 +49,25 @@ least the observed one. The permutations use the random number
 generator of R: set its seed with \code{\link[=set.seed]{set.seed()}} to reproduce the
 results. The weights of the observations act as replication counts, and
 missing values are ignored, variable by variable.
+
+An association is never 0 on a sample: with many groups of few
+observations each, the association of a variable unrelated to the map
+is large. \code{chance} gives the mean association under the permutations,
+the value to compare \code{association} with.
 }
+\section{Generative topographic mapping}{
+
+The observations of a GTM belong to its units, and to their
+super-clusters, with probabilities (see the section of
+\code{\link[=describe_units]{describe_units()}}). The correlation ratio is then the sum of the
+squared deviations of the means of the groups, weighted by their
+sizes, over the total sum of squares, and Cramér's V that of the table
+of the sums of the probabilities. The permutations move the
+probabilities of the observations together. These probabilities keep
+the associations with the units of a GTM, whose most probable units
+hold one or two observations each, far lower by chance: see \code{chance}.
+}
+
 \examples{
 X <- scale(iris[1:4])
 map <- fit(som_model(som_grid(5, 4, topology = "hexagonal")), X)

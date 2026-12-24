@@ -39,6 +39,18 @@
 #' The weights of the observations act as replication counts. Missing
 #' values are ignored, variable by variable.
 #'
+#' @section Generative topographic mapping:
+#' An observation of a GTM belongs to every unit, with its
+#' [responsibilities()], and to a super-cluster with the sum of the
+#' responsibilities of its units. The groups of a GTM are described with
+#' these probabilities, not with the most probable unit of each
+#' observation: the size of a group is the sum of the probabilities of its
+#' observations (times their weights), and its mean and its dispersion
+#' are weighted by them. The test value keeps its formula, with these
+#' sizes. The grid of a GTM is fine and its units hold few observations
+#' each: describe its super-clusters rather than its units. The training
+#' data must have been kept (`keep_data = TRUE`, the default).
+#'
 #' @param object a fitted map, or a k-means clustering (see
 #'   [fit()][fit.kmeans_model()]), whose clusters are described as the units
 #'   of a map.
@@ -53,7 +65,8 @@
 #' @param weights `NULL` (default) for the weights of the training
 #'   observations, or new weights (see [quantisation_error()]).
 #' @returns An object of class `"som_description"`, a data frame with one
-#'   row per non-empty group and per variable (per level for categorical
+#'   row per non-empty group (for a GTM, per group of positive
+#'   probability) and per variable (per level for categorical
 #'   variables), sorted by group and by decreasing test value, with
 #'   columns `group` (the unit, the super-cluster or the cluster of a
 #'   k-means), `size` (the total
@@ -91,7 +104,10 @@ describe_units <- function(object, data = NULL, clusters = NULL,
                            weights = NULL) {
   object <- as_fitted_map(object)
   call <- rlang::current_env()
-  groups <- observation_groups(object, clusters, call = call)
+  groups <- observation_groups(object, clusters,
+    call = call,
+    probabilities = "The description of the units of a GTM"
+  )
   group_name <- if (inherits(clusters, "som_super_cluster")) {
     "super-cluster"
   } else if (!is.null(clusters)) {
@@ -107,8 +123,15 @@ describe_units <- function(object, data = NULL, clusters = NULL,
     weights <- rep(1, length(object$unit))
   }
   columns <- description_columns(data)
+  memberships <- groups$memberships
   rows <- lapply(columns, function(column) {
-    described <- describe_variable(column$values, groups$group, weights)
+    described <- if (is.null(memberships)) {
+      describe_variable(column$values, groups$group, weights)
+    } else {
+      describe_memberships(
+        column$values, memberships, groups$levels, weights
+      )
+    }
     described$variable <- rep(column$variable, nrow(described))
     described$level <- rep(column$level, nrow(described))
     if (!is.na(column$level)) {
@@ -117,7 +140,11 @@ describe_units <- function(object, data = NULL, clusters = NULL,
     described
   })
   description <- do.call(rbind, rows)
-  sizes <- tapply(weights, groups$group, sum)
+  sizes <- if (is.null(memberships)) {
+    tapply(weights, groups$group, sum)
+  } else {
+    stats::setNames(colSums(weights * memberships), groups$levels)
+  }
   description$size <- as.vector(sizes[as.character(description$group)])
   description <- description[
     order(match(description$group, groups$levels), -description$test_value),
@@ -152,11 +179,18 @@ description_labels <- function(description) {
 #' @param clusters `NULL`, a `"som_super_cluster"` object or a vector with
 #'   the cluster of each unit.
 #' @param call the environment of the call, for the error messages.
+#' @param probabilities `NULL`, or the start of the error message when the
+#'   training data of a GTM were not kept: the probabilities of the groups
+#'   are then always computed for a GTM.
 #' @returns A list with components `group` (the group of each training
-#'   observation), `levels` (the groups, in their order) and `unit_groups`
-#'   (the group of each unit).
+#'   observation), `levels` (the groups, in their order), `unit_groups`
+#'   (the group of each unit) and, for a GTM with `probabilities` or
+#'   `clusters`, `memberships`: the probabilities of the groups for the
+#'   observations (observations x groups, in the order of `levels`),
+#'   `group` being then the most probable one.
 #' @noRd
-observation_groups <- function(object, clusters, call) {
+observation_groups <- function(object, clusters, call,
+                               probabilities = NULL) {
   size <- object$model$grid$size
   if (is.null(clusters)) {
     unit_groups <- seq_len(size)
@@ -177,11 +211,53 @@ observation_groups <- function(object, clusters, call) {
       )
     }
   }
+  soft <- inherits(object, "gtm_fit") &&
+    !(is.null(probabilities) && is.null(clusters))
+  if (soft) {
+    return(probable_groups(
+      object, unit_groups,
+      probabilities %||% "The groups of the observations of a GTM", call
+    ))
+  }
   group <- unit_groups[object$unit]
   levels <- if (is.factor(group)) levels(group) else sort(unique(group))
   list(
     group = group, levels = levels[levels %in% group],
     unit_groups = unit_groups
+  )
+}
+
+#' Groups of the training observations of a GTM
+#'
+#' @param object a fitted GTM.
+#' @param unit_groups the group of each unit.
+#' @param what the start of the error message when the training data were
+#'   not kept.
+#' @param call the environment of the call, for the error messages.
+#' @returns The list of `observation_groups()`, with `memberships`: the
+#'   groups are those of positive probability, and the group of an
+#'   observation its most probable one.
+#' @noRd
+probable_groups <- function(object, unit_groups, what, call) {
+  levels <- if (is.factor(unit_groups)) {
+    levels(unit_groups)
+  } else {
+    sort(unique(unit_groups))
+  }
+  memberships <- group_probabilities(
+    object, unit_groups, levels,
+    what = what, call = call
+  )
+  kept <- colSums(memberships) > 0
+  memberships <- memberships[, kept, drop = FALSE]
+  levels <- levels[kept]
+  group <- levels[max.col(memberships, ties.method = "first")]
+  if (is.factor(unit_groups)) {
+    group <- factor(group, levels(unit_groups))
+  }
+  list(
+    group = group, levels = levels, unit_groups = unit_groups,
+    memberships = memberships
   )
 }
 
@@ -444,6 +520,22 @@ variable_names <- function(object) {
 #' results. The weights of the observations act as replication counts, and
 #' missing values are ignored, variable by variable.
 #'
+#' An association is never 0 on a sample: with many groups of few
+#' observations each, the association of a variable unrelated to the map
+#' is large. `chance` gives the mean association under the permutations,
+#' the value to compare `association` with.
+#'
+#' @section Generative topographic mapping:
+#' The observations of a GTM belong to its units, and to their
+#' super-clusters, with probabilities (see the section of
+#' [describe_units()]). The correlation ratio is then the sum of the
+#' squared deviations of the means of the groups, weighted by their
+#' sizes, over the total sum of squares, and Cramér's V that of the table
+#' of the sums of the probabilities. The permutations move the
+#' probabilities of the observations together. These probabilities keep
+#' the associations with the units of a GTM, whose most probable units
+#' hold one or two observations each, far lower by chance: see `chance`.
+#'
 #' @inheritParams describe_units
 #' @param data a data frame, a matrix or a vector with one row (one
 #'   element) per training observation: the variables, numerical or
@@ -452,7 +544,8 @@ variable_names <- function(object) {
 #' @param n_perm the number of permutations.
 #' @returns A data frame with one row per variable and columns `variable`,
 #'   `type` (`"numerical"` or `"categorical"`), `association` (the
-#'   correlation ratio or Cramér's V) and `p_value`.
+#'   correlation ratio or Cramér's V), `chance` (its mean under the
+#'   permutations) and `p_value`.
 #' @seealso [describe_units()] to describe the units by the variables.
 #' @family fitted map tools
 #' @examples
@@ -469,31 +562,55 @@ som_association <- function(object, data, clusters = NULL, n_perm = 999,
   object <- as_fitted_map(object)
   call <- rlang::current_env()
   check_count(n_perm)
-  groups <- observation_groups(object, clusters, call = call)
+  groups <- observation_groups(object, clusters,
+    call = call,
+    probabilities = "The association of variables with the units of a GTM"
+  )
   data <- description_data(object, data, call = call)
   weights <- measure_weights(object, weights, NULL)
   if (is.null(weights)) {
     weights <- rep(1, length(object$unit))
   }
-  group <- match(groups$group, groups$levels)
-  permutations <- lapply(seq_len(n_perm), function(r) {
-    group[sample.int(length(group))]
-  })
+  n <- length(object$unit)
+  memberships <- groups$memberships
+  if (is.null(memberships)) {
+    group <- match(groups$group, groups$levels)
+    permutations <- lapply(seq_len(n_perm), function(r) {
+      group[sample.int(n)]
+    })
+  } else {
+    ## the first column keeps the observations in their places
+    orders <- cbind(seq_len(n), vapply(
+      seq_len(n_perm), function(r) sample.int(n), integer(n)
+    ))
+  }
   results <- lapply(names(data), function(name) {
     values <- data[[name]]
-    observed <- !is.na(values)
-    statistic <- if (is.numeric(values)) {
-      function(g) correlation_ratio(values[observed], g, weights[observed])
-    } else {
+    numerical <- is.numeric(values)
+    if (!numerical) {
       values <- as.factor(values)
-      function(g) cramer_v(values[observed], g, weights[observed])
     }
-    reference <- statistic(group[observed])
-    permuted <- vapply(permutations, function(g) statistic(g[observed]), 1)
+    if (is.null(memberships)) {
+      observed <- !is.na(values)
+      statistic <- if (numerical) {
+        function(g) correlation_ratio(values[observed], g, weights[observed])
+      } else {
+        function(g) cramer_v(values[observed], g, weights[observed])
+      }
+      reference <- statistic(group[observed])
+      permuted <- vapply(permutations, function(g) statistic(g[observed]), 1)
+    } else {
+      associations <- membership_association(
+        values, memberships, weights, orders
+      )
+      reference <- associations[1]
+      permuted <- associations[-1]
+    }
     data.frame(
       variable = name,
-      type = if (is.numeric(values)) "numerical" else "categorical",
+      type = if (numerical) "numerical" else "categorical",
       association = reference,
+      chance = mean(permuted),
       p_value = (1 + sum(permuted >= reference - 1e-12)) / (n_perm + 1)
     )
   })

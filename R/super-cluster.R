@@ -445,7 +445,7 @@ summary.som_super_cluster <- function(object, ...) {
   check_cut(object)
   map <- object$map
   stats <- observation_sums(map)
-  labels <- object$cluster[map$unit]
+  labels <- super_cluster_labels(object)
   positive <- stats$weights > 0
   n <- sum(positive)
   g <- length(unique(labels[positive]))
@@ -646,13 +646,22 @@ format_percent <- function(x) {
 #' `predict()` assigns new observations to the units of the map of the
 #' super-clusters, then to their super-clusters.
 #'
+#' An observation of a generative topographic mapping belongs to each
+#' super-cluster with a probability, the sum of the responsibilities of its
+#' units (see [responsibilities()]): its super-cluster is the most probable
+#' one, which is not always that of its most probable unit, and
+#' `.probability` gives its probability. The same rule gives the
+#' super-clusters of the training observations in `summary()`, in the
+#' displays and in [describe_units()].
+#'
 #' @param object an object of class `"som_super_cluster"`, with a cut (see
 #'   [super_cluster()]).
 #' @param new_data the new observations, as for the `predict()` method of the
 #'   map (e.g. [predict.som_numeric()]).
 #' @param ... further arguments of the `predict()` method of the map.
 #' @returns The data frame returned by the `predict()` method of the map,
-#'   with a `.super_cluster` column (an integer).
+#'   with a `.super_cluster` column (an integer) and, for a GTM,
+#'   `.probability`, the probability of this super-cluster.
 #' @family clustering
 #' @examples
 #' X <- scale(iris[1:4])
@@ -662,6 +671,20 @@ format_percent <- function(x) {
 predict.som_super_cluster <- function(object, new_data, ...) {
   check_cut(object)
   units <- stats::predict(object$map, new_data, ...)
+  if (inherits(object$map, "gtm_fit")) {
+    ## the method of the map already warned about the unknown levels
+    dots <- list(...)
+    norms <- dots[names(dots) %in% "new_data_norms"]
+    probabilities <- withCallingHandlers(
+      rlang::inject(super_cluster_probabilities(object, new_data, !!!norms)),
+      yasomi_warning_novel_level = function(cnd) rlang::cnd_muffle(cnd)
+    )
+    units$.super_cluster <- max.col(probabilities, ties.method = "first")
+    units$.probability <- probabilities[
+      cbind(seq_len(nrow(probabilities)), units$.super_cluster)
+    ]
+    return(units)
+  }
   units$.super_cluster <- object$cluster[units$.unit]
   units
 }
@@ -905,17 +928,10 @@ gtm_super_cluster_options <- function(object, type, dots, labels, generic,
   if ("colour" %in% given) {
     options$colour_label <- labels[["colour"]]
   } else if (type == "means") {
-    unit <- if (is.null(options$new_data)) {
-      object$map$unit
-    } else {
-      max.col(
-        gtm_responsibilities(object$map, options$new_data, call = call)$
-          responsibilities,
-        ties.method = "first"
-      )
-    }
+    ## the most probable super-cluster of each observation
     options$colour <- factor(
-      object$cluster[unit], sort(unique(object$cluster))
+      super_cluster_labels(object, options$new_data, call = call),
+      sort(unique(object$cluster))
     )
     given <- c(given, "colour")
     if (!("tooltip" %in% given)) {

@@ -11,7 +11,8 @@ posterior_means(object, new_data = NULL, ...)
 }
 \arguments{
 \item{object}{a fitted GTM, an object of class \code{"gtm_fit"} (see
-\code{\link[=fit.gtm_model]{fit.gtm_model()}}).}
+\code{\link[=fit.gtm_model]{fit.gtm_model()}}); for \code{responsibilities()}, also the super-clusters
+of a GTM, an object of class \code{"som_super_cluster"} with a cut.}
 
 \item{new_data}{optional new observations, represented as for
 \link[=predict.som_numeric]{predict()}: for a GTM of vector data, a numeric
@@ -28,7 +29,8 @@ kernel (see \link[=predict.som_numeric]{predict()}).}
 }
 \value{
 \code{responsibilities()} returns a matrix with one row per
-observation and one column per unit, whose rows sum to one.
+observation and one column per unit (per super-cluster for the
+super-clusters of a GTM), whose rows sum to one.
 \code{posterior_means()} returns a data frame with one row per observation
 and columns \code{x} and \code{y}.
 }
@@ -50,6 +52,12 @@ point of the largest responsibility when the mean is the centre of the
 sphere). The responsibilities of the observations far from the map are
 concentrated on a few units: their posterior means are then close to
 these units.
+
+The super-clusters of a GTM (see \code{\link[=super_cluster]{super_cluster()}}) group its units: the
+probability of a super-cluster given an observation is the sum of the
+responsibilities of its units, which \code{responsibilities()} gives for the
+super-clusters of a GTM. The super-cluster of an observation is its
+most probable one (see \link[=predict.som_super_cluster]{predict()}).
 }
 \examples{
 X <- scale(iris[1:4])
@@ -66,6 +74,9 @@ autoplot(gtm, colour = iris$Species)
 # the responsibilities for the first observation
 autoplot(gtm, type = "responsibilities", observation = 1)
 \dontshow{\}) # examplesIf}
+# the probabilities of three super-clusters
+clusters <- super_cluster(gtm, k = 3)
+round(responsibilities(clusters)[c(1, 51, 101), ], 3)
 }
 \references{
 Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998)

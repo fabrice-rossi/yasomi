@@ -26,7 +26,8 @@ observations, or new weights (see \code{\link[=quantisation_error]{quantisation_
 }
 \value{
 An object of class \code{"som_description"}, a data frame with one
-row per non-empty group and per variable (per level for categorical
+row per non-empty group (for a GTM, per group of positive
+probability) and per variable (per level for categorical
 variables), sorted by group and by decreasing test value, with
 columns \code{group} (the unit, the super-cluster or the cluster of a
 k-means), \code{size} (the total
@@ -79,6 +80,20 @@ observations of the group, as the labels of LabelSOM (Rauber and Merkl,
 The weights of the observations act as replication counts. Missing
 values are ignored, variable by variable.
 }
+\section{Generative topographic mapping}{
+
+An observation of a GTM belongs to every unit, with its
+\code{\link[=responsibilities]{responsibilities()}}, and to a super-cluster with the sum of the
+responsibilities of its units. The groups of a GTM are described with
+these probabilities, not with the most probable unit of each
+observation: the size of a group is the sum of the probabilities of its
+observations (times their weights), and its mean and its dispersion
+are weighted by them. The test value keeps its formula, with these
+sizes. The grid of a GTM is fine and its units hold few observations
+each: describe its super-clusters rather than its units. The training
+data must have been kept (\code{keep_data = TRUE}, the default).
+}
+
 \examples{
 X <- scale(iris[1:4])
 map <- fit(som_model(som_grid(5, 4, topology = "hexagonal")), X)
