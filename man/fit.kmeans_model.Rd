@@ -57,9 +57,10 @@ of iterations is reached), \code{error} (the quantisation error, see
 the partition, and the robust weights, unchanged);
 \item \code{starts}: a data frame with one row per start and columns \code{error},
 its final quantisation error, \code{loss}, which chooses the best start
-(the same error or, with robust updates, the robust error described
-in \code{\link[=kmeans_model]{kmeans_model()}}), \code{iterations}, \code{stable}, and \code{best}, \code{TRUE} for
-the start that is kept;
+(the same error; with robust updates, the robust error described in
+\code{\link[=kmeans_model]{kmeans_model()}}; with sparse weights, the error at the end of the
+selection of the variables), \code{iterations}, \code{stable}, and \code{best},
+\code{TRUE} for the start that is kept;
 \item \code{data}: the data, when \code{keep_data} is \code{TRUE}, scaled and coded as
 the prototypes (see \link[=kmeans_tidiers]{augment()} for the data in
 their units);
@@ -75,7 +76,12 @@ the observations, small for the outliers;
 \item \code{variable_weights}, \code{dissimilarity_weights} and \code{weight_history}:
 with adaptive weights, the weights of the variables, or of several
 dissimilarities, and their successive values (see the value of
-\link[=fit.som_model]{fit()}).
+\link[=fit.som_model]{fit()});
+\item \code{sparse}: with sparse weights, the selection of the variables by
+the start that is kept, as for a map (see the value of
+\link[=fit.som_model]{fit()}): the \code{weights} at its end, the \code{views} kept,
+the \code{margin} and its \code{trace}, and with a refit \code{starts}, the starts
+of the selection.
 }
 }
 \description{

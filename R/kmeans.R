@@ -51,8 +51,9 @@
 #' - `adaptive`: the adaptive weights of the variables, of groups of
 #'   variables or of several dissimilarities ([som_adaptive()]). The k-means
 #'   minimises the quantisation error weighted by them, their product
-#'   being 1. The sparse weights (`som_adaptive(sparse = TRUE)`) are not
-#'   available: after a random start, they keep noise variables.
+#'   being 1. The sparse weights (`som_adaptive(sparse = TRUE)`) leave out
+#'   the variables that the clusters do not separate more than chance (see
+#'   the section "Sparse weights").
 #'
 #' `annealing` and `cut` concern the neighbourhood of a map: the first is
 #' not used, and the second cannot be changed. The online algorithm
@@ -71,6 +72,33 @@
 #' `"bisquare"`. Without outliers, the robust error is thus close to the
 #' quantisation error. For `"absolute"` and `"median"`, it is the square of
 #' the mean distance.
+#'
+#' @section Sparse weights:
+#' With `som_batch(adaptive = som_adaptive(sparse = TRUE))`, each start
+#' selects its variables, or its dissimilarities, as a map does (see
+#' [som_adaptive()]), and the start of lowest error is kept. The sparse
+#' weights also re-weight the variables they keep, which changes the
+#' clusters. With `refit = TRUE`, the default, the selection is therefore
+#' followed by a k-means of the variables kept, with equal weights on the
+#' standardised variables. It is fitted as any k-means, from `n_init` new
+#' starts, or from the sparse prototypes when the initial prototypes are
+#' given; `refit_radius` is not used. The `starts` of the result are then
+#' those of the refit, and its `sparse` component describes the selection,
+#' with its own `starts`.
+#'
+#' A k-means starts at random, and each start may select other variables.
+#' The starts are compared by their error at the end of the selection, and
+#' the best of several starts keeps fewer noise variables: with as many
+#' noise variables as real ones added to four data sets, 0.8 on average
+#' for a single start, 0.4 for the best of five and 0.3 for the best of
+#' ten. The clusters improved up to five starts. [fit()] therefore warns
+#' when the sparse weights have fewer than five random starts (class
+#' `"yasomi_warning_random_sparse"`). More than ten starts did not improve
+#' the clusters: the error is lower when fewer variables are kept, so that
+#' more starts also leave out more often the variables that the clusters
+#' separate least. The sparse weights of a map ([som_model()] with the same
+#' algorithm) need no random start, and kept as many noise variables as the
+#' best of ten starts.
 #'
 #' @section Scaling and factors:
 #' Vector data are scaled and their factors coded as by a map: `scaling`,
@@ -214,16 +242,6 @@ check_kmeans_algorithm <- function(algorithm, call = rlang::caller_env()) {
       class = "yasomi_error_unsupported", call = call
     )
   }
-  if (isTRUE(algorithm$adaptive$sparse)) {
-    cli::cli_abort(
-      c("The sparse adaptive weights are not available for a k-means",
-        "x" = "After a random start, they keep noise variables.",
-        "i" = "Use {.code som_batch(adaptive = TRUE)}, or select the
-          variables with a map."
-      ),
-      class = "yasomi_error_unsupported", call = call
-    )
-  }
   if (!algorithm$cut %in% c(0, som_batch()$cut)) {
     cli::cli_abort(
       c("{.arg cut} does not apply to a k-means",
@@ -338,9 +356,10 @@ update.kmeans_model <- function(object, ...) {
 #'     the partition, and the robust weights, unchanged);
 #'   - `starts`: a data frame with one row per start and columns `error`,
 #'     its final quantisation error, `loss`, which chooses the best start
-#'     (the same error or, with robust updates, the robust error described
-#'     in [kmeans_model()]), `iterations`, `stable`, and `best`, `TRUE` for
-#'     the start that is kept;
+#'     (the same error; with robust updates, the robust error described in
+#'     [kmeans_model()]; with sparse weights, the error at the end of the
+#'     selection of the variables), `iterations`, `stable`, and `best`,
+#'     `TRUE` for the start that is kept;
 #'   - `data`: the data, when `keep_data` is `TRUE`, scaled and coded as
 #'     the prototypes (see [augment()][kmeans_tidiers] for the data in
 #'     their units);
@@ -356,7 +375,12 @@ update.kmeans_model <- function(object, ...) {
 #'   - `variable_weights`, `dissimilarity_weights` and `weight_history`:
 #'     with adaptive weights, the weights of the variables, or of several
 #'     dissimilarities, and their successive values (see the value of
-#'     [fit()][fit.som_model()]).
+#'     [fit()][fit.som_model()]);
+#'   - `sparse`: with sparse weights, the selection of the variables by
+#'     the start that is kept, as for a map (see the value of
+#'     [fit()][fit.som_model()]): the `weights` at its end, the `views` kept,
+#'     the `margin` and its `trace`, and with a refit `starts`, the starts
+#'     of the selection.
 #' @references Hathaway, R. J., Davenport, J. W. and Bezdek, J. C. (1989)
 #'   Relational duals of the c-means clustering algorithms, *Pattern
 #'   Recognition*, 22(2), 205--212.
@@ -415,6 +439,11 @@ fit.kmeans_model <- function(object, data, formula = NULL, ...,
   if (verbose) {
     report_kmeans(km)
   }
+  random <- inherits(object$init, "som_init_random")
+  sparse <- isTRUE(object$algorithm$adaptive$sparse)
+  if (random && sparse && object$n_init < 5L) {
+    warn_few_sparse_starts(object$n_init)
+  }
   if (!is_stable(km)) {
     warn_kmeans_not_stable(kmeans_max_iter(object))
   }
@@ -468,15 +497,25 @@ check_not_table <- function(data, call = rlang::caller_env()) {
 #' @noRd
 best_kmeans <- function(model, data, weights, keep_history, call) {
   som <- kmeans_som_model(model)
+  adaptive <- model$algorithm$adaptive
+  refit <- isTRUE(adaptive$sparse) && adaptive$refit
+  if (refit) {
+    ## the starts select the variables, and the refit follows them
+    som$algorithm$adaptive$refit <- FALSE
+  }
   random <- inherits(model$init, "som_init_random")
   n_starts <- if (random) model$n_init else 1L
   starts <- vector("list", n_starts)
   best <- NULL
   with_negative_summary(
     for (i in seq_len(n_starts)) {
-      map <- fit_som(data, som, weights,
-        keep_data = TRUE, keep_history = keep_history, verbose = FALSE,
-        call = call
+      ## fit() warns once about the random starts of sparse weights
+      map <- withCallingHandlers(
+        fit_som(data, som, weights,
+          keep_data = TRUE, keep_history = keep_history, verbose = FALSE,
+          call = call
+        ),
+        yasomi_warning_random_sparse = function(cnd) rlang::cnd_muffle(cnd)
       )
       last <- nrow(map$trace)
       starts[[i]] <- data.frame(
@@ -493,7 +532,84 @@ best_kmeans <- function(model, data, weights, keep_history, call) {
   )
   starts <- do.call(rbind, starts)
   starts$best <- seq_len(n_starts) == best
-  new_kmeans_fit(model, best_map, starts)
+  clustering <- new_kmeans_fit(model, best_map, starts)
+  if (refit) {
+    clustering <- sparse_refit(
+      model, data, weights, clustering, keep_history, call
+    )
+  }
+  clustering
+}
+
+#' Refit a k-means on the variables kept by its sparse weights
+#'
+#' The sparse weights re-weight the variables they keep, which changes the
+#' clusters. The refit is a k-means of the views kept with their initial
+#' weights, those of standardised views (see `refit_weights()`), fitted as
+#' any k-means: the best of the starts of the specification, or from the
+#' sparse prototypes when the initial prototypes are given. In the study of
+#' #231, new starts gave clusters much closer to those of the variables
+#' that matter than a refit from the sparse prototypes of each start.
+#'
+#' @inheritParams best_kmeans
+#' @param selection the k-means with sparse weights that selected the views.
+#' @returns The refitted k-means, with the weights of the refit, its own
+#'   `starts`, and the `sparse` component of the selection, to which the
+#'   `starts` of the selection are added.
+#' @noRd
+sparse_refit <- function(model, data, weights, selection, keep_history,
+                         call) {
+  adaptive <- model$algorithm$adaptive
+  kept <- selection$sparse$views$kept
+  plain <- model
+  plain$algorithm$adaptive <- NULL
+  plain$scaling <- "none"
+  given <- !inherits(model$init, "som_init_random")
+  if (inherits(data, "dist_list")) {
+    squared <- lapply(data, function(d) as.matrix(d)^2)
+    chance <- dissimilarity_chance(
+      squared, weights %||% rep(1, nrow(squared[[1]])),
+      adaptive_groups(adaptive), adaptive$margin
+    )
+    alpha <- refit_weights(chance, kept, floor = 0)
+    names(alpha) <- names(data)
+    if (given) {
+      plain$init <- som_init_given(selection$prototypes)
+    }
+    refitted <- best_kmeans(
+      plain, combine_dissimilarities(data, alpha), weights, keep_history, call
+    )
+    refitted$dissimilarity_weights <- alpha
+  } else {
+    coding <- attr(data, "coding")
+    attr(data, "coding") <- NULL
+    scaling <- data_scaling(data, weights, model$scaling, coding)
+    scaled <- apply_scaling(data, scaling)
+    chance <- vector_chance(
+      scaled, weights %||% rep(1, nrow(scaled)),
+      adaptive_columns(adaptive, coding), adaptive$margin
+    )
+    lambda <- stats::setNames(
+      refit_weights(chance, kept, floor = 1e-12), colnames(scaled)
+    )
+    if (given) {
+      ## the sparse prototypes, from their weights to those of the refit
+      plain$init <- som_init_given(sweep(
+        selection$prototypes, 2,
+        sqrt(lambda / selection$variable_weights), "*"
+      ))
+    }
+    refitted <- best_kmeans(
+      plain, sweep(scaled, 2, sqrt(lambda), "*"), weights, keep_history, call
+    )
+    refitted$scaling <- fold_variable_weights(scaling, lambda)
+    refitted$coding <- coding
+    refitted$variable_weights <- lambda
+  }
+  refitted$model <- model
+  refitted$weight_history <- selection$weight_history
+  refitted$sparse <- c(selection$sparse, list(starts = selection$starts))
+  refitted
 }
 
 #' The map without neighbourhood of a k-means
@@ -539,9 +655,12 @@ new_kmeans_fit <- function(model, map, starts) {
   others <- c(
     "data", "weights", "scaling", "coding", "history", "cache",
     "robust_weights", "variable_weights", "dissimilarity_weights",
-    "weight_history", "nystrom", "reduction"
+    "weight_history", "sparse", "nystrom", "reduction"
   )
   trace <- map$trace[c("iteration", "error", "stable")]
+  if (!is.null(map$sparse)) {
+    map$sparse$trace <- map$sparse$trace[c("iteration", "error", "stable")]
+  }
   prototypes <- unname(map$prototypes)
   # the variables name the prototypes of vector data
   colnames(prototypes) <- if (som_type(map) == "numerical") {
@@ -605,7 +724,9 @@ is_stable <- function(object) {
 #' scale of Yohai and Zamar (1988) of the distances to the prototypes,
 #' described in `kmeans_model()`: the quantisation error would favour the
 #' starts whose prototypes follow the outliers. The adaptive weights, of
-#' product 1, keep the quantisation errors of the starts comparable.
+#' product 1, keep the quantisation errors of the starts comparable. With
+#' sparse weights, the starts are compared by their errors at the end of
+#' the selection of the variables, as in the study of #231.
 #'
 #' @param map the fitted map of a start, with its data.
 #' @param algorithm the algorithm of the k-means.
@@ -613,6 +734,10 @@ is_stable <- function(object) {
 #' @noRd
 kmeans_loss <- function(map, algorithm) {
   robust <- algorithm$robust
+  if (!is.null(map$sparse)) {
+    ## the error of the selection, before the refit
+    return(map$sparse$trace$error[nrow(map$sparse$trace)])
+  }
   if (is.null(robust)) {
     return(map$trace$error[nrow(map$trace)])
   }
@@ -725,8 +850,12 @@ kmeans_title <- function(object) {
 #' @noRd
 kmeans_cli_items <- function(model, coding) {
   if (is_adaptive(model$algorithm$adaptive)) {
+    # the refit of a k-means has no radius
     # nolint next: object_usage_linter. Used in a cli message.
-    weights <- adaptive_description(model$algorithm$adaptive)
+    weights <- sub(
+      " from the radius [^)]*", "",
+      adaptive_description(model$algorithm$adaptive)
+    )
     cli::cli_li("Weights: {weights}.")
   }
   if (!is.null(model$algorithm$robust)) {
@@ -1113,6 +1242,32 @@ weighted_median <- function(x, weights) {
   sorted <- order(x)
   cumulated <- cumsum(weights[sorted])
   x[sorted][which(cumulated >= sum(weights) / 2 * (1 - 1e-12))[1L]]
+}
+
+#' Warn that the sparse weights of a k-means have few random starts
+#'
+#' Each start may select other variables, and the best of several starts
+#' keeps fewer noise variables. In the study of #231, the clusters of the
+#' variables kept improved up to five starts (decision of the user,
+#' 2026-12-24: warn below five starts).
+#'
+#' @param n_init the number of random starts.
+#' @param call the environment of the call, for the warning message.
+#' @returns `NULL`, invisibly.
+#' @noRd
+warn_few_sparse_starts <- function(n_init, call = rlang::caller_env()) {
+  starts <- "The best of {n_init} starts"
+  if (n_init == 1L) {
+    starts <- "A single start"
+  }
+  cli::cli_warn(
+    c("The sparse weights of a k-means need several random starts",
+      "x" = paste(starts, "may keep noise variables."),
+      "i" = "Use at least 5 starts ({.arg n_init}), 10 by default."
+    ),
+    class = "yasomi_warning_random_sparse", call = call
+  )
+  invisible(NULL)
 }
 
 #' Warn that a k-means did not reach a stable partition

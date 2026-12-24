@@ -277,13 +277,6 @@
       ! The median algorithm is not available for a k-means
       i Use the batch algorithm, `som_batch()`.
     Code
-      kmeans_model(3, algorithm = som_batch(adaptive = som_adaptive(sparse = TRUE)))
-    Condition
-      Error in `kmeans_model()`:
-      ! The sparse adaptive weights are not available for a k-means
-      x After a random start, they keep noise variables.
-      i Use `som_batch(adaptive = TRUE)`, or select the variables with a map.
-    Code
       kmeans_model(3, algorithm = som_batch(cut = 0.1))
     Condition
       Error in `kmeans_model()`:

@@ -111,8 +111,9 @@ by a robust error (see below);
 \item \code{adaptive}: the adaptive weights of the variables, of groups of
 variables or of several dissimilarities (\code{\link[=som_adaptive]{som_adaptive()}}). The k-means
 minimises the quantisation error weighted by them, their product
-being 1. The sparse weights (\code{som_adaptive(sparse = TRUE)}) are not
-available: after a random start, they keep noise variables.
+being 1. The sparse weights (\code{som_adaptive(sparse = TRUE)}) leave out
+the variables that the clusters do not separate more than chance (see
+the section "Sparse weights").
 }
 
 \code{annealing} and \code{cut} concern the neighbourhood of a map: the first is
@@ -132,6 +133,35 @@ then with \eqn{c} the tuning constant,
 \code{"bisquare"}. Without outliers, the robust error is thus close to the
 quantisation error. For \code{"absolute"} and \code{"median"}, it is the square of
 the mean distance.
+}
+
+\section{Sparse weights}{
+
+With \code{som_batch(adaptive = som_adaptive(sparse = TRUE))}, each start
+selects its variables, or its dissimilarities, as a map does (see
+\code{\link[=som_adaptive]{som_adaptive()}}), and the start of lowest error is kept. The sparse
+weights also re-weight the variables they keep, which changes the
+clusters. With \code{refit = TRUE}, the default, the selection is therefore
+followed by a k-means of the variables kept, with equal weights on the
+standardised variables. It is fitted as any k-means, from \code{n_init} new
+starts, or from the sparse prototypes when the initial prototypes are
+given; \code{refit_radius} is not used. The \code{starts} of the result are then
+those of the refit, and its \code{sparse} component describes the selection,
+with its own \code{starts}.
+
+A k-means starts at random, and each start may select other variables.
+The starts are compared by their error at the end of the selection, and
+the best of several starts keeps fewer noise variables: with as many
+noise variables as real ones added to four data sets, 0.8 on average
+for a single start, 0.4 for the best of five and 0.3 for the best of
+ten. The clusters improved up to five starts. \code{\link[=fit]{fit()}} therefore warns
+when the sparse weights have fewer than five random starts (class
+\code{"yasomi_warning_random_sparse"}). More than ten starts did not improve
+the clusters: the error is lower when fewer variables are kept, so that
+more starts also leave out more often the variables that the clusters
+separate least. The sparse weights of a map (\code{\link[=som_model]{som_model()}} with the same
+algorithm) need no random start, and kept as many noise variables as the
+best of ten starts.
 }
 
 \section{Scaling and factors}{

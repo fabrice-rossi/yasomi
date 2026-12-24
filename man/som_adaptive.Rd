@@ -42,8 +42,8 @@ An object of class \code{"som_adaptive"}, a list with components
 or of several dissimilarities, adapted during the batch training, for the
 \code{adaptive} argument of \code{\link[=som_batch]{som_batch()}}. A variable that the map organises
 well receives a large weight. They also apply to a k-means
-(\code{\link[=kmeans_model]{kmeans_model()}}), a map without neighbourhood, except for the sparse
-weights.
+(\code{\link[=kmeans_model]{kmeans_model()}}), a map without neighbourhood, whose help page
+describes the sparse weights of a k-means.
 }
 \details{
 The squared distances between the observations and the prototypes of
