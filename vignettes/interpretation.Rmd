@@ -232,7 +232,9 @@ groups, and by Cramér's $V$ for a categorical one. Both are between 0 and
 1. Their p-values come from a permutation test: the groups of the
 observations are permuted at random `n_perm` times (999 by default), and
 the p-value is the proportion of the permutations whose association is at
-least that of the data, counting the data themselves.
+least that of the data, counting the data themselves. The column `chance`
+is the mean association under the permutations: many small groups
+explain much of the variance of any variable.
 
 ```{r association}
 set.seed(1)
@@ -245,9 +247,9 @@ with the map, the income group the most, although none of them was used
 to train it. The association of the population is not significant at the
 5% level: the size of a country says little about its development
 indicators. The 48 units explain more of the
-variables than the four super-clusters, as they would by chance: the
-p-values, not the values of the measures, compare variables between
-groupings.
+variables than the four super-clusters, as they would by chance (the
+column `chance`): the p-values, not the values of the measures, compare
+variables between groupings.
 
 ### Comparing subsets of the observations
 
