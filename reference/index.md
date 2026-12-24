@@ -306,6 +306,8 @@ displays. The measures of the maps apply to it.
   : Specify a generative topographic mapping
 - [`gtm_robust()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_robust.md)
   : Robust noise of a generative topographic mapping
+- [`gtm_saliency()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_saliency.md)
+  : Saliency of the variables of a generative topographic mapping
 - [`fit(`*`<gtm_model>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)
   : Fit a generative topographic mapping to data
 - [`format(`*`<gtm_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.gtm_fit.md)

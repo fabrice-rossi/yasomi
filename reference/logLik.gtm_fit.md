@@ -83,6 +83,15 @@ With a robust noise (see
 Student distributions replace the Gaussians, and their degrees of
 freedom count for one more parameter when they are estimated.
 
+With saliencies (see
+[`gtm_saliency()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_saliency.md)),
+the density of an observation at a latent point is the product of the
+mixtures of its observed variables. `df` counts the parameters of the
+distributions that the model uses: the weights of the mapping and the
+variance of each column of a variable of positive saliency, the mean and
+the variance of the common distribution of each column of a variable of
+saliency below 1, and each estimated saliency strictly between 0 and 1.
+
 The log-likelihood of new data measures how well the map generalises, to
 compare maps of different sizes or basis functions.
 
@@ -93,6 +102,7 @@ Other GTM:
 [`format.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/format.gtm_fit.md),
 [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md),
 [`gtm_robust()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_robust.md),
+[`gtm_saliency()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_saliency.md),
 [`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md),
 [`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md),
 [`som_girafe.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.gtm_fit.md),

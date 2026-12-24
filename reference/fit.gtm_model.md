@@ -93,12 +93,24 @@ freedom), and the components
   \\\Phi W\\);
 
 - `beta`: the inverse of the variance of the Gaussians, or of the
-  squared scale of the Student distributions of a robust noise;
+  squared scale of the Student distributions of a robust noise; with
+  saliencies, the inverse of the mean of the variances of the variables,
+  weighted by their saliencies;
 
 - `nu` and `robust_weights`: with the robust noise of
   [`gtm_robust()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_robust.md),
   the degrees of freedom of the Student distributions and the robust
   weight of each observation, small for the outliers (`NULL` otherwise);
+
+- `saliency`, `variances`, `common` and `saliency_history`: with the
+  saliencies of
+  [`gtm_saliency()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_saliency.md),
+  the saliency of each variable, named as the variables; the variance of
+  the noise of each column of the data, in the units of the scaled data;
+  a data frame with the `mean` and the `variance` of all the
+  observations of each column, those of its common distribution; and a
+  matrix of the saliencies at each E step, one row per row of `trace`
+  (`NULL` otherwise);
 
 - `dimension`: the dimension of the space of the data, the number of
   variables of vector data (see the section "Dissimilarities and
@@ -292,6 +304,22 @@ numerical variables, and the scales change:
   of a Gaussian of precision \\\beta (\nu + D) / (\nu + D + 2)\\, which
   replaces \\\beta\\ in the scale of the probabilities.
 
+## Saliency of the variables
+
+With `saliency` in
+[`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md),
+each variable has a variance of the noise of its own and a saliency, the
+probability that its values are related to the map: the feature saliency
+of Law, Figueiredo and Jain (2004), which Maniyar and Nabney (2006)
+applied to the GTM. A variable unrelated to the others gets a saliency
+close to 0 and no longer shapes the map.
+[`gtm_saliency()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_saliency.md)
+describes the model, its estimation, what a saliency says and what it
+does not, and the outputs of the fitted map, which follow the model. The
+saliencies are for numerical variables with Gaussian noise: factors, a
+robust noise, principal coordinates, dissimilarities and kernels refuse
+them.
+
 ## Dissimilarities and kernels
 
 The relational GTM of Gisbrecht, Mokbel and Hammer (2011) fits the
@@ -398,6 +426,18 @@ model for the analysis and visualization of discrete data, *IEEE
 Transactions on Pattern Analysis and Machine Intelligence*, 23(8),
 859–872, [doi:10.1109/34.946989](https://doi.org/10.1109/34.946989) .
 
+Law, M. H. C., Figueiredo, M. A. T. and Jain, A. K. (2004) Simultaneous
+feature selection and clustering using mixture models, *IEEE
+Transactions on Pattern Analysis and Machine Intelligence*, 26(9),
+1154–1166,
+[doi:10.1109/TPAMI.2004.71](https://doi.org/10.1109/TPAMI.2004.71) .
+
+Maniyar, D. M. and Nabney, I. T. (2006) Data visualization with
+simultaneous feature selection, *IEEE Symposium on Computational
+Intelligence in Bioinformatics and Computational Biology*,
+[doi:10.1109/CIBCB.2006.330985](https://doi.org/10.1109/CIBCB.2006.330985)
+.
+
 Randrianandrasana, M. F., Mumtaz, S. and Nabney, I. T. (2015)
 Visualisation of heterogeneous data with the generalised generative
 topographic mapping, in: *Proceedings of the 6th International
@@ -417,6 +457,7 @@ Other GTM:
 [`format.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/format.gtm_fit.md),
 [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md),
 [`gtm_robust()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_robust.md),
+[`gtm_saliency()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_saliency.md),
 [`logLik.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/logLik.gtm_fit.md),
 [`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md),
 [`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md),

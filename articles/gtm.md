@@ -851,6 +851,103 @@ The robust noise applies to every type of data of a GTM: the
 dissimilarities and the kernels of the last section, and the numerical
 variables of data with multinomial factors.
 
+## Saliency of the variables
+
+A GTM gives every variable the same role and the same noise. With
+`saliency = TRUE` in
+[`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md),
+each variable has a variance of the noise of its own and a *saliency*,
+the probability that its values are related to the map: the feature
+saliency of Law, Figueiredo and Jain (2004), which Maniyar and Nabney
+(2006) applied to the GTM. A value unrelated to the map follows the
+distribution of all the observations of its variable. To see what the
+saliencies tell, we add five variables of pure noise to the indicators.
+
+``` r
+
+set.seed(229)
+noise <- matrix(rnorm(5 * nrow(X)),
+  ncol = 5, dimnames = list(NULL, paste0("noise", 1:5))
+)
+noisy <- cbind(X, noise)
+salient <- fit(update(model, saliency = TRUE), noisy)
+salient
+#> 
+#> ── Generative topographic mapping ──
+#> 
+#> • Grid: hexagonal grid of 24 x 18 units, diameter 27.73.
+#> • Basis: 9 Gaussian functions and a constant, on a hexagonal grid of 3 x 3
+#> units, diameter 2.646, standard deviation 8.984 (width 1).
+#> • Regularisation: 0.001.
+#> • Training: EM algorithm, 144 iterations, converged.
+#> • Variances of the Gaussians: one per variable, from 0.01501 to 0.2698.
+#> • Saliency of the 24 variables: from 0 to 1, 2 at 0.
+```
+
+The saliencies are estimated with the other parameters. The model also
+takes saliencies that it keeps: with `gtm_saliency(1)`, every variable
+is related to the map and only the variances differ. The display of the
+saliencies then draws the share of the variance of each variable that
+the map explains.
+
+``` r
+
+variance <- fit(update(model, saliency = gtm_saliency(1)), noisy)
+wrap_plots(
+  autoplot(salient, type = "saliency") + labs(title = "Saliencies"),
+  autoplot(variance, type = "saliency") +
+    labs(title = "A variance per variable")
+)
+```
+
+![Two bar charts side by side, one bar per variable, the 19 indicators
+and the five noise variables, sorted. Left, the saliencies: the five
+noise variables are at the bottom, two at 0 and three between 0.2 and
+0.3; the labour force participation of women, the trade and the forest
+area follow, between 0.4 and 0.5; the other 16 indicators are above
+0.75, and five of them at 1. Right, the share of the variance that a GTM
+with a variance per variable explains: the five noise variables are at
+the bottom, below 0.2; the trade and the forest area follow, at 0.34 and
+0.42; the other indicators are at 0.5 or above, and 11 of them above
+0.8.](gtm_files/figure-html/saliency-bars-1.png)
+
+Both models put the five noise variables last, and two saliencies are
+exactly 0: these variables have left the map. Neither gives a verdict,
+though. Three noise variables keep a saliency between 0.2 and 0.3, and
+three indicators are not far above them: the labour force participation
+of women, the trade and the forest area, which are among the four
+indicators that the second map explains least. With 121 countries, the
+saliencies are uncertain, and a variable with two modes or with tied
+values has an intermediate saliency without any relation to the map (see
+[`?gtm_saliency`](https://fabrice-rossi.github.io/yasomi/reference/gtm_saliency.md)).
+
+The saliencies are a diagnostic of the variables more than a better map.
+Once the noise variables are known, the map to read is the GTM of the
+other variables, here the first map of this vignette. The sparse weights
+of a SOM (see
+[`vignette("vectors")`](https://fabrice-rossi.github.io/yasomi/articles/vectors.md))
+answer the same question by a test of each variable against the
+permutations of the observations. On these data, they leave out the five
+noise variables and keep the 19 indicators:
+
+``` r
+
+sparse <- fit(
+  som_model(
+    suggest_grid(noisy),
+    algorithm = som_batch(adaptive = som_adaptive(sparse = TRUE))
+  ),
+  noisy
+)
+subset(sparse$sparse$views, !kept)
+#>      view  kept     ratio
+#> 20 noise1 FALSE 0.8095626
+#> 21 noise2 FALSE 0.9198470
+#> 22 noise3 FALSE 0.8686537
+#> 23 noise4 FALSE 0.6299535
+#> 24 noise5 FALSE 0.7759162
+```
+
 ## Factors and formulas
 
 [`fit()`](https://generics.r-lib.org/reference/fit.html) also takes a
@@ -1173,9 +1270,18 @@ generative topographic mapping, *Neural Computation*, 10(1), 215–234.
 Gisbrecht, A., Mokbel, B. and Hammer, B. (2011) Relational generative
 topographic mapping, *Neurocomputing*, 74(9), 1359–1371.
 
+Law, M. H. C., Figueiredo, M. A. T. and Jain, A. K. (2004) Simultaneous
+feature selection and clustering using mixture models, *IEEE
+Transactions on Pattern Analysis and Machine Intelligence*, 26(9),
+1154–1166.
+
 Lin, A., Horvath, D., Afonina, V., Marcou, G., Reymond, J.-L. and
 Varnek, A. (2018) Mapping of the available chemical space versus the
 chemical universe of lead-like compounds, *ChemMedChem*, 13, 540–554.
+
+Maniyar, D. M. and Nabney, I. T. (2006) Data visualization with
+simultaneous feature selection, in: *IEEE Symposium on Computational
+Intelligence in Bioinformatics and Computational Biology*.
 
 Randrianandrasana, M. F., Mumtaz, S. and Nabney, I. T. (2015)
 Visualisation of heterogeneous data with the generalised generative

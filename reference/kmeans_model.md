@@ -274,7 +274,7 @@ km
 #> ── Batch k-means clustering ──
 #> 
 #> • 3 clusters of 600 observations.
-#> • Quantisation error: 0.335109, after 4 iterations (best of 10 starts).
+#> • Quantisation error: 0.298359, after 3 iterations (best of 10 starts).
 plot(U, col = km$cluster, cex = 0.5)
 points(km$prototypes, col = 1:3, pch = 20, cex = 2)
 
@@ -289,7 +289,7 @@ kmeans_model(3, algorithm = som_batch(robust = TRUE))
 #> • Robust updates: Huber's robust weights (tuning 2).
 adaptive <- fit(kmeans_model(3, algorithm = som_batch(adaptive = TRUE)), U)
 adaptive$variable_weights
-#> [1] 2.2236829 0.4497044
+#> [1] 2.0500380 0.4877958
 
 # numerical variables and a factor, scaled and coded as by a map
 fkm <- fit(
@@ -302,7 +302,7 @@ fkm
 #> ── Batch k-means clustering ──
 #> 
 #> • 3 clusters of 150 observations.
-#> • Quantisation error: 0.43131, after 4 iterations (best of 10 starts).
+#> • Quantisation error: 0.43131, after 2 iterations (best of 10 starts).
 #> • Scaling: centred variables of unit variance.
 #> • Formula: `~log(Sepal.Length) + Petal.Width + Species`.
 #> • Factors coded by balanced indicators: Species.

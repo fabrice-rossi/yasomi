@@ -18,7 +18,7 @@ for custom plots.
 autoplot(
   object,
   type = c("means", "responsibilities", "magnification", "mass", "components",
-    "prototypes", "projection", "training"),
+    "prototypes", "projection", "training", "saliency"),
   new_data = NULL,
   colour = NULL,
   labels = FALSE,
@@ -44,7 +44,7 @@ fortify(
   model,
   data,
   type = c("means", "responsibilities", "magnification", "mass", "components",
-    "prototypes", "projection", "training"),
+    "prototypes", "projection", "training", "saliency"),
   new_data = NULL,
   colour = NULL,
   labels = FALSE,
@@ -108,7 +108,8 @@ fortify(
   the units in their cells (the magnification factors on a logarithmic
   scale). For `"components"`, also the form of the factors, those of the
   training data and those of `planes`: `"main"` (default), `"props"` or
-  `"bars"` (see Details).
+  `"bars"` (see Details). For `"saliency"`: `"bars"`, `"history"` or
+  `"explained"`.
 
 - observation:
 
@@ -200,7 +201,13 @@ returns a data frame (which does not depend on `borders`):
   [`fortify.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md);
 
 - `"training"`: one row per iteration, with columns `iteration` and
-  `log_likelihood`.
+  `log_likelihood`;
+
+- `"saliency"`: one row per variable, with columns `variable`,
+  `saliency` and `explained` (the share of its variance that the map
+  explains, `NA` for a saliency of 0), or with `form = "history"` one
+  row per iteration and variable, with columns `iteration`, `variable`
+  and `saliency`.
 
 ## Details
 
@@ -357,13 +364,23 @@ and Williams, 1997). The display is chosen by `type`:
   ([`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md)
   recomputes other measures).
 
+- `"saliency"`: for a GTM fitted with the saliency of its variables (see
+  [`gtm_saliency()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_saliency.md)),
+  the saliencies as bars, the most salient variable at the top
+  (`form = "bars"`, the default for estimated saliencies), the
+  saliencies at each iteration of the EM algorithm (`form = "history"`),
+  or the share of the variance of each variable that the map explains
+  (`form = "explained"`, the default for given saliencies): one minus
+  the ratio of the variance of its noise to the variance of its
+  observations, which a variable of saliency 0 does not have.
+
 `borders` draws thick lines between the cells of neighbouring units of
 different groups (see
 [`grid_borders()`](https://fabrice-rossi.github.io/yasomi/reference/grid_borders.md)),
 e.g. different super-clusters (see
 [`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md)),
-over the displays drawn on the grid: all but `"projection"` and
-`"training"`.
+over the displays drawn on the grid: all but `"projection"`,
+`"training"` and `"saliency"`.
 
 The maps are drawn with equal scales on both axes and without axes.
 Numerical values use the viridis scales, other values the default scales

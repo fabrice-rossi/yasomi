@@ -73,6 +73,7 @@ Other GTM:
 [`format.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/format.gtm_fit.md),
 [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md),
 [`gtm_robust()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_robust.md),
+[`gtm_saliency()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_saliency.md),
 [`logLik.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/logLik.gtm_fit.md),
 [`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md),
 [`som_girafe.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.gtm_fit.md),

@@ -135,6 +135,13 @@ variables.</p>
 <p>With a robust noise (see <code><a href="gtm_robust.html">gtm_robust()</a></code>), Student distributions replace
 the Gaussians, and their degrees of freedom count for one more
 parameter when they are estimated.</p>
+<p>With saliencies (see <code><a href="gtm_saliency.html">gtm_saliency()</a></code>), the density of an observation
+at a latent point is the product of the mixtures of its observed
+variables. <code>df</code> counts the parameters of the distributions that the
+model uses: the weights of the mapping and the variance of each column
+of a variable of positive saliency, the mean and the variance of the
+common distribution of each column of a variable of saliency below 1,
+and each estimated saliency strictly between 0 and 1.</p>
 <p>The log-likelihood of new data measures how well the map generalises,
 to compare maps of different sizes or basis functions.</p>
     </div>
@@ -145,6 +152,7 @@ to compare maps of different sizes or basis functions.</p>
 <code><a href="format.gtm_fit.html">format.gtm_fit()</a></code>,
 <code><a href="gtm_model.html">gtm_model()</a></code>,
 <code><a href="gtm_robust.html">gtm_robust()</a></code>,
+<code><a href="gtm_saliency.html">gtm_saliency()</a></code>,
 <code><a href="magnification.html">magnification()</a></code>,
 <code><a href="responsibilities.html">responsibilities()</a></code>,
 <code><a href="som_girafe.gtm_fit.html">som_girafe.gtm_fit()</a></code>,

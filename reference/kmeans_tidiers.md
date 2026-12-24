@@ -110,22 +110,22 @@ km <- fit(
 )
 head(augment(km))
 #>   Sepal.Length Petal.Width Species .cluster  .distance
-#> 1          5.1         0.2  setosa        1 0.12856197
-#> 2          4.9         0.2  setosa        1 0.14152133
-#> 3          4.7         0.2  setosa        1 0.37443103
-#> 4          4.6         0.2  setosa        1 0.49399906
-#> 5          5.0         0.2  setosa        1 0.06078206
-#> 6          5.4         0.4  setosa        1 0.51692507
+#> 1          5.1         0.2  setosa        2 0.12856197
+#> 2          4.9         0.2  setosa        2 0.14152133
+#> 3          4.7         0.2  setosa        2 0.37443103
+#> 4          4.6         0.2  setosa        2 0.49399906
+#> 5          5.0         0.2  setosa        2 0.06078206
+#> 6          5.4         0.4  setosa        2 0.51692507
 tidy(km)
 #>   cluster size Sepal.Length Petal.Width Species_setosa Species_versicolor
-#> 1       1   50        5.006       0.246              1                  0
-#> 2       2   50        6.588       2.026              0                  0
+#> 1       1   50        6.588       2.026              0                  0
+#> 2       2   50        5.006       0.246              1                  0
 #> 3       3   50        5.936       1.326              0                  1
 #>   Species_virginica
-#> 1                 0
-#> 2                 1
+#> 1                 1
+#> 2                 0
 #> 3                 0
 glance(km)
 #>   clusters observations quantisation_error iterations stable
-#> 1        3          150          0.4493953          3   TRUE
+#> 1        3          150          0.4493953          2   TRUE
 ```

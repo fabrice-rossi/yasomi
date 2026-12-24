@@ -151,7 +151,7 @@ stretching <- function(map, x) {
   sqrt(rowSums((basis_derivatives(map, x) %*% map$mapping)^2))
 }
 range(stretching(gtm, latent) - magnification(gtm))
-#> [1] -3.885781e-16  2.220446e-16
+#> [1] -4.440892e-16  2.220446e-16
 ```
 
 ``` r

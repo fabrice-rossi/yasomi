@@ -676,6 +676,81 @@ dissimilarities and the kernels of the last section, and the numerical
 variables of data with multinomial factors.</p>
 </div>
 <div class="section level2">
+<h2 id="saliency-of-the-variables">Saliency of the variables<a class="anchor" aria-label="anchor" href="#saliency-of-the-variables"></a>
+</h2>
+<p>A GTM gives every variable the same role and the same noise. With
+<code>saliency = TRUE</code> in <code><a href="../reference/gtm_model.html">gtm_model()</a></code>, each variable
+has a variance of the noise of its own and a <em>saliency</em>, the
+probability that its values are related to the map: the feature saliency
+of Law, Figueiredo and Jain (2004), which Maniyar and Nabney (2006)
+applied to the GTM. A value unrelated to the map follows the
+distribution of all the observations of its variable. To see what the
+saliencies tell, we add five variables of pure noise to the
+indicators.</p>
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">229</span><span class="op">)</span></span>
+<span><span class="va">noise</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">5</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  ncol <span class="op">=</span> <span class="fl">5</span>, dimnames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="cn">NULL</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"noise"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">noisy</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">X</span>, <span class="va">noise</span><span class="op">)</span></span>
+<span><span class="va">salient</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, saliency <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="va">noisy</span><span class="op">)</span></span>
+<span><span class="va">salient</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; ── <span style="font-weight: bold;">Generative topographic mapping</span> ──</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; • Grid: hexagonal grid of 24 x 18 units, diameter 27.73.</span></span>
+<span><span class="co">#&gt; • Basis: 9 Gaussian functions and a constant, on a hexagonal grid of 3 x 3</span></span>
+<span><span class="co">#&gt; units, diameter 2.646, standard deviation <span style="color: #0000BB;">8.984</span> (width <span style="color: #0000BB;">1</span>).</span></span>
+<span><span class="co">#&gt; • Regularisation: <span style="color: #0000BB;">0.001</span>.</span></span>
+<span><span class="co">#&gt; • Training: EM algorithm, 144 iterations, converged.</span></span>
+<span><span class="co">#&gt; • Variances of the Gaussians: one per variable, from <span style="color: #0000BB;">0.01501</span> to <span style="color: #0000BB;">0.2698</span>.</span></span>
+<span><span class="co">#&gt; • Saliency of the 24 variables: from <span style="color: #0000BB;">0</span> to <span style="color: #0000BB;">1</span>, 2 at 0.</span></span></code></pre></div>
+<p>The saliencies are estimated with the other parameters. The model
+also takes saliencies that it keeps: with <code>gtm_saliency(1)</code>,
+every variable is related to the map and only the variances differ. The
+display of the saliencies then draws the share of the variance of each
+variable that the map explains.</p>
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">variance</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, saliency <span class="op">=</span> <span class="fu"><a href="../reference/gtm_saliency.html">gtm_saliency</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span>, <span class="va">noisy</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">wrap_plots</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">salient</span>, type <span class="op">=</span> <span class="st">"saliency"</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Saliencies"</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">variance</span>, type <span class="op">=</span> <span class="st">"saliency"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"A variance per variable"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><img src="gtm_files/figure-html/saliency-bars-1.png" class="r-plt" alt="Two bar charts side by side, one bar per variable, the 19 indicators and the five noise variables, sorted. Left, the saliencies: the five noise variables are at the bottom, two at 0 and three between 0.2 and 0.3; the labour force participation of women, the trade and the forest area follow, between 0.4 and 0.5; the other 16 indicators are above 0.75, and five of them at 1. Right, the share of the variance that a GTM with a variance per variable explains: the five noise variables are at the bottom, below 0.2; the trade and the forest area follow, at 0.34 and 0.42; the other indicators are at 0.5 or above, and 11 of them above 0.8." width="100%"></p>
+<p>Both models put the five noise variables last, and two saliencies are
+exactly 0: these variables have left the map. Neither gives a verdict,
+though. Three noise variables keep a saliency between 0.2 and 0.3, and
+three indicators are not far above them: the labour force participation
+of women, the trade and the forest area, which are among the four
+indicators that the second map explains least. With 121 countries, the
+saliencies are uncertain, and a variable with two modes or with tied
+values has an intermediate saliency without any relation to the map (see
+<code><a href="../reference/gtm_saliency.html">?gtm_saliency</a></code>).</p>
+<p>The saliencies are a diagnostic of the variables more than a better
+map. Once the noise variables are known, the map to read is the GTM of
+the other variables, here the first map of this vignette. The sparse
+weights of a SOM (see <code><a href="../articles/vectors.html">vignette("vectors")</a></code>) answer the same
+question by a test of each variable against the permutations of the
+observations. On these data, they leave out the five noise variables and
+keep the 19 indicators:</p>
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">sparse</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="../reference/suggest_grid.html">suggest_grid</a></span><span class="op">(</span><span class="va">noisy</span><span class="op">)</span>,</span>
+<span>    algorithm <span class="op">=</span> <span class="fu"><a href="../reference/som_batch.html">som_batch</a></span><span class="op">(</span>adaptive <span class="op">=</span> <span class="fu"><a href="../reference/som_adaptive.html">som_adaptive</a></span><span class="op">(</span>sparse <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  <span class="va">noisy</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">sparse</span><span class="op">$</span><span class="va">sparse</span><span class="op">$</span><span class="va">views</span>, <span class="op">!</span><span class="va">kept</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      view  kept     ratio</span></span>
+<span><span class="co">#&gt; 20 noise1 FALSE 0.8095626</span></span>
+<span><span class="co">#&gt; 21 noise2 FALSE 0.9198470</span></span>
+<span><span class="co">#&gt; 22 noise3 FALSE 0.8686537</span></span>
+<span><span class="co">#&gt; 23 noise4 FALSE 0.6299535</span></span>
+<span><span class="co">#&gt; 24 noise5 FALSE 0.7759162</span></span></code></pre></div>
+</div>
+<div class="section level2">
 <h2 id="factors-and-formulas">Factors and formulas<a class="anchor" aria-label="anchor" href="#factors-and-formulas"></a>
 </h2>
 <p><code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> also takes a data frame with factors, or a formula
@@ -685,7 +760,7 @@ argument <code>factors</code> of <code><a href="../reference/gtm_model.html">gtm
 <code>scaling</code> standardises the numerical variables. Here the
 region and the income group of the countries take part in the map, with
 the 19 indicators.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mixed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">complete</span><span class="op">[</span><span class="va">indicators</span><span class="op">]</span>, <span class="va">properties</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"region"</span>, <span class="st">"income"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">mixed_gtm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="va">grid</span>, scaling <span class="op">=</span> <span class="st">"unit_variance"</span><span class="op">)</span>, <span class="va">mixed</span><span class="op">)</span></span>
 <span><span class="va">mixed_gtm</span></span>
@@ -712,7 +787,7 @@ the proportions of its levels at each place of the map, and the plane
 shows the main one, whose colour fades to white as its proportion
 decreases. The title of a factor gives the share of the variance of its
 indicators that the map explains.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">mixed_gtm</span>,</span>
 <span>  type <span class="op">=</span> <span class="st">"components"</span>,</span>
 <span>  variables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gdp_per_capita"</span>, <span class="st">"infant_mortality"</span>, <span class="st">"region"</span>, <span class="st">"income"</span><span class="op">)</span></span>
@@ -730,7 +805,7 @@ most indicators: an indicator takes the values 0 and 1 only, which a
 smooth mapping with a Gaussian noise approximates. For the same reason,
 the proportions of the levels sum to one but can leave the interval from
 0 to 1, as those that <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> gives for the units:</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">proportions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">mixed_gtm</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">proportions</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">startsWith</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">proportions</span><span class="op">)</span>, <span class="st">"region_"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] -0.8842763  1.3035535</span></span></code></pre></div>
@@ -743,7 +818,7 @@ coded as numerical variables. The numerical variables keep their
 Gaussian noise, and each factor has a multinomial distribution, whose
 probabilities the mapping gives at each place of the map. This model is
 the generalised GTM of Randrianandrasana, Mumtaz and Nabney (2015).</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">multinomial_gtm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="va">grid</span>, scaling <span class="op">=</span> <span class="st">"unit_variance"</span>, factors <span class="op">=</span> <span class="st">"multinomial"</span><span class="op">)</span>, <span class="va">mixed</span></span>
 <span><span class="op">)</span></span>
@@ -765,7 +840,7 @@ the generalised GTM of Randrianandrasana, Mumtaz and Nabney (2015).</p>
 <p><code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> now gives probabilities, which stay between 0 and
 1. The planes of the two factors show what changes, for the map of the
 coded factors on the left and for the multinomial one on the right.</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plane</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span>, <span class="va">variable</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"components"</span>, variables <span class="op">=</span> <span class="va">variable</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
@@ -805,7 +880,7 @@ first map, in which the coded factors have a density too.</p>
 (a cylinder, a torus, a ring), the basis functions are periodic, and on
 a sphere they are centred on a coarser sphere. The posterior means are
 then circular means, or means on the sphere.</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sphere</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_sphere.html">som_sphere</a></span><span class="op">(</span><span class="fl">8</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="va">sphere</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -820,7 +895,7 @@ then circular means, or means on the sphere.</p>
 <p>The projection of the sphere cuts it along a meridian, here across
 the high income countries: <code><a href="../reference/with_projection.html">with_projection()</a></code> centres the
 map on the opposite meridian.</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/with_projection.html">with_projection</a></span><span class="op">(</span><span class="va">sphere</span>, centre <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">180</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span>, colour <span class="op">=</span> <span class="va">income</span><span class="op">)</span></span></code></pre></div>
 <p><img src="gtm_files/figure-html/sphere-means-1.png" class="r-plt" alt="The posterior means of the countries on a spherical GTM, drawn with the Equal Earth projection, coloured by their income group, over its magnification factors in grey bands: the high income countries in light regions, of small magnification, in the middle of the map, surrounded by the upper middle income ones, which also line the top and bottom edges, the lower middle and low income ones towards the left and right edges, which meet on the sphere, in darker regions." width="100%"></p>
 </div>
@@ -840,7 +915,7 @@ countries are embedded according to their distances. The Manhattan
 distances are not Euclidean: the doubly centred matrix of their squares
 has negative eigenvalues, the directions of negative squared length of
 the embedding, which the fit ignores.</p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">distances</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">X</span>, method <span class="op">=</span> <span class="st">"manhattan"</span><span class="op">)</span></span>
 <span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span></span>
 <span><span class="va">centring</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span> <span class="op">/</span> <span class="va">n</span></span>
@@ -862,7 +937,7 @@ dimension of the indicators. <code>scaling = "unit_variance"</code>
 scales the distances as a whole, as the standardised indicators, and the
 fit warns that the relational formula gave negative squared distances,
 replaced by zero.</p>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">manhattan</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="va">grid</span>, scaling <span class="op">=</span> <span class="st">"unit_variance"</span>, dimension <span class="op">=</span> <span class="fl">19</span><span class="op">)</span>, <span class="va">distances</span></span>
 <span><span class="op">)</span></span>
@@ -883,7 +958,7 @@ replaced by zero.</p>
 <span><span class="co">#&gt; • Variance of the Gaussians: <span style="color: #0000BB;">1.499</span>.</span></span></code></pre></div>
 <p>The displays of the posterior apply, side by side here without the
 magnification factors, whose units differ between the two distances:</p>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">euclidean_means</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>, colour <span class="op">=</span> <span class="va">income</span>, background <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="st">"Euclidean"</span><span class="op">)</span></span>
 <span><span class="va">manhattan_means</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">manhattan</span>, colour <span class="op">=</span> <span class="va">income</span>, background <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">+</span></span>
@@ -909,10 +984,17 @@ generative topographic mapping, <em>Neural Computation</em>, 10(1),
 215–234.</p>
 <p>Gisbrecht, A., Mokbel, B. and Hammer, B. (2011) Relational generative
 topographic mapping, <em>Neurocomputing</em>, 74(9), 1359–1371.</p>
+<p>Law, M. H. C., Figueiredo, M. A. T. and Jain, A. K. (2004)
+Simultaneous feature selection and clustering using mixture models,
+<em>IEEE Transactions on Pattern Analysis and Machine Intelligence</em>,
+26(9), 1154–1166.</p>
 <p>Lin, A., Horvath, D., Afonina, V., Marcou, G., Reymond, J.-L. and
 Varnek, A. (2018) Mapping of the available chemical space versus the
 chemical universe of lead-like compounds, <em>ChemMedChem</em>, 13,
 540–554.</p>
+<p>Maniyar, D. M. and Nabney, I. T. (2006) Data visualization with
+simultaneous feature selection, in: <em>IEEE Symposium on Computational
+Intelligence in Bioinformatics and Computational Biology</em>.</p>
 <p>Randrianandrasana, M. F., Mumtaz, S. and Nabney, I. T. (2015)
 Visualisation of heterogeneous data with the generalised generative
 topographic mapping, in: <em>Proceedings of the 6th International

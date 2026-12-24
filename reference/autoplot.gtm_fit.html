@@ -79,7 +79,7 @@ mapping and the mapping itself. <code><a href="https://ggplot2.tidyverse.org/ref
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span></span>
 <span>  <span class="va">object</span>,</span>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"means"</span>, <span class="st">"responsibilities"</span>, <span class="st">"magnification"</span>, <span class="st">"mass"</span>, <span class="st">"components"</span>,</span>
-<span>    <span class="st">"prototypes"</span>, <span class="st">"projection"</span>, <span class="st">"training"</span><span class="op">)</span>,</span>
+<span>    <span class="st">"prototypes"</span>, <span class="st">"projection"</span>, <span class="st">"training"</span>, <span class="st">"saliency"</span><span class="op">)</span>,</span>
 <span>  new_data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  colour <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  labels <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -105,7 +105,7 @@ mapping and the mapping itself. <code><a href="https://ggplot2.tidyverse.org/ref
 <span>  <span class="va">model</span>,</span>
 <span>  <span class="va">data</span>,</span>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"means"</span>, <span class="st">"responsibilities"</span>, <span class="st">"magnification"</span>, <span class="st">"mass"</span>, <span class="st">"components"</span>,</span>
-<span>    <span class="st">"prototypes"</span>, <span class="st">"projection"</span>, <span class="st">"training"</span><span class="op">)</span>,</span>
+<span>    <span class="st">"prototypes"</span>, <span class="st">"projection"</span>, <span class="st">"training"</span>, <span class="st">"saliency"</span><span class="op">)</span>,</span>
 <span>  new_data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  colour <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  labels <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -172,7 +172,8 @@ contours of the magnification factors), or <code>"cells"</code>, the values of
 the units in their cells (the magnification factors on a logarithmic
 scale). For <code>"components"</code>, also the form of the factors, those of
 the training data and those of <code>planes</code>: <code>"main"</code> (default),
-<code>"props"</code> or <code>"bars"</code> (see Details).</p></dd>
+<code>"props"</code> or <code>"bars"</code> (see Details). For <code>"saliency"</code>: <code>"bars"</code>,
+<code>"history"</code> or <code>"explained"</code>.</p></dd>
 
 
 <dt id="arg-observation">observation<a class="anchor" aria-label="anchor" href="#arg-observation"></a></dt>
@@ -253,7 +254,12 @@ their polygons. <code>r_squared</code> is missing for the planes of the levels
 of a factor that is not a training variable;</p></li>
 <li><p><code>"prototypes"</code> and <code>"projection"</code>: see <code><a href="autoplot.som_fit.html">fortify.som_fit()</a></code>;</p></li>
 <li><p><code>"training"</code>: one row per iteration, with columns <code>iteration</code> and
-<code>log_likelihood</code>.</p></li>
+<code>log_likelihood</code>;</p></li>
+<li><p><code>"saliency"</code>: one row per variable, with columns <code>variable</code>,
+<code>saliency</code> and <code>explained</code> (the share of its variance that the map
+explains, <code>NA</code> for a saliency of 0), or with <code>form = "history"</code> one
+row per iteration and variable, with columns <code>iteration</code>,
+<code>variable</code> and <code>saliency</code>.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -384,10 +390,19 @@ as glyphs, and the map in the space of the data.</p></li>
 <li><p><code>"training"</code>: the log-likelihood of the training data at each
 iteration of the EM algorithm (<code><a href="training_quality.html">training_quality()</a></code> recomputes other
 measures).</p></li>
+<li><p><code>"saliency"</code>: for a GTM fitted with the saliency of its variables
+(see <code><a href="gtm_saliency.html">gtm_saliency()</a></code>), the saliencies as bars, the most salient
+variable at the top (<code>form = "bars"</code>, the default for estimated
+saliencies), the saliencies at each iteration of the EM algorithm
+(<code>form = "history"</code>), or the share of the variance of each variable
+that the map explains (<code>form = "explained"</code>, the default for given
+saliencies): one minus the ratio of the variance of its noise to the
+variance of its observations, which a variable of saliency 0 does
+not have.</p></li>
 </ul><p><code>borders</code> draws thick lines between the cells of neighbouring units of
 different groups (see <code><a href="grid_borders.html">grid_borders()</a></code>), e.g. different super-clusters
 (see <code><a href="super_cluster.html">super_cluster()</a></code>), over the displays drawn on the grid: all but
-<code>"projection"</code> and <code>"training"</code>.</p>
+<code>"projection"</code>, <code>"training"</code> and <code>"saliency"</code>.</p>
 <p>The maps are drawn with equal scales on both axes and without axes.
 Numerical values use the viridis scales, other values the default
 scales of ggplot2: adding a scale to the plot replaces them. An argument

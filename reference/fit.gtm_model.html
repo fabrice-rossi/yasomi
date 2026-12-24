@@ -153,10 +153,20 @@ named as the variables, or one column per observation for
 dissimilarities and kernels (the coefficients of the prototypes being
 \(\Phi W\));</p></li>
 <li><p><code>beta</code>: the inverse of the variance of the Gaussians, or of the
-squared scale of the Student distributions of a robust noise;</p></li>
+squared scale of the Student distributions of a robust noise; with
+saliencies, the inverse of the mean of the variances of the
+variables, weighted by their saliencies;</p></li>
 <li><p><code>nu</code> and <code>robust_weights</code>: with the robust noise of <code><a href="gtm_robust.html">gtm_robust()</a></code>,
 the degrees of freedom of the Student distributions and the robust
 weight of each observation, small for the outliers (<code>NULL</code>
+otherwise);</p></li>
+<li><p><code>saliency</code>, <code>variances</code>, <code>common</code> and <code>saliency_history</code>: with the
+saliencies of <code><a href="gtm_saliency.html">gtm_saliency()</a></code>, the saliency of each variable,
+named as the variables; the variance of the noise of each column
+of the data, in the units of the scaled data; a data frame with
+the <code>mean</code> and the <code>variance</code> of all the observations of each
+column, those of its common distribution; and a matrix of the
+saliencies at each E step, one row per row of <code>trace</code> (<code>NULL</code>
 otherwise);</p></li>
 <li><p><code>dimension</code>: the dimension of the space of the data, the number of
 variables of vector data (see the section "Dissimilarities and
@@ -317,6 +327,21 @@ that of a Gaussian of precision \(\beta (\nu + D) / (\nu + D +
 in the scale of the probabilities.</p></li>
 </ul></div>
     <div class="section level2">
+    <h2 id="saliency-of-the-variables">Saliency of the variables<a class="anchor" aria-label="anchor" href="#saliency-of-the-variables"></a></h2>
+
+
+<p>With <code>saliency</code> in <code><a href="gtm_model.html">gtm_model()</a></code>, each variable has a variance of the
+noise of its own and a saliency, the probability that its values are
+related to the map: the feature saliency of Law, Figueiredo and Jain
+(2004), which Maniyar and Nabney (2006) applied to the GTM. A variable
+unrelated to the others gets a saliency close to 0
+and no longer shapes the map. <code><a href="gtm_saliency.html">gtm_saliency()</a></code> describes the model, its
+estimation, what a saliency says and what it does not, and the outputs
+of the fitted map, which follow the model. The saliencies are for
+numerical variables with Gaussian noise: factors, a robust noise,
+principal coordinates, dissimilarities and kernels refuse them.</p>
+    </div>
+    <div class="section level2">
     <h2 id="dissimilarities-and-kernels">Dissimilarities and kernels<a class="anchor" aria-label="anchor" href="#dissimilarities-and-kernels"></a></h2>
 
 
@@ -404,6 +429,16 @@ model for the analysis and visualization of discrete data, <em>IEEE
 Transactions on Pattern Analysis and Machine Intelligence</em>, 23(8),
 859–872, <a href="https://doi.org/10.1109/34.946989" class="external-link">doi:10.1109/34.946989</a>
 .</p>
+<p>Law, M. H. C., Figueiredo, M. A. T. and Jain, A. K. (2004)
+Simultaneous feature selection and clustering using mixture models,
+<em>IEEE Transactions on Pattern Analysis and Machine Intelligence</em>,
+26(9), 1154–1166, <a href="https://doi.org/10.1109/TPAMI.2004.71" class="external-link">doi:10.1109/TPAMI.2004.71</a>
+.</p>
+<p>Maniyar, D. M. and Nabney, I. T. (2006) Data visualization with
+simultaneous feature selection, <em>IEEE Symposium on Computational
+Intelligence in Bioinformatics and Computational Biology</em>,
+<a href="https://doi.org/10.1109/CIBCB.2006.330985" class="external-link">doi:10.1109/CIBCB.2006.330985</a>
+.</p>
 <p>Randrianandrasana, M. F., Mumtaz, S. and Nabney, I. T. (2015)
 Visualisation of heterogeneous data with the generalised generative
 topographic mapping, in: <em>Proceedings of the 6th International
@@ -421,6 +456,7 @@ t-distributions, <em>Neural Networks</em>, 19(10), 1624–1635,
 <code><a href="format.gtm_fit.html">format.gtm_fit()</a></code>,
 <code><a href="gtm_model.html">gtm_model()</a></code>,
 <code><a href="gtm_robust.html">gtm_robust()</a></code>,
+<code><a href="gtm_saliency.html">gtm_saliency()</a></code>,
 <code><a href="logLik.gtm_fit.html">logLik.gtm_fit()</a></code>,
 <code><a href="magnification.html">magnification()</a></code>,
 <code><a href="responsibilities.html">responsibilities()</a></code>,
