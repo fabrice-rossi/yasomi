@@ -101,18 +101,23 @@ frame: for <code>"stability"</code>, that of the hit map (see
 <code><a href="autoplot.som_fit.html">fortify.som_fit()</a></code>), with a <code>fill</code> column, the mean stability of the
 unit; for <code>"errors"</code>, one row per measure, bootstrap map and sample,
 with columns <code>measure</code> (<code>"quantisation error"</code>, <code>"topographic error"</code>
-or <code>"Kaski-Lagus error"</code>), <code>boot</code>, <code>sample</code> (<code>"in the bag"</code> or <code>"out of the bag"</code>), <code>error</code> and <code>whole</code> (the error of the reference map);
+or <code>"Kaski-Lagus error"</code>, and <code>"log-likelihood"</code> for a GTM), <code>boot</code>,
+<code>sample</code> (<code>"in the bag"</code> or <code>"out of the bag"</code>), <code>error</code> and <code>whole</code> (the error of the reference map);
 for <code>"clusters"</code>, one row per bootstrap map and super-cluster,
 with columns <code>boot</code>, <code>super_cluster</code> and <code>jaccard</code>. For a k-means,
 <code>"stability"</code> gives the observations (see <code><a href="som_reliability.html">som_reliability()</a></code>), and
-the column <code>super_cluster</code> of <code>"clusters"</code> is named <code>cluster</code>.</p>
+the column <code>super_cluster</code> of <code>"clusters"</code> is named <code>cluster</code>. For a
+GTM, <code>"stability"</code> gives the data of its posterior means (see
+<code><a href="autoplot.gtm_fit.html">fortify.gtm_fit()</a></code>), <code>colour</code> being the stability.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The display is chosen by <code>type</code>:</p><ul><li><p><code>"stability"</code> (default): the hit map of the reference map (see
 <code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>), the cells coloured by the mean stability of the
 neighbourhoods of the observations of the units; for a k-means, the
-stabilities of the observations of each cluster, as box plots;</p></li>
+stabilities of the observations of each cluster, as box plots; for a
+GTM, the posterior means of the observations (see
+<code><a href="autoplot.gtm_fit.html">autoplot.gtm_fit()</a></code>), coloured by their stability;</p></li>
 <li><p><code>"errors"</code>: the errors of the bootstrap maps, on the observations of
 the samples (in the bag) and on the other ones (out of the bag), as box
 plots, one panel per measure, with the error of the reference map as a

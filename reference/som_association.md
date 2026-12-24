@@ -51,7 +51,8 @@ som_association(object, data, clusters = NULL, n_perm = 999, weights = NULL)
 
 A data frame with one row per variable and columns `variable`, `type`
 (`"numerical"` or `"categorical"`), `association` (the correlation ratio
-or Cramér's V) and `p_value`.
+or Cramér's V), `chance` (its mean under the permutations) and
+`p_value`.
 
 ## Details
 
@@ -63,6 +64,24 @@ one. The permutations use the random number generator of R: set its seed
 with [`set.seed()`](https://rdrr.io/r/base/Random.html) to reproduce the
 results. The weights of the observations act as replication counts, and
 missing values are ignored, variable by variable.
+
+An association is never 0 on a sample: with many groups of few
+observations each, the association of a variable unrelated to the map is
+large. `chance` gives the mean association under the permutations, the
+value to compare `association` with.
+
+## Generative topographic mapping
+
+The observations of a GTM belong to its units, and to their
+super-clusters, with probabilities (see the section of
+[`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md)).
+The correlation ratio is then the sum of the squared deviations of the
+means of the groups, weighted by their sizes, over the total sum of
+squares, and Cramér's V that of the table of the sums of the
+probabilities. The permutations move the probabilities of the
+observations together. These probabilities keep the associations with
+the units of a GTM, whose most probable units hold one or two
+observations each, far lower by chance: see `chance`.
 
 ## See also
 
@@ -91,8 +110,8 @@ noise <- data.frame(
   noise = rnorm(150), letter = sample(letters[1:3], 150, replace = TRUE)
 )
 som_association(map, cbind(iris["Species"], noise), n_perm = 199)
-#>   variable        type association p_value
-#> 1  Species categorical   0.9510520   0.005
-#> 2    noise   numerical   0.1096551   0.525
-#> 3   letter categorical   0.2944827   0.915
+#>   variable        type association    chance p_value
+#> 1  Species categorical   0.9510520 0.3391522   0.005
+#> 2    noise   numerical   0.1096551 0.1155153   0.525
+#> 3   letter categorical   0.2944827 0.3364825   0.915
 ```

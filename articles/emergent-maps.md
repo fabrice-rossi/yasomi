@@ -878,8 +878,8 @@ that no ridge supports: Ward’s criterion needs none.
 
 rbind(digits = digits$times, clothes = clothes$times)
 #>            SOM  UMAP t-SNE   PCA
-#> digits  30.216 6.509 9.071 0.015
-#> clothes 21.746 4.794 7.856 0.011
+#> digits  30.024 6.439 8.706 0.017
+#> clothes 21.887 4.819 7.700 0.010
 ```
 
 On four threads, the map takes 30 seconds on the digits and 22 on the
@@ -970,18 +970,18 @@ start_quality <- list(
 start_quality
 #> $digits
 #>                  time  area trustworthiness continuity ridges valleys
-#> PCA, 157 steps 30.216 0.390           0.994      0.973  0.122   0.877
-#> PCA, 20 steps   4.631 0.391           0.994      0.966  0.097   0.535
-#> UMAP, 20 steps 11.739 0.368           0.993      0.972  0.090   0.866
+#> PCA, 157 steps 30.024 0.390           0.994      0.973  0.122   0.877
+#> PCA, 20 steps   4.338 0.391           0.994      0.966  0.097   0.535
+#> UMAP, 20 steps 12.655 0.368           0.993      0.972  0.090   0.866
 #> 
 #> $clothes
 #>                  time  area trustworthiness continuity ridges valleys
-#> PCA, 157 steps 21.746 0.435           0.993      0.975  0.363   0.273
-#> PCA, 20 steps   3.010 0.430           0.993      0.966  0.486   0.299
-#> UMAP, 20 steps  8.827 0.421           0.992      0.976  0.591   0.427
+#> PCA, 157 steps 21.887 0.435           0.993      0.975  0.363   0.273
+#> PCA, 20 steps   3.053 0.430           0.993      0.966  0.486   0.299
+#> UMAP, 20 steps  8.929 0.421           0.992      0.976  0.591   0.427
 ```
 
-Started from UMAP, the map takes 12 seconds on the digits, UMAP
+Started from UMAP, the map takes 13 seconds on the digits, UMAP
 included, instead of 30, and it is organised as well as the map of the
 article: as continuous, with valleys that match the digits as well. But
 it keeps the arrangement of UMAP at the small scale: its area under

@@ -102,7 +102,8 @@ units are grouped into super-clusters, stable super-clusters.</p>
 
 
 <dl><dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
-<dd><p>the specification of the map, created by <code><a href="som_model.html">som_model()</a></code>, or
+<dd><p>the specification of the map, created by <code><a href="som_model.html">som_model()</a></code> or
+<code><a href="gtm_model.html">gtm_model()</a></code> (see the section "Generative topographic mapping"), or
 of a k-means, created by <code><a href="kmeans_model.html">kmeans_model()</a></code> (see the section
 "k-means").</p></dd>
 
@@ -123,7 +124,8 @@ or a kernel matrix.</p></dd>
 
 <dt id="arg-radius">radius<a class="anchor" aria-label="anchor" href="#arg-radius"></a></dt>
 <dd><p>the largest distance on the grid between the units of two
-observations that are neighbours.</p></dd>
+observations that are neighbours; for a GTM, between their posterior
+means (by default a tenth of the diameter of the grid).</p></dd>
 
 
 <dt id="arg-clusters">clusters<a class="anchor" aria-label="anchor" href="#arg-clusters"></a></dt>
@@ -136,7 +138,8 @@ or a vector with the super-cluster of each unit.</p></dd>
 <dt id="arg-measures">measures<a class="anchor" aria-label="anchor" href="#arg-measures"></a></dt>
 <dd><p>the errors computed on the bootstrap maps: one or more
 of <code>"quantisation_error"</code>, <code>"topographic_error"</code> and
-<code>"kaski_lagus_error"</code> (default, all of them).</p></dd>
+<code>"kaski_lagus_error"</code> (default, all of them); for a GTM, see its
+section.</p></dd>
 
 
 <dt id="arg-diagonals">diagonals<a class="anchor" aria-label="anchor" href="#arg-diagonals"></a></dt>
@@ -273,6 +276,36 @@ clusters by the stabilities of their clusters: a cluster of stability
 below 0.5 is not found again in the samples.</p>
     </div>
     <div class="section level2">
+    <h2 id="generative-topographic-mapping">Generative topographic mapping<a class="anchor" aria-label="anchor" href="#generative-topographic-mapping"></a></h2>
+
+
+<p>With a specification created by <code><a href="gtm_model.html">gtm_model()</a></code>, the observations are
+placed at their posterior means (see <code><a href="responsibilities.html">posterior_means()</a></code>), which use all
+their responsibilities, where a self-organising map places them on
+their units:</p><ul><li><p>two observations are neighbours when their posterior means are at
+most <code>radius</code> apart in the latent space, in spacings of the latent
+grid (between the nearest copies along a direction that wraps, along
+the great circle on a sphere). By default, <code>radius</code> is a tenth of the
+diameter of the grid: the grid of a GTM is much finer than that of a
+self-organising map, and a radius of 1 would leave almost no
+neighbours;</p></li>
+<li><p>the probability that two observations are neighbours by chance is the
+proportion of the pairs of observations that are neighbours on each
+map, as for a self-organising map;</p></li>
+<li><p><code>measures</code> are <code>"log_likelihood"</code>, the mean log-likelihood of the
+observations (see <a href="logLik.gtm_fit.html">logLik()</a>), and
+<code>"quantisation_error"</code> by default; <code>"topographic_error"</code> and
+<code>"kaski_lagus_error"</code> on request. A GTM whose log-likelihood falls out
+of the bag fits the sample rather than the data;</p></li>
+<li><p>the super-cluster of an observation is its most probable one (see
+<a href="predict.som_super_cluster.html">predict()</a>).</p></li>
+</ul><p>The reference map gives the warnings of <a href="fit.gtm_model.html">fit()</a>; those
+of the bootstrap maps are not shown. The result has class
+<code>"gtm_reliability"</code> before <code>"som_reliability"</code>, and <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> gives the
+columns <code>log_likelihood</code>, <code>log_likelihood_in_bag</code> and
+<code>log_likelihood_out_of_bag</code> before those of the errors.</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>de Bodt, E., Cottrell, M. and Verleysen, M. (2002)
 Statistical tools to assess the reliability of self-organizing maps,
@@ -344,6 +377,20 @@ Statistical tools to assess the reliability of self-organizing maps,
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Quantisation error: 0.9259 (whole data), 0.9145 in the bag and 1.005 out of</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   the bag (means).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Stability of the clusters (mean Jaccard similarity): 1.00, 0.86, and 0.87.</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># a generative topographic mapping</span></span></span>
+<span class="r-in"><span><span class="fu">som_reliability</span><span class="op">(</span><span class="fu"><a href="gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">14</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span>, n_boot <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Reliability of a generative topographic mapping</span> ──</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> 10 bootstrap samples; neighbours: posterior means at most 1.72 apart.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Pairs of observations neighbours by chance: 12.1%; pairs whose neighbourhood</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   differs from chance: 13.3%.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Mean stability of the neighbourhoods of the observations: 0.697.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Log-likelihood: -3.208 (whole data), -3.132 in the bag and -3.965 out of the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   bag (means).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Quantisation error: 0.1611 (whole data), 0.1601 in the bag and 0.2436 out of</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   the bag (means).</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

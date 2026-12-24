@@ -34,7 +34,21 @@ predict(object, new_data, ...)
 
 The data frame returned by the
 [`predict()`](https://rdrr.io/r/stats/predict.html) method of the map,
-with a `.super_cluster` column (an integer).
+with a `.super_cluster` column (an integer) and, for a GTM,
+`.probability`, the probability of this super-cluster.
+
+## Details
+
+An observation of a generative topographic mapping belongs to each
+super-cluster with a probability, the sum of the responsibilities of its
+units (see
+[`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)):
+its super-cluster is the most probable one, which is not always that of
+its most probable unit, and `.probability` gives its probability. The
+same rule gives the super-clusters of the training observations in
+[`summary()`](https://rdrr.io/r/base/summary.html), in the displays and
+in
+[`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md).
 
 ## See also
 

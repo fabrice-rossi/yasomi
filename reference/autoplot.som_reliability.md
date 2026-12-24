@@ -45,14 +45,17 @@ returns a data frame: for `"stability"`, that of the hit map (see
 [`fortify.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)),
 with a `fill` column, the mean stability of the unit; for `"errors"`,
 one row per measure, bootstrap map and sample, with columns `measure`
-(`"quantisation error"`, `"topographic error"` or
-`"Kaski-Lagus error"`), `boot`, `sample` (`"in the bag"` or
+(`"quantisation error"`, `"topographic error"` or `"Kaski-Lagus error"`,
+and `"log-likelihood"` for a GTM), `boot`, `sample` (`"in the bag"` or
 `"out of the bag"`), `error` and `whole` (the error of the reference
 map); for `"clusters"`, one row per bootstrap map and super-cluster,
 with columns `boot`, `super_cluster` and `jaccard`. For a k-means,
 `"stability"` gives the observations (see
 [`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)),
-and the column `super_cluster` of `"clusters"` is named `cluster`.
+and the column `super_cluster` of `"clusters"` is named `cluster`. For a
+GTM, `"stability"` gives the data of its posterior means (see
+[`fortify.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md)),
+`colour` being the stability.
 
 ## Details
 
@@ -62,7 +65,10 @@ The display is chosen by `type`:
   [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)),
   the cells coloured by the mean stability of the neighbourhoods of the
   observations of the units; for a k-means, the stabilities of the
-  observations of each cluster, as box plots;
+  observations of each cluster, as box plots; for a GTM, the posterior
+  means of the observations (see
+  [`autoplot.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md)),
+  coloured by their stability;
 
 - `"errors"`: the errors of the bootstrap maps, on the observations of
   the samples (in the bag) and on the other ones (out of the bag), as

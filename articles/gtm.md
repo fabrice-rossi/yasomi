@@ -227,8 +227,8 @@ groups the units of a GTM as those of a SOM, by a hierarchical
 clustering of their prototypes (see
 [`vignette("clustering")`](https://fabrice-rossi.github.io/yasomi/articles/clustering.md)).
 The super-clusters are drawn by the displays of the GTM, by default over
-the posterior means: the countries are coloured by the super-cluster of
-their unit of largest responsibility.
+the posterior means: the countries are coloured by their most probable
+super-cluster.
 
 ``` r
 
@@ -246,18 +246,108 @@ just across a border from the region of their
 super-cluster.](gtm_files/figure-html/super-clusters-1.png)
 
 The first super-cluster holds 40 of the high income countries, and the
-last one eight African countries, six of them of low income. The
+last one nine African countries, seven of them of low income. The
 magnification factors tell how to read the borders. The border between
 the first two super-clusters crosses the region where the map stretches
 least: it cuts a continuum of countries, and another method could place
 it elsewhere. The last two super-clusters lie where the map stretches
-most, and their countries differ more. The countries close to a border
-may be shared between two super-clusters: the posterior mean of a few of
-them lies on the other side of the border from their unit of largest
-responsibility.
+most, and their countries differ more.
+
+A GTM shares each country among its units, hence among the
+super-clusters.
+[`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)
+gives the probability of each super-cluster for each country, the sum of
+the responsibilities of its units, and the super-cluster of a country is
+its most probable one:
+
+``` r
+
+probabilities <- responsibilities(clusters)
+round(probabilities[c("France", "Albania", "Angola", "Hungary"), ], 2)
+#>            1    2    3    4
+#> France  1.00 0.00 0.00 0.00
+#> Albania 0.15 0.85 0.00 0.00
+#> Angola  0.00 0.00 0.84 0.16
+#> Hungary 0.54 0.46 0.00 0.00
+certain <- apply(probabilities, 1, max)
+table(cut(certain, c(0, 0.6, 0.9, 1)))
+#> 
+#>   (0,0.6] (0.6,0.9]   (0.9,1] 
+#>         6        23        92
+```
+
+France belongs to the first super-cluster for certain, whereas Hungary
+is shared between the first two. The most probable super-cluster of 92
+of the 121 countries has a probability above 0.9, and that of 6
+countries a probability of 0.6 at most: their posterior means lie close
+to a border, sometimes across it.
+[`predict()`](https://rdrr.io/r/stats/predict.html) returns the most
+probable super-cluster of each country with its probability, and
+[`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md)
+and
+[`som_association()`](https://fabrice-rossi.github.io/yasomi/reference/som_association.md)
+weight the countries by these probabilities (see
+[`vignette("interpretation")`](https://fabrice-rossi.github.io/yasomi/articles/interpretation.md)).
 
 The other displays of the GTM show the borders too, e.g.
 `autoplot(clusters, type = "mass")`.
+
+## Reliability
+
+[`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)
+fits the GTM to bootstrap samples of the countries, as it does for a SOM
+(see
+[`vignette("clustering")`](https://fabrice-rossi.github.io/yasomi/articles/clustering.md)).
+It places the countries at their posterior means: two countries are
+neighbours on a map when their posterior means are at most `radius`
+apart, by default a tenth of the diameter of the latent grid, 2.8
+spacings here.
+
+``` r
+
+set.seed(2)
+reliability <- som_reliability(model, X,
+  n_boot = 20,
+  clusters = function(map) super_cluster(map, k = 4)
+)
+reliability
+#> 
+#> ── Reliability of a generative topographic mapping ──
+#> 
+#> • 20 bootstrap samples; neighbours: posterior means at most 2.77 apart.
+#> • Pairs of observations neighbours by chance: 9.37%; pairs whose neighbourhood
+#>   differs from chance: 11.8%.
+#> • Mean stability of the neighbourhoods of the observations: 0.641.
+#> • Log-likelihood: -15.69 (whole data), -14.23 in the bag and -20.21 out of the
+#>   bag (means).
+#> • Quantisation error: 3.576 (whole data), 2.935 in the bag and 4.915 out of the
+#>   bag (means).
+#> • Stability of the super-clusters (mean Jaccard similarity): 0.63, 0.46, 0.39,
+#>   and 0.55.
+autoplot(reliability) +
+  theme(legend.position = "bottom", legend.box = "vertical")
+```
+
+![The posterior means of the countries, coloured by their stability,
+from dark purple (0.2) to yellow (0.9), over the magnification factors
+in grey bands. Most countries are green, between 0.5 and 0.8. The yellow
+ones are at the top edge and in the left half of the map, the few blue
+and purple ones in its centre and on its right. Three countries are
+grey, in the corners of the right edge and at the
+bottom.](gtm_files/figure-html/reliability-1.png)
+
+The stability of a country is the frequency with which its neighbours on
+the map above are still its neighbours on the bootstrap maps. Three
+countries, in grey, have no neighbour within this radius, hence no
+stability. The log-likelihood of the countries left out of a sample is
+much lower than that of the countries of the sample: with 121 countries,
+the mapping fits its sample better than other countries, which the
+cross-validation of the section “Choosing the basis functions” measures.
+The super-clusters are not stable: their mean Jaccard similarities with
+those of the bootstrap maps are around 0.5, the value below which a
+cluster is considered dissolved, and below the 0.75 of a stable one. As
+the probabilities above suggested, their borders cut a continuum of
+countries.
 
 ## Component planes
 
@@ -1257,6 +1347,16 @@ ones: the horizontal coordinates of their posterior means correlate at
 0.9. The component planes, the prototypes and the projection need
 vectors: the prototypes of the relational GTM are combinations of the
 countries.
+
+A list of dissimilarities is combined into one, the square root of the
+sum of their squares, as for a SOM, with weights 1: a GTM does not adapt
+them. On many observations, the GTM of the whole dissimilarities is
+costly, as its prototypes have one coefficient per observation:
+[`nystrom_data()`](https://fabrice-rossi.github.io/yasomi/reference/nystrom_data.md)
+places the observations by their dissimilarities to a few landmarks, and
+[`fit()`](https://generics.r-lib.org/reference/fit.html) fits the GTM of
+vector data to these coordinates (see
+[`vignette("dissimilarities")`](https://fabrice-rossi.github.io/yasomi/articles/dissimilarities.md)).
 
 ## References
 

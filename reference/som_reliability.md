@@ -36,8 +36,11 @@ print(x, ...)
 - model:
 
   the specification of the map, created by
-  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
-  or of a k-means, created by
+  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
+  or
+  [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)
+  (see the section "Generative topographic mapping"), or of a k-means,
+  created by
   [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md)
   (see the section "k-means").
 
@@ -61,7 +64,8 @@ print(x, ...)
 - radius:
 
   the largest distance on the grid between the units of two observations
-  that are neighbours.
+  that are neighbours; for a GTM, between their posterior means (by
+  default a tenth of the diameter of the grid).
 
 - clusters:
 
@@ -75,7 +79,8 @@ print(x, ...)
 
   the errors computed on the bootstrap maps: one or more of
   `"quantisation_error"`, `"topographic_error"` and
-  `"kaski_lagus_error"` (default, all of them).
+  `"kaski_lagus_error"` (default, all of them); for a GTM, see its
+  section.
 
 - diagonals:
 
@@ -239,6 +244,45 @@ of `observations` and `super_cluster` of `clusters` are named `cluster`.
 Compare numbers of clusters by the stabilities of their clusters: a
 cluster of stability below 0.5 is not found again in the samples.
 
+## Generative topographic mapping
+
+With a specification created by
+[`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md),
+the observations are placed at their posterior means (see
+[`posterior_means()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)),
+which use all their responsibilities, where a self-organising map places
+them on their units:
+
+- two observations are neighbours when their posterior means are at most
+  `radius` apart in the latent space, in spacings of the latent grid
+  (between the nearest copies along a direction that wraps, along the
+  great circle on a sphere). By default, `radius` is a tenth of the
+  diameter of the grid: the grid of a GTM is much finer than that of a
+  self-organising map, and a radius of 1 would leave almost no
+  neighbours;
+
+- the probability that two observations are neighbours by chance is the
+  proportion of the pairs of observations that are neighbours on each
+  map, as for a self-organising map;
+
+- `measures` are `"log_likelihood"`, the mean log-likelihood of the
+  observations (see
+  [logLik()](https://fabrice-rossi.github.io/yasomi/reference/logLik.gtm_fit.md)),
+  and `"quantisation_error"` by default; `"topographic_error"` and
+  `"kaski_lagus_error"` on request. A GTM whose log-likelihood falls out
+  of the bag fits the sample rather than the data;
+
+- the super-cluster of an observation is its most probable one (see
+  [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_super_cluster.md)).
+
+The reference map gives the warnings of
+[fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md);
+those of the bootstrap maps are not shown. The result has class
+`"gtm_reliability"` before `"som_reliability"`, and
+[`glance()`](https://generics.r-lib.org/reference/glance.html) gives the
+columns `log_likelihood`, `log_likelihood_in_bag` and
+`log_likelihood_out_of_bag` before those of the errors.
+
 ## References
 
 de Bodt, E., Cottrell, M. and Verleysen, M. (2002) Statistical tools to
@@ -314,4 +358,18 @@ som_reliability(kmeans_model(3), X, n_boot = 20)
 #> • Quantisation error: 0.9259 (whole data), 0.9145 in the bag and 1.005 out of
 #>   the bag (means).
 #> • Stability of the clusters (mean Jaccard similarity): 1.00, 0.86, and 0.87.
+
+# a generative topographic mapping
+som_reliability(gtm_model(som_grid(14, 10)), X, n_boot = 10)
+#> 
+#> ── Reliability of a generative topographic mapping ──
+#> 
+#> • 10 bootstrap samples; neighbours: posterior means at most 1.72 apart.
+#> • Pairs of observations neighbours by chance: 12.1%; pairs whose neighbourhood
+#>   differs from chance: 13.3%.
+#> • Mean stability of the neighbourhoods of the observations: 0.697.
+#> • Log-likelihood: -3.208 (whole data), -3.132 in the bag and -3.965 out of the
+#>   bag (means).
+#> • Quantisation error: 0.1611 (whole data), 0.1601 in the bag and 0.2436 out of
+#>   the bag (means).
 ```

@@ -536,9 +536,9 @@ gower_association <- som_association(
   clusters = gower_clusters, n_perm = 1
 )
 gower_association[gower_association$type == "categorical", ]
-#>    variable        type association p_value
-#> 20   region categorical   0.5041599     0.5
-#> 21   income categorical   0.8778936     0.5
+#>    variable        type association    chance p_value
+#> 20   region categorical   0.5041599 0.2458064     0.5
+#> 21   income categorical   0.8778936 0.2318093     0.5
 mean(gower_association$association[gower_association$type == "numerical"])
 #> [1] 0.6138761
 ```

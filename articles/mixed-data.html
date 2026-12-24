@@ -483,9 +483,9 @@ prototypes are combinations of the countries.</p>
 <span>  clusters <span class="op">=</span> <span class="va">gower_clusters</span>, n_perm <span class="op">=</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">gower_association</span><span class="op">[</span><span class="va">gower_association</span><span class="op">$</span><span class="va">type</span> <span class="op">==</span> <span class="st">"categorical"</span>, <span class="op">]</span></span>
-<span><span class="co">#&gt;    variable        type association p_value</span></span>
-<span><span class="co">#&gt; 20   region categorical   0.5041599     0.5</span></span>
-<span><span class="co">#&gt; 21   income categorical   0.8778936     0.5</span></span>
+<span><span class="co">#&gt;    variable        type association    chance p_value</span></span>
+<span><span class="co">#&gt; 20   region categorical   0.5041599 0.2458064     0.5</span></span>
+<span><span class="co">#&gt; 21   income categorical   0.8778936 0.2318093     0.5</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">gower_association</span><span class="op">$</span><span class="va">association</span><span class="op">[</span><span class="va">gower_association</span><span class="op">$</span><span class="va">type</span> <span class="op">==</span> <span class="st">"numerical"</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 0.6138761</span></span></code></pre></div>
 <p>In Gower’s coefficient, a factor weighs as one numerical variable

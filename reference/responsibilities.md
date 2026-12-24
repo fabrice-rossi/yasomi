@@ -20,7 +20,9 @@ posterior_means(object, new_data = NULL, ...)
 - object:
 
   a fitted GTM, an object of class `"gtm_fit"` (see
-  [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)).
+  [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md));
+  for `responsibilities()`, also the super-clusters of a GTM, an object
+  of class `"som_super_cluster"` with a cut.
 
 - new_data:
 
@@ -44,8 +46,9 @@ posterior_means(object, new_data = NULL, ...)
 ## Value
 
 `responsibilities()` returns a matrix with one row per observation and
-one column per unit, whose rows sum to one. `posterior_means()` returns
-a data frame with one row per observation and columns `x` and `y`.
+one column per unit (per super-cluster for the super-clusters of a GTM),
+whose rows sum to one. `posterior_means()` returns a data frame with one
+row per observation and columns `x` and `y`.
 
 ## Details
 
@@ -60,6 +63,14 @@ mean of the points of the sphere, drawn with the projection of the map
 centre of the sphere). The responsibilities of the observations far from
 the map are concentrated on a few units: their posterior means are then
 close to these units.
+
+The super-clusters of a GTM (see
+[`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md))
+group its units: the probability of a super-cluster given an observation
+is the sum of the responsibilities of its units, which
+`responsibilities()` gives for the super-clusters of a GTM. The
+super-cluster of an observation is its most probable one (see
+[predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_super_cluster.md)).
 
 ## References
 
@@ -104,4 +115,12 @@ autoplot(gtm, colour = iris$Species)
 
 # the responsibilities for the first observation
 autoplot(gtm, type = "responsibilities", observation = 1)
+
+# the probabilities of three super-clusters
+clusters <- super_cluster(gtm, k = 3)
+round(responsibilities(clusters)[c(1, 51, 101), ], 3)
+#>      1 2 3
+#> [1,] 1 0 0
+#> [2,] 0 0 1
+#> [3,] 0 0 1
 ```

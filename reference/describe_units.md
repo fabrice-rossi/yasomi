@@ -44,14 +44,15 @@ describe_units(object, data = NULL, clusters = NULL, weights = NULL)
 ## Value
 
 An object of class `"som_description"`, a data frame with one row per
-non-empty group and per variable (per level for categorical variables),
-sorted by group and by decreasing test value, with columns `group` (the
-unit, the super-cluster or the cluster of a k-means), `size` (the total
-weight of its observations), `variable`, `level` (`NA` for numerical
-variables), `mean` (the mean or the proportion in the group), `overall`
-(over all the observations), `deviation` (their difference in overall
-standard deviations), `test_value`, `p_value` and `dispersion` (`NA` for
-the levels). Its
+non-empty group (for a GTM, per group of positive probability) and per
+variable (per level for categorical variables), sorted by group and by
+decreasing test value, with columns `group` (the unit, the super-cluster
+or the cluster of a k-means), `size` (the total weight of its
+observations), `variable`, `level` (`NA` for numerical variables),
+`mean` (the mean or the proportion in the group), `overall` (over all
+the observations), `deviation` (their difference in overall standard
+deviations), `test_value`, `p_value` and `dispersion` (`NA` for the
+levels). Its
 [autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_description.md)
 method writes the characteristic variables on the map, or draws them as
 bars.
@@ -89,6 +90,20 @@ observations of the group, as the labels of LabelSOM (Rauber and Merkl,
 
 The weights of the observations act as replication counts. Missing
 values are ignored, variable by variable.
+
+## Generative topographic mapping
+
+An observation of a GTM belongs to every unit, with its
+[`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md),
+and to a super-cluster with the sum of the responsibilities of its
+units. The groups of a GTM are described with these probabilities, not
+with the most probable unit of each observation: the size of a group is
+the sum of the probabilities of its observations (times their weights),
+and its mean and its dispersion are weighted by them. The test value
+keeps its formula, with these sizes. The grid of a GTM is fine and its
+units hold few observations each: describe its super-clusters rather
+than its units. The training data must have been kept
+(`keep_data = TRUE`, the default).
 
 ## References
 

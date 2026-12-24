@@ -246,24 +246,92 @@ which differ more from each other than the high income ones.</p>
 SOM, by a hierarchical clustering of their prototypes (see
 <code><a href="../articles/clustering.html">vignette("clustering")</a></code>). The super-clusters are drawn by
 the displays of the GTM, by default over the posterior means: the
-countries are coloured by the super-cluster of their unit of largest
-responsibility.</p>
+countries are coloured by their most probable super-cluster.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">clusters</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/super_cluster.html">super_cluster</a></span><span class="op">(</span><span class="va">gtm</span>, k <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">clusters</span><span class="op">)</span></span></code></pre></div>
 <p><img src="gtm_files/figure-html/super-clusters-1.png" class="r-plt" alt="The posterior means of the countries, coloured by super-cluster, over the magnification factors in grey bands, with the borders of the four super-clusters as black lines. Super-cluster 1 covers the left of the map, super-cluster 2 its centre, super-clusters 3 and 4 its right, where the grey is darkest. The border between 1 and 2 crosses the light region of the left half, the two others are in darker ones. A few points lie just across a border from the region of their super-cluster." width="100%"></p>
 <p>The first super-cluster holds 40 of the high income countries, and
-the last one eight African countries, six of them of low income. The
+the last one nine African countries, seven of them of low income. The
 magnification factors tell how to read the borders. The border between
 the first two super-clusters crosses the region where the map stretches
 least: it cuts a continuum of countries, and another method could place
 it elsewhere. The last two super-clusters lie where the map stretches
-most, and their countries differ more. The countries close to a border
-may be shared between two super-clusters: the posterior mean of a few of
-them lies on the other side of the border from their unit of largest
-responsibility.</p>
+most, and their countries differ more.</p>
+<p>A GTM shares each country among its units, hence among the
+super-clusters. <code><a href="../reference/responsibilities.html">responsibilities()</a></code> gives the probability of
+each super-cluster for each country, the sum of the responsibilities of
+its units, and the super-cluster of a country is its most probable
+one:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">probabilities</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/responsibilities.html">responsibilities</a></span><span class="op">(</span><span class="va">clusters</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">probabilities</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"France"</span>, <span class="st">"Albania"</span>, <span class="st">"Angola"</span>, <span class="st">"Hungary"</span><span class="op">)</span>, <span class="op">]</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="co">#&gt;            1    2    3    4</span></span>
+<span><span class="co">#&gt; France  1.00 0.00 0.00 0.00</span></span>
+<span><span class="co">#&gt; Albania 0.15 0.85 0.00 0.00</span></span>
+<span><span class="co">#&gt; Angola  0.00 0.00 0.84 0.16</span></span>
+<span><span class="co">#&gt; Hungary 0.54 0.46 0.00 0.00</span></span>
+<span><span class="va">certain</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">probabilities</span>, <span class="fl">1</span>, <span class="va">max</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut</a></span><span class="op">(</span><span class="va">certain</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.6</span>, <span class="fl">0.9</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   (0,0.6] (0.6,0.9]   (0.9,1] </span></span>
+<span><span class="co">#&gt;         6        23        92</span></span></code></pre></div>
+<p>France belongs to the first super-cluster for certain, whereas
+Hungary is shared between the first two. The most probable super-cluster
+of 92 of the 121 countries has a probability above 0.9, and that of 6
+countries a probability of 0.6 at most: their posterior means lie close
+to a border, sometimes across it. <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> returns the
+most probable super-cluster of each country with its probability, and
+<code><a href="../reference/describe_units.html">describe_units()</a></code> and <code><a href="../reference/som_association.html">som_association()</a></code> weight
+the countries by these probabilities (see
+<code><a href="../articles/interpretation.html">vignette("interpretation")</a></code>).</p>
 <p>The other displays of the GTM show the borders too, e.g.
 <code>autoplot(clusters, type = "mass")</code>.</p>
+</div>
+<div class="section level2">
+<h2 id="reliability">Reliability<a class="anchor" aria-label="anchor" href="#reliability"></a>
+</h2>
+<p><code><a href="../reference/som_reliability.html">som_reliability()</a></code> fits the GTM to bootstrap samples of
+the countries, as it does for a SOM (see
+<code><a href="../articles/clustering.html">vignette("clustering")</a></code>). It places the countries at their
+posterior means: two countries are neighbours on a map when their
+posterior means are at most <code>radius</code> apart, by default a
+tenth of the diameter of the latent grid, 2.8 spacings here.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">reliability</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/som_reliability.html">som_reliability</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">X</span>,</span>
+<span>  n_boot <span class="op">=</span> <span class="fl">20</span>,</span>
+<span>  clusters <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span><span class="op">)</span> <span class="fu"><a href="../reference/super_cluster.html">super_cluster</a></span><span class="op">(</span><span class="va">map</span>, k <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">reliability</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; ── <span style="font-weight: bold;">Reliability of a generative topographic mapping</span> ──</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> 20 bootstrap samples; neighbours: posterior means at most 2.77 apart.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Pairs of observations neighbours by chance: 9.37%; pairs whose neighbourhood</span></span>
+<span><span class="co">#&gt;   differs from chance: 11.8%.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Mean stability of the neighbourhoods of the observations: 0.641.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Log-likelihood: -15.69 (whole data), -14.23 in the bag and -20.21 out of the</span></span>
+<span><span class="co">#&gt;   bag (means).</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Quantisation error: 3.576 (whole data), 2.935 in the bag and 4.915 out of the</span></span>
+<span><span class="co">#&gt;   bag (means).</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Stability of the super-clusters (mean Jaccard similarity): 0.63, 0.46, 0.39,</span></span>
+<span><span class="co">#&gt;   and 0.55.</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">reliability</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span>, legend.box <span class="op">=</span> <span class="st">"vertical"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="gtm_files/figure-html/reliability-1.png" class="r-plt" alt="The posterior means of the countries, coloured by their stability, from dark purple (0.2) to yellow (0.9), over the magnification factors in grey bands. Most countries are green, between 0.5 and 0.8. The yellow ones are at the top edge and in the left half of the map, the few blue and purple ones in its centre and on its right. Three countries are grey, in the corners of the right edge and at the bottom." width="100%"></p>
+<p>The stability of a country is the frequency with which its neighbours
+on the map above are still its neighbours on the bootstrap maps. Three
+countries, in grey, have no neighbour within this radius, hence no
+stability. The log-likelihood of the countries left out of a sample is
+much lower than that of the countries of the sample: with 121 countries,
+the mapping fits its sample better than other countries, which the
+cross-validation of the section “Choosing the basis functions” measures.
+The super-clusters are not stable: their mean Jaccard similarities with
+those of the bootstrap maps are around 0.5, the value below which a
+cluster is considered dissolved, and below the 0.75 of a stable one. As
+the probabilities above suggested, their borders cut a continuum of
+countries.</p>
 </div>
 <div class="section level2">
 <h2 id="component-planes">Component planes<a class="anchor" aria-label="anchor" href="#component-planes"></a>
@@ -281,7 +349,7 @@ responsibilities). Where no country lies, between groups or in the
 corners, the mapping only interpolates or extrapolates, as the prototype
 of an empty unit of a SOM: the planes are faded there
 (<code>fade = FALSE</code> leaves them as they are).</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>,</span>
 <span>  type <span class="op">=</span> <span class="st">"components"</span>,</span>
 <span>  variables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
@@ -314,7 +382,7 @@ of the others. A factor shows its main level, the level of largest
 posterior count (the sum of the responsibilities for its countries),
 whose colour fades to white where several levels mix. All are faded
 where few countries lie, as the planes of the indicators.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">properties</span> <span class="op">&lt;-</span> <span class="va">complete</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"region"</span>, <span class="st">"income"</span>, <span class="st">"latitude"</span>, <span class="st">"population"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">properties</span><span class="op">$</span><span class="va">region</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"East Asia &amp; Pacific"</span>, <span class="st">"Europe &amp; Central Asia"</span>, <span class="st">"Latin America"</span>,</span>
@@ -344,7 +412,7 @@ countries, as if all the regions had the same size. Each place of the
 map then takes the region most over-represented there, relatively to the
 whole data, as in the class landscapes of Lin et al. (2018). Side by
 side:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>,</span>
 <span>  type <span class="op">=</span> <span class="st">"components"</span>, data <span class="op">=</span> <span class="va">properties</span>,</span>
 <span>  planes <span class="op">=</span> <span class="op">~</span> <span class="fu">main</span><span class="op">(</span><span class="va">region</span><span class="op">)</span> <span class="op">+</span> <span class="fu">main</span><span class="op">(</span><span class="va">region</span>, balanced <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -379,7 +447,7 @@ once; the criterion is minus the log-likelihood per country of the
 countries left out, to minimise. Each candidate is then fitted to all
 the countries, whose log-likelihood per country and BIC are recorded as
 measures:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">bases</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fl">2</span><span class="op">:</span><span class="fl">4</span>, <span class="kw">function</span><span class="op">(</span><span class="va">side</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="va">side</span>, <span class="va">side</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span></span>
@@ -396,7 +464,7 @@ measures:</p>
 <span><span class="co">#&gt; 4 2 x 2 hexagonal     2  18.96597      -17.67799 4738.469</span></span>
 <span><span class="co">#&gt; 5 3 x 3 hexagonal     2  18.52652      -16.61325 4936.402</span></span>
 <span><span class="co">#&gt; 6 4 x 4 hexagonal     2  19.12885      -15.51678 5308.896</span></span></code></pre></div>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">tuned</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="gtm_files/figure-html/basis-tuning-1.png" class="r-plt" alt="Four panels of measures of the six candidates against their basis functions, 2 x 2, 3 x 3 and 4 x 4, with a point per width, purple for width 1 and green for width 2, the best candidate (3 x 3 functions of width 2) circled in orange: the quantisation error, the held-out negative log-likelihood, the log-likelihood and the BIC. The quantisation error decreases with the number of functions, and the log-likelihood of the fits increases with it, more with width 1. The held-out negative log-likelihood is lowest for 3 x 3 functions of width 2, and highest by far for 4 x 4 functions of width 1. The BIC is lowest for 2 x 2 functions of width 1 and grows with the number of functions, faster with width 2." width="100%"></p>
 <p>The log-likelihood of the countries of the fit increases with the
@@ -410,7 +478,7 @@ capita and of forest are drawn without fading, each from its minimum to
 its maximum, one map per row, for bases of 2 x 2, 3 x 3 and 4 x 4
 functions of width 1 fitted to 81 countries drawn at random, a third of
 the countries being left out:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">train</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span>, <span class="fl">81</span><span class="op">)</span></span>
 <span><span class="va">sides</span> <span class="op">&lt;-</span> <span class="fl">2</span><span class="op">:</span><span class="fl">4</span></span>
@@ -441,7 +509,7 @@ quantile of those of the observations of the fit. Below this threshold,
 an observation lies where the map extrapolates the observations of its
 fit, and the map represents it badly. The share of such countries grows
 with the number of basis functions:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">left_out</span> <span class="op">&lt;-</span> <span class="va">X</span><span class="op">[</span><span class="op">-</span><span class="va">train</span>, <span class="op">]</span></span>
 <span><span class="va">below</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">parts</span>, <span class="kw">function</span><span class="op">(</span><span class="va">part</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">threshold</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment</a></span><span class="op">(</span><span class="va">part</span><span class="op">)</span><span class="op">$</span><span class="va">.log_likelihood</span>, <span class="fl">0.05</span><span class="op">)</span></span>
@@ -456,7 +524,7 @@ with the number of basis functions:</p>
 <p>Only the 4 x 4 basis exceeds the limit of 15%. The posterior means of
 the countries left out show those that the 2 x 2 and 4 x 4 bases
 represent badly:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">coverage_map</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">k</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">covered</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">below</span><span class="op">[[</span><span class="va">k</span><span class="op">]</span><span class="op">]</span>, <span class="st">"below"</span>, <span class="st">"above"</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">parts</span><span class="op">[[</span><span class="va">k</span><span class="op">]</span><span class="op">]</span>,</span>
@@ -478,7 +546,7 @@ represent badly:</p>
 <code><a href="../articles/quality.html">vignette("quality")</a></code>) compare the GTM with a SOM of 12 x 9
 units, a usual size for 121 countries: on the grid of the GTM, the SOM
 would leave most units empty and almost interpolate the countries.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">som</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">12</span>, <span class="fl">9</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="va">measures</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">neighbours</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trustworthiness.html">trustworthiness</a></span><span class="op">(</span><span class="va">map</span>, k <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
@@ -503,7 +571,7 @@ the neighbourhoods of the countries equally well.</p>
 <p>The projections of the two maps on the first two principal components
 of the countries show why
 (<code>autoplot(map, type = "projection")</code>, side by side):</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>, type <span class="op">=</span> <span class="st">"projection"</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="st">"SOM"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>, type <span class="op">=</span> <span class="st">"projection"</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="st">"GTM"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="gtm_files/figure-html/comparison-projection-1.png" class="r-plt" alt="Two panels side by side, the SOM and the GTM, each showing the countries as grey points in the plane of their first two principal components, with the prototypes as black points joined to those of their neighbouring units by black segments. The grid of the SOM is folded through the cloud of the countries, its segments crossing each other, and reaches most countries. The grid of the GTM is a smooth curved sheet, its segments regular, from the dense group of countries on the left to the right; a few countries at the extremes lie beyond it, at the bottom left and on the far right." width="100%"></p>
@@ -517,7 +585,7 @@ units stay close in the data space.</p>
 (<code>form = "smooth"</code>): the values of its units are interpolated
 over the map, as those of its smooth u-matrix. The planes of the two
 maps can then be compared directly:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">variables</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gdp_per_capita"</span>, <span class="st">"trade"</span><span class="op">)</span></span>
 <span><span class="va">som_planes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">som</span>,</span>
 <span>  type <span class="op">=</span> <span class="st">"components"</span>, variables <span class="op">=</span> <span class="va">variables</span>, form <span class="op">=</span> <span class="st">"smooth"</span></span>
@@ -541,7 +609,7 @@ responsibilities use the observed variables of each observation, and the
 fit the expected values of the missing ones. The GTM is fitted to all
 the countries, the incomplete ones included: they spread among the
 others, by income as the complete ones.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">all_countries</span> <span class="op">&lt;-</span> <span class="va">countries</span></span>
 <span><span class="va">all_countries</span><span class="op">[</span><span class="va">skewed</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">all_countries</span><span class="op">[</span><span class="va">skewed</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">Y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">all_countries</span><span class="op">[</span><span class="va">indicators</span><span class="op">]</span><span class="op">)</span></span>
@@ -564,7 +632,7 @@ all the countries, give their comparative landscape (Lin et al., 2018):
 the collection over-represented at each place of the map, relatively to
 its size, by the rebalanced main level of a factor that tells them
 apart.</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">projected</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">all_countries</span><span class="op">[</span><span class="va">indicators</span><span class="op">]</span>,</span>
 <span>  center <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">X</span>, <span class="st">"scaled:center"</span><span class="op">)</span>, scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">X</span>, <span class="st">"scaled:scale"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
@@ -598,7 +666,7 @@ freedom of the distributions are estimated with the other parameters,
 unless <code><a href="../reference/gtm_robust.html">gtm_robust()</a></code> gives them: the fewer they are, the
 heavier the tails, and the Gaussian GTM is the limit of large
 values.</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">robust_gtm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, robust <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="va">robust_gtm</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -626,7 +694,7 @@ it.</p>
 mapping and in the scale of the noise: about 1 for a country at the
 scale of the noise, close to 0 for an outlier. The countries of lowest
 weights are those that the map represents least well.</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">robust_weights</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">robust_gtm</span><span class="op">$</span><span class="va">robust_weights</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">outliers</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">robust_weights</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">6</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -648,7 +716,7 @@ The Gaussian GTM bends its mapping towards Afghanistan, Gabon and the
 Democratic Republic of the Congo, which end at a distance of about 2
 from it. The robust GTM leaves them about twice as far: the other
 countries shape its mapping.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">codes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/replace.html" class="external-link">replace</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span>, <span class="va">outliers</span>, <span class="va">complete</span><span class="op">$</span><span class="va">iso3</span><span class="op">[</span><span class="va">outliers</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">named</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span>, <span class="va">title</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>,</span>
@@ -687,7 +755,7 @@ applied to the GTM. A value unrelated to the map follows the
 distribution of all the observations of its variable. To see what the
 saliencies tell, we add five variables of pure noise to the
 indicators.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">229</span><span class="op">)</span></span>
 <span><span class="va">noise</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">5</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  ncol <span class="op">=</span> <span class="fl">5</span>, dimnames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="cn">NULL</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"noise"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">)</span><span class="op">)</span></span>
@@ -710,7 +778,7 @@ also takes saliencies that it keeps: with <code>gtm_saliency(1)</code>,
 every variable is related to the map and only the variances differ. The
 display of the saliencies then draws the share of the variance of each
 variable that the map explains.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">variance</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, saliency <span class="op">=</span> <span class="fu"><a href="../reference/gtm_saliency.html">gtm_saliency</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span>, <span class="va">noisy</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">wrap_plots</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">salient</span>, type <span class="op">=</span> <span class="st">"saliency"</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Saliencies"</span><span class="op">)</span>,</span>
@@ -734,7 +802,7 @@ weights of a SOM (see <code><a href="../articles/vectors.html">vignette("vectors
 question by a test of each variable against the permutations of the
 observations. On these data, they leave out the five noise variables and
 keep the 19 indicators:</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sparse</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/som_model.html">som_model</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="../reference/suggest_grid.html">suggest_grid</a></span><span class="op">(</span><span class="va">noisy</span><span class="op">)</span>,</span>
@@ -760,7 +828,7 @@ argument <code>factors</code> of <code><a href="../reference/gtm_model.html">gtm
 <code>scaling</code> standardises the numerical variables. Here the
 region and the income group of the countries take part in the map, with
 the 19 indicators.</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mixed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">complete</span><span class="op">[</span><span class="va">indicators</span><span class="op">]</span>, <span class="va">properties</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"region"</span>, <span class="st">"income"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">mixed_gtm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="va">grid</span>, scaling <span class="op">=</span> <span class="st">"unit_variance"</span><span class="op">)</span>, <span class="va">mixed</span><span class="op">)</span></span>
 <span><span class="va">mixed_gtm</span></span>
@@ -787,7 +855,7 @@ the proportions of its levels at each place of the map, and the plane
 shows the main one, whose colour fades to white as its proportion
 decreases. The title of a factor gives the share of the variance of its
 indicators that the map explains.</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">mixed_gtm</span>,</span>
 <span>  type <span class="op">=</span> <span class="st">"components"</span>,</span>
 <span>  variables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gdp_per_capita"</span>, <span class="st">"infant_mortality"</span>, <span class="st">"region"</span>, <span class="st">"income"</span><span class="op">)</span></span>
@@ -805,7 +873,7 @@ most indicators: an indicator takes the values 0 and 1 only, which a
 smooth mapping with a Gaussian noise approximates. For the same reason,
 the proportions of the levels sum to one but can leave the interval from
 0 to 1, as those that <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> gives for the units:</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">proportions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">mixed_gtm</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">proportions</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">startsWith</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">proportions</span><span class="op">)</span>, <span class="st">"region_"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] -0.8842763  1.3035535</span></span></code></pre></div>
@@ -818,7 +886,7 @@ coded as numerical variables. The numerical variables keep their
 Gaussian noise, and each factor has a multinomial distribution, whose
 probabilities the mapping gives at each place of the map. This model is
 the generalised GTM of Randrianandrasana, Mumtaz and Nabney (2015).</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">multinomial_gtm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="va">grid</span>, scaling <span class="op">=</span> <span class="st">"unit_variance"</span>, factors <span class="op">=</span> <span class="st">"multinomial"</span><span class="op">)</span>, <span class="va">mixed</span></span>
 <span><span class="op">)</span></span>
@@ -840,7 +908,7 @@ the generalised GTM of Randrianandrasana, Mumtaz and Nabney (2015).</p>
 <p><code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> now gives probabilities, which stay between 0 and
 1. The planes of the two factors show what changes, for the map of the
 coded factors on the left and for the multinomial one on the right.</p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plane</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span>, <span class="va">variable</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">map</span>, type <span class="op">=</span> <span class="st">"components"</span>, variables <span class="op">=</span> <span class="va">variable</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
@@ -880,7 +948,7 @@ first map, in which the coded factors have a density too.</p>
 (a cylinder, a torus, a ring), the basis functions are periodic, and on
 a sphere they are centred on a coarser sphere. The posterior means are
 then circular means, or means on the sphere.</p>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sphere</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_sphere.html">som_sphere</a></span><span class="op">(</span><span class="fl">8</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="va">sphere</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -895,7 +963,7 @@ then circular means, or means on the sphere.</p>
 <p>The projection of the sphere cuts it along a meridian, here across
 the high income countries: <code><a href="../reference/with_projection.html">with_projection()</a></code> centres the
 map on the opposite meridian.</p>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/with_projection.html">with_projection</a></span><span class="op">(</span><span class="va">sphere</span>, centre <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">180</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span>, colour <span class="op">=</span> <span class="va">income</span><span class="op">)</span></span></code></pre></div>
 <p><img src="gtm_files/figure-html/sphere-means-1.png" class="r-plt" alt="The posterior means of the countries on a spherical GTM, drawn with the Equal Earth projection, coloured by their income group, over its magnification factors in grey bands: the high income countries in light regions, of small magnification, in the middle of the map, surrounded by the upper middle income ones, which also line the top and bottom edges, the lower middle and low income ones towards the left and right edges, which meet on the sphere, in darker regions." width="100%"></p>
 </div>
@@ -915,7 +983,7 @@ countries are embedded according to their distances. The Manhattan
 distances are not Euclidean: the doubly centred matrix of their squares
 has negative eigenvalues, the directions of negative squared length of
 the embedding, which the fit ignores.</p>
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">distances</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">X</span>, method <span class="op">=</span> <span class="st">"manhattan"</span><span class="op">)</span></span>
 <span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span></span>
 <span><span class="va">centring</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span> <span class="op">/</span> <span class="va">n</span></span>
@@ -937,7 +1005,7 @@ dimension of the indicators. <code>scaling = "unit_variance"</code>
 scales the distances as a whole, as the standardised indicators, and the
 fit warns that the relational formula gave negative squared distances,
 replaced by zero.</p>
-<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">manhattan</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="va">grid</span>, scaling <span class="op">=</span> <span class="st">"unit_variance"</span>, dimension <span class="op">=</span> <span class="fl">19</span><span class="op">)</span>, <span class="va">distances</span></span>
 <span><span class="op">)</span></span>
@@ -958,7 +1026,7 @@ replaced by zero.</p>
 <span><span class="co">#&gt; • Variance of the Gaussians: <span style="color: #0000BB;">1.499</span>.</span></span></code></pre></div>
 <p>The displays of the posterior apply, side by side here without the
 magnification factors, whose units differ between the two distances:</p>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">euclidean_means</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>, colour <span class="op">=</span> <span class="va">income</span>, background <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="st">"Euclidean"</span><span class="op">)</span></span>
 <span><span class="va">manhattan_means</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">manhattan</span>, colour <span class="op">=</span> <span class="va">income</span>, background <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">+</span></span>
@@ -971,6 +1039,14 @@ low ones: the horizontal coordinates of their posterior means correlate
 at 0.9. The component planes, the prototypes and the projection need
 vectors: the prototypes of the relational GTM are combinations of the
 countries.</p>
+<p>A list of dissimilarities is combined into one, the square root of
+the sum of their squares, as for a SOM, with weights 1: a GTM does not
+adapt them. On many observations, the GTM of the whole dissimilarities
+is costly, as its prototypes have one coefficient per observation:
+<code><a href="../reference/nystrom_data.html">nystrom_data()</a></code> places the observations by their
+dissimilarities to a few landmarks, and <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> fits the GTM
+of vector data to these coordinates (see
+<code><a href="../articles/dissimilarities.html">vignette("dissimilarities")</a></code>).</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

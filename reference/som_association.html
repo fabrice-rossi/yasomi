@@ -120,7 +120,8 @@ observations, or new weights (see <code><a href="quantisation_error.html">quanti
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data frame with one row per variable and columns <code>variable</code>,
 <code>type</code> (<code>"numerical"</code> or <code>"categorical"</code>), <code>association</code> (the
-correlation ratio or Cramér's V) and <code>p_value</code>.</p>
+correlation ratio or Cramér's V), <code>chance</code> (its mean under the
+permutations) and <code>p_value</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -132,6 +133,24 @@ least the observed one. The permutations use the random number
 generator of R: set its seed with <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> to reproduce the
 results. The weights of the observations act as replication counts, and
 missing values are ignored, variable by variable.</p>
+<p>An association is never 0 on a sample: with many groups of few
+observations each, the association of a variable unrelated to the map
+is large. <code>chance</code> gives the mean association under the permutations,
+the value to compare <code>association</code> with.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="generative-topographic-mapping">Generative topographic mapping<a class="anchor" aria-label="anchor" href="#generative-topographic-mapping"></a></h2>
+
+
+<p>The observations of a GTM belong to its units, and to their
+super-clusters, with probabilities (see the section of
+<code><a href="describe_units.html">describe_units()</a></code>). The correlation ratio is then the sum of the
+squared deviations of the means of the groups, weighted by their
+sizes, over the total sum of squares, and Cramér's V that of the table
+of the sums of the probabilities. The permutations move the
+probabilities of the observations together. These probabilities keep
+the associations with the units of a GTM, whose most probable units
+hold one or two observations each, far lower by chance: see <code>chance</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -158,10 +177,10 @@ missing values are ignored, variable by variable.</p>
 <span class="r-in"><span>  noise <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">150</span><span class="op">)</span>, letter <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="va">letters</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span>, <span class="fl">150</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">som_association</span><span class="op">(</span><span class="va">map</span>, <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="st">"Species"</span><span class="op">]</span>, <span class="va">noise</span><span class="op">)</span>, n_perm <span class="op">=</span> <span class="fl">199</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   variable        type association p_value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  Species categorical   0.9510520   0.005</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    noise   numerical   0.1096551   0.525</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3   letter categorical   0.2944827   0.915</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   variable        type association    chance p_value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  Species categorical   0.9510520 0.3391522   0.005</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    noise   numerical   0.1096551 0.1155153   0.525</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   letter categorical   0.2944827 0.3364825   0.915</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

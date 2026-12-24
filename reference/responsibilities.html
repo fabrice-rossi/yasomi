@@ -89,7 +89,8 @@ put them on the units.</p>
 
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
 <dd><p>a fitted GTM, an object of class <code>"gtm_fit"</code> (see
-<code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>).</p></dd>
+<code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>); for <code>responsibilities()</code>, also the super-clusters
+of a GTM, an object of class <code>"som_super_cluster"</code> with a cut.</p></dd>
 
 
 <dt id="arg-new-data">new_data<a class="anchor" aria-label="anchor" href="#arg-new-data"></a></dt>
@@ -112,7 +113,8 @@ kernel (see <a href="predict.som_numeric.html">predict()</a>).</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>responsibilities()</code> returns a matrix with one row per
-observation and one column per unit, whose rows sum to one.
+observation and one column per unit (per super-cluster for the
+super-clusters of a GTM), whose rows sum to one.
 <code>posterior_means()</code> returns a data frame with one row per observation
 and columns <code>x</code> and <code>y</code>.</p>
     </div>
@@ -127,6 +129,11 @@ point of the largest responsibility when the mean is the centre of the
 sphere). The responsibilities of the observations far from the map are
 concentrated on a few units: their posterior means are then close to
 these units.</p>
+<p>The super-clusters of a GTM (see <code><a href="super_cluster.html">super_cluster()</a></code>) group its units: the
+probability of a super-cluster given an observation is the sum of the
+responsibilities of its units, which <code>responsibilities()</code> gives for the
+super-clusters of a GTM. The super-cluster of an observation is its
+most probable one (see <a href="predict.som_super_cluster.html">predict()</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -173,6 +180,13 @@ GTM: the generative topographic mapping, <em>Neural Computation</em>, 10(1),
 <span class="r-in"><span><span class="co"># the responsibilities for the first observation</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>, type <span class="op">=</span> <span class="st">"responsibilities"</span>, observation <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="responsibilities-2.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="co"># the probabilities of three super-clusters</span></span></span>
+<span class="r-in"><span><span class="va">clusters</span> <span class="op">&lt;-</span> <span class="fu"><a href="super_cluster.html">super_cluster</a></span><span class="op">(</span><span class="va">gtm</span>, k <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu">responsibilities</span><span class="op">(</span><span class="va">clusters</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">51</span>, <span class="fl">101</span><span class="op">)</span>, <span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1 2 3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 1 0 0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 0 0 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] 0 0 1</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

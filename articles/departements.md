@@ -541,41 +541,42 @@ association <- merge(
   sort = FALSE
 )
 print(association, digits = 2)
-#>         variable        type association_units p_value_units
-#> 1     abstention   numerical              0.79         0.001
-#> 2        arthaud   numerical              0.92         0.001
-#> 3        roussel   numerical              0.66         0.001
-#> 4         macron   numerical              0.76         0.001
-#> 5       lassalle   numerical              0.67         0.001
-#> 6         le_pen   numerical              0.93         0.001
-#> 7        zemmour   numerical              0.78         0.001
-#> 8      melenchon   numerical              0.93         0.001
-#> 9        hidalgo   numerical              0.66         0.001
-#> 10         jadot   numerical              0.91         0.001
-#> 11      pecresse   numerical              0.83         0.001
-#> 12        poutou   numerical              0.79         0.001
-#> 13 dupont_aignan   numerical              0.74         0.001
-#> 14        region categorical              0.70         0.001
-#>    association_clusters p_value_clusters
-#> 1                  0.21            0.018
-#> 2                  0.63            0.001
-#> 3                  0.29            0.004
-#> 4                  0.33            0.001
-#> 5                  0.34            0.001
-#> 6                  0.63            0.001
-#> 7                  0.26            0.016
-#> 8                  0.57            0.001
-#> 9                  0.20            0.008
-#> 10                 0.47            0.001
-#> 11                 0.32            0.008
-#> 12                 0.32            0.001
-#> 13                 0.32            0.002
-#> 14                 0.59            0.001
+#>         variable        type association_units chance_units p_value_units
+#> 1     abstention   numerical              0.79         0.40         0.001
+#> 2        arthaud   numerical              0.92         0.40         0.001
+#> 3        roussel   numerical              0.66         0.40         0.001
+#> 4         macron   numerical              0.76         0.41         0.001
+#> 5       lassalle   numerical              0.67         0.34         0.001
+#> 6         le_pen   numerical              0.93         0.43         0.001
+#> 7        zemmour   numerical              0.78         0.41         0.001
+#> 8      melenchon   numerical              0.93         0.44         0.001
+#> 9        hidalgo   numerical              0.66         0.38         0.001
+#> 10         jadot   numerical              0.91         0.42         0.001
+#> 11      pecresse   numerical              0.83         0.43         0.001
+#> 12        poutou   numerical              0.79         0.41         0.001
+#> 13 dupont_aignan   numerical              0.74         0.42         0.001
+#> 14        region categorical              0.70         0.60         0.001
+#>    association_clusters chance_clusters p_value_clusters
+#> 1                  0.21           0.076            0.018
+#> 2                  0.63           0.073            0.001
+#> 3                  0.29           0.075            0.004
+#> 4                  0.33           0.078            0.001
+#> 5                  0.34           0.057            0.001
+#> 6                  0.63           0.087            0.001
+#> 7                  0.26           0.072            0.016
+#> 8                  0.57           0.087            0.001
+#> 9                  0.20           0.067            0.008
+#> 10                 0.47           0.080            0.001
+#> 11                 0.32           0.089            0.008
+#> 12                 0.32           0.079            0.001
+#> 13                 0.32           0.079            0.002
+#> 14                 0.59           0.386            0.001
 ```
 
 The 35 units explain most of the variance of the votes, three quarters
 or more for most of the candidates, but with three départements per unit
-they would explain much of the variance of any variable. The six
+they would explain much of the variance of any variable: the columns
+`chance` give the mean association of groups permuted at random. The six
 super-clusters explain more than half of the variance of the votes for
 Marine Le Pen, Nathalie Arthaud and Jean-Luc Mélenchon, a fifth to a
 half for the others. The permutation tests take the number of groups

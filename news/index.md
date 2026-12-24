@@ -976,6 +976,56 @@ methods and by functions returning data frames.
   shows them on the countries with five added noise variables, beside
   the sparse weights of a self-organising map
   ([\#229](https://github.com/fabrice-rossi/yasomi/issues/229)).
+- The functions shared with the self-organising maps use the
+  responsibilities of a GTM, where they placed each observation in its
+  most probable unit
+  ([\#230](https://github.com/fabrice-rossi/yasomi/issues/230)):
+  - [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md)
+    and
+    [`som_association()`](https://fabrice-rossi.github.io/yasomi/reference/som_association.md)
+    share each observation among the units, or the super-clusters, by
+    its responsibilities: the sizes, means and test values of the groups
+    are weighted by them, and so are the correlation ratio and
+    Cramér’s V. With the most probable units, a variable of pure noise
+    had a mean correlation ratio of 0.54 with the 192 units of a GTM of
+    iris, against 0.10 now. Both need the training data
+    (`keep_data = TRUE`);
+  - [`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)
+    of the super-clusters of a GTM gives their probabilities for each
+    observation, the sums of the responsibilities of their units. The
+    super-cluster of an observation is its most probable one, which is
+    not always that of its most probable unit: in
+    [`predict()`](https://rdrr.io/r/stats/predict.html) (with the new
+    column `.probability`),
+    [`summary()`](https://rdrr.io/r/base/summary.html),
+    [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md)
+    and the colours of the posterior means;
+  - [`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)
+    takes a `gtm_model`: two observations are neighbours when their
+    posterior means are at most `radius` apart in the latent space (a
+    tenth of the diameter of the grid by default), and the mean
+    log-likelihood in and out of the bag is measured beside the
+    quantisation error. Its `"stability"` display draws the posterior
+    means coloured by the stability of the observations;
+  - `som_plotly(type = "projection", animate = TRUE)` replays the
+    training of a GTM fitted with `keep_history = TRUE`, at most 100 of
+    its iterations, with the log-likelihood of each;
+  - [`fit()`](https://generics.r-lib.org/reference/fit.html) of a
+    `gtm_model` takes a list of dissimilarities, combined with weights
+    1, and a Nyström approximation
+    ([`nystrom_data()`](https://fabrice-rossi.github.io/yasomi/reference/nystrom_data.md)),
+    to whose coordinates the GTM of vector data is fitted.
+- [`som_association()`](https://fabrice-rossi.github.io/yasomi/reference/som_association.md)
+  has a new column `chance`, the mean association under the permutations
+  of its test, for every map: an association is read against it, as many
+  small groups explain much of the variance of any variable
+  ([\#230](https://github.com/fabrice-rossi/yasomi/issues/230)).
+- The E step of a GTM is compiled and uses the threads of the option
+  `yasomi.threads`
+  ([\#230](https://github.com/fabrice-rossi/yasomi/issues/230)): the
+  fitted maps are the same, to the last digit, and a fit to 5000
+  observations of 50 variables on 720 latent points takes 5.4 s instead
+  of 8.7 s on one thread, 3.6 s on four.
 
 ### Grids and preprocessing
 

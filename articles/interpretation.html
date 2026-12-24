@@ -282,28 +282,31 @@ Both are between 0 and 1. Their p-values come from a permutation test:
 the groups of the observations are permuted at random
 <code>n_perm</code> times (999 by default), and the p-value is the
 proportion of the permutations whose association is at least that of the
-data, counting the data themselves.</p>
+data, counting the data themselves. The column <code>chance</code> is
+the mean association under the permutations: many small groups explain
+much of the variance of any variable.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/som_association.html">som_association</a></span><span class="op">(</span><span class="va">som</span>, <span class="va">others</span><span class="op">)</span></span>
-<span><span class="co">#&gt;     variable        type association p_value</span></span>
-<span><span class="co">#&gt; 1     region categorical   0.7782652   0.001</span></span>
-<span><span class="co">#&gt; 2     income categorical   0.9121382   0.001</span></span>
-<span><span class="co">#&gt; 3 population   numerical   0.4740813   0.054</span></span>
-<span><span class="co">#&gt; 4   latitude   numerical   0.8233938   0.001</span></span>
+<span><span class="co">#&gt;     variable        type association    chance p_value</span></span>
+<span><span class="co">#&gt; 1     region categorical   0.7782652 0.6121313   0.001</span></span>
+<span><span class="co">#&gt; 2     income categorical   0.9121382 0.6112837   0.001</span></span>
+<span><span class="co">#&gt; 3 population   numerical   0.4740813 0.3745521   0.054</span></span>
+<span><span class="co">#&gt; 4   latitude   numerical   0.8233938 0.3749943   0.001</span></span>
 <span><span class="fu"><a href="../reference/som_association.html">som_association</a></span><span class="op">(</span><span class="va">som</span>, <span class="va">others</span>, <span class="va">clusters</span><span class="op">)</span></span>
-<span><span class="co">#&gt;     variable        type association p_value</span></span>
-<span><span class="co">#&gt; 1     region categorical  0.60819934   0.001</span></span>
-<span><span class="co">#&gt; 2     income categorical  0.64452262   0.001</span></span>
-<span><span class="co">#&gt; 3 population   numerical  0.06000358   0.060</span></span>
-<span><span class="co">#&gt; 4   latitude   numerical  0.53621834   0.001</span></span></code></pre></div>
+<span><span class="co">#&gt;     variable        type association     chance p_value</span></span>
+<span><span class="co">#&gt; 1     region categorical  0.60819934 0.21968846   0.001</span></span>
+<span><span class="co">#&gt; 2     income categorical  0.64452262 0.15363137   0.001</span></span>
+<span><span class="co">#&gt; 3 population   numerical  0.06000358 0.02404009   0.060</span></span>
+<span><span class="co">#&gt; 4   latitude   numerical  0.53621834 0.02373672   0.001</span></span></code></pre></div>
 <p>The income group, the region and the latitude are strongly associated
 with the map, the income group the most, although none of them was used
 to train it. The association of the population is not significant at the
 5% level: the size of a country says little about its development
 indicators. The 48 units explain more of the variables than the four
-super-clusters, as they would by chance: the p-values, not the values of
-the measures, compare variables between groupings.</p>
+super-clusters, as they would by chance (the column
+<code>chance</code>): the p-values, not the values of the measures,
+compare variables between groupings.</p>
 </div>
 <div class="section level3">
 <h3 id="comparing-subsets-of-the-observations">Comparing subsets of the observations<a class="anchor" aria-label="anchor" href="#comparing-subsets-of-the-observations"></a>

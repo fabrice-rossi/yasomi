@@ -247,23 +247,25 @@ Cramér’s \\V\\ for a categorical one. Both are between 0 and 1. Their
 p-values come from a permutation test: the groups of the observations
 are permuted at random `n_perm` times (999 by default), and the p-value
 is the proportion of the permutations whose association is at least that
-of the data, counting the data themselves.
+of the data, counting the data themselves. The column `chance` is the
+mean association under the permutations: many small groups explain much
+of the variance of any variable.
 
 ``` r
 
 set.seed(1)
 som_association(som, others)
-#>     variable        type association p_value
-#> 1     region categorical   0.7782652   0.001
-#> 2     income categorical   0.9121382   0.001
-#> 3 population   numerical   0.4740813   0.054
-#> 4   latitude   numerical   0.8233938   0.001
+#>     variable        type association    chance p_value
+#> 1     region categorical   0.7782652 0.6121313   0.001
+#> 2     income categorical   0.9121382 0.6112837   0.001
+#> 3 population   numerical   0.4740813 0.3745521   0.054
+#> 4   latitude   numerical   0.8233938 0.3749943   0.001
 som_association(som, others, clusters)
-#>     variable        type association p_value
-#> 1     region categorical  0.60819934   0.001
-#> 2     income categorical  0.64452262   0.001
-#> 3 population   numerical  0.06000358   0.060
-#> 4   latitude   numerical  0.53621834   0.001
+#>     variable        type association     chance p_value
+#> 1     region categorical  0.60819934 0.21968846   0.001
+#> 2     income categorical  0.64452262 0.15363137   0.001
+#> 3 population   numerical  0.06000358 0.02404009   0.060
+#> 4   latitude   numerical  0.53621834 0.02373672   0.001
 ```
 
 The income group, the region and the latitude are strongly associated
@@ -271,8 +273,9 @@ with the map, the income group the most, although none of them was used
 to train it. The association of the population is not significant at the
 5% level: the size of a country says little about its development
 indicators. The 48 units explain more of the variables than the four
-super-clusters, as they would by chance: the p-values, not the values of
-the measures, compare variables between groupings.
+super-clusters, as they would by chance (the column `chance`): the
+p-values, not the values of the measures, compare variables between
+groupings.
 
 ### Comparing subsets of the observations
 

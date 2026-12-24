@@ -91,7 +91,18 @@ map (e.g. <code><a href="predict.som_numeric.html">predict.som_numeric()</a></co
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>The data frame returned by the <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> method of the map,
-with a <code>.super_cluster</code> column (an integer).</p>
+with a <code>.super_cluster</code> column (an integer) and, for a GTM,
+<code>.probability</code>, the probability of this super-cluster.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>An observation of a generative topographic mapping belongs to each
+super-cluster with a probability, the sum of the responsibilities of its
+units (see <code><a href="responsibilities.html">responsibilities()</a></code>): its super-cluster is the most probable
+one, which is not always that of its most probable unit, and
+<code>.probability</code> gives its probability. The same rule gives the
+super-clusters of the training observations in <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, in the
+displays and in <code><a href="describe_units.html">describe_units()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
