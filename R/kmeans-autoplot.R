@@ -27,8 +27,8 @@
 #' - `"sizes"` (default otherwise): the sizes of the clusters, as bars. With
 #'   `fill`, a categorical variable, each bar is split between its levels;
 #' - `"projection"`: the observations, coloured by cluster, and the
-#'   prototypes, numbered, on the first two principal axes of the data
-#'   (vector data only);
+#'   prototypes, as numbered discs, on the first two principal axes of the
+#'   data (vector data only);
 #' - `"training"`: the quantisation error after each assignment of the
 #'   observations, for the start that is kept;
 #' - `"weights"`: the adaptive weights of the variables, or of several
@@ -267,29 +267,28 @@ profiles_display <- function(map, clusters, data, group_name, call) {
   ## fainter lines in crowded panels
   alpha <- min(0.6, max(0.05, 30 / max(table(group))))
   ## a line through the variables, or a point for a single variable
-  trace <- function(mapping, data = NULL, colour, alpha = 1, width) {
+  trace <- function(mapping, colour, width, alpha = 1, ...) {
     if (p > 1L) {
       ggplot2::geom_path(mapping,
-        data = data, colour = colour, alpha = alpha, linewidth = width,
-        na.rm = TRUE
+        colour = colour, alpha = alpha, linewidth = width, na.rm = TRUE, ...
       )
     } else {
       ggplot2::geom_point(mapping,
-        data = data, colour = colour, alpha = alpha, size = 4 * width,
-        na.rm = TRUE
+        colour = colour, alpha = alpha, size = 4 * width, na.rm = TRUE, ...
       )
     }
   }
-  draw <- function() {
+  draw <- function(tips = NULL) {
     means <- unique(profiles[c("group", "panel", "variable", "centre")])
-    ggplot2::ggplot(profiles, ggplot2::aes(.data$value, .data$variable)) +
+    chart_plot(profiles, ggplot2::aes(.data$value, .data$variable), tips) +
       trace(ggplot2::aes(group = .data$observation),
         colour = "grey35", alpha = alpha, width = 0.3
       ) +
       ggplot2::geom_vline(xintercept = 0, linewidth = 0.3) +
       trace(
         ggplot2::aes(.data$centre, .data$variable, group = .data$group),
-        data = means, colour = highlight_colour(), width = 0.9
+        data = means, colour = highlight_colour(), width = 0.9,
+        inherit.aes = FALSE
       ) +
       ggplot2::facet_wrap(
         ggplot2::vars(.data$panel),
@@ -363,13 +362,14 @@ sizes_display <- function(object, fill, fill_label, call) {
     sizes$size <- unname(counts[, 1][keys])
     sizes$size[is.na(sizes$size)] <- 0
   }
-  draw <- function() {
+  draw <- function(tips = NULL) {
     plot <- if (is.null(fill)) {
-      ggplot2::ggplot(sizes, ggplot2::aes(.data$cluster, .data$size)) +
+      chart_plot(sizes, ggplot2::aes(.data$cluster, .data$size), tips) +
         ggplot2::geom_col()
     } else {
-      ggplot2::ggplot(
-        sizes, ggplot2::aes(.data$cluster, .data$size, fill = .data$level)
+      chart_plot(
+        sizes, ggplot2::aes(.data$cluster, .data$size, fill = .data$level),
+        tips
       ) +
         ggplot2::geom_col(show.legend = TRUE) +
         ggplot2::scale_fill_discrete(drop = FALSE) +
@@ -383,7 +383,8 @@ sizes_display <- function(object, fill, fill_label, call) {
 #' Projection of a k-means on the principal axes of its data
 #'
 #' The projection of a map (see `projection_display()`), without its grid:
-#' the observations are coloured by cluster, and the prototypes numbered.
+#' the observations are coloured by cluster, and the prototypes are discs
+#' of the colours of their clusters, with their numbers.
 #'
 #' @param map the map of a k-means (see `kmeans_map()`).
 #' @param call the environment of the call, for the error messages.
@@ -398,23 +399,36 @@ cluster_projection_display <- function(map, call) {
     projected$cluster,
     levels = seq_len(nrow(map$prototypes))
   )
-  draw <- function() {
+  draw <- function(tips = NULL) {
     prototypes <- projected[projected$kind == "prototype", ]
-    ggplot2::ggplot(projected, ggplot2::aes(.data$x, .data$y)) +
+    observed <- projected$kind == "observation"
+    chart_plot(
+      projected[observed, ], ggplot2::aes(.data$x, .data$y), tips[observed]
+    ) +
       ggplot2::geom_point(
         ggplot2::aes(colour = .data$cluster),
-        data = projected[projected$kind == "observation", ],
         size = 1, show.legend = TRUE
       ) +
-      ggplot2::geom_label(
-        ggplot2::aes(label = .data$cluster, colour = .data$cluster),
-        data = prototypes, fontface = "bold", show.legend = FALSE
+      ## discs and texts, which plotly converts (not labels)
+      ggplot2::geom_point(
+        ggplot2::aes(.data$x, .data$y, fill = .data$cluster),
+        data = prototypes, shape = 21, size = 6, colour = "black",
+        show.legend = FALSE, inherit.aes = FALSE
+      ) +
+      ggplot2::geom_text(
+        ggplot2::aes(.data$x, .data$y, label = .data$cluster),
+        data = prototypes, fontface = "bold", size = 3.5,
+        inherit.aes = FALSE
       ) +
       ggplot2::scale_colour_discrete(drop = FALSE) +
+      ggplot2::scale_fill_discrete(drop = FALSE) +
       ggplot2::coord_equal() +
       ggplot2::labs(x = display$axes[1], y = display$axes[2])
   }
-  list(data = projected, draw = draw, axes = display$axes)
+  list(
+    data = projected, draw = draw, axes = display$axes,
+    names = map_observation_names(map)
+  )
 }
 
 #' Quantisation error of the assignments of a k-means

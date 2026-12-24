@@ -748,6 +748,10 @@ given by `fortify()` methods and by functions returning data frames.
   sizes, which a factor can split (`"sizes"`), the projection on the
   principal axes, the training and the adaptive weights. The super-clusters
   of a map have the same `"bars"` and `"profiles"` displays.
+* `som_plotly()` and `som_girafe()` draw these charts too, for a k-means,
+  for super-clusters and for the `"bars"` of a description, with tooltips
+  giving the means, the test values and the names of the observations
+  (#224).
 * The k-means behaves as the maps where it can (#221): `update()` changes a
   `kmeans_model()`, `quantisation_error()` takes new data and other weights,
   and a map or a k-means starts from a fitted k-means

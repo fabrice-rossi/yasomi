@@ -6,7 +6,7 @@
 \usage{
 \method{som_girafe}{som_description}(
   object,
-  type = c("labels", "heatmap"),
+  type = c("labels", "heatmap", "bars"),
   n = 2,
   threshold = 2,
   tooltip = "glyph",
@@ -54,7 +54,9 @@ as in \link[=som_plotly.som_description]{som_plotly()}), and
 the units of the group hovered are outlined. The tooltip of each tile of
 the \code{"heatmap"} display gives the mean of the variable (or the
 proportion of the level) in the group and over all the observations, the
-test value and its p-value.
+test value and its p-value. The tooltip of each bar of the \code{"bars"}
+display gives the same means, their difference in standard deviations
+and the test value; the variable hovered is outlined in every group.
 }
 \examples{
 \dontshow{if (rlang::is_installed(c("ggplot2", "ggiraph"))) withAutoprint(\{ # examplesIf}
@@ -93,6 +95,7 @@ Other graphical tools:
 \code{\link[=som_girafe_options]{som_girafe_options()}},
 \code{\link[=som_plotly]{som_plotly()}},
 \code{\link[=som_plotly.gtm_fit]{som_plotly.gtm_fit()}},
+\code{\link[=som_plotly.kmeans_fit]{som_plotly.kmeans_fit()}},
 \code{\link[=som_plotly.som_description]{som_plotly.som_description()}},
 \code{\link[=som_plotly.som_super_cluster]{som_plotly.som_super_cluster()}},
 \code{\link[=som_rgl]{som_rgl()}}

@@ -907,11 +907,11 @@ description_bars <- function(description, labels, threshold, group_name) {
     levels = c("above", "below")
   )
   description$marked <- abs(description$test_value) >= threshold
-  draw <- function() {
-    ggplot2::ggplot(description, ggplot2::aes(
+  draw <- function(tips = NULL) {
+    chart_plot(description, ggplot2::aes(
       .data$deviation, .data$label,
       fill = .data$sign, alpha = .data$marked
-    )) +
+    ), tips) +
       ggplot2::geom_col(show.legend = TRUE) +
       ggplot2::geom_vline(xintercept = 0, linewidth = 0.3) +
       ggplot2::facet_wrap(

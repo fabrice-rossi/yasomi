@@ -870,8 +870,8 @@ super_cluster_charts <- function(object, type, dots, call) {
 gtm_super_cluster_type <- function(type, trees) {
   match.arg(type, c(
     "means", "responsibilities", "magnification", "mass", "components",
-    "prototypes",
-    if (trees) c("dendrogram", "variance", "bars", "profiles")
+    "prototypes", "bars", "profiles",
+    if (trees) c("dendrogram", "variance")
   ))
 }
 

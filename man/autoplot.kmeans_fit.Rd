@@ -92,8 +92,8 @@ means of the cluster;
 \item \code{"sizes"} (default otherwise): the sizes of the clusters, as bars. With
 \code{fill}, a categorical variable, each bar is split between its levels;
 \item \code{"projection"}: the observations, coloured by cluster, and the
-prototypes, numbered, on the first two principal axes of the data
-(vector data only);
+prototypes, as numbered discs, on the first two principal axes of the
+data (vector data only);
 \item \code{"training"}: the quantisation error after each assignment of the
 observations, for the start that is kept;
 \item \code{"weights"}: the adaptive weights of the variables, or of several
@@ -129,6 +129,7 @@ Other k-means:
 \code{\link[=kmeans_model]{kmeans_model()}},
 \code{\link{kmeans_tidiers}},
 \code{\link[=predict.kmeans_numeric]{predict.kmeans_numeric()}},
+\code{\link[=som_plotly.kmeans_fit]{som_plotly.kmeans_fit()}},
 \code{\link[=summary.kmeans_fit]{summary.kmeans_fit()}}
 
 Other graphical tools:
@@ -156,6 +157,7 @@ Other graphical tools:
 \code{\link[=som_girafe_options]{som_girafe_options()}},
 \code{\link[=som_plotly]{som_plotly()}},
 \code{\link[=som_plotly.gtm_fit]{som_plotly.gtm_fit()}},
+\code{\link[=som_plotly.kmeans_fit]{som_plotly.kmeans_fit()}},
 \code{\link[=som_plotly.som_description]{som_plotly.som_description()}},
 \code{\link[=som_plotly.som_super_cluster]{som_plotly.som_super_cluster()}},
 \code{\link[=som_rgl]{som_rgl()}}

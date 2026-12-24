@@ -84,6 +84,7 @@ Other k-means:
 \code{\link[=format.kmeans_model]{format.kmeans_model()}},
 \code{\link[=kmeans_model]{kmeans_model()}},
 \code{\link{kmeans_tidiers}},
+\code{\link[=som_plotly.kmeans_fit]{som_plotly.kmeans_fit()}},
 \code{\link[=summary.kmeans_fit]{summary.kmeans_fit()}}
 }
 \concept{k-means}

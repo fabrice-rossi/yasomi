@@ -167,6 +167,7 @@ reference:
   - kmeans_tidiers
   - summary.kmeans_fit
   - autoplot.kmeans_fit
+  - som_plotly.kmeans_fit
   - format.kmeans_model
 - title: "Clustering with tidyclust"
   desc: >

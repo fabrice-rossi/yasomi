@@ -35,6 +35,11 @@
 #' the variable (or the proportion of the level) in the group and over all
 #' the observations, the test value and its p-value.
 #'
+#' The `"bars"` display is converted from the chart of `autoplot()` by
+#' [plotly::ggplotly()]. The tooltip of each bar gives the mean of the
+#' variable in the group and over all the observations, their difference in
+#' standard deviations and the test value.
+#'
 #' The tooltip of a vertex of a projected graph gives its number of
 #' observations, the weight of the edges within it (their number, in a
 #' graph without weights) and its heaviest edges to other vertices; that of
@@ -81,7 +86,7 @@
 #' som_plotly(variable_importance(map))
 #' @export
 som_plotly.som_description <- function(object,
-                                       type = c("labels", "heatmap"),
+                                       type = c("labels", "heatmap", "bars"),
                                        n = 2, threshold = 2,
                                        tooltip = "glyph",
                                        glyph_size = 120,
@@ -94,6 +99,9 @@ som_plotly.som_description <- function(object,
   display <- description_display(object, type, n, threshold, call = call)
   if (type == "heatmap") {
     return(with_touch(description_heatmap_plotly(display$data)))
+  }
+  if (type == "bars") {
+    return(chart_plotly(display, type))
   }
   if ("glyph" %in% tooltip) {
     check_number(glyph_size, positive = TRUE, arg = "glyph_size", call = call)
