@@ -632,7 +632,8 @@ given by `fortify()` methods and by functions returning data frames.
   unit is the most probable one, and the distances between prototypes and
   the magnification factors follow its Fisher information. `predict()`,
   the tidiers, `som_impute()`, `som_tune()` and the displays work as for
-  the other GTMs, and data with factors only have no Gaussian noise
+  the other GTMs, and data with factors only have no Gaussian noise.
+  `vignette("gtm")` compares it with the coded factors on the countries
   (#227).
 
 ## Grids and preprocessing
