@@ -81,8 +81,9 @@ being skipped).}
 (default), the values computed or smoothed over the whole map (filled
 contours of the magnification factors), or \code{"cells"}, the values of
 the units in their cells (the magnification factors on a logarithmic
-scale). For \code{"components"} with \code{planes}, also the form of the
-factors: \code{"main"} (default), \code{"props"} or \code{"bars"} (see Details).}
+scale). For \code{"components"}, also the form of the factors, those of
+the training data and those of \code{planes}: \code{"main"} (default),
+\code{"props"} or \code{"bars"} (see Details).}
 
 \item{observation}{for \code{"responsibilities"}: the observation, its index
 or its name (a row name of the data).}
@@ -138,12 +139,13 @@ outside the map of a sphere; with \code{form = "cells"}, see
 column \code{r_squared}, the share of the variance of the variable
 explained by the map, and with \code{fade = TRUE} a column \code{density}, the
 density of the observations relative to its mean over the map. With
-\code{planes}, the columns of \code{\link[=fortify.som_fit]{fortify.som_fit()}} (\code{unit}, \code{x}, \code{y},
+\code{planes}, and for a GTM fitted with factors, the columns of
+\code{\link[=fortify.som_fit]{fortify.som_fit()}} (\code{unit}, \code{x}, \code{y},
 \code{group}, \code{variable}, \code{kind}, \code{value}, \code{relative} and \code{level}): the
 smooth planes give their nodes, \code{unit} and \code{group} missing, the main
 level of a factor its share in \code{value}; the cells and the bars give
 their polygons. \code{r_squared} is missing for the planes of the levels
-of a factor;
+of a factor that is not a training variable;
 \item \code{"prototypes"} and \code{"projection"}: see \code{\link[=fortify.som_fit]{fortify.som_fit()}};
 \item \code{"training"}: one row per iteration, with columns \code{iteration} and
 \code{log_likelihood}.
@@ -215,10 +217,25 @@ over a unit spacing. A GTM of principal coordinates draws the planes
 of the original variables (see the section "Principal coordinates" of
 \code{\link[=fit.gtm_model]{fit.gtm_model()}}).
 
+A GTM fitted with factors (see the section "Factors and formulas" of
+\code{\link[=fit.gtm_model]{fit.gtm_model()}}) draws one plane per variable, and \code{variables} then
+names the variables of the data, not their columns. A factor is drawn
+whole, from the proportions of its levels that the mapping gives at
+each place of the map (the coordinates of its indicators, their
+coding undone): its main level, the level of largest proportion, whose
+colour fades to white as this proportion decreases. With \code{"bars"} in
+\code{form}, the proportions of the levels at each unit are drawn as bars,
+and with \code{"props"} each level has its own plane. The title of the
+plane of a factor gives the share of the variance of its indicators,
+taken together as the map codes them, that the map explains. The
+planes of several kinds are one plot each, combined by patchwork (in
+Suggests).
+
 \code{planes}, a one-sided formula, chooses the planes, in its order, as
 for a self-organising map (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}): each term
 separated by \code{+} gives one plane or more. A training variable shows
-the mapping, as above. Any other term is evaluated in \code{data}, one row
+the mapping, as above, a factor of the training data included. Any
+other term is evaluated in \code{data}, one row
 per training observation (by default the training data of a GTM of
 vector data), and drawn as a property landscape (Lin et al., 2018):
 \itemize{

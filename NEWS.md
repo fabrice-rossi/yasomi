@@ -605,6 +605,13 @@ given by `fortify()` methods and by functions returning data frames.
   model is an approximation for the indicators: the proportions of the
   levels given by the mapping sum to 1 but can leave the interval from 0 to
   1 (#226).
+* The component planes of a GTM fitted with factors show one plane per
+  variable, as those of a SOM: a factor is drawn whole from the
+  proportions of its levels given by the mapping, as its main level, in
+  bars or with a plane per level (`form`), with the share of the variance
+  of its indicators that the map explains in its title. `planes` mixes
+  these variables with property landscapes, and `som_girafe()` and
+  `som_plotly()` draw them too, the latter in cells (#226).
 * The smooth component planes of a GTM on a sphere no longer fail when
   the posterior mass is nowhere below half its mean, so that nothing is
   faded.

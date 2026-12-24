@@ -21,8 +21,10 @@
 #' responsibility, the variable of a component plane). The units of the
 #' smooth displays only sample the latent space and are not drawn. The
 #' component planes show one variable at a time, chosen in a menu, faded
-#' as in [autoplot.gtm_fit()]; the smooth planes of `planes` must be
-#' numerical, the factors being drawn in cells (`form = "cells"`). The
+#' as in [autoplot.gtm_fit()]; the smooth planes must be numerical, the
+#' factors being drawn in cells (`form = "cells"`), which is the default
+#' form of the planes of a GTM fitted with factors when they include one.
+#' The
 #' glyphs of the prototypes are switched by
 #' buttons, and a variable is highlighted across them, as in the
 #' `"prototypes"` display of [som_plotly()].
@@ -168,6 +170,9 @@ gtm_plotly_display <- function(object, type, options, given,
     chosen <- glyph_options(options, given, call)
     options <- chosen$options
     given <- chosen$given
+  }
+  if (type == "components") {
+    options <- gtm_plotly_form(object, options, given, call)
   }
   display <- gtm_display(object, type, options, given, call, extra)
   if (converted) {
@@ -539,6 +544,35 @@ mean_marker <- function() {
   list(
     color = "#FFFFFF", size = 10, line = list(color = "#000000", width = 1.5)
   )
+}
+
+#' Form of the planes of the variables of a GTM with factors in plotly
+#'
+#' The smooth planes of plotly are heatmaps of numbers: unless `form` is
+#' given, the planes of the variables of a GTM fitted with factors are
+#' drawn in cells when they include a factor.
+#'
+#' @param object a fitted GTM.
+#' @param options the options of the display.
+#' @param given the names of the arguments given by the user.
+#' @param call the environment of the call, for the error messages.
+#' @returns `options`, with `form = "cells"` when the planes are those of
+#'   the variables (no `planes`), include a factor, and `form` is not
+#'   given.
+#' @noRd
+gtm_plotly_form <- function(object, options, given, call) {
+  variables <- is.null(options$planes) && !("form" %in% given)
+  if (!variables || !has_factors(object)) {
+    return(options)
+  }
+  selected <- select_variables(
+    options$variables, names(variable_columns(object)), call
+  )
+  kinds <- vapply(object$coding$variables, `[[`, "", "kind")
+  if (any(kinds[selected] == "factor")) {
+    options$form <- "cells"
+  }
+  options
 }
 
 #' Variables drawn by a display of a GTM
