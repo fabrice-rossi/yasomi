@@ -84,7 +84,38 @@
 #' clusters by the stabilities of their clusters: a cluster of stability
 #' below 0.5 is not found again in the samples.
 #'
-#' @param model the specification of the map, created by [som_model()], or
+#' @section Generative topographic mapping:
+#' With a specification created by [gtm_model()], the observations are
+#' placed at their posterior means (see [posterior_means()]), which use all
+#' their responsibilities, where a self-organising map places them on
+#' their units:
+#'
+#' - two observations are neighbours when their posterior means are at
+#'   most `radius` apart in the latent space, in spacings of the latent
+#'   grid (between the nearest copies along a direction that wraps, along
+#'   the great circle on a sphere). By default, `radius` is a tenth of the
+#'   diameter of the grid: the grid of a GTM is much finer than that of a
+#'   self-organising map, and a radius of 1 would leave almost no
+#'   neighbours;
+#' - the probability that two observations are neighbours by chance is the
+#'   proportion of the pairs of observations that are neighbours on each
+#'   map, as for a self-organising map;
+#' - `measures` are `"log_likelihood"`, the mean log-likelihood of the
+#'   observations (see [logLik()][logLik.gtm_fit()]), and
+#'   `"quantisation_error"` by default; `"topographic_error"` and
+#'   `"kaski_lagus_error"` on request. A GTM whose log-likelihood falls out
+#'   of the bag fits the sample rather than the data;
+#' - the super-cluster of an observation is its most probable one (see
+#'   [predict()][predict.som_super_cluster()]).
+#'
+#' The reference map gives the warnings of [fit()][fit.gtm_model()]; those
+#' of the bootstrap maps are not shown. The result has class
+#' `"gtm_reliability"` before `"som_reliability"`, and `glance()` gives the
+#' columns `log_likelihood`, `log_likelihood_in_bag` and
+#' `log_likelihood_out_of_bag` before those of the errors.
+#'
+#' @param model the specification of the map, created by [som_model()] or
+#'   [gtm_model()] (see the section "Generative topographic mapping"), or
 #'   of a k-means, created by [kmeans_model()] (see the section
 #'   "k-means").
 #' @param data the data, as for [fit()]: a matrix or data frame of
@@ -93,14 +124,16 @@
 #' @param n_boot the number of bootstrap samples.
 #' @param weights optional weights of the observations, as for [fit()].
 #' @param radius the largest distance on the grid between the units of two
-#'   observations that are neighbours.
+#'   observations that are neighbours; for a GTM, between their posterior
+#'   means (by default a tenth of the diameter of the grid).
 #' @param clusters `NULL` (default) or a function that groups the units of a
 #'   fitted map into super-clusters: it takes a fitted map and returns an
 #'   object of class `"som_super_cluster"` with a cut (see [super_cluster()])
 #'   or a vector with the super-cluster of each unit.
 #' @param measures the errors computed on the bootstrap maps: one or more
 #'   of `"quantisation_error"`, `"topographic_error"` and
-#'   `"kaski_lagus_error"` (default, all of them).
+#'   `"kaski_lagus_error"` (default, all of them); for a GTM, see its
+#'   section.
 #' @param diagonals whether the diagonal units of a rectangular grid are
 #'   neighbours, for the topographic error and the error of Kaski and Lagus
 #'   (see [topographic_error()]). The neighbourhood frequencies depend on
@@ -168,6 +201,9 @@
 #'
 #' # the stability of the clusters of a k-means
 #' som_reliability(kmeans_model(3), X, n_boot = 20)
+#'
+#' # a generative topographic mapping
+#' som_reliability(gtm_model(som_grid(14, 10)), X, n_boot = 10)
 #' @export
 som_reliability <- function(model, data, n_boot = 100, weights = NULL,
                             radius = 1, clusters = NULL,
@@ -180,6 +216,22 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
   kmeans <- inherits(model, "kmeans_model")
   check_count(n_boot)
   check_flag(verbose)
+  check_cluster_function(clusters, call)
+  if (inherits(model, "gtm_model")) {
+    check_flag(diagonals)
+    if (!missing(radius)) {
+      check_number(radius)
+    }
+    if (!is.null(weights)) {
+      check_weights(weights, data_size(
+        prepare_training_data(data, NULL, model, call = call)
+      ))
+    }
+    return(gtm_reliability(
+      model, data, n_boot, weights, if (!missing(radius)) radius, clusters,
+      if (!missing(measures)) measures, diagonals, verbose, call
+    ))
+  }
   if (kmeans) {
     ## two observations are neighbours when they share their cluster
     unused <- c("radius", "measures", "diagonals")[c(
@@ -203,14 +255,6 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
     check_number(radius)
     measures <- unique(match.arg(measures, several.ok = TRUE))
     check_flag(diagonals)
-  }
-  if (!is.null(clusters) && !is.function(clusters)) {
-    cli::cli_abort(
-      c("{.arg clusters} must be a function",
-        "x" = "{.arg clusters} is {.obj_type_friendly {clusters}}.",
-        "i" = "For instance {.code function(map) super_cluster(map, k = 4)}."
-      )
-    )
   }
   if (kmeans) {
     check_not_table(data)
@@ -290,28 +334,80 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
   if (verbose) {
     cli::cli_progress_done(.envir = call)
   }
+  reliability_result(
+    fitted, reference$unit, counts, chance,
+    near[reference$unit, reference$unit], measures, in_bag, out_of_bag,
+    jaccard, radius, diagonals, observation_names(data),
+    if (kmeans) "kmeans_reliability"
+  )
+}
+
+#' Check the argument `clusters` of `som_reliability()`
+#'
+#' @param clusters `NULL` or a function.
+#' @param call the environment of the call, for the error message.
+#' @returns `NULL`, invisibly, or an error.
+#' @noRd
+check_cluster_function <- function(clusters, call) {
+  if (!is.null(clusters) && !is.function(clusters)) {
+    cli::cli_abort(
+      c("{.arg clusters} must be a function",
+        "x" = "{.arg clusters} is {.obj_type_friendly {clusters}}.",
+        "i" = "For instance {.code function(map) super_cluster(map, k = 4)}."
+      ),
+      call = call
+    )
+  }
+  invisible(NULL)
+}
+
+#' Results of a reliability study
+#'
+#' @param fitted the model fitted to the whole data.
+#' @param unit the unit (the cluster of a k-means) of each observation in
+#'   this model.
+#' @param counts the number of bootstrap models on which each pair of
+#'   observations are neighbours.
+#' @param chance the probability that two observations are neighbours by
+#'   chance, for each bootstrap model.
+#' @param reference_near the pairs of observations that are neighbours in
+#'   the model fitted to the whole data, a logical matrix.
+#' @param measures the errors measured.
+#' @param in_bag,out_of_bag their values on the observations of each
+#'   sample and on the others (bootstrap models x measures).
+#' @param jaccard `NULL`, or the Jaccard similarities of the clusters
+#'   (bootstrap models x clusters).
+#' @param radius,diagonals the arguments of `som_reliability()`.
+#' @param names the names of the observations, or `NULL`.
+#' @param class the class of the result, before `"som_reliability"`:
+#'   `NULL`, `"kmeans_reliability"` or `"gtm_reliability"`.
+#' @returns An object of class `"som_reliability"`.
+#' @noRd
+reliability_result <- function(fitted, unit, counts, chance, reference_near,
+                               measures, in_bag, out_of_bag, jaccard, radius,
+                               diagonals, names, class) {
+  n_boot <- length(chance)
   frequency <- counts / n_boot
   p <- mean(chance)
   pairs <- counts[upper.tri(counts)]
   differs <- stats::pbinom(pairs, n_boot, p) <= 0.025 |
     stats::pbinom(pairs - 1L, n_boot, p, lower.tail = FALSE) <= 0.025
-  reference_near <- near[reference$unit, reference$unit]
   diag(reference_near) <- FALSE
   stability <- rowSums(frequency * reference_near) / rowSums(reference_near)
   stability[rowSums(reference_near) == 0] <- NA_real_
   cluster_summary <- NULL
-  if (!is.null(clusters)) {
+  if (!is.null(jaccard)) {
     cluster_summary <- data.frame(
-      super_cluster = seq_len(k),
+      super_cluster = seq_len(ncol(jaccard)),
       jaccard = colMeans(jaccard),
       dissolved = colMeans(jaccard < 0.5)
     )
   }
   observations <- data.frame(
-    observation = seq_len(n), unit = reference$unit, stability = stability,
-    row.names = observation_names(data)
+    observation = seq_along(unit), unit = unit, stability = stability,
+    row.names = names
   )
-  if (kmeans) {
+  if (identical(class, "kmeans_reliability")) {
     ## the units of a k-means are its clusters
     names(observations)[2] <- "cluster"
     names(cluster_summary)[1] <- "cluster"
@@ -329,7 +425,7 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
       clusters = cluster_summary, jaccard = jaccard,
       n_boot = as.integer(n_boot), radius = radius, diagonals = diagonals
     ),
-    class = c(if (kmeans) "kmeans_reliability", "som_reliability")
+    class = c(class, "som_reliability")
   )
 }
 
@@ -342,6 +438,7 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
 #' @noRd
 error_measure <- function(measure, diagonals = FALSE) {
   switch(measure,
+    log_likelihood = mean_log_likelihood,
     quantisation_error = quantisation_error,
     topographic_error = function(map, ...) {
       topographic_error(map, ..., diagonals = diagonals)
@@ -364,6 +461,7 @@ error_measure <- function(measure, diagonals = FALSE) {
 #' @noRd
 reliability_errors <- function(x) {
   labels <- c(
+    log_likelihood = "log-likelihood",
     quantisation_error = "quantisation error",
     topographic_error = "topographic error",
     kaski_lagus_error = "Kaski-Lagus error"
@@ -427,7 +525,16 @@ bootstrap_clusters <- function(clusters, map, call) {
       call = call
     )
   }
-  match(result, unique(result))[map$unit]
+  groups <- match(result, unique(result))
+  if (inherits(map, "gtm_fit")) {
+    ## the most probable super-cluster of each observation
+    probabilities <- group_probabilities(
+      map, groups, seq_len(max(groups)),
+      what = "The super-clusters of the observations of a GTM", call = call
+    )
+    return(max.col(probabilities, ties.method = "first"))
+  }
+  groups[map$unit]
 }
 
 #' Best Jaccard similarities between two partitions
@@ -479,6 +586,19 @@ format.som_reliability <- function(x, ...) {
         "*" = "Mean stability of the observations, which stay with those of
                their cluster: {stability}."
       ))
+    } else if (inherits(x, "gtm_reliability")) {
+      # nolint next: object_usage_linter. Used in a cli message.
+      radius <- format(x$radius, digits = 3)
+      cli::cli_h2("Reliability of a generative topographic mapping")
+      cli::cli_bullets(c(
+        "*" = "{x$n_boot} bootstrap sample{?s}; neighbours: posterior means
+               at most {radius} apart.",
+        "*" = "Pairs of observations neighbours by chance:
+               {format_percent(x$chance)}; pairs whose neighbourhood differs
+               from chance: {format_percent(x$significant)}.",
+        "*" = "Mean stability of the neighbourhoods of the observations:
+               {stability}."
+      ))
     } else {
       cli::cli_h2("Reliability of a self-organising map")
       cli::cli_bullets(c(
@@ -514,6 +634,7 @@ glance.som_reliability <- function(x, ...) {
   errors <- reliability_errors(x)
   values <- list()
   for (measure in c(
+    if (inherits(x, "gtm_reliability")) "log_likelihood",
     "quantisation_error", "topographic_error", "kaski_lagus_error"
   )) {
     row <- match(measure, errors$measure)
@@ -547,7 +668,9 @@ print.som_reliability <- function(x, ...) {
 #' - `"stability"` (default): the hit map of the reference map (see
 #'   [autoplot.som_fit()]), the cells coloured by the mean stability of the
 #'   neighbourhoods of the observations of the units; for a k-means, the
-#'   stabilities of the observations of each cluster, as box plots;
+#'   stabilities of the observations of each cluster, as box plots; for a
+#'   GTM, the posterior means of the observations (see
+#'   [autoplot.gtm_fit()]), coloured by their stability;
 #' - `"errors"`: the errors of the bootstrap maps, on the observations of
 #'   the samples (in the bag) and on the other ones (out of the bag), as box
 #'   plots, one panel per measure, with the error of the reference map as a
@@ -567,12 +690,15 @@ print.som_reliability <- function(x, ...) {
 #'   [fortify.som_fit()]), with a `fill` column, the mean stability of the
 #'   unit; for `"errors"`, one row per measure, bootstrap map and sample,
 #'   with columns `measure` (`"quantisation error"`, `"topographic error"`
-#'   or `"Kaski-Lagus error"`), `boot`, `sample` (`"in the bag"` or `"out
+#'   or `"Kaski-Lagus error"`, and `"log-likelihood"` for a GTM), `boot`,
+#'   `sample` (`"in the bag"` or `"out
 #'   of the bag"`), `error` and `whole` (the error of the reference map);
 #'   for `"clusters"`, one row per bootstrap map and super-cluster,
 #'   with columns `boot`, `super_cluster` and `jaccard`. For a k-means,
 #'   `"stability"` gives the observations (see [som_reliability()]), and
-#'   the column `super_cluster` of `"clusters"` is named `cluster`.
+#'   the column `super_cluster` of `"clusters"` is named `cluster`. For a
+#'   GTM, `"stability"` gives the data of its posterior means (see
+#'   [fortify.gtm_fit()]), `colour` being the stability.
 #' @family graphical tools
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' library(ggplot2)
@@ -619,6 +745,9 @@ reliability_display <- function(object, type, call = rlang::caller_env()) {
   if (type == "stability" && inherits(object, "kmeans_reliability")) {
     return(cluster_stability_display(object))
   }
+  if (type == "stability" && inherits(object, "gtm_reliability")) {
+    return(gtm_stability_display(object, call))
+  }
   switch(type,
     stability = {
       reference <- object$reference
@@ -661,6 +790,8 @@ errors_display <- function(object) {
   lines <- data.frame(
     measure = factor(summary$label, summary$label), whole = summary$whole
   )
+  ## a log-likelihood is not an error
+  label <- if ("log_likelihood" %in% errors$measure) "value" else "error"
   draw <- function() {
     ggplot2::ggplot(data, ggplot2::aes(.data$sample, .data$error)) +
       ggplot2::geom_hline(
@@ -671,7 +802,7 @@ errors_display <- function(object) {
       ggplot2::facet_wrap(ggplot2::vars(.data$measure),
         scales = "free_y", nrow = 1
       ) +
-      ggplot2::labs(x = NULL, y = "error")
+      ggplot2::labs(x = NULL, y = label)
   }
   list(data = data, draw = draw)
 }

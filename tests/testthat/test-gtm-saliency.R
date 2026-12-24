@@ -412,7 +412,8 @@ test_that("the functions of the maps work on a GTM with saliencies", {
   expect_setequal(importance$variable, colnames(data))
   clusters <- super_cluster(map, k = 3)
   expect_identical(
-    predict(clusters, data)$.super_cluster, clusters$cluster[map$unit]
+    predict(clusters, data)$.super_cluster,
+    max.col(responsibilities(clusters), ties.method = "first")
   )
   # tuning, by the likelihood of the observations left out
   model <- gtm_model(map$model$grid)

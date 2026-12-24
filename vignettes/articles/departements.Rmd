@@ -486,7 +486,8 @@ print(association, digits = 2)
 
 The 35 units explain most of the variance of the votes, three quarters or
 more for most of the candidates, but with three départements per unit
-they would explain much of the variance of any variable. The six
+they would explain much of the variance of any variable: the columns
+`chance` give the mean association of groups permuted at random. The six
 super-clusters explain more than half of the variance of the votes for
 Marine Le Pen, Nathalie Arthaud and Jean-Luc Mélenchon, a fifth to a half
 for the others. The permutation tests take the number of groups into

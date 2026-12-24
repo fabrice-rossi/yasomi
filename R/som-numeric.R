@@ -6,12 +6,17 @@
 #' @param prototypes a matrix of prototypes, one per row.
 #' @param data a matrix of observations, with the same columns.
 #' @param weights optional weights of the observations (1 by default).
+#' @param call the environment of the call, for the error messages.
+#' @param start `NULL`, or a guess of the closest prototype of each
+#'   observation (integers), from which its search starts: the result does
+#'   not depend on it, a good guess only shortens the search.
 #' @returns A list with components `clusters`, the index of the closest
 #'   prototype of each observation, and `error`, the weighted mean of the
 #'   squared distances between the observations and their closest
 #'   prototypes.
 #' @noRd
-bmu <- function(prototypes, data, weights, call = rlang::caller_env()) {
+bmu <- function(prototypes, data, weights, call = rlang::caller_env(),
+                start = NULL) {
   check_dimension(data, ncol(prototypes), "one column per variable of the map",
     rows = FALSE, call = call
   )
@@ -22,7 +27,7 @@ bmu <- function(prototypes, data, weights, call = rlang::caller_env()) {
   }
   cpp_bmu(
     as.matrix(prototypes), as.matrix(data), as.double(weights),
-    yasomi_threads()
+    yasomi_threads(), start
   )
 }
 

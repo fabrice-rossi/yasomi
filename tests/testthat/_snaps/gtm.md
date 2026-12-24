@@ -254,11 +254,11 @@
       ! `keep_data` must be `TRUE` or `FALSE`
       x `keep_data` is "yes".
     Code
-      fit(model, list(dist(data), dist(data)))
+      fit(model, table(iris$Species, iris$Sepal.Length > 5.8))
     Condition
       Error in `fit()`:
-      ! The GTM is implemented for vector data, their principal coordinates, dissimilarities and kernels
-      x `data` holds several dissimilarities.
+      ! The GTM is implemented for vector data, their principal coordinates, dissimilarities, kernels and their Nyström approximations
+      x `data` holds a contingency table.
       i Fit a self-organising map with `som_model()`.
     Code
       fit(update(model, dimension = 2), data)

@@ -201,7 +201,7 @@ which differ more from each other than the high income ones.
 hierarchical clustering of their prototypes (see
 `vignette("clustering")`). The super-clusters are drawn by the displays of
 the GTM, by default over the posterior means: the countries are coloured
-by the super-cluster of their unit of largest responsibility.
+by their most probable super-cluster.
 
 ```{r super-clusters}
 #| fig.alt: >
@@ -218,18 +218,77 @@ autoplot(clusters)
 ```
 
 The first super-cluster holds 40 of the high income countries, and the
-last one eight African countries, six of them of low income. The
+last one nine African countries, seven of them of low income. The
 magnification factors tell how to read the borders. The border between the
 first two super-clusters crosses the region where the map stretches least:
 it cuts a continuum of countries, and another method could place it
 elsewhere. The last two super-clusters lie where the map stretches most,
-and their countries differ more. The countries close to a border may be
-shared between two super-clusters: the posterior mean of a few of them
-lies on the other side of the border from their unit of largest
-responsibility.
+and their countries differ more.
+
+A GTM shares each country among its units, hence among the
+super-clusters. `responsibilities()` gives the probability of each
+super-cluster for each country, the sum of the responsibilities of its
+units, and the super-cluster of a country is its most probable one:
+
+```{r super-cluster-probabilities}
+probabilities <- responsibilities(clusters)
+round(probabilities[c("France", "Albania", "Angola", "Hungary"), ], 2)
+certain <- apply(probabilities, 1, max)
+table(cut(certain, c(0, 0.6, 0.9, 1)))
+```
+
+France belongs to the first super-cluster for certain, whereas Hungary is
+shared between the first two. The most probable super-cluster of
+`r sum(certain > 0.9)` of the `r nrow(X)` countries has a probability
+above 0.9, and that of `r sum(certain <= 0.6)` countries a probability of
+0.6 at most: their posterior means lie close to a border, sometimes
+across it. `predict()` returns the most probable super-cluster of each
+country with its probability, and `describe_units()` and
+`som_association()` weight the countries by these probabilities (see
+`vignette("interpretation")`).
 
 The other displays of the GTM show the borders too, e.g.
 `autoplot(clusters, type = "mass")`.
+
+## Reliability
+
+`som_reliability()` fits the GTM to bootstrap samples of the countries,
+as it does for a SOM (see `vignette("clustering")`). It places the
+countries at their posterior means: two countries are neighbours on a map
+when their posterior means are at most `radius` apart, by default a tenth
+of the diameter of the latent grid, 2.8 spacings here.
+
+```{r reliability, fig.height = 4.6}
+#| fig.alt: >
+#|   The posterior means of the countries, coloured by their stability,
+#|   from dark purple (0.2) to yellow (0.9), over the magnification
+#|   factors in grey bands. Most countries are green, between 0.5 and
+#|   0.8. The yellow ones are at the top edge and in the left half of
+#|   the map, the few blue and purple ones in its centre and on its
+#|   right. Three countries are grey, in the corners of the right edge
+#|   and at the bottom.
+set.seed(2)
+reliability <- som_reliability(model, X,
+  n_boot = 20,
+  clusters = function(map) super_cluster(map, k = 4)
+)
+reliability
+autoplot(reliability) +
+  theme(legend.position = "bottom", legend.box = "vertical")
+```
+
+The stability of a country is the frequency with which its neighbours on
+the map above are still its neighbours on the bootstrap maps. Three
+countries, in grey, have no neighbour within this radius, hence no
+stability. The log-likelihood of the countries left out of a sample is
+much lower than that of the countries of the sample: with 121 countries,
+the mapping fits its sample better than other countries, which the
+cross-validation of the section "Choosing the basis functions" measures.
+The super-clusters are not stable: their mean Jaccard similarities with
+those of the bootstrap maps are around 0.5, the value below which a
+cluster is considered dissolved, and below the 0.75 of a stable one. As
+the probabilities above suggested, their borders cut a continuum of
+countries.
 
 ## Component planes
 
@@ -1076,6 +1135,14 @@ ones: the horizontal coordinates of their posterior means correlate at
 `r round(cor(posterior_means(gtm)$x, posterior_means(manhattan)$x), 2)`.
 The component planes, the prototypes and the projection need vectors: the
 prototypes of the relational GTM are combinations of the countries.
+
+A list of dissimilarities is combined into one, the square root of the
+sum of their squares, as for a SOM, with weights 1: a GTM does not adapt
+them. On many observations, the GTM of the whole dissimilarities is
+costly, as its prototypes have one coefficient per observation:
+`nystrom_data()` places the observations by their dissimilarities to a
+few landmarks, and `fit()` fits the GTM of vector data to these
+coordinates (see `vignette("dissimilarities")`).
 
 ## References
 

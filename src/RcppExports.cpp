@@ -11,8 +11,8 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // cpp_bmu
-List cpp_bmu(NumericMatrix prototypes, NumericMatrix data, NumericVector weights, int threads);
-RcppExport SEXP _yasomi_cpp_bmu(SEXP prototypesSEXP, SEXP dataSEXP, SEXP weightsSEXP, SEXP threadsSEXP) {
+List cpp_bmu(NumericMatrix prototypes, NumericMatrix data, NumericVector weights, int threads, Nullable<IntegerVector> start);
+RcppExport SEXP _yasomi_cpp_bmu(SEXP prototypesSEXP, SEXP dataSEXP, SEXP weightsSEXP, SEXP threadsSEXP, SEXP startSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -20,7 +20,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< NumericMatrix >::type data(dataSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type weights(weightsSEXP);
     Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
-    rcpp_result_gen = Rcpp::wrap(cpp_bmu(prototypes, data, weights, threads));
+    Rcpp::traits::input_parameter< Nullable<IntegerVector> >::type start(startSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_bmu(prototypes, data, weights, threads, start));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -62,6 +63,25 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< NumericMatrix >::type y(ySEXP);
     Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
     rcpp_result_gen = Rcpp::wrap(cpp_cross_distances(x, y, threads));
+    return rcpp_result_gen;
+END_RCPP
+}
+// cpp_gtm_posterior
+List cpp_gtm_posterior(NumericMatrix values, Nullable<NumericVector> row_norms, Nullable<NumericVector> column_norms, double beta, NumericVector dimension, Nullable<NumericVector> nu, Nullable<NumericMatrix> offsets, Nullable<NumericVector> weights, int threads);
+RcppExport SEXP _yasomi_cpp_gtm_posterior(SEXP valuesSEXP, SEXP row_normsSEXP, SEXP column_normsSEXP, SEXP betaSEXP, SEXP dimensionSEXP, SEXP nuSEXP, SEXP offsetsSEXP, SEXP weightsSEXP, SEXP threadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type values(valuesSEXP);
+    Rcpp::traits::input_parameter< Nullable<NumericVector> >::type row_norms(row_normsSEXP);
+    Rcpp::traits::input_parameter< Nullable<NumericVector> >::type column_norms(column_normsSEXP);
+    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type dimension(dimensionSEXP);
+    Rcpp::traits::input_parameter< Nullable<NumericVector> >::type nu(nuSEXP);
+    Rcpp::traits::input_parameter< Nullable<NumericMatrix> >::type offsets(offsetsSEXP);
+    Rcpp::traits::input_parameter< Nullable<NumericVector> >::type weights(weightsSEXP);
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_gtm_posterior(values, row_norms, column_norms, beta, dimension, nu, offsets, weights, threads));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -179,10 +199,11 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_yasomi_cpp_bmu", (DL_FUNC) &_yasomi_cpp_bmu, 4},
+    {"_yasomi_cpp_bmu", (DL_FUNC) &_yasomi_cpp_bmu, 5},
     {"_yasomi_cpp_bmu_heskes", (DL_FUNC) &_yasomi_cpp_bmu_heskes, 5},
     {"_yasomi_cpp_second_bmu", (DL_FUNC) &_yasomi_cpp_second_bmu, 3},
     {"_yasomi_cpp_cross_distances", (DL_FUNC) &_yasomi_cpp_cross_distances, 3},
+    {"_yasomi_cpp_gtm_posterior", (DL_FUNC) &_yasomi_cpp_gtm_posterior, 9},
     {"_yasomi_cpp_online_som", (DL_FUNC) &_yasomi_cpp_online_som, 10},
     {"_yasomi_cpp_online_relational", (DL_FUNC) &_yasomi_cpp_online_relational, 13},
     {"_yasomi_cpp_partial_sums", (DL_FUNC) &_yasomi_cpp_partial_sums, 4},

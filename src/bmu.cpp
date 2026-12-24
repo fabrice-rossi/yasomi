@@ -341,16 +341,32 @@ double weighted_error(const double *squared, const double *weights,
 //' @param data a matrix of observations, with the same columns.
 //' @param weights the weights of the observations.
 //' @param threads the number of threads.
+//' @param start `NULL`, or a guess of the best matching unit of each
+//'   observation (from 1), from which its search starts: the result does
+//'   not depend on it, a good guess only shortens the search.
 //' @returns As `bmu()`.
 //' @noRd
 // [[Rcpp::export]]
 List cpp_bmu(NumericMatrix prototypes, NumericMatrix data,
-             NumericVector weights, int threads = 1) {
+             NumericVector weights, int threads = 1,
+             Nullable<IntegerVector> start = R_NilValue) {
   check_shape(prototypes.ncol() == data.ncol(),
               "the prototypes and the data have different numbers of columns");
   check_shape(weights.size() == data.nrow(),
               "one weight per observation is needed");
   IntegerVector clusters(data.nrow());
+  if (start.isNotNull()) {
+    IntegerVector guess(start);
+    check_shape(guess.size() == data.nrow(),
+                "one guess per observation is needed");
+    // a missing or impossible guess starts from the first unit
+    for (R_xlen_t i = 0; i < guess.size(); i++) {
+      const int unit = guess[i];
+      const bool valid =
+          unit != NA_INTEGER && unit >= 1 && unit <= prototypes.nrow();
+      clusters[i] = valid ? unit - 1 : 0;
+    }
+  }
   double error;
   bmu_assign(prototypes.begin(), prototypes.nrow(), data.begin(), data.nrow(),
              data.ncol(), weights.begin(), clusters.begin(), &error, threads,

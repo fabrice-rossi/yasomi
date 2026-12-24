@@ -22,7 +22,9 @@
 coded, see the section "Factors and formulas"), the principal
 coordinates of vector data (see the section "Principal coordinates"),
 a \code{"dist"} object or a kernel matrix (see the section "Dissimilarities
-and kernels").}
+and kernels"), a list of \code{"dist"} objects or a Nyström approximation
+(see the section "Several dissimilarities and Nyström
+approximations").}
 
 \item{formula}{an optional one-sided formula, the variables of \code{data} (a
 data frame) to which the mapping is fitted (see the section "Factors
@@ -334,6 +336,31 @@ the original variables. The magnification factors are those of the
 mapping in the space of the original variables, as the principal axes
 are orthonormal. The data cannot be scaled by \code{scaling} in
 \code{\link[=gtm_model]{gtm_model()}}: scale them before their reduction.
+}
+
+\section{Several dissimilarities and Nyström approximations}{
+
+A list of \code{"dist"} objects on the same observations is combined into
+the dissimilarity \eqn{\sqrt{\sum_m d_m^2}}{sqrt(sum_m d[m]^2)}, to
+which the GTM of dissimilarities is fitted (see the section "Several
+dissimilarities" of \link[=fit.som_model]{fit()}). The dissimilarities all
+have the weight 1, kept in the component \code{dissimilarity_weights}, so
+that they should be on comparable scales: a GTM does not adapt their
+weights, as a self-organising map can. New observations are given as a
+list of matrices, one per dissimilarity.
+
+The GTM of a Nyström approximation of dissimilarities or of a kernel
+(see \code{\link[=nystrom_data]{nystrom_data()}}) is the GTM of vector data fitted to the
+coordinates of the observations on the axes of the landmarks: an
+iteration costs as much as that of vector data with as many variables
+as there are axes, where the GTM of the whole dissimilarities grows
+with the square of the number of observations. Its log-likelihood is
+that of the coordinates, the dimension of the Gaussians their number,
+and the displays draw the coordinates. New observations are given by
+their dissimilarities (or kernel values) to the landmarks, as for a
+self-organising map. The coordinates cannot be scaled by \code{scaling} in
+\code{\link[=gtm_model]{gtm_model()}}: scale the dissimilarities before the approximation, as
+the mapping collapses on data with large units (see Details).
 }
 
 \examples{

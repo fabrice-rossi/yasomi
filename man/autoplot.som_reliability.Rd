@@ -25,11 +25,14 @@ frame: for \code{"stability"}, that of the hit map (see
 \code{\link[=fortify.som_fit]{fortify.som_fit()}}), with a \code{fill} column, the mean stability of the
 unit; for \code{"errors"}, one row per measure, bootstrap map and sample,
 with columns \code{measure} (\code{"quantisation error"}, \code{"topographic error"}
-or \code{"Kaski-Lagus error"}), \code{boot}, \code{sample} (\code{"in the bag"} or \code{"out of the bag"}), \code{error} and \code{whole} (the error of the reference map);
+or \code{"Kaski-Lagus error"}, and \code{"log-likelihood"} for a GTM), \code{boot},
+\code{sample} (\code{"in the bag"} or \code{"out of the bag"}), \code{error} and \code{whole} (the error of the reference map);
 for \code{"clusters"}, one row per bootstrap map and super-cluster,
 with columns \code{boot}, \code{super_cluster} and \code{jaccard}. For a k-means,
 \code{"stability"} gives the observations (see \code{\link[=som_reliability]{som_reliability()}}), and
-the column \code{super_cluster} of \code{"clusters"} is named \code{cluster}.
+the column \code{super_cluster} of \code{"clusters"} is named \code{cluster}. For a
+GTM, \code{"stability"} gives the data of its posterior means (see
+\code{\link[=fortify.gtm_fit]{fortify.gtm_fit()}}), \code{colour} being the stability.
 }
 \description{
 \code{autoplot()} draws the results of \code{\link[=som_reliability]{som_reliability()}}. \code{fortify()} gives
@@ -41,7 +44,9 @@ The display is chosen by \code{type}:
 \item \code{"stability"} (default): the hit map of the reference map (see
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}), the cells coloured by the mean stability of the
 neighbourhoods of the observations of the units; for a k-means, the
-stabilities of the observations of each cluster, as box plots;
+stabilities of the observations of each cluster, as box plots; for a
+GTM, the posterior means of the observations (see
+\code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}), coloured by their stability;
 \item \code{"errors"}: the errors of the bootstrap maps, on the observations of
 the samples (in the bag) and on the other ones (out of the bag), as box
 plots, one panel per measure, with the error of the reference map as a

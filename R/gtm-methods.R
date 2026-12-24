@@ -17,8 +17,15 @@
 #' concentrated on a few units: their posterior means are then close to
 #' these units.
 #'
+#' The super-clusters of a GTM (see [super_cluster()]) group its units: the
+#' probability of a super-cluster given an observation is the sum of the
+#' responsibilities of its units, which `responsibilities()` gives for the
+#' super-clusters of a GTM. The super-cluster of an observation is its
+#' most probable one (see [predict()][predict.som_super_cluster()]).
+#'
 #' @param object a fitted GTM, an object of class `"gtm_fit"` (see
-#'   [fit.gtm_model()]).
+#'   [fit.gtm_model()]); for `responsibilities()`, also the super-clusters
+#'   of a GTM, an object of class `"som_super_cluster"` with a cut.
 #' @param new_data optional new observations, represented as for
 #'   [predict()][predict.som_numeric()]: for a GTM of vector data, a numeric
 #'   matrix or data frame with the variables of the data (the original
@@ -31,7 +38,8 @@
 #'   squared norms of the new observations in the feature space of the
 #'   kernel (see [predict()][predict.som_numeric()]).
 #' @returns `responsibilities()` returns a matrix with one row per
-#'   observation and one column per unit, whose rows sum to one.
+#'   observation and one column per unit (per super-cluster for the
+#'   super-clusters of a GTM), whose rows sum to one.
 #'   `posterior_means()` returns a data frame with one row per observation
 #'   and columns `x` and `y`.
 #' @references Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998)
@@ -52,11 +60,20 @@
 #' autoplot(gtm, colour = iris$Species)
 #' # the responsibilities for the first observation
 #' autoplot(gtm, type = "responsibilities", observation = 1)
+#' @examples
+#' # the probabilities of three super-clusters
+#' clusters <- super_cluster(gtm, k = 3)
+#' round(responsibilities(clusters)[c(1, 51, 101), ], 3)
 #' @export
 responsibilities <- function(object, new_data = NULL, ...) {
+  call <- rlang::current_env()
+  if (inherits(object, "som_super_cluster")) {
+    check_gtm_fit(object$map, call = call)
+    check_cut(object, call = call)
+    return(super_cluster_probabilities(object, new_data, ..., call = call))
+  }
   check_gtm_fit(object)
-  gtm_responsibilities(object, new_data, ..., call = rlang::current_env())$
-    responsibilities
+  gtm_responsibilities(object, new_data, ..., call = call)$responsibilities
 }
 
 #' @rdname responsibilities
@@ -514,6 +531,7 @@ format.gtm_fit <- function(x, ...) {
     cli::cli_h2("Generative topographic mapping")
     cli::cli_ul()
     reduction_cli_item(x$reduction)
+    nystrom_cli_item(x$nystrom)
     gtm_cli_items(
       x$model, som_type(x), x$dimension, x$scale %||% 1, x$coding
     )
@@ -548,6 +566,7 @@ summary.gtm_fit <- function(object, ...) {
       empty = object$model$grid$size - length(unique(object$unit)),
       type = som_type(object), dimension = object$dimension,
       scale = object$scale %||% 1, reduction = object$reduction,
+      nystrom = object$nystrom,
       coding = object$coding, saliency = object[["saliency"]],
       variances = object$variances
     ),
@@ -571,6 +590,7 @@ format.summary_gtm_fit <- function(x, ...) {
     cli::cli_li("{.val {x$n}} observation{?s}, {.val {x$empty}} empty
                  unit{?s}.")
     reduction_cli_item(x$reduction)
+    nystrom_cli_item(x$nystrom)
     gtm_cli_items(
       x$model, x$type %||% "numerical", x$dimension, x$scale %||% 1, x$coding
     )

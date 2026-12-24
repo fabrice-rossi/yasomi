@@ -403,3 +403,128 @@ test_that("the coefficient space gives the cache of any prototypes (#157)", {
   # an embedding without variance keeps its scale
   expect_identical(embedding_scale(c(0, 0), 2, rep(1, 3)), 1)
 })
+
+test_that("the GTM of several dissimilarities is that of their sum (#230)", {
+  data <- gtm_data()
+  model <- gtm_model(som_grid(5, 4), max_iter = 20)
+  sepal <- dist(data[, 1:2])
+  petal <- dist(data[, 3:4])
+  several <- without_coarse_warning(
+    fit(model, list(sepal = sepal, petal = petal))
+  )
+  whole <- without_coarse_warning(fit(model, dist(data)))
+  expect_s3_class(
+    several, c("gtm_relational", "gtm_fit", "som_relational", "som_fit"),
+    exact = TRUE
+  )
+  expect_identical(several$dissimilarity_weights, c(sepal = 1, petal = 1))
+  expect_equal(several$prototypes, whole$prototypes, tolerance = 1e-8)
+  expect_equal(logLik(several), logLik(whole), tolerance = 1e-8)
+  expect_identical(several$unit, whole$unit)
+  # new observations: one matrix per dissimilarity
+  new <- list(
+    sepal = as.matrix(sepal)[, 1:6], petal = as.matrix(petal)[, 1:6]
+  )
+  expect_identical(predict(several, new)$.unit, several$unit[1:6])
+  expect_equal(
+    responsibilities(several, new), responsibilities(several)[1:6, ],
+    ignore_attr = TRUE
+  )
+  # in the order of the names
+  expect_identical(
+    predict(several, new[2:1])$.unit, several$unit[1:6]
+  )
+  expect_error(
+    predict(several, as.matrix(sepal)[, 1:6]),
+    class = "yasomi_error_dimension"
+  )
+  # the unit variance of the embedding of the combined dissimilarities
+  scaled <- without_coarse_warning(fit(
+    update(model, scaling = "unit_variance"),
+    list(sepal = 10 * sepal, petal = 10 * petal)
+  ))
+  reference <- without_coarse_warning(
+    fit(update(model, scaling = "unit_variance"), 10 * dist(data))
+  )
+  expect_equal(scaled$prototypes, reference$prototypes, tolerance = 1e-8)
+  expect_equal(scaled$scale, reference$scale)
+})
+
+test_that("the GTM of a Nyström approximation is that of its coordinates (#230)", {
+  data <- gtm_data()
+  model <- gtm_model(som_grid(5, 4), max_iter = 20)
+  distances <- dist(data)
+  # every observation a landmark, every axis kept: the embedding of the
+  # dissimilarities, hence the GTM of the vectors and of the
+  # dissimilarities
+  full <- nystrom_data(distances, landmarks = 50, tolerance = 0)
+  map <- without_coarse_warning(fit(model, full))
+  expect_s3_class(
+    map,
+    c("som_nystrom", "gtm_numeric", "gtm_fit", "som_numeric", "som_fit"),
+    exact = TRUE
+  )
+  vectors <- without_coarse_warning(fit(model, data))
+  relational <- without_coarse_warning(fit(model, distances))
+  expect_equal(map$beta, vectors$beta, tolerance = 1e-8)
+  expect_equal(logLik(map), logLik(vectors), tolerance = 1e-8)
+  expect_equal(
+    responsibilities(map), responsibilities(relational),
+    tolerance = 1e-6, ignore_attr = TRUE
+  )
+  expect_identical(map$unit, vectors$unit)
+  expect_identical(map$dimension, ncol(full$coordinates))
+  # the GTM of the coordinates
+  withr::local_seed(4)
+  approximation <- nystrom_data(distances, landmarks = 12)
+  fitted <- without_coarse_warning(fit(model, approximation))
+  direct <- without_coarse_warning(fit(model, approximation$coordinates))
+  expect_equal(fitted$prototypes, direct$prototypes)
+  expect_equal(fitted$trace, direct$trace)
+  expect_identical(fitted$nystrom$landmarks, approximation$landmarks)
+  expect_null(fitted$nystrom$coordinates)
+  # new observations, by their dissimilarities to the landmarks
+  new <- as.matrix(distances)[approximation$landmarks, 1:6]
+  predicted <- predict(fitted, new)
+  expect_identical(predicted$.unit, fitted$unit[1:6])
+  expect_equal(
+    posterior_means(fitted, new), posterior_means(fitted)[1:6, ],
+    ignore_attr = TRUE
+  )
+  expect_equal(
+    as.numeric(logLik(fitted, new_data = new)),
+    sum(gtm_responsibilities(fitted, NULL, call = NULL)$log_likelihood[1:6])
+  )
+  expect_error(
+    predict(fitted, as.matrix(distances)[, 1:6]),
+    class = "yasomi_error_dimension"
+  )
+  # a kernel
+  kernel <- as_kernel_matrix(tcrossprod(data))
+  features <- nystrom_data(kernel, landmarks = 50, tolerance = 0)
+  expect_equal(
+    logLik(without_coarse_warning(fit(model, features))), logLik(vectors),
+    tolerance = 1e-8
+  )
+  # the description of the map, and what it refuses
+  printed <- cli::ansi_strip(format(fitted))
+  expect_match(printed, "Nystr.m approximation of dissimilarities",
+    all = FALSE
+  )
+  expect_match(
+    cli::ansi_strip(format(summary(fitted))), "12 landmarks",
+    all = FALSE
+  )
+  expect_error(
+    fit(update(model, scaling = "unit_variance"), approximation),
+    class = "yasomi_error_unsupported"
+  )
+  expect_error(
+    fit(update(model, saliency = TRUE), approximation),
+    class = "yasomi_error_unsupported"
+  )
+  expect_error(
+    fit(update(model, dimension = 2), approximation),
+    "dissimilarities and kernels only"
+  )
+})

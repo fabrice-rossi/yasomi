@@ -17,11 +17,21 @@ map (e.g. \code{\link[=predict.som_numeric]{predict.som_numeric()}}).}
 }
 \value{
 The data frame returned by the \code{predict()} method of the map,
-with a \code{.super_cluster} column (an integer).
+with a \code{.super_cluster} column (an integer) and, for a GTM,
+\code{.probability}, the probability of this super-cluster.
 }
 \description{
 \code{predict()} assigns new observations to the units of the map of the
 super-clusters, then to their super-clusters.
+}
+\details{
+An observation of a generative topographic mapping belongs to each
+super-cluster with a probability, the sum of the responsibilities of its
+units (see \code{\link[=responsibilities]{responsibilities()}}): its super-cluster is the most probable
+one, which is not always that of its most probable unit, and
+\code{.probability} gives its probability. The same rule gives the
+super-clusters of the training observations in \code{summary()}, in the
+displays and in \code{\link[=describe_units]{describe_units()}}.
 }
 \examples{
 X <- scale(iris[1:4])
