@@ -699,7 +699,10 @@ given by `fortify()` methods and by functions returning data frames.
     the latent space (a tenth of the diameter of the grid by default),
     and the mean log-likelihood in and out of the bag is measured beside
     the quantisation error. Its `"stability"` display draws the posterior
-    means coloured by the stability of the observations.
+    means coloured by the stability of the observations;
+  - `som_plotly(type = "projection", animate = TRUE)` replays the
+    training of a GTM fitted with `keep_history = TRUE`, at most 100 of
+    its iterations, with the log-likelihood of each.
 * `som_association()` has a new column `chance`, the mean association
   under the permutations of its test, for every map: an association is
   read against it, as many small groups explain much of the variance of

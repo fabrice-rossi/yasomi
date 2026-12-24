@@ -46,6 +46,14 @@
 #' the mapping stretches. The landscape of a cylinder is a tube, that of a
 #' torus a ring torus and that of a sphere a globe.
 #'
+#' With `animate = TRUE`, the `"projection"` display replays the training
+#' of a GTM fitted with `keep_history = TRUE` (see
+#' [fit()][fit.gtm_model()]), as that of a self-organising map (see the
+#' section "Animation of the training" of [som_plotly()]): the prototypes
+#' of the iterations of the EM algorithm, with the log-likelihood of each.
+#' A training of more than 100 iterations shows 100 of them, evenly
+#' spaced, the first and the last included.
+#'
 #' @inheritParams som_girafe.gtm_fit
 #' @param type the display: those of [autoplot.gtm_fit()], and `"surface"`
 #'   (see Details).
@@ -70,6 +78,10 @@
 #'   the observations, only.
 #' @param glyph_size the width of the glyphs of the tooltips, in pixels,
 #'   120 by default.
+#' @param animate whether the `"projection"` display replays the training
+#'   of a GTM fitted with `keep_history = TRUE` (see Details).
+#' @param frame_duration the time for which the animation shows each
+#'   iteration, in milliseconds.
 #' @param ... not used.
 #' @returns A plotly figure (an htmlwidget).
 #' @seealso [autoplot.gtm_fit()] for the static displays,
@@ -115,14 +127,17 @@ som_plotly.gtm_fit <- function(object,
                                  "observations", "group", "value", "glyph"
                                ),
                                glyph_size = 120,
+                               animate = FALSE,
+                               frame_duration = 100,
                                ...) {
   rlang::check_dots_empty()
   ## the label must be taken before the argument is evaluated
   colour_label <- argument_label(rlang::enquo(colour))
   type <- match.arg(type)
-  given <- given_arguments(
-    c(gtm_display_arguments(), "link", "tooltip", "glyph_size")
-  )
+  given <- given_arguments(c(
+    gtm_display_arguments(), "link", "tooltip", "glyph_size", "animate",
+    "frame_duration"
+  ))
   tooltip <- tooltip_parts(tooltip)
   rlang::check_installed("plotly", reason = "to draw interactive displays.")
   options <- list(
@@ -133,6 +148,7 @@ som_plotly.gtm_fit <- function(object,
     fade = fade, values = values, glyph = glyph,
     global_scale = global_scale, clock = clock, borders = borders,
     link = link, tooltip = tooltip, glyph_size = glyph_size,
+    animate = animate, frame_duration = frame_duration,
     colour_label = colour_label, values_label = "values"
   )
   with_touch(gtm_plotly_display(object, type, options, given))
@@ -162,6 +178,10 @@ gtm_plotly_display <- function(object, type, options, given,
   linked <- type %in% c("means", "projection", "surface")
   if (linked) {
     extra <- c(extra, "link")
+  }
+  ## the projection, which animates the training
+  if (type == "projection") {
+    extra <- c(extra, "animate", "frame_duration")
   }
   if (type == "surface") {
     return(gtm_surface_plotly(object, options, given, extra, call))
@@ -223,7 +243,13 @@ gtm_plotly_display <- function(object, type, options, given,
     ),
     components = gtm_components_plotly(object, display, options, tips, call),
     prototypes = glyphs_plotly(object, displays, tips),
-    projection = projection_plotly(object, display, tips, link)
+    projection = projection_plotly(object, display, tips, link,
+      animate = check_animation(
+        object, options$animate %||% FALSE, call,
+        options$frame_duration %||% 100
+      ),
+      duration = options$frame_duration %||% 100
+    )
   )
   if (!is.null(display$borders)) {
     figure$x$data <- c(figure$x$data, compact_list(list(

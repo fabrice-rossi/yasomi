@@ -51,9 +51,11 @@ check_animation <- function(object, animate, call, duration = 100) {
 with_animation <- function(figure, object, display, edges, prototypes,
                            duration = 100) {
   history <- object$history
-  steps <- dim(history)[3]
+  total <- dim(history)[3]
   units <- dim(history)[1]
-  projected <- lapply(seq_len(steps), function(k) {
+  shown <- animation_steps(object, total)
+  steps <- length(shown)
+  projected <- lapply(shown, function(k) {
     display$project(matrix(history[, , k], units))
   })
   ## the axes keep their ranges during the animation
@@ -84,12 +86,16 @@ with_animation <- function(figure, object, display, edges, prototypes,
   layout$xaxis$range <- ranges[, 1]
   layout$yaxis$range <- ranges[, 2]
   layout <- fixed_ranges(layout)
-  ## the radius of each assignment, from the trace of the training
-  radius <- if (nrow(object$trace) == steps) object$trace$radius
-  labels <- paste0(
-    seq_len(steps), " of ", steps,
-    if (!is.null(radius)) paste0(", radius ", format_values(radius))
-  )
+  ## the radius of each assignment of a map, or the log-likelihood of
+  ## each iteration of a GTM, from the trace of the training
+  gtm <- inherits(object, "gtm_fit")
+  traced <- nrow(object$trace) == total
+  detail <- if (traced && gtm) {
+    sprintf(", log-likelihood %.1f", object$trace$log_likelihood[shown])
+  } else if (traced && !is.null(object$trace$radius)) {
+    paste0(", radius ", format_values(object$trace$radius[shown]))
+  }
+  labels <- paste0(shown, " of ", total, detail)
   still <- list(
     mode = "immediate", frame = list(duration = 0, redraw = FALSE),
     transition = list(duration = 0)
@@ -99,7 +105,8 @@ with_animation <- function(figure, object, display, edges, prototypes,
   slider <- list(
     name = "yasomi-training", active = steps - 1L,
     currentvalue = list(
-      prefix = "Assignment ", font = list(color = "#444444", size = 13)
+      prefix = if (gtm) "Iteration " else "Assignment ",
+      font = list(color = "#444444", size = 13)
     ),
     font = list(color = "rgba(0, 0, 0, 0)"), x = 0, len = 1, y = 0,
     yanchor = "top", pad = list(t = 50),
@@ -131,6 +138,22 @@ with_animation <- function(figure, object, display, edges, prototypes,
   layout$margin <- utils::modifyList(layout$margin %||% list(), list(b = 170))
   figure$x$layout <- layout
   figure
+}
+
+#' Steps of the training shown by its animation
+#'
+#' @param object the fitted map.
+#' @param total the number of steps of its history.
+#' @returns The steps shown: all the assignments of a self-organising map,
+#'   and at most 100 iterations of a GTM, evenly spaced, the first and the
+#'   last included (the EM algorithm can take hundreds of them, whose
+#'   positions would weigh megabytes in the page).
+#' @noRd
+animation_steps <- function(object, total) {
+  if (!inherits(object, "gtm_fit") || total <= 100L) {
+    return(seq_len(total))
+  }
+  unique(round(seq(1, total, length.out = 100)))
 }
 
 #' The frames of the animation, as the page builds them

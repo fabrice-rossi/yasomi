@@ -28,6 +28,8 @@
   link = NULL,
   tooltip = c("observations", "group", "value", "glyph"),
   glyph_size = 120,
+  animate = FALSE,
+  frame_duration = 100,
   ...
 )
 }
@@ -69,6 +71,12 @@ the observations, only.}
 
 \item{glyph_size}{the width of the glyphs of the tooltips, in pixels,
 120 by default.}
+
+\item{animate}{whether the \code{"projection"} display replays the training
+of a GTM fitted with \code{keep_history = TRUE} (see Details).}
+
+\item{frame_duration}{the time for which the animation shows each
+iteration, in milliseconds.}
 
 \item{...}{not used.}
 }
@@ -113,6 +121,14 @@ three dimensions, that of \code{\link[=som_rgl]{som_rgl()}}, with the observatio
 posterior means, coloured by \code{colour}: the ridges are the regions that
 the mapping stretches. The landscape of a cylinder is a tube, that of a
 torus a ring torus and that of a sphere a globe.
+
+With \code{animate = TRUE}, the \code{"projection"} display replays the training
+of a GTM fitted with \code{keep_history = TRUE} (see
+\link[=fit.gtm_model]{fit()}), as that of a self-organising map (see the
+section "Animation of the training" of \code{\link[=som_plotly]{som_plotly()}}): the prototypes
+of the iterations of the EM algorithm, with the log-likelihood of each.
+A training of more than 100 iterations shows 100 of them, evenly
+spaced, the first and the last included.
 }
 \examples{
 \dontshow{if (rlang::is_installed(c("plotly", "htmlwidgets"))) withAutoprint(\{ # examplesIf}
