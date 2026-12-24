@@ -14,7 +14,8 @@
 #' with the final radius of the training.
 #'
 #' @param object a map fitted to vector data, an object of class
-#'   `"som_numeric"` (see [fit()]).
+#'   `"som_numeric"` (see [fit()]), or a k-means clustering of vector data
+#'   (see [fit()][fit.kmeans_model()]).
 #' @param new_data a matrix or a data frame of observations with the
 #'   variables of the map, or `NULL` (default) for the training data, which
 #'   must have been kept in the map.
@@ -53,7 +54,7 @@
 #' mean(abs(means[missing] - X[missing]))
 #' @export
 som_impute <- function(object, new_data = NULL) {
-  check_som_fit(object)
+  object <- as_fitted_map(object)
   if (!inherits(object, "som_numeric")) {
     abort_not_numerical(object)
   }

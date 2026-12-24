@@ -82,6 +82,7 @@ Other k-means:
 \code{\link[=fit.kmeans_model]{fit.kmeans_model()}},
 \code{\link[=format.kmeans_model]{format.kmeans_model()}},
 \code{\link[=kmeans_model]{kmeans_model()}},
-\code{\link{kmeans_tidiers}}
+\code{\link{kmeans_tidiers}},
+\code{\link[=summary.kmeans_fit]{summary.kmeans_fit()}}
 }
 \concept{k-means}

@@ -735,6 +735,13 @@ given by `fortify()` methods and by functions returning data frames.
     as k-means++ draws the outliers, and chooses its best start by a
     robust error;
   - `keep_history = TRUE` keeps the prototypes of each iteration.
+* A k-means is described as a map (#224): `describe_units()`,
+  `variable_importance()`, `som_association()`, `som_impute()`,
+  `prototype_distances()`, `super_cluster()` and `project_graph()` accept
+  a k-means, whose clusters are then the units. `summary()` of a k-means
+  gives the dispersion of each cluster, the proportion of variance that
+  the clusters explain, the pseudo-F statistic and the analysis of
+  variance of each variable.
 * The k-means behaves as the maps where it can (#221): `update()` changes a
   `kmeans_model()`, `quantisation_error()` takes new data and other weights,
   and a map or a k-means starts from a fitted k-means

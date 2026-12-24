@@ -25,6 +25,11 @@
 #' only: the groups are built from the data (at least from the training
 #' variables) and the comparisons are many.
 #'
+#' The test value grows with the size of the group. The `deviation` is the
+#' same difference between the mean of the group and the overall mean, in
+#' overall standard deviations, \eqn{(\bar{x}_g - \bar{x}) / s}{(mean_g -
+#' mean) / s}: it compares groups of different sizes.
+#'
 #' For numerical variables, `dispersion` is the ratio of the standard
 #' deviation of the variable in the group to its overall standard
 #' deviation. The variables of small dispersion are shared by the
@@ -34,7 +39,9 @@
 #' The weights of the observations act as replication counts. Missing
 #' values are ignored, variable by variable.
 #'
-#' @param object a fitted map.
+#' @param object a fitted map, or a k-means clustering (see
+#'   [fit()][fit.kmeans_model()]), whose clusters are described as the units
+#'   of a map.
 #' @param data `NULL` (default) to describe the groups by the training
 #'   variables of a map of vector data (in their original units, the scaling
 #'   of the map being undone, its factors described by their levels), or a
@@ -48,13 +55,15 @@
 #' @returns An object of class `"som_description"`, a data frame with one
 #'   row per non-empty group and per variable (per level for categorical
 #'   variables), sorted by group and by decreasing test value, with
-#'   columns `group` (the unit or the super-cluster), `size` (the total
+#'   columns `group` (the unit, the super-cluster or the cluster of a
+#'   k-means), `size` (the total
 #'   weight of its observations), `variable`, `level` (`NA` for numerical
 #'   variables), `mean` (the mean or the proportion in the group),
-#'   `overall` (over all the observations), `test_value`, `p_value` and
+#'   `overall` (over all the observations), `deviation` (their difference
+#'   in overall standard deviations), `test_value`, `p_value` and
 #'   `dispersion` (`NA` for the levels). Its
 #'   [autoplot()][autoplot.som_description()] method writes the
-#'   characteristic variables on the map.
+#'   characteristic variables on the map, or draws them as bars.
 #' @references Lebart, L., Piron, M. and Morineau, A. (2006) *Statistique
 #'   exploratoire multidimensionnelle*, 4th edition, Dunod.
 #'
@@ -80,9 +89,18 @@
 #' @export
 describe_units <- function(object, data = NULL, clusters = NULL,
                            weights = NULL) {
-  check_som_fit(object)
+  object <- as_fitted_map(object)
   call <- rlang::current_env()
   groups <- observation_groups(object, clusters, call = call)
+  group_name <- if (inherits(clusters, "som_super_cluster")) {
+    "super-cluster"
+  } else if (!is.null(clusters)) {
+    "group"
+  } else if (isTRUE(object$model$kmeans)) {
+    "cluster"
+  } else {
+    "unit"
+  }
   data <- description_data(object, data, call = call)
   weights <- measure_weights(object, weights, NULL)
   if (is.null(weights)) {
@@ -104,14 +122,15 @@ describe_units <- function(object, data = NULL, clusters = NULL,
   description <- description[
     order(match(description$group, groups$levels), -description$test_value),
     c(
-      "group", "size", "variable", "level", "mean", "overall", "test_value",
-      "p_value", "dispersion"
+      "group", "size", "variable", "level", "mean", "overall", "deviation",
+      "test_value", "p_value", "dispersion"
     )
   ]
   rownames(description) <- NULL
   structure(description,
     class = c("som_description", "data.frame"),
     grid = object$model$grid, unit_groups = groups$unit_groups,
+    group_name = group_name,
     labels = unique(description_labels(do.call(rbind, rows)))
   )
 }
@@ -252,8 +271,8 @@ description_columns <- function(data) {
 #' @param group the group of each observation.
 #' @param weights the weights of the observations.
 #' @returns A data frame with one row per group with observed values, and
-#'   columns `group`, `mean`, `overall`, `test_value`, `p_value` and
-#'   `dispersion`.
+#'   columns `group`, `mean`, `overall`, `deviation`, `test_value`,
+#'   `p_value` and `dispersion`.
 #' @noRd
 describe_variable <- function(x, group, weights) {
   observed <- !is.na(x)
@@ -274,6 +293,11 @@ describe_variable <- function(x, group, weights) {
   data.frame(
     group = if (is.numeric(group)) as.numeric(groups) else groups,
     mean = unname(c(means)), overall = overall,
+    deviation = if (variance > 0) {
+      unname(c(means) - overall) / sqrt(variance)
+    } else {
+      0
+    },
     test_value = unname(c(test_value)),
     p_value = unname(2 * stats::pnorm(-abs(c(test_value)))),
     dispersion = if (variance > 0) unname(sqrt(c(within) / variance)) else NA
@@ -310,7 +334,7 @@ describe_variable <- function(x, group, weights) {
 #' The permutations use the random number generator of R: set its seed with
 #' [set.seed()] to reproduce the results.
 #'
-#' @param object a map fitted to vector data.
+#' @param object a map, or a k-means clustering, fitted to vector data.
 #' @param new_data `NULL` (default) for the training data, or new data,
 #'   in the units of the training data (with the variables of the data
 #'   frame or of the formula used to fit the map).
@@ -341,7 +365,7 @@ describe_variable <- function(x, group, weights) {
 #' @export
 variable_importance <- function(object, new_data = NULL, n_perm = 10,
                                 weights = NULL) {
-  check_som_fit(object)
+  object <- as_fitted_map(object)
   call <- rlang::current_env()
   if (!inherits(object, "som_numeric") || inherits(object, "som_korresp")) {
     abort_not_numerical(object, call = call)
@@ -442,7 +466,7 @@ variable_names <- function(object) {
 #' @export
 som_association <- function(object, data, clusters = NULL, n_perm = 999,
                             weights = NULL) {
-  check_som_fit(object)
+  object <- as_fitted_map(object)
   call <- rlang::current_env()
   check_count(n_perm)
   groups <- observation_groups(object, clusters, call = call)

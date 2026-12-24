@@ -568,6 +568,26 @@ kmeans_map <- function(object) {
   structure(map, class = sub("^kmeans_", "som_", class(object)))
 }
 
+#' The map of a fitted object
+#'
+#' The entry check of the functions that describe a map by its units and
+#' its prototypes, without its grid: they accept a k-means, whose clusters
+#' are the units of a map in a row (see `kmeans_map()`).
+#'
+#' @param object the value to check.
+#' @param arg the name of the argument, for the error message.
+#' @param call the environment of the call, for the error message.
+#' @returns `object` when it is a fitted map, or the map of a k-means.
+#' @noRd
+as_fitted_map <- function(object, arg = rlang::caller_arg(object),
+                          call = rlang::caller_env()) {
+  if (inherits(object, "kmeans_fit")) {
+    return(kmeans_map(object))
+  }
+  check_som_fit(object, arg = arg, call = call)
+  object
+}
+
 #' Whether the partition of a k-means is stable
 #'
 #' @param object a fitted k-means.
@@ -662,16 +682,11 @@ print.kmeans_model <- function(x, ...) {
 #' @export
 format.kmeans_fit <- function(x, ...) {
   # nolint start: object_usage_linter. Used in a cli message.
-  kind <- switch(som_type(kmeans_map(x)),
-    relational = "Relational batch",
-    kernel = "Kernel batch",
-    numerical = "Batch"
-  )
   n_iter <- sum(!is.na(x$trace$iteration))
   n_starts <- nrow(x$starts)
   # nolint end
   cli::cli_format_method({
-    cli::cli_h2("{kind} k-means clustering")
+    cli::cli_h2(kmeans_title(x))
     cli::cli_ul()
     cli::cli_li("{.val {nrow(x$prototypes)}} cluster{?s} of {.val
       {length(x$cluster)}} observation{?s}.")
@@ -683,6 +698,21 @@ format.kmeans_fit <- function(x, ...) {
     kmeans_cli_items(x$model, x$coding)
     cli::cli_end()
   })
+}
+
+#' Title of the description of a k-means
+#'
+#' @param object a fitted k-means.
+#' @returns A character string.
+#' @noRd
+kmeans_title <- function(object) {
+  if (inherits(object, "kmeans_relational")) {
+    "Relational batch k-means clustering"
+  } else if (inherits(object, "kmeans_kernel")) {
+    "Kernel batch k-means clustering"
+  } else {
+    "Batch k-means clustering"
+  }
 }
 
 #' Describe the updates and the data of a k-means with cli
@@ -709,6 +739,132 @@ kmeans_cli_items <- function(model, coding) {
 #' @rdname format.kmeans_model
 #' @export
 print.kmeans_fit <- function(x, ...) {
+  cat(format(x, ...), sep = "\n")
+  invisible(x)
+}
+
+#' Summarise a k-means clustering
+#'
+#' `summary()` measures how well the clusters of a k-means separate the
+#' observations: the dispersion of each cluster, the proportion of the
+#' variance that the clusters explain and, for vector data, an analysis of
+#' variance of each variable.
+#'
+#' The sums of squares are those of the super-clusters of a map (see
+#' [summary()][summary.som_super_cluster()]), computed in the space of the
+#' scaled and coded data: the proportion of variance explained is one minus
+#' the ratio of the sum of squares within the clusters to the total one,
+#' and the pseudo-\eqn{F} statistic of Caliński and Harabasz (1974)
+#' compares clusterings with different numbers of clusters (the larger, the
+#' better). As for the super-clusters, these statistics are descriptive:
+#' the clusters are built from the data, so that the p-values of the
+#' analyses of variance are too small. The weights of the observations are
+#' those used to fit the k-means.
+#'
+#' @param object a k-means clustering, an object of class `"kmeans_fit"`
+#'   (see [fit()][fit.kmeans_model()]), fitted with `keep_data = TRUE`.
+#' @param x an object of class `"summary_kmeans_fit"`.
+#' @param ... not used.
+#' @returns `summary()` returns an object of class `"summary_kmeans_fit"`, a
+#'   list with components
+#'
+#'   - `clusters`: a data frame with one row per cluster, its number
+#'     (`cluster`), its number of `observations` of positive weight, its
+#'     `weight` (the total weight of its observations) and its
+#'     `dispersion`, the weighted mean of the squared distances between its
+#'     observations and its prototype (`NA` for an empty cluster);
+#'   - `quantisation_error`: the quantisation error (see
+#'     [quantisation_error()]);
+#'   - `r_squared`: the proportion of variance explained by the clusters;
+#'   - `pseudo_f`: the pseudo-\eqn{F} statistic (`NA` for a single
+#'     cluster);
+#'   - `anova`: for vector data, a data frame with one row per variable, its
+#'     `f` statistic, `p_value` and `r_squared`; `NULL` otherwise;
+#'   - `iterations`, `stable` and `starts`: the number of iterations of the
+#'     start that is kept, whether its partition is stable, and the number
+#'     of starts.
+#'
+#'   `print()` returns `x` invisibly and `format()` a character vector.
+#' @references Caliński, T. and Harabasz, J. (1974) A dendrite method for
+#'   cluster analysis, *Communications in Statistics*, 3(1), 1--27.
+#' @family k-means
+#' @examples
+#' km <- fit(kmeans_model(3, scaling = "unit_variance"), iris[1:4])
+#' summary(km)
+#' @export
+summary.kmeans_fit <- function(object, ...) {
+  rlang::check_dots_empty()
+  if (is.null(object$data)) {
+    abort_missing_data("The summary of a k-means",
+      hint = "Fit it with {.code keep_data = TRUE}."
+    )
+  }
+  map <- kmeans_map(object)
+  stats <- observation_sums(map)
+  labels <- object$cluster
+  k <- nrow(object$prototypes)
+  positive <- stats$weights > 0
+  total <- within_sum_squares(stats, rep(1L, length(labels)))
+  within <- within_sum_squares(stats, labels)
+  weight <- weighted_counts(labels, stats$weights, k)
+  squared <- training_distances(map)^2
+  dispersion <- weighted_counts(labels, stats$weights * squared, k) / weight
+  clusters <- data.frame(
+    cluster = seq_len(k),
+    observations = tabulate(labels[positive], k),
+    weight = weight,
+    dispersion = ifelse(weight > 0, dispersion, NA_real_)
+  )
+  structure(
+    list(
+      title = kmeans_title(object), clusters = clusters,
+      quantisation_error = quantisation_error(object),
+      r_squared = 1 - within / total,
+      pseudo_f = pseudo_f_statistic(
+        total, within, sum(positive), length(unique(labels[positive]))
+      ),
+      anova = variable_anova(map, labels, stats$weights),
+      iterations = sum(!is.na(object$trace$iteration)),
+      stable = is_stable(object), starts = nrow(object$starts)
+    ),
+    class = "summary_kmeans_fit"
+  )
+}
+
+#' @rdname summary.kmeans_fit
+#' @export
+format.summary_kmeans_fit <- function(x, ...) {
+  # nolint next: object_usage_linter. Used in a cli message.
+  status <- if (x$stable) "stable" else "not stable"
+  cli::cli_format_method({
+    cli::cli_h2(x$title)
+    cli::cli_bullets(c(
+      "*" = "{nrow(x$clusters)} cluster{?s}, with
+             {.val {x$clusters$observations}} observations.",
+      "*" = "Quantisation error: {.val {signif(x$quantisation_error, 6)}},
+             after {.val {x$iterations}} iteration{?s} ({status}){if
+             (x$starts > 1) sprintf(\", best of %d starts\", x$starts)}.",
+      "*" = "Explained variance: {format_percent(x$r_squared)}.",
+      "*" = "Pseudo-F: {format(x$pseudo_f, digits = 4)}."
+    ))
+    if (!is.null(x$anova)) {
+      cli::cli_text("")
+      cli::cli_text("Analysis of variance of the variables:")
+      cli::cli_verbatim(utils::capture.output(print(
+        data.frame(
+          F = signif(x$anova$f, 4),
+          p.value = format.pval(x$anova$p_value, digits = 3),
+          R2 = round(x$anova$r_squared, 3),
+          row.names = x$anova$variable
+        )
+      )))
+    }
+  })
+}
+
+#' @rdname summary.kmeans_fit
+#' @export
+print.summary_kmeans_fit <- function(x, ...) {
   cat(format(x, ...), sep = "\n")
   invisible(x)
 }

@@ -20,7 +20,9 @@ super_cluster(
 \method{print}{som_super_cluster}(x, ...)
 }
 \arguments{
-\item{object}{a fitted self-organising map.}
+\item{object}{a fitted self-organising map, or a k-means clustering (see
+\link[=fit.kmeans_model]{fit()}), whose clusters are then grouped as the
+units of a map.}
 
 \item{k}{the number of super-clusters.}
 

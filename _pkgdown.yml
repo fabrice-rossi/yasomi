@@ -155,13 +155,17 @@ reference:
   - autoplot.gtm_fit
   - som_plotly.gtm_fit
   - som_girafe.gtm_fit
-- title: "Batch k-means"
-  desc: "Functions for the batch k-means and the kernel k-means."
+- title: "k-means"
+  desc: >
+    The k-means, a map without neighbourhood, for the same data as a map.
+    The functions that describe a map by its units also describe a k-means
+    by its clusters.
   contents:
   - kmeans_model
   - fit.kmeans_model
   - predict.kmeans_numeric
   - kmeans_tidiers
+  - summary.kmeans_fit
   - format.kmeans_model
 - title: "Clustering with tidyclust"
   desc: >

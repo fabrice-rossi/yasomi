@@ -32,7 +32,9 @@
 #' [summary()][summary.som_super_cluster()] measures how well they separate
 #' the observations.
 #'
-#' @param object a fitted self-organising map.
+#' @param object a fitted self-organising map, or a k-means clustering (see
+#'   [fit()][fit.kmeans_model()]), whose clusters are then grouped as the
+#'   units of a map.
 #' @param k the number of super-clusters.
 #' @param h the height at which the tree is cut (with `contiguous = TRUE`,
 #'   only for a tree without inversion).
@@ -82,9 +84,17 @@ super_cluster <- function(object, k = NULL, h = NULL,
                             "ward.D2", "complete", "average", "single"
                           ),
                           contiguous = FALSE, clusters = NULL) {
-  check_som_fit(object)
+  object <- as_fitted_map(object)
   method <- match.arg(method)
   check_flag(contiguous)
+  if (contiguous && isTRUE(object$model$kmeans)) {
+    cli::cli_abort(
+      c("The clusters of a k-means have no neighbours",
+        "i" = "Use {.code contiguous = FALSE}."
+      ),
+      class = "yasomi_error_unsupported"
+    )
+  }
   size <- object$model$grid$size
   if (size < 2L) {
     cli::cli_abort(

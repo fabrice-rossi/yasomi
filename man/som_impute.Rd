@@ -8,7 +8,8 @@ som_impute(object, new_data = NULL)
 }
 \arguments{
 \item{object}{a map fitted to vector data, an object of class
-\code{"som_numeric"} (see \code{\link[=fit]{fit()}}).}
+\code{"som_numeric"} (see \code{\link[=fit]{fit()}}), or a k-means clustering of vector data
+(see \link[=fit.kmeans_model]{fit()}).}
 
 \item{new_data}{a matrix or a data frame of observations with the
 variables of the map, or \code{NULL} (default) for the training data, which

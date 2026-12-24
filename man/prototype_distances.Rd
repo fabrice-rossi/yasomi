@@ -10,7 +10,9 @@ prototype_distances(object, ...)
 \method{as.matrix}{som_prototype_dist}(x, ..., path = FALSE, diagonals = FALSE)
 }
 \arguments{
-\item{object}{a fitted map, an object of class \code{"som_fit"} (see \code{\link[=fit]{fit()}}).}
+\item{object}{a fitted map, an object of class \code{"som_fit"} (see \code{\link[=fit]{fit()}}),
+or a k-means clustering (see \link[=fit.kmeans_model]{fit()}), whose
+clusters are the units of a map in a row.}
 
 \item{...}{not used.}
 

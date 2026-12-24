@@ -7,7 +7,7 @@
 variable_importance(object, new_data = NULL, n_perm = 10, weights = NULL)
 }
 \arguments{
-\item{object}{a map fitted to vector data.}
+\item{object}{a map, or a k-means clustering, fitted to vector data.}
 
 \item{new_data}{\code{NULL} (default) for the training data, or new data,
 in the units of the training data (with the variables of the data

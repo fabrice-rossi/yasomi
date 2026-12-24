@@ -7,7 +7,9 @@
 som_association(object, data, clusters = NULL, n_perm = 999, weights = NULL)
 }
 \arguments{
-\item{object}{a fitted map.}
+\item{object}{a fitted map, or a k-means clustering (see
+\link[=fit.kmeans_model]{fit()}), whose clusters are described as the units
+of a map.}
 
 \item{data}{a data frame, a matrix or a vector with one row (one
 element) per training observation: the variables, numerical or
